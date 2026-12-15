@@ -338,24 +338,84 @@ function common(b){
 }
 function openItem(id){stack=[];go({t:'i',id})}
 
+/* ---------- password login: keys encrypted with the password, file access.json beside the site ---------- */
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),bu=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+async function kdf(pw,salt){
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(pw,obj){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await kdf(pw,salt),new TextEncoder().encode(JSON.stringify(obj)));
+ return{v:1,kdf:'PBKDF2-SHA256-600000',salt:bu(salt),iv:bu(iv),ct:bu(ct)};
+}
+async function unseal(pw,box){
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(box.iv)},await kdf(pw,ub(box.salt)),ub(box.ct));
+ return JSON.parse(new TextDecoder().decode(pt));
+}
+function download(name,text){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click()}
+
+function showLogin(box){
+ open(`<form id="lf" autocomplete="on">
+ <h3 style="font:700 20px/1.15 Unbounded,sans-serif;margin:0">Вход</h3>
+ <p class="hint">Введите пароль один раз — этот браузер запомнит вход.</p>
+ <input type="text" name="username" autocomplete="username" value="kinoteka" hidden>
+ <label class="f">Пароль<input id="lp" name="password" type="password" autocomplete="current-password" required></label>
+ <p class="hint" id="le"></p>
+ <div class="row"><button class="btn" type="submit">Войти</button><span class="sp"></span><button class="btn ghost" type="button" data-man>Ввести ключи вручную</button></div></form>`);
+ $('#lp').focus();
+ panel.onclick=e=>{if(e.target.closest('[data-man]'))openSettings()};
+ $('#lf').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('[type=submit]');
+  btn.disabled=true;btn.textContent='Проверяю…';$('#le').textContent='';
+  try{const k=await unseal($('#lp').value,box);cfg={tmdb:k.tmdb,gh:k.gh,repo:k.repo||cfg.repo};ls.set('kt.cfg',cfg);
+   close();toast('Вход выполнен');refresh()}
+  catch{$('#le').textContent='Неверный пароль';$('#le').style.color='var(--acc)';btn.disabled=false;btn.textContent='Войти'}};
+}
+
 function openSettings(){
+ const on=cfg.tmdb&&cfg.gh;
  open(`<h3 style="font:700 20px/1.15 Unbounded,sans-serif;margin:0">Настройки</h3>
- <p class="hint">Ключи хранятся только в этом браузере. На каждом устройстве их нужно ввести один раз.</p>
  <label class="f">Ключ TMDB<input id="fT" value="${esc(cfg.tmdb)}" autocomplete="off" spellcheck="false"></label>
  <p class="hint">API Key или API Read Access Token со страницы themoviedb.org/settings/api</p>
  <label class="f">Токен GitHub<input id="fG" type="password" value="${esc(cfg.gh)}" autocomplete="off" spellcheck="false"></label>
  <p class="hint">Fine-grained token с доступом Contents: Read and write к репозиторию ниже</p>
  <label class="f">Репозиторий с данными<input id="fR" value="${esc(cfg.repo)}" autocomplete="off" spellcheck="false"></label>
- <div class="row"><button class="btn" data-save>Сохранить</button><button class="btn ghost" data-exp>Скачать JSON</button><span class="sp"></span><button class="btn ghost" data-x>Закрыть</button></div>`);
+ <div class="row"><button class="btn" data-save>Сохранить</button><button class="btn ghost" data-exp>Скачать каталог</button></div>
+ ${on?`<form id="pf" autocomplete="on" style="margin-top:28px;border-top:1px solid var(--line);padding-top:18px">
+  <div class="lbl" style="margin-top:0">Пароль для входа с других устройств</div>
+  <p class="hint">Шифрует ключи выше этим паролем и скачивает файл access.json — его нужно выложить рядом с сайтом. Чем длиннее пароль, тем лучше: Safari может предложить надёжный и сохранить его в Связке ключей.</p>
+  <input type="text" name="username" autocomplete="username" value="kinoteka" hidden>
+  <label class="f">Новый пароль<input id="p1" name="new-password" type="password" autocomplete="new-password" minlength="10" required></label>
+  <label class="f">Ещё раз<input id="p2" type="password" autocomplete="new-password" required></label>
+  <p class="hint" id="pe"></p>
+  <div class="row"><button class="btn ghost" type="submit">Создать файл входа</button></div></form>`:''}
+ <div class="row" style="margin-top:28px">${on?'<button class="btn danger" data-out>Выйти на этом устройстве</button>':''}<span class="sp"></span><button class="btn ghost" data-x>Закрыть</button></div>`);
  panel.onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b||b.form)return;
   if(b.dataset.x!=null)return close();
-  if(b.dataset.exp!=null){const a=document.createElement('a');
-   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
-   a.download=`kinoteka-${new Date().toLocaleDateString('sv')}.json`;a.click();return}
+  if(b.dataset.exp!=null)return download(`kinoteka-${new Date().toLocaleDateString('sv')}.json`,JSON.stringify(data,null,1));
+  if(b.dataset.out!=null){
+   if(b.dataset.sure==null){b.dataset.sure='';b.textContent='Точно выйти?';return}
+   cfg={tmdb:'',gh:'',repo:cfg.repo};ls.set('kt.cfg',cfg);data={items:[]};sha=null;persist();render();setSync('');close();toast('Вы вышли');start();return}
   if(b.dataset.save!=null){cfg={tmdb:$('#fT').value.trim(),gh:$('#fG').value.trim(),repo:$('#fR').value.trim()||'web-crab/kinoteka-data'};
    ls.set('kt.cfg',cfg);close();toast('Сохранено');refresh();search()}
  };
+ const pf=$('#pf');
+ if(pf)pf.onsubmit=async e=>{e.preventDefault();
+  const p1=$('#p1').value,pe=$('#pe');pe.style.color='var(--acc)';
+  if(p1!==$('#p2').value){pe.textContent='Пароли не совпадают';return}
+  pe.style.color='';pe.textContent='Шифрую…';
+  const box=await seal(p1,{tmdb:cfg.tmdb,gh:cfg.gh,repo:cfg.repo});
+  download('access.json',JSON.stringify(box,null,1)+'\n');
+  pe.textContent='Файл access.json скачан. Выложите его рядом с сайтом — после этого на новых устройствах будет спрашиваться только пароль.'};
+}
+
+async function start(){
+ if(cfg.tmdb&&cfg.gh)return refresh();
+ try{const r=await fetch('access.json?t='+Date.now(),{cache:'no-store'});
+  if(r.ok)return showLogin(await r.json())}catch{}
+ openSettings();
 }
 
 /* ---------- events ---------- */
@@ -369,7 +429,7 @@ $('#setBtn').onclick=openSettings;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh()});
 
 render();
-if(!cfg.tmdb||!cfg.gh)openSettings();else refresh();
+start();
 }
 </script>
 </body>
