@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кинотека</title>
+<meta name="theme-color" content="#16121c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Кинотека">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ee,#16121c);--card:light-dark(#fff,#211b29);--ink:light-dark(#1d1824,#f1ecf5);
+--mute:light-dark(#6d6577,#a59cb0);--line:light-dark(#e4ddd4,#342b3e);--acc:#ff5a4e;--acc2:light-dark(#ffe3df,#3d1f24);
+--later:#5b8cff;--liked:#2fbf71;--meh:#e0a526;--disliked:#ff5a4e;--dropped:#9a8fa8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);
+-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:12px;padding-top:12px}
+h1{font:700 24px/1.05 Unbounded,sans-serif;margin:0;letter-spacing:-.01em}
+h1 i{font-style:normal;color:var(--acc)}
+.sync{font-size:13px;color:var(--mute);margin-left:auto;white-space:nowrap}
+.icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.icon:hover{background:var(--line)}
+.search{position:relative;margin:10px 0}
+.search input{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 44px 0 16px;font-size:16px}
+.search button{position:absolute;right:2px;top:2px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px}
+.tab b{font-weight:600;color:var(--mute)}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-pressed=true] b{color:inherit;opacity:.7}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.kinds{display:flex;gap:4px;padding-bottom:10px}
+.kind{height:34px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--mute);font-weight:600}
+.kind[aria-pressed=true]{background:var(--acc2);color:var(--acc)}
+main{padding:16px 0 80px}
+h2{font:700 18px/1.2 Unbounded,sans-serif;margin:24px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+@media(max-width:480px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}
+.it{text-align:left;display:flex;flex-direction:column;gap:6px;padding:0;position:relative}
+.po{aspect-ratio:2/3;width:100%;border-radius:12px;background:var(--line) center/cover;overflow:hidden;position:relative;display:grid;place-items:center;
+color:var(--mute);font-size:13px;text-align:center;padding:6px}
+.po img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.it:hover .po{outline:2px solid var(--acc);outline-offset:2px}
+.tt{font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mt{font-size:13px;color:var(--mute);line-height:1.2}
+.badge{position:absolute;left:6px;top:6px;z-index:1;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;color:#fff}
+.empty{padding:48px 16px;text-align:center;color:var(--mute);max-width:460px;margin:0 auto}
+.empty strong{display:block;font:700 20px/1.2 Unbounded,sans-serif;color:var(--ink);margin-bottom:8px}
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:rgb(0 0 0/.45);align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{align-items:center}.panel{border-radius:20px}}
+.head{display:flex;gap:16px}
+.head .po{width:110px;flex:none}
+.head h3{font:700 20px/1.15 Unbounded,sans-serif;margin:0 0 6px}
+.ov{font-size:14px;color:var(--mute);margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin:18px 0 8px}
+.sts{display:grid;gap:8px}
+.st{height:48px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:600;text-align:left}
+.st[aria-pressed=true]{border-color:currentColor;background:var(--acc2)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.btn{height:44px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.sp{flex:1}
+label.f{display:block;margin-top:14px;font-size:14px;font-weight:600}
+label.f input{display:block;width:100%;height:46px;margin-top:6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.hs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -4px;padding-left:4px}
+.hs>*{flex:0 0 92px;scroll-snap-align:start}
+.pp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0}
+.av{width:72px;height:72px;border-radius:50%;background:var(--line);overflow:hidden;display:grid;place-items:center;font-weight:700;color:var(--mute);position:relative}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pn{font-size:13px;font-weight:700;line-height:1.2}
+.pp .mt{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.grid.sm{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Кино<i>тека</i></h1>
+   <span class="sync" id="sync"></span>
+   <button class="icon" id="setBtn" aria-label="Настройки">⚙︎</button>
+  </div>
+  <div class="search">
+   <input id="q" type="search" placeholder="Найти фильм, сериал или мультфильм" autocomplete="off" enterkeyhint="search">
+   <button class="icon" id="clr" aria-label="Очистить" hidden>✕</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="kinds" id="kinds"></div>
+ </div>
+</header>
+<main class="wrap" id="main"></main>
+
+<div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ST=[['later','Посмотреть потом','var(--later)'],['liked','Понравилось','var(--liked)'],['meh','Норм, на разочек','var(--meh)'],
+ ['disliked','Не понравилось','var(--disliked)'],['dropped','Не досмотрели','var(--dropped)']];
+const KD=[['all','Всё'],['film','Фильмы'],['series','Сериалы'],['cartoon','Мультфильмы']];
+const KN={film:'Фильм',series:'Сериал',cartoon:'Мультфильм'};
+const IMG='https://image.tmdb.org/t/p/';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let cfg=ls.get('kt.cfg',{tmdb:'',gh:'',repo:'web-crab/kinoteka-data'});
+let data=ls.get('kt.data',{items:[]});
+let sha=ls.get('kt.sha',null);
+let view=ls.get('kt.view',{st:'later',kd:'all'});
+let found=[],q='',busy=0,queue=Promise.resolve();
+const pool=new Map();
+
+/* ---------- utils ---------- */
+const toast=(t)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+const setSync=t=>$('#sync').textContent=t;
+const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(r)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е');
+
+/* ---------- GitHub storage ---------- */
+const ghUrl=()=>`https://api.github.com/repos/${cfg.repo}/contents/data.json`;
+const ghH=()=>({Authorization:`Bearer ${cfg.gh}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+async function pull(){
+ const r=await fetch(ghUrl()+'?t='+Date.now(),{headers:ghH(),cache:'no-store'});
+ if(r.status===404)return{d:{items:[]},sha:null};
+ if(!r.ok)throw new Error(r.status===401?'GitHub не принял токен':'GitHub: ошибка '+r.status);
+ const j=await r.json();
+ return{d:JSON.parse(b64d(j.content)),sha:j.sha};
+}
+async function refresh(){
+ if(!cfg.gh){setSync('');return}
+ setSync('Загружаю…');
+ try{const {d,sha:s}=await pull();data=d;data.items||=[];sha=s;persist();render();setSync('')}
+ catch(e){setSync('Нет связи');toast(e.message)}
+}
+function persist(){ls.set('kt.data',data);ls.set('kt.sha',sha)}
+/* change(fn): apply locally at once, then re-apply on the freshest copy from GitHub and save */
+function change(fn,msg){
+ fn(data);persist();render();
+ if(!cfg.gh){toast('Сохранено только на этом устройстве — добавьте токен GitHub в настройках');return}
+ busy++;setSync('Сохраняю…');
+ queue=queue.then(async()=>{
+  for(let i=0;i<4;i++){
+   const {d,sha:s}=await pull();d.items||=[];fn(d);
+   const r=await fetch(ghUrl(),{method:'PUT',headers:ghH(),body:JSON.stringify({message:msg,content:b64e(JSON.stringify(d,null,1)+'\n'),...(s?{sha:s}:{})})});
+   if(r.ok){const j=await r.json();sha=j.content.sha;data=d;persist();return}
+   if(r.status!==409&&r.status!==422)throw new Error('GitHub: ошибка '+r.status);
+  }
+  throw new Error('Не удалось сохранить, попробуйте ещё раз');
+ }).catch(e=>{toast(e.message);setSync('Не сохранено');refresh()}).finally(()=>{if(!--busy){setSync('');render()}});
+}
+
+/* ---------- TMDB ---------- */
+async function tmdb(path,params={}){
+ const u=new URL('https://api.themoviedb.org/3'+path);
+ const bearer=cfg.tmdb.startsWith('eyJ');
+ Object.entries({language:'ru-RU',...params}).forEach(([k,v])=>u.searchParams.set(k,v));
+ if(!bearer)u.searchParams.set('api_key',cfg.tmdb);
+ const r=await fetch(u,{headers:bearer?{Authorization:'Bearer '+cfg.tmdb}:{}});
+ if(!r.ok)throw new Error(r.status===401?'TMDB не принял ключ':'TMDB: ошибка '+r.status);
+ return r.json();
+}
+const toItem=x=>({id:`${x.media_type}:${x.id}`,tmdb:x.id,media:x.media_type,
+ kind:(x.genre_ids||[]).includes(16)?'cartoon':x.media_type==='tv'?'series':'film',
+ title:x.title||x.name||x.original_title||x.original_name,orig:x.original_title||x.original_name||'',
+ year:(x.release_date||x.first_air_date||'').slice(0,4),poster:x.poster_path||'',overview:x.overview||''});
+let st;
+function search(){
+ clearTimeout(st);found=[];
+ if(q.trim().length<2){render();return}
+ if(!cfg.tmdb){render();return}
+ st=setTimeout(async()=>{
+  const my=q;
+  try{const j=await tmdb('/search/multi',{query:q.trim(),include_adult:'false'});
+   if(my!==q)return;
+   found=j.results.filter(x=>x.media_type==='movie'||x.media_type==='tv').map(toItem);found.forEach(t=>pool.set(t.id,t));render();
+  }catch(e){toast(e.message)}
+ },350);
+}
+
+/* ---------- render ---------- */
+const stOf=k=>ST.find(s=>s[0]===k);
+const poster=(it,w='w342')=>`<div class="po">${it.poster?`<img src="${IMG}${w}${esc(it.poster)}" alt="" loading="lazy">`:esc(it.title)}</div>`;
+function card(it,showSt){
+ const s=showSt&&stOf(it.status);
+ return `<button class="it" data-id="${esc(it.id)}">${s?`<span class="badge" style="background:${s[2]}">${esc(s[1])}</span>`:''}${poster(it)}
+ <span class="tt">${esc(it.title)}</span><span class="mt">${esc([it.year,KN[it.kind]].filter(Boolean).join(' · '))}</span></button>`;
+}
+function render(){
+ const items=data.items;
+ const kdOk=it=>view.kd==='all'||it.kind===view.kd;
+ $('#tabs').innerHTML=ST.map(([k,n,c])=>`<button class="tab" data-st="${k}" aria-pressed="${!q&&view.st===k}"><span class="dot" style="background:${c}"></span>${n}<b>${items.filter(i=>i.status===k&&kdOk(i)).length}</b></button>`).join('');
+ $('#kinds').innerHTML=KD.map(([k,n])=>`<button class="kind" data-kd="${k}" aria-pressed="${view.kd===k}">${n}</button>`).join('');
+ $('#clr').hidden=!q;
+ const m=$('#main');
+ if(q){
+  const nq=norm(q.trim());
+  const mine=items.filter(i=>kdOk(i)&&(norm(i.title).includes(nq)||norm(i.orig).includes(nq)));
+  const ids=new Set(items.map(i=>i.id));
+  const fr=found.filter(i=>!ids.has(i.id)&&kdOk(i));
+  m.innerHTML=(mine.length?`<h2>В ваших списках</h2><div class="grid">${mine.map(i=>card(i,1)).join('')}</div>`:'')+
+   (!cfg.tmdb?`<div class="empty"><strong>Нужен ключ TMDB</strong>Чтобы искать по базе фильмов, добавьте ключ в настройках.</div>`:
+   q.trim().length<2?'':`<h2>Найдено в TMDB</h2>`+(fr.length?`<div class="grid">${fr.map(i=>card(i)).join('')}</div>`:`<p class="mt">Пока ничего — продолжайте печатать.</p>`));
+  return;
+ }
+ const list=items.filter(i=>i.status===view.st&&kdOk(i)).sort((a,b)=>(b.updated||'').localeCompare(a.updated||''));
+ m.innerHTML=list.length?`<div class="grid">${list.map(i=>card(i)).join('')}</div>`:
+  `<div class="empty"><strong>${items.length?'Здесь пока пусто':'Каталог пуст'}</strong>Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.</div>`;
+}
+
+/* ---------- sheets: film ↔ person navigation ---------- */
+const sheet=$('#sheet'),panel=$('#panel');
+let stack=[];
+function open(html){panel.innerHTML=html;sheet.classList.add('open');panel.scrollTop=0}
+function close(){sheet.classList.remove('open');stack=[]}
+function go(e){stack.push(e);show()}
+function back(){stack.pop();stack.length?show():close()}
+function show(){const e=stack[stack.length-1];e.t==='i'?showItem(e.id):showPerson(e.id)}
+sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const navRow=extra=>`<div class="row">${stack.length>1?'<button class="btn ghost" data-back>← Назад</button>':''}<span class="sp"></span>${extra||''}<button class="btn ghost" data-x>Закрыть</button></div>`;
+const face=(p,sub)=>`<button class="pp" data-p="${p.id}"><span class="av">${p.profile_path?`<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy">`:esc((p.name||'?')[0])}</span><span class="pn">${esc(p.name)}</span>${sub?`<span class="mt">${esc(sub)}</span>`:''}</button>`;
+const mini=it=>{const m=data.items.find(i=>i.id===it.id),s=m&&stOf(m.status);
+ return `<button class="it" data-id="${esc(it.id)}">${s?`<span class="badge" style="background:${s[2]}">${esc(s[1])}</span>`:''}${poster(it,'w185')}<span class="tt">${esc(it.title)}</span><span class="mt">${esc(it.year)}</span></button>`};
+const fmtMin=m=>m?`${Math.floor(m/60)?Math.floor(m/60)+' ч ':''}${m%60} мин`:'';
+const detCache=new Map();
+
+function showItem(id){
+ const mine=data.items.find(i=>i.id===id);
+ const it=mine||pool.get(id);if(!it)return back();
+ const [media,tid]=id.split(':');
+ const det=detCache.get(id);
+ let kind=it.kind;
+ const people=det?.people||'';
+ open(`<div class="head">${poster(it)}<div><h3>${esc(it.title)}</h3>
+  <div class="mt">${esc([it.orig&&it.orig!==it.title?it.orig:'',it.year,det?.extra].filter(Boolean).join(' · '))}</div>
+  <p class="ov">${esc(it.overview||det?.overview||'')}</p></div></div>
+  <div class="lbl">Что это</div><div class="seg">${Object.entries(KN).map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div>
+  <div class="lbl">${mine?'Перенести в список':'Добавить в список'}</div>
+  <div class="sts">${ST.map(([k,n,c])=>`<button class="st" data-s="${k}" aria-pressed="${mine?.status===k}" style="color:${c}"><span class="dot" style="background:${c}"></span><span style="color:var(--ink)">${n}</span></button>`).join('')}</div>
+  <div id="more">${det?det.html:(cfg.tmdb?'<p class="mt" style="margin-top:18px">Загружаю режиссёра, актёров и похожее…</p>':'')}</div>
+  ${navRow(`<a class="btn ghost" href="https://www.themoviedb.org/${media}/${tid}" target="_blank" rel="noopener" style="display:flex;align-items:center;text-decoration:none">TMDB</a>${mine?'<button class="btn danger" data-del>Удалить</button>':''}`)}`);
+ panel.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(common(b))return;
+  if(b.dataset.k){kind=b.dataset.k;
+   if(mine)change(d=>{const x=d.items.find(i=>i.id===id);if(x){x.kind=kind;x.updated=new Date().toISOString()}},`kind: ${it.title}`);
+   else it.kind=kind;
+   return showItem(id)}
+  if(b.dataset.s){const s=b.dataset.s,now=new Date().toISOString();
+   change(d=>{const x=d.items.find(i=>i.id===id);
+    if(x){x.status=s;x.kind=kind;x.updated=now}else d.items.push({...it,kind,status:s,added:now,updated:now})},`${stOf(s)[1]}: ${it.title}`);
+   toast(`«${it.title}» → ${stOf(s)[1]}`);return stack.length>1?showItem(id):close()}
+  if(b.dataset.del!=null){
+   if(b.dataset.sure==null){b.dataset.sure='';b.textContent='Точно удалить?';return}
+   change(d=>{d.items=d.items.filter(i=>i.id!==id)},`delete: ${it.title}`);toast('Удалено');back()}
+ };
+ if(!det&&cfg.tmdb)loadDetails(id,media,tid);
+}
+async function loadDetails(id,media,tid){
+ try{
+  const j=await tmdb(`/${media}/${tid}`,{append_to_response:'credits,recommendations,similar'});
+  const dirs=media==='movie'?j.credits.crew.filter(c=>c.job==='Director'):(j.created_by||[]);
+  const cast=j.credits.cast.slice(0,15);
+  const rec=[...(j.recommendations?.results||[]),...(j.similar?.results||[])].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,18)
+   .map(x=>{const t=toItem({media_type:media,...x});pool.set(t.id,t);return t});
+  const extra=[j.genres?.map(g=>g.name).slice(0,3).join(', '),
+   media==='movie'?fmtMin(j.runtime):j.number_of_seasons?`${j.number_of_seasons} сез.`:'',
+   j.vote_average?`★ ${j.vote_average.toFixed(1)}`:''].filter(Boolean).join(' · ');
+  const html=(dirs.length?`<div class="lbl">${media==='movie'?'Режиссёр':'Создатели'}</div><div class="hs">${dirs.map(p=>face(p)).join('')}</div>`:'')+
+   (cast.length?`<div class="lbl">В ролях</div><div class="hs">${cast.map(p=>face(p,p.character)).join('')}</div>`:'')+
+   (rec.length?`<div class="lbl">Похожее</div><div class="hs">${rec.map(mini).join('')}</div>`:'');
+  detCache.set(id,{html,extra,overview:j.overview});
+  const top=stack[stack.length-1];
+  if(sheet.classList.contains('open')&&top?.t==='i'&&top.id===id){const st=panel.scrollTop;showItem(id);panel.scrollTop=st}
+ }catch(e){const m=$('#more');if(m)m.innerHTML=`<p class="mt" style="margin-top:18px">${esc(e.message)}</p>`}
+}
+const perCache=new Map();
+async function showPerson(pid){
+ let p=perCache.get(pid);
+ if(!p){open(`<p class="mt">Загружаю…</p>${navRow()}`);panel.onclick=e=>{const b=e.target.closest('button');if(b)common(b)};
+  try{const j=await tmdb(`/person/${pid}`,{append_to_response:'combined_credits'});
+   const conv=arr=>{const seen=new Set();return arr.filter(x=>(x.media_type==='movie'||x.media_type==='tv')&&!seen.has(x.media_type+x.id)&&seen.add(x.media_type+x.id))
+    .map(x=>{const t=toItem(x);pool.set(t.id,t);return t}).sort((a,b)=>(b.year||'0').localeCompare(a.year||'0'))};
+   const crew=j.combined_credits.crew,cast=j.combined_credits.cast.filter(x=>!(x.genre_ids||[]).some(g=>g===10763||g===10767)&&x.character!=='Self'&&!/^(himself|herself|self|себя|сам)/i.test(x.character||''));
+   p={name:j.name,photo:j.profile_path,born:j.birthday,place:j.place_of_birth,
+    dir:conv(crew.filter(c=>c.job==='Director'||c.job==='Creator')),
+    act:conv(cast),bio:j.biography};
+   perCache.set(pid,p);
+  }catch(e){open(`<p class="mt">${esc(e.message)}</p>${navRow()}`);return}
+  const top=stack[stack.length-1];if(!(top?.t==='p'&&top.id===pid))return;
+ }
+ const sec=(t,a)=>a.length?`<div class="lbl">${t} · ${a.length}</div><div class="grid sm">${a.map(mini).join('')}</div>`:'';
+ const mineN=[...p.dir,...p.act].filter((x,i,a)=>a.indexOf(x)===i&&data.items.some(m=>m.id===x.id)).length;
+ open(`<div class="head"><div class="po" style="width:96px;flex:none">${p.photo?`<img src="${IMG}w185${esc(p.photo)}" alt="">`:''}</div><div><h3>${esc(p.name)}</h3>
+  <div class="mt">${esc([p.born&&new Date(p.born+'T12:00').getFullYear()+' г. р.',p.place].filter(Boolean).join(' · '))}</div>
+  ${mineN?`<div class="mt" style="margin-top:6px;color:var(--acc);font-weight:700">В ваших списках: ${mineN}</div>`:''}
+  ${p.bio?`<p class="ov">${esc(p.bio)}</p>`:''}</div></div>
+  ${p.dir.length>=p.act.length?sec('Режиссёр',p.dir)+sec('Актёр',p.act):sec('Актёр',p.act)+sec('Режиссёр',p.dir)}
+  ${navRow()}`);
+ panel.onclick=e=>{const b=e.target.closest('button');if(b)common(b)};
+}
+function common(b){
+ if(b.dataset.x!=null){close();return 1}
+ if(b.dataset.back!=null){back();return 1}
+ if(b.dataset.p){go({t:'p',id:+b.dataset.p});return 1}
+ if(b.classList.contains('it')){go({t:'i',id:b.dataset.id});return 1}
+}
+function openItem(id){stack=[];go({t:'i',id})}
+
+function openSettings(){
+ open(`<h3 style="font:700 20px/1.15 Unbounded,sans-serif;margin:0">Настройки</h3>
+ <p class="hint">Ключи хранятся только в этом браузере. На каждом устройстве их нужно ввести один раз.</p>
+ <label class="f">Ключ TMDB<input id="fT" value="${esc(cfg.tmdb)}" autocomplete="off" spellcheck="false"></label>
+ <p class="hint">API Key или API Read Access Token со страницы themoviedb.org/settings/api</p>
+ <label class="f">Токен GitHub<input id="fG" type="password" value="${esc(cfg.gh)}" autocomplete="off" spellcheck="false"></label>
+ <p class="hint">Fine-grained token с доступом Contents: Read and write к репозиторию ниже</p>
+ <label class="f">Репозиторий с данными<input id="fR" value="${esc(cfg.repo)}" autocomplete="off" spellcheck="false"></label>
+ <div class="row"><button class="btn" data-save>Сохранить</button><button class="btn ghost" data-exp>Скачать JSON</button><span class="sp"></span><button class="btn ghost" data-x>Закрыть</button></div>`);
+ panel.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x!=null)return close();
+  if(b.dataset.exp!=null){const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+   a.download=`kinoteka-${new Date().toLocaleDateString('sv')}.json`;a.click();return}
+  if(b.dataset.save!=null){cfg={tmdb:$('#fT').value.trim(),gh:$('#fG').value.trim(),repo:$('#fR').value.trim()||'web-crab/kinoteka-data'};
+   ls.set('kt.cfg',cfg);close();toast('Сохранено');refresh();search()}
+ };
+}
+
+/* ---------- events ---------- */
+$('#q').addEventListener('input',e=>{q=e.target.value;render();search()});
+$('#clr').onclick=()=>{q='';$('#q').value='';found=[];render();$('#q').focus()};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;view.st=b.dataset.st;ls.set('kt.view',view);
+ if(q){q='';$('#q').value='';found=[]}render()};
+$('#kinds').onclick=e=>{const b=e.target.closest('[data-kd]');if(!b)return;view.kd=b.dataset.kd;ls.set('kt.view',view);render()};
+$('#main').onclick=e=>{const b=e.target.closest('.it');if(b)openItem(b.dataset.id)};
+$('#setBtn').onclick=openSettings;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh()});
+
+render();
+if(!cfg.tmdb||!cfg.gh)openSettings();else refresh();
+}
+</script>
+</body>
+</html>
