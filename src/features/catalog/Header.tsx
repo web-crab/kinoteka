@@ -18,7 +18,7 @@ export function Header(props: { q: string; onQ(q: string): void }) {
         <div className="flex items-center gap-3 pt-3">
           <Logo />
           {backend.mode === 'fake' && (
-            <span className="rounded-full bg-pink-950 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-pink-500">
+            <span className="rounded-full bg-pink-950 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-pink-400">
               Тестовые данные
             </span>
           )}
@@ -28,7 +28,7 @@ export function Header(props: { q: string; onQ(q: string): void }) {
           <button
             type="button"
             aria-label="Настройки"
-            className="grid size-11 flex-none place-items-center rounded-xl hover:bg-indigo-900"
+            className="grid size-11 flex-none place-items-center rounded-xl hover:bg-indigo-900 active:scale-[0.94] motion-safe:transition-transform"
             onClick={() => nav.open('/settings')}
           >
             <Settings aria-hidden="true" size={20} />

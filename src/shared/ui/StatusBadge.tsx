@@ -7,10 +7,10 @@ export function StatusBadge(props: { status: Status }) {
   const s = statusInfo(props.status);
   return (
     <span
-      className="absolute top-1.5 left-1.5 z-[1] flex items-center gap-1 rounded-full px-2 py-[3px] text-xs font-bold text-white"
+      className="absolute top-1.5 left-1.5 z-[1] flex items-center gap-1 rounded-full px-2 py-[3px] text-xs font-bold text-gray-950"
       style={{ background: s.color }}
     >
-      <StatusIcon status={s.key} color="#fff" size={12} />
+      <StatusIcon status={s.key} size={12} />
       {s.name}
     </span>
   );

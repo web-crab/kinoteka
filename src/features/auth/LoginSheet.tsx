@@ -27,6 +27,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
         autoComplete="on"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (checking) return;
           setChecking(true);
           setError('');
           try {
@@ -57,7 +58,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
           Введите пароль один раз — этот браузер запомнит вход.
         </p>
         {backend.testPassword && (
-          <p className="m-0 mt-1 text-[13px] font-bold text-pink-500">
+          <p className="m-0 mt-1 text-[13px] font-bold text-pink-400">
             Тестовый режим — пароль: {backend.testPassword}
           </p>
         )}
@@ -78,11 +79,11 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <p role="alert" className="m-0 mt-1 min-h-5 text-[13px] text-pink-500">
+        <p role="alert" className="m-0 mt-1 min-h-5 text-[13px] text-pink-400">
           {error}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={checking}>
+          <Button type="submit" aria-busy={checking}>
             {checking ? 'Проверяю…' : 'Войти'}
           </Button>
           <span className="flex-1" />

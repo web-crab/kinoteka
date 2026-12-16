@@ -20,7 +20,7 @@ export function SearchBox(props: { q: string; onQ(q: string): void }) {
         <button
           type="button"
           aria-label="Очистить"
-          className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-xl hover:bg-indigo-900"
+          className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-xl hover:bg-indigo-900 active:scale-[0.94] motion-safe:transition-transform"
           onClick={() => {
             props.onQ('');
             inputRef.current?.focus();

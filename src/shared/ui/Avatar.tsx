@@ -10,7 +10,7 @@ export function Avatar(props: { person: PersonRef }) {
   return (
     <button
       type="button"
-      className="flex flex-col items-center gap-1 p-0 text-center"
+      className="flex flex-col items-center gap-1 p-0 text-center active:scale-[0.97] motion-safe:transition-transform"
       onClick={() => nav.open(`/person/${person.id}`)}
     >
       <span

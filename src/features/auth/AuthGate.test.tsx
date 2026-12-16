@@ -53,6 +53,21 @@ it('a wrong password says «Неверный пароль»', async () => {
   expect(services.config.get().gh).toBe('');
 });
 
+it('while the password is checked, «Войти» is busy, not disabled, and ignores a second submit', async () => {
+  const derive = vi
+    .spyOn(crypto.subtle, 'deriveKey')
+    .mockReturnValue(new Promise<CryptoKey>(() => {}));
+  const { user } = renderApp({ cfg: signedOut });
+  const dialog = await login();
+  await user.type(within(dialog).getByLabelText('Пароль'), FAKE_PASSWORD);
+  await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
+  const busy = await within(dialog).findByRole('button', { name: 'Проверяю…' });
+  expect(busy).toHaveAttribute('aria-busy', 'true');
+  expect(busy).toBeEnabled();
+  await user.type(within(dialog).getByLabelText('Пароль'), '{Enter}');
+  expect(derive).toHaveBeenCalledTimes(1);
+});
+
 it('the test password logs in and refreshes', async () => {
   const { user, services, storage } = renderApp({
     cfg: signedOut,

@@ -22,7 +22,7 @@ export function StatusTabs(props: { searching: boolean; onPick(): void }) {
             setView((v) => (v.st === s.key ? v : { ...v, st: s.key, tg: [] }));
             props.onPick();
           }}
-          className="group flex h-[38px] flex-none items-center gap-[7px] rounded-full border border-indigo-900 bg-indigo-950 px-3.5 text-sm font-semibold aria-pressed:border-indigo-50 aria-pressed:bg-indigo-50 aria-pressed:text-gray-950"
+          className="group flex h-[38px] flex-none active:scale-[0.97] motion-safe:transition-transform items-center gap-[7px] rounded-full border border-indigo-900 bg-indigo-950 px-3.5 text-sm font-semibold aria-pressed:border-indigo-50 aria-pressed:bg-indigo-50 aria-pressed:text-gray-950"
         >
           <StatusIcon status={s.key} color={s.color} size={16} />
           {s.name}{' '}

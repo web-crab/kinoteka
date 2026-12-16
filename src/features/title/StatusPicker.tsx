@@ -18,7 +18,7 @@ export function StatusPicker(props: {
             aria-pressed={props.value === s.key}
             onClick={() => props.onPick(s)}
             style={{ color: s.color }}
-            className="flex min-h-[62px] flex-col items-center justify-center gap-[5px] rounded-xl border border-indigo-900 px-0.5 py-1.5 text-center text-[13px] leading-[1.1] font-semibold aria-pressed:border-current aria-pressed:bg-pink-950 max-[380px]:text-xs"
+            className="flex min-h-[62px] flex-col active:scale-[0.97] motion-safe:transition-transform items-center justify-center gap-[5px] rounded-xl border border-indigo-900 px-0.5 py-1.5 text-center text-[13px] leading-[1.1] font-semibold aria-pressed:border-current aria-pressed:bg-pink-950 max-[380px]:text-xs"
           >
             <StatusIcon status={s.key} color={s.color} size={20} />
             <span className="text-indigo-50">{s.name}</span>

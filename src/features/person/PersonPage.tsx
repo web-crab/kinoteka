@@ -70,7 +70,7 @@ export function PersonPage(props: { id: number }) {
             {[p.born, p.place].filter(Boolean).join(' · ')}
           </div>
           {own.size > 0 && (
-            <div className="mt-1.5 text-[13px] leading-tight font-bold text-pink-500">
+            <div className="mt-1.5 text-[13px] leading-tight font-bold text-pink-400">
               В ваших списках: {own.size}
             </div>
           )}

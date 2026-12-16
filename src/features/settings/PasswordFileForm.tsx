@@ -75,7 +75,7 @@ export function PasswordFileForm() {
         role="status"
         className={
           message.error
-            ? 'm-0 mt-1 min-h-5 text-[13px] text-pink-500'
+            ? 'm-0 mt-1 min-h-5 text-[13px] text-pink-400'
             : 'm-0 mt-1 min-h-5 text-[13px] text-violet-300'
         }
       >

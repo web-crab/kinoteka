@@ -27,7 +27,7 @@ export function TitleCard(props: {
   return (
     <button
       type="button"
-      className="group relative flex flex-col gap-1.5 p-0 text-left"
+      className="group relative flex flex-col gap-1.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
       onClick={() => nav.open(titlePath(item), item)}
       onPointerEnter={warm}
       onTouchStart={warm}
