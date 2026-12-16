@@ -129,9 +129,17 @@ test('search shows people between own and TMDB titles; a person closes back to t
     /^Люди/,
     /^Найдено в TMDB/,
   ]);
-  // The face is the one of a title sheet's cast.
+  // A person is as wide as a title card, the photo square; name and job 14 px.
+  const card = await main
+    .getByRole('region', { name: 'Найдено в TMDB' })
+    .getByRole('button')
+    .first()
+    .boundingBox();
   const face = await keanu.locator('img').boundingBox();
-  expect(Math.round(face?.width ?? 0)).toBe(72);
+  expect(Math.round(face?.width ?? 0)).toBe(Math.round(card?.width ?? -1));
+  expect(Math.round(face?.height ?? 0)).toBe(Math.round(face?.width ?? -1));
+  await expect(keanu.getByText('Киану Ривз')).toHaveCSS('font-size', '14px');
+  await expect(keanu.getByText('Актёр')).toHaveCSS('font-size', '14px');
   await keanu.click();
   const sheet = page.getByRole('dialog');
   await expect(

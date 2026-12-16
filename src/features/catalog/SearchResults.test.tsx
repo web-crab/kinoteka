@@ -90,18 +90,18 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
   expect(screen.queryByRole('region', { name: 'Недавно открытые' })).toBeNull();
 });
 
-it('a chosen type or tag hides people; «Без тегов» keeps them', async () => {
+it('people stay whatever the type or the tags', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'ри');
   await screen.findByRole('region', { name: 'Люди' });
+  await user.click(screen.getByRole('button', { name: /^Сериалы \d+$/ }));
+  expectCards(region('Люди'), ['Киану Ривз Актёр']);
   await user.click(screen.getByRole('button', { name: /^Фильмы \d+$/ }));
-  expect(screen.queryByRole('region', { name: 'Люди' })).toBeNull();
-  await user.click(screen.getByRole('button', { name: /^Всё \d+$/ }));
-  expect(region('Люди')).toBeVisible();
   await user.click(screen.getByRole('button', { name: /^пересмотреть \d+$/ }));
-  expect(screen.queryByRole('region', { name: 'Люди' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Найдено в TMDB' })).toBeNull();
+  expectCards(region('Люди'), ['Киану Ривз Актёр']);
   await user.click(screen.getByRole('button', { name: /^Без тегов \d+$/ }));
-  expect(region('Люди')).toBeVisible();
+  expectCards(region('Люди'), ['Киану Ривз Актёр']);
 });
 
 it('people are not counted in the types', async () => {
