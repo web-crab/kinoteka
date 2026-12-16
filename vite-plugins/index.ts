@@ -2,17 +2,29 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 
-/** Real builds only: deploy/access.json goes next to the site. */
+/** Real mode only: deploy/access.json goes next to the site, and dev:real serves it at the same address. */
 export function accessJson(): Plugin {
   let file: string | null = null;
+  let base = '/';
   return {
     name: 'kinoteka:access-json',
-    apply: 'build',
     configResolved(config) {
+      base = config.base;
       file =
         config.env.VITE_BACKEND === 'real'
           ? resolve(config.root, 'deploy/access.json')
           : null;
+    },
+    configureServer(server) {
+      if (!file) return;
+      const path = file;
+      server.middlewares.use(`${base}access.json`, (_req, res) => {
+        void readFile(path, 'utf8').then((json) => {
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(json);
+        });
+      });
     },
     async generateBundle() {
       if (!file) return;
