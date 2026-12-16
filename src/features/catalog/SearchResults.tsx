@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useCatalog, useCfg, useViewState } from '../../app/context';
 import {
   kindMatches,
@@ -6,19 +6,15 @@ import {
   tagsMatch,
 } from '../../shared/domain/filters';
 import { CatalogGrid } from './CatalogGrid';
+import { PlaceTitle } from './PlaceTitle';
 import { useSearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
 
-function Block(props: { title: string; children: ReactNode }) {
-  const id = useId();
+/** A part of the results; the region is named without the count, which changes as you type. */
+function Block(props: { title: string; count?: number; children: ReactNode }) {
   return (
-    <section aria-labelledby={id}>
-      <h2
-        id={id}
-        className="mt-6 mb-3 font-display text-lg leading-tight font-bold"
-      >
-        {props.title}
-      </h2>
+    <section aria-label={props.title} className="mt-10 first:mt-0">
+      <PlaceTitle name={props.title} count={props.count || undefined} />
       {props.children}
     </section>
   );
@@ -50,7 +46,7 @@ export function SearchResults(props: { q: string }) {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <Block title="Найдено в TMDB">
+      <Block title="Найдено в TMDB" count={found.length}>
         {found.length ? (
           <CatalogGrid items={found} />
         ) : (
@@ -69,7 +65,7 @@ export function SearchResults(props: { q: string }) {
   return (
     <>
       {mine.length > 0 && (
-        <Block title="В ваших списках">
+        <Block title="Просмотрено" count={mine.length}>
           <CatalogGrid items={mine} showStatus />
         </Block>
       )}

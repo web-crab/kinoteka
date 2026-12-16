@@ -33,5 +33,13 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
       .boundingBox();
     expect(title?.y).toBe(logo?.y);
     expect(title?.height).toBe(logo?.height);
+    // So does the first title of the search results.
+    await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
+    const found = await page
+      .getByRole('main')
+      .getByRole('heading', { level: 2, name: /^Просмотрено/ })
+      .boundingBox();
+    expect(found?.y).toBe(logo?.y);
+    expect(found?.height).toBe(logo?.height);
   }
 });

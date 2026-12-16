@@ -5,6 +5,7 @@ import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Header } from './Header';
 import { SearchResults } from './SearchResults';
+import { PlaceTitle } from './PlaceTitle';
 
 const START_HINT =
   'Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.';
@@ -28,18 +29,16 @@ function CatalogSection() {
   }
 }
 
-/**
- * On a computer, the title over the grid: the list and how many titles are shown.
- * It shares the logo's size and top (main's pt-5 = the column's py-5), so both sit on one line.
- */
+/** On a computer, the list's title over the grid; on a phone the bottom bar names it. */
 function SectionTitle() {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   return (
-    <h2 className="m-0 mb-5 hidden font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] lg:block">
-      {statusInfo(view.st).name}{' '}
-      <span className="text-accent">{visibleItems(catalog, view).length}</span>
-    </h2>
+    <PlaceTitle
+      name={statusInfo(view.st).name}
+      count={visibleItems(catalog, view).length}
+      className="hidden lg:block"
+    />
   );
 }
 

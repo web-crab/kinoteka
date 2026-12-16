@@ -1,4 +1,4 @@
-/** The site name; the list title on a computer copies its size and type (SectionTitle). */
+/** The site name; the titles over cards copy its size and type (PlaceTitle). */
 export function Logo() {
   return (
     <h1 className="m-0 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em]">
