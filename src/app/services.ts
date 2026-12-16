@@ -4,7 +4,11 @@ import type { Persister } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
-import { normalizeView, pruneView } from '../shared/domain/filters';
+import {
+  normalizeView,
+  pruneView,
+  withoutTags,
+} from '../shared/domain/filters';
 import { readRecent, type Recent } from '../shared/domain/recent';
 import type { Cfg, View } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
@@ -65,11 +69,14 @@ export function createServices(
   const kv = createKv(backend.kvPrefix, opts.storage);
   const config = createStore(readCfg(kv.get<unknown>('cfg', null)));
   const view = createStore(normalizeView(kv.get<unknown>('view', null)));
+  const searching = createStore(false);
   persistTo(config, kv, 'cfg');
-  persistTo(view, kv, 'view');
+  // Tags chosen in the search stay out of storage: a reload opens the list, without them.
+  view.subscribe(() =>
+    kv.set('view', searching.get() ? withoutTags(view.get()) : view.get()),
+  );
   const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
   persistTo(recent, kv, 'recent');
-  const searching = createStore(false);
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;

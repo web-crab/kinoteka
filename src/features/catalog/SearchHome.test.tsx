@@ -67,7 +67,7 @@ it('a click on the field opens the search page: «Поиск», no list pressed;
   expect(screen.getByText(HINT)).toHaveClass('text-base');
 });
 
-it('typing from a list opens the search page with the results; type and tags come back', async () => {
+it('typing from a list opens the search page with the results, type and tags with them', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'мат');
   expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
@@ -222,4 +222,21 @@ it('on the search page the type and the tags narrow the recent titles', async ()
   await user.click(tab('Без тегов 1'));
   expect(names()).toHaveLength(1);
   expect(names()[0]).toHaveAccessibleName('Форрест Гамп 1994 · Фильм');
+});
+
+it('a recent query drops the tags chosen on the search page, as typing does', async () => {
+  const { user } = renderApp({
+    recent: { queries: ['форрест'], titles: [matrix, forrest] },
+  });
+  await user.click(searchbox());
+  await user.click(tab('пересмотреть 1'));
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(within(main()).getByRole('button', { name: 'форрест' }));
+  expect(searchbox()).toHaveValue('форрест');
+  expect(
+    screen.queryByRole('button', { name: /^пересмотреть/, pressed: true }),
+  ).toBeNull();
+  expect(
+    await screen.findByRole('region', { name: 'Найдено в TMDB' }),
+  ).toBeVisible();
 });

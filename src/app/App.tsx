@@ -19,6 +19,14 @@ function Shell() {
   const [q, setQ] = useState('');
   const { searching } = useSearchPlace();
   const [, setView] = useViewState();
+  // In the search, the recent titles and the results are different places: going between
+  // them, by typing or by a recent query, drops the tag choice. A query waiting under a
+  // list leaves the list's tags alone.
+  const changeQ = (next: string) => {
+    const crossing = (q.trim() === '') !== (next.trim() === '');
+    if (searching && crossing) setView(withoutTags);
+    setQ(next);
+  };
   // The search and the lists are different places: going between them drops the tag choice.
   const placeSeen = useRef(searching);
   useEffect(() => {
@@ -28,7 +36,7 @@ function Shell() {
   }, [searching, setView]);
   return (
     <>
-      <CatalogScreen q={q} onQ={setQ} />
+      <CatalogScreen q={q} onQ={changeQ} />
       <SheetHost />
       <AuthGate />
       <ToastViewport />

@@ -1,11 +1,5 @@
 import { Settings } from 'lucide-react';
-import {
-  useCatalog,
-  useSearchPlace,
-  useServices,
-  useViewState,
-} from '../../app/context';
-import { withoutTags } from '../../shared/domain/filters';
+import { useCatalog, useSearchPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useSheetNav } from '../../app/nav';
 import { KindTabs } from './KindTabs';
@@ -32,17 +26,9 @@ function SyncLabel() {
 export function Header(props: { q: string; onQ(q: string): void }) {
   const { backend } = useServices();
   const nav = useSheetNav();
-  const [, setView] = useViewState();
   const place = useSearchPlace();
   // The filters count the place: a list does not see the query waiting in the field.
   const placeQ = place.searching ? props.q : '';
-  // In the search, the recent titles and the results are different places: going between
-  // them drops the tag choice. A query waiting under a list leaves the list's tags alone.
-  const changeQ = (q: string) => {
-    const crossing = (props.q.trim() === '') !== (q.trim() === '');
-    if (place.searching && crossing) setView(withoutTags);
-    props.onQ(q);
-  };
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
     // fixed bottom bar inside it.
@@ -59,7 +45,7 @@ export function Header(props: { q: string; onQ(q: string): void }) {
         <SearchBox
           q={props.q}
           searching={place.searching}
-          onQ={changeQ}
+          onQ={props.onQ}
           onEnter={place.enter}
         />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
