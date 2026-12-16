@@ -65,7 +65,7 @@ export function SearchResults(props: { q: string }) {
   return (
     <>
       {mine.length > 0 && (
-        <Block title="Просмотрено" count={mine.length}>
+        <Block title="В каталоге" count={mine.length}>
           <CatalogGrid items={mine} showStatus />
         </Block>
       )}
