@@ -1,9 +1,16 @@
 import type { Media } from '../domain/types';
-import type { TmdbDetails, TmdbPerson, TmdbSearchResponse } from './types';
+import type {
+  TmdbDetails,
+  TmdbListItem,
+  TmdbPerson,
+  TmdbSearchResponse,
+} from './types';
 
 export interface TmdbClient {
   search(query: string): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
+  /** The title alone, without lists: enough for its rating. */
+  brief(media: Media, id: number): Promise<TmdbListItem>;
   person(id: number): Promise<TmdbPerson>;
 }
 
@@ -60,6 +67,7 @@ export function createTmdbClient(opts: {
       get(`/${media}/${id}`, {
         append_to_response: 'credits,recommendations,similar',
       }),
+    brief: (media, id) => get(`/${media}/${id}`, {}),
     person: (id) =>
       get(`/person/${id}`, { append_to_response: 'combined_credits' }),
   };

@@ -8,6 +8,7 @@ import {
   fmtRuntime,
   mapPerson,
   mapTitleDetails,
+  ratingOf,
   searchItems,
   toItem,
 } from './map';
@@ -69,7 +70,8 @@ describe('title details', () => {
       'movie:605',
       'movie:280',
     ]);
-    expect(d.extra).toBe('фантастика, боевик · 2 ч 16 мин · ★ 8.2');
+    expect(d.extra).toBe('фантастика, боевик · 2 ч 16 мин');
+    expect(d.rating).toBe(8.2);
     expect(d.item).toMatchObject({
       id: 'movie:603',
       kind: 'film',
@@ -87,7 +89,8 @@ describe('title details', () => {
           { id: 228068, name: 'Д. Б. Уайсс', photo: '', sub: '' },
         ],
       },
-      extra: 'НФ и фэнтези, драма, боевик и приключения · 8 сез. · ★ 8.4',
+      extra: 'НФ и фэнтези, драма, боевик и приключения · 8 сез.',
+      rating: 8.4,
       similar: [{ id: 'tv:1396', kind: 'series' }],
     });
   });
@@ -99,6 +102,7 @@ describe('title details', () => {
       cast: [],
       similar: [],
       extra: '',
+      rating: null,
     });
   });
 
@@ -157,5 +161,22 @@ describe('self appearances', () => {
       },
     });
     expect(p.acted.map((i) => i.tmdb)).toEqual([1, 5]);
+  });
+});
+
+describe('TMDB rating', () => {
+  it('is the user score to one decimal, none while fewer than 10 people voted', () => {
+    expect(ratingOf({ vote_average: 8.217, vote_count: 26450 })).toBe(8.2);
+    expect(ratingOf({ vote_average: 7.06, vote_count: 10 })).toBe(7.1);
+    expect(ratingOf({ vote_average: 10, vote_count: 9 })).toBeNull();
+    expect(ratingOf({ vote_average: 0, vote_count: 500 })).toBeNull();
+    expect(ratingOf({})).toBeNull();
+  });
+
+  it('a list result carries its rating; one without votes has none', () => {
+    expect(
+      toItem({ id: 1, vote_average: 7.06, vote_count: 11050 }, 'movie'),
+    ).toMatchObject({ rating: 7.1 });
+    expect(toItem({ id: 1 }, 'movie')).not.toHaveProperty('rating');
   });
 });

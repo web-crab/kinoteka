@@ -19,7 +19,9 @@
       "release_date": "2003-05-15",
       "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
       "overview": "Нео и его союзники готовятся защитить Зион от армии машин.",
-      "genre_ids": [12, 28, 53, 878]
+      "genre_ids": [12, 28, 53, 878],
+      "vote_average": 7.06,
+      "vote_count": 11050
     },
     {
       "id": 55931,

@@ -67,6 +67,7 @@ export function TitlePage(props: { media: Media; id: number }) {
       <TitleHeader
         item={base}
         extra={details.data?.extra ?? ''}
+        rating={details.data?.rating ?? base.rating ?? null}
         overview={base.overview || details.data?.item.overview || ''}
         kindSelect={
           <KindSelect

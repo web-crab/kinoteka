@@ -11,10 +11,20 @@ import type {
 
 const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
+/** TMDB's user score to one decimal; none while fewer than 10 people voted. */
+export function ratingOf(raw: {
+  vote_average?: number;
+  vote_count?: number;
+}): number | null {
+  if (!raw.vote_average || (raw.vote_count ?? 0) < 10) return null;
+  return Math.round(raw.vote_average * 10) / 10;
+}
+
 /** A TMDB film or series as a catalog item; the kind comes from genre_ids or genres. */
 export function toItem(raw: TmdbListItem, media?: Media): Item {
   const m = media ?? (raw.media_type === 'tv' ? 'tv' : 'movie');
   const genres = raw.genre_ids ?? raw.genres?.map((g) => g.id) ?? [];
+  const rating = ratingOf(raw);
   return {
     id: `${m}:${raw.id}`,
     tmdb: raw.id,
@@ -26,6 +36,7 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
     year: (raw.release_date || raw.first_air_date || '').slice(0, 4),
     poster: raw.poster_path || '',
     overview: raw.overview || '',
+    ...(rating !== null && { rating }),
   };
 }
 
@@ -48,6 +59,7 @@ export interface TitleDetails {
   cast: PersonRef[];
   similar: Item[];
   extra: string;
+  rating: number | null;
 }
 
 const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
@@ -97,11 +109,17 @@ export function mapTitleDetails(raw: TmdbDetails, media: Media): TitleDetails {
       : raw.number_of_seasons
         ? `${raw.number_of_seasons} сез.`
         : '',
-    raw.vote_average ? `★ ${raw.vote_average.toFixed(1)}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
-  return { item: toItem(raw, media), people, cast, similar, extra };
+  return {
+    item: toItem(raw, media),
+    people,
+    cast,
+    similar,
+    extra,
+    rating: ratingOf(raw),
+  };
 }
 
 export interface PersonInfo {

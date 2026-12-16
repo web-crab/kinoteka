@@ -101,6 +101,18 @@ describe('fake backend', () => {
     await expect(tmdb.person(1)).rejects.toMatchObject({ status: 404 });
   });
 
+  it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({
+      vote_average: 8.217,
+      vote_count: 26450,
+    });
+    await expect(tmdb.brief('tv', 94605)).resolves.toMatchObject({
+      vote_average: 8.7,
+    });
+    await expect(tmdb.brief('movie', 1)).rejects.toMatchObject({ status: 404 });
+  });
+
   it('accessBox opens with FAKE_PASSWORD', async () => {
     const box = await fresh().accessBox();
     expect(await unseal(FAKE_PASSWORD, box!)).toEqual(cfg);

@@ -53,6 +53,15 @@ describe('TMDB client', () => {
     );
   });
 
+  it('brief asks for the title alone, without appended lists', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).brief('movie', 603);
+    const url = urlOf(fetch, 0);
+    expect(url.pathname).toBe('/3/movie/603');
+    expect(url.searchParams.get('append_to_response')).toBeNull();
+    expect(url.searchParams.get('language')).toBe('ru-RU');
+  });
+
   it('maps 401 to «TMDB не принял ключ» and other statuses to «TMDB: ошибка N»', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

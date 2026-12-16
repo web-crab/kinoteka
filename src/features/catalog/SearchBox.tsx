@@ -5,16 +5,17 @@ import { cx } from '../../shared/lib/cx';
 export function SearchBox(props: { q: string; onQ(q: string): void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    // On a computer it is the first row of the lists: the same look, pressed while searching.
+    // On a computer it is the first row of the lists, always on a fill; pressed while searching.
     <div
       className={cx(
         'relative min-w-0 flex-1 lg:mb-0.5 lg:flex-none lg:rounded-lg',
-        props.q ? 'lg:bg-mauve-800' : 'lg:hover:bg-mauve-900',
+        props.q ? 'lg:bg-mauve-800' : 'lg:bg-mauve-900',
       )}
     >
       <Search
         aria-hidden="true"
         size={18}
+        strokeWidth={2.2}
         className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mauve-400 lg:text-mauve-300"
       />
       <input

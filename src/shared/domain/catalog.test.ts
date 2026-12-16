@@ -107,6 +107,12 @@ describe('recipes', () => {
     ]);
   });
 
+  it('setStatus does not save the TMDB rating a search result carries', () => {
+    const c: Catalog = { items: [], tags: [] };
+    setStatus({ ...matrix, rating: 8.2 }, 'liked', 'film', now)(c);
+    expect(c.items[0]).not.toHaveProperty('rating');
+  });
+
   it('setStatus changes status, kind and updated of a saved title and keeps added', () => {
     const c: Catalog = {
       items: [

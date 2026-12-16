@@ -1,0 +1,38 @@
+{
+  "movie:603": {
+    "vote_average": 8.217,
+    "vote_count": 26450
+  },
+  "movie:550": {
+    "vote_average": 8.4,
+    "vote_count": 30500
+  },
+  "tv:94605": {
+    "vote_average": 8.7,
+    "vote_count": 5100
+  },
+  "movie:157336": {
+    "vote_average": 8.5,
+    "vote_count": 37200
+  },
+  "movie:129": {
+    "vote_average": 8.5,
+    "vote_count": 17100
+  },
+  "movie:4935": {
+    "vote_average": 8.4,
+    "vote_count": 10200
+  },
+  "tv:1396": {
+    "vote_average": 8.9,
+    "vote_count": 15400
+  },
+  "movie:680": {
+    "vote_average": 8.5,
+    "vote_count": 28300
+  },
+  "tv:1399": {
+    "vote_average": 8.4,
+    "vote_count": 25100
+  }
+}

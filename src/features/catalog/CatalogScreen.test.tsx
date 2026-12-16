@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { toggleTag } from '../../shared/domain/catalog';
 import { renderApp } from '../../test/renderApp';
 
@@ -122,7 +122,7 @@ it('posters are lazy, responsive and CORS-enabled', () => {
   expect(img).toHaveAttribute('decoding', 'async');
   expect(img).toHaveAttribute('crossorigin', 'anonymous');
   expect(img).toHaveAttribute('alt', '');
-  expect(img).toHaveAttribute('sizes', '(max-width: 480px) 33vw, 180px');
+  expect(img).toHaveAttribute('sizes', '(max-width: 480px) 33vw, 172px');
   expect(img.getAttribute('srcset')).toMatch(/185w, .+ 342w, .+ 500w$/);
 });
 
@@ -205,6 +205,36 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   await user.click(tab('Сбросить'));
   expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'false');
   expect(cards()).toHaveLength(3);
+});
+
+it('a card that comes into sight shows its TMDB rating', async () => {
+  // jsdom has no IntersectionObserver: cards there never load a rating.
+  class SeeAll {
+    readonly cb: IntersectionObserverCallback;
+    constructor(cb: IntersectionObserverCallback) {
+      this.cb = cb;
+    }
+    observe(target: Element) {
+      this.cb(
+        [{ isIntersecting: true, target } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      );
+    }
+    disconnect() {}
+  }
+  vi.stubGlobal('IntersectionObserver', SeeAll);
+  onTestFinished(() => void vi.unstubAllGlobals());
+  renderApp({ view: { st: 'liked' } });
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Матрица 1999 · Фильм рейтинг 8.2',
+    }),
+  ).toBeVisible();
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Аркейн 2021 · Мультсериал рейтинг 8.7',
+    }),
+  ).toBeVisible();
 });
 
 it('shows the «Тестовые данные» badge in fake mode', () => {

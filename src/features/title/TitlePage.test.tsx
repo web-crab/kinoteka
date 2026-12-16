@@ -5,6 +5,10 @@ import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { searchItems } from '../../shared/tmdb/map';
 import { renderApp } from '../../test/renderApp';
 
+/** The TMDB score next to the kind select: a hidden «рейтинг» and the number. */
+const rating = (value: string) => (_: string, el: Element | null) =>
+  el?.tagName === 'SPAN' && el.textContent === `рейтинг ${value}`;
+
 const response: TmdbSearchResponse = structuredClone(searchFixture);
 const reloaded = searchItems(response).find((i) => i.tmdb === 604)!;
 const sheet = () => screen.getByRole('dialog');
@@ -152,9 +156,10 @@ it('shows directors, cast and similar from TMDB', async () => {
   ).toBeVisible();
   expect(
     within(dialog).getByText(
-      'The Matrix · 1999 · фантастика, боевик · 2 ч 16 мин · ★ 8.2',
+      'The Matrix · 1999 · фантастика, боевик · 2 ч 16 мин',
     ),
   ).toBeVisible();
+  expect(within(dialog).getByText(rating('8.2'))).toBeVisible();
 });
 
 it('a person opens one sheet deeper', async () => {
@@ -217,10 +222,12 @@ it('series show «Создатели»', async () => {
   ).toBeVisible();
   expect(
     within(sheet()).getByText(
-      'Game of Thrones · 2011 · НФ и фэнтези, драма, боевик и приключения · 8 сез. · ★ 8.4',
+      'Game of Thrones · 2011 · НФ и фэнтези, драма, боевик и приключения · 8 сез.',
     ),
   ).toBeVisible();
-  expect(
-    within(sheet()).getByRole('button', { name: 'Мимо' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  expect(within(sheet()).getByText(rating('8.4'))).toBeVisible();
+  expect(within(sheet()).getByRole('button', { name: 'Мимо' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });

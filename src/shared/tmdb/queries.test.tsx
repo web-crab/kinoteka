@@ -96,7 +96,7 @@ describe('TMDB queries', () => {
     const person = renderHook(() => usePersonPage(6384), { wrapper });
     await waitFor(() =>
       expect(details.result.current.data?.extra).toBe(
-        'фантастика, боевик · 2 ч 16 мин · ★ 8.2',
+        'фантастика, боевик · 2 ч 16 мин',
       ),
     );
     await waitFor(() =>

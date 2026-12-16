@@ -12,6 +12,7 @@ import type { TmdbClient } from './client';
 import {
   mapPerson,
   mapTitleDetails,
+  ratingOf,
   searchItems,
   type PersonInfo,
   type TitleDetails,
@@ -46,6 +47,21 @@ export function detailsOptions(
     queryFn: tmdb ? () => tmdb.details(media, id) : skipToken,
     staleTime: WEEK,
     select: media === 'movie' ? selectMovie : selectTv,
+  });
+}
+
+/** Only the score is kept: a few bytes per title in the saved cache. */
+export function ratingOptions(
+  tmdb: TmdbClient | null,
+  media: Media,
+  id: number,
+) {
+  return queryOptions({
+    queryKey: ['tmdb', 'rating', media, id],
+    queryFn: tmdb
+      ? async () => ratingOf(await tmdb.brief(media, id))
+      : skipToken,
+    staleTime: WEEK,
   });
 }
 
@@ -89,6 +105,23 @@ export function useTitleDetails(
 
 export function usePersonPage(id: number): UseQueryResult<PersonInfo> {
   return useQuery(personOptions(useTmdb(), id));
+}
+
+/**
+ * A card's TMDB score: a TMDB result brings its own, a catalog title asks TMDB once it is
+ * in sight (`seen`).
+ */
+export function useRating(
+  item: Pick<Item, 'media' | 'tmdb' | 'rating'>,
+  seen: boolean,
+): number | null {
+  const tmdb = useTmdb();
+  const own = item.rating;
+  const ask = own === undefined && seen;
+  const result = useQuery(
+    ratingOptions(ask ? tmdb : null, item.media, item.tmdb),
+  );
+  return own ?? result.data ?? null;
 }
 
 /** Loads title details ahead of a tap (hover, touch or focus on a card). */

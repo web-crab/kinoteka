@@ -18,6 +18,8 @@ export interface TmdbListItem {
   overview?: string;
   genre_ids?: number[];
   genres?: TmdbGenre[];
+  vote_average?: number;
+  vote_count?: number;
 }
 
 export interface TmdbSearchResponse {
@@ -41,7 +43,6 @@ export interface TmdbCrew extends TmdbPersonRef {
 export interface TmdbDetails extends TmdbListItem {
   runtime?: number | null;
   number_of_seasons?: number;
-  vote_average?: number;
   created_by?: TmdbPersonRef[];
   credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
   recommendations?: { results?: TmdbListItem[] };

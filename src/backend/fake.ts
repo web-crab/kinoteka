@@ -17,6 +17,7 @@ import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
 import searchFixture from './fixtures/tmdb/search.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
+import votes from './fixtures/tmdb/votes.json';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
 
@@ -133,6 +134,11 @@ export function createFakeBackend(
       const found = DETAILS[`${media}:${id}`];
       if (!found) throw notFound();
       return structuredClone(found);
+    },
+    async brief(media: Media, id: number) {
+      const found = (votes as Record<string, object>)[`${media}:${id}`];
+      if (!found) throw notFound();
+      return { id, ...found };
     },
     async person(id) {
       const found = PEOPLE[id];

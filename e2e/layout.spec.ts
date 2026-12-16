@@ -17,5 +17,11 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   } else {
     expect(lists.x + lists.width).toBeLessThanOrEqual(260);
     expect(main.x).toBeGreaterThanOrEqual(248);
+    const card = await page
+      .getByRole('main')
+      .getByRole('button')
+      .first()
+      .boundingBox();
+    expect(card?.width).toBe(172);
   }
 });

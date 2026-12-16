@@ -1,12 +1,18 @@
+import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
 import { titlePath, useSheetNav } from '../../app/nav';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item } from '../../shared/domain/types';
-import { usePrefetchTitle } from '../../shared/tmdb/queries';
+import { useSeen } from '../../shared/lib/useSeen';
+import { usePrefetchTitle, useRating } from '../../shared/tmdb/queries';
 import { Poster } from '../../shared/ui/Poster';
+import { Rating } from '../../shared/ui/Rating';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 
-/** A poster card that opens the title; details start loading on hover, touch or focus. */
+/**
+ * A poster card that opens the title; details start loading on hover, touch or focus.
+ * The title takes one line; the TMDB score sits at the end of the year · kind line.
+ */
 export function TitleCard(props: {
   item: Item;
   sizes: string;
@@ -20,12 +26,22 @@ export function TitleCard(props: {
   const status = props.showStatus
     ? catalog.items.find((i) => i.id === item.id)?.status
     : undefined;
-  const meta = props.mini
-    ? item.year
-    : [item.year, KIND_NAMES[item.kind]].filter(Boolean).join(' · ');
+  const kind = props.mini ? '' : KIND_NAMES[item.kind];
+  // A phone card is too narrow for the kind beside the score: it keeps the year.
+  const meta =
+    item.year && kind ? (
+      <>
+        {item.year} <span className="max-[480px]:hidden">· {kind}</span>
+      </>
+    ) : (
+      item.year || kind
+    );
   const warm = () => prefetch(item);
+  const ref = useRef<HTMLButtonElement>(null);
+  const rating = useRating(item, useSeen(ref));
   return (
     <button
+      ref={ref}
       type="button"
       className="group relative flex flex-col gap-1.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
       onClick={() => nav.open(titlePath(item), item)}
@@ -39,10 +55,18 @@ export function TitleCard(props: {
         sizes={props.sizes}
         className="w-full group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-mauve-400"
       />{' '}
-      <span className="line-clamp-2 text-sm leading-tight font-bold">
+      <span className="truncate text-sm leading-tight font-bold">
         {item.title}
       </span>{' '}
-      <span className="text-[13px] leading-tight text-mauve-400">{meta}</span>
+      <span className="flex items-baseline gap-2 text-[13px] leading-tight text-mauve-400">
+        <span className="min-w-0 truncate">{meta}</span>
+        {rating !== null && (
+          <>
+            {' '}
+            <Rating value={rating} className="ml-auto" />
+          </>
+        )}
+      </span>
     </button>
   );
 }
