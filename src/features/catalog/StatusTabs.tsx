@@ -5,13 +5,13 @@ import { STATUSES } from '../../shared/domain/labels';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
- * Status sections with counts; another status drops the tag choice.
+ * Status sections with how many titles each holds; another status drops the tag choice.
  * Phone: a tab bar at the bottom. Computer: rows in the left column.
  */
 export function StatusTabs(props: { searching: boolean; onPick(): void }) {
   const { catalog } = useCatalog();
   const [view, setView] = useViewState();
-  const counts = countByStatus(catalog.items, view.kd);
+  const counts = countByStatus(catalog.items);
   return (
     <nav
       aria-label="Статусы"

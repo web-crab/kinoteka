@@ -13,17 +13,14 @@ export function kindMatches(item: Item, kd: KindFilter): boolean {
   return kd === 'all' || item.kind === kd;
 }
 
-export function countByStatus(
-  items: readonly Item[],
-  kd: KindFilter,
-): Record<Status, number> {
+/** Every title of each list: the type and the tags narrow what a list shows, not its count. */
+export function countByStatus(items: readonly Item[]): Record<Status, number> {
   const counts = Object.fromEntries(STATUSES.map((s) => [s.key, 0])) as Record<
     Status,
     number
   >;
   for (const i of items) {
-    if (i.status && i.status in counts && kindMatches(i, kd))
-      counts[i.status]++;
+    if (i.status && i.status in counts) counts[i.status]++;
   }
   return counts;
 }
@@ -45,8 +42,8 @@ function placeOf(c: Catalog, view: View, q: string): Item[] {
 }
 
 /**
- * How many titles each type would show in the place with the chosen tags.
- * `extra` are TMDB titles of a search: they have no tags, so a chosen tag drops them.
+ * How many titles of each type the place holds; the tag choice does not change them.
+ * `extra` are the TMDB titles of a search.
  */
 export function kindCounts(
   c: Catalog,
@@ -54,13 +51,11 @@ export function kindCounts(
   q = '',
   extra: readonly Item[] = [],
 ): Record<KindFilter, number> {
-  const place = placeOf(c, view, q).filter((i) => tagsMatch(i, view));
-  const more = view.tg.length ? [] : extra;
+  const place = [...placeOf(c, view, q), ...extra];
   return Object.fromEntries(
     KIND_FILTERS.map(([kd]) => [
       kd,
-      place.filter((i) => kindMatches(i, kd)).length +
-        more.filter((i) => kindMatches(i, kd)).length,
+      place.filter((i) => kindMatches(i, kd)).length,
     ]),
   ) as Record<KindFilter, number>;
 }

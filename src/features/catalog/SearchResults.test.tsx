@@ -78,7 +78,7 @@ it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тег
   await user.click(screen.getByRole('button', { name: 'пересмотреть 1' }));
   expectCards(region('В ваших списках'), ['Топчик Матрица 1999 · Фильм']);
   expect(screen.queryByRole('region', { name: 'Найдено в TMDB' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Всё 1' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Всё 3' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Без тегов 2' }));
   expect(screen.queryByRole('region', { name: 'В ваших списках' })).toBeNull();
   expect(within(region('Найдено в TMDB')).getAllByRole('button')).toHaveLength(

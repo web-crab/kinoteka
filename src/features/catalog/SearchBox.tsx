@@ -8,8 +8,10 @@ export function SearchBox(props: { q: string; onQ(q: string): void }) {
     // On a computer it is the first row of the lists, always on a fill; pressed while searching.
     <div
       className={cx(
-        'relative min-w-0 flex-1 lg:mb-0.5 lg:flex-none lg:rounded-lg',
-        props.q ? 'lg:bg-mauve-800' : 'lg:bg-mauve-900',
+        'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
+        props.q
+          ? 'lg:bg-mauve-800'
+          : 'lg:bg-mauve-900 lg:hover:bg-mauve-800/75',
       )}
     >
       <Search
@@ -22,7 +24,7 @@ export function SearchBox(props: { q: string; onQ(q: string): void }) {
         ref={inputRef}
         type="search"
         aria-label="Поиск"
-        placeholder="Поиск…"
+        placeholder="Поиск"
         autoComplete="off"
         enterKeyHint="search"
         value={props.q}

@@ -58,7 +58,7 @@ export function TitleCard(props: {
       <span className="truncate text-sm leading-tight font-bold">
         {item.title}
       </span>{' '}
-      <span className="flex items-baseline gap-2 text-[13px] leading-tight text-mauve-400">
+      <span className="-mt-0.5 flex items-baseline gap-2 text-[13px] leading-tight text-mauve-400">
         <span className="min-w-0 truncate">{meta}</span>
         {rating !== null && (
           <>

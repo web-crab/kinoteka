@@ -19,17 +19,14 @@ const c = fix(fixture);
 const items = c.items;
 
 describe('sections', () => {
-  it('counts titles per status with the kind filter', () => {
-    expect(countByStatus(items, 'all')).toEqual({
+  it('counts every title of each list', () => {
+    // A list's count is the whole list: the type and the tags never change it.
+    expect(countByStatus(items)).toEqual({
       later: 3,
       liked: 3,
       meh: 1,
       disliked: 1,
       dropped: 1,
-    });
-    expect(countByStatus(items, 'cartoon')).toMatchObject({
-      later: 2,
-      liked: 0,
     });
   });
 
@@ -172,7 +169,7 @@ describe('places, types and «Без тегов»', () => {
     expect(emptyState(c, view({ nt: true, kd: 'film' }))).toBe('tags');
   });
 
-  it('counts each type in the place with the selected tags', () => {
+  it('counts each type in the place; the tag choice does not change them', () => {
     expect(kindCounts(c, view())).toEqual({
       all: 3,
       film: 2,
@@ -180,21 +177,13 @@ describe('places, types and «Без тегов»', () => {
       cartoon: 0,
       animseries: 1,
     });
-    expect(kindCounts(c, view({ tg: ['с друзьями'] }))).toEqual({
-      all: 1,
-      film: 1,
-      series: 0,
-      cartoon: 0,
-      animseries: 0,
-    });
-    expect(kindCounts(c, view({ nt: true }))).toMatchObject({
-      all: 1,
-      film: 0,
-      animseries: 1,
-    });
+    expect(kindCounts(c, view({ tg: ['с друзьями'] }))).toEqual(
+      kindCounts(c, view()),
+    );
+    expect(kindCounts(c, view({ nt: true }))).toEqual(kindCounts(c, view()));
   });
 
-  it('in a search the place is the own matches; TMDB titles count only without a chosen tag', () => {
+  it('in a search the place is the own matches and the TMDB titles', () => {
     expect(tagFacets(c, view({ st: 'later' }), 'друзь')).toEqual([
       { tag: 'пересмотреть', count: 1, selected: false },
       { tag: 'с друзьями', count: 2, selected: false },
@@ -206,12 +195,7 @@ describe('places, types and «Без тегов»', () => {
     });
     expect(
       kindCounts(c, view({ tg: ['с друзьями'] }), 'друзь', tmdb),
-    ).toMatchObject({ all: 2, film: 1, cartoon: 1 });
-    expect(kindCounts(c, view({ nt: true }), 'друзь', tmdb)).toMatchObject({
-      all: 1,
-      film: 1,
-      cartoon: 0,
-    });
+    ).toMatchObject({ all: 3, film: 2, cartoon: 1 });
     expect(untaggedCount(c, view(), 'друзь', tmdb)).toBe(1);
   });
 });

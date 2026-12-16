@@ -27,14 +27,15 @@ it('shows status tabs with counts', () => {
   expect(tab('Напотом 3')).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('the kind filter changes the counts', async () => {
+it('a type narrows the list, but every list keeps counting all its titles', async () => {
   const { user } = renderApp();
   const kinds = screen.getByRole('group', { name: 'Тип' });
   expect(within(kinds).getAllByRole('button')).toHaveLength(5);
   await user.click(tab('Мультфильмы 2'));
   expect(tab('Мультфильмы 2')).toHaveAttribute('aria-pressed', 'true');
-  expect(tab('Напотом 2')).toBeVisible();
-  expect(tab('Топчик 0')).toBeVisible();
+  expect(cards()).toHaveLength(2);
+  expect(tab('Напотом 3')).toBeVisible();
+  expect(tab('Топчик 3')).toBeVisible();
 });
 
 it('the section title names the current list and how many titles it shows', async () => {
@@ -165,10 +166,10 @@ it('the search is a place like a list: no list is pressed, the tags are those of
   expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('the search is the first row, «Поиск…», above the lists without a caption', () => {
+it('the search is the first row, «Поиск», above the lists without a caption', () => {
   renderApp();
   const search = screen.getByRole('searchbox', { name: 'Поиск' });
-  expect(search).toHaveAttribute('placeholder', 'Поиск…');
+  expect(search).toHaveAttribute('placeholder', 'Поиск');
   const lists = screen.getByRole('navigation', { name: 'Статусы' });
   expect(
     search.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -176,7 +177,7 @@ it('the search is the first row, «Поиск…», above the lists without a ca
   expect(screen.queryByText('Списки')).toBeNull();
 });
 
-it('types show how many titles each would show', async () => {
+it('types count what the list holds; tags do not change them', async () => {
   const { user } = renderApp({ view: { st: 'liked' } });
   for (const name of [
     'Всё 3',
@@ -188,8 +189,10 @@ it('types show how many titles each would show', async () => {
     expect(tab(name)).toBeVisible();
   }
   await user.click(tab('пересмотреть 2'));
-  expect(tab('Всё 2')).toBeVisible();
-  expect(tab('Мультсериалы 0')).toBeVisible();
+  expect(cards()).toHaveLength(2);
+  expect(tab('Всё 3')).toBeVisible();
+  expect(tab('Мультсериалы 1')).toBeVisible();
+  expect(tab('Топчик 3')).toBeVisible();
 });
 
 it('«Без тегов» shows titles without tags; a tag and «Без тегов» exclude each other', async () => {
