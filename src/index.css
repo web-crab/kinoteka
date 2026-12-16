@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #16121c;
+  --color-card: #211b29;
+  --color-ink: #f1ecf5;
+  --color-mute: #a59cb0;
+  --color-line: #342b3e;
+  --color-acc: #ff5a4e;
+  --color-acc2: #3d1f24;
+  --color-later: #5b8cff;
+  --color-liked: #2fbf71;
+  --color-meh: #e0a526;
+  --color-disliked: #ff5a4e;
+  --color-dropped: #9a8fa8;
+  --font-display: Unbounded, sans-serif;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+}
+
+/* Base styles of the old site (lines 18, 22–30 of e9c42f6:index.html), dark only. */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font: 16px/1.5 var(--font-sans);
+    overflow-x: clip;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: pointer;
+    border: 0;
+    background: none;
+  }
+  a {
+    color: inherit;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-acc);
+    outline-offset: 2px;
+  }
+}
