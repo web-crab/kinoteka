@@ -28,16 +28,17 @@ function CatalogSection() {
   }
 }
 
-/** On a computer, the title over the grid: the list and how many titles are shown. */
+/**
+ * On a computer, the title over the grid: the list and how many titles are shown.
+ * It shares the logo's size and top (main's pt-5 = the column's py-5), so both sit on one line.
+ */
 function SectionTitle() {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   return (
-    <h2 className="m-0 mb-5 hidden font-display text-[26px] leading-tight font-bold lg:block">
+    <h2 className="m-0 mb-5 hidden font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] lg:block">
       {statusInfo(view.st).name}{' '}
-      <span className="text-mauve-400">
-        {visibleItems(catalog, view).length}
-      </span>
+      <span className="text-accent">{visibleItems(catalog, view).length}</span>
     </h2>
   );
 }
@@ -50,7 +51,7 @@ export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <Header q={props.q} onQ={props.onQ} />
-      <main className="min-w-0 px-4 pt-4 pb-28 lg:px-8 lg:pt-7 lg:pb-20">
+      <main className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20">
         {props.q ? (
           <SearchResults q={props.q} />
         ) : (

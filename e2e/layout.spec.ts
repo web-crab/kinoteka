@@ -25,5 +25,13 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
     // At least 172 px; the row's columns share the leftover (5 of them at 1280 px).
     expect(card?.width).toBeGreaterThanOrEqual(172);
     expect(card?.width).toBeLessThan(190);
+    // The list title stands on one line with the logo: same top, same size.
+    const logo = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const title = await page
+      .getByRole('main')
+      .getByRole('heading', { level: 2 })
+      .boundingBox();
+    expect(title?.y).toBe(logo?.y);
+    expect(title?.height).toBe(logo?.height);
   }
 });
