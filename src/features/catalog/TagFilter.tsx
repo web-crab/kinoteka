@@ -5,7 +5,7 @@ import {
   withoutTags,
 } from '../../shared/domain/filters';
 import { FILTER_BUTTON, FilterLabel, GROUP_LABEL } from './KindTabs';
-import { useSearchFound } from './useSearchFound';
+import { usePlaceExtra } from './usePlaceExtra';
 
 const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 aria-pressed:border-mauve-100 aria-pressed:bg-mauve-100 aria-pressed:text-mauve-950 lg:border-0 lg:aria-pressed:bg-mauve-800 lg:aria-pressed:text-mauve-50`;
 
@@ -16,9 +16,9 @@ const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 aria-p
 export function TagFilter(props: { q: string }) {
   const { catalog } = useCatalog();
   const [view, setView] = useViewState();
-  const found = useSearchFound(props.q);
-  const facets = tagFacets(catalog, view, props.q);
-  const untagged = untaggedCount(catalog, view, props.q, found.items);
+  const { searching, extra } = usePlaceExtra(props.q);
+  const facets = tagFacets(catalog, view, props.q, extra, searching);
+  const untagged = untaggedCount(catalog, view, props.q, extra, searching);
   if (!facets.length && !view.nt) return null;
   return (
     <div

@@ -1,8 +1,10 @@
 import { History, X } from 'lucide-react';
-import { useCatalog, useRecent } from '../../app/context';
+import { useCatalog, useRecent, useViewState } from '../../app/context';
+import { kindMatches, tagsMatch } from '../../shared/domain/filters';
 import {
   addTitle,
   EMPTY_RECENT,
+  recentTitles,
   removeQuery,
 } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
@@ -11,14 +13,16 @@ import { PlaceTitle } from './PlaceTitle';
 
 /**
  * The search page before a query: the last queries, then the titles last opened from the
- * search, as ordinary cards with the status the catalog gives them now.
+ * search, as ordinary cards with the status the catalog gives them now. The type and the
+ * tags narrow those titles, as they narrow a list.
  */
 export function SearchHome(props: { onQ(q: string): void }) {
   const { catalog } = useCatalog();
   const [recent, setRecent] = useRecent();
+  const [view] = useViewState();
   const empty = !recent.queries.length && !recent.titles.length;
-  const titles = recent.titles.map(
-    (t) => catalog.items.find((i) => i.id === t.id) ?? t,
+  const titles = recentTitles(catalog.items, recent.titles).filter(
+    (i) => kindMatches(i, view.kd) && tagsMatch(i, view),
   );
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   return (

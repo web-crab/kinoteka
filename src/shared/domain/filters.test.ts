@@ -198,4 +198,19 @@ describe('places, types and «Без тегов»', () => {
     ).toMatchObject({ all: 3, film: 2, cartoon: 1 });
     expect(untaggedCount(c, view(), 'друзь', tmdb)).toBe(1);
   });
+
+  it('on the empty search page the place is only the recent titles', () => {
+    // Матрица (a film tagged «пересмотреть») from the catalog, and a TMDB title.
+    const recent = [items[0]!, ...tmdb];
+    expect(kindCounts(c, view(), '', recent, true)).toMatchObject({
+      all: 2,
+      film: 2,
+      animseries: 0,
+    });
+    expect(tagFacets(c, view(), '', recent, true)).toEqual([
+      { tag: 'пересмотреть', count: 1, selected: false },
+    ]);
+    expect(untaggedCount(c, view(), '', recent, true)).toBe(1);
+    expect(kindCounts(c, view(), '', [], true).all).toBe(0);
+  });
 });

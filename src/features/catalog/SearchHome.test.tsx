@@ -21,6 +21,17 @@ const matrix: Item = {
   poster: '',
   overview: '',
 };
+const spirited: Item = {
+  id: 'movie:129',
+  tmdb: 129,
+  media: 'movie',
+  kind: 'cartoon',
+  title: 'Унесённые призраками',
+  orig: '',
+  year: '2001',
+  poster: '',
+  overview: '',
+};
 const forrest: Item = {
   id: 'movie:13',
   tmdb: 13,
@@ -40,13 +51,14 @@ function stored(storage: Storage) {
   } | null;
 }
 
-it('a click on the field opens the search page: «Поиск», no list pressed, no type or tags', async () => {
+it('a click on the field opens the search page: «Поиск», no list pressed; the type counts the recent titles', async () => {
   const { user } = renderApp({ view: { st: 'liked' } });
   await user.click(searchbox());
   expect(location.pathname).toBe('/kinoteka/search');
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByRole('group', { name: 'Тип' })).toBeNull();
+  expect(tab('Всё 0')).toBeVisible();
+  // No recent titles, so no tags to choose.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   expect(screen.getByText(HINT)).toBeVisible();
 });
@@ -161,4 +173,31 @@ it('on the search page the search row looks pressed, even before a query', async
   expect(row()).not.toHaveClass('lg:bg-mauve-800');
   await user.click(searchbox());
   expect(row()).toHaveClass('lg:bg-mauve-800');
+});
+
+it('on the search page the type and the tags narrow the recent titles', async () => {
+  const { user } = renderApp({
+    recent: { queries: [], titles: [matrix, forrest, spirited] },
+  });
+  await user.click(searchbox());
+  const names = () =>
+    within(
+      screen.getByRole('region', { name: 'Недавно открытые' }),
+    ).getAllByRole('button');
+  expect(tab('Всё 3')).toBeVisible();
+  expect(tab('Без тегов 1')).toBeVisible();
+  expect(tab('пересмотреть 1')).toBeVisible();
+  expect(tab('с друзьями 1')).toBeVisible();
+  await user.click(tab('Мультфильмы 1'));
+  expect(names()).toHaveLength(1);
+  expect(names()[0]).toHaveAccessibleName(
+    'Напотом Унесённые призраками 2001 · Мультфильм',
+  );
+  await user.click(tab('Всё 3'));
+  await user.click(tab('пересмотреть 1'));
+  expect(names()).toHaveLength(1);
+  expect(names()[0]).toHaveAccessibleName('Топчик Матрица 1999 · Фильм');
+  await user.click(tab('Без тегов 1'));
+  expect(names()).toHaveLength(1);
+  expect(names()[0]).toHaveAccessibleName('Форрест Гамп 1994 · Фильм');
 });

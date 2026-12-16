@@ -29,8 +29,6 @@ export function Header(props: { q: string; onQ(q: string): void }) {
   const nav = useSheetNav();
   const [, setView] = useViewState();
   const place = useSearchPlace();
-  // An empty search is the search page: nothing to narrow yet.
-  const narrowing = !place.searching || props.q.trim() !== '';
   // The search and each list are places: going from one to another drops the tag choice.
   const changeQ = (q: string) => {
     if ((props.q.trim() === '') !== (q.trim() === '')) setView(withoutTags);
@@ -68,12 +66,10 @@ export function Header(props: { q: string; onQ(q: string): void }) {
         </div>
       </div>
       <StatusTabs searching={place.searching} onPick={place.leave} />
-      {narrowing && (
-        <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-          <KindTabs q={props.q} />
-          <TagFilter q={props.q} />
-        </div>
-      )}
+      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
+        <KindTabs q={props.q} />
+        <TagFilter q={props.q} />
+      </div>
     </header>
   );
 }

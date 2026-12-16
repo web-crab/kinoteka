@@ -37,6 +37,14 @@ function snapshot(item: Item): Item {
   return { id, tmdb, media, kind, title, orig, year, poster, overview: '' };
 }
 
+/** The recent titles as the catalog has them now (status, tags, kind), else as opened. */
+export function recentTitles(
+  items: readonly Item[],
+  titles: readonly Item[],
+): Item[] {
+  return titles.map((t) => items.find((i) => i.id === t.id) ?? t);
+}
+
 /** Puts the title first; a repeat by id moves up. */
 export function addTitle(r: Recent, item: Item): Recent {
   const titles = [snapshot(item), ...r.titles.filter((t) => t.id !== item.id)];

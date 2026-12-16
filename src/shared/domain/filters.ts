@@ -34,24 +34,32 @@ export function tagsMatch(item: Item, view: View): boolean {
   return view.tg.every((t) => item.tags?.includes(t));
 }
 
-/** The place: the own matches of a search, else the current list; any kind. */
-function placeOf(c: Catalog, view: View, q: string): Item[] {
-  return q.trim()
-    ? searchCatalog(c.items, q, 'all')
-    : c.items.filter((i) => i.status === view.st);
+/**
+ * The own titles of the place, any kind: the matches of a query, none on the empty search
+ * page (its recent titles come as `extra`), else the current list.
+ */
+function placeOf(
+  c: Catalog,
+  view: View,
+  q: string,
+  searching: boolean,
+): Item[] {
+  if (q.trim()) return searchCatalog(c.items, q, 'all');
+  return searching ? [] : c.items.filter((i) => i.status === view.st);
 }
 
 /**
  * How many titles of each type the place holds; the tag choice does not change them.
- * `extra` are the TMDB titles of a search.
+ * `extra` are the TMDB titles of a search, or the recent titles of the empty search page.
  */
 export function kindCounts(
   c: Catalog,
   view: View,
   q = '',
   extra: readonly Item[] = [],
+  searching = false,
 ): Record<KindFilter, number> {
-  const place = [...placeOf(c, view, q), ...extra];
+  const place = [...placeOf(c, view, q, searching), ...extra];
   return Object.fromEntries(
     KIND_FILTERS.map(([kd]) => [
       kd,
@@ -66,8 +74,9 @@ export function untaggedCount(
   view: View,
   q = '',
   extra: readonly Item[] = [],
+  searching = false,
 ): number {
-  return [...placeOf(c, view, q), ...extra].filter(
+  return [...placeOf(c, view, q, searching), ...extra].filter(
     (i) => kindMatches(i, view.kd) && !i.tags?.length,
   ).length;
 }
@@ -83,8 +92,16 @@ export interface TagFacet {
 }
 
 /** Tags present in the place × kind with counts; selected tags stay at zero. */
-export function tagFacets(c: Catalog, view: View, q = ''): TagFacet[] {
-  const section = placeOf(c, view, q).filter((i) => kindMatches(i, view.kd));
+export function tagFacets(
+  c: Catalog,
+  view: View,
+  q = '',
+  extra: readonly Item[] = [],
+  searching = false,
+): TagFacet[] {
+  const section = [...placeOf(c, view, q, searching), ...extra].filter((i) =>
+    kindMatches(i, view.kd),
+  );
   return allTags(c)
     .map((tag) => ({
       tag,
