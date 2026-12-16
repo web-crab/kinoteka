@@ -41,5 +41,13 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
       .boundingBox();
     expect(found?.y).toBe(logo?.y);
     expect(found?.height).toBe(logo?.height);
+    // And the title of the search page.
+    await page.getByRole('button', { name: 'Очистить', exact: true }).click();
+    const home = await page
+      .getByRole('main')
+      .getByRole('heading', { level: 2, name: 'Поиск', exact: true })
+      .boundingBox();
+    expect(home?.y).toBe(logo?.y);
+    expect(home?.height).toBe(logo?.height);
   }
 });
