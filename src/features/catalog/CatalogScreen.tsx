@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react';
 import { useCatalog, useViewState } from '../../app/context';
 import { emptyState, visibleItems } from '../../shared/domain/filters';
+import { statusInfo } from '../../shared/domain/labels';
 import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Header } from './Header';
@@ -9,7 +9,7 @@ import { SearchResults } from './SearchResults';
 const START_HINT =
   'Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.';
 
-export function CatalogSection() {
+function CatalogSection() {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   const items = visibleItems(catalog, view);
@@ -28,26 +28,38 @@ export function CatalogSection() {
   }
 }
 
-// TEMPORARY: header layout variants, dev server only (not in tests or the build).
-const DevCatalog =
-  import.meta.env.DEV && import.meta.env.MODE !== 'test'
-    ? lazy(() => import('../../dev/DevCatalog'))
-    : null;
-
-/** The catalog: header with search and filters, then the section or the search results. */
-export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
-  const current = (
-    <>
-      <Header q={props.q} onQ={props.onQ} />
-      <main className="mx-auto max-w-[1240px] px-4 pt-4 pb-20">
-        {props.q ? <SearchResults q={props.q} /> : <CatalogSection />}
-      </main>
-    </>
-  );
-  if (!DevCatalog) return current;
+/** On a computer, the title over the grid: the list and how many titles are shown. */
+function SectionTitle() {
+  const { catalog } = useCatalog();
+  const [view] = useViewState();
   return (
-    <Suspense fallback={current}>
-      <DevCatalog q={props.q} onQ={props.onQ} current={current} />
-    </Suspense>
+    <h2 className="m-0 mb-5 hidden font-display text-[26px] leading-tight font-bold lg:block">
+      {statusInfo(view.st).name}{' '}
+      <span className="text-mauve-400">
+        {visibleItems(catalog, view).length}
+      </span>
+    </h2>
+  );
+}
+
+/**
+ * The catalog: the navigation (a header and a bottom bar on a phone, a left column on a
+ * computer), then the section or the search results.
+ */
+export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
+  return (
+    <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <Header q={props.q} onQ={props.onQ} />
+      <main className="min-w-0 px-4 pt-4 pb-28 lg:px-8 lg:pt-7 lg:pb-20">
+        {props.q ? (
+          <SearchResults q={props.q} />
+        ) : (
+          <>
+            <SectionTitle />
+            <CatalogSection />
+          </>
+        )}
+      </main>
+    </div>
   );
 }

@@ -29,10 +29,23 @@ it('shows status tabs with counts', () => {
 
 it('the kind filter changes the counts', async () => {
   const { user } = renderApp();
+  const kinds = screen.getByRole('group', { name: 'Тип' });
+  expect(within(kinds).getAllByRole('button')).toHaveLength(5);
   await user.click(tab('Мультфильмы'));
   expect(tab('Мультфильмы')).toHaveAttribute('aria-pressed', 'true');
   expect(tab('Напотом 2')).toBeVisible();
   expect(tab('Топчик 0')).toBeVisible();
+});
+
+it('the section title names the current list and how many titles it shows', async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  const title = (name: string | RegExp) =>
+    screen.queryByRole('heading', { level: 2, name });
+  expect(title('Топчик 3')).toBeVisible();
+  await user.click(tab('пересмотреть 2'));
+  expect(title('Топчик 2')).toBeVisible();
+  await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'мат');
+  expect(title(/Топчик/)).toBeNull();
 });
 
 it('lists the section newest first', async () => {

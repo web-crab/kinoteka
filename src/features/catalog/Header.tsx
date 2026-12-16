@@ -7,35 +7,54 @@ import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
 import { TagFilter } from './TagFilter';
 
+/** «Сохраняю…» and the like: a pill under the header on a phone, a line by the gear on a computer. */
+function SyncLabel() {
+  const { sync } = useCatalog();
+  if (!sync) return null;
+  return (
+    <span className="absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-full bg-mauve-800 px-3 py-1 text-[13px] whitespace-nowrap text-mauve-300 shadow-lg shadow-black/40 lg:static lg:mt-0 lg:min-w-0 lg:flex-1 lg:translate-x-0 lg:truncate lg:rounded-none lg:bg-transparent lg:p-0 lg:text-mauve-400 lg:shadow-none">
+      {sync}
+    </span>
+  );
+}
+
+/**
+ * The catalog's navigation, one set of controls laid out twice by CSS.
+ * Phone: logo, search and gear on top, type and tags under them, lists in a bar at the bottom.
+ * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom.
+ */
 export function Header(props: { q: string; onQ(q: string): void }) {
   const { backend } = useServices();
-  const { sync } = useCatalog();
   const nav = useSheetNav();
   const searching = props.q !== '';
   return (
-    <header className="sticky top-0 z-10 border-b border-mauve-800 bg-mauve-950/92 backdrop-blur-md">
-      <div className="mx-auto max-w-[1240px] px-4">
-        <div className="flex items-center gap-3 pt-3">
+    // The blur sits on ::before: a backdrop-filter on the header itself would pin the
+    // fixed bottom bar inside it.
+    <header className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:gap-5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden">
+      <div className="flex h-16 items-center gap-3 lg:contents">
+        <div className="flex flex-none flex-col items-start gap-2 lg:px-3">
           <Logo />
           {backend.mode === 'fake' && (
-            <span className="rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-mauve-300">
+            <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-mauve-300 lg:inline">
               Тестовые данные
             </span>
           )}
-          <span className="ml-auto text-[13px] whitespace-nowrap text-mauve-400">
-            {sync}
-          </span>
+        </div>
+        <SearchBox q={props.q} onQ={props.onQ} />
+        <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pl-3">
+          <SyncLabel />
           <button
             type="button"
             aria-label="Настройки"
-            className="grid size-11 flex-none place-items-center rounded-xl hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform"
+            className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto"
             onClick={() => nav.open('/settings')}
           >
             <Settings aria-hidden="true" size={20} />
           </button>
         </div>
-        <SearchBox q={props.q} onQ={props.onQ} />
-        <StatusTabs searching={searching} onPick={() => props.onQ('')} />
+      </div>
+      <StatusTabs searching={searching} onPick={() => props.onQ('')} />
+      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
         <KindTabs />
         {!searching && <TagFilter />}
       </div>
