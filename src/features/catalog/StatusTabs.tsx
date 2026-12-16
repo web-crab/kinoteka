@@ -1,0 +1,36 @@
+import { useCatalog, useViewState } from '../../app/context';
+import { countByStatus } from '../../shared/domain/filters';
+import { STATUSES } from '../../shared/domain/labels';
+import { StatusIcon } from '../../shared/ui/StatusIcon';
+
+/** Status sections with counts; another status drops the selected tags. */
+export function StatusTabs(props: { searching: boolean; onPick(): void }) {
+  const { catalog } = useCatalog();
+  const [view, setView] = useViewState();
+  const counts = countByStatus(catalog.items, view.kd);
+  return (
+    <nav
+      aria-label="Статусы"
+      className="flex gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none]"
+    >
+      {STATUSES.map((s) => (
+        <button
+          key={s.key}
+          type="button"
+          aria-pressed={!props.searching && view.st === s.key}
+          onClick={() => {
+            setView((v) => (v.st === s.key ? v : { ...v, st: s.key, tg: [] }));
+            props.onPick();
+          }}
+          className="group flex h-[38px] flex-none items-center gap-[7px] rounded-full border border-line bg-card px-3.5 text-sm font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
+        >
+          <StatusIcon status={s.key} color={s.color} size={16} />
+          {s.name}{' '}
+          <b className="font-semibold text-mute group-aria-pressed:text-inherit group-aria-pressed:opacity-70">
+            {counts[s.key]}
+          </b>
+        </button>
+      ))}
+    </nav>
+  );
+}

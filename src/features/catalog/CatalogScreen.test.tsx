@@ -1,0 +1,159 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { toggleTag } from '../../shared/domain/catalog';
+import { renderApp } from '../../test/renderApp';
+
+const main = () => screen.getByRole('main');
+const cards = () => within(main()).getAllByRole('button');
+const tab = (name: string) => screen.getByRole('button', { name });
+
+function expectCards(names: string[]) {
+  const list = cards();
+  expect(list).toHaveLength(names.length);
+  names.forEach((name, i) => expect(list[i]).toHaveAccessibleName(name));
+}
+
+it('shows status tabs with counts', () => {
+  renderApp();
+  for (const name of [
+    'Напотом 3',
+    'Топчик 3',
+    'Пойдет 1',
+    'Тухля 1',
+    'Бросили 1',
+  ]) {
+    expect(tab(name)).toBeVisible();
+  }
+  expect(tab('Напотом 3')).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('the kind filter changes the counts', async () => {
+  const { user } = renderApp();
+  await user.click(tab('Мультфильмы'));
+  expect(tab('Мультфильмы')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('Напотом 2')).toBeVisible();
+  expect(tab('Топчик 0')).toBeVisible();
+});
+
+it('lists the section newest first', async () => {
+  const { user } = renderApp();
+  await user.click(tab('Топчик 3'));
+  expectCards([
+    'Матрица 1999 · Фильм',
+    'Бойцовский клуб 1999 · Фильм',
+    'Аркейн 2021 · Мультсериал',
+  ]);
+});
+
+it('the tag filter is AND and «Сбросить» clears it', async () => {
+  const { user } = renderApp();
+  await user.click(tab('Топчик 3'));
+  await user.click(tab('пересмотреть 2'));
+  expectCards(['Матрица 1999 · Фильм', 'Бойцовский клуб 1999 · Фильм']);
+  await user.click(tab('с друзьями 1'));
+  expectCards(['Бойцовский клуб 1999 · Фильм']);
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(tab('Сбросить'));
+  expect(cards()).toHaveLength(3);
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.queryByRole('button', { name: 'Сбросить' })).toBeNull();
+});
+
+it('switching to another status resets selected tags; the same status keeps them', async () => {
+  const { user, services } = renderApp();
+  await user.click(tab('Топчик 3'));
+  await user.click(tab('пересмотреть 2'));
+  await user.click(tab('Топчик 3'));
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(tab('Напотом 3'));
+  expect(services.view.get()).toEqual({ st: 'later', kd: 'all', tg: [] });
+  await user.click(tab('Топчик 3'));
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('shows the empty states', () => {
+  const a = renderApp({ view: { st: 'liked', tg: ['однажды'] } });
+  expect(screen.getByText('Ничего с такими тегами')).toBeVisible();
+  expect(tab('однажды 0')).toHaveAttribute('aria-pressed', 'true');
+  a.unmount();
+  const b = renderApp({ view: { st: 'meh', kd: 'cartoon' } });
+  expect(screen.getByText('Здесь пока пусто')).toBeVisible();
+  b.unmount();
+  renderApp({ catalog: { items: [], tags: [] } });
+  expect(screen.getByText('Каталог пуст')).toBeVisible();
+  expect(
+    screen.getByText(
+      'Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.',
+    ),
+  ).toBeVisible();
+});
+
+it('a title without year and updated renders and goes last; without a poster it shows the title', () => {
+  renderApp();
+  const list = cards();
+  const castle = list.at(-1)!;
+  expect(castle).toHaveAccessibleName('Ходячий замок Мультфильм');
+  expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(2);
+  expect(castle.querySelector('img')).toBeNull();
+});
+
+it('posters are lazy, responsive and CORS-enabled', () => {
+  const { container } = renderApp();
+  const img = container.querySelector('main img')!;
+  expect(img).toHaveAttribute('loading', 'lazy');
+  expect(img).toHaveAttribute('decoding', 'async');
+  expect(img).toHaveAttribute('crossorigin', 'anonymous');
+  expect(img).toHaveAttribute('alt', '');
+  expect(img).toHaveAttribute('sizes', '(max-width: 480px) 33vw, 180px');
+  expect(img.getAttribute('srcset')).toMatch(/185w, .+ 342w, .+ 500w$/);
+});
+
+it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {
+  const { user } = renderApp();
+  await user.click(tab('Топчик 3'));
+  await user.click(cards()[0]!);
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(history.state).toMatchObject({
+    depth: 1,
+    item: { id: 'movie:603', title: 'Матрица' },
+  });
+});
+
+it('the gear opens the settings', async () => {
+  const { user } = renderApp();
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  expect(location.pathname).toBe('/kinoteka/settings');
+  expect(
+    await screen.findByRole('heading', { name: 'Настройки' }),
+  ).toBeVisible();
+});
+
+it('typing hides the tag filter and presses no tab; a tab click clears the search', async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  expect(tab('пересмотреть 2')).toBeVisible();
+  const search = screen.getByRole('searchbox', { name: 'Поиск' });
+  await user.type(search, 'мат');
+  expect(screen.queryByRole('button', { name: 'пересмотреть 2' })).toBeNull();
+  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
+  await user.click(screen.getByRole('button', { name: 'Очистить' }));
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+  await user.type(search, 'мат');
+  await user.click(tab('Пойдет 1'));
+  expect(search).toHaveValue('');
+  expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('shows the «Тестовые данные» badge in fake mode', () => {
+  renderApp();
+  expect(screen.getByText('Тестовые данные')).toBeVisible();
+});
+
+it('shows the sync label while saving', async () => {
+  const { services } = renderApp();
+  act(() =>
+    services.catalog.change(toggleTag('movie:603', 'x', true), '+#x: Матрица'),
+  );
+  expect(screen.getByText('Сохраняю…')).toBeVisible();
+  await waitFor(() => expect(screen.queryByText('Сохраняю…')).toBeNull());
+});

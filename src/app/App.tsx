@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { Router } from 'wouter';
+import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
-import { Logo } from './Logo';
 import { QueryProvider } from './QueryProvider';
 import type { Services } from './services';
 import { SheetHost } from './SheetHost';
@@ -11,14 +12,11 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function Shell() {
   useAutoRefresh();
+  // The query lives here: the catalog stays mounted under a sheet.
+  const [q, setQ] = useState('');
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-line bg-bg/85 backdrop-blur-md">
-        <div className="mx-auto max-w-[1240px] px-4 py-3">
-          <Logo />
-        </div>
-      </header>
-      <main className="mx-auto max-w-[1240px] px-4" />
+      <CatalogScreen q={q} onQ={setQ} />
       <SheetHost />
       <ToastViewport />
     </>
