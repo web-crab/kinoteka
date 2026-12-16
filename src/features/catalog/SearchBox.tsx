@@ -1,25 +1,32 @@
 import { Search, X } from 'lucide-react';
 import { useRef } from 'react';
+import { cx } from '../../shared/lib/cx';
 
 export function SearchBox(props: { q: string; onQ(q: string): void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="relative min-w-0 flex-1 lg:flex-none">
+    // On a computer it is the first row of the lists: the same look, pressed while searching.
+    <div
+      className={cx(
+        'relative min-w-0 flex-1 lg:mb-0.5 lg:flex-none lg:rounded-lg',
+        props.q ? 'lg:bg-mauve-800' : 'lg:hover:bg-mauve-900',
+      )}
+    >
       <Search
         aria-hidden="true"
         size={18}
-        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mauve-400"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mauve-400 lg:text-mauve-300"
       />
       <input
         ref={inputRef}
         type="search"
         aria-label="Поиск"
-        placeholder="Найти фильм"
+        placeholder="Поиск…"
         autoComplete="off"
         enterKeyHint="search"
         value={props.q}
         onChange={(e) => props.onQ(e.target.value)}
-        className="h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {props.q && (
         <button

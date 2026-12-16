@@ -1,5 +1,5 @@
 import { allTags } from './catalog';
-import { isKindFilter, isStatus, STATUSES } from './labels';
+import { isKindFilter, isStatus, KIND_FILTERS, STATUSES } from './labels';
 import type { Catalog, Item, KindFilter, Status, View } from './types';
 
 /** Lower case, ё → е: how the catalog is searched. */
@@ -31,15 +31,65 @@ export function countByStatus(
 const sectionOf = (c: Catalog, view: View) =>
   c.items.filter((i) => i.status === view.st && kindMatches(i, view.kd));
 
+/** The selected tags (all of them), or «Без тегов». */
+export function tagsMatch(item: Item, view: View): boolean {
+  if (view.nt) return !item.tags?.length;
+  return view.tg.every((t) => item.tags?.includes(t));
+}
+
+/** The place: the own matches of a search, else the current list; any kind. */
+function placeOf(c: Catalog, view: View, q: string): Item[] {
+  return q.trim()
+    ? searchCatalog(c.items, q, 'all')
+    : c.items.filter((i) => i.status === view.st);
+}
+
+/**
+ * How many titles each type would show in the place with the chosen tags.
+ * `extra` are TMDB titles of a search: they have no tags, so a chosen tag drops them.
+ */
+export function kindCounts(
+  c: Catalog,
+  view: View,
+  q = '',
+  extra: readonly Item[] = [],
+): Record<KindFilter, number> {
+  const place = placeOf(c, view, q).filter((i) => tagsMatch(i, view));
+  const more = view.tg.length ? [] : extra;
+  return Object.fromEntries(
+    KIND_FILTERS.map(([kd]) => [
+      kd,
+      place.filter((i) => kindMatches(i, kd)).length +
+        more.filter((i) => kindMatches(i, kd)).length,
+    ]),
+  ) as Record<KindFilter, number>;
+}
+
+/** Titles without tags in the place and type, TMDB titles of a search included. */
+export function untaggedCount(
+  c: Catalog,
+  view: View,
+  q = '',
+  extra: readonly Item[] = [],
+): number {
+  return [...placeOf(c, view, q), ...extra].filter(
+    (i) => kindMatches(i, view.kd) && !i.tags?.length,
+  ).length;
+}
+
+/** Clears the tag choice: a new place (another list, the search) starts without it. */
+export const withoutTags = (v: View): View =>
+  v.tg.length || v.nt ? { ...v, tg: [], nt: false } : v;
+
 export interface TagFacet {
   tag: string;
   count: number;
   selected: boolean;
 }
 
-/** Tags present in the current section (status × kind) with counts; selected tags stay at zero. */
-export function tagFacets(c: Catalog, view: View): TagFacet[] {
-  const section = sectionOf(c, view);
+/** Tags present in the place × kind with counts; selected tags stay at zero. */
+export function tagFacets(c: Catalog, view: View, q = ''): TagFacet[] {
+  const section = placeOf(c, view, q).filter((i) => kindMatches(i, view.kd));
   return allTags(c)
     .map((tag) => ({
       tag,
@@ -49,19 +99,21 @@ export function tagFacets(c: Catalog, view: View): TagFacet[] {
     .filter((f) => f.count > 0 || f.selected);
 }
 
-export const DEFAULT_VIEW: View = { st: 'later', kd: 'all', tg: [] };
+export const DEFAULT_VIEW: View = { st: 'later', kd: 'all', tg: [], nt: false };
 
 export function normalizeView(raw: unknown): View {
   const obj =
     typeof raw === 'object' && raw !== null
       ? (raw as Record<string, unknown>)
       : {};
+  const tg = Array.isArray(obj.tg)
+    ? [...new Set(obj.tg.filter((t): t is string => typeof t === 'string'))]
+    : [];
   return {
     st: isStatus(obj.st) ? obj.st : DEFAULT_VIEW.st,
     kd: isKindFilter(obj.kd) ? obj.kd : DEFAULT_VIEW.kd,
-    tg: Array.isArray(obj.tg)
-      ? [...new Set(obj.tg.filter((t): t is string => typeof t === 'string'))]
-      : [],
+    tg,
+    nt: obj.nt === true && tg.length === 0,
   };
 }
 
@@ -79,10 +131,10 @@ export function renameInView(view: View, from: string, to: string): View {
   };
 }
 
-/** The current section narrowed by all selected tags, newest first. */
+/** The current section narrowed by the tag choice, newest first. */
 export function visibleItems(c: Catalog, view: View): Item[] {
   return sectionOf(c, view)
-    .filter((i) => view.tg.every((t) => i.tags?.includes(t)))
+    .filter((i) => tagsMatch(i, view))
     .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
 }
 
@@ -90,7 +142,7 @@ export type EmptyKind = 'tags' | 'section' | 'catalog';
 
 /** Which empty message to show when visibleItems() is empty. */
 export function emptyState(c: Catalog, view: View): EmptyKind {
-  if (view.tg.length && sectionOf(c, view).length) return 'tags';
+  if ((view.tg.length || view.nt) && sectionOf(c, view).length) return 'tags';
   return c.items.length ? 'section' : 'catalog';
 }
 

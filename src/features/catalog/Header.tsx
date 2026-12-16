@@ -1,5 +1,6 @@
 import { Settings } from 'lucide-react';
-import { useCatalog, useServices } from '../../app/context';
+import { useCatalog, useServices, useViewState } from '../../app/context';
+import { withoutTags } from '../../shared/domain/filters';
 import { Logo } from '../../app/Logo';
 import { useSheetNav } from '../../app/nav';
 import { KindTabs } from './KindTabs';
@@ -26,13 +27,19 @@ function SyncLabel() {
 export function Header(props: { q: string; onQ(q: string): void }) {
   const { backend } = useServices();
   const nav = useSheetNav();
+  const [, setView] = useViewState();
   const searching = props.q !== '';
+  // The search and each list are places: going from one to another drops the tag choice.
+  const changeQ = (q: string) => {
+    if ((props.q.trim() === '') !== (q.trim() === '')) setView(withoutTags);
+    props.onQ(q);
+  };
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
     // fixed bottom bar inside it.
-    <header className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:gap-5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden">
+    <header className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden">
       <div className="flex h-16 items-center gap-3 lg:contents">
-        <div className="flex flex-none flex-col items-start gap-2 lg:px-3">
+        <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:px-3">
           <Logo />
           {backend.mode === 'fake' && (
             <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-mauve-300 lg:inline">
@@ -40,8 +47,8 @@ export function Header(props: { q: string; onQ(q: string): void }) {
             </span>
           )}
         </div>
-        <SearchBox q={props.q} onQ={props.onQ} />
-        <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pl-3">
+        <SearchBox q={props.q} onQ={changeQ} />
+        <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
           <SyncLabel />
           <button
             type="button"
@@ -53,10 +60,10 @@ export function Header(props: { q: string; onQ(q: string): void }) {
           </button>
         </div>
       </div>
-      <StatusTabs searching={searching} onPick={() => props.onQ('')} />
+      <StatusTabs searching={searching} onPick={() => changeQ('')} />
       <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-        <KindTabs />
-        {!searching && <TagFilter />}
+        <KindTabs q={props.q} />
+        <TagFilter q={props.q} />
       </div>
     </header>
   );

@@ -1,5 +1,7 @@
-import { useViewState } from '../../app/context';
+import { useCatalog, useViewState } from '../../app/context';
+import { kindCounts } from '../../shared/domain/filters';
 import { KIND_FILTERS } from '../../shared/domain/labels';
+import { useSearchFound } from './useSearchFound';
 
 /** The caption of a group in the left column; there is none on a phone. */
 export const GROUP_LABEL =
@@ -9,13 +11,29 @@ export const GROUP_LABEL =
 export const FILTER_BUTTON =
   'h-[34px] flex-none px-3 text-sm font-semibold text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:flex lg:h-10 lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-aria-pressed:hover:bg-mauve-900';
 
-export function KindTabs() {
+/** The label and the count of a filter button: side by side on a phone, apart in a row. */
+export function FilterLabel(props: { name: string; count: number }) {
+  return (
+    <>
+      <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>{' '}
+      <span className="opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+        {props.count}
+      </span>
+    </>
+  );
+}
+
+/** Types with how many titles each would show in the list or the search. */
+export function KindTabs(props: { q: string }) {
+  const { catalog } = useCatalog();
   const [view, setView] = useViewState();
+  const found = useSearchFound(props.q);
+  const counts = kindCounts(catalog, view, props.q, found.items);
   return (
     <div
       role="group"
       aria-label="Тип"
-      className="flex flex-none gap-1 lg:flex-col lg:gap-0.5"
+      className="flex flex-none gap-1 lg:mt-5 lg:flex-col lg:gap-0.5"
     >
       <p className={GROUP_LABEL}>Тип</p>
       {KIND_FILTERS.map(([kd, name]) => (
@@ -26,7 +44,7 @@ export function KindTabs() {
           onClick={() => setView((v) => ({ ...v, kd }))}
           className={`${FILTER_BUTTON} rounded-[10px] aria-pressed:bg-accent/20 aria-pressed:text-accent`}
         >
-          {name}
+          <FilterLabel name={name} count={counts[kd]} />
         </button>
       ))}
     </div>

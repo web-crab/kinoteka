@@ -10,8 +10,8 @@ export const STATUSES: readonly StatusInfo[] = [
   { key: 'later', name: 'Напотом', color: 'var(--color-indigo-400)' },
   { key: 'liked', name: 'Топчик', color: 'var(--color-emerald-500)' },
   { key: 'meh', name: 'Пойдет', color: 'var(--color-amber-500)' },
-  { key: 'disliked', name: 'Тухля', color: 'var(--color-red-400)' },
-  { key: 'dropped', name: 'Бросили', color: 'var(--color-slate-400)' },
+  { key: 'disliked', name: 'Такое', color: 'var(--color-red-400)' },
+  { key: 'dropped', name: 'Мимо', color: 'var(--color-slate-400)' },
 ];
 
 export function isStatus(value: unknown): value is Status {

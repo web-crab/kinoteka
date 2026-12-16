@@ -1,12 +1,11 @@
 import type { CSSProperties } from 'react';
 import { useCatalog, useViewState } from '../../app/context';
-import { countByStatus } from '../../shared/domain/filters';
+import { countByStatus, withoutTags } from '../../shared/domain/filters';
 import { STATUSES } from '../../shared/domain/labels';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
-import { GROUP_LABEL } from './KindTabs';
 
 /**
- * Status sections with counts; another status drops the selected tags.
+ * Status sections with counts; another status drops the tag choice.
  * Phone: a tab bar at the bottom. Computer: rows in the left column.
  */
 export function StatusTabs(props: { searching: boolean; onPick(): void }) {
@@ -18,14 +17,15 @@ export function StatusTabs(props: { searching: boolean; onPick(): void }) {
       aria-label="Статусы"
       className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mauve-800 bg-mauve-950/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
-      <p className={GROUP_LABEL}>Списки</p>
       {STATUSES.map((s) => (
         <button
           key={s.key}
           type="button"
           aria-pressed={!props.searching && view.st === s.key}
           onClick={() => {
-            setView((v) => (v.st === s.key ? v : { ...v, st: s.key, tg: [] }));
+            setView((v) =>
+              v.st === s.key ? v : withoutTags({ ...v, st: s.key }),
+            );
             props.onPick();
           }}
           style={{ '--status': s.color } as CSSProperties}

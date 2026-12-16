@@ -1,0 +1,22 @@
+import { useCatalog } from '../../app/context';
+import type { Item } from '../../shared/domain/types';
+import { useDebounced } from '../../shared/lib/useDebounced';
+import { useSearchItems } from '../../shared/tmdb/queries';
+
+/**
+ * TMDB titles of the search that are not in the catalog, of any kind.
+ * `current` is false while the debounce or the request runs: the results would belong to
+ * another query, so `items` stays empty until then.
+ */
+export function useSearchFound(q: string) {
+  const { catalog } = useCatalog();
+  const query = q.trim();
+  const debounced = useDebounced(query, 350);
+  const search = useSearchItems(debounced);
+  const current = debounced === query && !search.pending;
+  const own = new Set(catalog.items.map((i) => i.id));
+  const items: Item[] = current
+    ? search.items.filter((i) => !own.has(i.id))
+    : [];
+  return { query, current, items, error: search.error };
+}

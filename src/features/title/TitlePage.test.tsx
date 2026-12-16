@@ -24,7 +24,7 @@ it('shows an unsaved title from history state with the tags hint', () => {
       'Сначала выберите статус — потом можно ставить теги.',
     ),
   ).toBeVisible();
-  for (const name of ['Напотом', 'Топчик', 'Пойдет', 'Тухля', 'Бросили']) {
+  for (const name of ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо']) {
     expect(within(dialog).getByRole('button', { name })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -221,6 +221,6 @@ it('series show «Создатели»', async () => {
     ),
   ).toBeVisible();
   expect(
-    within(sheet()).getByRole('button', { name: 'Бросили' }),
+    within(sheet()).getByRole('button', { name: 'Мимо' }),
   ).toHaveAttribute('aria-pressed', 'true');
 });

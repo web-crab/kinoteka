@@ -1,9 +1,12 @@
 import { useId, type ReactNode } from 'react';
 import { useCatalog, useCfg, useViewState } from '../../app/context';
-import { kindMatches, searchCatalog } from '../../shared/domain/filters';
-import { useDebounced } from '../../shared/lib/useDebounced';
-import { useSearchItems } from '../../shared/tmdb/queries';
+import {
+  kindMatches,
+  searchCatalog,
+  tagsMatch,
+} from '../../shared/domain/filters';
 import { CatalogGrid } from './CatalogGrid';
+import { useSearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
 
 function Block(props: { title: string; children: ReactNode }) {
@@ -21,24 +24,25 @@ function Block(props: { title: string; children: ReactNode }) {
   );
 }
 
-/** Own titles first, then TMDB without them; the kind filter applies to both. */
+/**
+ * Own titles first, then TMDB without them. The type applies to both; the tag choice to own
+ * titles, and TMDB titles have no tags: a chosen tag hides them, «Без тегов» keeps them.
+ */
 export function SearchResults(props: { q: string }) {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   const hasKey = useCfg().tmdb !== '';
-  const query = props.q.trim();
-  const debounced = useDebounced(query, 350);
-  const search = useSearchItems(debounced);
-  // While the debounce or the request runs, the shown results would belong to another query.
-  const current = debounced === query && !search.pending;
-  const mine = searchCatalog(catalog.items, query, view.kd);
-  const own = new Set(catalog.items.map((i) => i.id));
-  const found = (current ? search.items : []).filter(
-    (i) => !own.has(i.id) && kindMatches(i, view.kd),
+  const search = useSearchFound(props.q);
+  const { query, current } = search;
+  const mine = searchCatalog(catalog.items, query, view.kd).filter((i) =>
+    tagsMatch(i, view),
   );
+  const found = search.items.filter((i) => kindMatches(i, view.kd));
 
   let tmdb: ReactNode = null;
-  if (!hasKey) {
+  if (view.tg.length) {
+    tmdb = null;
+  } else if (!hasKey) {
     tmdb = (
       <EmptyState title="Нужен ключ TMDB">
         Чтобы искать по базе фильмов, добавьте ключ в настройках.

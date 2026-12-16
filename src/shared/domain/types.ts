@@ -31,6 +31,8 @@ export interface View {
   st: Status;
   kd: KindFilter;
   tg: string[];
+  /** «Без тегов»: only titles without tags; never together with tg. */
+  nt: boolean;
 }
 
 export interface Cfg {

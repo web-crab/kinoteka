@@ -19,8 +19,8 @@ it('shows status tabs with counts', () => {
     'Напотом 3',
     'Топчик 3',
     'Пойдет 1',
-    'Тухля 1',
-    'Бросили 1',
+    'Такое 1',
+    'Мимо 1',
   ]) {
     expect(tab(name)).toBeVisible();
   }
@@ -31,8 +31,8 @@ it('the kind filter changes the counts', async () => {
   const { user } = renderApp();
   const kinds = screen.getByRole('group', { name: 'Тип' });
   expect(within(kinds).getAllByRole('button')).toHaveLength(5);
-  await user.click(tab('Мультфильмы'));
-  expect(tab('Мультфильмы')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(tab('Мультфильмы 2'));
+  expect(tab('Мультфильмы 2')).toHaveAttribute('aria-pressed', 'true');
   expect(tab('Напотом 2')).toBeVisible();
   expect(tab('Топчик 0')).toBeVisible();
 });
@@ -79,7 +79,12 @@ it('switching to another status resets selected tags; the same status keeps them
   await user.click(tab('Топчик 3'));
   expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
   await user.click(tab('Напотом 3'));
-  expect(services.view.get()).toEqual({ st: 'later', kd: 'all', tg: [] });
+  expect(services.view.get()).toEqual({
+    st: 'later',
+    kd: 'all',
+    tg: [],
+    nt: false,
+  });
   await user.click(tab('Топчик 3'));
   expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -141,20 +146,65 @@ it('the gear opens the settings', async () => {
   ).toBeVisible();
 });
 
-it('typing hides the tag filter and presses no tab; a tab click clears the search', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
-  expect(tab('пересмотреть 2')).toBeVisible();
+it('the search is a place like a list: no list is pressed, the tags are those of the matches, chosen anew', async () => {
+  const { user } = renderApp({ view: { st: 'liked', tg: ['с друзьями'] } });
   const search = screen.getByRole('searchbox', { name: 'Поиск' });
   await user.type(search, 'мат');
-  expect(screen.queryByRole('button', { name: 'пересмотреть 2' })).toBeNull();
   expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.queryByRole('button', { name: /^с друзьями/ })).toBeNull();
+  await user.click(tab('пересмотреть 1'));
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'true');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(search).toHaveValue('');
   expect(search).toHaveFocus();
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
   await user.type(search, 'мат');
   await user.click(tab('Пойдет 1'));
   expect(search).toHaveValue('');
   expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('the search is the first row, «Поиск…», above the lists without a caption', () => {
+  renderApp();
+  const search = screen.getByRole('searchbox', { name: 'Поиск' });
+  expect(search).toHaveAttribute('placeholder', 'Поиск…');
+  const lists = screen.getByRole('navigation', { name: 'Статусы' });
+  expect(
+    search.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.queryByText('Списки')).toBeNull();
+});
+
+it('types show how many titles each would show', async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  for (const name of [
+    'Всё 3',
+    'Фильмы 2',
+    'Сериалы 0',
+    'Мультфильмы 0',
+    'Мультсериалы 1',
+  ]) {
+    expect(tab(name)).toBeVisible();
+  }
+  await user.click(tab('пересмотреть 2'));
+  expect(tab('Всё 2')).toBeVisible();
+  expect(tab('Мультсериалы 0')).toBeVisible();
+});
+
+it('«Без тегов» shows titles without tags; a tag and «Без тегов» exclude each other', async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  await user.click(tab('Без тегов 1'));
+  expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'true');
+  expectCards(['Аркейн 2021 · Мультсериал']);
+  await user.click(tab('пересмотреть 2'));
+  expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(cards()).toHaveLength(2);
+  await user.click(tab('Без тегов 1'));
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  await user.click(tab('Сбросить'));
+  expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(cards()).toHaveLength(3);
 });
 
 it('shows the «Тестовые данные» badge in fake mode', () => {

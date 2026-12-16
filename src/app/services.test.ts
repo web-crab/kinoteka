@@ -43,7 +43,7 @@ describe('createServices', () => {
       gh: 't',
       repo: 'web-crab/kinoteka-data',
     });
-    expect(services.view.get()).toEqual({ st: 'liked', kd: 'cartoon', tg: [] });
+    expect(services.view.get()).toEqual({ st: 'liked', kd: 'cartoon', tg: [], nt: false });
     expect(services.catalog.get().catalog).toEqual({ items: [], tags: [] });
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -58,7 +58,7 @@ describe('createServices', () => {
       gh: '',
       repo: 'web-crab/kinoteka-data',
     });
-    expect(services.view.get()).toEqual({ st: 'later', kd: 'all', tg: [] });
+    expect(services.view.get()).toEqual({ st: 'later', kd: 'all', tg: [], nt: false });
   });
 
   it('persists config and view', () => {

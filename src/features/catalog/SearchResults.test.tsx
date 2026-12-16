@@ -49,7 +49,7 @@ it('finds in TMDB after typing', async () => {
 
 it('the kind filter applies to both lists', async () => {
   const { user } = renderApp();
-  await user.click(screen.getByRole('button', { name: 'Мультфильмы' }));
+  await user.click(screen.getByRole('button', { name: /^Мультфильмы \d+$/ }));
   await user.type(searchbox(), 'мат');
   const tmdb = region('Найдено в TMDB');
   await within(tmdb).findByRole('button', {
@@ -57,7 +57,7 @@ it('the kind filter applies to both lists', async () => {
   });
   expect(within(tmdb).getAllByRole('button')).toHaveLength(1);
   expect(screen.queryByRole('region', { name: 'В ваших списках' })).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Фильмы' }));
+  await user.click(screen.getByRole('button', { name: /^Фильмы \d+$/ }));
   expect(
     await within(tmdb).findByRole('button', {
       name: 'Матрица: Перезагрузка 2003 · Фильм',
@@ -65,6 +65,25 @@ it('the kind filter applies to both lists', async () => {
   ).toBeVisible();
   expect(within(tmdb).getAllByRole('button')).toHaveLength(1);
   expectCards(region('В ваших списках'), ['Топчик Матрица 1999 · Фильм']);
+});
+
+it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тегов» keeps TMDB', async () => {
+  const { user } = renderApp();
+  await user.type(searchbox(), 'мат');
+  const tmdb = region('Найдено в TMDB');
+  await within(tmdb).findByRole('button', {
+    name: 'Аниматрица 2003 · Мультфильм',
+  });
+  expect(screen.getByRole('button', { name: 'Всё 3' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'пересмотреть 1' }));
+  expectCards(region('В ваших списках'), ['Топчик Матрица 1999 · Фильм']);
+  expect(screen.queryByRole('region', { name: 'Найдено в TMDB' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Всё 1' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Без тегов 2' }));
+  expect(screen.queryByRole('region', { name: 'В ваших списках' })).toBeNull();
+  expect(within(region('Найдено в TMDB')).getAllByRole('button')).toHaveLength(
+    2,
+  );
 });
 
 it('without a TMDB key shows «Нужен ключ TMDB»', async () => {
