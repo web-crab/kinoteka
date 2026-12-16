@@ -4,7 +4,7 @@ import { kindMatches, searchCatalog } from '../../shared/domain/filters';
 import { useDebounced } from '../../shared/lib/useDebounced';
 import { useSearchItems } from '../../shared/tmdb/queries';
 import { CatalogGrid } from './CatalogGrid';
-import { EmptyState } from './EmptyState';
+import { EmptyState } from '../../shared/ui/EmptyState';
 
 function Block(props: { title: string; children: ReactNode }) {
   const id = useId();

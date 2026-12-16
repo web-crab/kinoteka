@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Route, Switch, useLocation } from 'wouter';
+import { TitlePage } from '../features/title/TitlePage';
 import { NavRow } from '../shared/ui/NavRow';
 import { Sheet } from '../shared/ui/Sheet';
 import { isSheetPath, useSheetNav } from './nav';
@@ -32,10 +33,22 @@ export function SheetHost() {
       <Suspense fallback={<p className="text-sm text-mute">Загружаю…</p>}>
         <Switch>
           <Route path="/movie/:id">
-            <Stub title="Фильм" />
+            {(params) => (
+              <TitlePage
+                key={`movie/${params.id}`}
+                media="movie"
+                id={Number(params.id)}
+              />
+            )}
           </Route>
           <Route path="/tv/:id">
-            <Stub title="Сериал" />
+            {(params) => (
+              <TitlePage
+                key={`tv/${params.id}`}
+                media="tv"
+                id={Number(params.id)}
+              />
+            )}
           </Route>
           <Route path="/person/:id">
             <Stub title="Человек" />

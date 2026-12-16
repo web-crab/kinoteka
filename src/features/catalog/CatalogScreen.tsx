@@ -1,9 +1,12 @@
 import { useCatalog, useViewState } from '../../app/context';
 import { emptyState, visibleItems } from '../../shared/domain/filters';
 import { CatalogGrid } from './CatalogGrid';
-import { EmptyState, START_HINT } from './EmptyState';
+import { EmptyState } from '../../shared/ui/EmptyState';
 import { Header } from './Header';
 import { SearchResults } from './SearchResults';
+
+const START_HINT =
+  'Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.';
 
 function Section() {
   const { catalog } = useCatalog();

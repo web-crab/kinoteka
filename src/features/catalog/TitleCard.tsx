@@ -37,7 +37,7 @@ export function TitleCard(props: {
       <Poster
         item={item}
         sizes={props.sizes}
-        className="group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-acc"
+        className="w-full group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-acc"
       />{' '}
       <span className="line-clamp-2 text-sm leading-tight font-bold">
         {item.title}

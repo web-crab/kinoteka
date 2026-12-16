@@ -1,0 +1,30 @@
+import { STATUSES, type StatusInfo } from '../../shared/domain/labels';
+import type { Status } from '../../shared/domain/types';
+import { StatusIcon } from '../../shared/ui/StatusIcon';
+import { Block } from './Block';
+
+/** Five equal buttons in one row; the pressed one is the title's status. */
+export function StatusPicker(props: {
+  value: Status | undefined;
+  onPick(status: StatusInfo): void;
+}) {
+  return (
+    <Block title="Статус">
+      <div className="grid grid-cols-5 gap-1.5">
+        {STATUSES.map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            aria-pressed={props.value === s.key}
+            onClick={() => props.onPick(s)}
+            style={{ color: s.color }}
+            className="flex min-h-[62px] flex-col items-center justify-center gap-[5px] rounded-xl border border-line px-0.5 py-1.5 text-center text-[13px] leading-[1.1] font-semibold aria-pressed:border-current aria-pressed:bg-acc2 max-[380px]:text-xs"
+          >
+            <StatusIcon status={s.key} color={s.color} size={20} />
+            <span className="text-ink">{s.name}</span>
+          </button>
+        ))}
+      </div>
+    </Block>
+  );
+}

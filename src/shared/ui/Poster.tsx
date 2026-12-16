@@ -5,7 +5,10 @@ import { cx } from '../lib/cx';
 
 const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500'];
 
-/** A 2:3 poster; without a picture, the title in its place. Decorative: the card names the title. */
+/**
+ * A 2:3 poster; without a picture, the title in its place. Decorative: the card
+ * names the title. The caller sets the width.
+ */
 export function Poster(props: {
   item: Pick<Item, 'poster' | 'title'>;
   sizes: string;
@@ -17,7 +20,7 @@ export function Poster(props: {
     <span
       aria-hidden="true"
       className={cx(
-        'relative grid aspect-[2/3] w-full place-items-center overflow-hidden rounded-xl bg-line p-1.5 text-center text-[13px] text-mute',
+        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-line p-1.5 text-center text-[13px] text-mute',
         props.className,
       )}
     >
