@@ -37,6 +37,79 @@ it('each part of the results has a big title with its count', async () => {
   expect(titles).toEqual(['В каталоге 1', 'Найдено в TMDB 2']);
 });
 
+it('people come between own titles and TMDB titles, with their count', async () => {
+  const { user } = renderApp();
+  // «ри» finds own titles, a person and TMDB titles.
+  await user.type(searchbox(), 'ри');
+  const people = await screen.findByRole('region', { name: 'Люди' });
+  const titles = screen
+    .getAllByRole('heading', { level: 2 })
+    .map((h) => h.textContent);
+  expect(titles).toEqual(['В каталоге 3', 'Люди 1', 'Найдено в TMDB 2']);
+  expectCards(people, ['Киану Ривз Актёр']);
+});
+
+it('people alone: no empty TMDB block under them', async () => {
+  const { user } = renderApp();
+  await user.type(searchbox(), 'вачовски');
+  expectCards(await screen.findByRole('region', { name: 'Люди' }), [
+    'Лана Вачовски Режиссёр',
+    'Лилли Вачовски Режиссёр',
+  ]);
+  expect(screen.queryByRole('region', { name: 'Найдено в TMDB' })).toBeNull();
+  expect(screen.queryByText('Пока ничего — продолжайте печатать.')).toBeNull();
+});
+
+it('a person opens one sheet deep; the query is remembered, the person is no recent title', async () => {
+  const { user, container } = renderApp();
+  await user.type(searchbox(), 'ривз');
+  const people = await screen.findByRole('region', { name: 'Люди' });
+  await user.click(
+    within(people).getByRole('button', { name: 'Киану Ривз Актёр' }),
+  );
+  expect(location.pathname).toBe('/kinoteka/person/6384');
+  expect(history.state).toMatchObject({ depth: 1 });
+  expect(
+    await within(screen.getByRole('dialog')).findByRole('heading', {
+      name: 'Киану Ривз',
+    }),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() =>
+    expect(container.querySelector('dialog')).not.toHaveAttribute('open'),
+  );
+  expect(searchbox()).toHaveValue('ривз');
+  await user.click(screen.getByRole('button', { name: 'Очистить' }));
+  expect(
+    within(
+      screen.getByRole('list', { name: 'Недавние запросы' }),
+    ).getByRole('button', { name: 'ривз' }),
+  ).toBeVisible();
+  expect(screen.queryByRole('region', { name: 'Недавно открытые' })).toBeNull();
+});
+
+it('a chosen type or tag hides people; «Без тегов» keeps them', async () => {
+  const { user } = renderApp();
+  await user.type(searchbox(), 'ри');
+  await screen.findByRole('region', { name: 'Люди' });
+  await user.click(screen.getByRole('button', { name: /^Фильмы \d+$/ }));
+  expect(screen.queryByRole('region', { name: 'Люди' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: /^Всё \d+$/ }));
+  expect(region('Люди')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: /^пересмотреть \d+$/ }));
+  expect(screen.queryByRole('region', { name: 'Люди' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: /^Без тегов \d+$/ }));
+  expect(region('Люди')).toBeVisible();
+});
+
+it('people are not counted in the types', async () => {
+  const { user } = renderApp();
+  await user.type(searchbox(), 'ривз');
+  await screen.findByRole('region', { name: 'Люди' });
+  expect(screen.getByRole('button', { name: 'Всё 0' })).toBeVisible();
+});
+
 it('finds in TMDB after typing', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'матрица');

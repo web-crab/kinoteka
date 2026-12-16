@@ -10,6 +10,10 @@ export interface TmdbListItem {
   media_type?: string;
   title?: string;
   name?: string;
+  /** A person: the photo, what they are known for, 1 for a woman. */
+  profile_path?: string | null;
+  known_for_department?: string;
+  gender?: number;
   original_title?: string;
   original_name?: string;
   release_date?: string;

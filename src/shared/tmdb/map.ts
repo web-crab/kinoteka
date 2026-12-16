@@ -46,6 +46,43 @@ export function searchItems(resp: TmdbSearchResponse): Item[] {
     .map((r) => toItem(r));
 }
 
+/** What a person is known for, as a line under the face; nothing for the rarer crafts. */
+const DEPARTMENTS = new Map([
+  ['Acting', 'Актёр'],
+  ['Directing', 'Режиссёр'],
+  ['Writing', 'Сценарист'],
+  ['Production', 'Продюсер'],
+  ['Sound', 'Композитор'],
+  ['Camera', 'Оператор'],
+  ['Editing', 'Монтажёр'],
+]);
+
+function departmentOf(r: TmdbListItem): string {
+  const dep = r.known_for_department ?? '';
+  if (dep === 'Acting' && r.gender === 1) return 'Актриса';
+  return DEPARTMENTS.get(dep) ?? '';
+}
+
+/** The people of a search, in TMDB order. */
+export function searchPeople(resp: TmdbSearchResponse): PersonRef[] {
+  return resp.results
+    .filter((r) => r.media_type === 'person')
+    .map((r) => ({
+      id: r.id,
+      name: r.name || '',
+      photo: r.profile_path || '',
+      sub: departmentOf(r),
+    }));
+}
+
+/** A search split in two: films and series, then people. */
+export function searchResults(resp: TmdbSearchResponse): {
+  items: Item[];
+  people: PersonRef[];
+} {
+  return { items: searchItems(resp), people: searchPeople(resp) };
+}
+
 export interface PersonRef {
   id: number;
   name: string;
