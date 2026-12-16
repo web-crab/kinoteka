@@ -1,0 +1,180 @@
+{
+  "id": 603,
+  "title": "Матрица",
+  "original_title": "The Matrix",
+  "release_date": "1999-03-30",
+  "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+  "overview": "Хакер Нео узнаёт, что привычный мир — симуляция, созданная машинами, и присоединяется к сопротивлению.",
+  "runtime": 136,
+  "vote_average": 8.217,
+  "genres": [
+    { "id": 878, "name": "фантастика" },
+    { "id": 28, "name": "боевик" }
+  ],
+  "credits": {
+    "cast": [
+      {
+        "id": 6384,
+        "name": "Киану Ривз",
+        "character": "Нео",
+        "profile_path": "/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg"
+      },
+      {
+        "id": 2975,
+        "name": "Лоренс Фишбёрн",
+        "character": "Морфеус",
+        "profile_path": "/8suOhUmPbfKqDQ17jQ1Gy0mI3P4.jpg"
+      },
+      {
+        "id": 530,
+        "name": "Кэрри-Энн Мосс",
+        "character": "Тринити",
+        "profile_path": "/xD4jTA3KmVp5Rq3aHcymL9DUGjD.jpg"
+      },
+      {
+        "id": 1331,
+        "name": "Хьюго Уивинг",
+        "character": "Агент Смит",
+        "profile_path": null
+      },
+      {
+        "id": 9364,
+        "name": "Глория Фостер",
+        "character": "Пифия",
+        "profile_path": null
+      },
+      {
+        "id": 532,
+        "name": "Джо Пантолиано",
+        "character": "Сайфер",
+        "profile_path": null
+      },
+      {
+        "id": 9372,
+        "name": "Маркус Чонг",
+        "character": "Танк",
+        "profile_path": null
+      },
+      {
+        "id": 7244,
+        "name": "Джулиан Араханга",
+        "character": "Апок",
+        "profile_path": null
+      },
+      {
+        "id": 9374,
+        "name": "Мэтт Доран",
+        "character": "Маус",
+        "profile_path": null
+      },
+      {
+        "id": 9376,
+        "name": "Белинда МакКлори",
+        "character": "Свитч",
+        "profile_path": null
+      },
+      {
+        "id": 9378,
+        "name": "Энтони Рэй Паркер",
+        "character": "Дозер",
+        "profile_path": null
+      },
+      {
+        "id": 9380,
+        "name": "Пол Годдард",
+        "character": "Агент Браун",
+        "profile_path": null
+      },
+      {
+        "id": 9381,
+        "name": "Роберт Тейлор",
+        "character": "Агент Джонс",
+        "profile_path": null
+      },
+      {
+        "id": 9383,
+        "name": "Дэвид Астон",
+        "character": "Райнхарт",
+        "profile_path": null
+      },
+      {
+        "id": 9384,
+        "name": "Марк Эйден Грей",
+        "character": "Чой",
+        "profile_path": null
+      },
+      {
+        "id": 9385,
+        "name": "Ада Никодему",
+        "character": "Дуджур",
+        "profile_path": null
+      }
+    ],
+    "crew": [
+      {
+        "id": 9340,
+        "name": "Лана Вачовски",
+        "job": "Director",
+        "profile_path": null
+      },
+      {
+        "id": 9339,
+        "name": "Лилли Вачовски",
+        "job": "Director",
+        "profile_path": null
+      },
+      {
+        "id": 1091,
+        "name": "Джоэл Сильвер",
+        "job": "Producer",
+        "profile_path": null
+      }
+    ]
+  },
+  "recommendations": {
+    "results": [
+      {
+        "id": 604,
+        "media_type": "movie",
+        "title": "Матрица: Перезагрузка",
+        "original_title": "The Matrix Reloaded",
+        "release_date": "2003-05-15",
+        "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
+        "overview": "Нео и его союзники готовятся защитить Зион от армии машин.",
+        "genre_ids": [12, 28, 53, 878]
+      },
+      {
+        "id": 605,
+        "media_type": "movie",
+        "title": "Матрица: Революция",
+        "original_title": "The Matrix Revolutions",
+        "release_date": "2003-11-05",
+        "poster_path": "/qEWiBXJGXK28jGBAm8oFKKTB0WD.jpg",
+        "overview": "Война людей и машин подходит к развязке.",
+        "genre_ids": [12, 28, 53, 878]
+      }
+    ]
+  },
+  "similar": {
+    "results": [
+      {
+        "id": 604,
+        "title": "Матрица: Перезагрузка",
+        "original_title": "The Matrix Reloaded",
+        "release_date": "2003-05-15",
+        "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
+        "overview": "Нео и его союзники готовятся защитить Зион от армии машин.",
+        "genre_ids": [12, 28, 53, 878]
+      },
+      {
+        "id": 280,
+        "title": "Терминатор 2: Судный день",
+        "original_title": "Terminator 2: Judgment Day",
+        "release_date": "1991-07-03",
+        "poster_path": "/5M0j0B18abtBI5gi2RhfjjurTqb.jpg",
+        "overview": "Киборг из будущего защищает подростка, от которого зависит судьба человечества.",
+        "genre_ids": [28, 53, 878]
+      }
+    ]
+  }
+}

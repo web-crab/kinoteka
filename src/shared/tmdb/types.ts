@@ -1,0 +1,65 @@
+/** TMDB answers: only the fields the site reads. */
+export interface TmdbGenre {
+  id: number;
+  name: string;
+}
+
+/** A film, series or person in search results and lists. */
+export interface TmdbListItem {
+  id: number;
+  media_type?: string;
+  title?: string;
+  name?: string;
+  original_title?: string;
+  original_name?: string;
+  release_date?: string;
+  first_air_date?: string;
+  poster_path?: string | null;
+  overview?: string;
+  genre_ids?: number[];
+  genres?: TmdbGenre[];
+}
+
+export interface TmdbSearchResponse {
+  results: TmdbListItem[];
+}
+
+export interface TmdbPersonRef {
+  id: number;
+  name: string;
+  profile_path?: string | null;
+}
+
+export interface TmdbCast extends TmdbPersonRef {
+  character?: string;
+}
+
+export interface TmdbCrew extends TmdbPersonRef {
+  job?: string;
+}
+
+export interface TmdbDetails extends TmdbListItem {
+  runtime?: number | null;
+  number_of_seasons?: number;
+  vote_average?: number;
+  created_by?: TmdbPersonRef[];
+  credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
+  recommendations?: { results?: TmdbListItem[] };
+  similar?: { results?: TmdbListItem[] };
+}
+
+/** A title in a person's combined credits. */
+export interface TmdbCredit extends TmdbListItem {
+  character?: string;
+  job?: string;
+}
+
+export interface TmdbPerson {
+  id: number;
+  name: string;
+  profile_path?: string | null;
+  birthday?: string | null;
+  place_of_birth?: string | null;
+  biography?: string;
+  combined_credits?: { cast?: TmdbCredit[]; crew?: TmdbCredit[] };
+}

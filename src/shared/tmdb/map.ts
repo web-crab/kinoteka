@@ -1,0 +1,156 @@
+import { kindOf } from '../domain/catalog';
+import type { Item, Media } from '../domain/types';
+import type {
+  TmdbCredit,
+  TmdbDetails,
+  TmdbListItem,
+  TmdbPerson,
+  TmdbPersonRef,
+  TmdbSearchResponse,
+} from './types';
+
+const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
+
+/** A TMDB film or series as a catalog item; the kind comes from genre_ids or genres. */
+export function toItem(raw: TmdbListItem, media?: Media): Item {
+  const m = media ?? (raw.media_type === 'tv' ? 'tv' : 'movie');
+  const genres = raw.genre_ids ?? raw.genres?.map((g) => g.id) ?? [];
+  return {
+    id: `${m}:${raw.id}`,
+    tmdb: raw.id,
+    media: m,
+    kind: kindOf(m, genres),
+    title:
+      raw.title || raw.name || raw.original_title || raw.original_name || '',
+    orig: raw.original_title || raw.original_name || '',
+    year: (raw.release_date || raw.first_air_date || '').slice(0, 4),
+    poster: raw.poster_path || '',
+    overview: raw.overview || '',
+  };
+}
+
+export function searchItems(resp: TmdbSearchResponse): Item[] {
+  return resp.results
+    .filter((r) => isMedia(r.media_type))
+    .map((r) => toItem(r));
+}
+
+export interface PersonRef {
+  id: number;
+  name: string;
+  photo: string;
+  sub: string;
+}
+
+export interface TitleDetails {
+  item: Item;
+  people: { label: 'Режиссёр' | 'Создатели'; list: PersonRef[] };
+  cast: PersonRef[];
+  similar: Item[];
+  extra: string;
+}
+
+const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
+  id: p.id,
+  name: p.name,
+  photo: p.profile_path || '',
+  sub,
+});
+
+export function fmtRuntime(min: number | null | undefined): string {
+  if (!min) return '';
+  const hours = Math.floor(min / 60);
+  return `${hours ? `${hours} ч ` : ''}${min % 60} мин`;
+}
+
+export function mapTitleDetails(raw: TmdbDetails, media: Media): TitleDetails {
+  const people =
+    media === 'movie'
+      ? {
+          label: 'Режиссёр' as const,
+          list: (raw.credits?.crew ?? [])
+            .filter((c) => c.job === 'Director')
+            .map((p) => ref(p)),
+        }
+      : {
+          label: 'Создатели' as const,
+          list: (raw.created_by ?? []).map((p) => ref(p)),
+        };
+  const cast = (raw.credits?.cast ?? [])
+    .slice(0, 15)
+    .map((p) => ref(p, p.character || ''));
+  const seen = new Set<number>();
+  const similar = [
+    ...(raw.recommendations?.results ?? []),
+    ...(raw.similar?.results ?? []),
+  ]
+    .filter((x) => !seen.has(x.id) && Boolean(seen.add(x.id)))
+    .slice(0, 18)
+    .map((x) => toItem(x, isMedia(x.media_type) ? x.media_type : media));
+  const extra = [
+    raw.genres
+      ?.map((g) => g.name)
+      .slice(0, 3)
+      .join(', '),
+    media === 'movie'
+      ? fmtRuntime(raw.runtime)
+      : raw.number_of_seasons
+        ? `${raw.number_of_seasons} сез.`
+        : '',
+    raw.vote_average ? `★ ${raw.vote_average.toFixed(1)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return { item: toItem(raw, media), people, cast, similar, extra };
+}
+
+export interface PersonInfo {
+  id: number;
+  name: string;
+  photo: string;
+  born: string;
+  place: string;
+  bio: string;
+  directed: Item[];
+  acted: Item[];
+}
+
+// Talk shows (10767) and news (10763) are appearances, not roles.
+const SHOW_GENRES = [10763, 10767];
+// «Self», «Himself (voice)», «Сам себя»… but not «Саманта» or «Selfridge».
+const SELF = /^(himself|herself|self|себя|сама?)(?![\p{L}])/iu;
+
+function filmography(credits: readonly TmdbCredit[]): Item[] {
+  const seen = new Set<string>();
+  return credits
+    .filter((x) => {
+      const key = `${x.media_type}:${x.id}`;
+      if (!isMedia(x.media_type) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((x) => toItem(x))
+    .sort((a, b) => (b.year || '0').localeCompare(a.year || '0'));
+}
+
+export function mapPerson(raw: TmdbPerson): PersonInfo {
+  const credits = raw.combined_credits;
+  const acting = (credits?.cast ?? []).filter(
+    (x) =>
+      !(x.genre_ids ?? []).some((g) => SHOW_GENRES.includes(g)) &&
+      !SELF.test(x.character || ''),
+  );
+  const directing = (credits?.crew ?? []).filter(
+    (x) => x.job === 'Director' || x.job === 'Creator',
+  );
+  return {
+    id: raw.id,
+    name: raw.name,
+    photo: raw.profile_path || '',
+    born: raw.birthday ? `${raw.birthday.slice(0, 4)} г. р.` : '',
+    place: raw.place_of_birth || '',
+    bio: raw.biography || '',
+    directed: filmography(directing),
+    acted: filmography(acting),
+  };
+}

@@ -1,0 +1,84 @@
+{
+  "id": 6384,
+  "name": "Киану Ривз",
+  "birthday": "1964-09-02",
+  "place_of_birth": "Бейрут, Ливан",
+  "profile_path": "/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg",
+  "biography": "Канадский актёр. Известен по ролям в фантастике и боевиках.",
+  "combined_credits": {
+    "cast": [
+      {
+        "id": 603,
+        "media_type": "movie",
+        "title": "Матрица",
+        "original_title": "The Matrix",
+        "release_date": "1999-03-30",
+        "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+        "genre_ids": [878, 28],
+        "character": "Нео"
+      },
+      {
+        "id": 603,
+        "media_type": "movie",
+        "title": "Матрица",
+        "original_title": "The Matrix",
+        "release_date": "1999-03-30",
+        "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+        "genre_ids": [878, 28],
+        "character": "Томас Андерсон"
+      },
+      {
+        "id": 604,
+        "media_type": "movie",
+        "title": "Матрица: Перезагрузка",
+        "original_title": "The Matrix Reloaded",
+        "release_date": "2003-05-15",
+        "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
+        "genre_ids": [12, 28, 53, 878],
+        "character": "Нео"
+      },
+      {
+        "id": 59941,
+        "media_type": "tv",
+        "name": "Вечернее шоу",
+        "original_name": "The Tonight Show",
+        "first_air_date": "2014-02-17",
+        "poster_path": null,
+        "genre_ids": [10767, 35],
+        "character": "Guest"
+      },
+      {
+        "id": 1882,
+        "media_type": "tv",
+        "name": "Новости",
+        "original_name": "News",
+        "first_air_date": "1975-11-03",
+        "poster_path": null,
+        "genre_ids": [10763],
+        "character": "Guest"
+      },
+      {
+        "id": 109598,
+        "media_type": "movie",
+        "title": "Бок о бок",
+        "original_title": "Side by Side",
+        "release_date": "2012-08-19",
+        "poster_path": null,
+        "genre_ids": [99],
+        "character": "Himself"
+      }
+    ],
+    "crew": [
+      {
+        "id": 76203,
+        "media_type": "movie",
+        "title": "Мастер тай-цзи",
+        "original_title": "Man of Tai Chi",
+        "release_date": "2013-07-05",
+        "poster_path": null,
+        "genre_ids": [28],
+        "job": "Director"
+      }
+    ]
+  }
+}

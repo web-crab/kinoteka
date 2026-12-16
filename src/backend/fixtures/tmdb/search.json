@@ -1,0 +1,72 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 603,
+      "media_type": "movie",
+      "title": "Матрица",
+      "original_title": "The Matrix",
+      "release_date": "1999-03-30",
+      "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+      "overview": "Хакер Нео узнаёт, что привычный мир — симуляция, созданная машинами.",
+      "genre_ids": [878, 28]
+    },
+    {
+      "id": 604,
+      "media_type": "movie",
+      "title": "Матрица: Перезагрузка",
+      "original_title": "The Matrix Reloaded",
+      "release_date": "2003-05-15",
+      "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
+      "overview": "Нео и его союзники готовятся защитить Зион от армии машин.",
+      "genre_ids": [12, 28, 53, 878]
+    },
+    {
+      "id": 55931,
+      "media_type": "movie",
+      "title": "Аниматрица",
+      "original_title": "The Animatrix",
+      "release_date": "2003-06-03",
+      "poster_path": null,
+      "overview": "Девять короткометражных историй из мира Матрицы.",
+      "genre_ids": [16, 878]
+    },
+    {
+      "id": 13,
+      "media_type": "movie",
+      "title": "Форрест Гамп",
+      "original_title": "Forrest Gump",
+      "release_date": "1994-06-23",
+      "poster_path": "/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg",
+      "overview": "Простодушный парень из Алабамы невольно оказывается в центре событий эпохи.",
+      "genre_ids": [35, 18]
+    },
+    {
+      "id": 1399,
+      "media_type": "tv",
+      "name": "Игра престолов",
+      "original_name": "Game of Thrones",
+      "first_air_date": "2011-04-17",
+      "poster_path": "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+      "overview": "Знатные дома Вестероса борются за Железный трон.",
+      "genre_ids": [10765, 18]
+    },
+    {
+      "id": 94605,
+      "media_type": "tv",
+      "name": "Аркейн",
+      "original_name": "Arcane",
+      "first_air_date": "2021-11-06",
+      "poster_path": "/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg",
+      "overview": "Две сестры оказываются по разные стороны конфликта двух городов.",
+      "genre_ids": [16, 10765]
+    },
+    {
+      "id": 6384,
+      "media_type": "person",
+      "name": "Киану Ривз",
+      "profile_path": "/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg",
+      "known_for_department": "Acting"
+    }
+  ]
+}

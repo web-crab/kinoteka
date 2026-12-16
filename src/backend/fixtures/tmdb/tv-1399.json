@@ -1,0 +1,57 @@
+{
+  "id": 1399,
+  "name": "Игра престолов",
+  "original_name": "Game of Thrones",
+  "first_air_date": "2011-04-17",
+  "poster_path": "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+  "overview": "Знатные дома Вестероса борются за Железный трон, пока на севере пробуждается древняя угроза.",
+  "number_of_seasons": 8,
+  "vote_average": 8.4,
+  "genres": [
+    { "id": 10765, "name": "НФ и фэнтези" },
+    { "id": 18, "name": "драма" },
+    { "id": 10759, "name": "боевик и приключения" }
+  ],
+  "created_by": [
+    { "id": 9813, "name": "Дэвид Бениофф", "profile_path": null },
+    { "id": 228068, "name": "Д. Б. Уайсс", "profile_path": null }
+  ],
+  "credits": {
+    "cast": [
+      {
+        "id": 1223786,
+        "name": "Эмилия Кларк",
+        "character": "Дейенерис Таргариен",
+        "profile_path": null
+      },
+      {
+        "id": 239019,
+        "name": "Кит Харингтон",
+        "character": "Джон Сноу",
+        "profile_path": null
+      },
+      {
+        "id": 22970,
+        "name": "Питер Динклэйдж",
+        "character": "Тирион Ланнистер",
+        "profile_path": null
+      }
+    ],
+    "crew": []
+  },
+  "recommendations": {
+    "results": [
+      {
+        "id": 1396,
+        "media_type": "tv",
+        "name": "Во все тяжкие",
+        "original_name": "Breaking Bad",
+        "first_air_date": "2008-01-20",
+        "poster_path": "/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+        "overview": "Школьный учитель химии начинает варить метамфетамин.",
+        "genre_ids": [18, 80]
+      }
+    ]
+  },
+  "similar": { "results": [] }
+}

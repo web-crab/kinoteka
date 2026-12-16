@@ -1,0 +1,82 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createTmdbClient, TmdbError } from './client';
+
+const ok = () =>
+  new Response(JSON.stringify({ results: [] }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+
+const recorder = () =>
+  vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok());
+
+const urlOf = (fetch: ReturnType<typeof recorder>, n: number) =>
+  new URL(String(fetch.mock.calls[n]![0]));
+
+describe('TMDB client', () => {
+  it('uses Bearer for v4 tokens and api_key for v3 keys', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'eyJhbGciOi.v4', fetch }).search('матрица');
+    await createTmdbClient({ key: 'abc123', fetch }).search('матрица');
+    expect(urlOf(fetch, 0).searchParams.has('api_key')).toBe(false);
+    expect(fetch.mock.calls[0]![1]?.headers).toEqual({
+      Authorization: 'Bearer eyJhbGciOi.v4',
+    });
+    expect(urlOf(fetch, 1).searchParams.get('api_key')).toBe('abc123');
+    expect(fetch.mock.calls[1]![1]?.headers).toEqual({});
+  });
+
+  it('sends language=ru-RU, the path and the params of each request', async () => {
+    const fetch = recorder();
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    await tmdb.search('  матрица ');
+    await tmdb.details('tv', 1399);
+    await tmdb.person(6384);
+    const [search, details, person] = [0, 1, 2].map((n) => urlOf(fetch, n));
+    expect(search!.origin + search!.pathname).toBe(
+      'https://api.themoviedb.org/3/search/multi',
+    );
+    expect(Object.fromEntries(search!.searchParams)).toEqual({
+      language: 'ru-RU',
+      query: 'матрица',
+      include_adult: 'false',
+      api_key: 'abc123',
+    });
+    expect(details!.pathname).toBe('/3/tv/1399');
+    expect(details!.searchParams.get('append_to_response')).toBe(
+      'credits,recommendations,similar',
+    );
+    expect(details!.searchParams.get('language')).toBe('ru-RU');
+    expect(person!.pathname).toBe('/3/person/6384');
+    expect(person!.searchParams.get('append_to_response')).toBe(
+      'combined_credits',
+    );
+  });
+
+  it('maps 401 to «TMDB не принял ключ» and other statuses to «TMDB: ошибка N»', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response('{}', { status: 401 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 404 }));
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    const first = tmdb.details('movie', 1);
+    await expect(first).rejects.toBeInstanceOf(TmdbError);
+    await expect(first).rejects.toMatchObject({
+      status: 401,
+      message: 'TMDB не принял ключ',
+    });
+    await expect(tmdb.details('movie', 2)).rejects.toMatchObject({
+      status: 404,
+      message: 'TMDB: ошибка 404',
+    });
+  });
+
+  it('turns a failed fetch into «Нет связи с TMDB» with status 0', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(
+      createTmdbClient({ key: 'abc123', fetch }).person(1),
+    ).rejects.toMatchObject({ status: 0, message: 'Нет связи с TMDB' });
+  });
+});
