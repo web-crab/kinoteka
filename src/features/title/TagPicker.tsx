@@ -25,7 +25,7 @@ export function TagPicker(props: { item: Item | undefined }) {
   const manage = tags.length > 0 && (
     <button
       type="button"
-      className="min-h-8 py-2 text-[13px] font-bold text-red-400"
+      className="min-h-8 py-2 text-[13px] font-bold text-accent"
       onClick={() => nav.open('/tags')}
     >
       Изменить теги

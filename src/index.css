@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
 @theme {
+  /* The one color of our own: the old site's coral accent (action, link, focus, logo). */
+  --color-accent: #ff5a4e;
   --font-display: Unbounded, sans-serif;
   --font-sans: 'Manrope Variable', system-ui, sans-serif;
 }
@@ -47,7 +49,7 @@
     display: none !important;
   }
   :focus-visible {
-    outline: 2px solid var(--color-red-400);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }

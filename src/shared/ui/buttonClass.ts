@@ -1,7 +1,7 @@
 import { cx } from '../lib/cx';
 
 const VARIANTS = {
-  primary: 'bg-red-400 text-mauve-950',
+  primary: 'bg-accent text-mauve-950',
   ghost: 'border border-mauve-800 bg-transparent text-mauve-100',
   danger: 'border border-mauve-800 bg-transparent text-red-400',
 };
