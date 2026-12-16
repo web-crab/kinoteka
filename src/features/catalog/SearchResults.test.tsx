@@ -95,6 +95,28 @@ it('fast typing shows results of the last query only', async () => {
   expect(screen.queryByText(/Перезагрузка/)).toBeNull();
 });
 
+it('replacing the query hides the results of the old one at once', async () => {
+  const { user } = renderApp();
+  await user.type(searchbox(), 'мат');
+  expect(
+    await within(region('Найдено в TMDB')).findByRole('button', {
+      name: /^Матрица: Перезагрузка/,
+    }),
+  ).toBeVisible();
+  await user.type(searchbox(), 'форрест', {
+    initialSelectionStart: 0,
+    initialSelectionEnd: 3,
+  });
+  expect(searchbox()).toHaveValue('форрест');
+  expect(screen.queryByText(/Перезагрузка/)).toBeNull();
+  expect(within(region('Найдено в TMDB')).getByText('Ищу…')).toBeVisible();
+  expect(
+    await within(region('Найдено в TMDB')).findByRole('button', {
+      name: 'Форрест Гамп 1994 · Фильм',
+    }),
+  ).toBeVisible();
+});
+
 it('says «Пока ничего» while TMDB finds nothing', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'щщщ');

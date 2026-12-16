@@ -27,10 +27,13 @@ export function SearchResults(props: { q: string }) {
   const [view] = useViewState();
   const hasKey = useCfg().tmdb !== '';
   const query = props.q.trim();
-  const search = useSearchItems(useDebounced(query, 350));
+  const debounced = useDebounced(query, 350);
+  const search = useSearchItems(debounced);
+  // While the debounce or the request runs, the shown results would belong to another query.
+  const current = debounced === query && !search.pending;
   const mine = searchCatalog(catalog.items, query, view.kd);
   const own = new Set(catalog.items.map((i) => i.id));
-  const found = search.items.filter(
+  const found = (current ? search.items : []).filter(
     (i) => !own.has(i.id) && kindMatches(i, view.kd),
   );
 
@@ -48,9 +51,11 @@ export function SearchResults(props: { q: string }) {
           <CatalogGrid items={found} />
         ) : (
           <p className="m-0 text-[13px] leading-tight text-violet-300">
-            {search.error
-              ? search.error.message
-              : 'Пока ничего — продолжайте печатать.'}
+            {!current
+              ? 'Ищу…'
+              : search.error
+                ? search.error.message
+                : 'Пока ничего — продолжайте печатать.'}
           </p>
         )}
       </Block>

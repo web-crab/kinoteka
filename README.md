@@ -30,6 +30,8 @@
 
 Каждый push проверяет CI (`.github/workflows/ci.yml`): типы, линтер, тесты, сборка, бюджет и E2E.
 Push в `main` после проверок выкладывает `dist/` на GitHub Pages (источник Pages — GitHub Actions).
+Новая версия ставится сразу: service worker забирает её при следующей загрузке страницы.
+Откат на старый сайт — ветка `legacy-site` с `deploy/legacy-sw.js` в роли `sw.js`: он снимает service worker и кеши у тех, кто уже открывал новый сайт.
 
 ## Файл входа
 

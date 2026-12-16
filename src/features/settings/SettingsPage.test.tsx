@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { downloadText } from '../../shared/lib/download';
+import { TmdbError } from '../../shared/tmdb/client';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
@@ -25,6 +26,25 @@ it('shows the keys of this device', async () => {
   expect(within(dialog).getByLabelText('Репозиторий с данными')).toHaveValue(
     TEST_CFG.repo,
   );
+});
+
+it('saving a new TMDB key runs a failed search again', async () => {
+  const { user, backend } = renderApp();
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'search').mockRejectedValueOnce(
+    new TmdbError(401, 'TMDB не принял ключ'),
+  );
+  await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'мат');
+  expect(await screen.findByText('TMDB не принял ключ')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  const dialog = await page();
+  const key = within(dialog).getByLabelText('Ключ TMDB');
+  await user.clear(key);
+  await user.type(key, 'new-tmdb-key');
+  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  expect(
+    await screen.findByRole('button', { name: /^Матрица: Перезагрузка/ }),
+  ).toBeVisible();
+  expect(screen.queryByText('TMDB не принял ключ')).toBeNull();
 });
 
 it('save trims the values and falls back to the default repo', async () => {

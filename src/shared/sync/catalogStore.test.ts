@@ -166,6 +166,32 @@ describe('change', () => {
     expect(labels).toEqual(['Сохраняю…', 'Не сохранено', 'Загружаю…', '']);
   });
 
+  it('without network a failed change leaves the screen and storage at once, even when the pull after it fails too', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const offline = () => new GithubError(0, 'Нет связи с GitHub');
+    remote.pullErrors = [offline(), offline()];
+    const hold = deferred();
+    remote.pushHolds = [hold.promise];
+    const { store, kv, labels } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'офлайн'), '+#офлайн: Матрица');
+    store.change(addTag('movie:550', 'следом'), '+#следом: Бойцовский клуб');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
+    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
+      'пересмотреть',
+    ]);
+    expect(tagsOf(store.get().catalog, 'movie:550')).toContain('следом');
+    expect(labels.slice(0, 3)).toEqual([
+      'Сохраняю…',
+      'Не сохранено',
+      'Загружаю…',
+    ]);
+    hold.resolve();
+    await store.idle();
+    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
+    expect(tagsOf(remote.catalog, 'movie:550')).toContain('следом');
+  });
+
   it('stops on other errors, notifies and refreshes', async () => {
     const elsewhere = catalog();
     elsewhere.items = elsewhere.items.slice(0, 2);

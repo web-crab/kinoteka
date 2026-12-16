@@ -82,8 +82,27 @@ export function createServices(
 
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { gcTime: WEEK, retry: retryOnce, refetchOnWindowFocus: false },
+      queries: {
+        gcTime: WEEK,
+        retry: retryOnce,
+        refetchOnWindowFocus: false,
+        // Run even when the browser says offline: a failed fetch becomes «Нет связи с TMDB»
+        // instead of a query paused forever behind a skeleton.
+        networkMode: 'always',
+      },
     },
+  });
+  // A new TMDB key: answers that failed with the old one are asked again («Сохранить»
+  // refreshes the search too).
+  let tmdbKey = config.get().tmdb;
+  config.subscribe(() => {
+    const next = config.get().tmdb;
+    if (next === tmdbKey) return;
+    tmdbKey = next;
+    void queryClient.resetQueries({
+      queryKey: ['tmdb'],
+      predicate: (q) => q.state.status === 'error',
+    });
   });
   const persist = opts.persist ?? typeof indexedDB !== 'undefined';
   const persister = persist

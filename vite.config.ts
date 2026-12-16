@@ -18,6 +18,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
+      // Icons are fetched once, on install: they stay out of the offline cache.
+      includeManifestIcons: false,
       manifest: {
         name: 'Кинотека',
         short_name: 'Кинотека',
@@ -37,11 +39,13 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: [
           '**/access.json',
-          // App icons are fetched once, on install: keep them out of the offline cache.
           '**/icon-*.png',
           '**/*-{latin-ext,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2',
         ],
         navigateFallback: 'index.html',
+        // A new version takes over at once, even in a tab that is only ever reloaded.
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/image\.tmdb\.org\/t\/p\//,
@@ -59,7 +63,7 @@ export default defineConfig({
   server: {
     fs: {
       // Vite's defaults plus deploy/: the dev server never serves the real login file.
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', 'deploy/**'],
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/deploy/**'],
     },
   },
   test: {

@@ -55,6 +55,9 @@ export function createCatalogStore(opts: {
     sha: typeof savedSha === 'string' ? savedSha : null,
     sync: '',
   });
+  // The latest copy known to be on GitHub: what the screen falls back to when a save fails.
+  let base: Catalog = store.get().catalog;
+  let baseSha = store.get().sha;
   let remote: GithubClient | null = null;
   let pending: Pending[] = [];
   let saving = 0;
@@ -62,8 +65,8 @@ export function createCatalogStore(opts: {
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
 
-  const withPending = (base: Catalog) => {
-    const c = structuredClone(base);
+  const withPending = (from: Catalog) => {
+    const c = structuredClone(from);
     for (const p of pending) p.recipe(c);
     return c;
   };
@@ -92,7 +95,10 @@ export function createCatalogStore(opts: {
     setSync('Загружаю…');
     try {
       const { catalog, sha } = await client.pull();
-      if (started === epoch) commit(withPending(catalog), sha);
+      if (started !== epoch) return settle('');
+      base = catalog;
+      baseSha = sha;
+      commit(withPending(catalog), sha);
       settle('');
     } catch (e) {
       notify(errorText(e));
@@ -103,12 +109,20 @@ export function createCatalogStore(opts: {
   async function save(entry: Pending, client: GithubClient, started: number) {
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const pulled = await client.pull();
+      if (started === epoch) {
+        base = pulled.catalog;
+        baseSha = pulled.sha;
+      }
       const fresh = structuredClone(pulled.catalog);
       entry.recipe(fresh);
       try {
         const { sha } = await client.push(fresh, pulled.sha, entry.message);
         pending = pending.filter((p) => p !== entry);
-        if (started === epoch) commit(withPending(fresh), sha);
+        if (started === epoch) {
+          base = fresh;
+          baseSha = sha;
+          commit(withPending(fresh), sha);
+        }
         return;
       } catch (e) {
         const conflict =
@@ -144,6 +158,8 @@ export function createCatalogStore(opts: {
           settle('');
         } catch (e) {
           pending = pending.filter((p) => p !== entry);
+          // Show the last copy from GitHub at once: the pull below may fail too (no network).
+          if (started === epoch) commit(withPending(base), baseSha);
           saving--;
           notify(errorText(e));
           setSync('Не сохранено');
@@ -162,6 +178,8 @@ export function createCatalogStore(opts: {
     reset() {
       epoch++;
       pending = [];
+      base = fix({});
+      baseSha = null;
       commit(fix({}), null);
     },
 

@@ -1,5 +1,4 @@
 import {
-  keepPreviousData,
   queryOptions,
   skipToken,
   useQuery,
@@ -67,19 +66,16 @@ interface SearchState {
 
 const IDLE: SearchState = { items: [], pending: false, error: null };
 
-/** TMDB search for two letters and more; the previous results stay while the next load. */
+/** TMDB search for two letters and more; results belong to this very query, never to an earlier one. */
 export function useSearchItems(q: string): SearchState {
   const tmdb = useTmdb();
   const query = q.trim();
   const enabled = tmdb !== null && query.length >= 2;
-  const result = useQuery({
-    ...searchOptions(enabled ? tmdb : null, query),
-    placeholderData: keepPreviousData,
-  });
+  const result = useQuery(searchOptions(enabled ? tmdb : null, query));
   if (!enabled) return IDLE;
   return {
     items: result.data ?? [],
-    pending: result.isFetching,
+    pending: result.isPending,
     error: result.error,
   };
 }
