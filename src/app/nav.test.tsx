@@ -3,7 +3,12 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Router } from 'wouter';
 import type { Item } from '../shared/domain/types';
-import { bootstrapHistory, titlePath, useSheetNav } from './nav';
+import {
+  bootstrapHistory,
+  titlePath,
+  useSearchPlace,
+  useSheetNav,
+} from './nav';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <Router base="/kinoteka">{children}</Router>
@@ -50,7 +55,58 @@ describe('useSheetNav', () => {
   });
 });
 
+describe('useSearchPlace', () => {
+  it('enter pushes /search with depth 0 and the search flag', () => {
+    const { result } = renderHook(() => useSearchPlace(), { wrapper });
+    expect(result.current.searching).toBe(false);
+    act(() => result.current.enter());
+    expect(location.pathname).toBe('/kinoteka/search');
+    expect(history.state).toEqual({ depth: 0, search: true });
+    expect(result.current.searching).toBe(true);
+  });
+
+  it('a second enter does nothing', () => {
+    const push = vi.spyOn(history, 'pushState');
+    const { result } = renderHook(() => useSearchPlace(), { wrapper });
+    act(() => {
+      result.current.enter();
+      result.current.enter();
+    });
+    expect(push).toHaveBeenCalledTimes(1);
+    push.mockRestore();
+  });
+
+  it('a sheet opened over the search carries the flag', () => {
+    history.replaceState({ depth: 0, search: true }, '', '/kinoteka/search');
+    const { result } = renderHook(() => useSheetNav(), { wrapper });
+    act(() => result.current.open('/movie/603', matrix));
+    expect(history.state).toEqual({ depth: 1, item: matrix, search: true });
+  });
+
+  it('leave goes one step back from the search and does nothing elsewhere', () => {
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    history.replaceState({ depth: 0, search: true }, '', '/kinoteka/search');
+    const { result, rerender } = renderHook(() => useSearchPlace(), {
+      wrapper,
+    });
+    act(() => result.current.leave());
+    expect(back).toHaveBeenCalledTimes(1);
+    history.replaceState(null, '', '/kinoteka/');
+    rerender();
+    act(() => result.current.leave());
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+  });
+});
+
 describe('bootstrapHistory', () => {
+  it('a reload on /search opens the list', () => {
+    history.replaceState({ depth: 0, search: true }, '', '/kinoteka/search');
+    bootstrapHistory('/kinoteka/');
+    expect(location.pathname).toBe('/kinoteka/');
+    expect(history.state).toBeNull();
+  });
+
   it('puts the catalog beneath a direct link', () => {
     history.replaceState(null, '', '/kinoteka/movie/603?x=1');
     const before = history.length;
