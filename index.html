@@ -106,6 +106,9 @@ label.f input{display:block;width:100%;height:46px;margin-top:6px;border-radius:
 .tag[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .nt{display:flex;gap:8px;margin-top:10px}
 .nt input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.lnk{color:var(--acc);font-size:13px;font-weight:700;padding:8px 0;min-height:32px}
+.tm{align-items:center;flex-wrap:wrap}.tm input{min-width:140px}
+.tc{font-size:13px;color:var(--mute);min-width:2ch;text-align:right}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
 padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 .toast.on{opacity:1}
@@ -274,7 +277,7 @@ function open(html){panel.innerHTML=html;sheet.classList.add('open');panel.scrol
 function close(){sheet.classList.remove('open');stack=[]}
 function go(e){stack.push(e);show()}
 function back(){stack.pop();stack.length?show():close()}
-function show(){const e=stack[stack.length-1];e.t==='i'?showItem(e.id):showPerson(e.id)}
+function show(){const e=stack[stack.length-1];e.t==='i'?showItem(e.id):e.t==='tags'?showTags():showPerson(e.id)}
 sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 const navRow=extra=>`<div class="row">${stack.length>1?'<button class="btn ghost" data-back>← Назад</button>':''}<span class="sp"></span>${extra||''}<button class="btn ghost" data-x>Закрыть</button></div>`;
@@ -297,7 +300,7 @@ function showItem(id){
   <div class="lbl">Что это</div><div class="seg">${Object.entries(KN).map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div>
   <div class="lbl">Статус</div>
   <div class="sts">${ST.map(([k,n,c])=>`<button class="st" data-s="${k}" aria-pressed="${mine?.status===k}" style="color:${c}">${ico(k,c)}<span style="color:var(--ink)">${n}</span></button>`).join('')}</div>
-  <div class="lbl">Теги</div>
+  <div class="lbl" style="display:flex;align-items:center">Теги<span class="sp"></span>${allTags(data).length?'<button class="lnk" data-tm>Изменить теги</button>':''}</div>
   ${mine?`<div class="tags">${allTags(data).map(t=>`<button class="tag" data-tg="${esc(t)}" aria-pressed="${(mine.tags||[]).includes(t)}">#${esc(t)}</button>`).join('')}</div>
   <form id="nt" class="nt"><input id="ntv" placeholder="Новый тег" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn ghost" type="submit">Добавить</button></form>`
   :'<p class="hint">Сначала выберите статус — потом можно ставить теги.</p>'}
@@ -322,7 +325,7 @@ function showItem(id){
    change(d=>{d.items=d.items.filter(i=>i.id!==id)},`delete: ${it.title}`);toast('Удалено');back()}
  };
  const nt=$('#nt');
- if(nt)nt.onsubmit=e=>{e.preventDefault();const t=$('#ntv').value.trim().replace(/^#+/,'').replace(/\s+/g,' ');if(!t)return;
+ if(nt)nt.onsubmit=e=>{e.preventDefault();const t=cleanTag($('#ntv').value);if(!t)return;
   change(d=>{if(!d.tags.includes(t)&&!allTags(d).includes(t))d.tags.push(t);const x=d.items.find(i=>i.id===id);if(x){x.tags=(x.tags||[]).filter(y=>y!==t);x.tags.push(t)}},`+#${t}: ${it.title}`);
   redraw(id)};
  if(!det&&cfg.tmdb)loadDetails(id,media,tid);
@@ -372,9 +375,40 @@ async function showPerson(pid){
 }
 function common(b){
  if(b.dataset.x!=null){close();return 1}
+ if(b.dataset.tm!=null){go({t:'tags'});return 1}
  if(b.dataset.back!=null){back();return 1}
  if(b.dataset.p){go({t:'p',id:+b.dataset.p});return 1}
  if(b.classList.contains('it')){go({t:'i',id:b.dataset.id});return 1}
+}
+/* tag manager: rename (merges into an existing tag of the same name) and delete */
+const cleanTag=t=>t.trim().replace(/^#+/,'').replace(/\s+/g,' ').slice(0,30);
+function renameTag(from,to){
+ change(d=>{const sw=t=>t===from?to:t;
+  d.tags=[...new Set(d.tags.map(sw))];if(!d.tags.includes(to))d.tags.push(to);
+  d.items.forEach(i=>{if(i.tags?.includes(from))i.tags=[...new Set(i.tags.map(sw))]})},`rename #${from} → #${to}`);
+ view.tg=[...new Set(view.tg.map(t=>t===from?to:t))];ls.set('kt.view',view);
+}
+function deleteTag(t){
+ change(d=>{d.tags=d.tags.filter(x=>x!==t);d.items.forEach(i=>{if(i.tags?.includes(t))i.tags=i.tags.filter(x=>x!==t)})},`delete #${t}`);
+ view.tg=view.tg.filter(x=>x!==t);ls.set('kt.view',view);
+}
+function showTags(){
+ const tags=allTags(data);
+ open(`<h3 style="font:700 20px/1.15 Unbounded,sans-serif;margin:0">Теги</h3>
+ <p class="hint">Измените название и нажмите «Сохранить». Если такой тег уже есть, теги объединятся.</p>
+ ${tags.length?tags.map((t,i)=>`<form class="nt tm" data-i="${i}"><input value="${esc(t)}" maxlength="30" autocomplete="off" aria-label="Название тега">
+  <span class="tc">${data.items.filter(x=>(x.tags||[]).includes(t)).length}</span>
+  <button class="btn ghost" type="submit">Сохранить</button><button class="btn danger" type="button" data-td="${i}">Удалить</button></form>`).join('')
+  :'<p class="mt" style="margin-top:16px">Тегов пока нет.</p>'}
+ ${navRow()}`);
+ panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.td!=null){const t=tags[+b.dataset.td],n=data.items.filter(x=>(x.tags||[]).includes(t)).length;
+   if(b.dataset.sure==null){b.dataset.sure='';b.textContent=n?`Снять с ${n} и удалить?`:'Точно удалить?';return}
+   deleteTag(t);toast(`#${t} удалён`);return showTags()}
+  if(!b.form)common(b)};
+ panel.querySelectorAll('form.tm').forEach(f=>f.onsubmit=e=>{e.preventDefault();
+  const from=tags[+f.dataset.i],to=cleanTag(f.querySelector('input').value);
+  if(!to||to===from)return;renameTag(from,to);toast(`#${from} → #${to}`);showTags()});
 }
 function redraw(id){const st=panel.scrollTop;showItem(id);panel.scrollTop=st}
 function openItem(id){stack=[];go({t:'i',id})}
@@ -422,7 +456,7 @@ function openSettings(){
  <label class="f">Токен GitHub<input id="fG" type="password" value="${esc(cfg.gh)}" autocomplete="off" spellcheck="false"></label>
  <p class="hint">Fine-grained token с доступом Contents: Read and write к репозиторию ниже</p>
  <label class="f">Репозиторий с данными<input id="fR" value="${esc(cfg.repo)}" autocomplete="off" spellcheck="false"></label>
- <div class="row"><button class="btn" data-save>Сохранить</button><button class="btn ghost" data-exp>Скачать каталог</button></div>
+ <div class="row"><button class="btn" data-save>Сохранить</button><button class="btn ghost" data-exp>Скачать каталог</button><button class="btn ghost" data-tm>Теги</button></div>
  ${on?`<form id="pf" autocomplete="on" style="margin-top:28px;border-top:1px solid var(--line);padding-top:18px">
   <div class="lbl" style="margin-top:0">Пароль для входа с других устройств</div>
   <p class="hint">Шифрует ключи выше этим паролем и скачивает файл access.json — его нужно выложить рядом с сайтом. Чем длиннее пароль, тем лучше: Safari может предложить надёжный и сохранить его в Связке ключей.</p>
@@ -435,6 +469,7 @@ function openSettings(){
  panel.onclick=e=>{
   const b=e.target.closest('button');if(!b||b.form)return;
   if(b.dataset.x!=null)return close();
+  if(b.dataset.tm!=null){stack=[];return go({t:'tags'})}
   if(b.dataset.exp!=null)return download(`kinoteka-${new Date().toLocaleDateString('sv')}.json`,JSON.stringify(data,null,1));
   if(b.dataset.out!=null){
    if(b.dataset.sure==null){b.dataset.sure='';b.textContent='Точно выйти?';return}
