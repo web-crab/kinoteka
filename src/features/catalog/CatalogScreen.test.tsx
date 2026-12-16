@@ -261,3 +261,18 @@ it('shows the sync label while saving', async () => {
   expect(screen.getByText('Сохраняю…')).toBeVisible();
   await waitFor(() => expect(screen.queryByText('Сохраняю…')).toBeNull());
 });
+
+it("the chosen type's count is accent; other counts, a chosen tag's too, are not", async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  const count = (name: string, n: string) => within(tab(name)).getByText(n);
+  expect(count('Всё 3', '3')).toHaveClass('text-accent');
+  expect(count('Фильмы 2', '2')).not.toHaveClass('text-accent');
+  await user.click(tab('Фильмы 2'));
+  expect(count('Фильмы 2', '2')).toHaveClass('text-accent');
+  expect(count('Всё 3', '3')).not.toHaveClass('text-accent');
+  const again = () =>
+    screen.getByRole('button', { name: /^пересмотреть \d+$/ });
+  await user.click(again());
+  expect(again()).toHaveAttribute('aria-pressed', 'true');
+  expect(again().lastElementChild).not.toHaveClass('text-accent');
+});

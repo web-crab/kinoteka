@@ -11,12 +11,25 @@ export const GROUP_LABEL =
 export const FILTER_BUTTON =
   'h-[34px] flex-none px-3 text-sm font-semibold text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:flex lg:h-10 lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-aria-pressed:hover:bg-mauve-900';
 
-/** The label and the count of a filter button: side by side on a phone, apart in a row. */
-export function FilterLabel(props: { name: string; count: number }) {
+/**
+ * The label and the count of a filter button: side by side on a phone, apart in a row.
+ * An accent count marks the chosen type.
+ */
+export function FilterLabel(props: {
+  name: string;
+  count: number;
+  accent?: boolean;
+}) {
   return (
     <>
       <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>{' '}
-      <span className="opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+      <span
+        className={
+          props.accent
+            ? 'text-accent lg:text-sm'
+            : 'opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100'
+        }
+      >
         {props.count}
       </span>
     </>
@@ -44,7 +57,7 @@ export function KindTabs(props: { q: string }) {
           onClick={() => setView((v) => ({ ...v, kd }))}
           className={`${FILTER_BUTTON} rounded-[10px] aria-pressed:bg-accent/20 aria-pressed:text-accent`}
         >
-          <FilterLabel name={name} count={counts[kd]} />
+          <FilterLabel name={name} count={counts[kd]} accent={view.kd === kd} />
         </button>
       ))}
     </div>
