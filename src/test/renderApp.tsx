@@ -1,0 +1,57 @@
+import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../app/App';
+import { bootstrapHistory, type SheetState } from '../app/nav';
+import { createServices } from '../app/services';
+import { createFakeBackend, seedFakeRemote } from '../backend/fake';
+import fixture from '../backend/fixtures/catalog.json';
+import { fix } from '../shared/domain/catalog';
+import type { Catalog, Cfg, View } from '../shared/domain/types';
+import { MemoryStorage } from '../shared/storage/memory';
+
+/** The keys inside the fake login file. */
+export const TEST_CFG: Cfg = {
+  tmdb: 'fake-tmdb-key',
+  gh: 'fake-gh-token',
+  repo: 'fake/kinoteka-data',
+};
+
+interface Seed {
+  catalog?: Catalog;
+  cfg?: Partial<Cfg>;
+  view?: Partial<View>;
+}
+
+/** Services on the fake backend over MemoryStorage: logged in, fixture catalog locally and remotely. */
+export function createTestServices(seed: Seed = {}) {
+  const storage = new MemoryStorage();
+  const catalog = seed.catalog ?? fix(structuredClone(fixture));
+  storage.setItem('kt-dev.cfg', JSON.stringify({ ...TEST_CFG, ...seed.cfg }));
+  storage.setItem('kt-dev.data', JSON.stringify(catalog));
+  storage.setItem('kt-dev.sha', JSON.stringify('fake-1'));
+  seedFakeRemote(storage, catalog);
+  if (seed.view) {
+    storage.setItem(
+      'kt-dev.view',
+      JSON.stringify({ st: 'later', kd: 'all', tg: [], ...seed.view }),
+    );
+  }
+  const backend = createFakeBackend({ storage, images: 'local' });
+  const services = createServices(backend, { storage, persist: false });
+  return { storage, backend, services };
+}
+
+export function renderApp(
+  opts: Seed & { path?: string; state?: SheetState } = {},
+) {
+  const base = import.meta.env.BASE_URL;
+  history.replaceState(
+    opts.state ?? null,
+    '',
+    base.replace(/\/$/, '') + (opts.path ?? '/'),
+  );
+  bootstrapHistory(base);
+  const { backend, services } = createTestServices(opts);
+  const user = userEvent.setup();
+  return { ...render(<App services={services} />), services, backend, user };
+}
