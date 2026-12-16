@@ -64,6 +64,7 @@ it('a click on the field opens the search page: «Поиск», no list pressed;
   // No recent titles, so no tags to choose.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   expect(screen.getByText(HINT)).toBeVisible();
+  expect(screen.getByText(HINT)).toHaveClass('text-base');
 });
 
 it('typing from a list opens the search page with the results; type and tags come back', async () => {

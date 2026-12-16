@@ -42,7 +42,7 @@ export function SearchHome(props: { onQ(q: string): void }) {
         )}
       </div>
       {empty && (
-        <p className="m-0 text-[13px] leading-tight text-mauve-400">
+        <p className="m-0 text-base leading-tight text-mauve-400">
           Здесь появятся недавние запросы и то, что вы открывали
         </p>
       )}

@@ -95,8 +95,13 @@ it('shows the empty states', () => {
   expect(screen.getByText('Ничего с такими тегами')).toBeVisible();
   expect(tab('однажды 0')).toHaveAttribute('aria-pressed', 'true');
   a.unmount();
+  // An empty list says nothing: its title already counts 0.
   const b = renderApp({ view: { st: 'meh', kd: 'cartoon' } });
-  expect(screen.getByText('Здесь пока пусто')).toBeVisible();
+  expect(
+    screen.getByRole('heading', { level: 2, name: 'Пойдет 0' }),
+  ).toBeVisible();
+  expect(screen.queryByText('Здесь пока пусто')).toBeNull();
+  expect(screen.queryByText(/^Начните печатать/)).toBeNull();
   b.unmount();
   renderApp({ catalog: { items: [], tags: [] } });
   expect(screen.getByText('Каталог пуст')).toBeVisible();

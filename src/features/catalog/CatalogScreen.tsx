@@ -30,7 +30,8 @@ function CatalogSection() {
         </EmptyState>
       );
     case 'section':
-      return <EmptyState title="Здесь пока пусто">{START_HINT}</EmptyState>;
+      // The list's title already counts 0.
+      return null;
     case 'catalog':
       return <EmptyState title="Каталог пуст">{START_HINT}</EmptyState>;
   }
