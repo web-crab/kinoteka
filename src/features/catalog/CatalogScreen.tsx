@@ -3,6 +3,7 @@ import { emptyState, visibleItems } from '../../shared/domain/filters';
 import { CatalogGrid } from './CatalogGrid';
 import { EmptyState, START_HINT } from './EmptyState';
 import { Header } from './Header';
+import { SearchResults } from './SearchResults';
 
 function Section() {
   const { catalog } = useCatalog();
@@ -29,7 +30,7 @@ export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
     <>
       <Header q={props.q} onQ={props.onQ} />
       <main className="mx-auto max-w-[1240px] px-4 pt-4 pb-20">
-        {props.q ? null : <Section />}
+        {props.q ? <SearchResults q={props.q} /> : <Section />}
       </main>
     </>
   );
