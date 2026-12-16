@@ -22,11 +22,11 @@ export function StatusTabs(props: { searching: boolean; onPick(): void }) {
             setView((v) => (v.st === s.key ? v : { ...v, st: s.key, tg: [] }));
             props.onPick();
           }}
-          className="group flex h-[38px] flex-none items-center gap-[7px] rounded-full border border-line bg-card px-3.5 text-sm font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg"
+          className="group flex h-[38px] flex-none items-center gap-[7px] rounded-full border border-indigo-900 bg-indigo-950 px-3.5 text-sm font-semibold aria-pressed:border-indigo-50 aria-pressed:bg-indigo-50 aria-pressed:text-gray-950"
         >
           <StatusIcon status={s.key} color={s.color} size={16} />
           {s.name}{' '}
-          <b className="font-semibold text-mute group-aria-pressed:text-inherit group-aria-pressed:opacity-70">
+          <b className="font-semibold text-violet-300 group-aria-pressed:text-inherit group-aria-pressed:opacity-70">
             {counts[s.key]}
           </b>
         </button>

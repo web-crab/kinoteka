@@ -47,7 +47,7 @@ export function SearchResults(props: { q: string }) {
         {found.length ? (
           <CatalogGrid items={found} />
         ) : (
-          <p className="m-0 text-[13px] leading-tight text-mute">
+          <p className="m-0 text-[13px] leading-tight text-violet-300">
             {search.error
               ? search.error.message
               : 'Пока ничего — продолжайте печатать.'}

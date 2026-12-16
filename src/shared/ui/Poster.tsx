@@ -20,7 +20,7 @@ export function Poster(props: {
     <span
       aria-hidden="true"
       className={cx(
-        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-line p-1.5 text-center text-[13px] text-mute',
+        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-indigo-900 p-1.5 text-center text-[13px] text-violet-300',
         props.className,
       )}
     >

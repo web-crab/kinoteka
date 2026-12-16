@@ -25,11 +25,11 @@ export default defineConfig({
         start_url: '/kinoteka/',
         scope: '/kinoteka/',
         display: 'standalone',
-        background_color: '#16121c',
-        theme_color: '#16121c',
+        background_color: '#030712',
+        theme_color: '#030712',
         icons: [
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-180.png', sizes: '180x180', type: 'image/png' },
         ],
       },
@@ -37,6 +37,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: [
           '**/access.json',
+          // App icons are fetched once, on install: keep them out of the offline cache.
+          '**/icon-*.png',
           '**/*-{latin-ext,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2',
         ],
         navigateFallback: 'index.html',

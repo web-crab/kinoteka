@@ -53,11 +53,11 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
         >
           Вход
         </h2>
-        <p className="m-0 mt-1 text-[13px] text-mute">
+        <p className="m-0 mt-1 text-[13px] text-violet-300">
           Введите пароль один раз — этот браузер запомнит вход.
         </p>
         {backend.testPassword && (
-          <p className="m-0 mt-1 text-[13px] font-bold text-acc">
+          <p className="m-0 mt-1 text-[13px] font-bold text-pink-500">
             Тестовый режим — пароль: {backend.testPassword}
           </p>
         )}
@@ -78,7 +78,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <p role="alert" className="m-0 mt-1 min-h-5 text-[13px] text-acc">
+        <p role="alert" className="m-0 mt-1 min-h-5 text-[13px] text-pink-500">
           {error}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-2">

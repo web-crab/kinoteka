@@ -13,7 +13,7 @@ export function Credits(props: { media: Media; id: number }) {
   if (!hasKey) return null;
   if (details.isError) {
     return (
-      <p className="m-0 mt-[18px] text-[13px] text-mute">
+      <p className="m-0 mt-[18px] text-[13px] text-violet-300">
         {details.error.message}
       </p>
     );

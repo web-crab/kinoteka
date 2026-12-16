@@ -32,11 +32,13 @@ export function TitleHeader(props: {
           {item.title}
         </h2>
         {meta && (
-          <div className="text-[13px] leading-tight text-mute">{meta}</div>
+          <div className="text-[13px] leading-tight text-violet-300">
+            {meta}
+          </div>
         )}
         {props.kindSelect}
         {props.overview && (
-          <p className="m-0 mt-3 line-clamp-5 text-sm text-mute">
+          <p className="m-0 mt-3 line-clamp-5 text-sm text-violet-300">
             {props.overview}
           </p>
         )}

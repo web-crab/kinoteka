@@ -15,7 +15,7 @@ export function KindSelect(props: { value: Kind; onChange(kind: Kind): void }) {
           const kind = KINDS.find((k) => k === e.target.value);
           if (kind) props.onChange(kind);
         }}
-        className="h-8 cursor-pointer appearance-none rounded-[9px] border border-line bg-bg pr-7 pl-2.5 text-sm font-semibold text-mute"
+        className="h-8 cursor-pointer appearance-none rounded-[9px] border border-indigo-900 bg-gray-950 pr-7 pl-2.5 text-sm font-semibold text-violet-300"
       >
         {KINDS.map((kind) => (
           <option key={kind} value={kind}>
@@ -27,7 +27,7 @@ export function KindSelect(props: { value: Kind; onChange(kind: Kind): void }) {
         aria-hidden="true"
         size={14}
         strokeWidth={2.5}
-        className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-mute"
+        className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-violet-300"
       />
     </span>
   );

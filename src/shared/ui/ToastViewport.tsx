@@ -28,7 +28,7 @@ export function ToastViewport(props: { sheetId?: string }) {
       role="status"
       data-visible={visible}
       className={cx(
-        'pointer-events-none fixed bottom-[calc(20px+env(safe-area-inset-bottom))] left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-bg transition-opacity duration-200 motion-reduce:transition-none',
+        'pointer-events-none fixed bottom-[calc(20px+env(safe-area-inset-bottom))] left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-gray-950 transition-opacity duration-200 motion-reduce:transition-none',
         visible ? 'opacity-100' : 'opacity-0',
       )}
     >

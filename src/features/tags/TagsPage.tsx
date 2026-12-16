@@ -40,9 +40,9 @@ function TagRow(props: { tag: string; count: number }) {
         onChange={(e) => setDraft(e.target.value)}
         maxLength={30}
         autoComplete="off"
-        className="h-11 flex-[1_1_160px] rounded-xl border border-line bg-bg px-3 text-base"
+        className="h-11 flex-[1_1_160px] rounded-xl border border-indigo-900 bg-gray-950 px-3 text-base"
       />
-      <span className="min-w-[2ch] text-right text-[13px] text-mute">
+      <span className="min-w-[2ch] text-right text-[13px] text-violet-300">
         {count}
       </span>
       <Button type="submit" variant="ghost">
@@ -72,7 +72,7 @@ export default function TagsPage() {
       >
         Теги
       </h2>
-      <p className="m-0 mt-1 text-[13px] text-mute">
+      <p className="m-0 mt-1 text-[13px] text-violet-300">
         Измените название и нажмите «Сохранить». Если такой тег уже есть, теги
         объединятся.
       </p>
@@ -85,7 +85,7 @@ export default function TagsPage() {
           />
         ))
       ) : (
-        <p className="m-0 mt-4 text-[13px] text-mute">Тегов пока нет.</p>
+        <p className="m-0 mt-4 text-[13px] text-violet-300">Тегов пока нет.</p>
       )}
       <NavRow />
     </>

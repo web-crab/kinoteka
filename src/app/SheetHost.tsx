@@ -19,7 +19,7 @@ export function SheetHost() {
       resetKey={location}
       labelledBy="sheet-title"
     >
-      <Suspense fallback={<p className="text-sm text-mute">Загружаю…</p>}>
+      <Suspense fallback={<p className="text-sm text-violet-300">Загружаю…</p>}>
         <Switch>
           <Route path="/movie/:id">
             {(params) => (

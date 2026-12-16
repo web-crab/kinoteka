@@ -7,11 +7,11 @@ export interface StatusInfo {
 }
 
 export const STATUSES: readonly StatusInfo[] = [
-  { key: 'later', name: 'Напотом', color: '#5b8cff' },
-  { key: 'liked', name: 'Топчик', color: '#2fbf71' },
-  { key: 'meh', name: 'Пойдет', color: '#e0a526' },
-  { key: 'disliked', name: 'Тухля', color: '#ff5a4e' },
-  { key: 'dropped', name: 'Бросили', color: '#9a8fa8' },
+  { key: 'later', name: 'Напотом', color: 'var(--color-indigo-400)' },
+  { key: 'liked', name: 'Топчик', color: 'var(--color-emerald-500)' },
+  { key: 'meh', name: 'Пойдет', color: 'var(--color-amber-500)' },
+  { key: 'disliked', name: 'Тухля', color: 'var(--color-red-400)' },
+  { key: 'dropped', name: 'Бросили', color: 'var(--color-slate-400)' },
 ];
 
 export function isStatus(value: unknown): value is Status {

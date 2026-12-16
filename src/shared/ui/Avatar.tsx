@@ -15,7 +15,7 @@ export function Avatar(props: { person: PersonRef }) {
     >
       <span
         aria-hidden="true"
-        className="relative grid size-[72px] place-items-center overflow-hidden rounded-full bg-line font-bold text-mute"
+        className="relative grid size-[72px] place-items-center overflow-hidden rounded-full bg-indigo-900 font-bold text-violet-300"
       >
         {person.photo ? (
           <img
@@ -34,7 +34,7 @@ export function Avatar(props: { person: PersonRef }) {
       {person.sub && (
         <>
           {' '}
-          <span className="line-clamp-2 text-xs leading-tight text-mute">
+          <span className="line-clamp-2 text-xs leading-tight text-violet-300">
             {person.sub}
           </span>
         </>

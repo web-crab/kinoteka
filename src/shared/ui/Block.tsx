@@ -10,7 +10,7 @@ export function Block(props: {
   return (
     <section aria-labelledby={id}>
       <div className="mt-[18px] mb-2 flex items-center">
-        <h3 id={id} className="m-0 text-[13px] font-bold text-mute">
+        <h3 id={id} className="m-0 text-[13px] font-bold text-violet-300">
           {props.title}
         </h3>
         <span className="flex-1" />

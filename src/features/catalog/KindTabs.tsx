@@ -2,7 +2,7 @@ import { useViewState } from '../../app/context';
 import { KIND_FILTERS } from '../../shared/domain/labels';
 
 export const KIND_BUTTON =
-  'h-[34px] flex-none rounded-[10px] px-3 text-sm font-semibold text-mute aria-pressed:bg-acc2 aria-pressed:text-acc';
+  'h-[34px] flex-none rounded-[10px] px-3 text-sm font-semibold text-violet-300 aria-pressed:bg-pink-950 aria-pressed:text-pink-500';
 
 export function KindTabs() {
   const [view, setView] = useViewState();
