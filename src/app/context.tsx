@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- the provider and its hooks belong together */
 import { createContext, use, useMemo, type ReactNode } from 'react';
+import type { Recent } from '../shared/domain/recent';
 import type { Cfg, View } from '../shared/domain/types';
 import { useStore } from '../shared/store/store';
 import type { CatalogState } from '../shared/sync/catalogStore';
@@ -33,6 +34,14 @@ export function useViewState(): [
 ] {
   const { view } = useServices();
   return [useStore(view), view.set];
+}
+
+export function useRecent(): [
+  Recent,
+  (next: Recent | ((prev: Recent) => Recent)) => void,
+] {
+  const { recent } = useServices();
+  return [useStore(recent), recent.set];
 }
 
 export function useCatalog(): CatalogState {

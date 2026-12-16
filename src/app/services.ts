@@ -5,6 +5,7 @@ import { del, get, set } from 'idb-keyval';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import { normalizeView, pruneView } from '../shared/domain/filters';
+import { readRecent, type Recent } from '../shared/domain/recent';
 import type { Cfg, View } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
 import { createStore, persistTo, type Store } from '../shared/store/store';
@@ -24,6 +25,8 @@ export interface Services {
   kv: Kv;
   config: Store<Cfg>;
   view: Store<View>;
+  /** The search history of this browser. */
+  recent: Store<Recent>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
@@ -62,6 +65,8 @@ export function createServices(
   const view = createStore(normalizeView(kv.get<unknown>('view', null)));
   persistTo(config, kv, 'cfg');
   persistTo(view, kv, 'view');
+  const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
+  persistTo(recent, kv, 'recent');
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;
@@ -121,6 +126,7 @@ export function createServices(
     kv,
     config,
     view,
+    recent,
     catalog,
     toasts,
     notify,

@@ -3,6 +3,7 @@ import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
 import { deleteTag, toggleTag } from '../shared/domain/catalog';
+import { addQuery } from '../shared/domain/recent';
 import type { Cfg } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createServices } from './services';
@@ -26,6 +27,22 @@ function fakeServices(view?: unknown) {
 }
 
 describe('createServices', () => {
+  it('keeps the search history under kt-dev.recent', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      'kt-dev.recent',
+      JSON.stringify({ queries: ['нолан'], titles: [] }),
+    );
+    const backend = createFakeBackend({ storage, images: 'local' });
+    const services = createServices(backend, { storage, persist: false });
+    expect(services.recent.get().queries).toEqual(['нолан']);
+    services.recent.set((r) => addQuery(r, 'матрица'));
+    expect(JSON.parse(storage.getItem('kt-dev.recent')!).queries).toEqual([
+      'матрица',
+      'нолан',
+    ]);
+  });
+
   it('reads old kt.* values without touching the network', () => {
     const storage = new MemoryStorage();
     storage.setItem(
