@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Router } from 'wouter';
+import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
@@ -18,6 +19,7 @@ function Shell() {
     <>
       <CatalogScreen q={q} onQ={setQ} />
       <SheetHost />
+      <AuthGate />
       <ToastViewport />
     </>
   );

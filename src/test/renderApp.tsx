@@ -51,7 +51,13 @@ export function renderApp(
     base.replace(/\/$/, '') + (opts.path ?? '/'),
   );
   bootstrapHistory(base);
-  const { backend, services } = createTestServices(opts);
+  const { storage, backend, services } = createTestServices(opts);
   const user = userEvent.setup();
-  return { ...render(<App services={services} />), services, backend, user };
+  return {
+    ...render(<App services={services} />),
+    services,
+    backend,
+    storage,
+    user,
+  };
 }
