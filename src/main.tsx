@@ -18,6 +18,3 @@ createRoot(document.getElementById('root')!).render(
     <App services={services} />
   </StrictMode>,
 );
-
-// TEMPORARY: palette switcher, dev server only (not in the build).
-if (import.meta.env.DEV) void import('./dev/PaletteSwitcher').then((m) => m.mountPaletteSwitcher());
