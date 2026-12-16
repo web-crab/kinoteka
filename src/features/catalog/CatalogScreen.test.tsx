@@ -92,7 +92,11 @@ it('switching to another status resets selected tags; the same status keeps them
 
 it('shows the empty states', () => {
   const a = renderApp({ view: { st: 'liked', tg: ['однажды'] } });
-  expect(screen.getByText('Ничего с такими тегами')).toBeVisible();
+  // Tags that match nothing say nothing either: the title counts 0.
+  expect(
+    screen.getByRole('heading', { level: 2, name: 'Топчик 0' }),
+  ).toBeVisible();
+  expect(screen.queryByText('Ничего с такими тегами')).toBeNull();
   expect(tab('однажды 0')).toHaveAttribute('aria-pressed', 'true');
   a.unmount();
   // An empty list says nothing: its title already counts 0.
@@ -259,6 +263,11 @@ it('shows the sync label while saving', async () => {
     services.catalog.change(toggleTag('movie:603', 'x', true), '+#x: Матрица'),
   );
   expect(screen.getByText('Сохраняю…')).toBeVisible();
+  // 13 px in the pill on a phone, 14 px by the gear on a computer.
+  expect(screen.getByText('Сохраняю…')).toHaveClass(
+    'text-[13px]',
+    'lg:text-sm',
+  );
   await waitFor(() => expect(screen.queryByText('Сохраняю…')).toBeNull());
 });
 

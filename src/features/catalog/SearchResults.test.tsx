@@ -139,6 +139,9 @@ it('replacing the query hides the results of the old one at once', async () => {
   expect(searchbox()).toHaveValue('форрест');
   expect(screen.queryByText(/Перезагрузка/)).toBeNull();
   expect(within(region('Найдено в TMDB')).getByText('Ищу…')).toBeVisible();
+  expect(within(region('Найдено в TMDB')).getByText('Ищу…')).toHaveClass(
+    'text-base',
+  );
   expect(
     await within(region('Найдено в TMDB')).findByRole('button', {
       name: 'Форрест Гамп 1994 · Фильм',

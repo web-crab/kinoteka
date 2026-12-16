@@ -18,7 +18,7 @@ function SyncLabel() {
   const { sync } = useCatalog();
   if (!sync) return null;
   return (
-    <span className="absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-full bg-mauve-800 px-3 py-1 text-[13px] whitespace-nowrap text-mauve-300 shadow-lg shadow-black/40 lg:static lg:mt-0 lg:min-w-0 lg:flex-1 lg:translate-x-0 lg:truncate lg:rounded-none lg:bg-transparent lg:p-0 lg:text-mauve-400 lg:shadow-none">
+    <span className="absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-full bg-mauve-800 px-3 py-1 text-[13px] whitespace-nowrap text-mauve-300 shadow-lg shadow-black/40 lg:static lg:mt-0 lg:min-w-0 lg:flex-1 lg:translate-x-0 lg:truncate lg:rounded-none lg:bg-transparent lg:p-0 lg:text-sm lg:text-mauve-400 lg:shadow-none">
       {sync}
     </span>
   );

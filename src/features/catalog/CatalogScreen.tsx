@@ -14,27 +14,19 @@ import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { PlaceTitle } from './PlaceTitle';
 
-const START_HINT =
-  'Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.';
-
 function CatalogSection() {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   const items = visibleItems(catalog, view);
   if (items.length) return <CatalogGrid items={items} />;
-  switch (emptyState(catalog, view)) {
-    case 'tags':
-      return (
-        <EmptyState title="Ничего с такими тегами">
-          Снимите часть тегов в фильтре сверху.
-        </EmptyState>
-      );
-    case 'section':
-      // The list's title already counts 0.
-      return null;
-    case 'catalog':
-      return <EmptyState title="Каталог пуст">{START_HINT}</EmptyState>;
-  }
+  // An empty list, or tags that match nothing, say nothing: the list's title counts 0.
+  if (emptyState(catalog, view) !== 'catalog') return null;
+  return (
+    <EmptyState title="Каталог пуст">
+      Начните печатать название в поиске сверху, выберите фильм и список, в
+      который его положить.
+    </EmptyState>
+  );
 }
 
 /** On a computer, the list's title over the grid; on a phone the bottom bar names it. */

@@ -54,7 +54,7 @@ export function SearchResults(props: { q: string }) {
         {found.length ? (
           <CatalogGrid items={found} onOpen={opened} />
         ) : (
-          <p className="m-0 text-[13px] leading-tight text-mauve-400">
+          <p className="m-0 text-base leading-tight text-mauve-400">
             {!current
               ? 'Ищу…'
               : search.error
