@@ -1,0 +1,110 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createFakeBackend } from '../backend/fake';
+import { createRealBackend } from '../backend/real';
+import fixture from '../backend/fixtures/catalog.json';
+import { deleteTag, toggleTag } from '../shared/domain/catalog';
+import type { Cfg } from '../shared/domain/types';
+import { MemoryStorage } from '../shared/storage/memory';
+import { createServices } from './services';
+
+const cfg: Cfg = {
+  tmdb: 'fake-tmdb-key',
+  gh: 'fake-gh-token',
+  repo: 'fake/kinoteka-data',
+};
+
+function fakeServices(view?: unknown) {
+  const storage = new MemoryStorage();
+  storage.setItem('kt-dev.cfg', JSON.stringify(cfg));
+  storage.setItem('kt-dev.data', JSON.stringify(fixture));
+  if (view) storage.setItem('kt-dev.view', JSON.stringify(view));
+  const backend = createFakeBackend({ storage, images: 'local' });
+  return {
+    storage,
+    services: createServices(backend, { storage, persist: false }),
+  };
+}
+
+describe('createServices', () => {
+  it('reads old kt.* values without touching the network', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      'kt.cfg',
+      '{"tmdb":"k","gh":"t","repo":"web-crab/kinoteka-data"}',
+    );
+    storage.setItem('kt.view', '{"st":"liked","kd":"cartoon"}');
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const services = createServices(createRealBackend({ fetch }), {
+      storage,
+      persist: false,
+    });
+    expect(services.config.get()).toEqual({
+      tmdb: 'k',
+      gh: 't',
+      repo: 'web-crab/kinoteka-data',
+    });
+    expect(services.view.get()).toEqual({ st: 'liked', kd: 'cartoon', tg: [] });
+    expect(services.catalog.get().catalog).toEqual({ items: [], tags: [] });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('starts with an empty config and the default data repo', () => {
+    const services = createServices(
+      createRealBackend({ fetch: vi.fn<typeof globalThis.fetch>() }),
+      { storage: new MemoryStorage(), persist: false },
+    );
+    expect(services.config.get()).toEqual({
+      tmdb: '',
+      gh: '',
+      repo: 'web-crab/kinoteka-data',
+    });
+    expect(services.view.get()).toEqual({ st: 'later', kd: 'all', tg: [] });
+  });
+
+  it('persists config and view', () => {
+    const { services, storage } = fakeServices();
+    services.view.set((v) => ({ ...v, st: 'meh' }));
+    services.config.set((c) => ({ ...c, tmdb: 'new' }));
+    expect(JSON.parse(storage.getItem('kt-dev.view')!)).toMatchObject({
+      st: 'meh',
+    });
+    expect(JSON.parse(storage.getItem('kt-dev.cfg')!)).toMatchObject({
+      tmdb: 'new',
+    });
+  });
+
+  it('drops deleted tags from the view', async () => {
+    const { services } = fakeServices({
+      st: 'liked',
+      kd: 'all',
+      tg: ['однажды', 'пересмотреть'],
+    });
+    services.catalog.change(deleteTag('однажды'), 'delete #однажды');
+    expect(services.view.get().tg).toEqual(['пересмотреть']);
+    await services.catalog.idle();
+  });
+
+  it('switching config switches the catalog remote', async () => {
+    const { services } = fakeServices();
+    services.catalog.change(toggleTag('movie:603', 'x', true), '+#x: Матрица');
+    await services.catalog.idle();
+    expect(services.backend).toMatchObject({ mode: 'fake' });
+    expect(services.toasts.get()).toBeNull();
+    services.config.set((c) => ({ ...c, gh: '' }));
+    services.catalog.change(toggleTag('movie:603', 'y', true), '+#y: Матрица');
+    expect(services.toasts.get()?.text).toBe(
+      'Сохранено только на этом устройстве — добавьте токен GitHub в настройках',
+    );
+  });
+
+  it('notify bumps the toast id', () => {
+    const { services } = fakeServices();
+    services.notify('Готово');
+    const first = services.toasts.get()!;
+    services.notify('Готово');
+    const second = services.toasts.get()!;
+    expect(first.text).toBe('Готово');
+    expect(second.text).toBe('Готово');
+    expect(second.id).toBeGreaterThan(first.id);
+  });
+});
