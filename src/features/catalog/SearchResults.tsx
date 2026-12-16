@@ -9,7 +9,7 @@ import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
 import { PlaceTitle } from './PlaceTitle';
-import { useSearchFound } from './useSearchFound';
+import type { SearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
 
 /** A part of the results; the region is named without the count, which changes as you type. */
@@ -26,13 +26,13 @@ function Block(props: { title: string; count?: number; children: ReactNode }) {
  * Own titles first, then TMDB without them. The type applies to both; the tag choice to own
  * titles, and TMDB titles have no tags: a chosen tag hides them, «Без тегов» keeps them.
  */
-export function SearchResults(props: { q: string }) {
+export function SearchResults(props: { found: SearchFound }) {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   const hasKey = useCfg().tmdb !== '';
   const [, setRecent] = useRecent();
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
-  const search = useSearchFound(props.q);
+  const search = props.found;
   const { query, current } = search;
   const mine = searchCatalog(catalog.items, query, view.kd).filter((i) =>
     tagsMatch(i, view),

@@ -240,3 +240,19 @@ it('a recent query drops the tags chosen on the search page, as typing does', as
     await screen.findByRole('region', { name: 'Найдено в TMDB' }),
   ).toBeVisible();
 });
+
+it('back to a waiting query, the type counts match the results at once, not a moment later', async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  await user.type(searchbox(), 'форрест');
+  await screen.findByRole('region', { name: 'Найдено в TMDB' });
+  const all = screen.getByRole('button', { name: /^Всё \d+$/ });
+  await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
+  const counted = all.textContent;
+  await user.click(tab('Топчик 3'));
+  // Long enough on the list for any debounce to settle there.
+  await new Promise((r) => setTimeout(r, 400));
+  await user.click(searchbox());
+  expect(screen.getByRole('button', { name: /^Всё \d+$/ })).toHaveTextContent(
+    counted!,
+  );
+});

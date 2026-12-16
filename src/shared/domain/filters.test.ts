@@ -4,7 +4,6 @@ import { fix } from './catalog';
 import type { Item, View } from './types';
 import {
   countByStatus,
-  emptyState,
   kindCounts,
   normalizeView,
   pruneView,
@@ -60,21 +59,6 @@ describe('sections', () => {
     expect(
       visibleItems(c, { st: 'later', kd: 'all', tg: [], nt: false }).at(-1)!.id,
     ).toBe('movie:4935');
-  });
-
-  it('tells which empty state to show', () => {
-    expect(
-      emptyState(c, { st: 'liked', kd: 'all', tg: ['однажды'], nt: false }),
-    ).toBe('tags');
-    expect(
-      emptyState(c, { st: 'liked', kd: 'series', tg: [], nt: false }),
-    ).toBe('section');
-    expect(
-      emptyState(
-        { items: [], tags: [] },
-        { st: 'later', kd: 'all', tg: [], nt: false },
-      ),
-    ).toBe('catalog');
   });
 });
 
@@ -166,7 +150,6 @@ describe('places, types and «Без тегов»', () => {
     ]);
     expect(untaggedCount(c, view())).toBe(1);
     expect(untaggedCount(c, view({ st: 'later', kd: 'cartoon' }))).toBe(1);
-    expect(emptyState(c, view({ nt: true, kd: 'film' }))).toBe('tags');
   });
 
   it('counts each type in the place; the tag choice does not change them', () => {

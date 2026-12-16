@@ -150,14 +150,6 @@ export function visibleItems(c: Catalog, view: View): Item[] {
     .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
 }
 
-export type EmptyKind = 'tags' | 'section' | 'catalog';
-
-/** Which empty message to show when visibleItems() is empty. */
-export function emptyState(c: Catalog, view: View): EmptyKind {
-  if ((view.tg.length || view.nt) && sectionOf(c, view).length) return 'tags';
-  return c.items.length ? 'section' : 'catalog';
-}
-
 /** Own titles matching the query in the title, the original title or a tag. */
 export function searchCatalog(
   items: readonly Item[],

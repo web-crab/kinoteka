@@ -8,7 +8,14 @@ import { useSearchItems } from '../../shared/tmdb/queries';
  * `current` is false while the debounce or the request runs: the results would belong to
  * another query, so `items` stays empty until then.
  */
-export function useSearchFound(q: string) {
+export interface SearchFound {
+  query: string;
+  current: boolean;
+  items: Item[];
+  error: Error | null;
+}
+
+export function useSearchFound(q: string): SearchFound {
   const { catalog } = useCatalog();
   const query = q.trim();
   const debounced = useDebounced(query, 350);

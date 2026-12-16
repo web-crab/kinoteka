@@ -6,6 +6,7 @@ import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
 import { TagFilter } from './TagFilter';
+import type { Place } from './usePlace';
 
 /** «Сохраняю…» and the like: a pill under the header on a phone, a line by the gear on a computer. */
 function SyncLabel() {
@@ -23,12 +24,14 @@ function SyncLabel() {
  * Phone: logo, search and gear on top, type and tags under them, lists in a bar at the bottom.
  * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom.
  */
-export function Header(props: { q: string; onQ(q: string): void }) {
+export function Header(props: {
+  q: string;
+  onQ(q: string): void;
+  place: Place;
+}) {
   const { backend } = useServices();
   const nav = useSheetNav();
   const place = useSearchPlace();
-  // The filters count the place: a list does not see the query waiting in the field.
-  const placeQ = place.searching ? props.q : '';
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
     // fixed bottom bar inside it.
@@ -62,8 +65,8 @@ export function Header(props: { q: string; onQ(q: string): void }) {
       </div>
       <StatusTabs searching={place.searching} onPick={place.leave} />
       <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-        <KindTabs q={placeQ} />
-        <TagFilter q={placeQ} />
+        <KindTabs place={props.place} />
+        <TagFilter place={props.place} />
       </div>
     </header>
   );

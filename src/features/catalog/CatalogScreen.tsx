@@ -1,11 +1,6 @@
-import {
-  useCatalog,
-  useRecent,
-  useSearchPlace,
-  useViewState,
-} from '../../app/context';
+import { useCatalog, useRecent, useViewState } from '../../app/context';
 import { addQuery } from '../../shared/domain/recent';
-import { emptyState, visibleItems } from '../../shared/domain/filters';
+import { visibleItems } from '../../shared/domain/filters';
 import { statusInfo } from '../../shared/domain/labels';
 import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -13,6 +8,7 @@ import { Header } from './Header';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { PlaceTitle } from './PlaceTitle';
+import { usePlace } from './usePlace';
 
 function CatalogSection() {
   const { catalog } = useCatalog();
@@ -20,7 +16,8 @@ function CatalogSection() {
   const items = visibleItems(catalog, view);
   if (items.length) return <CatalogGrid items={items} />;
   // An empty list, or tags that match nothing, say nothing: the list's title counts 0.
-  if (emptyState(catalog, view) !== 'catalog') return null;
+  // Only an empty catalog has a message.
+  if (catalog.items.length) return null;
   return (
     <EmptyState title="Каталог пуст">
       Начните печатать название в поиске сверху, выберите фильм и список, в
@@ -51,7 +48,8 @@ function SectionTitle() {
  * computer), then the section, the search page or the search results.
  */
 export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
-  const { searching } = useSearchPlace();
+  const place = usePlace(props.q);
+  const { searching } = place;
   const [, setRecent] = useRecent();
   const typed = props.q.trim() !== '';
   // Any click among the results means the query was worth it: the search remembers it.
@@ -60,14 +58,14 @@ export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
   };
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <Header q={props.q} onQ={props.onQ} />
+      <Header q={props.q} onQ={props.onQ} place={place} />
       <main
         className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20"
         onClick={remember}
       >
         {searching ? (
           typed ? (
-            <SearchResults q={props.q} />
+            <SearchResults found={place.found} />
           ) : (
             <SearchHome onQ={props.onQ} />
           )

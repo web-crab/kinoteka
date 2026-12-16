@@ -5,7 +5,7 @@ import {
   withoutTags,
 } from '../../shared/domain/filters';
 import { FILTER_BUTTON, FilterLabel, GROUP_LABEL } from './KindTabs';
-import { usePlaceExtra } from './usePlaceExtra';
+import type { Place } from './usePlace';
 
 const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 aria-pressed:border-mauve-100 aria-pressed:bg-mauve-100 aria-pressed:text-mauve-950 lg:border-0 lg:aria-pressed:bg-mauve-800 lg:aria-pressed:text-mauve-50`;
 
@@ -13,12 +13,12 @@ const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 aria-p
  * Tags of the list or the search, all selected ones must match; or «Без тегов», which
  * excludes any tag.
  */
-export function TagFilter(props: { q: string }) {
+export function TagFilter(props: { place: Place }) {
   const { catalog } = useCatalog();
   const [view, setView] = useViewState();
-  const { searching, extra } = usePlaceExtra(props.q);
-  const facets = tagFacets(catalog, view, props.q, extra, searching);
-  const untagged = untaggedCount(catalog, view, props.q, extra, searching);
+  const { q, extra, searching } = props.place;
+  const facets = tagFacets(catalog, view, q, extra, searching);
+  const untagged = untaggedCount(catalog, view, q, extra, searching);
   if (!facets.length && !view.nt) return null;
   return (
     <div

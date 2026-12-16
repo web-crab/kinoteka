@@ -1,7 +1,7 @@
 import { useCatalog, useViewState } from '../../app/context';
 import { kindCounts } from '../../shared/domain/filters';
 import { KIND_FILTERS } from '../../shared/domain/labels';
-import { usePlaceExtra } from './usePlaceExtra';
+import type { Place } from './usePlace';
 
 /** The caption of a group in the left column; there is none on a phone. */
 export const GROUP_LABEL =
@@ -37,11 +37,11 @@ export function FilterLabel(props: {
 }
 
 /** Types with how many titles each would show in the list, the search or its recent titles. */
-export function KindTabs(props: { q: string }) {
+export function KindTabs(props: { place: Place }) {
   const { catalog } = useCatalog();
   const [view, setView] = useViewState();
-  const { searching, extra } = usePlaceExtra(props.q);
-  const counts = kindCounts(catalog, view, props.q, extra, searching);
+  const { q, extra, searching } = props.place;
+  const counts = kindCounts(catalog, view, q, extra, searching);
   return (
     <div
       role="group"
