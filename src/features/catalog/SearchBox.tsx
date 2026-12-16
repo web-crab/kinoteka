@@ -2,7 +2,12 @@ import { Search, X } from 'lucide-react';
 import { useRef } from 'react';
 import { cx } from '../../shared/lib/cx';
 
-export function SearchBox(props: { q: string; onQ(q: string): void }) {
+/** The search field; a click or the first letter opens the search page, focus alone does not. */
+export function SearchBox(props: {
+  q: string;
+  onQ(q: string): void;
+  onEnter(): void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     // On a computer it is the first row of the lists, always on a fill; pressed while searching.
@@ -28,7 +33,11 @@ export function SearchBox(props: { q: string; onQ(q: string): void }) {
         autoComplete="off"
         enterKeyHint="search"
         value={props.q}
-        onChange={(e) => props.onQ(e.target.value)}
+        onClick={props.onEnter}
+        onChange={(e) => {
+          props.onQ(e.target.value);
+          props.onEnter();
+        }}
         className="h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {props.q && (

@@ -2,7 +2,7 @@ import { Settings } from 'lucide-react';
 import { useCatalog, useServices, useViewState } from '../../app/context';
 import { withoutTags } from '../../shared/domain/filters';
 import { Logo } from '../../app/Logo';
-import { useSheetNav } from '../../app/nav';
+import { useSearchPlace, useSheetNav } from '../../app/nav';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -28,7 +28,9 @@ export function Header(props: { q: string; onQ(q: string): void }) {
   const { backend } = useServices();
   const nav = useSheetNav();
   const [, setView] = useViewState();
-  const searching = props.q !== '';
+  const place = useSearchPlace();
+  // An empty search is the search page: nothing to narrow yet.
+  const narrowing = !place.searching || props.q.trim() !== '';
   // The search and each list are places: going from one to another drops the tag choice.
   const changeQ = (q: string) => {
     if ((props.q.trim() === '') !== (q.trim() === '')) setView(withoutTags);
@@ -47,7 +49,7 @@ export function Header(props: { q: string; onQ(q: string): void }) {
             </span>
           )}
         </div>
-        <SearchBox q={props.q} onQ={changeQ} />
+        <SearchBox q={props.q} onQ={changeQ} onEnter={place.enter} />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
           <SyncLabel />
           <button
@@ -60,11 +62,13 @@ export function Header(props: { q: string; onQ(q: string): void }) {
           </button>
         </div>
       </div>
-      <StatusTabs searching={searching} onPick={() => changeQ('')} />
-      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-        <KindTabs q={props.q} />
-        <TagFilter q={props.q} />
-      </div>
+      <StatusTabs searching={place.searching} onPick={place.leave} />
+      {narrowing && (
+        <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
+          <KindTabs q={props.q} />
+          <TagFilter q={props.q} />
+        </div>
+      )}
     </header>
   );
 }

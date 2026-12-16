@@ -6,6 +6,7 @@ export const GRID_SIZES = '(max-width: 480px) 33vw, 200px';
 export function CatalogGrid(props: {
   items: readonly Item[];
   showStatus?: boolean;
+  onOpen?(item: Item): void;
 }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(172px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5">
@@ -15,6 +16,7 @@ export function CatalogGrid(props: {
           item={item}
           sizes={GRID_SIZES}
           showStatus={props.showStatus}
+          onOpen={props.onOpen}
         />
       ))}
     </div>

@@ -177,16 +177,15 @@ it('a TMDB error shows in place of the results', async () => {
   ).toBeVisible();
 });
 
-it('the clear button empties the query and returns to the section', async () => {
+it('the clear button empties the query and returns to the search page', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
-  expectCards(screen.getByRole('main'), [
-    'Интерстеллар 2014 · Фильм',
-    'Унесённые призраками 2001 · Мультфильм',
-    'Ходячий замок Мультфильм',
-  ]);
+  expect(
+    screen.getByRole('heading', { level: 2, name: 'Поиск' }),
+  ).toBeVisible();
+  expect(location.pathname).toBe('/kinoteka/search');
 });
 
 it('the query stays after a title is opened and closed', async () => {
@@ -199,7 +198,7 @@ it('the query stays after a title is opened and closed', async () => {
   );
   expect(location.pathname).toBe('/kinoteka/movie/604');
   await user.click(screen.getByRole('button', { name: 'Закрыть' }));
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/search'));
   await waitFor(() =>
     expect(container.querySelector('dialog')).not.toHaveAttribute('open'),
   );

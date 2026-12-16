@@ -1,9 +1,12 @@
-import { useCatalog, useViewState } from '../../app/context';
+import { useCatalog, useRecent, useViewState } from '../../app/context';
+import { useSearchPlace } from '../../app/nav';
+import { addQuery } from '../../shared/domain/recent';
 import { emptyState, visibleItems } from '../../shared/domain/filters';
 import { statusInfo } from '../../shared/domain/labels';
 import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Header } from './Header';
+import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { PlaceTitle } from './PlaceTitle';
 
@@ -44,15 +47,29 @@ function SectionTitle() {
 
 /**
  * The catalog: the navigation (a header and a bottom bar on a phone, a left column on a
- * computer), then the section or the search results.
+ * computer), then the section, the search page or the search results.
  */
 export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
+  const { searching } = useSearchPlace();
+  const [, setRecent] = useRecent();
+  const typed = props.q.trim() !== '';
+  // Any click among the results means the query was worth it: the search remembers it.
+  const remember = () => {
+    if (searching && typed) setRecent((r) => addQuery(r, props.q));
+  };
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <Header q={props.q} onQ={props.onQ} />
-      <main className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20">
-        {props.q ? (
-          <SearchResults q={props.q} />
+      <main
+        className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20"
+        onClick={remember}
+      >
+        {searching ? (
+          typed ? (
+            <SearchResults q={props.q} />
+          ) : (
+            <SearchHome onQ={props.onQ} />
+          )
         ) : (
           <>
             <SectionTitle />

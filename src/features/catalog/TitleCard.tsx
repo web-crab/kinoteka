@@ -18,6 +18,8 @@ export function TitleCard(props: {
   sizes: string;
   showStatus?: boolean;
   mini?: boolean;
+  /** Called as the card opens its title: the search remembers what was opened. */
+  onOpen?(item: Item): void;
 }) {
   const { item } = props;
   const nav = useSheetNav();
@@ -44,7 +46,10 @@ export function TitleCard(props: {
       ref={ref}
       type="button"
       className="group relative flex flex-col gap-1.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
-      onClick={() => nav.open(titlePath(item), item)}
+      onClick={() => {
+        props.onOpen?.(item);
+        nav.open(titlePath(item), item);
+      }}
       onPointerEnter={warm}
       onTouchStart={warm}
       onFocus={warm}

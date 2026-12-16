@@ -20,6 +20,8 @@ interface Seed {
   catalog?: Catalog;
   cfg?: Partial<Cfg>;
   view?: Partial<View>;
+  /** The search history, stored as is under kt-dev.recent. */
+  recent?: unknown;
 }
 
 /** Services on the fake backend over MemoryStorage: logged in, fixture catalog locally and remotely. */
@@ -30,6 +32,9 @@ export function createTestServices(seed: Seed = {}) {
   storage.setItem('kt-dev.data', JSON.stringify(catalog));
   storage.setItem('kt-dev.sha', JSON.stringify('fake-1'));
   seedFakeRemote(storage, catalog);
+  if (seed.recent !== undefined) {
+    storage.setItem('kt-dev.recent', JSON.stringify(seed.recent));
+  }
   if (seed.view) {
     storage.setItem(
       'kt-dev.view',

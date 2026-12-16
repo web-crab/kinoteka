@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
-import { useCatalog, useCfg, useViewState } from '../../app/context';
+import { useCatalog, useCfg, useRecent, useViewState } from '../../app/context';
 import {
   kindMatches,
   searchCatalog,
   tagsMatch,
 } from '../../shared/domain/filters';
+import { addTitle } from '../../shared/domain/recent';
+import type { Item } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
 import { PlaceTitle } from './PlaceTitle';
 import { useSearchFound } from './useSearchFound';
@@ -28,6 +30,8 @@ export function SearchResults(props: { q: string }) {
   const { catalog } = useCatalog();
   const [view] = useViewState();
   const hasKey = useCfg().tmdb !== '';
+  const [, setRecent] = useRecent();
+  const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   const search = useSearchFound(props.q);
   const { query, current } = search;
   const mine = searchCatalog(catalog.items, query, view.kd).filter((i) =>
@@ -48,7 +52,7 @@ export function SearchResults(props: { q: string }) {
     tmdb = (
       <Block title="Найдено в TMDB" count={found.length}>
         {found.length ? (
-          <CatalogGrid items={found} />
+          <CatalogGrid items={found} onOpen={opened} />
         ) : (
           <p className="m-0 text-[13px] leading-tight text-mauve-400">
             {!current
@@ -66,7 +70,7 @@ export function SearchResults(props: { q: string }) {
     <>
       {mine.length > 0 && (
         <Block title="В каталоге" count={mine.length}>
-          <CatalogGrid items={mine} showStatus />
+          <CatalogGrid items={mine} showStatus onOpen={opened} />
         </Block>
       )}
       {tmdb}

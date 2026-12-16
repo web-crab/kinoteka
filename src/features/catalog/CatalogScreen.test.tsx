@@ -159,9 +159,12 @@ it('the search is a place like a list: no list is pressed, the tags are those of
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(search).toHaveValue('');
   expect(search).toHaveFocus();
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  // An empty search is the search page: nothing to narrow, no type or tags.
+  expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   await user.type(search, 'мат');
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
   await user.click(tab('Пойдет 1'));
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   expect(search).toHaveValue('');
   expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
 });

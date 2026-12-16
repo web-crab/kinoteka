@@ -1,0 +1,87 @@
+import { History, X } from 'lucide-react';
+import { useCatalog, useRecent } from '../../app/context';
+import {
+  addTitle,
+  EMPTY_RECENT,
+  removeQuery,
+} from '../../shared/domain/recent';
+import type { Item } from '../../shared/domain/types';
+import { CatalogGrid } from './CatalogGrid';
+import { PlaceTitle } from './PlaceTitle';
+
+/**
+ * The search page before a query: the last queries, then the titles last opened from the
+ * search, as ordinary cards with the status the catalog gives them now.
+ */
+export function SearchHome(props: { onQ(q: string): void }) {
+  const { catalog } = useCatalog();
+  const [recent, setRecent] = useRecent();
+  const empty = !recent.queries.length && !recent.titles.length;
+  const titles = recent.titles.map(
+    (t) => catalog.items.find((i) => i.id === t.id) ?? t,
+  );
+  const opened = (item: Item) => setRecent((r) => addTitle(r, item));
+  return (
+    <>
+      {/* The title keeps its own margin: the row is as tall as the title of a list. */}
+      <div className="flex items-baseline gap-3">
+        <PlaceTitle name="Поиск" />
+        {!empty && (
+          <button
+            type="button"
+            aria-label="Очистить историю"
+            className="text-sm font-semibold text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+            onClick={() => setRecent(EMPTY_RECENT)}
+          >
+            Очистить
+          </button>
+        )}
+      </div>
+      {empty && (
+        <p className="m-0 text-[13px] leading-tight text-mauve-400">
+          Здесь появятся недавние запросы и то, что вы открывали
+        </p>
+      )}
+      {recent.queries.length > 0 && (
+        <ul
+          aria-label="Недавние запросы"
+          className="m-0 grid list-none gap-x-4 gap-y-0.5 p-0 sm:grid-cols-[repeat(2,minmax(0,300px))]"
+        >
+          {recent.queries.map((q) => (
+            <li key={q} className="group relative">
+              <button
+                type="button"
+                className="flex h-10 w-full items-center gap-3 rounded-lg bg-mauve-900 pr-10 pl-3 text-left text-[15px] font-semibold text-mauve-300 hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform"
+                onClick={() => props.onQ(q)}
+              >
+                <History
+                  aria-hidden="true"
+                  size={16}
+                  strokeWidth={2.2}
+                  className="flex-none text-mauve-400"
+                />
+                <span className="min-w-0 truncate">{q}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Удалить запрос «${q}»`}
+                className="absolute top-0 right-0 grid size-10 place-items-center rounded-lg text-mauve-400 hover:text-mauve-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+                onClick={() => setRecent((r) => removeQuery(r, q))}
+              >
+                <X aria-hidden="true" size={16} strokeWidth={2.2} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {titles.length > 0 && (
+        <section
+          aria-label="Недавно открытые"
+          className={recent.queries.length ? 'mt-10' : undefined}
+        >
+          <CatalogGrid items={titles} showStatus onOpen={opened} />
+        </section>
+      )}
+    </>
+  );
+}
