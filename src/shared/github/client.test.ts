@@ -1,0 +1,146 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Catalog } from '../domain/types';
+import { encodeBase64Utf8 } from './base64';
+import { createGithubClient, GithubError } from './client';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  });
+
+const remote = {
+  items: [
+    {
+      id: 'movie:603',
+      tmdb: 603,
+      media: 'movie',
+      kind: 'film',
+      title: 'Матрица',
+    },
+  ],
+  tags: ['пересмотреть'],
+};
+
+const contentsResponse = (sha: string) =>
+  json({
+    name: 'data.json',
+    path: 'data.json',
+    sha,
+    size: 120,
+    type: 'file',
+    encoding: 'base64',
+    content: encodeBase64Utf8(JSON.stringify(remote, null, 1) + '\n'),
+  });
+
+const setup = (...responses: Response[]) => {
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  for (const r of responses) fetch.mockResolvedValueOnce(r);
+  const gh = createGithubClient({ token: 'tok', repo: 'me/data', fetch });
+  return { fetch, gh };
+};
+
+const headersOf = (call: Parameters<typeof globalThis.fetch>) =>
+  call[1]?.headers as Record<string, string>;
+
+describe('pull', () => {
+  it('sends the auth headers, skips caches and decodes the content', async () => {
+    const { fetch, gh } = setup(contentsResponse('s1'));
+    const { catalog, sha } = await gh.pull();
+    expect(catalog.items[0]!.title).toBe('Матрица');
+    expect(catalog.tags).toEqual(['пересмотреть']);
+    expect(sha).toBe('s1');
+    const call = fetch.mock.calls[0]!;
+    expect(String(call[0])).toMatch(
+      /^https:\/\/api\.github\.com\/repos\/me\/data\/contents\/data\.json\?t=\d+$/,
+    );
+    expect(call[1]?.cache).toBe('no-store');
+    expect(headersOf(call)).toEqual({
+      Authorization: 'Bearer tok',
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+    });
+  });
+
+  it('returns an empty catalog on 404', async () => {
+    const { gh } = setup(json({ message: 'Not Found' }, 404));
+    await expect(gh.pull()).resolves.toEqual({
+      catalog: { items: [], tags: [] },
+      sha: null,
+    });
+  });
+
+  it('rejects 401 with «GitHub не принял токен» and other errors with the status', async () => {
+    const { gh } = setup(
+      json({ message: 'Bad credentials' }, 401),
+      json({ message: 'Server Error' }, 500),
+    );
+    const first = gh.pull();
+    await expect(first).rejects.toBeInstanceOf(GithubError);
+    await expect(first).rejects.toMatchObject({
+      status: 401,
+      message: 'GitHub не принял токен',
+    });
+    await expect(gh.pull()).rejects.toMatchObject({
+      status: 500,
+      message: 'GitHub: ошибка 500',
+    });
+  });
+
+  it('reads raw content when the file is over 1 MB', async () => {
+    const { fetch, gh } = setup(
+      json({
+        name: 'data.json',
+        sha: 's2',
+        size: 2_000_000,
+        encoding: 'none',
+        content: '',
+      }),
+      new Response(JSON.stringify(remote), { status: 200 }),
+    );
+    const { catalog, sha } = await gh.pull();
+    expect(catalog.items[0]!.title).toBe('Матрица');
+    expect(sha).toBe('s2');
+    expect(headersOf(fetch.mock.calls[1]!).Accept).toBe(
+      'application/vnd.github.raw+json',
+    );
+  });
+});
+
+describe('push', () => {
+  const small: Catalog = { items: [], tags: ['a'] };
+
+  it('sends message, sha and base64 of JSON with a 1-space indent and a trailing newline', async () => {
+    const { fetch, gh } = setup(json({ content: { sha: 's9' }, commit: {} }));
+    await expect(gh.push(small, 's1', 'Топчик: Матрица')).resolves.toEqual({
+      sha: 's9',
+    });
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(String(url)).toBe(
+      'https://api.github.com/repos/me/data/contents/data.json',
+    );
+    expect(init?.method).toBe('PUT');
+    expect(headersOf(fetch.mock.calls[0]!).Authorization).toBe('Bearer tok');
+    const body = JSON.parse(String(init?.body));
+    expect(body).toEqual({
+      message: 'Топчик: Матрица',
+      sha: 's1',
+      content: encodeBase64Utf8('{\n "items": [],\n "tags": [\n  "a"\n ]\n}\n'),
+    });
+  });
+
+  it('omits sha when it is null', async () => {
+    const { fetch, gh } = setup(json({ content: { sha: 's1' } }, 201));
+    await gh.push(small, null, 'first');
+    const body = JSON.parse(String(fetch.mock.calls[0]![1]?.body));
+    expect(body).not.toHaveProperty('sha');
+  });
+
+  it('rejects a GithubError with the status', async () => {
+    const { gh } = setup(json({ message: 'conflict' }, 409));
+    await expect(gh.push(small, 'old', 'x')).rejects.toMatchObject({
+      status: 409,
+      message: 'GitHub: ошибка 409',
+    });
+  });
+});
