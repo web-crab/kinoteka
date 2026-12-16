@@ -1,0 +1,163 @@
+import type { SealedBox } from '../shared/crypto/seal';
+import { fix } from '../shared/domain/catalog';
+import { normalize } from '../shared/domain/filters';
+import type { Catalog, Media } from '../shared/domain/types';
+import { GithubError, type GithubClient } from '../shared/github/client';
+import { createKv } from '../shared/storage/kv';
+import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
+import type {
+  TmdbDetails,
+  TmdbPerson,
+  TmdbSearchResponse,
+} from '../shared/tmdb/types';
+import accessFixture from './fixtures/access.json';
+import catalogFixture from './fixtures/catalog.json';
+import movie603 from './fixtures/tmdb/movie-603.json';
+import person6384 from './fixtures/tmdb/person-6384.json';
+import person9340 from './fixtures/tmdb/person-9340.json';
+import searchFixture from './fixtures/tmdb/search.json';
+import tv1399 from './fixtures/tmdb/tv-1399.json';
+import { installNetworkGuard } from './guard';
+import type { Backend } from './types';
+
+export const FAKE_PASSWORD = 'kinoteka-test';
+const PREFIX = 'kt-dev.';
+
+export interface FakeBackend extends Backend {
+  remote: {
+    log(): string[];
+    catalog(): Catalog;
+    failNext(status: number): void;
+  };
+}
+
+/** The fake data repo as stored under kt-dev.remote. */
+interface RemoteState {
+  catalog: Catalog;
+  sha: string;
+  log: string[];
+}
+
+const initialState = (catalog: Catalog): RemoteState => ({
+  catalog,
+  sha: 'fake-1',
+  log: [],
+});
+
+/** Test helper: the fake data repo starts from this catalog. */
+export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
+  createKv(PREFIX, storage).set('remote', initialState(catalog));
+}
+
+const DETAILS: Record<string, TmdbDetails> = {
+  'movie:603': movie603,
+  'tv:1399': tv1399,
+};
+const PEOPLE: Record<number, TmdbPerson> = {
+  6384: person6384,
+  9340: person9340,
+};
+
+const githubError = (status: number) =>
+  new GithubError(
+    status,
+    status === 0
+      ? 'Нет связи с GitHub'
+      : status === 401
+        ? 'GitHub не принял токен'
+        : `GitHub: ошибка ${status}`,
+  );
+
+const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
+
+/** Dev server and tests: data in localStorage, TMDB from fixtures, no real network. */
+export function createFakeBackend(
+  opts: { storage?: Storage; images?: 'cdn' | 'local' } = {},
+): FakeBackend {
+  installNetworkGuard();
+  const kv = createKv(PREFIX, opts.storage);
+  const images = opts.images ?? import.meta.env.VITE_IMAGES;
+  let failNext: number | null = null;
+
+  const load = (): RemoteState => {
+    const saved = kv.get<Partial<RemoteState> | null>('remote', null);
+    return saved && typeof saved.sha === 'string'
+      ? {
+          catalog: fix(saved.catalog),
+          sha: saved.sha,
+          log: Array.isArray(saved.log) ? saved.log : [],
+        }
+      : initialState(fix(structuredClone(catalogFixture)));
+  };
+  const maybeFail = () => {
+    if (failNext === null) return;
+    const status = failNext;
+    failNext = null;
+    throw githubError(status);
+  };
+
+  const github: GithubClient = {
+    async pull() {
+      maybeFail();
+      const { catalog, sha } = load();
+      return { catalog, sha };
+    },
+    async push(c, sha, message) {
+      maybeFail();
+      const state = load();
+      if (sha !== state.sha) throw githubError(409);
+      const next = `fake-${Number(state.sha.slice(5)) + 1}`;
+      kv.set('remote', {
+        catalog: structuredClone(c),
+        sha: next,
+        log: [...state.log, message],
+      });
+      return { sha: next };
+    },
+  };
+
+  const tmdb: TmdbClient = {
+    async search(query) {
+      const q = normalize(query.trim());
+      const response: TmdbSearchResponse = structuredClone(searchFixture);
+      return {
+        ...response,
+        results: response.results.filter((r) =>
+          [r.title, r.name, r.original_title, r.original_name].some((t) =>
+            normalize(t).includes(q),
+          ),
+        ),
+      };
+    },
+    async details(media: Media, id: number) {
+      const found = DETAILS[`${media}:${id}`];
+      if (!found) throw notFound();
+      return structuredClone(found);
+    },
+    async person(id) {
+      const found = PEOPLE[id];
+      if (!found) throw notFound();
+      return structuredClone(found);
+    },
+  };
+
+  return {
+    mode: 'fake',
+    kvPrefix: PREFIX,
+    testPassword: FAKE_PASSWORD,
+    github: (cfg) => (cfg.gh ? github : null),
+    tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
+    accessBox: async () => accessFixture as SealedBox,
+    imageUrl: (path, size) =>
+      images === 'local'
+        ? `${import.meta.env.BASE_URL}placeholder-poster.svg`
+        : `https://image.tmdb.org/t/p/${size}${path}`,
+    remote: {
+      log: () => load().log,
+      catalog: () => load().catalog,
+      failNext(status) {
+        failNext = status;
+      },
+    },
+  };
+}

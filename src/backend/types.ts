@@ -1,0 +1,21 @@
+import type { SealedBox } from '../shared/crypto/seal';
+import type { Cfg } from '../shared/domain/types';
+import type { GithubClient } from '../shared/github/client';
+import type { TmdbClient } from '../shared/tmdb/client';
+
+export type ImageSize = 'w185' | 'w342' | 'w500';
+
+/** Everything that talks to the outside world, behind one interface. */
+export interface Backend {
+  mode: 'real' | 'fake';
+  kvPrefix: 'kt.' | 'kt-dev.';
+  /** null without cfg.gh */
+  github(cfg: Cfg): GithubClient | null;
+  /** null without cfg.tmdb */
+  tmdb(cfg: Cfg): TmdbClient | null;
+  /** null when the login file is missing or unreadable */
+  accessBox(): Promise<SealedBox | null>;
+  imageUrl(path: string, size: ImageSize): string;
+  /** Fake mode only: a hint on the login form. */
+  testPassword?: string;
+}

@@ -17,6 +17,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Vitest serves at '/'; tests see the site's real base path.
+    env: { BASE_URL: '/kinoteka/' },
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],

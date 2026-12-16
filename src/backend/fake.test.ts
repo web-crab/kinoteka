@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { unseal } from '../shared/crypto/seal';
+import type { Cfg } from '../shared/domain/types';
+import { MemoryStorage } from '../shared/storage/memory';
+import { createFakeBackend, FAKE_PASSWORD, seedFakeRemote } from './fake';
+
+const cfg: Cfg = {
+  tmdb: 'fake-tmdb-key',
+  gh: 'fake-gh-token',
+  repo: 'fake/kinoteka-data',
+};
+const fresh = () =>
+  createFakeBackend({ storage: new MemoryStorage(), images: 'local' });
+
+describe('fake GitHub', () => {
+  it('keeps data across instances on the same storage', async () => {
+    const storage = new MemoryStorage();
+    const gh = createFakeBackend({ storage, images: 'local' }).github(cfg)!;
+    const first = await gh.pull();
+    expect(first.sha).toBe('fake-1');
+    expect(first.catalog.items).toHaveLength(9);
+    first.catalog.tags.push('новый');
+    await expect(gh.push(first.catalog, 'fake-1', '+#новый')).resolves.toEqual({
+      sha: 'fake-2',
+    });
+    const again = createFakeBackend({ storage, images: 'local' });
+    const second = await again.github(cfg)!.pull();
+    expect(second.sha).toBe('fake-2');
+    expect(second.catalog.tags).toContain('новый');
+    expect(again.remote.log()).toEqual(['+#новый']);
+    expect(again.remote.catalog().tags).toContain('новый');
+  });
+
+  it('push with a stale sha fails with 409', async () => {
+    const gh = fresh().github(cfg)!;
+    const { catalog } = await gh.pull();
+    await gh.push(catalog, 'fake-1', 'first');
+    await expect(gh.push(catalog, 'fake-1', 'second')).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it('failNext makes the next call fail with that status', async () => {
+    const backend = fresh();
+    const gh = backend.github(cfg)!;
+    backend.remote.failNext(401);
+    await expect(gh.pull()).rejects.toMatchObject({
+      status: 401,
+      message: 'GitHub не принял токен',
+    });
+    await expect(gh.pull()).resolves.toMatchObject({ sha: 'fake-1' });
+    backend.remote.failNext(500);
+    await expect(
+      gh.push({ items: [], tags: [] }, 'fake-1', 'x'),
+    ).rejects.toMatchObject({ status: 500, message: 'GitHub: ошибка 500' });
+  });
+
+  it('starts from a seeded catalog', async () => {
+    const storage = new MemoryStorage();
+    seedFakeRemote(storage, { items: [], tags: ['один'] });
+    const { catalog, sha } = await createFakeBackend({ storage })
+      .github(cfg)!
+      .pull();
+    expect(catalog).toEqual({ items: [], tags: ['один'] });
+    expect(sha).toBe('fake-1');
+  });
+});
+
+describe('fake backend', () => {
+  it('gives no GitHub client without a token and no TMDB client without a key', () => {
+    const backend = fresh();
+    expect(backend.github({ ...cfg, gh: '' })).toBeNull();
+    expect(backend.tmdb({ ...cfg, tmdb: '' })).toBeNull();
+    expect(backend).toMatchObject({
+      mode: 'fake',
+      kvPrefix: 'kt-dev.',
+      testPassword: FAKE_PASSWORD,
+    });
+  });
+
+  it('search matches ё/е, case and original titles', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    const ids = async (q: string) =>
+      (await tmdb.search(q)).results.map((r) => r.id);
+    expect(await ids('ИГРА ПРЁСТОЛОВ')).toEqual([1399]);
+    expect(await ids('matrix')).toEqual([603, 604, 55931]);
+  });
+
+  it('details and person come from fixtures; an unknown id rejects «TMDB: ошибка 404»', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    await expect(tmdb.details('movie', 603)).resolves.toMatchObject({
+      title: 'Матрица',
+    });
+    await expect(tmdb.person(9340)).resolves.toMatchObject({
+      name: 'Лана Вачовски',
+    });
+    await expect(tmdb.details('tv', 603)).rejects.toMatchObject({
+      status: 404,
+      message: 'TMDB: ошибка 404',
+    });
+    await expect(tmdb.person(1)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('accessBox opens with FAKE_PASSWORD', async () => {
+    const box = await fresh().accessBox();
+    expect(await unseal(FAKE_PASSWORD, box!)).toEqual(cfg);
+  });
+
+  it('serves posters from the CDN or a local placeholder', () => {
+    expect(
+      createFakeBackend({ images: 'local' }).imageUrl('/x.jpg', 'w342'),
+    ).toBe('/kinoteka/placeholder-poster.svg');
+    expect(
+      createFakeBackend({ images: 'cdn' }).imageUrl('/x.jpg', 'w342'),
+    ).toBe('https://image.tmdb.org/t/p/w342/x.jpg');
+  });
+
+  it('blocks the real APIs as soon as it is created', async () => {
+    fresh();
+    await expect(fetch('https://api.github.com/')).rejects.toThrow(
+      'api.github.com',
+    );
+  });
+});

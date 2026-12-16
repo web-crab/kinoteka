@@ -1,0 +1,32 @@
+import { expect, it, vi } from 'vitest';
+import { installNetworkGuard } from './guard';
+
+it('rejects api.github.com and api.themoviedb.org and lets other hosts through', async () => {
+  const network = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => new Response('ok'));
+  const target = { fetch: network };
+  installNetworkGuard(target);
+  const guarded = target.fetch;
+  installNetworkGuard(target);
+  expect(target.fetch).toBe(guarded);
+
+  await expect(
+    target.fetch('https://api.github.com/repos/a/b'),
+  ).rejects.toThrow('api.github.com');
+  await expect(
+    target.fetch(new Request('https://api.themoviedb.org/3/movie/603')),
+  ).rejects.toThrow('api.themoviedb.org');
+  await expect(
+    target.fetch(new URL('https://uploads.github.com/x')),
+  ).rejects.toThrow();
+  expect(network).not.toHaveBeenCalled();
+
+  await expect(
+    target.fetch('https://image.tmdb.org/t/p/w185/x.jpg'),
+  ).resolves.toBeInstanceOf(Response);
+  await expect(target.fetch('/kinoteka/access.json')).resolves.toBeInstanceOf(
+    Response,
+  );
+  expect(network).toHaveBeenCalledTimes(2);
+});
