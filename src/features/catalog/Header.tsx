@@ -1,8 +1,13 @@
 import { Settings } from 'lucide-react';
-import { useCatalog, useServices, useViewState } from '../../app/context';
+import {
+  useCatalog,
+  useSearchPlace,
+  useServices,
+  useViewState,
+} from '../../app/context';
 import { withoutTags } from '../../shared/domain/filters';
 import { Logo } from '../../app/Logo';
-import { useSearchPlace, useSheetNav } from '../../app/nav';
+import { useSheetNav } from '../../app/nav';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -29,9 +34,13 @@ export function Header(props: { q: string; onQ(q: string): void }) {
   const nav = useSheetNav();
   const [, setView] = useViewState();
   const place = useSearchPlace();
-  // The search and each list are places: going from one to another drops the tag choice.
+  // The filters count the place: a list does not see the query waiting in the field.
+  const placeQ = place.searching ? props.q : '';
+  // In the search, the recent titles and the results are different places: going between
+  // them drops the tag choice. A query waiting under a list leaves the list's tags alone.
   const changeQ = (q: string) => {
-    if ((props.q.trim() === '') !== (q.trim() === '')) setView(withoutTags);
+    const crossing = (props.q.trim() === '') !== (q.trim() === '');
+    if (place.searching && crossing) setView(withoutTags);
     props.onQ(q);
   };
   return (
@@ -67,8 +76,8 @@ export function Header(props: { q: string; onQ(q: string): void }) {
       </div>
       <StatusTabs searching={place.searching} onPick={place.leave} />
       <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-        <KindTabs q={props.q} />
-        <TagFilter q={props.q} />
+        <KindTabs q={placeQ} />
+        <TagFilter q={placeQ} />
       </div>
     </header>
   );

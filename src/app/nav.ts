@@ -6,12 +6,7 @@ import type { Item } from '../shared/domain/types';
 export interface SheetState {
   depth: number;
   item?: Item;
-  /** The search page lies beneath (or is this step): set by /search, kept by sheets over it. */
-  search?: boolean;
 }
-
-/** The search page: a step of its own over a list, so «Назад» leads back to the list. */
-export const SEARCH_PATH = '/search';
 
 const SHEET_PATH = /^\/(?:(?:movie|tv|person)\/\d+|tags|settings)\/?$/;
 
@@ -25,9 +20,6 @@ const depthOf = (state: unknown): number | null => {
   const depth = (state as Partial<SheetState> | null)?.depth;
   return typeof depth === 'number' ? depth : null;
 };
-
-const isSearch = (state: unknown): boolean =>
-  (state as Partial<SheetState> | null)?.search === true;
 
 /**
  * Runs once before the first render. A direct link to a sheet gets the catalog
@@ -56,10 +48,7 @@ export function useSheetNav() {
     open(path: string, item?: Item) {
       // Read the live state: two quick taps must not get the same depth.
       const depth = depthOf(history.state) ?? 0;
-      const search = isSearch(history.state);
-      navigate(path, {
-        state: { depth: depth + 1, item, ...(search && { search }) },
-      });
+      navigate(path, { state: { depth: depth + 1, item } });
     },
     back() {
       history.back();
@@ -71,25 +60,5 @@ export function useSheetNav() {
     },
     depth: depthOf(state) ?? 0,
     item: state?.item,
-  };
-}
-
-/**
- * Whether the search page is the place (also under a sheet opened from it), and the ways
- * in and out. Both read the live history state: two quick taps make one step.
- */
-export function useSearchPlace() {
-  const [, navigate] = useLocation();
-  const state = useHistoryState<SheetState | null>();
-  return {
-    searching: isSearch(state),
-    enter() {
-      if (isSearch(history.state)) return;
-      navigate(SEARCH_PATH, { state: { depth: 0, search: true } });
-    },
-    leave() {
-      // The search step always lies over a list: a reload on /search opens the list.
-      if (isSearch(history.state)) history.back();
-    },
   };
 }

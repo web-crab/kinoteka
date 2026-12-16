@@ -185,7 +185,6 @@ it('the clear button empties the query and returns to the search page', async ()
   expect(
     screen.getByRole('heading', { level: 2, name: 'Поиск' }),
   ).toBeVisible();
-  expect(location.pathname).toBe('/kinoteka/search');
 });
 
 it('the query stays after a title is opened and closed', async () => {
@@ -198,7 +197,7 @@ it('the query stays after a title is opened and closed', async () => {
   );
   expect(location.pathname).toBe('/kinoteka/movie/604');
   await user.click(screen.getByRole('button', { name: 'Закрыть' }));
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/search'));
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   await waitFor(() =>
     expect(container.querySelector('dialog')).not.toHaveAttribute('open'),
   );

@@ -27,6 +27,8 @@ export interface Services {
   view: Store<View>;
   /** The search history of this browser. */
   recent: Store<Recent>;
+  /** Whether the search is the place; its query waits while a list is shown. */
+  searching: Store<boolean>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
@@ -67,6 +69,7 @@ export function createServices(
   persistTo(view, kv, 'view');
   const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
   persistTo(recent, kv, 'recent');
+  const searching = createStore(false);
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;
@@ -127,6 +130,7 @@ export function createServices(
     config,
     view,
     recent,
+    searching,
     catalog,
     toasts,
     notify,

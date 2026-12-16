@@ -44,6 +44,19 @@ export function useRecent(): [
   return [useStore(recent), recent.set];
 }
 
+/**
+ * Whether the search is the place, and the ways in and out. It is no step of the browser
+ * history: «Назад» does not lead out of it, and its query waits while a list is shown.
+ */
+export function useSearchPlace() {
+  const { searching } = useServices();
+  return {
+    searching: useStore(searching),
+    enter: () => searching.set(true),
+    leave: () => searching.set(false),
+  };
+}
+
 export function useCatalog(): CatalogState {
   return useStore(useServices().catalog);
 }

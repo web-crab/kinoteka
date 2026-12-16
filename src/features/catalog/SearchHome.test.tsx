@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { Item } from '../../shared/domain/types';
 import { renderApp } from '../../test/renderApp';
@@ -53,8 +53,11 @@ function stored(storage: Storage) {
 
 it('a click on the field opens the search page: «Поиск», no list pressed; the type counts the recent titles', async () => {
   const { user } = renderApp({ view: { st: 'liked' } });
+  const steps = history.length;
   await user.click(searchbox());
-  expect(location.pathname).toBe('/kinoteka/search');
+  // The search is no step of the browser history: «Назад» does not lead out of it.
+  expect(location.pathname).toBe('/kinoteka/');
+  expect(history.length).toBe(steps);
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
   expect(tab('Всё 0')).toBeVisible();
@@ -66,7 +69,6 @@ it('a click on the field opens the search page: «Поиск», no list pressed;
 it('typing from a list opens the search page with the results; type and tags come back', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'мат');
-  expect(location.pathname).toBe('/kinoteka/search');
   expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
   expect(screen.getByRole('group', { name: 'Тип' })).toBeVisible();
 });
@@ -138,18 +140,37 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   expect(stored(storage)).toEqual({ queries: [], titles: [] });
 });
 
-it('Back from the search returns to the list with the query and tags dropped', async () => {
+it('a list keeps the query waiting; the search shows it again, the tags chosen anew', async () => {
   const { user } = renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
   await user.click(tab('пересмотреть 1'));
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'true');
-  act(() => history.back());
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  await waitFor(() =>
-    expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'true'),
-  );
-  expect(searchbox()).toHaveValue('');
+  await user.click(tab('Топчик 3'));
+  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'true');
+  expect(heading('Топчик 3')).toBeVisible();
+  expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
+  expect(searchbox()).toHaveValue('мат');
+  expect(searchbox().parentElement).not.toHaveClass('lg:bg-mauve-800');
   expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  await user.click(searchbox());
+  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
+      'button',
+      { name: 'Топчик Матрица 1999 · Фильм' },
+    ),
+  ).toBeVisible();
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('clearing the waiting query on a list keeps the list and its tags', async () => {
+  const { user } = renderApp({ view: { st: 'liked' } });
+  await user.type(searchbox(), 'мат');
+  await user.click(tab('Топчик 3'));
+  await user.click(tab('пересмотреть 2'));
+  await user.click(screen.getByRole('button', { name: 'Очистить' }));
+  expect(searchbox()).toHaveValue('');
+  expect(heading('Топчик 2')).toBeVisible();
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('closing a title opened from the search returns to the search with its query', async () => {
@@ -161,7 +182,7 @@ it('closing a title opened from the search returns to the search with its query'
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрыть' }),
   );
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/search'));
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
   expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();

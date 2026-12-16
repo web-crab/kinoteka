@@ -1,5 +1,9 @@
-import { useCatalog, useRecent, useViewState } from '../../app/context';
-import { useSearchPlace } from '../../app/nav';
+import {
+  useCatalog,
+  useRecent,
+  useSearchPlace,
+  useViewState,
+} from '../../app/context';
 import { addQuery } from '../../shared/domain/recent';
 import { emptyState, visibleItems } from '../../shared/domain/filters';
 import { statusInfo } from '../../shared/domain/labels';

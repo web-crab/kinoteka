@@ -1,5 +1,4 @@
-import { useCatalog, useRecent } from '../../app/context';
-import { useSearchPlace } from '../../app/nav';
+import { useCatalog, useRecent, useSearchPlace } from '../../app/context';
 import { recentTitles } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
 import { useSearchFound } from './useSearchFound';

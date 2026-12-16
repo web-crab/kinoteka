@@ -55,7 +55,7 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await expect(cards(page)).not.toHaveCount(0);
 });
 
-test('search page: history, closing a title returns to the search, a reload keeps the history, Back leaves the search', async ({
+test('search page: history, a title closes back to the search, a list keeps the query, a reload keeps the history', async ({
   page,
 }) => {
   await page.goto('');
@@ -75,34 +75,32 @@ test('search page: history, closing a title returns to the search, a reload keep
     .getByRole('button', { name: /^очень длинный запрос/ });
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(40);
+  // The search is no step of the browser history.
+  await expect(page).toHaveURL(/\/kinoteka\/$/);
 
   await field.fill('форрест');
-  const forrest = page
-    .getByRole('region', { name: 'Найдено в TMDB' })
-    .getByRole('button', { name: /^Форрест Гамп/ });
+  const found = page.getByRole('region', { name: 'Найдено в TMDB' });
+  const forrest = found.getByRole('button', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('dialog');
   await expect(
     sheet.getByRole('heading', { name: 'Форрест Гамп' }),
   ).toBeVisible();
   await sheet.getByRole('button', { name: 'Закрыть' }).click();
-  await expect(page).toHaveURL(/\/kinoteka\/search$/);
+  await expect(sheet).toBeHidden();
   await expect(field).toHaveValue('форрест');
-  await expect(
-    page.getByRole('region', { name: 'Найдено в TMDB' }),
-  ).toBeVisible();
+  await expect(found).toBeVisible();
+
+  // A list keeps the query waiting; the search shows it again.
+  await statusTab(page, 'Топчик').click();
+  await expect(found).toBeHidden();
+  await expect(field).toHaveValue('форрест');
+  await field.click();
+  await expect(forrest).toBeVisible();
 
   // A reload keeps the history but not the query.
-  await forrest.click();
-  await expect(
-    sheet.getByRole('heading', { name: 'Форрест Гамп' }),
-  ).toBeVisible();
   await page.reload();
-  await expect(
-    sheet.getByRole('heading', { name: 'Форрест Гамп' }),
-  ).toBeVisible();
-  await sheet.getByRole('button', { name: 'Закрыть' }).click();
-  await expect(page).toHaveURL(/\/kinoteka\/search$/);
+  await field.click();
   await expect(
     main.getByRole('heading', { level: 2, name: 'Поиск', exact: true }),
   ).toBeVisible();
@@ -111,11 +109,4 @@ test('search page: history, closing a title returns to the search, a reload keep
       .getByRole('region', { name: 'Недавно открытые' })
       .getByRole('button', { name: /^Форрест Гамп/ }),
   ).toBeVisible();
-
-  await page.goBack();
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
-  await expect(statusTab(page, 'Напотом')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
 });

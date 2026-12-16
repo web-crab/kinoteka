@@ -164,8 +164,8 @@ it('the search is a place like a list: no list is pressed, the tags are those of
   await user.type(search, 'мат');
   expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
   await user.click(tab('Пойдет 1'));
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  expect(search).toHaveValue('');
+  // The query waits in the field for a return to the search.
+  expect(search).toHaveValue('мат');
   expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
 });
 
