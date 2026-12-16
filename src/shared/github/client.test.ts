@@ -144,3 +144,19 @@ describe('push', () => {
     });
   });
 });
+
+describe('network failure', () => {
+  it('turns a failed fetch into «Нет связи с GitHub» with status 0', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+    const gh = createGithubClient({ token: 'tok', repo: 'me/data', fetch });
+    await expect(gh.pull()).rejects.toMatchObject({
+      status: 0,
+      message: 'Нет связи с GitHub',
+    });
+    await expect(
+      gh.push({ items: [], tags: [] }, null, 'x'),
+    ).rejects.toMatchObject({ status: 0, message: 'Нет связи с GitHub' });
+  });
+});

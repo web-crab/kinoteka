@@ -39,8 +39,18 @@ export function createGithubClient(opts: {
   fetch?: typeof fetch;
 }): GithubClient {
   // Called as a plain function: fetch must not get another object as `this`.
-  const request: typeof fetch =
+  const send: typeof fetch =
     opts.fetch ?? ((input, init) => globalThis.fetch(input, init));
+  const request = async (input: string, init: RequestInit) => {
+    try {
+      return await send(input, init);
+    } catch (e) {
+      // fetch rejects with a TypeError when there is no network.
+      if (e instanceof TypeError)
+        throw new GithubError(0, 'Нет связи с GitHub');
+      throw e;
+    }
+  };
   const path = opts.repo.split('/').map(encodeURIComponent).join('/');
   const url = `https://api.github.com/repos/${path}/contents/data.json`;
   const headers = (accept = 'application/vnd.github+json') => ({
