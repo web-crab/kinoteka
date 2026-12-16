@@ -285,3 +285,13 @@ it("the chosen type's count is accent; other counts, a chosen tag's too, are not
   expect(again()).toHaveAttribute('aria-pressed', 'true');
   expect(again().lastElementChild).not.toHaveClass('text-accent');
 });
+
+it('on a phone the list title shows only when it counts 0: then nothing else says so', () => {
+  const title = (name: string) =>
+    screen.getByRole('heading', { level: 2, name });
+  const a = renderApp({ view: { st: 'liked' } });
+  expect(title('Топчик 3')).toHaveClass('hidden', 'lg:block');
+  a.unmount();
+  renderApp({ view: { st: 'liked', tg: ['однажды'] } });
+  expect(title('Топчик 0')).not.toHaveClass('hidden');
+});

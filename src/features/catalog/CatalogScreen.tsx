@@ -29,15 +29,19 @@ function CatalogSection() {
   );
 }
 
-/** On a computer, the list's title over the grid; on a phone the bottom bar names it. */
+/**
+ * On a computer, the list's title over the grid. On a phone the bottom bar names the list,
+ * so the title shows only at 0: an empty page needs it to say why.
+ */
 function SectionTitle() {
   const { catalog } = useCatalog();
   const [view] = useViewState();
+  const count = visibleItems(catalog, view).length;
   return (
     <PlaceTitle
       name={statusInfo(view.st).name}
-      count={visibleItems(catalog, view).length}
-      className="hidden lg:block"
+      count={count}
+      className={count ? 'hidden lg:block' : undefined}
     />
   );
 }
