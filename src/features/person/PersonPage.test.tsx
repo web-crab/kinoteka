@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { renderApp } from '../../test/renderApp';
+import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
 
 const sheet = () => screen.getByRole('dialog');
 
@@ -79,4 +80,21 @@ it('shows the skeleton while loading and the error text on failure', async () =>
   expect(
     within(sheet()).getByRole('button', { name: 'Закрыть' }),
   ).toBeVisible();
+});
+
+it('the photo is 2:3 and whole, in the two sizes TMDB has for people', async () => {
+  renderApp({ path: '/person/6384', images: 'cdn' });
+  await within(sheet()).findByRole('heading', { name: 'Киану Ривз' });
+  expectWholePhoto(
+    within(sheet()).getByTestId('person-photo'),
+    '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
+  );
+});
+
+it('without a photo the page shows the first letter in the 2:3 shape', async () => {
+  renderApp({ path: '/person/9340' });
+  await within(sheet()).findByRole('heading', { name: 'Лана Вачовски' });
+  const box = within(sheet()).getByTestId('person-photo');
+  expectPhotoShape(box);
+  expect(box).toHaveTextContent(/^Л$/);
 });

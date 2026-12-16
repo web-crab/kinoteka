@@ -22,6 +22,8 @@ interface Seed {
   view?: Partial<View>;
   /** The search history, stored as is under kt-dev.recent. */
   recent?: unknown;
+  /** 'cdn' for tests that read picture addresses; jsdom loads no pictures. */
+  images?: 'cdn' | 'local';
 }
 
 /** Services on the fake backend over MemoryStorage: logged in, fixture catalog locally and remotely. */
@@ -47,7 +49,10 @@ export function createTestServices(seed: Seed = {}) {
       }),
     );
   }
-  const backend = createFakeBackend({ storage, images: 'local' });
+  const backend = createFakeBackend({
+    storage,
+    images: seed.images ?? 'local',
+  });
   const services = createServices(backend, { storage, persist: false });
   return { storage, backend, services };
 }

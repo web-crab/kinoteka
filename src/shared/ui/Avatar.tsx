@@ -1,11 +1,10 @@
-import { useServices } from '../../app/context';
 import { useSheetNav } from '../../app/nav';
 import type { PersonRef } from '../tmdb/map';
+import { PersonPhoto } from './PersonPhoto';
 
-/** A round photo with the name and the role; opens the person one sheet deeper. */
+/** A photo with the name and the role; opens the person one sheet deeper. */
 export function Avatar(props: { person: PersonRef }) {
   const { person } = props;
-  const { backend } = useServices();
   const nav = useSheetNav();
   return (
     <button
@@ -13,23 +12,7 @@ export function Avatar(props: { person: PersonRef }) {
       className="flex flex-col items-center gap-1 p-0 text-center active:scale-[0.97] motion-safe:transition-transform"
       onClick={() => nav.open(`/person/${person.id}`)}
     >
-      <span
-        aria-hidden="true"
-        className="relative grid size-[72px] place-items-center overflow-hidden rounded-full bg-mauve-800 font-bold text-mauve-400"
-      >
-        {person.photo ? (
-          <img
-            src={backend.imageUrl(person.photo, 'w185')}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            crossOrigin="anonymous"
-            className="absolute inset-0 size-full object-cover"
-          />
-        ) : (
-          (person.name || '?')[0]
-        )}
-      </span>{' '}
+      <PersonPhoto person={person} sizes="92px" className="w-full text-2xl" />{' '}
       <span className="text-[13px] leading-tight font-bold">{person.name}</span>
       {person.sub && (
         <>

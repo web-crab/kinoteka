@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import { TmdbError } from '../../shared/tmdb/client';
 import { createTestServices, renderApp } from '../../test/renderApp';
+import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -284,4 +285,28 @@ it('the query stays after a title is opened and closed', async () => {
       name: 'Матрица: Перезагрузка 2003 · Фильм рейтинг 7.1',
     }),
   ).toBeVisible();
+});
+
+it('a person photo is 2:3 and whole', async () => {
+  const { user } = renderApp({ images: 'cdn' });
+  await user.type(searchbox(), 'ривз');
+  const people = await screen.findByRole('region', { name: 'Люди' });
+  const card = within(people).getByRole('button', { name: 'Киану Ривз Актёр' });
+  expectWholePhoto(
+    within(card).getByTestId('person-photo'),
+    '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
+  );
+});
+
+it('a person without a photo gets the first letter in the same 2:3 shape', async () => {
+  const { user } = renderApp();
+  await user.type(searchbox(), 'вачовски');
+  const people = await screen.findByRole('region', { name: 'Люди' });
+  for (const name of ['Лана Вачовски Режиссёр', 'Лилли Вачовски Режиссёр']) {
+    const card = within(people).getByRole('button', { name });
+    const box = within(card).getByTestId('person-photo');
+    expectPhotoShape(box);
+    expect(box).toHaveTextContent(/^Л$/);
+    expect(box.querySelector('img')).toBeNull();
+  }
 });
