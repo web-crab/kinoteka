@@ -75,8 +75,12 @@ color:var(--mute);font-size:13px;text-align:center;padding:6px}
 .head h3{font:700 20px/1.15 Unbounded,sans-serif;margin:0 0 6px}
 .ov{font-size:14px;color:var(--mute);margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .lbl{font-size:13px;font-weight:700;color:var(--mute);margin:18px 0 8px}
-.sts{display:grid;gap:8px}
-.st{height:48px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:600;text-align:left}
+.sts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.st{min-height:62px;border-radius:12px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 2px;font-weight:600;font-size:13px;line-height:1.1;text-align:center}
+.st .ic{width:20px;height:20px}
+@media(max-width:380px){.st{font-size:12px}}
+.kds{margin-top:8px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a59cb0' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/14px;
+ color:var(--mute);font-size:14px;font-weight:600;padding:0 28px 0 10px;-webkit-appearance:none;appearance:none;cursor:pointer}
 .st[aria-pressed=true]{border-color:currentColor;background:var(--acc2)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px}
@@ -252,7 +256,7 @@ function render(){
  view.tg=view.tg.filter(t=>allTags(data).includes(t));
  const tg=allTags(data).map(t=>[t,sec.filter(i=>(i.tags||[]).includes(t)).length]).filter(([t,n])=>n||view.tg.includes(t));
  $('#tagf').hidden=!!q||!tg.length;
- $('#tagf').innerHTML=tg.map(([t,n])=>`<button class="tag" data-tf="${esc(t)}" aria-pressed="${view.tg.includes(t)}">#${esc(t)} <b>${n}</b></button>`).join('')+
+ $('#tagf').innerHTML=tg.map(([t,n])=>`<button class="tag" data-tf="${esc(t)}" aria-pressed="${view.tg.includes(t)}">${esc(t)} <b>${n}</b></button>`).join('')+
   (view.tg.length?'<button class="kind" data-tclr>Сбросить</button>':'');
  const m=$('#main');
  if(q){
@@ -296,12 +300,12 @@ function showItem(id){
  const people=det?.people||'';
  open(`<div class="head">${poster(it)}<div><h3>${esc(it.title)}</h3>
   <div class="mt">${esc([it.orig&&it.orig!==it.title?it.orig:'',it.year,det?.extra].filter(Boolean).join(' · '))}</div>
+  <select id="kdSel" class="kds" aria-label="Что это">${Object.entries(KN).map(([k,n])=>`<option value="${k}"${kind===k?' selected':''}>${n}</option>`).join('')}</select>
   <p class="ov">${esc(it.overview||det?.overview||'')}</p></div></div>
-  <div class="lbl">Что это</div><div class="seg">${Object.entries(KN).map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div>
   <div class="lbl">Статус</div>
   <div class="sts">${ST.map(([k,n,c])=>`<button class="st" data-s="${k}" aria-pressed="${mine?.status===k}" style="color:${c}">${ico(k,c)}<span style="color:var(--ink)">${n}</span></button>`).join('')}</div>
   <div class="lbl" style="display:flex;align-items:center">Теги<span class="sp"></span>${allTags(data).length?'<button class="lnk" data-tm>Изменить теги</button>':''}</div>
-  ${mine?`<div class="tags">${allTags(data).map(t=>`<button class="tag" data-tg="${esc(t)}" aria-pressed="${(mine.tags||[]).includes(t)}">#${esc(t)}</button>`).join('')}</div>
+  ${mine?`<div class="tags">${allTags(data).map(t=>`<button class="tag" data-tg="${esc(t)}" aria-pressed="${(mine.tags||[]).includes(t)}">${esc(t)}</button>`).join('')}</div>
   <form id="nt" class="nt"><input id="ntv" placeholder="Новый тег" maxlength="30" autocomplete="off" enterkeyhint="done"><button class="btn ghost" type="submit">Добавить</button></form>`
   :'<p class="hint">Сначала выберите статус — потом можно ставить теги.</p>'}
   <div id="more">${det?det.html:(cfg.tmdb?'<p class="mt" style="margin-top:18px">Загружаю режиссёра, актёров и похожее…</p>':'')}</div>
@@ -312,10 +316,6 @@ function showItem(id){
   if(b.dataset.tg!=null){const t=b.dataset.tg,on=!(mine.tags||[]).includes(t);
    change(d=>{const x=d.items.find(i=>i.id===id);if(!x)return;x.tags=(x.tags||[]).filter(y=>y!==t);if(on)x.tags.push(t)},`${on?'+':'-'}#${t}: ${it.title}`);
    return redraw(id)}
-  if(b.dataset.k){kind=b.dataset.k;
-   if(mine)change(d=>{const x=d.items.find(i=>i.id===id);if(x){x.kind=kind;x.updated=new Date().toISOString()}},`kind: ${it.title}`);
-   else it.kind=kind;
-   return showItem(id)}
   if(b.dataset.s){const s=b.dataset.s,now=new Date().toISOString();
    change(d=>{const x=d.items.find(i=>i.id===id);
     if(x){x.status=s;x.kind=kind;x.updated=now}else d.items.push({...it,kind,status:s,added:now,updated:now})},`${stOf(s)[1]}: ${it.title}`);
@@ -324,6 +324,10 @@ function showItem(id){
    if(b.dataset.sure==null){b.dataset.sure='';b.textContent='Точно удалить?';return}
    change(d=>{d.items=d.items.filter(i=>i.id!==id)},`delete: ${it.title}`);toast('Удалено');back()}
  };
+ $('#kdSel').onchange=e=>{kind=e.target.value;
+  if(mine)change(d=>{const x=d.items.find(i=>i.id===id);if(x){x.kind=kind;x.updated=new Date().toISOString()}},`kind: ${it.title}`);
+  else it.kind=kind;
+  redraw(id)};
  const nt=$('#nt');
  if(nt)nt.onsubmit=e=>{e.preventDefault();const t=cleanTag($('#ntv').value);if(!t)return;
   change(d=>{if(!d.tags.includes(t)&&!allTags(d).includes(t))d.tags.push(t);const x=d.items.find(i=>i.id===id);if(x){x.tags=(x.tags||[]).filter(y=>y!==t);x.tags.push(t)}},`+#${t}: ${it.title}`);
@@ -404,11 +408,11 @@ function showTags(){
  panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.td!=null){const t=tags[+b.dataset.td],n=data.items.filter(x=>(x.tags||[]).includes(t)).length;
    if(b.dataset.sure==null){b.dataset.sure='';b.textContent=n?`Снять с ${n} и удалить?`:'Точно удалить?';return}
-   deleteTag(t);toast(`#${t} удалён`);return showTags()}
+   deleteTag(t);toast(`Тег «${t}» удалён`);return showTags()}
   if(!b.form)common(b)};
  panel.querySelectorAll('form.tm').forEach(f=>f.onsubmit=e=>{e.preventDefault();
   const from=tags[+f.dataset.i],to=cleanTag(f.querySelector('input').value);
-  if(!to||to===from)return;renameTag(from,to);toast(`#${from} → #${to}`);showTags()});
+  if(!to||to===from)return;renameTag(from,to);toast(`«${from}» → «${to}»`);showTags()});
 }
 function redraw(id){const st=panel.scrollTop;showItem(id);panel.scrollTop=st}
 function openItem(id){stack=[];go({t:'i',id})}
