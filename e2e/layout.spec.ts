@@ -22,6 +22,8 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
       .getByRole('button')
       .first()
       .boundingBox();
-    expect(card?.width).toBe(172);
+    // At least 172 px; the row's columns share the leftover (5 of them at 1280 px).
+    expect(card?.width).toBeGreaterThanOrEqual(172);
+    expect(card?.width).toBeLessThan(190);
   }
 });
