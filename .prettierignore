@@ -2,3 +2,4 @@ docs
 deploy
 package-lock.json
 .superpowers
+src/backend/fixtures/access.json
