@@ -49,7 +49,12 @@ export function Header(props: { q: string; onQ(q: string): void }) {
             </span>
           )}
         </div>
-        <SearchBox q={props.q} onQ={changeQ} onEnter={place.enter} />
+        <SearchBox
+          q={props.q}
+          searching={place.searching}
+          onQ={changeQ}
+          onEnter={place.enter}
+        />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
           <SyncLabel />
           <button

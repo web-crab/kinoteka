@@ -5,6 +5,8 @@ import { cx } from '../../shared/lib/cx';
 /** The search field; a click or the first letter opens the search page, focus alone does not. */
 export function SearchBox(props: {
   q: string;
+  /** The search page is the place: the row looks pressed, like the current list. */
+  searching: boolean;
   onQ(q: string): void;
   onEnter(): void;
 }) {
@@ -14,7 +16,7 @@ export function SearchBox(props: {
     <div
       className={cx(
         'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
-        props.q
+        props.searching
           ? 'lg:bg-mauve-800'
           : 'lg:bg-mauve-900 lg:hover:bg-mauve-800/75',
       )}

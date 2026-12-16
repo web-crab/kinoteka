@@ -154,3 +154,11 @@ it('closing a title opened from the search returns to the search with its query'
   expect(searchbox()).toHaveValue('мат');
   expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
 });
+
+it('on the search page the search row looks pressed, even before a query', async () => {
+  const { user } = renderApp();
+  const row = () => searchbox().parentElement!;
+  expect(row()).not.toHaveClass('lg:bg-mauve-800');
+  await user.click(searchbox());
+  expect(row()).toHaveClass('lg:bg-mauve-800');
+});
