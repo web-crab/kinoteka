@@ -82,9 +82,10 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
   expect(searchbox()).toHaveValue('ривз');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(
-    within(
-      screen.getByRole('list', { name: 'Недавние запросы' }),
-    ).getByRole('button', { name: 'ривз' }),
+    within(screen.getByRole('list', { name: 'Недавние запросы' })).getByRole(
+      'button',
+      { name: 'ривз' },
+    ),
   ).toBeVisible();
   expect(screen.queryByRole('region', { name: 'Недавно открытые' })).toBeNull();
 });
