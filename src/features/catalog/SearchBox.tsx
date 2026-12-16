@@ -14,13 +14,13 @@ export function SearchBox(props: { q: string; onQ(q: string): void }) {
         enterKeyHint="search"
         value={props.q}
         onChange={(e) => props.onQ(e.target.value)}
-        className="h-12 w-full rounded-[14px] border border-indigo-900 bg-indigo-950 pr-11 pl-4 text-base [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-12 w-full rounded-[14px] border border-mauve-800 bg-mauve-900 pr-11 pl-4 text-base [&::-webkit-search-cancel-button]:appearance-none"
       />
       {props.q && (
         <button
           type="button"
           aria-label="Очистить"
-          className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-xl hover:bg-indigo-900 active:scale-[0.94] motion-safe:transition-transform"
+          className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-xl hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform"
           onClick={() => {
             props.onQ('');
             inputRef.current?.focus();

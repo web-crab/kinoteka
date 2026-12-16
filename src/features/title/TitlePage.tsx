@@ -48,7 +48,7 @@ export function TitlePage(props: { media: Media; id: number }) {
             Чтобы открыть эту страницу, добавьте ключ в настройках.
           </EmptyState>
         ) : details.isError ? (
-          <p className="m-0 text-[13px] text-violet-300">
+          <p className="m-0 text-[13px] text-mauve-400">
             {details.error.message}
           </p>
         ) : (

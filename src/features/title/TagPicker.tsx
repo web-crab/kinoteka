@@ -35,7 +35,7 @@ export function TagPicker(props: { item: Item | undefined }) {
   if (!item) {
     return (
       <Block title="Теги" action={manage}>
-        <p className="m-0 mt-1 text-[13px] text-violet-300">
+        <p className="m-0 mt-1 text-[13px] text-mauve-400">
           Сначала выберите статус — потом можно ставить теги.
         </p>
       </Block>
@@ -86,7 +86,7 @@ export function TagPicker(props: { item: Item | undefined }) {
           enterKeyHint="done"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-11 flex-1 rounded-xl border border-indigo-900 bg-gray-950 px-3 text-base"
+          className="h-11 flex-1 rounded-xl border border-mauve-800 bg-mauve-950 px-3 text-base"
         />
         <Button type="submit" variant="ghost">
           Добавить

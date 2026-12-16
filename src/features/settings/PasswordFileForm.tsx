@@ -21,7 +21,7 @@ export function PasswordFileForm() {
     <form
       aria-labelledby={titleId}
       autoComplete="on"
-      className="mt-7 border-t border-indigo-900 pt-[18px]"
+      className="mt-7 border-t border-mauve-800 pt-[18px]"
       onSubmit={async (e) => {
         e.preventDefault();
         if (first !== second) {
@@ -38,10 +38,10 @@ export function PasswordFileForm() {
         setMessage({ text: DONE });
       }}
     >
-      <h3 id={titleId} className="m-0 text-[13px] font-bold text-violet-300">
+      <h3 id={titleId} className="m-0 text-[13px] font-bold text-mauve-400">
         Пароль для входа с других устройств
       </h3>
-      <p className="m-0 mt-1 text-[13px] text-violet-300">
+      <p className="m-0 mt-1 text-[13px] text-mauve-400">
         Шифрует ключи выше этим паролем и скачивает файл access.json — его нужно
         выложить рядом с сайтом. Чем длиннее пароль, тем лучше: Safari может
         предложить надёжный и сохранить его в Связке ключей.
@@ -75,8 +75,8 @@ export function PasswordFileForm() {
         role="status"
         className={
           message.error
-            ? 'm-0 mt-1 min-h-5 text-[13px] text-pink-400'
-            : 'm-0 mt-1 min-h-5 text-[13px] text-violet-300'
+            ? 'm-0 mt-1 min-h-5 text-[13px] text-red-400'
+            : 'm-0 mt-1 min-h-5 text-[13px] text-mauve-400'
         }
       >
         {message.text}

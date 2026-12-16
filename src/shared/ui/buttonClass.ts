@@ -2,8 +2,8 @@ import { cx } from '../lib/cx';
 
 const VARIANTS = {
   primary: 'bg-pink-600 text-white',
-  ghost: 'border border-indigo-900 bg-transparent text-indigo-50',
-  danger: 'border border-indigo-900 bg-transparent text-pink-400',
+  ghost: 'border border-mauve-800 bg-transparent text-mauve-100',
+  danger: 'border border-mauve-800 bg-transparent text-red-400',
 };
 
 export type ButtonVariant = keyof typeof VARIANTS;

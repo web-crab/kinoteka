@@ -32,7 +32,7 @@ export function PersonPage(props: { id: number }) {
           Человек
         </h2>
         {person.isError ? (
-          <p className="m-0 text-[13px] text-violet-300">
+          <p className="m-0 text-[13px] text-mauve-400">
             {person.error.message}
           </p>
         ) : (
@@ -66,16 +66,16 @@ export function PersonPage(props: { id: number }) {
           >
             {p.name}
           </h2>
-          <div className="text-[13px] leading-tight text-violet-300">
+          <div className="text-[13px] leading-tight text-mauve-400">
             {[p.born, p.place].filter(Boolean).join(' · ')}
           </div>
           {own.size > 0 && (
-            <div className="mt-1.5 text-[13px] leading-tight font-bold text-pink-400">
+            <div className="mt-1.5 text-[13px] leading-tight font-bold text-mauve-300">
               В ваших списках: {own.size}
             </div>
           )}
           {p.bio && (
-            <p className="m-0 mt-3 line-clamp-5 text-sm text-violet-300">
+            <p className="m-0 mt-3 line-clamp-5 text-sm text-mauve-400">
               {p.bio}
             </p>
           )}

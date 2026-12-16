@@ -11,7 +11,7 @@ export function Skeleton(props: { lines?: number; testId?: string }) {
       {Array.from({ length: props.lines ?? 3 }, (_, i) => (
         <span
           key={i}
-          className="block h-4 rounded-md bg-indigo-900 motion-safe:animate-pulse"
+          className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
           style={{ width: WIDTHS[i % WIDTHS.length] }}
         />
       ))}
