@@ -47,7 +47,9 @@ h1 i{font-style:normal;color:var(--acc)}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab[aria-pressed=true] b{color:inherit;opacity:.7}
 .dot{width:9px;height:9px;border-radius:50%;flex:none}
-.kinds{display:flex;gap:4px;padding-bottom:10px}
+.kinds{display:flex;gap:4px;padding-bottom:10px;overflow-x:auto;scrollbar-width:none}
+.kinds::-webkit-scrollbar{display:none}
+.kind{flex:none}
 .kind{height:34px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--mute);font-weight:600}
 .kind[aria-pressed=true]{background:var(--acc2);color:var(--acc)}
 main{padding:16px 0 80px}
@@ -126,15 +128,17 @@ padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:30;o
 {
 const ST=[['later','Посмотреть потом','var(--later)'],['liked','Понравилось','var(--liked)'],['meh','Норм, на разочек','var(--meh)'],
  ['disliked','Не понравилось','var(--disliked)'],['dropped','Не досмотрели','var(--dropped)']];
-const KD=[['all','Всё'],['film','Фильмы'],['series','Сериалы'],['cartoon','Мультфильмы']];
-const KN={film:'Фильм',series:'Сериал',cartoon:'Мультфильм'};
+const KD=[['all','Всё'],['film','Фильмы'],['series','Сериалы'],['cartoon','Мультфильмы'],['animseries','Мультсериалы']];
+const KN={film:'Фильм',series:'Сериал',cartoon:'Мультфильм',animseries:'Мультсериал'};
+/* old copies kept animated series as 'cartoon' */
+const fix=d=>{d.items||=[];d.items.forEach(i=>{if(i.kind==='cartoon'&&i.media==='tv')i.kind='animseries'});return d};
 const IMG='https://image.tmdb.org/t/p/';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 let cfg=ls.get('kt.cfg',{tmdb:'',gh:'',repo:'web-crab/kinoteka-data'});
-let data=ls.get('kt.data',{items:[]});
+let data=fix(ls.get('kt.data',{items:[]}));
 let sha=ls.get('kt.sha',null);
 let view=ls.get('kt.view',{st:'later',kd:'all'});
 let found=[],q='',busy=0,queue=Promise.resolve();
@@ -155,7 +159,7 @@ async function pull(){
  if(r.status===404)return{d:{items:[]},sha:null};
  if(!r.ok)throw new Error(r.status===401?'GitHub не принял токен':'GitHub: ошибка '+r.status);
  const j=await r.json();
- return{d:JSON.parse(b64d(j.content)),sha:j.sha};
+ return{d:fix(JSON.parse(b64d(j.content))),sha:j.sha};
 }
 async function refresh(){
  if(!cfg.gh){setSync('');return}
@@ -191,7 +195,7 @@ async function tmdb(path,params={}){
  return r.json();
 }
 const toItem=x=>({id:`${x.media_type}:${x.id}`,tmdb:x.id,media:x.media_type,
- kind:(x.genre_ids||[]).includes(16)?'cartoon':x.media_type==='tv'?'series':'film',
+ kind:(x.genre_ids||[]).includes(16)?(x.media_type==='tv'?'animseries':'cartoon'):x.media_type==='tv'?'series':'film',
  title:x.title||x.name||x.original_title||x.original_name,orig:x.original_title||x.original_name||'',
  year:(x.release_date||x.first_air_date||'').slice(0,4),poster:x.poster_path||'',overview:x.overview||''});
 let st;
