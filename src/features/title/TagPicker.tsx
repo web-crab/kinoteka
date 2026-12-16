@@ -11,7 +11,7 @@ import {
 import type { Item } from '../../shared/domain/types';
 import { Button } from '../../shared/ui/Button';
 import { Chip } from '../../shared/ui/Chip';
-import { Block } from './Block';
+import { Block } from '../../shared/ui/Block';
 
 /** Tags of a saved title: toggles and a field for a new tag. */
 export function TagPicker(props: { item: Item | undefined }) {

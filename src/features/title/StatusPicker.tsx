@@ -1,7 +1,7 @@
 import { STATUSES, type StatusInfo } from '../../shared/domain/labels';
 import type { Status } from '../../shared/domain/types';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
-import { Block } from './Block';
+import { Block } from '../../shared/ui/Block';
 
 /** Five equal buttons in one row; the pressed one is the title's status. */
 export function StatusPicker(props: {

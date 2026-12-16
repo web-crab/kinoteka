@@ -1,23 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { Route, Switch, useLocation } from 'wouter';
+import { PersonPage } from '../features/person/PersonPage';
 import { TitlePage } from '../features/title/TitlePage';
-import { NavRow } from '../shared/ui/NavRow';
 import { Sheet } from '../shared/ui/Sheet';
 import { isSheetPath, useSheetNav } from './nav';
 
 const TagsPage = lazy(() => import('../features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
-
-function Stub(props: { title: string }) {
-  return (
-    <>
-      <h2 id="sheet-title" className="m-0 font-display text-xl">
-        {props.title}
-      </h2>
-      <NavRow />
-    </>
-  );
-}
 
 /** One sheet over the catalog; its page follows the address. */
 export function SheetHost() {
@@ -51,7 +40,9 @@ export function SheetHost() {
             )}
           </Route>
           <Route path="/person/:id">
-            <Stub title="Человек" />
+            {(params) => (
+              <PersonPage key={`person/${params.id}`} id={Number(params.id)} />
+            )}
           </Route>
           <Route path="/tags">
             <TagsPage />

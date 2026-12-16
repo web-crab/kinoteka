@@ -4,7 +4,7 @@ import { useTitleDetails } from '../../shared/tmdb/queries';
 import { Avatar } from '../../shared/ui/Avatar';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TitleCard } from '../catalog/TitleCard';
-import { Block, Strip } from './Block';
+import { Block, Strip } from '../../shared/ui/Block';
 
 /** Directors or creators, cast and similar titles from TMDB. */
 export function Credits(props: { media: Media; id: number }) {
