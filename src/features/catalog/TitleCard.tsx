@@ -1,17 +1,18 @@
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
 import { titlePath, useSheetNav } from '../../app/nav';
-import { KIND_NAMES } from '../../shared/domain/labels';
+import { countryName, yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
-import { usePrefetchTitle, useRating } from '../../shared/tmdb/queries';
+import { useBrief, usePrefetchTitle } from '../../shared/tmdb/queries';
 import { Poster } from '../../shared/ui/Poster';
 import { Rating } from '../../shared/ui/Rating';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 
 /**
  * A poster card that opens the title; details start loading on hover, touch or focus.
- * The title takes one line; the TMDB score sits at the end of the year · kind line.
+ * The title takes one line; under it the years and the country, the TMDB score at the end.
+ * A mini card (lists inside a title or a person) asks TMDB nothing: its year and own score.
  */
 export function TitleCard(props: {
   item: Item;
@@ -28,19 +29,17 @@ export function TitleCard(props: {
   const status = props.showStatus
     ? catalog.items.find((i) => i.id === item.id)?.status
     : undefined;
-  const kind = props.mini ? '' : KIND_NAMES[item.kind];
-  // A phone card is too narrow for the kind beside the score: it keeps the year.
-  const meta =
-    item.year && kind ? (
-      <>
-        {item.year} <span className="max-[480px]:hidden">· {kind}</span>
-      </>
-    ) : (
-      item.year || kind
-    );
   const warm = () => prefetch(item);
   const ref = useRef<HTMLButtonElement>(null);
-  const rating = useRating(item, useSeen(ref));
+  const seen = useSeen(ref);
+  const brief = useBrief(item, seen && !props.mini);
+  const rating = brief?.rating ?? null;
+  const meta = [
+    yearsOf(item.year, brief?.ended),
+    countryName(brief?.country ?? ''),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <button
       ref={ref}

@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { expect, it, onTestFinished, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { toggleTag } from '../../shared/domain/catalog';
 import { renderApp } from '../../test/renderApp';
+import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
 const cards = () => within(main()).getAllByRole('button');
@@ -52,20 +53,16 @@ it('the section title names the current list and how many titles it shows', asyn
 it('lists the section newest first', async () => {
   const { user } = renderApp();
   await user.click(tab('Топчик 3'));
-  expectCards([
-    'Матрица 1999 · Фильм',
-    'Бойцовский клуб 1999 · Фильм',
-    'Аркейн 2021 · Мультсериал',
-  ]);
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021']);
 });
 
 it('the tag filter is AND and «Сбросить» clears it', async () => {
   const { user } = renderApp();
   await user.click(tab('Топчик 3'));
   await user.click(tab('пересмотреть 2'));
-  expectCards(['Матрица 1999 · Фильм', 'Бойцовский клуб 1999 · Фильм']);
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
   await user.click(tab('с друзьями 1'));
-  expectCards(['Бойцовский клуб 1999 · Фильм']);
+  expectCards(['Бойцовский клуб 1999']);
   expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
   await user.click(tab('Сбросить'));
   expect(cards()).toHaveLength(3);
@@ -120,7 +117,7 @@ it('a title without year and updated renders and goes last; without a poster it 
   renderApp();
   const list = cards();
   const castle = list.at(-1)!;
-  expect(castle).toHaveAccessibleName('Ходячий замок Мультфильм');
+  expect(castle).toHaveAccessibleName('Ходячий замок');
   expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(2);
   expect(castle.querySelector('img')).toBeNull();
 });
@@ -214,7 +211,7 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   const { user } = renderApp({ view: { st: 'liked' } });
   await user.click(tab('Без тегов 1'));
   expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'true');
-  expectCards(['Аркейн 2021 · Мультсериал']);
+  expectCards(['Аркейн 2021']);
   await user.click(tab('пересмотреть 2'));
   expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'false');
   expect(cards()).toHaveLength(2);
@@ -225,32 +222,18 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   expect(cards()).toHaveLength(3);
 });
 
-it('a card that comes into sight shows its TMDB rating', async () => {
-  // jsdom has no IntersectionObserver: cards there never load a rating.
-  class SeeAll {
-    readonly cb: IntersectionObserverCallback;
-    constructor(cb: IntersectionObserverCallback) {
-      this.cb = cb;
-    }
-    observe(target: Element) {
-      this.cb(
-        [{ isIntersecting: true, target } as IntersectionObserverEntry],
-        this as unknown as IntersectionObserver,
-      );
-    }
-    disconnect() {}
-  }
-  vi.stubGlobal('IntersectionObserver', SeeAll);
-  onTestFinished(() => void vi.unstubAllGlobals());
+it("a card that comes into sight shows its TMDB rating, country and a series' years", async () => {
+  // jsdom has no IntersectionObserver: cards there never load their brief.
+  seeEverything();
   renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('button', {
-      name: 'Матрица 1999 · Фильм рейтинг 8.2',
+      name: 'Матрица 1999 · США рейтинг 8.2',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('button', {
-      name: 'Аркейн 2021 · Мультсериал рейтинг 8.7',
+      name: 'Аркейн 2021–2024 · США рейтинг 8.7',
     }),
   ).toBeVisible();
 });

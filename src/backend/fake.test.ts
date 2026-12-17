@@ -101,6 +101,19 @@ describe('fake backend', () => {
     await expect(tmdb.person(1)).rejects.toMatchObject({ status: 404 });
   });
 
+  it('brief gives country, series state and dates', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({
+      origin_country: ['JP'],
+    });
+    await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
+      origin_country: ['US'],
+      status: 'Ended',
+      first_air_date: '2011-04-17',
+      last_air_date: '2019-05-19',
+    });
+  });
+
   it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {
     const tmdb = fresh().tmdb(cfg)!;
     await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({

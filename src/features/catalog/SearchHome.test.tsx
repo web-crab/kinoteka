@@ -97,7 +97,7 @@ it('opening a result records the title and the query', async () => {
   await user.click(
     within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
       'button',
-      { name: 'Топчик Матрица 1999 · Фильм' },
+      { name: 'Топчик Матрица 1999' },
     ),
   );
   expect(stored(storage)?.titles.map((t) => t.id)).toEqual(['movie:603']);
@@ -112,8 +112,8 @@ it('the last five titles show as cards with the status the catalog gives them no
   const opened = screen.getByRole('region', { name: 'Недавно открытые' });
   const cards = within(opened).getAllByRole('button');
   expect(cards).toHaveLength(2);
-  expect(cards[0]).toHaveAccessibleName('Топчик Матрица 1999 · Фильм');
-  expect(cards[1]).toHaveAccessibleName('Форрест Гамп 1994 · Фильм');
+  expect(cards[0]).toHaveAccessibleName('Топчик Матрица 1999');
+  expect(cards[1]).toHaveAccessibleName('Форрест Гамп 1994');
   expect(screen.queryByText(HINT)).toBeNull();
 });
 
@@ -157,7 +157,7 @@ it('a list keeps the query waiting; the search shows it again, the tags chosen a
   expect(
     within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
       'button',
-      { name: 'Топчик Матрица 1999 · Фильм' },
+      { name: 'Топчик Матрица 1999' },
     ),
   ).toBeVisible();
   expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
@@ -177,9 +177,7 @@ it('clearing the waiting query on a list keeps the list and its tags', async () 
 it('closing a title opened from the search returns to the search with its query', async () => {
   const { user } = renderApp();
   await user.type(searchbox(), 'мат');
-  await user.click(
-    screen.getByRole('button', { name: 'Топчик Матрица 1999 · Фильм' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Топчик Матрица 1999' }));
   await user.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрыть' }),
   );
@@ -212,16 +210,14 @@ it('on the search page the type and the tags narrow the recent titles', async ()
   expect(tab('с друзьями 1')).toBeVisible();
   await user.click(tab('Мультфильмы 1'));
   expect(names()).toHaveLength(1);
-  expect(names()[0]).toHaveAccessibleName(
-    'Напотом Унесённые призраками 2001 · Мультфильм',
-  );
+  expect(names()[0]).toHaveAccessibleName('Напотом Унесённые призраками 2001');
   await user.click(tab('Всё 3'));
   await user.click(tab('пересмотреть 1'));
   expect(names()).toHaveLength(1);
-  expect(names()[0]).toHaveAccessibleName('Топчик Матрица 1999 · Фильм');
+  expect(names()[0]).toHaveAccessibleName('Топчик Матрица 1999');
   await user.click(tab('Без тегов 1'));
   expect(names()).toHaveLength(1);
-  expect(names()[0]).toHaveAccessibleName('Форрест Гамп 1994 · Фильм');
+  expect(names()[0]).toHaveAccessibleName('Форрест Гамп 1994');
 });
 
 it('a recent query drops the tags chosen on the search page, as typing does', async () => {

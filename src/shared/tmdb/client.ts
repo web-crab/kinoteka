@@ -1,16 +1,11 @@
 import type { Media } from '../domain/types';
-import type {
-  TmdbDetails,
-  TmdbListItem,
-  TmdbPerson,
-  TmdbSearchResponse,
-} from './types';
+import type { TmdbDetails, TmdbPerson, TmdbSearchResponse } from './types';
 
 export interface TmdbClient {
   search(query: string): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
-  /** The title alone, without lists: enough for its rating. */
-  brief(media: Media, id: number): Promise<TmdbListItem>;
+  /** The title alone, without lists: enough for a card (score, country, years). */
+  brief(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
 }
 

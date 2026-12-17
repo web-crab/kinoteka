@@ -10,11 +10,12 @@ import { useTmdb } from '../../app/context';
 import type { Item, Media } from '../domain/types';
 import type { TmdbClient } from './client';
 import {
+  briefOf,
   mapPerson,
   mapTitleDetails,
-  ratingOf,
   searchItems,
   type PersonInfo,
+  type TitleBrief,
   type TitleDetails,
 } from './map';
 import type { TmdbDetails } from './types';
@@ -50,16 +51,16 @@ export function detailsOptions(
   });
 }
 
-/** Only the score is kept: a few bytes per title in the saved cache. */
-export function ratingOptions(
+/** Only what a card shows is kept: a few bytes per title in the saved cache. */
+export function briefOptions(
   tmdb: TmdbClient | null,
   media: Media,
   id: number,
 ) {
   return queryOptions({
-    queryKey: ['tmdb', 'rating', media, id],
+    queryKey: ['tmdb', 'brief', media, id],
     queryFn: tmdb
-      ? async () => ratingOf(await tmdb.brief(media, id))
+      ? async () => briefOf(await tmdb.brief(media, id), media)
       : skipToken,
     staleTime: WEEK,
   });
@@ -108,20 +109,20 @@ export function usePersonPage(id: number): UseQueryResult<PersonInfo> {
 }
 
 /**
- * A card's TMDB score: a TMDB result brings its own, a catalog title asks TMDB once it is
- * in sight (`seen`).
+ * What a card shows beyond its record (score, country, a series' years), asked of TMDB
+ * once the card is in sight (`seen`). A TMDB result keeps the score it brought.
  */
-export function useRating(
+export function useBrief(
   item: Pick<Item, 'media' | 'tmdb' | 'rating'>,
   seen: boolean,
-): number | null {
+): TitleBrief | null {
   const tmdb = useTmdb();
-  const own = item.rating;
-  const ask = own === undefined && seen;
-  const result = useQuery(
-    ratingOptions(ask ? tmdb : null, item.media, item.tmdb),
+  const { data } = useQuery(
+    briefOptions(seen ? tmdb : null, item.media, item.tmdb),
   );
-  return own ?? result.data ?? null;
+  const own = item.rating;
+  if (own === undefined) return data ?? null;
+  return { country: '', ...data, rating: own };
 }
 
 /** Loads title details ahead of a tap (hover, touch or focus on a card). */

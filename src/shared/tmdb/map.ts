@@ -20,6 +20,35 @@ export function ratingOf(raw: {
   return Math.round(raw.vote_average * 10) / 10;
 }
 
+/** What a card shows beyond the catalog record: a few bytes per title in the saved cache. */
+export interface TitleBrief {
+  rating: number | null;
+  /** ISO 3166-1 code of the country of origin; '' when TMDB names none. */
+  country: string;
+  /** A series: the year it ended, null while it runs; absent for a film or an unknown state. */
+  ended?: string | null;
+}
+
+const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
+const ENDED = ['Ended', 'Canceled'];
+
+export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
+  const brief: TitleBrief = {
+    rating: ratingOf(raw),
+    country:
+      raw.origin_country?.[0] ||
+      raw.production_countries?.[0]?.iso_3166_1 ||
+      '',
+  };
+  if (media === 'tv' && raw.status) {
+    if (RUNNING.includes(raw.status)) brief.ended = null;
+    if (ENDED.includes(raw.status)) {
+      brief.ended = (raw.last_air_date || raw.first_air_date || '').slice(0, 4);
+    }
+  }
+  return brief;
+}
+
 /** A TMDB film or series as a catalog item; the kind comes from genre_ids or genres. */
 export function toItem(raw: TmdbListItem, media?: Media): Item {
   const m = media ?? (raw.media_type === 'tv' ? 'tv' : 'movie');

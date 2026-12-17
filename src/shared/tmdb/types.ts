@@ -20,6 +20,7 @@ export interface TmdbListItem {
   genres?: TmdbGenre[];
   vote_average?: number;
   vote_count?: number;
+  origin_country?: string[];
 }
 
 export interface TmdbSearchResponse {
@@ -43,6 +44,10 @@ export interface TmdbCrew extends TmdbPersonRef {
 export interface TmdbDetails extends TmdbListItem {
   runtime?: number | null;
   number_of_seasons?: number;
+  production_countries?: { iso_3166_1: string }[];
+  /** A series: «Returning Series», «Ended», «Canceled», «In Production»… */
+  status?: string;
+  last_air_date?: string | null;
   created_by?: TmdbPersonRef[];
   credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
   recommendations?: { results?: TmdbListItem[] };

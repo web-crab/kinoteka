@@ -43,3 +43,20 @@ test('the tag filter shows only tagged titles; switching status resets it', asyn
   await expect(cards(page)).toHaveCount(3);
   await expect(friends).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('a card shows the years and the country, not the type', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await expect(
+    cards(page).filter({ hasText: 'Интерстеллар' }),
+  ).toHaveAccessibleName(/^Интерстеллар 2014 · Великобритания/);
+  await statusTab(page, 'Топчик').click();
+  await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
+    /^Аркейн 2021–2024 · США/,
+  );
+  await expect(cards(page).filter({ hasText: 'Матрица' })).toHaveAccessibleName(
+    /^Матрица 1999 · США/,
+  );
+});

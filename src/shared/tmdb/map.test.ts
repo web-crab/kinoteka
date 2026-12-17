@@ -5,6 +5,7 @@ import person9340 from '../../backend/fixtures/tmdb/person-9340.json';
 import search from '../../backend/fixtures/tmdb/search.json';
 import tv1399 from '../../backend/fixtures/tmdb/tv-1399.json';
 import {
+  briefOf,
   fmtRuntime,
   mapPerson,
   mapTitleDetails,
@@ -178,5 +179,58 @@ describe('TMDB rating', () => {
       toItem({ id: 1, vote_average: 7.06, vote_count: 11050 }, 'movie'),
     ).toMatchObject({ rating: 7.1 });
     expect(toItem({ id: 1 }, 'movie')).not.toHaveProperty('rating');
+  });
+});
+
+describe('title brief for a card', () => {
+  it('a film: its score and the first country of origin', () => {
+    expect(
+      briefOf(
+        {
+          id: 157336,
+          vote_average: 8.46,
+          vote_count: 37200,
+          origin_country: ['GB', 'US'],
+          production_countries: [{ iso_3166_1: 'US' }],
+        },
+        'movie',
+      ),
+    ).toEqual({ rating: 8.5, country: 'GB' });
+  });
+
+  it('without a country of origin, the first production country', () => {
+    expect(
+      briefOf({ id: 1, production_countries: [{ iso_3166_1: 'FR' }] }, 'movie'),
+    ).toEqual({ rating: null, country: 'FR' });
+    expect(briefOf({ id: 1 }, 'movie')).toEqual({ rating: null, country: '' });
+  });
+
+  it('an ended or cancelled series: the year of its last episode', () => {
+    const ended = {
+      id: 1399,
+      origin_country: ['US'],
+      first_air_date: '2011-04-17',
+      last_air_date: '2019-05-19',
+    };
+    expect(briefOf({ ...ended, status: 'Ended' }, 'tv')).toEqual({
+      rating: null,
+      country: 'US',
+      ended: '2019',
+    });
+    expect(briefOf({ ...ended, status: 'Canceled' }, 'tv')).toMatchObject({
+      ended: '2019',
+    });
+  });
+
+  it('a running series: ended is null; an unknown state leaves it out', () => {
+    for (const status of [
+      'Returning Series',
+      'In Production',
+      'Planned',
+      'Pilot',
+    ]) {
+      expect(briefOf({ id: 1, status }, 'tv')).toMatchObject({ ended: null });
+    }
+    expect(briefOf({ id: 1 }, 'tv')).not.toHaveProperty('ended');
   });
 });
