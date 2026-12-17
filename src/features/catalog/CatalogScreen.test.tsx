@@ -132,8 +132,13 @@ it('posters are lazy, responsive and CORS-enabled', () => {
   expect(img).toHaveAttribute('decoding', 'async');
   expect(img).toHaveAttribute('crossorigin', 'anonymous');
   expect(img).toHaveAttribute('alt', '');
-  expect(img).toHaveAttribute('sizes', '(max-width: 480px) 33vw, 200px');
-  expect(img.getAttribute('srcset')).toMatch(/185w, .+ 342w, .+ 500w$/);
+  // The browser measures the card itself; older ones read the estimate after it.
+  expect(img).toHaveAttribute(
+    'sizes',
+    'auto, (max-width: 480px) 33vw, (max-width: 1023px) 280px, 240px',
+  );
+  // Up to w780, for big screens with dense pixels: a TV, a 4K monitor.
+  expect(img.getAttribute('srcset')).toMatch(/185w, .+ 342w, .+ 500w, .+ 780w$/);
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {

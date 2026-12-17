@@ -17,14 +17,16 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   } else {
     expect(lists.x + lists.width).toBeLessThanOrEqual(260);
     expect(main.x).toBeGreaterThanOrEqual(248);
-    const card = await page
-      .getByRole('main')
-      .getByRole('button')
-      .first()
-      .boundingBox();
+    const buttons = page.getByRole('main').getByRole('button');
+    const card = await buttons.first().boundingBox();
+    const next = await buttons.nth(1).boundingBox();
     // At least 200 px; the row's columns share the leftover (4 of them at 1280 px).
     expect(card?.width).toBeGreaterThanOrEqual(200);
     expect(card?.width).toBeLessThan(240);
+    // 20 px between the cards of a row.
+    if (!card || !next) throw new Error('no cards');
+    expect(next.y).toBe(card.y);
+    expect(Math.round(next.x - (card.x + card.width))).toBe(20);
     // The list title stands on one line with the logo: same top, same size.
     const logo = await page.getByRole('heading', { level: 1 }).boundingBox();
     const title = await page

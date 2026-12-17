@@ -3,7 +3,8 @@ import type { ImageSize } from '../../backend/types';
 import type { Item } from '../domain/types';
 import { cx } from '../lib/cx';
 
-const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500'];
+/** w780 only goes to big screens with dense pixels: a TV, a 4K monitor. */
+const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500', 'w780'];
 
 /**
  * A 2:3 poster; without a picture, the title in its place. Decorative: the card
