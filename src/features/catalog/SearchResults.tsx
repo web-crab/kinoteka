@@ -7,7 +7,8 @@ import {
 } from '../../shared/domain/filters';
 import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
-import { CatalogGrid } from './CatalogGrid';
+import { CatalogGrid, GRID } from './CatalogGrid';
+import { PersonCard } from './PersonCard';
 import { PlaceTitle } from './PlaceTitle';
 import type { SearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -23,8 +24,10 @@ function Block(props: { title: string; count?: number; children: ReactNode }) {
 }
 
 /**
- * Own titles first, then TMDB without them. The type applies to both; the tag choice to own
- * titles, and TMDB titles have no tags: a chosen tag hides them, «Без тегов» keeps them.
+ * Own titles first, then the people TMDB found, then TMDB titles without the own ones. The
+ * type applies to both kinds of titles; the tag choice to own titles, and TMDB titles have no
+ * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
+ * the tags.
  */
 export function SearchResults(props: { found: SearchFound }) {
   const { catalog } = useCatalog();
@@ -38,9 +41,13 @@ export function SearchResults(props: { found: SearchFound }) {
     tagsMatch(i, view),
   );
   const found = search.items.filter((i) => kindMatches(i, view.kd));
+  const { people } = search;
 
   let tmdb: ReactNode = null;
   if (view.tg.length) {
+    tmdb = null;
+  } else if (!found.length && people.length) {
+    // TMDB found people only: no titles block says «Пока ничего» under them.
     tmdb = null;
   } else if (!hasKey) {
     tmdb = (
@@ -71,6 +78,15 @@ export function SearchResults(props: { found: SearchFound }) {
       {mine.length > 0 && (
         <Block title="В каталоге" count={mine.length}>
           <CatalogGrid items={mine} showStatus onOpen={opened} />
+        </Block>
+      )}
+      {people.length > 0 && (
+        <Block title="Люди" count={people.length}>
+          <div className={GRID}>
+            {people.map((p) => (
+              <PersonCard key={p.id} person={p} />
+            ))}
+          </div>
         </Block>
       )}
       {tmdb}

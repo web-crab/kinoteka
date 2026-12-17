@@ -68,7 +68,24 @@
       "media_type": "person",
       "name": "Киану Ривз",
       "profile_path": "/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg",
-      "known_for_department": "Acting"
+      "known_for_department": "Acting",
+      "gender": 2
+    },
+    {
+      "id": 9340,
+      "media_type": "person",
+      "name": "Лана Вачовски",
+      "profile_path": null,
+      "known_for_department": "Directing",
+      "gender": 1
+    },
+    {
+      "id": 9339,
+      "media_type": "person",
+      "name": "Лилли Вачовски",
+      "profile_path": null,
+      "known_for_department": "Directing",
+      "gender": 1
     }
   ]
 }

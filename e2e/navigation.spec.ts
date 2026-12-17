@@ -110,3 +110,45 @@ test('search page: history, a title closes back to the search, a list keeps the 
       .getByRole('button', { name: /^Форрест Гамп/ }),
   ).toBeVisible();
 });
+
+test('search shows people between own and TMDB titles; a person closes back to the query', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  const field = page.getByRole('searchbox', { name: 'Поиск' });
+  const main = page.getByRole('main');
+  // «ри» finds own titles, a person and TMDB titles.
+  await field.fill('ри');
+  const keanu = main
+    .getByRole('region', { name: 'Люди' })
+    .getByRole('button', { name: 'Киану Ривз Актёр' });
+  await expect(keanu).toBeVisible();
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+    /^В каталоге/,
+    /^Люди/,
+    /^Найдено в TMDB/,
+  ]);
+  // A person is as wide as a title card, the photo 2:3; name and job 14 px.
+  const card = await main
+    .getByRole('region', { name: 'Найдено в TMDB' })
+    .getByRole('button')
+    .first()
+    .boundingBox();
+  const face = await keanu.locator('img').boundingBox();
+  expect(Math.round(face?.width ?? 0)).toBe(Math.round(card?.width ?? -1));
+  expect(face?.height).toBeCloseTo((face?.width ?? 0) * 1.5, 0);
+  await expect(keanu.getByText('Киану Ривз')).toHaveCSS('font-size', '14px');
+  await expect(keanu.getByText('Актёр')).toHaveCSS('font-size', '14px');
+  await keanu.click();
+  const sheet = page.getByRole('dialog');
+  await expect(
+    sheet.getByRole('heading', { name: 'Киану Ривз' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
+  await sheet.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(field).toHaveValue('ри');
+  await expect(keanu).toBeVisible();
+});

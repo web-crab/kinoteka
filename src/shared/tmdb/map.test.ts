@@ -11,6 +11,7 @@ import {
   mapTitleDetails,
   ratingOf,
   searchItems,
+  searchPeople,
   toItem,
 } from './map';
 
@@ -24,6 +25,43 @@ describe('search', () => {
       'tv:1399',
       'tv:94605',
     ]);
+  });
+
+  it('keeps people apart, in TMDB order, with what they are known for', () => {
+    expect(searchPeople(search)).toEqual([
+      {
+        id: 6384,
+        name: 'Киану Ривз',
+        photo: '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
+        sub: 'Актёр',
+      },
+      { id: 9340, name: 'Лана Вачовски', photo: '', sub: 'Режиссёр' },
+      { id: 9339, name: 'Лилли Вачовски', photo: '', sub: 'Режиссёр' },
+    ]);
+  });
+
+  it('names the department in Russian, an actress as one, an unknown one not at all', () => {
+    const person = (known_for_department?: string, gender?: number) =>
+      searchPeople({
+        results: [
+          {
+            id: 1,
+            media_type: 'person',
+            name: 'Имя',
+            known_for_department,
+            gender,
+          },
+        ],
+      })[0]?.sub;
+    expect(person('Acting', 1)).toBe('Актриса');
+    expect(person('Acting', 0)).toBe('Актёр');
+    expect(person('Writing')).toBe('Сценарист');
+    expect(person('Production')).toBe('Продюсер');
+    expect(person('Sound')).toBe('Композитор');
+    expect(person('Camera')).toBe('Оператор');
+    expect(person('Editing')).toBe('Монтажёр');
+    expect(person('Lighting')).toBe('');
+    expect(person()).toBe('');
   });
 
   it('turns a TMDB result into a catalog item', () => {

@@ -4,6 +4,7 @@ import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { searchItems } from '../../shared/tmdb/map';
 import { renderApp } from '../../test/renderApp';
+import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
 
 /** The TMDB score next to the kind select: a hidden «рейтинг» and the number. */
 const rating = (value: string) => (_: string, el: Element | null) =>
@@ -230,4 +231,18 @@ it('series show «Создатели»', async () => {
     'aria-pressed',
     'true',
   );
+});
+
+it('the faces of the cast are whole 2:3 photos, not circles', async () => {
+  renderApp({ path: '/movie/603', images: 'cdn' });
+  const cast = await within(sheet()).findByRole('region', { name: 'В ролях' });
+  const keanu = within(cast).getByRole('button', { name: /^Киану Ривз/ });
+  expectWholePhoto(
+    within(keanu).getByTestId('person-photo'),
+    '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
+  );
+  const weaving = within(cast).getByRole('button', { name: /^Хьюго Уивинг/ });
+  const box = within(weaving).getByTestId('person-photo');
+  expectPhotoShape(box);
+  expect(box).toHaveTextContent(/^Х$/);
 });

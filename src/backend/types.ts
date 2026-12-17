@@ -4,7 +4,8 @@ import type { GithubClient } from '../shared/github/client';
 import type { OmdbClient } from '../shared/omdb/client';
 import type { TmdbClient } from '../shared/tmdb/client';
 
-export type ImageSize = 'w185' | 'w342' | 'w500';
+/** Posters come in widths; a person's photo, beyond w185, only 632 px high. */
+export type ImageSize = 'w185' | 'w342' | 'w500' | 'w780' | 'h632';
 
 /** Everything that talks to the outside world, behind one interface. */
 export interface Backend {

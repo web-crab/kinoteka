@@ -3,7 +3,7 @@ import type { Item } from '../../shared/domain/types';
 import { usePersonPage } from '../../shared/tmdb/queries';
 import { Block } from '../../shared/ui/Block';
 import { NavRow } from '../../shared/ui/NavRow';
-import { Poster } from '../../shared/ui/Poster';
+import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { TitleCard } from '../catalog/TitleCard';
 
@@ -54,10 +54,10 @@ export function PersonPage(props: { id: number }) {
   return (
     <>
       <div className="flex gap-4">
-        <Poster
-          item={{ poster: p.photo, title: '' }}
+        <PersonPhoto
+          person={p}
           sizes="96px"
-          className="w-24 flex-none self-start"
+          className="w-24 flex-none self-start text-3xl"
         />
         <div>
           <h2

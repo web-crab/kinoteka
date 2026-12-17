@@ -13,8 +13,9 @@ import {
   briefOf,
   mapPerson,
   mapTitleDetails,
-  searchItems,
+  searchResults,
   type PersonInfo,
+  type PersonRef,
   type TitleDetails,
 } from './map';
 import type { TmdbDetails } from './types';
@@ -33,7 +34,7 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
     staleTime: HOUR,
     // Old queries leave memory (and the saved cache) after an hour.
     gcTime: HOUR,
-    select: searchItems,
+    select: searchResults,
   });
 }
 
@@ -98,11 +99,17 @@ export function personOptions(tmdb: TmdbClient | null, id: number) {
 
 interface SearchState {
   items: Item[];
+  people: PersonRef[];
   pending: boolean;
   error: Error | null;
 }
 
-const IDLE: SearchState = { items: [], pending: false, error: null };
+const IDLE: SearchState = {
+  items: [],
+  people: [],
+  pending: false,
+  error: null,
+};
 
 /** TMDB search for two letters and more; results belong to this very query, never to an earlier one. */
 export function useSearchItems(q: string): SearchState {
@@ -112,7 +119,8 @@ export function useSearchItems(q: string): SearchState {
   const result = useQuery(searchOptions(enabled ? tmdb : null, query));
   if (!enabled) return IDLE;
   return {
-    items: result.data ?? [],
+    items: result.data?.items ?? [],
+    people: result.data?.people ?? [],
     pending: result.isPending,
     error: result.error,
   };

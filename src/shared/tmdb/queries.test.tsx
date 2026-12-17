@@ -52,7 +52,7 @@ describe('TMDB queries', () => {
     expect(tv.indexOf(1399) + 1).toBe(29);
   });
 
-  it('useSearchItems returns movies and series only', async () => {
+  it('useSearchItems returns films and series, and people apart', async () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useSearchItems('ри'), { wrapper });
     await waitFor(() =>
@@ -62,6 +62,7 @@ describe('TMDB queries', () => {
         'movie:55931',
       ]),
     );
+    expect(result.current.people.map((p) => p.name)).toEqual(['Киану Ривз']);
     expect(result.current).toMatchObject({ pending: false, error: null });
   });
 
@@ -72,6 +73,7 @@ describe('TMDB queries', () => {
     });
     expect(a.result.current).toEqual({
       items: [],
+      people: [],
       pending: false,
       error: null,
     });
@@ -81,6 +83,7 @@ describe('TMDB queries', () => {
     });
     expect(b.result.current).toEqual({
       items: [],
+      people: [],
       pending: false,
       error: null,
     });
