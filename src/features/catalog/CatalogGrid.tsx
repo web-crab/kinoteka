@@ -5,7 +5,7 @@ export const GRID_SIZES = '(max-width: 480px) 33vw, 200px';
 
 /** The columns of a grid of cards: titles, and people in the search. */
 export const GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(172px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5';
+  'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5';
 
 export function CatalogGrid(props: {
   items: readonly Item[];
