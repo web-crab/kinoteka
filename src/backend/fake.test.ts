@@ -112,6 +112,12 @@ describe('fake backend', () => {
       status: 'Ended',
       first_air_date: '2011-04-17',
       last_air_date: '2019-05-19',
+      number_of_seasons: 8,
+      number_of_episodes: 73,
+      genres: [
+        { id: 10765, name: 'НФ и фэнтези' },
+        { id: 18, name: 'драма' },
+      ],
     });
   });
 
@@ -123,6 +129,18 @@ describe('fake backend', () => {
     await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
       external_ids: { imdb_id: 'tt0944947' },
     });
+  });
+
+  it('topRated puts fixture titles at their places among filler, 20 a page', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    const first = await tmdb.topRated('movie', 1);
+    expect(first.results).toHaveLength(20);
+    expect(first.results[10]!.id).toBe(129);
+    const sixth = await tmdb.topRated('movie', 6);
+    expect(sixth.results[17]!.id).toBe(603);
+    const tv = await tmdb.topRated('tv', 1);
+    expect(tv.results[2]!.id).toBe(94605);
+    expect((await tmdb.topRated('tv', 14)).results).toEqual([]);
   });
 
   it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {

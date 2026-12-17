@@ -1,3 +1,5 @@
+import type { Award } from '../omdb/map';
+
 /**
  * A card's years: a film's year; an ended series «2011–2019», a running one «с 2022».
  * `ended` is the last year of an ended series, null while it runs, undefined when unknown.
@@ -41,4 +43,43 @@ export function countryName(code: string): string {
     // An ill-formed code throws a RangeError.
     return code;
   }
+}
+
+const pluralRules = new Intl.PluralRules('ru');
+
+/** «1 сезон», «2 сезона», «5 сезонов» */
+function plural(n: number, one: string, few: string, many: string): string {
+  const form = pluralRules.select(n);
+  return `${n} ${form === 'one' ? one : form === 'few' ? few : many}`;
+}
+
+const AWARDS = {
+  oscar: ['«Оскар»', '«Оскара»', '«Оскаров»'],
+  emmy: ['«Эмми»', '«Эмми»', '«Эмми»'],
+} as const;
+
+/** «4 «Оскара»», «59 «Эмми»»; without a win «3 номинации на «Оскар»». */
+export function awardText(award: Award): string {
+  const [one, few, many] = AWARDS[award.name];
+  if (award.won) return plural(award.count, one, few, many);
+  const nominations = plural(
+    award.count,
+    'номинация',
+    'номинации',
+    'номинаций',
+  );
+  return `${nominations} на ${one}`;
+}
+
+/** «8 сезонов · 73 серии»; without episodes the seasons alone; without seasons ''. */
+export function seasonsText(seasons: number, episodes: number): string {
+  if (!seasons) return '';
+  const s = plural(seasons, 'сезон', 'сезона', 'сезонов');
+  return episodes ? `${s} · ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
+}
+
+/** TMDB names genres in lower case: «Фантастика, боевик». */
+export function genresText(genres: readonly string[]): string {
+  const text = genres.join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

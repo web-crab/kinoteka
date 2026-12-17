@@ -224,20 +224,47 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   expect(cards()).toHaveLength(3);
 });
 
-it("a card that comes into sight shows its IMDb score, country and a series' years", async () => {
+it("a card that comes into sight shows its IMDb score, country, a series' years, its TMDB top place and main award", async () => {
   // jsdom has no IntersectionObserver: cards there never load their brief.
   seeEverything();
   renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('button', {
-      name: 'Матрица 1999 · США рейтинг 8.7',
+      name: 'Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('button', {
-      name: 'Аркейн 2021–2024 · США рейтинг 9.0',
+      name: 'Аркейн 2021–2024 · США рейтинг 9.0 № 3 в топе TMDB 8 «Эмми»',
     }),
   ).toBeVisible();
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Бойцовский клуб 1999 · США рейтинг 8.8 № 26 в топе TMDB 1 номинация на «Оскар»',
+    }),
+  ).toBeVisible();
+});
+
+it("the panel of a card: two genres, a series' seasons and episodes, the top place and the award", async () => {
+  seeEverything();
+  renderApp({ view: { st: 'liked' } });
+  const arcane = await within(main()).findByRole('button', {
+    name: /^Аркейн .* 8 «Эмми»$/,
+  });
+  expect(
+    within(arcane).getByText('Мультфильм, НФ и фэнтези'),
+  ).toBeInTheDocument();
+  expect(within(arcane).getByText('2 сезона · 18 серий')).toBeInTheDocument();
+  expect(
+    within(arcane).getByText('№ 3 в топе TMDB', {
+      selector: '[aria-hidden] *',
+    }),
+  ).toBeInTheDocument();
+  const matrix = within(main()).getByRole('button', {
+    name: /^Матрица 1999/,
+  });
+  expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(within(matrix).queryByText(/сезон/)).toBeNull();
 });
 
 it('without an OMDb key a card shows the TMDB score', async () => {
@@ -245,12 +272,12 @@ it('without an OMDb key a card shows the TMDB score', async () => {
   renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('button', {
-      name: 'Матрица 1999 · США рейтинг 8.2',
+      name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('button', {
-      name: 'Аркейн 2021–2024 · США рейтинг 8.7',
+      name: 'Аркейн 2021–2024 · США рейтинг 8.7 № 3 в топе TMDB',
     }),
   ).toBeVisible();
 });
@@ -262,9 +289,10 @@ it('the score waits for OMDb instead of showing the TMDB one first', async () =>
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
     () => new Promise((resolve) => answers.push(resolve)),
   );
-  expect(
-    await within(main()).findByRole('button', { name: 'Матрица 1999 · США' }),
-  ).toBeVisible();
+  const matrix = await within(main()).findByRole('button', {
+    name: /^Матрица 1999 · США/,
+  });
+  expect(matrix).not.toHaveAccessibleName(/рейтинг/);
   await waitFor(() => expect(answers).toHaveLength(3));
   act(() =>
     answers.forEach((answer) =>
@@ -273,7 +301,7 @@ it('the score waits for OMDb instead of showing the TMDB one first', async () =>
   );
   expect(
     await within(main()).findByRole('button', {
-      name: 'Матрица 1999 · США рейтинг 7.7',
+      name: /^Матрица 1999 · США рейтинг 7\.7 /,
     }),
   ).toBeVisible();
 });
@@ -286,7 +314,7 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
   );
   expect(
     await within(main()).findByRole('button', {
-      name: 'Матрица 1999 · США рейтинг 8.2',
+      name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
     }),
   ).toBeVisible();
 });

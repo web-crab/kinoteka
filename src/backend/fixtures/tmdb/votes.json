@@ -3,13 +3,33 @@
     "vote_average": 8.217,
     "vote_count": 26450,
     "origin_country": ["US"],
-    "imdb_id": "tt0133093"
+    "imdb_id": "tt0133093",
+    "genres": [
+      {
+        "id": 878,
+        "name": "фантастика"
+      },
+      {
+        "id": 28,
+        "name": "боевик"
+      }
+    ]
   },
   "movie:550": {
     "vote_average": 8.4,
     "vote_count": 30500,
     "origin_country": ["US"],
-    "imdb_id": "tt0137523"
+    "imdb_id": "tt0137523",
+    "genres": [
+      {
+        "id": 18,
+        "name": "драма"
+      },
+      {
+        "id": 53,
+        "name": "триллер"
+      }
+    ]
   },
   "tv:94605": {
     "vote_average": 8.7,
@@ -20,25 +40,67 @@
     "last_air_date": "2024-11-23",
     "external_ids": {
       "imdb_id": "tt11126994"
-    }
+    },
+    "genres": [
+      {
+        "id": 16,
+        "name": "мультфильм"
+      },
+      {
+        "id": 10765,
+        "name": "НФ и фэнтези"
+      }
+    ],
+    "number_of_seasons": 2,
+    "number_of_episodes": 18
   },
   "movie:157336": {
     "vote_average": 8.5,
     "vote_count": 37200,
     "origin_country": ["GB", "US"],
-    "imdb_id": "tt0816692"
+    "imdb_id": "tt0816692",
+    "genres": [
+      {
+        "id": 12,
+        "name": "приключения"
+      },
+      {
+        "id": 18,
+        "name": "драма"
+      }
+    ]
   },
   "movie:129": {
     "vote_average": 8.5,
     "vote_count": 17100,
     "origin_country": ["JP"],
-    "imdb_id": "tt0245429"
+    "imdb_id": "tt0245429",
+    "genres": [
+      {
+        "id": 16,
+        "name": "мультфильм"
+      },
+      {
+        "id": 10751,
+        "name": "семейный"
+      }
+    ]
   },
   "movie:4935": {
     "vote_average": 8.4,
     "vote_count": 10200,
     "origin_country": ["JP"],
-    "imdb_id": "tt0347149"
+    "imdb_id": "tt0347149",
+    "genres": [
+      {
+        "id": 14,
+        "name": "фэнтези"
+      },
+      {
+        "id": 16,
+        "name": "мультфильм"
+      }
+    ]
   },
   "tv:1396": {
     "vote_average": 8.9,
@@ -49,13 +111,35 @@
     "last_air_date": "2013-09-29",
     "external_ids": {
       "imdb_id": "tt0903747"
-    }
+    },
+    "genres": [
+      {
+        "id": 18,
+        "name": "драма"
+      },
+      {
+        "id": 80,
+        "name": "криминал"
+      }
+    ],
+    "number_of_seasons": 5,
+    "number_of_episodes": 62
   },
   "movie:680": {
     "vote_average": 8.5,
     "vote_count": 28300,
     "origin_country": ["US"],
-    "imdb_id": "tt0110912"
+    "imdb_id": "tt0110912",
+    "genres": [
+      {
+        "id": 53,
+        "name": "триллер"
+      },
+      {
+        "id": 80,
+        "name": "криминал"
+      }
+    ]
   },
   "tv:1399": {
     "vote_average": 8.4,
@@ -66,24 +150,66 @@
     "last_air_date": "2019-05-19",
     "external_ids": {
       "imdb_id": "tt0944947"
-    }
+    },
+    "genres": [
+      {
+        "id": 10765,
+        "name": "НФ и фэнтези"
+      },
+      {
+        "id": 18,
+        "name": "драма"
+      }
+    ],
+    "number_of_seasons": 8,
+    "number_of_episodes": 73
   },
   "movie:604": {
     "vote_average": 7.06,
     "vote_count": 11050,
     "origin_country": ["US"],
-    "imdb_id": "tt0234215"
+    "imdb_id": "tt0234215",
+    "genres": [
+      {
+        "id": 12,
+        "name": "приключения"
+      },
+      {
+        "id": 28,
+        "name": "боевик"
+      }
+    ]
   },
   "movie:13": {
     "vote_average": 8.5,
     "vote_count": 28000,
     "origin_country": ["US"],
-    "imdb_id": "tt0109830"
+    "imdb_id": "tt0109830",
+    "genres": [
+      {
+        "id": 35,
+        "name": "комедия"
+      },
+      {
+        "id": 18,
+        "name": "драма"
+      }
+    ]
   },
   "movie:55931": {
     "vote_average": 7.1,
     "vote_count": 1300,
     "origin_country": ["JP", "US"],
-    "imdb_id": "tt0328832"
+    "imdb_id": "tt0328832",
+    "genres": [
+      {
+        "id": 16,
+        "name": "мультфильм"
+      },
+      {
+        "id": 878,
+        "name": "фантастика"
+      }
+    ]
   }
 }

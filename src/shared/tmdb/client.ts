@@ -7,6 +7,8 @@ export interface TmdbClient {
   /** The title alone, without lists: enough for a card (score, country, years, IMDb id). */
   brief(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
+  /** One page (20 titles) of TMDB's best rated films or series. */
+  topRated(media: Media, page: number): Promise<TmdbSearchResponse>;
 }
 
 export class TmdbError extends Error {
@@ -70,5 +72,7 @@ export function createTmdbClient(opts: {
       ),
     person: (id) =>
       get(`/person/${id}`, { append_to_response: 'combined_credits' }),
+    topRated: (media, page) =>
+      get(`/${media}/top_rated`, { page: String(page) }),
   };
 }

@@ -48,6 +48,7 @@ export interface TmdbDetails extends TmdbListItem {
   external_ids?: { imdb_id?: string | null };
   runtime?: number | null;
   number_of_seasons?: number;
+  number_of_episodes?: number;
   production_countries?: { iso_3166_1: string }[];
   /** A series: «Returning Series», «Ended», «Canceled», «In Production»… */
   status?: string;

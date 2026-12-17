@@ -29,6 +29,11 @@ export interface TitleBrief {
   ended?: string | null;
   /** IMDb id («tt0133093») for the IMDb score and awards; absent when TMDB has none. */
   imdb?: string;
+  /** The first two genres as TMDB names them (lower case); absent without any. */
+  genres?: string[];
+  /** A series: how many seasons and episodes. */
+  seasons?: number;
+  episodes?: number;
 }
 
 const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
@@ -44,6 +49,12 @@ export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
   };
   const imdb = media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id;
   if (imdb) brief.imdb = imdb;
+  const genres = raw.genres?.slice(0, 2).map((g) => g.name);
+  if (genres?.length) brief.genres = genres;
+  if (media === 'tv' && raw.number_of_seasons) {
+    brief.seasons = raw.number_of_seasons;
+    if (raw.number_of_episodes) brief.episodes = raw.number_of_episodes;
+  }
   if (media === 'tv' && raw.status) {
     if (RUNNING.includes(raw.status)) brief.ended = null;
     if (ENDED.includes(raw.status)) {

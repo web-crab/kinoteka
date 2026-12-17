@@ -223,6 +223,39 @@ describe('title brief for a card', () => {
     );
   });
 
+  it('two genres; a series also its seasons and episodes', () => {
+    const genres = [
+      { id: 10765, name: 'НФ и фэнтези' },
+      { id: 18, name: 'драма' },
+      { id: 10759, name: 'боевик и приключения' },
+    ];
+    expect(
+      briefOf(
+        { id: 1399, genres, number_of_seasons: 8, number_of_episodes: 73 },
+        'tv',
+      ),
+    ).toEqual({
+      rating: null,
+      country: '',
+      genres: ['НФ и фэнтези', 'драма'],
+      seasons: 8,
+      episodes: 73,
+    });
+    expect(
+      briefOf(
+        { id: 603, genres: genres.slice(1), number_of_seasons: 2 },
+        'movie',
+      ),
+    ).toEqual({
+      rating: null,
+      country: '',
+      genres: ['драма', 'боевик и приключения'],
+    });
+    expect(briefOf({ id: 1, genres: [] }, 'movie')).not.toHaveProperty(
+      'genres',
+    );
+  });
+
   it('an ended or cancelled series: the year of its last episode', () => {
     const ended = {
       id: 1399,

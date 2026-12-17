@@ -6,8 +6,8 @@ import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
 import { usePrefetchTitle } from '../../shared/tmdb/queries';
 import { Poster } from '../../shared/ui/Poster';
-import { Rating } from '../../shared/ui/Rating';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { PosterInfo } from './PosterInfo';
 import { useCardInfo } from './useCardInfo';
 
 /**
@@ -35,7 +35,6 @@ export function TitleCard(props: {
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
   const info = useCardInfo(item, { seen, mini: props.mini });
-  const rating = info.rating;
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');
@@ -53,22 +52,20 @@ export function TitleCard(props: {
       onFocus={warm}
     >
       {status && <StatusBadge status={status} />}{' '}
-      <Poster
-        item={item}
-        sizes={props.sizes}
-        className="w-full group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-mauve-400"
-      />{' '}
       <span className="truncate text-sm leading-tight font-bold">
         {item.title}
       </span>{' '}
-      <span className="-mt-0.5 flex items-baseline gap-2 text-[13px] leading-tight text-mauve-400">
-        <span className="min-w-0 truncate">{meta}</span>
-        {rating !== null && (
-          <>
-            {' '}
-            <Rating value={rating} className="ml-auto" />
-          </>
-        )}
+      <span className="-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400">
+        {meta}
+      </span>{' '}
+      {/* First on screen, last for a screen reader: the title is heard before the score. */}
+      <span className="relative -order-1">
+        <Poster
+          item={item}
+          sizes={props.sizes}
+          className="w-full group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-mauve-400"
+        />
+        <PosterInfo info={info} />
       </span>
     </button>
   );

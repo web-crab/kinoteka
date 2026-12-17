@@ -18,6 +18,7 @@ import movie603 from './fixtures/tmdb/movie-603.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
 import searchFixture from './fixtures/tmdb/search.json';
+import topFixture from './fixtures/tmdb/top.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import votes from './fixtures/tmdb/votes.json';
 import { installNetworkGuard } from './guard';
@@ -72,6 +73,19 @@ const githubError = (status: number) =>
   );
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
+
+// The best rated: fixture titles at their places (top.json: place → id), filler elsewhere.
+const TOP_PAGES = 13;
+function topPage(media: Media, page: number): TmdbSearchResponse {
+  if (page < 1 || page > TOP_PAGES) return { results: [] };
+  const placed: Record<string, number> = topFixture[media];
+  const filler = media === 'movie' ? 900_000 : 800_000;
+  const results = Array.from({ length: 20 }, (_, i) => {
+    const place = (page - 1) * 20 + i + 1;
+    return { id: placed[place] ?? filler + place };
+  });
+  return { results };
+}
 
 /** Dev server and tests: data in localStorage, TMDB and OMDb from fixtures, no real network. */
 export function createFakeBackend(
@@ -146,6 +160,9 @@ export function createFakeBackend(
       const found = PEOPLE[id];
       if (!found) throw notFound();
       return structuredClone(found);
+    },
+    async topRated(media, page) {
+      return topPage(media, page);
     },
   };
 

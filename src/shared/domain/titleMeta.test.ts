@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { countryName, yearsOf } from './titleMeta';
+import {
+  awardText,
+  countryName,
+  genresText,
+  seasonsText,
+  yearsOf,
+} from './titleMeta';
 
 describe('years on a card', () => {
   it('a film, or a series TMDB has not described yet: its year', () => {
@@ -39,5 +45,45 @@ describe('country on a card', () => {
 
   it('no code: nothing', () => {
     expect(countryName('')).toBe('');
+  });
+});
+
+describe('the panel of a card', () => {
+  it('a won award with its count and the right ending', () => {
+    const oscars = (count: number) =>
+      awardText({ name: 'oscar', won: true, count });
+    expect(oscars(1)).toBe('1 «Оскар»');
+    expect(oscars(4)).toBe('4 «Оскара»');
+    expect(oscars(11)).toBe('11 «Оскаров»');
+    expect(oscars(21)).toBe('21 «Оскар»');
+    expect(awardText({ name: 'emmy', won: true, count: 59 })).toBe(
+      '59 «Эмми»',
+    );
+  });
+
+  it('nominations without a win', () => {
+    expect(awardText({ name: 'oscar', won: false, count: 1 })).toBe(
+      '1 номинация на «Оскар»',
+    );
+    expect(awardText({ name: 'emmy', won: false, count: 3 })).toBe(
+      '3 номинации на «Эмми»',
+    );
+    expect(awardText({ name: 'oscar', won: false, count: 7 })).toBe(
+      '7 номинаций на «Оскар»',
+    );
+  });
+
+  it('seasons and episodes; episodes may be unknown', () => {
+    expect(seasonsText(8, 73)).toBe('8 сезонов · 73 серии');
+    expect(seasonsText(1, 8)).toBe('1 сезон · 8 серий');
+    expect(seasonsText(2, 21)).toBe('2 сезона · 21 серия');
+    expect(seasonsText(3, 0)).toBe('3 сезона');
+    expect(seasonsText(0, 10)).toBe('');
+  });
+
+  it('genres: the first one capitalized, comma between', () => {
+    expect(genresText(['фантастика', 'боевик'])).toBe('Фантастика, боевик');
+    expect(genresText(['НФ и фэнтези'])).toBe('НФ и фэнтези');
+    expect(genresText([])).toBe('');
   });
 });

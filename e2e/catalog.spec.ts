@@ -60,3 +60,48 @@ test('a card shows the years and the country, not the type', async ({
     /^Матрица 1999 · США/,
   );
 });
+
+test('on the poster: the score at the upper left, the status at the upper right, the top place and the award below', async ({
+  page,
+}, info) => {
+  const phone = info.project.name === 'mobile';
+  await page.goto('');
+  await login(page);
+  await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
+  const card = page
+    .getByRole('region', { name: 'В каталоге' })
+    .getByRole('button', { name: /^Топчик Матрица 1999/ });
+  await expect(card).toHaveAccessibleName(
+    'Топчик Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
+  );
+  const poster = (await card.locator('img').first().boundingBox())!;
+  const score = (await card
+    .locator('span', { hasText: /^рейтинг\s*8\.7$/ })
+    .boundingBox())!;
+  const status = (await card
+    .locator('span', { hasText: /^Топчик$/ })
+    .first()
+    .boundingBox())!;
+  expect(score.x - poster.x).toBeLessThan(12);
+  expect(score.y - poster.y).toBeLessThan(12);
+  expect(poster.x + poster.width - (status.x + status.width)).toBeLessThan(12);
+  expect(status.y - poster.y).toBeLessThan(12);
+  // Side by side, never on top of each other; on a phone the status is its icon alone.
+  expect(score.x + score.width).toBeLessThan(status.x);
+  if (phone) expect(status.width).toBeLessThan(30);
+  const chips = (await card
+    .locator('[aria-hidden="true"]', { hasText: '№ 118' })
+    .first()
+    .boundingBox())!;
+  expect(poster.y + poster.height - (chips.y + chips.height)).toBeLessThan(12);
+
+  if (phone) return;
+  const panel = card.locator('[aria-hidden="true"]', {
+    hasText: 'Фантастика, боевик',
+  });
+  await expect(panel).toHaveCSS('opacity', '0');
+  await card.hover();
+  await expect(panel).toHaveCSS('opacity', '1');
+  await expect(panel).toContainText('№ 118 в топе TMDB');
+  await expect(panel).toContainText('4 «Оскара»');
+});
