@@ -1,7 +1,7 @@
 import type { Award } from '../omdb/map';
 
 /**
- * A card's years: a film's year; an ended series «2011–2019», a running one «с 2022».
+ * A card's years: a film's year; an ended series «2011–2019», a running one «2022–…».
  * `ended` is the last year of an ended series, null while it runs, undefined when unknown.
  */
 export function yearsOf(
@@ -9,7 +9,7 @@ export function yearsOf(
   ended: string | null | undefined,
 ): string {
   if (!year || ended === undefined) return year;
-  if (ended === null) return `с ${year}`;
+  if (ended === null) return `${year}–…`;
   return ended === year ? year : `${year}–${ended}`;
 }
 

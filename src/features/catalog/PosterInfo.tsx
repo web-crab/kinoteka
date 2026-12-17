@@ -1,75 +1,105 @@
-import { Star, Trophy } from 'lucide-react';
+import { Star } from 'lucide-react';
 import {
   awardText,
   genresText,
   seasonsText,
 } from '../../shared/domain/titleMeta';
+import { fmtRuntime } from '../../shared/tmdb/map';
 import type { CardInfo } from './useCardInfo';
 
 const CHIP =
-  'flex items-center gap-1 rounded-full bg-mauve-950/80 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums backdrop-blur-sm max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
+  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
+
+/** A trophy in the manner of the filled star: one round shape, no thin details. */
+function Cup() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="0.9em"
+      height="0.9em"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="text-accent"
+    >
+      <path d="M7 4h10v4.5a5 5 0 0 1-10 0z" />
+      <path
+        d="M7 6.5H5.5a2 2 0 0 0 0 4h1.8M17 6.5h1.5a2 2 0 0 1 0 4h-1.8M12 13.5V17"
+        fill="none"
+      />
+      <rect x="8.5" y="18.5" width="7" height="1.5" rx="0.75" />
+    </svg>
+  );
+}
 
 /**
- * What sits on a card's poster: the score at the upper left; the TMDB top place and a
- * won award at the lower left; on hover or remote focus a panel with two genres, a
- * series' seasons and episodes, the place and the award. A screen reader hears the
- * score, the place and the award; the panel only repeats them for the eye.
+ * What sits on a card's poster: at the upper left the score and a won award, at the
+ * upper right (on a phone, where the row is too narrow, the lower right) the place among
+ * TMDB's 250 best; on hover or remote focus a panel with the
+ * genres and a film's runtime or a series' seasons and episodes. A screen reader hears
+ * the score, the place and the award.
  */
 export function PosterInfo(props: { info: CardInfo }) {
   const { rating, top, award } = props.info;
   const won = award?.won ? award : null;
   return (
     <>
-      {rating !== null && (
-        <span className={`absolute top-1.5 left-1.5 z-[1] ${CHIP}`}>
-          <Star
-            aria-hidden="true"
-            size="0.9em"
-            strokeWidth={2.2}
-            className="fill-current text-accent"
-          />
-          <span className="sr-only">рейтинг</span> {rating.toFixed(1)}
-        </span>
-      )}{' '}
-      {(top || won) && (
+      <span className="sr-only">
+        {rating !== null && `рейтинг ${rating.toFixed(1)} `}
+        {top && `№ ${top} в топе TMDB `}
+        {award && awardText(award)}
+      </span>
+      {(rating !== null || won) && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1.5 left-1.5 z-[1] flex gap-1"
+          className="absolute top-1.5 left-1.5 z-[1] flex gap-1"
         >
-          {top && <span className={CHIP}>№ {top}</span>}
+          {rating !== null && (
+            <span className={CHIP}>
+              <Star
+                size="0.9em"
+                strokeWidth={2.2}
+                className="fill-current text-accent"
+              />
+              {rating.toFixed(1)}
+            </span>
+          )}
           {won && (
             <span className={CHIP}>
-              <Trophy size="1em" strokeWidth={2.2} className="text-accent" />
+              <Cup />
               {won.count}
             </span>
           )}
         </span>
       )}
-      {top && <span className="sr-only">№ {top} в топе TMDB</span>}{' '}
-      {award && <span className="sr-only">{awardText(award)}</span>}
+      {top && (
+        <span
+          aria-hidden="true"
+          className={`absolute top-1.5 right-1.5 z-[1] max-[480px]:top-auto max-[480px]:bottom-1.5 ${CHIP}`}
+        >
+          № {top}
+        </span>
+      )}
       <Panel info={props.info} />
     </>
   );
 }
 
 function Panel(props: { info: CardInfo }) {
-  const { genres, seasons, episodes, top, award } = props.info;
-  const lines = [genresText(genres), seasonsText(seasons, episodes)];
-  if (!lines.some(Boolean) && !top && !award) return null;
+  const { genres, runtime, seasons, episodes } = props.info;
+  const genre = genresText(genres);
+  const more = seasons ? seasonsText(seasons, episodes) : fmtRuntime(runtime);
+  if (!genre && !more) return null;
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex translate-y-2 flex-col gap-0.5 rounded-b-xl bg-gradient-to-t from-mauve-950 via-mauve-950/90 to-transparent px-2.5 pt-12 pb-2.5 text-[12.5px] leading-snug text-mauve-300 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-safe:transition-[opacity,transform] motion-safe:duration-200"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex translate-y-1 flex-col gap-0.5 rounded-b-xl bg-gradient-to-t from-mauve-950/95 via-mauve-950/70 to-transparent px-2.5 pt-10 pb-2.5 text-[12.5px] leading-snug text-mauve-300 opacity-0 transition-[opacity,translate] duration-[175ms] ease-in-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
     >
-      {lines[0] && <span className="font-bold text-mauve-100">{lines[0]}</span>}
-      {lines[1] && <span>{lines[1]}</span>}
-      {top && <span>№ {top} в топе TMDB</span>}
-      {award && (
-        <span className="mt-0.5 flex items-center gap-1 font-semibold text-mauve-100">
-          <Trophy size={13} strokeWidth={2.2} className="text-accent" />
-          {awardText(award)}
-        </span>
-      )}
+      {genre && <span className="font-bold text-mauve-100">{genre}</span>}
+      {more && <span>{more}</span>}
     </span>
   );
 }

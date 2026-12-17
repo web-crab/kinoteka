@@ -18,7 +18,7 @@ describe('years on a card', () => {
   });
 
   it('a running series: «с» and the first year', () => {
-    expect(yearsOf('2022', null)).toBe('с 2022');
+    expect(yearsOf('2022', null)).toBe('2022–…');
   });
 
   it('no first year: nothing', () => {
@@ -56,9 +56,7 @@ describe('the panel of a card', () => {
     expect(oscars(4)).toBe('4 «Оскара»');
     expect(oscars(11)).toBe('11 «Оскаров»');
     expect(oscars(21)).toBe('21 «Оскар»');
-    expect(awardText({ name: 'emmy', won: true, count: 59 })).toBe(
-      '59 «Эмми»',
-    );
+    expect(awardText({ name: 'emmy', won: true, count: 59 })).toBe('59 «Эмми»');
   });
 
   it('nominations without a win', () => {

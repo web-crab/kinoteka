@@ -294,6 +294,32 @@ describe('title brief for a card', () => {
     );
   });
 
+  it('«мультфильм» is not a genre on a card; a film keeps its runtime', () => {
+    expect(
+      briefOf(
+        {
+          id: 129,
+          runtime: 125,
+          genres: [
+            { id: 16, name: 'мультфильм' },
+            { id: 10751, name: 'семейный' },
+            { id: 14, name: 'фэнтези' },
+          ],
+        },
+        'movie',
+      ),
+    ).toEqual({
+      rating: null,
+      country: '',
+      genres: ['семейный', 'фэнтези'],
+      runtime: 125,
+    });
+    expect(
+      briefOf({ id: 2, genres: [{ id: 16, name: 'Мультфильм' }] }, 'tv'),
+    ).not.toHaveProperty('genres');
+    expect(briefOf({ id: 3, runtime: 50 }, 'tv')).not.toHaveProperty('runtime');
+  });
+
   it('an ended or cancelled series: the year of its last episode', () => {
     const ended = {
       id: 1399,

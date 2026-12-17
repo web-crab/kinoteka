@@ -14,6 +14,7 @@ export function Poster(props: {
   item: Pick<Item, 'poster' | 'title'>;
   sizes: string;
   className?: string;
+  imgClassName?: string;
 }) {
   const { backend } = useServices();
   const { poster, title } = props.item;
@@ -36,7 +37,10 @@ export function Poster(props: {
           loading="lazy"
           decoding="async"
           crossOrigin="anonymous"
-          className="absolute inset-0 size-full object-cover"
+          className={cx(
+            'absolute inset-0 size-full object-cover',
+            props.imgClassName,
+          )}
         />
       ) : (
         title

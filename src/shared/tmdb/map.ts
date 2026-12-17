@@ -31,11 +31,14 @@ export interface TitleBrief {
   imdb?: string;
   /** The first two genres as TMDB names them (lower case); absent without any. */
   genres?: string[];
+  /** A film: minutes. */
+  runtime?: number;
   /** A series: how many seasons and episodes. */
   seasons?: number;
   episodes?: number;
 }
 
+const ANIMATION = 16;
 const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
 const ENDED = ['Ended', 'Canceled'];
 
@@ -49,8 +52,13 @@ export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
   };
   const imdb = media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id;
   if (imdb) brief.imdb = imdb;
-  const genres = raw.genres?.slice(0, 2).map((g) => g.name);
+  // A cartoon is plain from its poster: «мультфильм» (16, films and series) is left out.
+  const genres = raw.genres
+    ?.filter((g) => g.id !== ANIMATION)
+    .slice(0, 2)
+    .map((g) => g.name);
   if (genres?.length) brief.genres = genres;
+  if (media === 'movie' && raw.runtime) brief.runtime = raw.runtime;
   if (media === 'tv' && raw.number_of_seasons) {
     brief.seasons = raw.number_of_seasons;
     if (raw.number_of_episodes) brief.episodes = raw.number_of_episodes;

@@ -58,7 +58,8 @@ export function briefOptions(
   id: number,
 ) {
   return queryOptions({
-    queryKey: ['tmdb', 'brief', media, id],
+    // «card», not «brief»: briefs saved before the IMDb id are asked again.
+    queryKey: ['tmdb', 'card', media, id],
     queryFn: tmdb
       ? async () => briefOf(await tmdb.brief(media, id), media)
       : skipToken,

@@ -6,7 +6,7 @@ import { omdbOptions } from '../../shared/omdb/queries';
 import { briefOptions, topOptions } from '../../shared/tmdb/queries';
 
 export interface CardInfo {
-  /** IMDb's score, else TMDB's; null while OMDb is still asked. */
+  /** IMDb's score, else TMDB's (until OMDb answers, or without it). */
   rating: number | null;
   /** ISO code of the country of origin; '' while unknown. */
   country: string;
@@ -18,6 +18,8 @@ export interface CardInfo {
   top: number | null;
   /** Up to two genres as TMDB names them. */
   genres: readonly string[];
+  /** A film: minutes; 0 when unknown. */
+  runtime: number;
   /** A series: seasons and episodes; 0 when unknown. */
   seasons: number;
   episodes: number;
@@ -29,8 +31,8 @@ const NONE: readonly string[] = [];
  * What a card shows beyond its record, asked once the card is in sight (`seen`): the
  * country, genres, a series' years and seasons and the top place from TMDB, the IMDb
  * score and the main award from OMDb.
- * The score is IMDb's, else TMDB's (a TMDB result brings its own); with an OMDb key it
- * waits for OMDb's answer, so a TMDB score never flashes first. A mini card asks nothing.
+ * The score is IMDb's, else TMDB's (a TMDB result brings its own): what is known shows at
+ * once, IMDb's replaces it when OMDb answers. A mini card asks nothing.
  */
 export function useCardInfo(
   item: Pick<Item, 'media' | 'tmdb' | 'rating'>,
@@ -46,19 +48,14 @@ export function useCardInfo(
   const imdb = useQuery(omdbOptions(ask ? omdb : null, imdbId));
   const top = useQuery(topOptions(ask ? tmdb : null, item.media));
   const place = (top.data?.indexOf(item.tmdb) ?? -1) + 1;
-  const briefDone = brief.data !== undefined || brief.isError;
-  const imdbDone = !imdbId || imdb.data !== undefined || imdb.isError;
-  const waiting =
-    !opts.mini && tmdb !== null && omdb !== null && !(briefDone && imdbDone);
   return {
-    rating: waiting
-      ? null
-      : (imdb.data?.imdb ?? item.rating ?? brief.data?.rating ?? null),
+    rating: imdb.data?.imdb ?? item.rating ?? brief.data?.rating ?? null,
     country: brief.data?.country ?? '',
     ended: brief.data?.ended,
     award: imdb.data?.award ?? null,
     top: place || null,
     genres: brief.data?.genres ?? NONE,
+    runtime: brief.data?.runtime ?? 0,
     seasons: brief.data?.seasons ?? 0,
     episodes: brief.data?.episodes ?? 0,
   };

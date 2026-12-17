@@ -61,7 +61,7 @@ test('a card shows the years and the country, not the type', async ({
   );
 });
 
-test('on the poster: the score at the upper left, the status at the upper right, the top place and the award below', async ({
+test('on the poster: the score and the award at the upper left, the top place at the upper right, the status at the lower left', async ({
   page,
 }, info) => {
   const phone = info.project.name === 'mobile';
@@ -74,26 +74,36 @@ test('on the poster: the score at the upper left, the status at the upper right,
   await expect(card).toHaveAccessibleName(
     'Топчик Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
   );
+  const box = (text: RegExp) =>
+    card.locator('span', { hasText: text }).first().boundingBox();
   const poster = (await card.locator('img').first().boundingBox())!;
-  const score = (await card
-    .locator('span', { hasText: /^рейтинг\s*8\.7$/ })
-    .boundingBox())!;
+  const score = (await box(/^8\.7$/))!;
+  const award = (await box(/^4$/))!;
+  const top = (await box(/^№ 118$/))!;
   const status = (await card
-    .locator('span', { hasText: /^Топчик$/ })
+    .locator('[aria-hidden="true"]', { hasText: /^Топчик$/ })
     .first()
     .boundingBox())!;
-  expect(score.x - poster.x).toBeLessThan(12);
-  expect(score.y - poster.y).toBeLessThan(12);
-  expect(poster.x + poster.width - (status.x + status.width)).toBeLessThan(12);
-  expect(status.y - poster.y).toBeLessThan(12);
-  // Side by side, never on top of each other; on a phone the status is its icon alone.
-  expect(score.x + score.width).toBeLessThan(status.x);
+  const near = 12;
+  expect(score.x - poster.x).toBeLessThan(near);
+  expect(score.y - poster.y).toBeLessThan(near);
+  expect(award.x).toBeGreaterThan(score.x + score.width - 1);
+  expect(Math.abs(award.y - score.y)).toBeLessThan(2);
+  expect(poster.x + poster.width - (top.x + top.width)).toBeLessThan(near);
+  // A phone's card is too narrow for three in a row: the place goes to the lower right.
+  if (phone) {
+    expect(poster.y + poster.height - (top.y + top.height)).toBeLessThan(near);
+    expect(status.x + status.width).toBeLessThan(top.x);
+  } else {
+    expect(top.y - poster.y).toBeLessThan(near);
+    expect(award.x + award.width).toBeLessThan(top.x);
+  }
+  expect(status.x - poster.x).toBeLessThan(near);
+  expect(poster.y + poster.height - (status.y + status.height)).toBeLessThan(
+    near,
+  );
+  // On a phone the status is its icon alone.
   if (phone) expect(status.width).toBeLessThan(30);
-  const chips = (await card
-    .locator('[aria-hidden="true"]', { hasText: '№ 118' })
-    .first()
-    .boundingBox())!;
-  expect(poster.y + poster.height - (chips.y + chips.height)).toBeLessThan(12);
 
   if (phone) return;
   const panel = card.locator('[aria-hidden="true"]', {
@@ -102,6 +112,6 @@ test('on the poster: the score at the upper left, the status at the upper right,
   await expect(panel).toHaveCSS('opacity', '0');
   await card.hover();
   await expect(panel).toHaveCSS('opacity', '1');
-  await expect(panel).toContainText('№ 118 в топе TMDB');
-  await expect(panel).toContainText('4 «Оскара»');
+  await expect(panel).toContainText('2 ч 16 мин');
+  await expect(panel).not.toContainText('в топе');
 });

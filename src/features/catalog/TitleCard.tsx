@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
 import { titlePath, useSheetNav } from '../../app/nav';
+import { statusInfo } from '../../shared/domain/labels';
 import { countryName, yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
@@ -42,7 +43,7 @@ export function TitleCard(props: {
     <button
       ref={ref}
       type="button"
-      className="group relative flex flex-col gap-1.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
+      className="group relative flex flex-col gap-1.5 p-0 text-left outline-none"
       onClick={() => {
         props.onOpen?.(item);
         nav.open(titlePath(item), item);
@@ -51,7 +52,7 @@ export function TitleCard(props: {
       onTouchStart={warm}
       onFocus={warm}
     >
-      {status && <StatusBadge status={status} />}{' '}
+      {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
       <span className="truncate text-sm leading-tight font-bold">
         {item.title}
       </span>{' '}
@@ -59,12 +60,19 @@ export function TitleCard(props: {
         {meta}
       </span>{' '}
       {/* First on screen, last for a screen reader: the title is heard before the score. */}
-      <span className="relative -order-1">
+      {/* Lifts on hover with a ring around it; the picture grows inside its frame. */}
+      <span className="relative -order-1 rounded-xl transition-[translate,scale] duration-[175ms] ease-in-out group-hover:-translate-y-[2.5px] group-active:scale-[0.99]">
         <Poster
           item={item}
           sizes={props.sizes}
-          className="w-full group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-mauve-400"
+          className="isolate w-full"
+          imgClassName="transition-[scale] duration-[175ms] ease-in-out group-hover:scale-105"
         />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-mauve-600 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-accent/80"
+        />
+        {status && <StatusBadge status={status} />}
         <PosterInfo info={info} />
       </span>
     </button>

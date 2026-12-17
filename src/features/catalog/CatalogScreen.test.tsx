@@ -249,25 +249,22 @@ it("a card that comes into sight shows its IMDb score, country, a series' years,
   ).toBeVisible();
 });
 
-it("the panel of a card: two genres, a series' seasons and episodes, the top place and the award", async () => {
+it("the panel of a card: genres without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
   seeEverything();
   renderApp({ view: { st: 'liked' } });
   const arcane = await within(main()).findByRole('button', {
     name: /^Аркейн .* 8 «Эмми»$/,
   });
-  expect(
-    within(arcane).getByText('Мультфильм, НФ и фэнтези'),
-  ).toBeInTheDocument();
+  expect(within(arcane).getByText('НФ и фэнтези')).toBeInTheDocument();
   expect(within(arcane).getByText('2 сезона · 18 серий')).toBeInTheDocument();
   expect(
-    within(arcane).getByText('№ 3 в топе TMDB', {
-      selector: '[aria-hidden] *',
-    }),
-  ).toBeInTheDocument();
+    within(arcane).queryByText(/в топе TMDB/, { selector: '[aria-hidden] *' }),
+  ).toBeNull();
   const matrix = within(main()).getByRole('button', {
     name: /^Матрица 1999/,
   });
   expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
   expect(within(matrix).queryByText(/сезон/)).toBeNull();
 });
 
@@ -286,17 +283,18 @@ it('without an OMDb key a card shows the TMDB score', async () => {
   ).toBeVisible();
 });
 
-it('the score waits for OMDb instead of showing the TMDB one first', async () => {
+it('the TMDB score shows at once and gives way to IMDb when OMDb answers', async () => {
   seeEverything();
   const answers: ((raw: OmdbTitle) => void)[] = [];
   const { backend } = renderApp({ view: { st: 'liked' } });
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
     () => new Promise((resolve) => answers.push(resolve)),
   );
-  const matrix = await within(main()).findByRole('button', {
-    name: /^Матрица 1999 · США/,
-  });
-  expect(matrix).not.toHaveAccessibleName(/рейтинг/);
+  expect(
+    await within(main()).findByRole('button', {
+      name: /^Матрица 1999 · США рейтинг 8\.2 /,
+    }),
+  ).toBeVisible();
   await waitFor(() => expect(answers).toHaveLength(3));
   act(() =>
     answers.forEach((answer) =>
