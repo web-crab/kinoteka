@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../backend/fixtures/access.json';
+// The fake login file as the old site sealed it (before the OMDb key).
+import fixture from '../../backend/fixtures/access-old-site.json';
 import { seal, unseal, type SealedBox } from './seal';
 
 const box = fixture as SealedBox;

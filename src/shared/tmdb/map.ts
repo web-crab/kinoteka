@@ -27,6 +27,8 @@ export interface TitleBrief {
   country: string;
   /** A series: the year it ended, null while it runs; absent for a film or an unknown state. */
   ended?: string | null;
+  /** IMDb id («tt0133093») for the IMDb score and awards; absent when TMDB has none. */
+  imdb?: string;
 }
 
 const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
@@ -40,6 +42,8 @@ export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
       raw.production_countries?.[0]?.iso_3166_1 ||
       '',
   };
+  const imdb = media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id;
+  if (imdb) brief.imdb = imdb;
   if (media === 'tv' && raw.status) {
     if (RUNNING.includes(raw.status)) brief.ended = null;
     if (ENDED.includes(raw.status)) {

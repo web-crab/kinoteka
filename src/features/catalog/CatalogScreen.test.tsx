@@ -1,7 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { toggleTag } from '../../shared/domain/catalog';
-import { renderApp } from '../../test/renderApp';
+import type { OmdbTitle } from '../../shared/omdb/client';
+import { OmdbError } from '../../shared/omdb/client';
+import { renderApp, TEST_CFG } from '../../test/renderApp';
 import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
@@ -222,10 +224,25 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   expect(cards()).toHaveLength(3);
 });
 
-it("a card that comes into sight shows its TMDB rating, country and a series' years", async () => {
+it("a card that comes into sight shows its IMDb score, country and a series' years", async () => {
   // jsdom has no IntersectionObserver: cards there never load their brief.
   seeEverything();
   renderApp({ view: { st: 'liked' } });
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Матрица 1999 · США рейтинг 8.7',
+    }),
+  ).toBeVisible();
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Аркейн 2021–2024 · США рейтинг 9.0',
+    }),
+  ).toBeVisible();
+});
+
+it('without an OMDb key a card shows the TMDB score', async () => {
+  seeEverything();
+  renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('button', {
       name: 'Матрица 1999 · США рейтинг 8.2',
@@ -234,6 +251,42 @@ it("a card that comes into sight shows its TMDB rating, country and a series' ye
   expect(
     await within(main()).findByRole('button', {
       name: 'Аркейн 2021–2024 · США рейтинг 8.7',
+    }),
+  ).toBeVisible();
+});
+
+it('the score waits for OMDb instead of showing the TMDB one first', async () => {
+  seeEverything();
+  const answers: ((raw: OmdbTitle) => void)[] = [];
+  const { backend } = renderApp({ view: { st: 'liked' } });
+  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
+    () => new Promise((resolve) => answers.push(resolve)),
+  );
+  expect(
+    await within(main()).findByRole('button', { name: 'Матрица 1999 · США' }),
+  ).toBeVisible();
+  await waitFor(() => expect(answers).toHaveLength(3));
+  act(() =>
+    answers.forEach((answer) =>
+      answer({ Response: 'True', imdbRating: '7.7', Awards: 'N/A' }),
+    ),
+  );
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Матрица 1999 · США рейтинг 7.7',
+    }),
+  ).toBeVisible();
+});
+
+it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () => {
+  seeEverything();
+  const { backend } = renderApp({ view: { st: 'liked' } });
+  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockRejectedValue(
+    new OmdbError(401, 'OMDb не принял ключ'),
+  );
+  expect(
+    await within(main()).findByRole('button', {
+      name: 'Матрица 1999 · США рейтинг 8.2',
     }),
   ).toBeVisible();
 });

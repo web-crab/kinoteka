@@ -15,7 +15,6 @@ import {
   mapTitleDetails,
   searchItems,
   type PersonInfo,
-  type TitleBrief,
   type TitleDetails,
 } from './map';
 import type { TmdbDetails } from './types';
@@ -106,23 +105,6 @@ export function useTitleDetails(
 
 export function usePersonPage(id: number): UseQueryResult<PersonInfo> {
   return useQuery(personOptions(useTmdb(), id));
-}
-
-/**
- * What a card shows beyond its record (score, country, a series' years), asked of TMDB
- * once the card is in sight (`seen`). A TMDB result keeps the score it brought.
- */
-export function useBrief(
-  item: Pick<Item, 'media' | 'tmdb' | 'rating'>,
-  seen: boolean,
-): TitleBrief | null {
-  const tmdb = useTmdb();
-  const { data } = useQuery(
-    briefOptions(seen ? tmdb : null, item.media, item.tmdb),
-  );
-  const own = item.rating;
-  if (own === undefined) return data ?? null;
-  return { country: '', ...data, rating: own };
 }
 
 /** Loads title details ahead of a tap (hover, touch or focus on a card). */

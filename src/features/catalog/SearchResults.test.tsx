@@ -44,7 +44,7 @@ it('finds in TMDB after typing', async () => {
   const tmdb = region('Найдено в TMDB');
   expect(
     await within(tmdb).findByRole('button', {
-      name: 'Матрица: Перезагрузка 2003 рейтинг 7.1',
+      name: /^Матрица: Перезагрузка 2003/,
     }),
   ).toBeVisible();
   expect(
@@ -58,7 +58,7 @@ it('finds in TMDB after typing', async () => {
   ).toBeVisible();
 });
 
-it('a TMDB result in sight shows its country and keeps its own rating', async () => {
+it('a TMDB result in sight shows its country; unknown to IMDb, it keeps its TMDB score', async () => {
   seeEverything();
   const { user } = renderApp();
   await user.type(searchbox(), 'матрица');
@@ -82,7 +82,7 @@ it('the kind filter applies to both lists', async () => {
   await user.click(screen.getByRole('button', { name: /^Фильмы \d+$/ }));
   expect(
     await within(tmdb).findByRole('button', {
-      name: 'Матрица: Перезагрузка 2003 рейтинг 7.1',
+      name: /^Матрица: Перезагрузка 2003/,
     }),
   ).toBeVisible();
   expect(within(tmdb).getAllByRole('button')).toHaveLength(1);
@@ -207,7 +207,7 @@ it('the query stays after a title is opened and closed', async () => {
   await user.type(searchbox(), 'мат');
   await user.click(
     await within(region('Найдено в TMDB')).findByRole('button', {
-      name: 'Матрица: Перезагрузка 2003 рейтинг 7.1',
+      name: /^Матрица: Перезагрузка 2003/,
     }),
   );
   expect(location.pathname).toBe('/kinoteka/movie/604');
@@ -219,7 +219,7 @@ it('the query stays after a title is opened and closed', async () => {
   expect(searchbox()).toHaveValue('мат');
   expect(
     within(region('Найдено в TMDB')).getByRole('button', {
-      name: 'Матрица: Перезагрузка 2003 рейтинг 7.1',
+      name: /^Матрица: Перезагрузка 2003/,
     }),
   ).toBeVisible();
 });

@@ -40,6 +40,9 @@ describe('real backend', () => {
     expect(real.github({ tmdb: 'k', gh: '', repo: 'a/b' })).toBeNull();
     expect(real.tmdb({ tmdb: '', gh: 't', repo: 'a/b' })).toBeNull();
     expect(real.tmdb({ tmdb: 'k', gh: '', repo: '' })).not.toBeNull();
+    expect(real.omdb({ tmdb: 'k', gh: 't', repo: '', omdb: '' })).toBeNull();
+    expect(real.omdb({ tmdb: '', gh: '', repo: '' })).toBeNull();
+    expect(real.omdb({ tmdb: '', gh: '', repo: '', omdb: 'o' })).not.toBeNull();
     await real.github({ tmdb: '', gh: 't', repo: '' })!.pull();
     expect(String(fetch.mock.calls[0]![0])).toContain(
       '/repos/web-crab/kinoteka-data/contents/data.json',

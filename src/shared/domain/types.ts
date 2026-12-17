@@ -41,6 +41,8 @@ export interface Cfg {
   tmdb: string;
   gh: string;
   repo: string;
+  /** OMDb key: the IMDb score and the Oscar or Emmy on cards; optional. */
+  omdb?: string;
 }
 
 /** A change of the catalog; it mutates the copy it is given. */

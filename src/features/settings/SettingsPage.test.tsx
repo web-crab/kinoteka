@@ -20,6 +20,7 @@ it('shows the keys of this device', async () => {
   renderApp({ path: '/settings' });
   const dialog = await page();
   expect(within(dialog).getByLabelText('Ключ TMDB')).toHaveValue(TEST_CFG.tmdb);
+  expect(within(dialog).getByLabelText('Ключ OMDb')).toHaveValue(TEST_CFG.omdb);
   expect(within(dialog).getByLabelText('Токен GitHub')).toHaveValue(
     TEST_CFG.gh,
   );
@@ -53,12 +54,16 @@ it('save trims the values and falls back to the default repo', async () => {
   const tmdb = within(dialog).getByLabelText('Ключ TMDB');
   await user.clear(tmdb);
   await user.type(tmdb, '  new-tmdb  ');
+  const omdb = within(dialog).getByLabelText('Ключ OMDb');
+  await user.clear(omdb);
+  await user.type(omdb, ' new-omdb ');
   await user.clear(within(dialog).getByLabelText('Репозиторий с данными'));
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(services.config.get()).toEqual({
     tmdb: 'new-tmdb',
     gh: TEST_CFG.gh,
     repo: DEFAULT_REPO,
+    omdb: 'new-omdb',
   });
   expect(await screen.findByText('Сохранено')).toBeVisible();
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
@@ -145,6 +150,7 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
     tmdb: '',
     gh: '',
     repo: TEST_CFG.repo,
+    omdb: '',
   });
   expect(services.catalog.get().catalog.items).toEqual([]);
   expect(services.catalog.get().sha).toBeNull();

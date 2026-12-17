@@ -3,6 +3,7 @@ import { fix } from '../shared/domain/catalog';
 import { normalize } from '../shared/domain/filters';
 import type { Catalog, Media } from '../shared/domain/types';
 import { GithubError, type GithubClient } from '../shared/github/client';
+import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
 import type {
@@ -12,6 +13,7 @@ import type {
 } from '../shared/tmdb/types';
 import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
+import omdbFixture from './fixtures/omdb.json';
 import movie603 from './fixtures/tmdb/movie-603.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
@@ -71,7 +73,7 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-/** Dev server and tests: data in localStorage, TMDB from fixtures, no real network. */
+/** Dev server and tests: data in localStorage, TMDB and OMDb from fixtures, no real network. */
 export function createFakeBackend(
   opts: { storage?: Storage; images?: 'cdn' | 'local' } = {},
 ): FakeBackend {
@@ -147,12 +149,23 @@ export function createFakeBackend(
     },
   };
 
+  const omdbTitles = omdbFixture as Record<string, OmdbTitle>;
+  const omdb: OmdbClient = {
+    async title(imdbId) {
+      const found = omdbTitles[imdbId];
+      return found
+        ? structuredClone(found)
+        : { Response: 'False', Error: 'Incorrect IMDb ID.' };
+    },
+  };
+
   return {
     mode: 'fake',
     kvPrefix: PREFIX,
     testPassword: FAKE_PASSWORD,
     github: (cfg) => (cfg.gh ? github : null),
     tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
+    omdb: (cfg) => (cfg.omdb ? omdb : null),
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>
       images === 'local'

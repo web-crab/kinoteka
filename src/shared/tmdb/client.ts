@@ -4,7 +4,7 @@ import type { TmdbDetails, TmdbPerson, TmdbSearchResponse } from './types';
 export interface TmdbClient {
   search(query: string): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
-  /** The title alone, without lists: enough for a card (score, country, years). */
+  /** The title alone, without lists: enough for a card (score, country, years, IMDb id). */
   brief(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
 }
@@ -62,7 +62,12 @@ export function createTmdbClient(opts: {
       get(`/${media}/${id}`, {
         append_to_response: 'credits,recommendations,similar',
       }),
-    brief: (media, id) => get(`/${media}/${id}`, {}),
+    // A film carries imdb_id itself; a series has it among its external ids.
+    brief: (media, id) =>
+      get(
+        `/${media}/${id}`,
+        media === 'tv' ? { append_to_response: 'external_ids' } : {},
+      ),
     person: (id) =>
       get(`/person/${id}`, { append_to_response: 'combined_credits' }),
   };

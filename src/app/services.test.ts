@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
@@ -59,6 +60,7 @@ describe('createServices', () => {
       tmdb: 'k',
       gh: 't',
       repo: 'web-crab/kinoteka-data',
+      omdb: '',
     });
     expect(services.view.get()).toEqual({
       st: 'liked',
@@ -79,6 +81,7 @@ describe('createServices', () => {
       tmdb: '',
       gh: '',
       repo: 'web-crab/kinoteka-data',
+      omdb: '',
     });
     expect(services.view.get()).toEqual({
       st: 'later',
@@ -86,6 +89,28 @@ describe('createServices', () => {
       tg: [],
       nt: false,
     });
+  });
+
+  it('a new OMDb key asks again what failed with the old one, and only that', async () => {
+    const { services } = fakeServices();
+    const { queryClient } = services;
+    const fail = () => Promise.reject(new Error('OMDb не принял ключ'));
+    await queryClient
+      .fetchQuery({ queryKey: ['omdb', 'tt1'], queryFn: fail, retry: false })
+      .catch(() => {});
+    await queryClient.fetchQuery({
+      queryKey: ['omdb', 'tt2'],
+      queryFn: () => Promise.resolve('ok'),
+    });
+    services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
+    expect(queryClient.getQueryState(['omdb', 'tt1'])?.status).toBe('error');
+    services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['omdb', 'tt1'])?.status).toBe(
+        'pending',
+      ),
+    );
+    expect(queryClient.getQueryData(['omdb', 'tt2'])).toBe('ok');
   });
 
   it('persists config and view', () => {

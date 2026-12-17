@@ -205,6 +205,24 @@ describe('title brief for a card', () => {
     expect(briefOf({ id: 1 }, 'movie')).toEqual({ rating: null, country: '' });
   });
 
+  it('the IMDb id: a film in imdb_id, a series in external_ids; none, none', () => {
+    expect(briefOf({ id: 603, imdb_id: 'tt0133093' }, 'movie')).toEqual({
+      rating: null,
+      country: '',
+      imdb: 'tt0133093',
+    });
+    expect(
+      briefOf({ id: 1399, external_ids: { imdb_id: 'tt0944947' } }, 'tv'),
+    ).toMatchObject({ imdb: 'tt0944947' });
+    expect(briefOf({ id: 1, imdb_id: null }, 'movie')).not.toHaveProperty(
+      'imdb',
+    );
+    expect(briefOf({ id: 1, imdb_id: '' }, 'movie')).not.toHaveProperty('imdb');
+    expect(briefOf({ id: 1, external_ids: {} }, 'tv')).not.toHaveProperty(
+      'imdb',
+    );
+  });
+
   it('an ended or cancelled series: the year of its last episode', () => {
     const ended = {
       id: 1399,

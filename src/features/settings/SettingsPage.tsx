@@ -16,6 +16,7 @@ export default function SettingsPage() {
   const { catalog } = useCatalog();
   const nav = useSheetNav();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
+  const [omdb, setOmdb] = useState(cfg.omdb ?? '');
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
@@ -35,6 +36,14 @@ export default function SettingsPage() {
         spellCheck={false}
         value={tmdb}
         onChange={(e) => setTmdb(e.target.value)}
+      />
+      <Field
+        label="Ключ OMDb"
+        hint="Бесплатный ключ с omdbapi.com/apikey.aspx: оценка IMDb и «Оскары» с «Эмми» на карточках. Без него — оценка TMDB"
+        autoComplete="off"
+        spellCheck={false}
+        value={omdb}
+        onChange={(e) => setOmdb(e.target.value)}
       />
       <Field
         label="Токен GitHub"
@@ -59,6 +68,7 @@ export default function SettingsPage() {
               tmdb: tmdb.trim(),
               gh: gh.trim(),
               repo: repo.trim() || DEFAULT_REPO,
+              omdb: omdb.trim(),
             });
             services.notify('Сохранено');
             nav.close();
@@ -93,6 +103,7 @@ export default function SettingsPage() {
                   tmdb: '',
                   gh: '',
                   repo: c.repo,
+                  omdb: '',
                 }));
                 services.catalog.reset();
                 void services.clearTmdbCache();

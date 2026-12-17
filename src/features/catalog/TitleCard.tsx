@@ -4,14 +4,16 @@ import { titlePath, useSheetNav } from '../../app/nav';
 import { countryName, yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
-import { useBrief, usePrefetchTitle } from '../../shared/tmdb/queries';
+import { usePrefetchTitle } from '../../shared/tmdb/queries';
 import { Poster } from '../../shared/ui/Poster';
 import { Rating } from '../../shared/ui/Rating';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { useCardInfo } from './useCardInfo';
 
 /**
  * A poster card that opens the title; details start loading on hover, touch or focus.
- * The title takes one line; under it the years and the country, the TMDB score at the end.
+ * The title takes one line; under it the years and the country, the IMDb score (else
+ * TMDB's) at the end.
  * A mini card (lists inside a title or a person) asks TMDB nothing: its year and own score.
  */
 export function TitleCard(props: {
@@ -32,12 +34,9 @@ export function TitleCard(props: {
   const warm = () => prefetch(item);
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
-  const brief = useBrief(item, seen && !props.mini);
-  const rating = brief?.rating ?? null;
-  const meta = [
-    yearsOf(item.year, brief?.ended),
-    countryName(brief?.country ?? ''),
-  ]
+  const info = useCardInfo(item, { seen, mini: props.mini });
+  const rating = info.rating;
+  const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');
   return (

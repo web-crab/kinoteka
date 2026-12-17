@@ -8,6 +8,7 @@ const cfg: Cfg = {
   tmdb: 'fake-tmdb-key',
   gh: 'fake-gh-token',
   repo: 'fake/kinoteka-data',
+  omdb: 'fake-omdb-key',
 };
 const fresh = () =>
   createFakeBackend({ storage: new MemoryStorage(), images: 'local' });
@@ -114,6 +115,16 @@ describe('fake backend', () => {
     });
   });
 
+  it('brief gives the IMDb id: a film in imdb_id, a series in external_ids', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({
+      imdb_id: 'tt0245429',
+    });
+    await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
+      external_ids: { imdb_id: 'tt0944947' },
+    });
+  });
+
   it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {
     const tmdb = fresh().tmdb(cfg)!;
     await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({
@@ -129,6 +140,24 @@ describe('fake backend', () => {
   it('accessBox opens with FAKE_PASSWORD', async () => {
     const box = await fresh().accessBox();
     expect(await unseal(FAKE_PASSWORD, box!)).toEqual(cfg);
+  });
+
+  it('OMDb answers from fixtures; an unknown id is «Incorrect IMDb ID.»; no key, no client', async () => {
+    const backend = fresh();
+    expect(backend.omdb({ ...cfg, omdb: '' })).toBeNull();
+    const omdb = backend.omdb(cfg)!;
+    await expect(omdb.title('tt0133093')).resolves.toMatchObject({
+      Response: 'True',
+      imdbRating: '8.7',
+      Awards: 'Won 4 Oscars. 42 wins & 52 nominations total',
+    });
+    await expect(omdb.title('tt0944947')).resolves.toMatchObject({
+      Awards: 'Won 59 Primetime Emmys. 396 wins & 656 nominations total',
+    });
+    await expect(omdb.title('tt0234215')).resolves.toEqual({
+      Response: 'False',
+      Error: 'Incorrect IMDb ID.',
+    });
   });
 
   it('serves posters from the CDN or a local placeholder', () => {

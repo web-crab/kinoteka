@@ -42,6 +42,10 @@ export interface TmdbCrew extends TmdbPersonRef {
 }
 
 export interface TmdbDetails extends TmdbListItem {
+  /** A film's IMDb id */
+  imdb_id?: string | null;
+  /** A series' IMDb id, with append_to_response=external_ids */
+  external_ids?: { imdb_id?: string | null };
   runtime?: number | null;
   number_of_seasons?: number;
   production_countries?: { iso_3166_1: string }[];

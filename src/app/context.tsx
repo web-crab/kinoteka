@@ -4,6 +4,7 @@ import type { Recent } from '../shared/domain/recent';
 import type { Cfg, View } from '../shared/domain/types';
 import { useStore } from '../shared/store/store';
 import type { CatalogState } from '../shared/sync/catalogStore';
+import type { OmdbClient } from '../shared/omdb/client';
 import type { TmdbClient } from '../shared/tmdb/client';
 import type { Services } from './services';
 
@@ -68,6 +69,16 @@ export function useTmdb(): TmdbClient | null {
   // backend.tmdb() reads only the TMDB key of the config.
   return useMemo(
     () => backend.tmdb({ tmdb: key, gh: '', repo: '' }),
+    [backend, key],
+  );
+}
+
+/** The OMDb client for the current key; null without one. */
+export function useOmdb(): OmdbClient | null {
+  const { backend } = useServices();
+  const key = useCfg().omdb ?? '';
+  return useMemo(
+    () => backend.omdb({ tmdb: '', gh: '', repo: '', omdb: key }),
     [backend, key],
   );
 }

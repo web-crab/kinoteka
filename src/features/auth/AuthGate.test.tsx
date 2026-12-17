@@ -8,7 +8,7 @@ import { createTestServices, renderApp, TEST_CFG } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
-const signedOut = { tmdb: '', gh: '' };
+const signedOut = { tmdb: '', gh: '', omdb: '' };
 const login = () => screen.findByRole('dialog', { name: 'Вход' });
 
 it('without keys shows the login when access.json exists', async () => {

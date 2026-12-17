@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { installNetworkGuard } from './guard';
 
-it('rejects api.github.com and api.themoviedb.org and lets other hosts through', async () => {
+it('rejects api.github.com, api.themoviedb.org and omdbapi.com and lets other hosts through', async () => {
   const network = vi
     .fn<typeof fetch>()
     .mockImplementation(async () => new Response('ok'));
@@ -20,6 +20,9 @@ it('rejects api.github.com and api.themoviedb.org and lets other hosts through',
   await expect(
     target.fetch(new URL('https://uploads.github.com/x')),
   ).rejects.toThrow();
+  await expect(
+    target.fetch('https://www.omdbapi.com/?i=tt0133093&apikey=k'),
+  ).rejects.toThrow('www.omdbapi.com');
   expect(network).not.toHaveBeenCalled();
 
   await expect(

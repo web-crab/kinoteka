@@ -54,6 +54,7 @@ function readCfg(raw: unknown): Cfg {
     tmdb: text(o.tmdb),
     gh: text(o.gh),
     repo: text(o.repo) || DEFAULT_REPO,
+    omdb: text(o.omdb),
   };
 }
 
@@ -107,17 +108,23 @@ export function createServices(
       },
     },
   });
-  // A new TMDB key: answers that failed with the old one are asked again («Сохранить»
-  // refreshes the search too).
-  let tmdbKey = config.get().tmdb;
+  // A new TMDB or OMDb key: answers that failed with the old one are asked again
+  // («Сохранить» refreshes the search too).
+  const apiKeys = () => {
+    const cfg = config.get();
+    return { tmdb: cfg.tmdb, omdb: cfg.omdb ?? '' };
+  };
+  let keys = apiKeys();
   config.subscribe(() => {
-    const next = config.get().tmdb;
-    if (next === tmdbKey) return;
-    tmdbKey = next;
-    void queryClient.resetQueries({
-      queryKey: ['tmdb'],
-      predicate: (q) => q.state.status === 'error',
-    });
+    const next = apiKeys();
+    for (const api of ['tmdb', 'omdb'] as const) {
+      if (next[api] === keys[api]) continue;
+      void queryClient.resetQueries({
+        queryKey: [api],
+        predicate: (q) => q.state.status === 'error',
+      });
+    }
+    keys = next;
   });
   const persist = opts.persist ?? typeof indexedDB !== 'undefined';
   const persister = persist
