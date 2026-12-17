@@ -51,3 +51,22 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
     expect(home?.height).toBe(logo?.height);
   }
 });
+
+test('from 1440 px wide the cards are at least 240 px, narrower screens keep 172', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'computer screens only');
+  await page.goto('');
+  await login(page);
+  const card = page.getByRole('main').getByRole('button').first();
+  const widthAt = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    return (await card.boundingBox())?.width ?? 0;
+  };
+  expect(await widthAt(1439)).toBeLessThan(200);
+  for (const width of [1440, 1920, 2560]) {
+    const w = await widthAt(width);
+    expect(w, `${width} px`).toBeGreaterThanOrEqual(240);
+    expect(w, `${width} px`).toBeLessThan(310);
+  }
+});

@@ -132,7 +132,10 @@ it('posters are lazy, responsive and CORS-enabled', () => {
   expect(img).toHaveAttribute('decoding', 'async');
   expect(img).toHaveAttribute('crossorigin', 'anonymous');
   expect(img).toHaveAttribute('alt', '');
-  expect(img).toHaveAttribute('sizes', '(max-width: 480px) 33vw, 200px');
+  expect(img).toHaveAttribute(
+    'sizes',
+    '(max-width: 480px) 33vw, (min-width: 1440px) 300px, 200px',
+  );
   expect(img.getAttribute('srcset')).toMatch(/185w, .+ 342w, .+ 500w$/);
 });
 
