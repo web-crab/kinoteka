@@ -1,15 +1,16 @@
-import { useCatalog, useViewState } from '../../app/context';
+import { useCatalog, useCatalogPlace } from '../../app/context';
 import { kindCounts } from '../../shared/domain/filters';
 import { KIND_FILTERS } from '../../shared/domain/labels';
+import { PlaceLink } from './PlaceLink';
 import type { Place } from './usePlace';
 
 /** The caption of a group in the left column; there is none on a phone. */
 export const GROUP_LABEL =
   'm-0 hidden px-3 pb-1 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:block';
 
-/** A filter button: a short tab on a phone, a full-width row in the left column. */
+/** A filter: a short tab on a phone, a full-width row in the left column. */
 export const FILTER_BUTTON =
-  'h-[34px] flex-none px-3 text-sm font-semibold text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:flex lg:h-10 lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-aria-pressed:hover:bg-mauve-900';
+  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-semibold text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-900';
 
 /**
  * The label and the count of a filter button: side by side on a phone, apart in a row.
@@ -39,7 +40,8 @@ export function FilterLabel(props: {
 /** Types with how many titles each would show in the list, the search or its recent titles. */
 export function KindTabs(props: { place: Place }) {
   const { catalog } = useCatalog();
-  const [view, setView] = useViewState();
+  const here = useCatalogPlace();
+  const { view } = here;
   const { q, extra, searching } = props.place;
   const counts = kindCounts(catalog, view, q, extra, searching);
   return (
@@ -50,15 +52,14 @@ export function KindTabs(props: { place: Place }) {
     >
       <p className={GROUP_LABEL}>Тип</p>
       {KIND_FILTERS.map(([kd, name]) => (
-        <button
+        <PlaceLink
           key={kd}
-          type="button"
-          aria-pressed={view.kd === kd}
-          onClick={() => setView((v) => ({ ...v, kd }))}
-          className={`${FILTER_BUTTON} rounded-[10px] aria-pressed:bg-accent/20 aria-pressed:text-accent`}
+          to={{ ...here, view: { ...view, kd } }}
+          current={view.kd === kd}
+          className={`${FILTER_BUTTON} rounded-[10px] current:bg-accent/20 current:text-accent`}
         >
           <FilterLabel name={name} count={counts[kd]} accent={view.kd === kd} />
-        </button>
+        </PlaceLink>
       ))}
     </div>
   );

@@ -22,6 +22,6 @@ export async function login(page: Page) {
 }
 
 export const statusTab = (page: Page, name: string) =>
-  page.getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
+  page.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
 
 export const cards = (page: Page) => page.getByRole('main').getByRole('button');

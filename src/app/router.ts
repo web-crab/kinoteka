@@ -5,6 +5,7 @@ import {
   createRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { readCatalogSearch } from '../shared/domain/place';
 import { Shell } from './App';
 import type { Services } from './services';
 
@@ -16,8 +17,12 @@ export interface RouterContext {
 
 const BASE = import.meta.env.BASE_URL;
 
-/** The catalog is the root: it stays under every window and sheet. */
+/**
+ * The catalog is the root: it stays under every window and sheet, and its place (the
+ * list or the search, the type, the tags, the query) is the address's search.
+ */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
+  validateSearch: readCatalogSearch,
   component: Shell,
 });
 

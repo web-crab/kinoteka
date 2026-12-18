@@ -1,5 +1,5 @@
 import { Settings } from 'lucide-react';
-import { useCatalog, useSearchPlace, useServices } from '../../app/context';
+import { useCatalog, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useSheetNav, type SheetState } from '../../app/nav';
 import { KindTabs } from './KindTabs';
@@ -26,13 +26,14 @@ function SyncLabel() {
  */
 export function Header(props: {
   q: string;
-  onQ(q: string): void;
+  onQ(q: string, enter?: boolean): void;
+  onEnter(): void;
   place: Place;
   inert?: boolean;
 }) {
   const { backend } = useServices();
   const nav = useSheetNav();
-  const place = useSearchPlace();
+  const { searching } = props.place;
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
     // fixed bottom bar inside it.
@@ -66,9 +67,9 @@ export function Header(props: {
         </div>
         <SearchBox
           q={props.q}
-          searching={place.searching}
+          searching={searching}
           onQ={props.onQ}
-          onEnter={place.enter}
+          onEnter={props.onEnter}
         />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
           <SyncLabel />
@@ -82,7 +83,7 @@ export function Header(props: {
           </button>
         </div>
       </div>
-      <StatusTabs searching={place.searching} onPick={place.leave} />
+      <StatusTabs />
       <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
         <KindTabs place={props.place} />
         <TagFilter place={props.place} />

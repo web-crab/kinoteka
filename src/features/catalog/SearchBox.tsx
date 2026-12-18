@@ -7,7 +7,8 @@ export function SearchBox(props: {
   q: string;
   /** The search page is the place: the row looks pressed, like the current list. */
   searching: boolean;
-  onQ(q: string): void;
+  /** A new query; `enter` (typing) opens the search. */
+  onQ(q: string, enter?: boolean): void;
   onEnter(): void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,10 +37,7 @@ export function SearchBox(props: {
         enterKeyHint="search"
         value={props.q}
         onClick={props.onEnter}
-        onChange={(e) => {
-          props.onQ(e.target.value);
-          props.onEnter();
-        }}
+        onChange={(e) => props.onQ(e.target.value, true)}
         className="h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {props.q && (

@@ -1,11 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
-import {
-  normalizeView,
-  pruneView,
-  withoutTags,
-} from '../shared/domain/filters';
+import { normalizeView, pruneView } from '../shared/domain/filters';
 import { readRecent, type Recent } from '../shared/domain/recent';
 import type { Cfg, View } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
@@ -26,11 +22,10 @@ export interface Services {
   backend: Backend;
   kv: Kv;
   config: Store<Cfg>;
+  /** The last list: what the bare address shows. */
   view: Store<View>;
   /** The search history of this browser. */
   recent: Store<Recent>;
-  /** Whether the search is the place; its query waits while a list is shown. */
-  searching: Store<boolean>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
@@ -71,12 +66,8 @@ export function createServices(
   const kv = createKv(backend.kvPrefix, opts.storage);
   const config = createStore(readCfg(kv.get<unknown>('cfg', null)));
   const view = createStore(normalizeView(kv.get<unknown>('view', null)));
-  const searching = createStore(false);
   persistTo(config, kv, 'cfg');
-  // Tags chosen in the search stay out of storage: a reload opens the list, without them.
-  view.subscribe(() =>
-    kv.set('view', searching.get() ? withoutTags(view.get()) : view.get()),
-  );
+  persistTo(view, kv, 'view');
   const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
   persistTo(recent, kv, 'recent');
 
@@ -146,7 +137,6 @@ export function createServices(
     config,
     view,
     recent,
-    searching,
     catalog,
     toasts,
     notify,

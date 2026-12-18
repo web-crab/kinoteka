@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* The current list, type or tags of the left column: links that mark it with aria-current. */
+@custom-variant current (&[aria-current]);
+
 @theme {
   /* The one color of our own: the old site's coral accent (action, link, focus, logo). */
   --color-accent: #ff5a4e;

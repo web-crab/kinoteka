@@ -13,7 +13,7 @@ import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
 const cards = () => within(main()).getAllByRole('button');
-const tab = (name: string) => screen.getByRole('button', { name });
+const tab = (name: string) => screen.getByRole('link', { name });
 
 function expectCards(names: string[]) {
   const list = cards();
@@ -32,15 +32,15 @@ it('shows status tabs with counts', async () => {
   ]) {
     expect(tab(name)).toBeVisible();
   }
-  expect(tab('Напотом 3')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('Напотом 3')).toHaveAttribute('aria-current', 'page');
 });
 
 it('a type narrows the list, but every list keeps counting all its titles', async () => {
   const { user } = await renderApp();
   const kinds = screen.getByRole('group', { name: 'Тип' });
-  expect(within(kinds).getAllByRole('button')).toHaveLength(5);
+  expect(within(kinds).getAllByRole('link')).toHaveLength(5);
   await user.click(tab('Мультфильмы 2'));
-  expect(tab('Мультфильмы 2')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('Мультфильмы 2')).toHaveAttribute('aria-current', 'page');
   expect(cards()).toHaveLength(2);
   expect(tab('Напотом 3')).toBeVisible();
   expect(tab('Топчик 3')).toBeVisible();
@@ -70,11 +70,11 @@ it('the tag filter is AND and «Сбросить» clears it', async () => {
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
   await user.click(tab('с друзьями 1'));
   expectCards(['Бойцовский клуб 1999']);
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
   await user.click(tab('Сбросить'));
   expect(cards()).toHaveLength(3);
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByRole('button', { name: 'Сбросить' })).toBeNull();
+  expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
+  expect(screen.queryByRole('link', { name: 'Сбросить' })).toBeNull();
 });
 
 it('switching to another status resets selected tags; the same status keeps them', async () => {
@@ -82,7 +82,7 @@ it('switching to another status resets selected tags; the same status keeps them
   await user.click(tab('Топчик 3'));
   await user.click(tab('пересмотреть 2'));
   await user.click(tab('Топчик 3'));
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
   await user.click(tab('Напотом 3'));
   expect(services.view.get()).toEqual({
     st: 'later',
@@ -91,7 +91,7 @@ it('switching to another status resets selected tags; the same status keeps them
     nt: false,
   });
   await user.click(tab('Топчик 3'));
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
 });
 
 it('shows the empty states', async () => {
@@ -101,7 +101,7 @@ it('shows the empty states', async () => {
     screen.getByRole('heading', { level: 2, name: 'Топчик 0' }),
   ).toBeVisible();
   expect(screen.queryByText('Ничего с такими тегами')).toBeNull();
-  expect(tab('однажды 0')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('однажды 0')).toHaveAttribute('aria-current', 'page');
   a.unmount();
   // An empty list says nothing: its title already counts 0.
   const b = await renderApp({ view: { st: 'meh', kd: 'cartoon' } });
@@ -167,28 +167,28 @@ it('the gear opens the settings', async () => {
   ).toBeVisible();
 });
 
-it('the search is a place like a list: no list is pressed, the tags are those of the matches, chosen anew', async () => {
+it('the search is a place like a list: no list is current, the tags are those of the matches, chosen anew', async () => {
   const { user } = await renderApp({
     view: { st: 'liked', tg: ['с друзьями'] },
   });
   const search = screen.getByRole('searchbox', { name: 'Поиск' });
   await user.type(search, 'мат');
-  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.queryByRole('button', { name: /^с друзьями/ })).toBeNull();
+  expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
+  expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
+  expect(screen.queryByRole('link', { name: /^с друзьями/ })).toBeNull();
   await user.click(tab('пересмотреть 1'));
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-current', 'page');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(search).toHaveValue('');
   expect(search).toHaveFocus();
   // An empty search is the search page: its tags are those of the recent titles, none yet.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   await user.type(search, 'мат');
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
   await user.click(tab('Пойдет 1'));
   // The query waits in the field for a return to the search.
   expect(search).toHaveValue('мат');
-  expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('Пойдет 1')).toHaveAttribute('aria-current', 'page');
 });
 
 it('the search is the first row, «Поиск», above the lists without a caption', async () => {
@@ -223,15 +223,15 @@ it('types count what the list holds; tags do not change them', async () => {
 it('«Без тегов» shows titles without tags; a tag and «Без тегов» exclude each other', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.click(tab('Без тегов 1'));
-  expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('Без тегов 1')).toHaveAttribute('aria-current', 'page');
   expectCards(['Аркейн 2021']);
   await user.click(tab('пересмотреть 2'));
-  expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('Без тегов 1')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(2);
   await user.click(tab('Без тегов 1'));
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   await user.click(tab('Сбросить'));
-  expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('Без тегов 1')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(3);
 });
 
@@ -378,9 +378,9 @@ it("the chosen type's count is accent; other counts, a chosen tag's too, are not
   expect(count('Фильмы 2', '2')).toHaveClass('text-accent');
   expect(count('Всё 3', '3')).not.toHaveClass('text-accent');
   const again = () =>
-    screen.getByRole('button', { name: /^пересмотреть \d+$/ });
+    screen.getByRole('link', { name: /^пересмотреть \d+$/ });
   await user.click(again());
-  expect(again()).toHaveAttribute('aria-pressed', 'true');
+  expect(again()).toHaveAttribute('aria-current', 'page');
   expect(again().lastElementChild).not.toHaveClass('text-accent');
 });
 

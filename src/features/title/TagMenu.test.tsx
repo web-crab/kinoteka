@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
+import type { SheetState } from '../../app/nav';
 import { renderApp } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -171,10 +172,13 @@ it('a left-column click with the menu open lands on the catalog', async () => {
   );
   const { user } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
-  await user.click(screen.getByRole('button', { name: /^Напотом \d+$/ }));
+  await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(history.state).toEqual({ depth: 0 });
+  // No step of the window or the menu is left.
+  const state = history.state as SheetState | null;
+  expect(state?.menu).toBeUndefined();
+  expect(state?.depth ?? 0).toBe(0);
 });
 
 it('a chip opens the same menu', async () => {

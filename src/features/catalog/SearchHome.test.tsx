@@ -5,7 +5,7 @@ import { renderApp } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const main = () => screen.getByRole('main');
-const tab = (name: string) => screen.getByRole('button', { name });
+const tab = (name: string) => screen.getByRole('link', { name });
 const heading = (name: string) =>
   screen.queryByRole('heading', { level: 2, name });
 const HINT = 'Здесь появятся недавние запросы и то, что вы открывали';
@@ -51,7 +51,7 @@ function stored(storage: Storage) {
   } | null;
 }
 
-it('a click on the field opens the search page: «Поиск», no list pressed; the type counts the recent titles', async () => {
+it('a click on the field opens the search page: «Поиск», no list current; the type counts the recent titles', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   const steps = history.length;
   await user.click(searchbox());
@@ -59,7 +59,7 @@ it('a click on the field opens the search page: «Поиск», no list pressed;
   expect(location.pathname).toBe('/kinoteka/');
   expect(history.length).toBe(steps);
   expect(heading('Поиск')).toBeVisible();
-  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(tab('Всё 0')).toBeVisible();
   // No recent titles, so no tags to choose.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
@@ -146,21 +146,21 @@ it('a list keeps the query waiting; the search shows it again, the tags chosen a
   await user.type(searchbox(), 'мат');
   await user.click(tab('пересмотреть 1'));
   await user.click(tab('Топчик 3'));
-  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(heading('Топчик 3')).toBeVisible();
   expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
   expect(searchbox()).toHaveValue('мат');
   expect(searchbox().parentElement).not.toHaveClass('lg:bg-mauve-800');
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   await user.click(searchbox());
-  expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(
     within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
       'button',
       { name: 'Топчик Матрица 1999' },
     ),
   ).toBeVisible();
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'false');
+  expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
 });
 
 it('clearing the waiting query on a list keeps the list and its tags', async () => {
@@ -171,7 +171,7 @@ it('clearing the waiting query on a list keeps the list and its tags', async () 
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(searchbox()).toHaveValue('');
   expect(heading('Топчик 2')).toBeVisible();
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
 });
 
 it('closing a title opened from the search returns to the search with its query', async () => {
@@ -225,11 +225,11 @@ it('a recent query drops the tags chosen on the search page, as typing does', as
   });
   await user.click(searchbox());
   await user.click(tab('пересмотреть 1'));
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-pressed', 'true');
+  expect(tab('пересмотреть 1')).toHaveAttribute('aria-current', 'page');
   await user.click(within(main()).getByRole('button', { name: 'форрест' }));
   expect(searchbox()).toHaveValue('форрест');
   expect(
-    screen.queryByRole('button', { name: /^пересмотреть/, pressed: true }),
+    screen.queryByRole('link', { name: /^пересмотреть/, current: 'page' }),
   ).toBeNull();
   expect(
     await screen.findByRole('region', { name: 'Найдено в TMDB' }),
@@ -240,14 +240,14 @@ it('back to a waiting query, the type counts match the results at once, not a mo
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'форрест');
   await screen.findByRole('region', { name: 'Найдено в TMDB' });
-  const all = screen.getByRole('button', { name: /^Всё \d+$/ });
+  const all = screen.getByRole('link', { name: /^Всё \d+$/ });
   await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
   const counted = all.textContent;
   await user.click(tab('Топчик 3'));
   // Long enough on the list for any debounce to settle there.
   await new Promise((r) => setTimeout(r, 400));
   await user.click(searchbox());
-  expect(screen.getByRole('button', { name: /^Всё \d+$/ })).toHaveTextContent(
+  expect(screen.getByRole('link', { name: /^Всё \d+$/ })).toHaveTextContent(
     counted!,
   );
 });

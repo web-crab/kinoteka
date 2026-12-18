@@ -1,7 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- the provider and its hooks belong together */
+import { rootRouteId, useSearch } from '@tanstack/react-router';
 import { createContext, use, useMemo, type ReactNode } from 'react';
+import { pruneView } from '../shared/domain/filters';
+import { toPlace, type CatalogPlace } from '../shared/domain/place';
 import type { Recent } from '../shared/domain/recent';
-import type { Cfg, View } from '../shared/domain/types';
+import type { Cfg } from '../shared/domain/types';
 import { useStore } from '../shared/store/store';
 import type { CatalogState } from '../shared/sync/catalogStore';
 import type { OmdbClient } from '../shared/omdb/client';
@@ -30,14 +33,6 @@ export function useCfg(): Cfg {
   return useStore(useServices().config);
 }
 
-export function useViewState(): [
-  View,
-  (next: View | ((prev: View) => View)) => void,
-] {
-  const { view } = useServices();
-  return [useStore(view), view.set];
-}
-
 export function useRecent(): [
   Recent,
   (next: Recent | ((prev: Recent) => Recent)) => void,
@@ -47,16 +42,16 @@ export function useRecent(): [
 }
 
 /**
- * Whether the search is the place, and the ways in and out. It is no step of the browser
- * history: «Назад» does not lead out of it, and its query waits while a list is shown.
+ * Where the catalog is, by the address: the list or the search, the type, the tags and the
+ * query. A bare address shows the last list. Tags the catalog no longer has are left out.
  */
-export function useSearchPlace() {
-  const { searching } = useServices();
-  return {
-    searching: useStore(searching),
-    enter: () => searching.set(true),
-    leave: () => searching.set(false),
-  };
+export function useCatalogPlace(): CatalogPlace {
+  const search = useSearch({ from: rootRouteId });
+  const last = useStore(useServices().view);
+  const { catalog } = useCatalog();
+  const place = toPlace(search, last);
+  const view = pruneView(place.view, catalog);
+  return view === place.view ? place : { ...place, view };
 }
 
 export function useCatalog(): CatalogState {

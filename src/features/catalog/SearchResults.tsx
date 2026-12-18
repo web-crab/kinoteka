@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCatalog, useCfg, useRecent, useViewState } from '../../app/context';
+import { useCatalog, useCatalogPlace, useCfg, useRecent } from '../../app/context';
 import {
   kindMatches,
   searchCatalog,
@@ -31,7 +31,7 @@ function Block(props: { title: string; count?: number; children: ReactNode }) {
  */
 export function SearchResults(props: { found: SearchFound }) {
   const { catalog } = useCatalog();
-  const [view] = useViewState();
+  const { view } = useCatalogPlace();
   const hasKey = useCfg().tmdb !== '';
   const [, setRecent] = useRecent();
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));

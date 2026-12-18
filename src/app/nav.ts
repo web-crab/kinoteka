@@ -54,7 +54,8 @@ export function bootstrapHistory(base: string): void {
     }
     return;
   }
-  history.replaceState({ depth: 0 }, '', `${root}/`);
+  // The catalog beneath shows the place the address names.
+  history.replaceState({ depth: 0 }, '', `${root}/${search}`);
   history.pushState({ depth: 1 }, '', pathname + search + hash);
 }
 
@@ -72,7 +73,8 @@ export function useSheetNav() {
       if (path === here && !opts.replace) return;
       // Read the live state: two quick taps must not get the same depth.
       const depth = depthOf(history.state) ?? 0;
-      navigate(path, {
+      // The catalog's place goes along: it stays the same under the sheet.
+      navigate(path + location.search, {
         state: { depth: depth + 1, item },
         replace: opts.replace,
       });
@@ -89,7 +91,7 @@ export function useSheetNav() {
         history.go(-steps);
         return done;
       }
-      navigate('/', { replace: true });
+      navigate('/' + location.search, { replace: true });
       return Promise.resolve();
     },
     /** The tag menu's own step: the same address, so «Назад» closes the menu alone. */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCatalog, useServices, useViewState } from '../../app/context';
+import { useCatalog, useServices } from '../../app/context';
 import {
   allTags,
   cleanTag,
@@ -15,7 +15,6 @@ import { NavRow } from '../../shared/ui/NavRow';
 function TagRow(props: { tag: string; count: number }) {
   const { tag, count } = props;
   const services = useServices();
-  const [, setView] = useViewState();
   const [draft, setDraft] = useState(tag);
   return (
     <form
@@ -25,8 +24,9 @@ function TagRow(props: { tag: string; count: number }) {
         e.preventDefault();
         const to = cleanTag(draft);
         if (!to || to === tag) return;
-        // The filter first: the catalog change prunes names it does not know.
-        setView((v) => renameInView(v, tag, to));
+        // The last list first: the catalog change prunes names it does not know. An address
+        // keeps the old name, and its choice loses the tag.
+        services.view.set((v) => renameInView(v, tag, to));
         services.catalog.change(
           renameTag(tag, to),
           commitMessage.renameTag(tag, to),

@@ -1,5 +1,5 @@
 import { History, X } from 'lucide-react';
-import { useCatalog, useRecent, useViewState } from '../../app/context';
+import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
 import { kindMatches, tagsMatch } from '../../shared/domain/filters';
 import {
   addTitle,
@@ -19,7 +19,7 @@ import { PlaceTitle } from './PlaceTitle';
 export function SearchHome(props: { onQ(q: string): void }) {
   const { catalog } = useCatalog();
   const [recent, setRecent] = useRecent();
-  const [view] = useViewState();
+  const { view } = useCatalogPlace();
   const empty = !recent.queries.length && !recent.titles.length;
   const titles = recentTitles(catalog.items, recent.titles).filter(
     (i) => kindMatches(i, view.kd) && tagsMatch(i, view),

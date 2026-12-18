@@ -1,4 +1,4 @@
-import { useCatalog, useRecent, useSearchPlace } from '../../app/context';
+import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
 import { recentTitles } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
 import { useSearchFound, type SearchFound } from './useSearchFound';
@@ -21,7 +21,7 @@ export interface Place {
 export function usePlace(q: string): Place {
   const { catalog } = useCatalog();
   const [recent] = useRecent();
-  const { searching } = useSearchPlace();
+  const { searching } = useCatalogPlace();
   const found = useSearchFound(q);
   const typed = q.trim() !== '';
   let extra: readonly Item[] = [];

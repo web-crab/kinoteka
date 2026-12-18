@@ -108,7 +108,7 @@ it('a left-column click closes the window and does what was clicked', async () =
     view: { st: 'liked' },
   });
   await screen.findByRole('dialog', { name: 'Матрица' });
-  await user.click(screen.getByRole('button', { name: /^Напотом \d+$/ }));
+  await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   await waitFor(() => expect(services.view.get().st).toBe('later'));
   expect(screen.queryByRole('dialog')).toBeNull();

@@ -30,7 +30,7 @@ test('the tag filter shows only tagged titles; switching status resets it', asyn
   await login(page);
   await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(3);
-  const friends = page.getByRole('button', {
+  const friends = page.getByRole('link', {
     name: 'с друзьями 1',
     exact: true,
   });
@@ -41,7 +41,7 @@ test('the tag filter shows only tagged titles; switching status resets it', asyn
   await expect(cards(page)).toHaveCount(3);
   await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(3);
-  await expect(friends).toHaveAttribute('aria-pressed', 'false');
+  await expect(friends).not.toHaveAttribute('aria-current');
 });
 
 test('a card shows the years and the country, not the type', async ({

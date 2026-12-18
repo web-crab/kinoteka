@@ -163,26 +163,6 @@ describe('createServices', () => {
     });
   });
 
-  it('keeps tags chosen in the search out of the stored view: a reload opens the list without them', () => {
-    const { services, storage } = fakeServices({
-      st: 'liked',
-      kd: 'all',
-      tg: [],
-    });
-    const saved = () => JSON.parse(storage.getItem('kt-dev.view')!);
-    services.searching.set(true);
-    services.view.set((v) => ({ ...v, kd: 'film', tg: ['пересмотреть'] }));
-    expect(saved()).toMatchObject({
-      st: 'liked',
-      kd: 'film',
-      tg: [],
-      nt: false,
-    });
-    services.searching.set(false);
-    services.view.set((v) => ({ ...v, tg: ['пересмотреть'] }));
-    expect(saved().tg).toEqual(['пересмотреть']);
-  });
-
   it('drops deleted tags from the view', async () => {
     const { services } = fakeServices({
       st: 'liked',

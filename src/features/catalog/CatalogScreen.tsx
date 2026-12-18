@@ -1,5 +1,5 @@
 import { useLocation } from 'wouter';
-import { useCatalog, useRecent, useViewState } from '../../app/context';
+import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
 import { isWindowPath } from '../../app/nav';
 import { useWide } from '../../shared/lib/useWide';
 import { addQuery } from '../../shared/domain/recent';
@@ -15,7 +15,7 @@ import { usePlace } from './usePlace';
 
 function CatalogSection() {
   const { catalog } = useCatalog();
-  const [view] = useViewState();
+  const { view } = useCatalogPlace();
   const items = visibleItems(catalog, view);
   if (items.length) return <CatalogGrid items={items} />;
   // An empty list, or tags that match nothing, say nothing: the list's title counts 0.
@@ -35,7 +35,7 @@ function CatalogSection() {
  */
 function SectionTitle() {
   const { catalog } = useCatalog();
-  const [view] = useViewState();
+  const { view } = useCatalogPlace();
   const count = visibleItems(catalog, view).length;
   return (
     <PlaceTitle
@@ -50,7 +50,13 @@ function SectionTitle() {
  * The catalog: the navigation (a header and a bottom bar on a phone, a left column on a
  * computer), then the section, the search page or the search results.
  */
-export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
+export function CatalogScreen(props: {
+  q: string;
+  /** A new query; `enter` (typing) opens the search, else a list keeps it waiting. */
+  onQ(q: string, enter?: boolean): void;
+  /** A click on the field: the search, with the query that waited. */
+  onEnter(): void;
+}) {
   const place = usePlace(props.q);
   const { searching } = place;
   const [, setRecent] = useRecent();
@@ -68,6 +74,7 @@ export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
       <Header
         q={props.q}
         onQ={props.onQ}
+        onEnter={props.onEnter}
         place={place}
         inert={covered && !wide}
       />
