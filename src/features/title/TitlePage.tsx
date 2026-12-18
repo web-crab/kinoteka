@@ -30,6 +30,7 @@ import { PersonCard } from '../catalog/PersonCard';
 import { TitleCard } from '../catalog/TitleCard';
 import { cardOptions, scoreOf } from '../catalog/useCardInfo';
 import { AwardsPanel } from './AwardsPanel';
+import { useSimilar } from './similar';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
@@ -154,7 +155,14 @@ export function TitlePage(props: { media: Media; id: number }) {
   const card = useQuery(cardOptions(tmdb, useOmdb(), media, id));
   const top = useQuery(topOptions(tmdb, media));
   const data = details.data;
-  const { data: parts = [] } = useCollection(data?.collection?.id ?? null);
+  const coll = useCollection(data?.collection?.id ?? null);
+  const parts = coll.data ?? [];
+  // The collection's films stay out of «Похожее»: it waits for them.
+  const similar = useSimilar(
+    data?.similar,
+    coll.isLoading ? undefined : parts,
+    catalog.items,
+  );
 
   const mine = catalog.items.find((i) => i.id === itemId);
   const base =
@@ -288,7 +296,7 @@ export function TitlePage(props: { media: Media; id: number }) {
               </div>
             </section>
           )}
-          <Cards name="Похожее" items={data.similar} />
+          <Cards name="Похожее" items={similar} />
         </>
       )}
     </div>

@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
-import { fix } from '../../shared/domain/catalog';
+import { fix, setStatus } from '../../shared/domain/catalog';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
@@ -106,9 +106,30 @@ it('all parts of the collection, the open one too, as cards', async () => {
   expect(cards[1]).toHaveAccessibleName(/^Матрица: Перезагрузка 2003/);
   expect(cards[2]).toHaveAccessibleName(/^Матрица: Революция 2003/);
   expect(cards[3]).toHaveAccessibleName(/^Матрица: Воскрешение 2021/);
-  expect(
-    within(win()).getByRole('region', { name: 'Похожее' }),
-  ).toBeInTheDocument();
+});
+
+it('«Похожее» hides the parts of the collection and the titles of the catalog, and follows the catalog', async () => {
+  const { services } = renderApp({ path: '/movie/603' });
+  // TMDB's similar titles: «Перезагрузка» and «Революция» (the collection), «Терминатор 2».
+  const similar = await within(win()).findByRole('region', {
+    name: 'Похожее',
+  });
+  const cards = within(similar).getAllByRole('button');
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toHaveAccessibleName(/^Терминатор 2/);
+  const t2 = searchItems(response).find((i) => i.tmdb === 280) ?? {
+    ...reloaded,
+    id: 'movie:280',
+    tmdb: 280,
+    title: 'Терминатор 2',
+  };
+  act(() =>
+    services.catalog.change(
+      setStatus(t2, 'later', t2.kind, new Date().toISOString()),
+      '+ Терминатор 2',
+    ),
+  );
+  expect(within(win()).queryByRole('region', { name: 'Похожее' })).toBeNull();
 });
 
 it("the window's score shows once OMDb has answered: never TMDB's first", async () => {

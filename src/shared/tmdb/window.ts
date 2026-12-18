@@ -25,7 +25,7 @@ export interface TitleWindow {
   crewRole: 'Режиссёр' | 'Создатель';
   /** The first 14 (two rows of seven), the character as sub. */
   cast: PersonRef[];
-  /** Up to 18: recommendations, then similar, without repeats. */
+  /** Recommendations, then similar, without repeats: up to 40, a page of each. */
   similar: Item[];
   collection: { id: number; name: string } | null;
   /** TMDB's own score. */
@@ -117,7 +117,6 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     ...(raw.similar?.results ?? []),
   ]
     .filter((x) => !seen.has(x.id) && Boolean(seen.add(x.id)))
-    .slice(0, 18)
     .map((x) => toItem(x, isMedia(x.media_type) ? x.media_type : media));
   const imdb =
     (media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id) || null;

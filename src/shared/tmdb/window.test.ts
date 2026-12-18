@@ -73,7 +73,7 @@ describe('mapTitleWindow', () => {
     expect(mapTitleWindow(raw, 'movie').genres).toBe('комедия');
   });
 
-  it('similar keeps 18 without repeats, recommendations first', () => {
+  it('similar keeps every title once, recommendations first', () => {
     const raw = movie();
     const many = Array.from({ length: 30 }, (_, i) => ({
       id: 1000 + i,
@@ -83,8 +83,8 @@ describe('mapTitleWindow', () => {
     raw.recommendations = { results: [many[0]!, many[1]!] };
     raw.similar = { results: many };
     const ids = mapTitleWindow(raw, 'movie').similar.map((i) => i.tmdb);
-    expect(ids).toHaveLength(18);
-    expect(new Set(ids).size).toBe(18);
+    expect(ids).toHaveLength(30);
+    expect(new Set(ids).size).toBe(30);
     expect(ids.slice(0, 3)).toEqual([1000, 1001, 1002]);
   });
 
