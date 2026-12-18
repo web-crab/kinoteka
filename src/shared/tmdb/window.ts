@@ -38,6 +38,8 @@ export interface TitleWindow {
   collection: { id: number; name: string } | null;
   /** The films of the collection by date, the open one too; [] without one. */
   parts: Item[];
+  /** The collection did not come: the window is asked again on the next open. */
+  partsFailed?: true;
   /** TMDB's own score. */
   rating: number | null;
 }

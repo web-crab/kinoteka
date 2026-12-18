@@ -29,7 +29,8 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
 
 /**
  * A title's window in one query: the details, mapped, with the films of its collection by
- * date. A collection that fails leaves «Все части» out, not the window.
+ * date. A collection that fails leaves «Все части» out, not the window, and only until
+ * the next open.
  */
 export function titleOptions(
   tmdb: TmdbClient | null,
@@ -44,11 +45,13 @@ export function titleOptions(
           if (!window.collection) return window;
           const parts = await tmdb
             .collection(window.collection.id)
-            .then(mapCollection, () => []);
-          return { ...window, parts };
+            .then(mapCollection, () => null);
+          return parts
+            ? { ...window, parts }
+            : { ...window, partsFailed: true };
         }
       : skipToken,
-    staleTime: WEEK,
+    staleTime: (query) => (query.state.data?.partsFailed ? 0 : WEEK),
   });
 }
 

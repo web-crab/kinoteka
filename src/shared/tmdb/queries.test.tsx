@@ -84,6 +84,25 @@ describe('TMDB queries', () => {
     expect(film.result.current.data?.collection?.id).toBe(2344);
   });
 
+  it('a collection that failed is asked again on the next open', async () => {
+    const { services, wrapper } = setup();
+    const tmdb = services.backend.tmdb(services.config.get())!;
+    const collection = vi
+      .spyOn(tmdb, 'collection')
+      .mockRejectedValueOnce(new Error('Нет связи с TMDB'));
+    const first = renderHook(() => useTitleWindow('movie', 603), { wrapper });
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+    expect(first.result.current.data?.parts).toEqual([]);
+    first.unmount();
+    const again = renderHook(() => useTitleWindow('movie', 603), { wrapper });
+    await waitFor(() =>
+      expect(again.result.current.data?.parts.map((p) => p.tmdb)).toEqual([
+        603, 604, 605, 624860,
+      ]),
+    );
+    expect(collection).toHaveBeenCalledTimes(2);
+  });
+
   it('the top: the ids of the 250 best, in order, from 13 pages', async () => {
     const { services } = setup();
     const tmdb = services.backend.tmdb(services.config.get())!;
