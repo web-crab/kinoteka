@@ -1,4 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useOmdb, useTmdb } from '../../app/context';
 import type { Item } from '../../shared/domain/types';
 import type { TitleWindow } from '../../shared/tmdb/window';
@@ -39,26 +40,35 @@ export function bestSimilar(
   return [...pool].sort(byScore((i) => score.get(i) ?? null)).slice(0, SHOWN);
 }
 
+const sameIds = (a: readonly Item[], b: readonly Item[]) =>
+  a.length === b.length && a.every((x, i) => x.id === b[i]!.id);
+
 /**
  * «Похожее» as the window shows it: the pool's cards are asked together and ranked once
- * all have come, so the block appears whole, in its final order. It follows the catalog:
- * a title put into a list leaves, the next one comes in. Empty until then.
+ * all have come, so the block appears whole, in its final order; empty until then. It
+ * follows the catalog: a title put into a list leaves at once, the rest stay while the
+ * card of the next candidate is on its way, then it takes its place.
  */
 export function useSimilar(
   data: Pick<TitleWindow, 'similar' | 'parts'> | undefined,
   catalog: readonly Item[],
-): Item[] {
+): readonly Item[] {
   const tmdb = useTmdb();
   const omdb = useOmdb();
-  const pool = data
-    ? similarPool(data.similar, [...data.parts, ...catalog])
-    : [];
+  const hidden = data ? [...data.parts, ...catalog] : [];
+  const pool = data ? similarPool(data.similar, hidden) : [];
   const cards = useQueries({
     queries: pool.map((i) => cardOptions(tmdb, omdb, i.media, i.tmdb)),
   });
-  if (cards.some((c) => c.isPending)) return [];
-  return bestSimilar(
+  const [shown, setShown] = useState<readonly Item[]>([]);
+  if (cards.some((c) => c.isPending)) {
+    const away = new Set(hidden.map((i) => i.id));
+    return shown.filter((i) => !away.has(i.id));
+  }
+  const best = bestSimilar(
     pool,
     cards.map((c) => c.data),
   );
+  if (!sameIds(best, shown)) setShown(best);
+  return best;
 }

@@ -1,7 +1,14 @@
+import { renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { QueryProvider } from '../../app/QueryProvider';
+import { ServicesProvider } from '../../app/context';
+import { createServices } from '../../app/services';
+import { createFakeBackend } from '../../backend/fake';
 import type { Item } from '../../shared/domain/types';
+import { MemoryStorage } from '../../shared/storage/memory';
 import type { CardData } from '../catalog/useCardInfo';
-import { bestSimilar, similarPool } from './similar';
+import { bestSimilar, similarPool, useSimilar } from './similar';
 
 const film = (id: number, rating?: number): Item => ({
   id: `movie:${id}`,
@@ -68,5 +75,55 @@ describe('bestSimilar', () => {
     const pool = [film(1), film(2, 7.5), film(3)];
     const best = bestSimilar(pool, [card(null, 6.1), undefined, undefined]);
     expect(ids(best)).toEqual([2, 1, 3]);
+  });
+});
+
+function setup() {
+  const storage = new MemoryStorage();
+  storage.setItem(
+    'kt-dev.cfg',
+    JSON.stringify({
+      tmdb: 'fake-tmdb-key',
+      gh: '',
+      repo: 'fake/kinoteka-data',
+    }),
+  );
+  const services = createServices(
+    createFakeBackend({ storage, images: 'local' }),
+    { storage, persist: false },
+  );
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ServicesProvider services={services}>
+      <QueryProvider>{children}</QueryProvider>
+    </ServicesProvider>
+  );
+  return { services, wrapper };
+}
+
+describe('useSimilar', () => {
+  it('a title taken into the catalog leaves at once; the rest stay while the next candidate loads', async () => {
+    const { services, wrapper } = setup();
+    // Twenty-one candidates: the best twenty are weighed, their cards already known.
+    const similar = Array.from({ length: 21 }, (_, i) =>
+      film(i + 1, 9 - i / 10),
+    );
+    for (const item of similar.slice(0, 20)) {
+      services.queryClient.setQueryData(
+        ['card', 'movie', item.tmdb],
+        card(item.rating!),
+      );
+    }
+    const data = { similar, parts: [] };
+    const { result, rerender } = renderHook(
+      ({ catalog }) => useSimilar(data, catalog),
+      { wrapper, initialProps: { catalog: [] as Item[] } },
+    );
+    expect(ids(result.current)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // The 21st comes into the pool, its card on its way.
+    rerender({ catalog: [film(3)] });
+    expect(ids(result.current)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10]);
+    await waitFor(() =>
+      expect(ids(result.current)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10, 11]),
+    );
   });
 });
