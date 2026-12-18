@@ -14,27 +14,22 @@ const GOOD = 7;
 const CHIP =
   'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
 
-/** A trophy in the manner of the filled star: one round shape, no thin details. */
-function Cup() {
+/** A medal on a ribbon, filled and slightly rounded like the star. */
+function Medal() {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      width="0.9em"
-      height="0.9em"
+      width="0.95em"
+      height="0.95em"
       fill="currentColor"
       stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
+      strokeWidth={1}
       strokeLinejoin="round"
       className="text-accent"
     >
-      <path d="M7 4h10v4.5a5 5 0 0 1-10 0z" />
-      <path
-        d="M7 6.5H5.5a2 2 0 0 0 0 4h1.8M17 6.5h1.5a2 2 0 0 1 0 4h-1.8M12 13.5V17"
-        fill="none"
-      />
-      <rect x="8.5" y="18.5" width="7" height="1.5" rx="0.75" />
+      <path d="M8.3 14.2 7 21.5l5-2.6 5 2.6-1.3-7.3" />
+      <circle cx="12" cy="9" r="6.5" />
     </svg>
   );
 }
@@ -65,7 +60,7 @@ export function PosterInfo(props: { info: CardInfo }) {
             <span className={CHIP}>
               <Star
                 size="0.9em"
-                strokeWidth={2.2}
+                strokeWidth={1}
                 className={cx(
                   'fill-current',
                   rating < GOOD ? 'text-mauve-400' : 'text-accent',
@@ -76,7 +71,7 @@ export function PosterInfo(props: { info: CardInfo }) {
           )}
           {won && (
             <span className={CHIP}>
-              <Cup />
+              <Medal />
               {won.count}
             </span>
           )}

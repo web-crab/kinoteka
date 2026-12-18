@@ -72,6 +72,11 @@ export function TitleCard(props: {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-mauve-600 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-accent/80"
         />
+        {/* A hairline inside the edge keeps a dark poster apart from the page. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
+        />
         {status && <StatusBadge status={status} />}
         <PosterInfo info={info} />
       </span>
