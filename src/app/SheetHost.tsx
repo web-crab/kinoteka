@@ -1,32 +1,16 @@
-import { lazy, Suspense } from 'react';
-import { Route, Switch, useLocation } from 'wouter';
+import { Outlet, useChildMatches } from '@tanstack/react-router';
+import { Suspense } from 'react';
 import { Sheet } from '../shared/ui/Sheet';
-import { isSheetPath, isWindowPath, useSheetNav } from './nav';
+import { useOverlay } from './overlay';
 
-const TagsPage = lazy(() => import('../features/tags/TagsPage'));
-const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
-
-/** The tags and the settings: a modal sheet over the catalog or over the window. */
+/** The tags and the settings: a modal sheet; Esc and a click beside it go one step back. */
 export function SheetHost() {
-  const [location] = useLocation();
-  const nav = useSheetNav();
+  const nav = useOverlay();
+  const shown = useChildMatches({ select: (m) => m[0]?.id ?? '' });
   return (
-    <Sheet
-      open={isSheetPath(location) && !isWindowPath(location)}
-      // Over a window, closing the sheet goes back to the window, not to the catalog.
-      onClose={() => (nav.depth > 1 ? nav.back() : void nav.close())}
-      resetKey={location}
-      labelledBy="sheet-title"
-    >
+    <Sheet open onClose={nav.back} resetKey={shown} labelledBy="sheet-title">
       <Suspense fallback={<p className="text-sm text-mauve-400">Загружаю…</p>}>
-        <Switch>
-          <Route path="/tags">
-            <TagsPage />
-          </Route>
-          <Route path="/settings">
-            <SettingsPage />
-          </Route>
-        </Switch>
+        <Outlet />
       </Suspense>
     </Sheet>
   );

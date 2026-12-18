@@ -1,7 +1,7 @@
 import { itemOf } from '../../shared/domain/catalog';
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
-import { titlePath, useSheetNav } from '../../app/nav';
+import { titleTo, useOpen } from '../../app/overlay';
 import { statusInfo } from '../../shared/domain/labels';
 import { countryName, yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
@@ -27,7 +27,7 @@ export function TitleCard(props: {
   onOpen?(item: Item): void;
 }) {
   const { item } = props;
-  const nav = useSheetNav();
+  const open = useOpen();
   const warm = usePrefetchTitle(item);
   const { catalog } = useCatalog();
   const status = props.showStatus
@@ -46,7 +46,7 @@ export function TitleCard(props: {
       className="group relative flex flex-col gap-1.5 p-0 text-left outline-none"
       onClick={() => {
         props.onOpen?.(item);
-        nav.open(titlePath(item), item);
+        open(titleTo(item), item);
       }}
       onPointerEnter={warm}
       onTouchStart={warm}

@@ -9,33 +9,29 @@ import { sheetStack } from './layers';
  * is open over the window.
  */
 export function Window(props: {
-  open: boolean;
   labelledBy: string;
   resetKey: string;
   onEscape(): void;
   children: ReactNode;
 }) {
-  const { open, labelledBy, resetKey, onEscape } = props;
+  const { labelledBy, resetKey, onEscape } = props;
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!open) return;
     const opener = document.activeElement;
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }
     };
-  }, [open]);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
     if (panelRef.current) panelRef.current.scrollTop = 0;
     document.getElementById(labelledBy)?.focus({ preventScroll: true });
-  }, [open, resetKey, labelledBy]);
+  }, [resetKey, labelledBy]);
 
   useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (sheetStack.get().length) return;
@@ -43,9 +39,8 @@ export function Window(props: {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onEscape]);
+  }, [onEscape]);
 
-  if (!open) return null;
   return (
     <section
       ref={panelRef}

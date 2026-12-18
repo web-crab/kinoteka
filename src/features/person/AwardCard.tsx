@@ -1,4 +1,4 @@
-import { titlePath, useSheetNav } from '../../app/nav';
+import { titleTo, useOpen } from '../../app/overlay';
 import type { Item } from '../../shared/domain/types';
 import { Medal } from '../../shared/ui/Medal';
 import { Poster } from '../../shared/ui/Poster';
@@ -16,7 +16,7 @@ export function AwardCard(props: {
   known: Record<string, Item>;
 }) {
   const { award } = props;
-  const nav = useSheetNav();
+  const open = useOpen();
   const work = award.work;
   const key = work?.media && work.tmdb ? `${work.media}:${work.tmdb}` : '';
   const item = key ? props.known[key] : undefined;
@@ -58,7 +58,7 @@ export function AwardCard(props: {
           type="button"
           className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
           onClick={() =>
-            nav.open(titlePath({ media: work.media!, tmdb: work.tmdb! }), item)
+            open(titleTo({ media: work.media!, tmdb: work.tmdb! }), item)
           }
         >
           {body}

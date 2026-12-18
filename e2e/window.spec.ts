@@ -83,7 +83,7 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
 
 test('on a computer the window stands right of the left column, which still works', async ({
@@ -101,7 +101,7 @@ test('on a computer the window stands right of the left column, which still work
 
   await statusTab(page, 'Напотом').click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(page).toHaveURL(/\/kinoteka\/\?st=later$/);
   await expect(
     page.getByRole('main').getByRole('heading', { level: 2 }).first(),
   ).toHaveText(/^Напотом/);
@@ -137,5 +137,5 @@ test('on a phone the window covers the screen; «←» is a step back', async ({
   ).toBeVisible();
   await win.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });

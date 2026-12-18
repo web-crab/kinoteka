@@ -68,13 +68,17 @@ function Filmography(props: { works: readonly Work[] }) {
 /**
  * The window of a person: the name, the photo with the Latin name, the birth line and the
  * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
- * filmography in list cards, sorted by popularity or by year.
+ * filmography in list cards, sorted by popularity or by year (the address keeps the order).
  */
-export function PersonPage(props: { id: number }) {
+export function PersonPage(props: {
+  id: number;
+  order: 'popular' | 'new';
+  onOrder(order: 'popular' | 'new'): void;
+}) {
+  const { order } = props;
   const person = usePersonWindow(props.id);
   const { catalog } = useCatalog();
   const [chosen, setChosen] = useState<string | null>(null);
-  const [order, setOrder] = useState<'popular' | 'new'>('popular');
   const ids = useId();
 
   if (!person.data) {
@@ -190,7 +194,7 @@ export function PersonPage(props: { id: number }) {
                 aria-label="Порядок"
                 value={order}
                 onChange={(e) =>
-                  setOrder(e.target.value === 'new' ? 'new' : 'popular')
+                  props.onOrder(e.target.value === 'new' ? 'new' : 'popular')
                 }
                 className="cursor-pointer bg-transparent text-sm font-semibold text-mauve-300"
               >

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCatalog, useCfg, useServices } from '../../app/context';
-import { useSheetNav } from '../../app/nav';
+import { useOpen, useOverlay } from '../../app/overlay';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
 import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
@@ -14,7 +14,8 @@ export default function SettingsPage() {
   const services = useServices();
   const cfg = useCfg();
   const { catalog } = useCatalog();
-  const nav = useSheetNav();
+  const nav = useOverlay();
+  const open = useOpen();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [omdb, setOmdb] = useState(cfg.omdb ?? '');
   const [gh, setGh] = useState(cfg.gh);
@@ -87,7 +88,7 @@ export default function SettingsPage() {
         >
           Скачать каталог
         </Button>
-        <Button variant="ghost" onClick={() => nav.open('/tags')}>
+        <Button variant="ghost" onClick={() => open({ to: '/tags' })}>
           Теги
         </Button>
       </div>

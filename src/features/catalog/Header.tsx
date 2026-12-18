@@ -1,7 +1,8 @@
 import { Settings } from 'lucide-react';
 import { useCatalog, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
-import { useSheetNav, type SheetState } from '../../app/nav';
+import { useRouter } from '@tanstack/react-router';
+import { close, useOpen } from '../../app/overlay';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -32,7 +33,8 @@ export function Header(props: {
   inert?: boolean;
 }) {
   const { backend } = useServices();
-  const nav = useSheetNav();
+  const router = useRouter();
+  const open = useOpen();
   const { searching } = props.place;
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
@@ -41,15 +43,14 @@ export function Header(props: {
       inert={props.inert}
       // A click here while a window is open closes it first, then happens again on the list.
       onClickCapture={(e) => {
-        const depth = (history.state as SheetState | null)?.depth ?? 0;
-        if (depth === 0) return;
+        if (router.state.location.pathname === '/') return;
         const target = (e.target as Element).closest<HTMLElement>(
           'button, a, input, select, label',
         );
         if (!target) return;
         e.preventDefault();
         e.stopPropagation();
-        void nav.close().then(() => {
+        void close(router).then(() => {
           target.focus({ preventScroll: true });
           target.click();
         });
@@ -77,7 +78,7 @@ export function Header(props: {
             type="button"
             aria-label="Настройки"
             className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto"
-            onClick={() => nav.open('/settings')}
+            onClick={() => open({ to: '/settings' })}
           >
             <Settings aria-hidden="true" size={20} />
           </button>

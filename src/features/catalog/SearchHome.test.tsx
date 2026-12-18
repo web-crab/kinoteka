@@ -52,12 +52,11 @@ function stored(storage: Storage) {
 }
 
 it('a click on the field opens the search page: «Поиск», no list current; the type counts the recent titles', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
-  const steps = history.length;
+  const { user, router } = await renderApp({ view: { st: 'liked' } });
   await user.click(searchbox());
   // The search is no step of the browser history: «Назад» does not lead out of it.
-  expect(location.pathname).toBe('/kinoteka/');
-  expect(history.length).toBe(steps);
+  expect(router.state.location.pathname).toBe('/');
+  expect(router.history.length).toBe(1);
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(tab('Всё 0')).toBeVisible();
@@ -75,9 +74,9 @@ it('typing from a list opens the search page with the results, type and tags wit
 });
 
 it('focus alone does not open the search', async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   while (document.activeElement !== searchbox()) await user.tab();
-  expect(location.pathname).toBe('/kinoteka/');
+  expect(router.state.location.pathname).toBe('/');
   expect(heading('Поиск')).toBeNull();
 });
 
@@ -175,12 +174,12 @@ it('clearing the waiting query on a list keeps the list and its tags', async () 
 });
 
 it('closing a title opened from the search returns to the search with its query', async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Топчик Матрица 1999' }));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
   expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();

@@ -4,7 +4,6 @@ import './index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
-import { bootstrapHistory } from './app/nav';
 import { createAppRouter } from './app/router';
 import { createServices } from './app/services';
 import { loadBackend } from './backend';
@@ -14,8 +13,6 @@ window.addEventListener('vite:preloadError', () => location.reload());
 
 const services = createServices(await loadBackend());
 const router = createAppRouter(services);
-// After the router: its history marks the first entry as its own.
-bootstrapHistory(import.meta.env.BASE_URL);
 // Cards show their scores from the first frame; a slow disk waits no longer than a second.
 await Promise.race([
   services.restoreCache(),

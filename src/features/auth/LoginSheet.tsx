@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
-import { useSheetNav } from '../../app/nav';
+import { useOpen } from '../../app/overlay';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
@@ -11,7 +11,7 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '');
 /** The password opens the keys sealed in access.json; this browser keeps them. */
 export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
   const { backend, config, notify } = useServices();
-  const nav = useSheetNav();
+  const open = useOpen();
   const titleId = useId();
   const passwordRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
@@ -92,7 +92,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
             variant="ghost"
             onClick={() => {
               props.onDone();
-              nav.open('/settings');
+              open({ to: '/settings' });
             }}
           >
             Ввести ключи вручную

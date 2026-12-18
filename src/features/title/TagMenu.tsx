@@ -1,7 +1,7 @@
 import { Check, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useSheetNav } from '../../app/nav';
+import { useOpen, useOverlay } from '../../app/overlay';
 import {
   addTag,
   allTags,
@@ -25,7 +25,8 @@ export function TagMenu(props: { item: Item }) {
   const { item } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const nav = useSheetNav();
+  const nav = useOverlay();
+  const openSheet = useOpen();
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
@@ -219,7 +220,7 @@ export function TagMenu(props: { item: Item }) {
             type="button"
             onClick={() => {
               setQuery('');
-              nav.open('/tags', undefined, { replace: true });
+              openSheet({ to: '/tags' }, undefined, { replace: true });
             }}
             className={`${ROW} text-sm text-accent`}
           >

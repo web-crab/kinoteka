@@ -6,7 +6,7 @@
 
 ## Стек
 
-- Vite 8, React 19 с React Compiler, `StrictMode` (`src/main.tsx`), TypeScript, wouter.
+- Vite 8, React 19 с React Compiler, `StrictMode` (`src/main.tsx`), TypeScript, TanStack Router (маршруты в коде, `src/app/router.tsx`).
 - TanStack Query 5, кэш сохраняется в IndexedDB.
 - Tailwind 4: только стандартные цвета палитры `mauve` и один свой — `--color-accent: #ff5a4e` (`src/index.css`). Конфиг Tailwind и `@theme` трогать по минимуму.
 - Иконки lucide-react, толщина линии 2.2.
@@ -14,11 +14,11 @@
 
 ## Устройство
 
-- `src/app` — сервисы и их контекст (`services.ts`, `context.tsx`), навигация и окна (`nav.ts`, `SheetHost.tsx`), оболочка (`App.tsx`).
+- `src/app` — сервисы и их контекст (`services.ts`, `context.tsx`), маршруты (`router.tsx`), окна и листы (`overlay.ts`, `WindowHost.tsx`, `SheetHost.tsx`), оболочка (`App.tsx`).
 - `src/features/*` — экраны: `catalog` (меню, списки, поиск), `title` и `person` (окна фильма и человека), `tags`, `settings`, `auth`.
 - `src/shared` — `domain` (чистая логика с тестами), `tmdb`, `github`, `sync`, `storage`, `store`, `ui`.
 - `src/backend` — настоящий и тестовый (фейковый) бэкенд, фикстуры в `src/backend/fixtures`.
-- Окно (фильм, человек, теги, настройки) — шаг истории браузера: `history.state = {depth, item?}`.
+- Окно (фильм, сериал, человек) и лист (теги, настройки) — маршруты поверх каталога и шаги истории браузера. Глубина — номер шага роутера (`__TSR_index`): каталог на шаге 0, его места заменяют адрес. Esc и левая колонка закрывают всё до шага 0; ссылка снаружи на окно — шаг 0, его место занимает каталог. Карточка передаёт запись в `state.item`, меню тегов — свой шаг с `state.menu`.
 - Место каталога — в адресе: список, тип, теги и запрос — параметры корневого маршрута (`st`, `kind`, `tag`, `notag`, `q`; `src/shared/domain/place.ts`). Смена места заменяет адрес (`replace`), шага истории нет. Пустой адрес показывает последний список (`view` в localStorage). Под списком запрос ждёт в поле; поле держит набранный текст само, адрес идёт следом.
 - Дизайн и планы фич — `docs/superpowers/specs` и `docs/superpowers/plans`.
 

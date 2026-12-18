@@ -18,7 +18,8 @@ test('movie → actor → movie → Назад → Esc; browser back does not re
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
+  // The window's address keeps the catalog's place.
+  await expect(page).toHaveURL(/\/kinoteka\/person\/6384\?st=liked$/);
   await sheet
     .getByRole('tabpanel')
     .getByRole('button', { name: /^Матрица: Перезагрузка/ })
@@ -32,7 +33,7 @@ test('movie → actor → movie → Назад → Esc; browser back does not re
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
   await page.goBack();
   await expect(page).not.toHaveURL(/\/kinoteka\/(movie|tv|person)\//);
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -59,7 +60,7 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await expect(cards(page)).not.toHaveCount(0);
 });
 
-test('search page: history, a title closes back to the search, a list keeps the query, a reload keeps the history', async ({
+test('search page: history, a title closes back to the search, a list keeps the query, a reload keeps both', async ({
   page,
 }) => {
   await page.goto('');
@@ -79,8 +80,9 @@ test('search page: history, a title closes back to the search, a list keeps the 
     .getByRole('button', { name: /^очень длинный запрос/ });
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(40);
-  // The search is no step of the browser history.
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  // The search is in the address, but no step of the browser history.
+  await expect(page).toHaveURL(/\/kinoteka\/\?q=$/);
+  expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(0);
 
   await field.fill('форрест');
   const found = page.getByRole('region', { name: 'Найдено в TMDB' });
@@ -102,9 +104,12 @@ test('search page: history, a title closes back to the search, a list keeps the 
   await field.click();
   await expect(forrest).toBeVisible();
 
-  // A reload keeps the history but not the query.
+  // A reload keeps the history and, from the address, the query waiting under the list.
   await page.reload();
+  await expect(field).toHaveValue('форрест');
   await field.click();
+  await expect(forrest).toBeVisible();
+  await clearField.click();
   await expect(
     main.getByRole('heading', { level: 2, name: 'Поиск', exact: true }),
   ).toBeVisible();
@@ -149,10 +154,10 @@ test('search shows people between own and TMDB titles; a person closes back to t
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
+  await expect(page).toHaveURL(/\/kinoteka\/person\/6384\?q=%D1%80%D0%B8$/);
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(page).toHaveURL(/\/kinoteka\/\?q=%D1%80%D0%B8$/);
   await expect(field).toHaveValue('ри');
   await expect(keanu).toBeVisible();
 });

@@ -1,6 +1,5 @@
-import { useLocation } from 'wouter';
+import { useMatch } from '@tanstack/react-router';
 import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
-import { isWindowPath } from '../../app/nav';
 import { useWide } from '../../shared/lib/useWide';
 import { addQuery } from '../../shared/domain/recent';
 import { visibleItems } from '../../shared/domain/filters';
@@ -62,8 +61,8 @@ export function CatalogScreen(props: {
   const [, setRecent] = useRecent();
   const typed = props.q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
-  const [location] = useLocation();
-  const covered = isWindowPath(location);
+  const covered =
+    useMatch({ from: '/_window', shouldThrow: false }) !== undefined;
   const wide = useWide();
   // Any click among the results means the query was worth it: the search remembers it.
   const remember = () => {

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { useCfg, useServices } from '../../app/context';
-import { useSheetNav } from '../../app/nav';
+import { useOpen } from '../../app/overlay';
 import type { SealedBox } from '../../shared/crypto/seal';
 
 const LoginSheet = lazy(() => import('./LoginSheet'));
@@ -13,14 +13,14 @@ const LoginSheet = lazy(() => import('./LoginSheet'));
 export function AuthGate() {
   const { backend, catalog } = useServices();
   const cfg = useCfg();
-  const nav = useSheetNav();
+  const open = useOpen();
   const [box, setBox] = useState<SealedBox | null>(null);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
   const keys = `${cfg.tmdb}\n${cfg.gh}\n${cfg.repo}`;
 
   const onSignedOut = useEffectEvent((found: SealedBox | null) => {
     if (found) setBox(found);
-    else nav.open('/settings');
+    else open({ to: '/settings' });
   });
 
   useEffect(() => {

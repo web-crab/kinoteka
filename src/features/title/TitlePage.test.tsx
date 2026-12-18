@@ -113,6 +113,15 @@ it('all parts of the collection, the open one too, as cards', async () => {
   expect(cards[3]).toHaveAccessibleName(/^Матрица: Воскрешение 2021/);
 });
 
+it('the open part of the collection adds no step of history', async () => {
+  const { user, router } = await renderApp({ path: '/movie/603' });
+  const parts = await within(win()).findByRole('region', { name: 'Все части' });
+  const [open] = await within(parts).findAllByRole('button');
+  await user.click(open!);
+  expect(router.history.length).toBe(1);
+  expect(router.state.location.pathname).toBe('/movie/603');
+});
+
 it('«Похожее» hides the parts of the collection and the titles of the catalog, and follows the catalog', async () => {
   const { services } = await renderApp({ path: '/movie/603' });
   // TMDB's similar titles: «Перезагрузка» and «Революция» (the collection), «Терминатор 2».
@@ -159,7 +168,7 @@ it("the window's score shows once OMDb has answered: never TMDB's first", async 
 });
 
 it('status buttons', async () => {
-  const { user, services, backend } = await renderApp({
+  const { user, services, backend, router } = await renderApp({
     path: '/movie/603',
     catalog: withoutMatrix(),
   });
@@ -177,7 +186,7 @@ it('status buttons', async () => {
     title: 'Матрица',
   });
   expect(screen.getByRole('status')).toHaveTextContent('«Матрица» → Топчик');
-  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(router.state.location.pathname).toBe('/movie/603');
   expect(within(group).getByRole('button', { name: 'Топчик' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -201,7 +210,9 @@ it('an unsaved title has no tags and no trash', async () => {
 });
 
 it('trash asks once more, then removes; the window stays', async () => {
-  const { user, services, backend } = await renderApp({ path: '/movie/603' });
+  const { user, services, backend, router } = await renderApp({
+    path: '/movie/603',
+  });
   const lists = await within(win()).findByRole('group', { name: 'Список' });
   await user.click(
     within(win()).getByRole('button', { name: 'Убрать из каталога' }),
@@ -213,8 +224,8 @@ it('trash asks once more, then removes; the window stays', async () => {
   expect(itemOf(services, 'movie:603')).toBeUndefined();
   expect(await screen.findByText('Удалено')).toBeInTheDocument();
   await new Promise((r) => setTimeout(r, 50));
-  expect(location.pathname).toBe('/kinoteka/movie/603');
-  expect(history.state).toMatchObject({ depth: 1 });
+  expect(router.state.location.pathname).toBe('/movie/603');
+  expect(router.history.length).toBe(1);
   const title = within(win()).getByRole('heading', { name: 'Матрица' });
   expect(document.activeElement).toBe(title);
   for (const name of STATUS_NAMES) {
@@ -234,9 +245,10 @@ it('trash asks once more, then removes; the window stays', async () => {
 
 it('404 keeps the window usable: the title can be saved, removed and saved again', async () => {
   const lost = { ...reloaded, id: 'movie:1', tmdb: 1 };
-  const { user, services } = await renderApp({
+  const { user, services, router } = await renderApp({
     path: '/movie/1',
-    state: { depth: 1, item: lost },
+    beneath: ['/'],
+    item: lost,
   });
   expect(
     within(win()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
@@ -257,7 +269,7 @@ it('404 keeps the window usable: the title can be saved, removed and saved again
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   expect(itemOf(services, 'movie:1')).toMatchObject({ status: 'liked' });
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
 it("removed without TMDB's answer, a title keeps its name and lists and goes back as it was removed", async () => {
@@ -317,12 +329,17 @@ it('the faces of the cast are whole 2:3 photos, not circles', async () => {
 });
 
 it('a person opens one window deeper', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
   await user.click(
     await within(win()).findByRole('button', {
       name: 'Режиссёр Лана Вачовски',
     }),
   );
-  expect(location.pathname).toMatch(/^\/kinoteka\/person\/\d+$/);
-  expect(history.state).toMatchObject({ depth: 2 });
+  await waitFor(() =>
+    expect(router.state.location.pathname).toMatch(/^\/person\/\d+$/),
+  );
+  expect(router.state.location.state.__TSR_index).toBe(2);
 });

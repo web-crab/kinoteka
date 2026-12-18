@@ -1,10 +1,10 @@
 import {
+  Outlet,
   RouterProvider,
   useNavigate,
   useRouter,
 } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { Router as Wouter } from 'wouter';
 import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import {
@@ -15,18 +15,22 @@ import {
   withQuery,
   type CatalogPlace,
 } from '../shared/domain/place';
+import { idle } from '../shared/lib/idle';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useCatalogPlace, useServices } from './context';
 import { QueryProvider } from './QueryProvider';
 import type { AppRouter } from './router';
 import type { Services } from './services';
-import { SheetHost } from './SheetHost';
-import { WindowHost } from './WindowHost';
 import { useAutoRefresh } from './useAutoRefresh';
+import { preloadWindows } from './windows';
 
-/** The page: the catalog with the windows and the sheets over it. */
+/** The page: the catalog, and the window or the sheet of the address over it. */
 export function Shell() {
   useAutoRefresh();
+  // The windows' code is not part of the first screen: it comes once the catalog is up.
+  useEffect(() => {
+    idle(() => void preloadWindows());
+  }, []);
   const services = useServices();
   const router = useRouter();
   const navigate = useNavigate();
@@ -64,17 +68,16 @@ export function Shell() {
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (
-    <Wouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+    <>
       <CatalogScreen
         q={q}
         onQ={(next, enter = false) => go(withQuery(place, next, enter))}
         onEnter={() => go(enterSearch(place))}
       />
-      <WindowHost />
-      <SheetHost />
+      <Outlet />
       <AuthGate />
       <ToastViewport />
-    </Wouter>
+    </>
   );
 }
 

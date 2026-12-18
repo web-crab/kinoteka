@@ -79,7 +79,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
 });
 
 it('save trims the values and falls back to the default repo', async () => {
-  const { user, services } = await renderApp({ path: '/settings' });
+  const { user, services, router } = await renderApp({ path: '/settings' });
   const dialog = await page();
   const tmdb = within(dialog).getByLabelText('Ключ TMDB');
   await user.clear(tmdb);
@@ -96,7 +96,7 @@ it('save trims the values and falls back to the default repo', async () => {
     omdb: 'new-omdb',
   });
   expect(await screen.findByText('Сохранено')).toBeVisible();
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
 it('export downloads kinoteka-<date>.json', async () => {
@@ -112,11 +112,15 @@ it('export downloads kinoteka-<date>.json', async () => {
 });
 
 it('«Теги» opens the tag manager one sheet deeper', async () => {
-  const { user } = await renderApp({ path: '/settings' });
+  const { user, router } = await renderApp({
+    path: '/settings',
+    beneath: ['/'],
+  });
   const dialog = await page();
   await user.click(within(dialog).getByRole('button', { name: 'Теги' }));
-  expect(location.pathname).toBe('/kinoteka/tags');
-  expect(history.state).toMatchObject({ depth: 2 });
+  await waitFor(() => expect(router.state.location.pathname).toBe('/tags'));
+  expect(router.state.location.state.__TSR_index).toBe(2);
+  expect(await screen.findByRole('button', { name: '← Назад' })).toBeVisible();
 });
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {

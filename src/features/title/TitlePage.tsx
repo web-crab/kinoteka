@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { useCatalog, useOmdb, useServices, useTmdb } from '../../app/context';
-import { useSheetNav } from '../../app/nav';
+import { useOverlay } from '../../app/overlay';
 import {
   commitMessage,
   itemOf,
@@ -126,7 +126,7 @@ export function TitlePage(props: { media: Media; id: number }) {
   const itemId = `${media}:${id}`;
   const services = useServices();
   const { catalog } = useCatalog();
-  const nav = useSheetNav();
+  const nav = useOverlay();
   const tmdb = useTmdb();
   const details = useTitleWindow(media, id);
   // The score and the award: the same query as the title's card, so both show the same.

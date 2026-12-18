@@ -66,21 +66,23 @@ it('people alone: no empty TMDB block under them', async () => {
 });
 
 it('a person opens one sheet deep; the query is remembered, the person is no recent title', async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   await user.type(searchbox(), 'ривз');
   const people = await screen.findByRole('region', { name: 'Люди' });
   await user.click(
     within(people).getByRole('button', { name: 'Киану Ривз Актёр' }),
   );
-  expect(location.pathname).toBe('/kinoteka/person/6384');
-  expect(history.state).toMatchObject({ depth: 1 });
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/person/6384'),
+  );
+  expect(router.state.location.state.__TSR_index).toBe(1);
   expect(
     await within(screen.getByRole('dialog')).findByRole('heading', {
       name: 'Киану Ривз',
     }),
   ).toBeVisible();
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('ривз');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
@@ -278,16 +280,16 @@ it('the clear button empties the query and returns to the search page', async ()
 });
 
 it('the query stays after a title is opened and closed', async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
     await within(region('Найдено в TMDB')).findByRole('button', {
       name: /^Матрица: Перезагрузка 2003/,
     }),
   );
-  expect(location.pathname).toBe('/kinoteka/movie/604');
+  expect(router.state.location.pathname).toBe('/movie/604');
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
   expect(

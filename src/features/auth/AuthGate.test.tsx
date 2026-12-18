@@ -16,23 +16,23 @@ const signedOut = { tmdb: '', gh: '', omdb: '' };
 const login = () => screen.findByRole('dialog', { name: 'Вход' });
 
 it('without keys shows the login when access.json exists', async () => {
-  await renderApp({ cfg: signedOut });
+  const { router } = await renderApp({ cfg: signedOut });
   const dialog = await login();
   expect(
     within(dialog).getByText(`Тестовый режим — пароль: ${FAKE_PASSWORD}`),
   ).toBeVisible();
   expect(within(dialog).getByLabelText('Пароль')).toHaveFocus();
-  expect(location.pathname).toBe('/kinoteka/');
+  expect(router.state.location.pathname).toBe('/');
 });
 
 it('without keys and without access.json opens the settings', async () => {
   const { services, backend } = createTestServices({ cfg: signedOut });
   vi.spyOn(backend, 'accessBox').mockResolvedValue(null);
-  await renderAppWith(services, { path: '/' });
+  const { router } = await renderAppWith(services, { path: '/' });
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
-  expect(location.pathname).toBe('/kinoteka/settings');
+  expect(router.state.location.pathname).toBe('/settings');
   expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();
 });
 
@@ -90,7 +90,7 @@ it('the test password logs in and refreshes', async () => {
 });
 
 it('«Ввести ключи вручную» opens the settings', async () => {
-  const { user } = await renderApp({ cfg: signedOut });
+  const { user, router } = await renderApp({ cfg: signedOut });
   const dialog = await login();
   await user.click(
     within(dialog).getByRole('button', { name: 'Ввести ключи вручную' }),
@@ -98,6 +98,6 @@ it('«Ввести ключи вручную» opens the settings', async () => 
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
-  expect(location.pathname).toBe('/kinoteka/settings');
+  expect(router.state.location.pathname).toBe('/settings');
   expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();
 });

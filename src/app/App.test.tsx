@@ -4,23 +4,23 @@ import { renderApp } from '../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
-it('a direct link gets the catalog beneath it', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
-  expect(history.state).toMatchObject({ depth: 1 });
+it('a direct link: Esc puts the catalog in place of the window', async () => {
+  const { user, router } = await renderApp({ path: '/movie/603' });
   expect(
     await screen.findByRole('dialog', { name: 'Матрица' }),
   ).toBeInTheDocument();
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  expect(router.history.length).toBe(1);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
 it('NavRow of a sheet shows «← Назад» only deeper than one sheet', async () => {
-  const first = await renderApp({ path: '/tags', state: { depth: 1 } });
+  const first = await renderApp({ path: '/tags', beneath: ['/'] });
   await screen.findByRole('heading', { name: 'Теги' });
   expect(screen.queryByRole('button', { name: '← Назад' })).toBeNull();
   first.unmount();
-  await renderApp({ path: '/tags', state: { depth: 2 } });
+  await renderApp({ path: '/tags', beneath: ['/', '/settings'] });
   await screen.findByRole('heading', { name: 'Теги' });
   expect(screen.getByRole('button', { name: '← Назад' })).toBeVisible();
 });

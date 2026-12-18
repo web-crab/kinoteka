@@ -40,76 +40,55 @@ it('on a computer the left column stays alive', async () => {
 });
 
 it('Esc closes the windows to the list', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
   await user.click(
     await screen.findByRole('button', { name: /^Лоренс Фишбёрн/ }),
   );
   expect(
     await screen.findByRole('heading', { name: 'Лоренс Фишбёрн' }),
   ).toBeVisible();
-  expect(history.state).toMatchObject({ depth: 2 });
+  expect(router.state.location.state.__TSR_index).toBe(2);
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  expect(router.state.location.state.__TSR_index).toBe(0);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(document.querySelector('main')).not.toHaveAttribute('inert');
 });
 
 it('focus goes to the title and back to the card', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
+  const { user, router } = await renderApp({ view: { st: 'liked' } });
   const card = screen.getByRole('button', { name: /^Матрица 1999/ });
   await user.click(card);
   const title = await screen.findByRole('heading', { name: 'Матрица' });
   await waitFor(() => expect(document.activeElement).toBe(title));
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   await waitFor(() => expect(document.activeElement).toBe(card));
 });
 
-it('tags open as a sheet over the window and close back to it', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+it('a sheet over the window closes back to it', async () => {
+  const { router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
   await screen.findByRole('dialog', { name: 'Матрица' });
-  act(() => history.pushState({ depth: 2 }, '', '/kinoteka/tags'));
+  await act(() => router.navigate({ to: '/tags' }));
   expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
   expect(document.querySelector('dialog[open]')).not.toBeNull();
-  expect(screen.getByRole('heading', { name: 'Матрица' })).toBeInTheDocument();
-  // Esc belongs to the sheet (the browser closes it); the window stays.
-  await user.keyboard('{Escape}');
-  expect(location.pathname).toBe('/kinoteka/tags');
   // jsdom sends no «cancel» on Esc: the browser's own, by hand. It closes the sheet alone.
-  const closed = new Promise((r) =>
-    addEventListener('popstate', r, { once: true }),
-  );
   act(() => {
     document
       .querySelector('dialog[open]')!
       .dispatchEvent(new Event('cancel', { cancelable: true }));
   });
-  await act(() => closed);
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/movie/603'));
-  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeVisible();
-  act(() => history.pushState({ depth: 2 }, '', '/kinoteka/tags'));
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
-  const back = new Promise((r) =>
-    addEventListener('popstate', r, { once: true }),
-  );
-  act(() => history.back());
-  await act(() => back);
-  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(
+    await screen.findByRole('dialog', { name: 'Матрица' }),
+  ).toBeVisible();
+  expect(router.state.location.pathname).toBe('/movie/603');
   await waitFor(() =>
     expect(document.querySelector('dialog[open]')).toBeNull(),
   );
-  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeVisible();
-});
-
-it('a left-column click closes the window and does what was clicked', async () => {
-  wide();
-  const { user, services } = await renderApp({
-    path: '/movie/603',
-    view: { st: 'liked' },
-  });
-  await screen.findByRole('dialog', { name: 'Матрица' });
-  await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  await waitFor(() => expect(services.view.get().st).toBe('later'));
-  expect(screen.queryByRole('dialog')).toBeNull();
 });

@@ -1,8 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import type { AppRouter } from '../../app/router';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
-import type { SheetState } from '../../app/nav';
 import { renderApp } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -22,13 +22,12 @@ async function openMenu(user: Awaited<ReturnType<typeof renderApp>>['user']) {
   return within(menu()!);
 }
 
-const goBack = async () => {
-  const back = new Promise((r) =>
-    addEventListener('popstate', r, { once: true }),
-  );
-  act(() => history.back());
-  await act(() => back);
-};
+/** The address without the base, the step of history, whether it is the menu's. */
+const at = (router: AppRouter) => ({
+  path: router.state.location.pathname,
+  step: router.state.location.state.__TSR_index,
+  menu: router.state.location.state.menu ?? false,
+});
 
 it("chips show only this title's tags", async () => {
   await renderApp({ path: '/movie/603' });
@@ -43,13 +42,15 @@ it("chips show only this title's tags", async () => {
 });
 
 it('«+ Тег» opens a menu with all tags checked as on the title', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   expect(m.getByRole('checkbox', { name: 'пересмотреть' })).toBeChecked();
   expect(m.getByRole('checkbox', { name: 'с друзьями' })).not.toBeChecked();
   expect(m.getByRole('checkbox', { name: 'однажды' })).not.toBeChecked();
   expect(m.getByRole('textbox', { name: 'Найти или создать' })).toHaveFocus();
-  expect(history.state).toMatchObject({ depth: 1, menu: true });
+  await waitFor(() =>
+    expect(at(router)).toEqual({ path: '/movie/603', step: 1, menu: true }),
+  );
 });
 
 it('a checkbox toggles at once and the menu stays', async () => {
@@ -108,7 +109,7 @@ it('Enter prefers the exact name to an earlier partial match', async () => {
 });
 
 it('Esc with focus outside the menu still closes only the menu', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   await user.type(m.getByRole('textbox', { name: 'Найти или создать' }), 'нов');
   // «Создать» goes away once clicked: the focus falls to the page.
@@ -117,43 +118,45 @@ it('Esc with focus outside the menu still closes only the menu', async () => {
   await user.keyboard('{Escape}');
   await waitFor(() => expect(menu()).toBeNull());
   expect(win()).toBeInTheDocument();
-  expect(location.pathname).toBe('/kinoteka/movie/603');
-  expect(history.state).toEqual({ depth: 1 });
+  expect(at(router)).toEqual({ path: '/movie/603', step: 0, menu: false });
   await waitFor(() => expect(plus()).toHaveFocus());
 });
 
 it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.keyboard('{Escape}');
   await waitFor(() => expect(menu()).toBeNull());
   expect(win()).toBeInTheDocument();
-  expect(location.pathname).toBe('/kinoteka/movie/603');
-  expect(history.state).toEqual({ depth: 1 });
+  expect(at(router)).toEqual({ path: '/movie/603', step: 0, menu: false });
   expect(plus()).toHaveFocus();
 });
 
 it('«Назад» closes only the menu', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
-  await goBack();
-  expect(menu()).toBeNull();
-  expect(location.pathname).toBe('/kinoteka/movie/603');
+  act(() => router.history.back());
+  await waitFor(() => expect(menu()).toBeNull());
+  expect(at(router)).toEqual({ path: '/movie/603', step: 0, menu: false });
   expect(win()).toBeInTheDocument();
 });
 
 it('«Изменить теги…» opens the tags sheet and «Назад» returns to the title', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
   const m = await openMenu(user);
   await user.click(m.getByRole('button', { name: 'Изменить теги…' }));
-  expect(location.pathname).toBe('/kinoteka/tags');
-  expect(history.state).toEqual({ depth: 2 });
+  // The sheet takes the menu's step.
+  await waitFor(() =>
+    expect(at(router)).toEqual({ path: '/tags', step: 2, menu: false }),
+  );
   expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
-  await goBack();
-  expect(location.pathname).toBe('/kinoteka/movie/603');
-  expect(history.state).toEqual({ depth: 1 });
+  act(() => router.history.back());
+  expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
+  expect(at(router)).toEqual({ path: '/movie/603', step: 1, menu: false });
   expect(menu()).toBeNull();
-  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
 });
 
 it('a left-column click with the menu open lands on the catalog', async () => {
@@ -170,15 +173,17 @@ it('a left-column click with the menu open lands on the catalog', async () => {
         dispatchEvent: () => false,
       }) as MediaQueryList,
   );
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
   await openMenu(user);
   await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   // No step of the window or the menu is left.
-  const state = history.state as SheetState | null;
-  expect(state?.menu).toBeUndefined();
-  expect(state?.depth ?? 0).toBe(0);
+  await waitFor(() =>
+    expect(at(router)).toEqual({ path: '/', step: 0, menu: false }),
+  );
 });
 
 it('a chip opens the same menu', async () => {
@@ -192,9 +197,9 @@ it('a chip opens the same menu', async () => {
 });
 
 it('a click elsewhere in the window closes the menu', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
+  const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));
   await waitFor(() => expect(menu()).toBeNull());
-  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(at(router)).toEqual({ path: '/movie/603', step: 0, menu: false });
 });

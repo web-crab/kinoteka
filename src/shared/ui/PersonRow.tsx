@@ -1,4 +1,4 @@
-import { useSheetNav } from '../../app/nav';
+import { useOpen } from '../../app/overlay';
 import { nameLines } from '../domain/people';
 import type { PersonRef } from '../tmdb/map';
 import { PersonPhoto } from './PersonPhoto';
@@ -10,13 +10,13 @@ import { PersonPhoto } from './PersonPhoto';
  */
 export function PersonRow(props: { person: PersonRef; role?: string }) {
   const { person } = props;
-  const nav = useSheetNav();
+  const open = useOpen();
   const [first, last] = nameLines(person.name);
   return (
     <button
       type="button"
       aria-label={`${props.role ?? ''} ${person.name}`.trim()}
-      onClick={() => nav.open(`/person/${person.id}`)}
+      onClick={() => open({ to: '/person/$id', params: { id: person.id } })}
       className="flex items-center gap-2.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
     >
       <PersonPhoto

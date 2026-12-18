@@ -148,20 +148,24 @@ it('posters are lazy, responsive and CORS-enabled', async () => {
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   await user.click(tab('Топчик 3'));
   await user.click(cards()[0]!);
-  expect(location.pathname).toBe('/kinoteka/movie/603');
-  expect(history.state).toMatchObject({
-    depth: 1,
+  await waitFor(() =>
+    expect(router.state.location.publicHref).toBe(
+      '/kinoteka/movie/603?st=liked',
+    ),
+  );
+  expect(router.state.location.state).toMatchObject({
+    __TSR_index: 1,
     item: { id: 'movie:603', title: 'Матрица' },
   });
 });
 
 it('the gear opens the settings', async () => {
-  const { user } = await renderApp();
+  const { user, router } = await renderApp();
   await user.click(screen.getByRole('button', { name: 'Настройки' }));
-  expect(location.pathname).toBe('/kinoteka/settings');
+  expect(router.state.location.pathname).toBe('/settings');
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
