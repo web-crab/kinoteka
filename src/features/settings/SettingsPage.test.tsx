@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { downloadText } from '../../shared/lib/download';
-import { TmdbError } from '../../shared/tmdb/client';
+import { TmdbError, type TmdbClient } from '../../shared/tmdb/client';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
+import { seeEverything } from '../../test/seeAll';
 
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
 
@@ -29,10 +30,16 @@ it('shows the keys of this device', async () => {
   );
 });
 
-it('saving a new TMDB key runs a failed search again', async () => {
+it('saving a new TMDB key runs a failed search again, with the new key', async () => {
   const { user, backend } = renderApp();
-  vi.spyOn(backend.tmdb(TEST_CFG)!, 'search').mockRejectedValueOnce(
+  const old = backend.tmdb(TEST_CFG)!;
+  const fresh: TmdbClient = { ...old };
+  vi.spyOn(old, 'search').mockRejectedValue(
     new TmdbError(401, 'TMDB не принял ключ'),
+  );
+  const tmdbOf = backend.tmdb;
+  vi.spyOn(backend, 'tmdb').mockImplementation((cfg) =>
+    cfg.tmdb === 'new-tmdb-key' ? fresh : tmdbOf(cfg),
   );
   await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'мат');
   expect(await screen.findByText('TMDB не принял ключ')).toBeVisible();
@@ -46,6 +53,26 @@ it('saving a new TMDB key runs a failed search again', async () => {
     await screen.findByRole('button', { name: /^Матрица: Перезагрузка/ }),
   ).toBeVisible();
   expect(screen.queryByText('TMDB не принял ключ')).toBeNull();
+});
+
+it("saving an OMDb key: the cards on screen get IMDb's score at once", async () => {
+  seeEverything();
+  const { user } = renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
+  const main = () => screen.getByRole('main');
+  expect(
+    await within(main()).findByRole('button', {
+      name: /^Матрица 1999 · США рейтинг 8\.2 /,
+    }),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  const dialog = await page();
+  await user.type(within(dialog).getByLabelText('Ключ OMDb'), 'new-omdb-key');
+  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  expect(
+    await within(main()).findByRole('button', {
+      name: /^Матрица 1999 · США рейтинг 8\.7 /,
+    }),
+  ).toBeVisible();
 });
 
 it('save trims the values and falls back to the default repo', async () => {

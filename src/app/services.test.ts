@@ -92,7 +92,7 @@ describe('createServices', () => {
     });
   });
 
-  it('a new OMDb key asks again the cards without an IMDb answer, and only those', () => {
+  it('a new OMDb key drops the cards without an IMDb answer, and only those: they are asked anew', () => {
     const { services } = fakeServices();
     const { queryClient } = services;
     const brief = { rating: 8.2, country: 'US', imdb: 'tt1' };
@@ -103,15 +103,15 @@ describe('createServices', () => {
       brief,
       omdb: { imdb: 8.7, award: null },
     });
-    const invalid = (id: number) =>
-      queryClient.getQueryState(card(id))?.isInvalidated;
+    const kept = (id: number) =>
+      queryClient.getQueryData(card(id)) !== undefined;
     services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    expect(invalid(1)).toBe(false);
+    expect([kept(1), kept(2), kept(3)]).toEqual([true, true, true]);
     services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
-    expect([invalid(1), invalid(2), invalid(3)]).toEqual([true, true, false]);
+    expect([kept(1), kept(2), kept(3)]).toEqual([false, false, true]);
   });
 
-  it('a new TMDB key asks again what failed with the old one, and only that', async () => {
+  it('a new TMDB key drops what failed with the old one, and only that: it is asked anew', async () => {
     const { services } = fakeServices();
     const { queryClient } = services;
     const fail = () => Promise.reject(new Error('TMDB не принял ключ'));
@@ -127,19 +127,11 @@ describe('createServices', () => {
       queryKey: ['card', 'movie', 2],
       queryFn: () => Promise.resolve('ok'),
     });
-    services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
-    expect(queryClient.getQueryState(['card', 'movie', 1])?.status).toBe(
-      'error',
-    );
     services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    await waitFor(() => {
-      expect(queryClient.getQueryState(['card', 'movie', 1])?.status).toBe(
-        'pending',
-      );
-      expect(
-        queryClient.getQueryState(['tmdb', 'title', 'movie', 1])?.status,
-      ).toBe('pending');
-    });
+    expect(queryClient.getQueryState(['card', 'movie', 1])).toBeUndefined();
+    expect(
+      queryClient.getQueryState(['tmdb', 'title', 'movie', 1]),
+    ).toBeUndefined();
     expect(queryClient.getQueryData(['card', 'movie', 2])).toBe('ok');
   });
 
