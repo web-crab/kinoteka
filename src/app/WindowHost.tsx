@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
-import { PersonPage } from '../features/person/PersonPage';
-import { TitlePage } from '../features/title/TitlePage';
 import { Window } from '../shared/ui/Window';
 import { isSheetPath, isWindowPath, useSheetNav } from './nav';
+import { PersonWindow, preloadWindows, TitleWindow } from './windows';
 
 const ROUTE = /^\/(movie|tv|person)\/(\d+)/;
+
+const idle = (run: () => void) =>
+  'requestIdleCallback' in window
+    ? requestIdleCallback(run)
+    : setTimeout(run, 1);
 
 /**
  * The film, series or person of the address in the window. A sheet opened over it (the
@@ -14,6 +18,9 @@ const ROUTE = /^\/(movie|tv|person)\/(\d+)/;
 export function WindowHost() {
   const [location] = useLocation();
   const nav = useSheetNav();
+  useEffect(() => {
+    idle(() => void preloadWindows());
+  }, []);
   const [kept, setKept] = useState<string | null>(null);
   const current = isWindowPath(location) ? location : null;
   if (current !== null && current !== kept) setKept(current);
@@ -29,16 +36,18 @@ export function WindowHost() {
       // The tag menu goes first, wherever the focus is (it may fall to the page).
       onEscape={() => (nav.menu ? nav.popMenu() : void nav.close())}
     >
-      {m &&
-        (m[1] === 'person' ? (
-          <PersonPage key={path} id={Number(m[2])} />
-        ) : (
-          <TitlePage
-            key={path}
-            media={m[1] === 'tv' ? 'tv' : 'movie'}
-            id={Number(m[2])}
-          />
-        ))}
+      <Suspense>
+        {m &&
+          (m[1] === 'person' ? (
+            <PersonWindow key={path} id={Number(m[2])} />
+          ) : (
+            <TitleWindow
+              key={path}
+              media={m[1] === 'tv' ? 'tv' : 'movie'}
+              id={Number(m[2])}
+            />
+          ))}
+      </Suspense>
     </Window>
   );
 }
