@@ -14,12 +14,25 @@ describe('bornText', () => {
     expect(bornText('1964-12-31', '', today)).toBe('31 декабря 1964, 61 год');
     expect(bornText('2004-12-18', '', today)).toBe('18 декабря 2004, 22 года');
   });
-  it('a person who died: the years', () => {
-    expect(bornText('1931-02-08', '2020-03-05', today)).toBe('1931–2020');
+  it('a person who died: both dates and the age at death', () => {
+    expect(bornText('1931-02-08', '2020-03-05', today)).toBe(
+      '8 февраля 1931 — 5 марта 2020, умер в 89 лет',
+    );
+  });
+  it('a woman who died before her birthday that year', () => {
+    expect(bornText('1930-12-20', '2020-03-05', today, true)).toBe(
+      '20 декабря 1930 — 5 марта 2020, умерла в 89 лет',
+    );
+    expect(bornText('1999-03-06', '2020-03-05', today, true)).toBe(
+      '6 марта 1999 — 5 марта 2020, умерла в 20 лет',
+    );
+  });
+  it('the death without the birthday', () => {
+    expect(bornText('', '2020-03-05', today)).toBe('умер 5 марта 2020');
+    expect(bornText('', '2020-03-05', today, true)).toBe('умерла 5 марта 2020');
   });
   it('no date: nothing', () => {
     expect(bornText('', '', today)).toBe('');
-    expect(bornText('', '2020-03-05', today)).toBe('');
   });
 });
 

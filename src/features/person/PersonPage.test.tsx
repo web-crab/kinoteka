@@ -149,6 +149,18 @@ it('one profession and nothing in the catalog: «Фильмография N», n
   expect(within(win()).queryByRole('tablist')).toBeNull();
 });
 
+it('a person who died: both dates and the age at death', async () => {
+  const { services, backend } = createTestServices();
+  const raw = structuredClone(lana) as TmdbPerson;
+  raw.deathday = '2020-03-05';
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
+  history.replaceState({ depth: 1 }, '', '/kinoteka/person/9340');
+  render(<App services={services} />);
+  expect(
+    await within(win()).findByText('21 июня 1965 — 5 марта 2020, умерла в 54 года'),
+  ).toBeVisible();
+});
+
 it('Lana: director and writer, and the catalog has her film', async () => {
   renderApp({ path: '/person/9340' });
   const tabs = await within(win()).findByRole('tablist');

@@ -28,6 +28,8 @@ export interface PersonWindow {
   photo: string;
   birthday: string;
   deathday: string;
+  /** TMDB's gender 1: «Актриса», «умерла». */
+  female: boolean;
   place: string;
   imdb: string | null;
   /** By the number of works, the person's own profession first. */
@@ -70,24 +72,41 @@ const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
 const words = (s: string) => s.trim().split(/\s+/).length;
 
+const DATE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+const dateOf = (s: string) => {
+  const m = DATE.exec(s);
+  return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) } : null;
+};
+
 /**
- * «30 июля 1961, 65 лет»; a person who died: «1931–2020»; '' without the birthday.
- * The age counts whole years by `today`.
+ * «30 июля 1961, 65 лет»; a person who died: «8 февраля 1931 — 5 марта 2020, умер в 89
+ * лет», «умер 5 марта 2020» without the birthday; '' with neither. The age counts whole
+ * years by `today`, or by the day of death.
  */
 export function bornText(
   birthday: string,
   deathday: string,
   today: Date,
+  female = false,
 ): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthday);
-  if (!m) return '';
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  if (deathday) return `${y}–${deathday.slice(0, 4)}`;
-  const before =
-    today.getMonth() + 1 < mo ||
-    (today.getMonth() + 1 === mo && today.getDate() < d);
-  const age = today.getFullYear() - y - (before ? 1 : 0);
-  return `${d} ${MONTHS[mo - 1]} ${y}, ${plural(age, 'год', 'года', 'лет')}`;
+  const born = dateOf(birthday);
+  const died = dateOf(deathday);
+  const text = (x: { y: number; mo: number; d: number }) =>
+    `${x.d} ${MONTHS[x.mo - 1]} ${x.y}`;
+  const verb = female ? 'умерла' : 'умер';
+  if (!born) return died ? `${verb} ${text(died)}` : '';
+  const end = died ?? {
+    y: today.getFullYear(),
+    mo: today.getMonth() + 1,
+    d: today.getDate(),
+  };
+  const before = end.mo < born.mo || (end.mo === born.mo && end.d < born.d);
+  const age = end.y - born.y - (before ? 1 : 0);
+  const years = plural(age, 'год', 'года', 'лет');
+  return died
+    ? `${text(born)} — ${text(died)}, ${verb} в ${years}`
+    : `${text(born)}, ${years}`;
 }
 
 function latinName(raw: TmdbPerson): string {
@@ -150,6 +169,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     photo: raw.profile_path || '',
     birthday: raw.birthday || '',
     deathday: raw.deathday || '',
+    female: raw.gender === 1,
     place: raw.place_of_birth || '',
     imdb: raw.external_ids?.imdb_id || null,
     tabs: tabsOf(raw),

@@ -134,7 +134,7 @@ export function PersonPage(props: { id: number }) {
   ];
   const current = tabs.find((t) => t.key === chosen) ?? tabs[0];
   const works = current ? sortWorks(current.works, order) : [];
-  const born = bornText(p.birthday, p.deathday, new Date());
+  const born = bornText(p.birthday, p.deathday, new Date(), p.female);
 
   return (
     <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
