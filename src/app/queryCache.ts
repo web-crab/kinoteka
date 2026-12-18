@@ -13,7 +13,7 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
 const VERSION = 2;
 /** Of the windows (films, people) the disk keeps the newest. */
 const WINDOWS = 20;
-/** A change is saved a second after the last one. */
+/** A change is saved a second after it. */
 const DELAY = 1000;
 
 /** Where the copy lives: IndexedDB through idb-keyval; a stand-in in tests. */
@@ -41,9 +41,13 @@ const isKept = (key: readonly unknown[]) =>
 
 const young = (updatedAt: number) => Date.now() - updatedAt < MONTH;
 
-/** What the disk keeps: cards, top lists, awards and windows, answered less than a month ago. */
+/**
+ * What the disk keeps: cards, top lists, awards and opened windows, answered less than a
+ * month ago. A window only fetched ahead, on a hover, stays in memory.
+ */
 export const keepOnDisk = (query: Query): boolean =>
   isKept(query.queryKey) &&
+  !(isWindow(query.queryKey) && query.meta?.prefetched) &&
   query.state.status === 'success' &&
   young(query.state.dataUpdatedAt);
 
@@ -65,8 +69,9 @@ export function forDisk(client: QueryClient): DehydratedState {
 
 /**
  * The query cache on the disk, under `${prefix}cache`. `restore` reads it before the first
- * render, so cards show their scores at once, and from then on saves each change a second
- * after the last one, when the browser is idle: never inside a hover or a render.
+ * render, so cards show their scores at once, and from then on saves a change a second
+ * after it, when the browser is idle: never inside a hover or a render. When the page goes
+ * to the background (another tab, the phone locked), what waits is written at once.
  */
 export function diskCache(
   client: QueryClient,
@@ -74,12 +79,15 @@ export function diskCache(
   store: DiskStore = indexedDb,
 ) {
   const key = `${prefix}cache`;
+  let pending = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const save = () =>
-    idle(() => {
-      const saved: Saved = { version: VERSION, state: forDisk(client) };
-      store.set(key, saved).catch(() => {});
-    });
+  const save = () => {
+    if (!pending) return;
+    pending = false;
+    clearTimeout(timer);
+    const saved: Saved = { version: VERSION, state: forDisk(client) };
+    store.set(key, saved).catch(() => {});
+  };
   return {
     async restore(): Promise<void> {
       try {
@@ -99,13 +107,18 @@ export function diskCache(
         const changed =
           event.type === 'removed' ||
           (event.type === 'updated' && event.action.type === 'success');
-        if (!changed || !isKept(event.query.queryKey)) return;
-        clearTimeout(timer);
-        timer = setTimeout(save, DELAY);
+        if (!changed || pending || !isKept(event.query.queryKey)) return;
+        pending = true;
+        timer = setTimeout(() => idle(save), DELAY);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') save();
       });
     },
     async clear(): Promise<void> {
       client.clear();
+      pending = false;
+      clearTimeout(timer);
       try {
         await store.del(key);
       } catch {

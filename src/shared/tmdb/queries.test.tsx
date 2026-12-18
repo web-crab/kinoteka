@@ -158,15 +158,18 @@ describe('TMDB queries', () => {
     }
   });
 
-  it('usePrefetchTitle fills the details cache', async () => {
+  it('usePrefetchTitle fills the window ahead, marked as not opened; opening it clears the mark', async () => {
     const { services, wrapper } = setup();
     const { result } = renderHook(() => usePrefetchTitle(), { wrapper });
     act(() => result.current({ media: 'movie', tmdb: 603 }));
-    await waitFor(() =>
-      expect(
-        services.queryClient.getQueryData(['tmdb', 'title', 'movie', 603]),
-      ).toBeDefined(),
-    );
+    const query = () =>
+      services.queryClient
+        .getQueryCache()
+        .find({ queryKey: ['tmdb', 'title', 'movie', 603] });
+    await waitFor(() => expect(query()?.state.data).toBeDefined());
+    expect(query()?.meta).toEqual({ prefetched: true });
+    renderHook(() => useTitleWindow('movie', 603), { wrapper });
+    expect(query()?.meta).toBeUndefined();
   });
 
   it('a person window is kept mapped', async () => {

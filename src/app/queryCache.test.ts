@@ -20,7 +20,19 @@ function memoryStore() {
   return store;
 }
 
-afterEach(() => void vi.useRealTimers());
+/** The page goes to the background: another tab, the phone locked. */
+function hidePage() {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => 'hidden',
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  Reflect.deleteProperty(document, 'visibilityState');
+});
 
 it('a change is saved a second later, out of the event that made it, and read back before anything renders', async () => {
   vi.useFakeTimers();
@@ -37,6 +49,33 @@ it('a change is saved a second later, out of the event that made it, and read ba
   expect(next.getQueryData(['card', 'movie', 603])).toEqual(card);
 });
 
+it('changes one after another are saved a second after the first, not after the last', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  client.setQueryData(['card', 'movie', 1], card);
+  await vi.advanceTimersByTimeAsync(600);
+  client.setQueryData(['card', 'movie', 2], card);
+  await vi.advanceTimersByTimeAsync(600);
+  expect(store.set).toHaveBeenCalledTimes(1);
+  client.setQueryData(['card', 'movie', 3], card);
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(store.set).toHaveBeenCalledTimes(2);
+});
+
+it('what waits is written at once when the page goes to the background', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  client.setQueryData(['card', 'movie', 1], card);
+  hidePage();
+  expect(store.set).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(store.set).toHaveBeenCalledTimes(1);
+});
+
 it('the disk keeps cards, top lists, awards and windows; not searches, errors or answers older than a month', () => {
   const q = (key: unknown[], status = 'success', age = DAY) =>
     ({
@@ -48,6 +87,12 @@ it('the disk keeps cards, top lists, awards and windows; not searches, errors or
   expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']))).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'title', 'movie', 1]))).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'person', 1]))).toBe(true);
+  // A window only fetched ahead, on a hover, stays in memory.
+  const hovered = {
+    ...q(['tmdb', 'title', 'movie', 2]),
+    meta: { prefetched: true },
+  };
+  expect(keepOnDisk(hovered as unknown as Query)).toBe(false);
   expect(keepOnDisk(q(['tmdb', 'search', 'матрица']))).toBe(false);
   expect(keepOnDisk(q(['card', 'movie', 1], 'error'))).toBe(false);
   expect(keepOnDisk(q(['card', 'movie', 1], 'success', 29 * DAY))).toBe(true);

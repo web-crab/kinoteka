@@ -137,9 +137,11 @@ export function usePrefetchTitle(): (
   return useCallback(
     (item) => {
       if (tmdb) {
-        void queryClient.prefetchQuery(
-          titleOptions(tmdb, item.media, item.tmdb),
-        );
+        // Marked until the window opens: a window only hovered stays off the disk.
+        void queryClient.prefetchQuery({
+          ...titleOptions(tmdb, item.media, item.tmdb),
+          meta: { prefetched: true },
+        });
       }
     },
     [tmdb, queryClient],
