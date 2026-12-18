@@ -36,7 +36,8 @@ export function TagMenu(props: { item: Item }) {
   const found = tags.filter((t) =>
     t.toLowerCase().includes(typed.toLowerCase()),
   );
-  const exists = tags.some((t) => t.toLowerCase() === typed.toLowerCase());
+  const same = tags.find((t) => t.toLowerCase() === typed.toLowerCase());
+  const exists = same !== undefined;
 
   const toggle = (tag: string) => {
     const on = !mine.includes(tag);
@@ -92,6 +93,16 @@ export function TagMenu(props: { item: Item }) {
       next.focus();
     }
   };
+
+  // A menu closed with the focus lost (it was in the menu, or on the page): back to «+ Тег».
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (wasOpen.current && !open && (!active || active === document.body)) {
+      plusRef.current?.focus();
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   // Each opening starts with an empty field, however the last one was closed.
   const openMenu = () => {
@@ -162,8 +173,9 @@ export function TagMenu(props: { item: Item }) {
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
                 if (!typed) return;
-                if (found[0]) {
-                  toggle(found[0]);
+                const hit = same ?? found[0];
+                if (hit) {
+                  toggle(hit);
                   setQuery('');
                 } else create(typed);
               }}

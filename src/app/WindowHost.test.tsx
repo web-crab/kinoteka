@@ -75,6 +75,20 @@ it('tags open as a sheet over the window and close back to it', async () => {
   // Esc belongs to the sheet (the browser closes it); the window stays.
   await user.keyboard('{Escape}');
   expect(location.pathname).toBe('/kinoteka/tags');
+  // jsdom sends no «cancel» on Esc: the browser's own, by hand. It closes the sheet alone.
+  const closed = new Promise((r) =>
+    addEventListener('popstate', r, { once: true }),
+  );
+  act(() => {
+    document
+      .querySelector('dialog[open]')!
+      .dispatchEvent(new Event('cancel', { cancelable: true }));
+  });
+  await act(() => closed);
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/movie/603'));
+  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeVisible();
+  act(() => history.pushState({ depth: 2 }, '', '/kinoteka/tags'));
+  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
   const back = new Promise((r) =>
     addEventListener('popstate', r, { once: true }),
   );

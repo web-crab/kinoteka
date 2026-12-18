@@ -1,5 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import fixture from '../../backend/fixtures/catalog.json';
+import { fix } from '../../shared/domain/catalog';
 import { renderApp } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
@@ -85,6 +87,34 @@ it('Enter on an existing name toggles it', async () => {
   );
   expect(tagsOf(services)).toContain('однажды');
   expect(services.catalog.get().catalog.tags).not.toContain('одна');
+});
+
+it('Enter prefers the exact name to an earlier partial match', async () => {
+  const catalog = fix(structuredClone(fixture));
+  catalog.tags = ['аниме-кино', 'кино', ...(catalog.tags ?? [])];
+  const { user, services } = renderApp({ path: '/movie/603', catalog });
+  const m = await openMenu(user);
+  await user.type(
+    m.getByRole('textbox', { name: 'Найти или создать' }),
+    'кино{Enter}',
+  );
+  expect(tagsOf(services)).toContain('кино');
+  expect(tagsOf(services)).not.toContain('аниме-кино');
+});
+
+it('Esc with focus outside the menu still closes only the menu', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  await user.type(m.getByRole('textbox', { name: 'Найти или создать' }), 'нов');
+  // «Создать» goes away once clicked: the focus falls to the page.
+  await user.click(m.getByRole('button', { name: 'Создать «нов»' }));
+  expect(document.activeElement).toBe(document.body);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(menu()).toBeNull());
+  expect(win()).toBeInTheDocument();
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(history.state).toEqual({ depth: 1 });
+  await waitFor(() => expect(plus()).toHaveFocus());
 });
 
 it('Esc closes only the menu and focus returns to «+ Тег»', async () => {

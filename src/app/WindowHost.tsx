@@ -26,7 +26,8 @@ export function WindowHost() {
       open={m !== null}
       labelledBy="window-title"
       resetKey={path ?? ''}
-      onEscape={() => void nav.close()}
+      // The tag menu goes first, wherever the focus is (it may fall to the page).
+      onEscape={() => (nav.menu ? nav.popMenu() : void nav.close())}
     >
       {m &&
         (m[1] === 'person' ? (

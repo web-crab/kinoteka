@@ -13,7 +13,8 @@ export function SheetHost() {
   return (
     <Sheet
       open={isSheetPath(location) && !isWindowPath(location)}
-      onClose={() => void nav.close()}
+      // Over a window, closing the sheet goes back to the window, not to the catalog.
+      onClose={() => (nav.depth > 1 ? nav.back() : void nav.close())}
       resetKey={location}
       labelledBy="sheet-title"
     >
