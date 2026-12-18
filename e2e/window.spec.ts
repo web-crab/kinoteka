@@ -16,12 +16,26 @@ async function openMatrix(page: Page) {
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
-  // Measure after the window has slid in.
-  await win.evaluate((el) =>
-    Promise.all(el.getAnimations().map((a) => a.finished)),
-  );
   return win;
 }
+
+test('a window and a sheet appear at once: nothing slides or fades in', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  await expect(win).toHaveCSS('transition-duration', '0s');
+  await page.goto('settings');
+  const sheet = page.locator('dialog[open]');
+  await expect(sheet.locator('[data-sheet-panel]')).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
+  expect(
+    await sheet.evaluate(
+      (el) => getComputedStyle(el, '::backdrop').transitionDuration,
+    ),
+  ).toBe('0s');
+});
 
 test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   page,

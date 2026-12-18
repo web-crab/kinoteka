@@ -108,19 +108,6 @@
       opacity: 0.8;
     }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .window {
-      transition:
-        transform 0.25s ease,
-        opacity 0.25s ease;
-    }
-    @starting-style {
-      .window {
-        transform: translateX(24px);
-        opacity: 0;
-      }
-    }
-  }
   /* Sheets: a full-screen transparent <dialog>, the panel at the bottom (centered from 700 px). */
   .sheet {
     position: fixed;
@@ -163,25 +150,6 @@
     }
     .sheet-panel {
       border-radius: 20px;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .sheet[open] .sheet-panel {
-      transition:
-        transform 0.25s ease,
-        opacity 0.25s ease;
-    }
-    .sheet[open]::backdrop {
-      transition: opacity 0.2s ease;
-    }
-    @starting-style {
-      .sheet[open] .sheet-panel {
-        transform: translateY(24px);
-        opacity: 0;
-      }
-      .sheet[open]::backdrop {
-        opacity: 0;
-      }
     }
   }
 }
