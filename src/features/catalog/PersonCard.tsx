@@ -1,4 +1,5 @@
-import { useOpen } from '../../app/overlay';
+import { personTo } from '../../app/overlay';
+import { WindowLink } from '../../app/WindowLink';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { GRID_SIZES } from './CatalogGrid';
@@ -9,12 +10,10 @@ import { GRID_SIZES } from './CatalogGrid';
  */
 export function PersonCard(props: { person: PersonRef }) {
   const { person } = props;
-  const open = useOpen();
   return (
-    <button
-      type="button"
+    <WindowLink
+      to={personTo(person.id)}
       className="group flex min-w-0 flex-col gap-1.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
-      onClick={() => open({ to: '/person/$id', params: { id: person.id } })}
     >
       <PersonPhoto
         person={person}
@@ -32,6 +31,6 @@ export function PersonCard(props: { person: PersonRef }) {
           </span>
         </>
       )}
-    </button>
+    </WindowLink>
   );
 }

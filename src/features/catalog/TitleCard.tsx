@@ -1,19 +1,19 @@
 import { itemOf } from '../../shared/domain/catalog';
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
-import { titleTo, useOpen } from '../../app/overlay';
+import { titleTo } from '../../app/overlay';
+import { WindowLink } from '../../app/WindowLink';
 import { statusInfo } from '../../shared/domain/labels';
 import { countryName, yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
-import { usePrefetchTitle } from '../../shared/tmdb/queries';
 import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { PosterInfo } from './PosterInfo';
 import { useCardInfo } from './useCardInfo';
 
 /**
- * A poster card that opens the title; details start loading on hover, touch or focus.
+ * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
  * The title takes one line; under it the years and the country, the IMDb score (else
  * TMDB's) at the end.
  */
@@ -27,30 +27,23 @@ export function TitleCard(props: {
   onOpen?(item: Item): void;
 }) {
   const { item } = props;
-  const open = useOpen();
-  const warm = usePrefetchTitle(item);
   const { catalog } = useCatalog();
   const status = props.showStatus
     ? itemOf(catalog, item.id)?.status
     : undefined;
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLAnchorElement>(null);
   const seen = useSeen(ref);
   const info = useCardInfo(item, seen);
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');
   return (
-    <button
+    <WindowLink
+      to={titleTo(item)}
+      item={item}
       ref={ref}
-      type="button"
       className="group relative flex flex-col gap-1.5 p-0 text-left outline-none"
-      onClick={() => {
-        props.onOpen?.(item);
-        open(titleTo(item), item);
-      }}
-      onPointerEnter={warm}
-      onTouchStart={warm}
-      onFocus={warm}
+      onOpen={() => props.onOpen?.(item)}
     >
       {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
       <span className="truncate text-sm leading-tight font-bold">
@@ -80,6 +73,6 @@ export function TitleCard(props: {
         {status && <StatusBadge status={status} />}
         <PosterInfo info={info} />
       </span>
-    </button>
+    </WindowLink>
   );
 }

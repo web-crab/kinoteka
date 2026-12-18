@@ -6,7 +6,7 @@ test('search → add to Топчик → visible in the tab', async ({ page }) =
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('форрест');
   await page
     .getByRole('region', { name: 'Найдено в TMDB' })
-    .getByRole('button', { name: /^Форрест Гамп/ })
+    .getByRole('link', { name: /^Форрест Гамп/ })
     .click();
   const sheet = page.getByRole('dialog');
   await expect(
@@ -70,7 +70,7 @@ test('on the poster: the score and the award at the upper left, the top place at
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
   const card = page
     .getByRole('region', { name: 'В каталоге' })
-    .getByRole('button', { name: /^Топчик Матрица 1999/ });
+    .getByRole('link', { name: /^Топчик Матрица 1999/ });
   await expect(card).toHaveAccessibleName(
     'Топчик Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
   );

@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryProvider } from '../../app/QueryProvider';
@@ -10,7 +10,6 @@ import { MemoryStorage } from '../storage/memory';
 import {
   topOptions,
   usePersonWindow,
-  usePrefetchTitle,
   useSearchItems,
   useTitleWindow,
 } from './queries';
@@ -156,23 +155,6 @@ describe('TMDB queries', () => {
       expect(queries.map((q) => q.state.fetchStatus)).not.toContain('fetching');
       expect(queries.filter((q) => q.state.data !== undefined)).toEqual([]);
     }
-  });
-
-  it('usePrefetchTitle fills the window ahead, marked as not opened; opening it clears the mark', async () => {
-    const { services, wrapper } = setup();
-    const { result } = renderHook(
-      () => usePrefetchTitle({ media: 'movie', tmdb: 603 }),
-      { wrapper },
-    );
-    act(() => result.current());
-    const query = () =>
-      services.queryClient
-        .getQueryCache()
-        .find({ queryKey: ['tmdb', 'title', 'movie', 603] });
-    await waitFor(() => expect(query()?.state.data).toBeDefined());
-    expect(query()?.meta).toEqual({ prefetched: true });
-    renderHook(() => useTitleWindow('movie', 603), { wrapper });
-    expect(query()?.meta).toBeUndefined();
   });
 
   it('a person window is kept mapped', async () => {

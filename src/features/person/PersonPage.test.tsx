@@ -60,7 +60,7 @@ it('an award card opens its work', async () => {
   const { user, router } = await renderApp({ path: '/person/2975' });
   const region = await awards();
   await user.click(
-    within(region).getByRole('button', { name: /^«Эмми» 1997/ }),
+    within(region).getByRole('link', { name: /^«Эмми» 1997/ }),
   );
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/movie/133958'),
@@ -74,9 +74,9 @@ it('an award card opens its work', async () => {
 it('an award without a TMDB work is plain text', async () => {
   await renderApp({ path: '/person/2975' });
   const region = await awards();
-  expect(within(region).getAllByRole('button')).toHaveLength(4);
+  expect(within(region).getAllByRole('link')).toHaveLength(4);
   expect(
-    within(region).queryByRole('button', { name: /Пилоты из Таскиги/ }),
+    within(region).queryByRole('link', { name: /Пилоты из Таскиги/ }),
   ).toBeNull();
   expect(within(region).getByText('«Пилоты из Таскиги»')).toBeVisible();
 });
@@ -101,11 +101,11 @@ it('profession tabs', async () => {
     'true',
   );
   expect(
-    within(win()).getAllByRole('button', { name: /^(Топчик )?Матрица/ }),
+    within(win()).getAllByRole('link', { name: /^(Топчик )?Матрица/ }),
   ).toHaveLength(2);
   await user.click(within(tabs).getByRole('tab', { name: 'В кинотеке 1' }));
   const panel = within(win()).getByRole('tabpanel');
-  const cards = within(panel).getAllByRole('button');
+  const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
   expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999 · Морфеус/);
 });
@@ -114,7 +114,7 @@ it('a filmography card in sight shows what a catalog card does: the IMDb score, 
   seeEverything();
   await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
-  const matrix = await within(panel).findByRole('button', {
+  const matrix = await within(panel).findByRole('link', {
     name: /^Топчик Матрица 1999 · Морфеус рейтинг 8\.7 /,
   });
   expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
@@ -124,7 +124,7 @@ it('a filmography card in sight shows what a catalog card does: the IMDb score, 
 it('sorting', async () => {
   const { user } = await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
-  const first = () => within(panel).getAllByRole('button')[0];
+  const first = () => within(panel).getAllByRole('link')[0];
   expect(first()).toHaveAccessibleName(/^Топчик Матрица 1999/);
   const order = within(win()).getByRole('combobox', { name: 'Порядок' });
   expect(order).toHaveDisplayValue('Сначала популярные');
@@ -176,7 +176,7 @@ it('a card opens its title one window deeper', async () => {
   const { router } = await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   await user.click(
-    within(panel).getByRole('button', { name: /^Матрица: Перезагрузка/ }),
+    within(panel).getByRole('link', { name: /^Матрица: Перезагрузка/ }),
   );
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/movie/604'),
@@ -188,8 +188,18 @@ it('a card opens its title one window deeper', async () => {
 });
 
 it('the skeleton while loading, the error text on failure', async () => {
-  const ok = await renderApp({ path: '/person/6384' });
+  const { services, backend } = createTestServices();
+  const tmdb = backend.tmdb(TEST_CFG)!;
+  const person = tmdb.person.bind(tmdb);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  vi.spyOn(tmdb, 'person').mockImplementationOnce(async (id) => {
+    await held;
+    return person(id);
+  });
+  const ok = await renderAppWith(services, { path: '/person/6384' });
   expect(screen.getByTestId('person-skeleton')).toBeInTheDocument();
+  answer();
   await waitFor(() =>
     expect(screen.queryByTestId('person-skeleton')).toBeNull(),
   );

@@ -16,9 +16,13 @@ export function Window(props: {
 }) {
   const { labelledBy, resetKey, onEscape } = props;
   const panelRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<Element | null>(null);
 
   useEffect(() => {
-    const opener = document.activeElement;
+    // Taken once: mounted twice (StrictMode in development), the window would find the
+    // focus already on its own title.
+    openerRef.current ??= document.activeElement;
+    const opener = openerRef.current;
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });

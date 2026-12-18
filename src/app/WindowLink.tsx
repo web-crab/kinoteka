@@ -1,0 +1,100 @@
+import { rootRouteId, useRouter, useSearch } from '@tanstack/react-router';
+import {
+  createContext,
+  use,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { readCatalogSearch, type CatalogSearch } from '../shared/domain/place';
+import type { Item } from '../shared/domain/types';
+import { useOpen, windowPath, type WindowTo } from './overlay';
+
+interface Scope {
+  search: CatalogSearch;
+  /** The search as the address writes it: `?st=liked`, or empty. */
+  query: string;
+}
+
+const ScopeContext = createContext<Scope>({ search: {}, query: '' });
+
+/**
+ * The catalog's place for every link to a window, from one subscription to the address:
+ * a window opened or closed over the same place changes nothing here.
+ */
+export function WindowLinkScope(props: { children: ReactNode }) {
+  const router = useRouter();
+  const search = useSearch({
+    from: rootRouteId,
+    select: readCatalogSearch,
+    structuralSharing: true,
+  });
+  const scope: Scope = { search, query: router.options.stringifySearch(search) };
+  return <ScopeContext value={scope}>{props.children}</ScopeContext>;
+}
+
+/** As the router's links wait: a pointer passing over a row of cards loads nothing. */
+const PRELOAD_DELAY = 50;
+
+const ownClick = (e: MouseEvent) =>
+  !e.defaultPrevented &&
+  e.button === 0 &&
+  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
+/**
+ * A link to a window: a real `<a href>` (a new tab, a copied address); the catalog's place
+ * goes along, so the catalog beneath stays as it is; the window loads ahead on a hover, a
+ * touch or a focus (the TV's remote). A card passes its record: the window has the title
+ * at once. Not the router's `<Link>`: that one rebuilds its address on every change of the
+ * address, a cost per card that the TV would pay on every window opened.
+ */
+export function WindowLink({
+  ref,
+  ...props
+}: {
+  to: WindowTo;
+  item?: Item;
+  ref?: Ref<HTMLAnchorElement>;
+  className?: string;
+  'aria-label'?: string;
+  /** Called as the link opens its window, not on a click that opens a new tab. */
+  onOpen?(): void;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const { search, query } = use(ScopeContext);
+  const open = useOpen();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const preload = () => {
+    clearTimeout(timer.current);
+    router.preloadRoute({ ...props.to, search }).catch(() => {});
+  };
+  const later = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(preload, PRELOAD_DELAY);
+  };
+  const cancel = () => clearTimeout(timer.current);
+  return (
+    <a
+      ref={ref}
+      href={`${import.meta.env.BASE_URL}${windowPath(props.to).slice(1)}${query}`}
+      className={props.className}
+      aria-label={props['aria-label']}
+      onClick={(e) => {
+        if (!ownClick(e)) return;
+        e.preventDefault();
+        cancel();
+        props.onOpen?.();
+        open(props.to, props.item);
+      }}
+      onMouseEnter={later}
+      onMouseLeave={cancel}
+      onFocus={later}
+      onBlur={cancel}
+      onTouchStart={preload}
+    >
+      {props.children}
+    </a>
+  );
+}

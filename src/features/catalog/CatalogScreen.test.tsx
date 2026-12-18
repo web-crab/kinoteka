@@ -12,7 +12,7 @@ import {
 import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
-const cards = () => within(main()).getAllByRole('button');
+const cards = () => within(main()).getAllByRole('link');
 const tab = (name: string) => screen.getByRole('link', { name });
 
 function expectCards(names: string[]) {
@@ -244,17 +244,17 @@ it("a card that comes into sight shows its IMDb score, country, a series' years,
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: 'Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: 'Аркейн 2021–2024 · США рейтинг 9.0 № 3 в топе TMDB 8 «Эмми»',
     }),
   ).toBeVisible();
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: 'Бойцовский клуб 1999 · США рейтинг 8.8 № 26 в топе TMDB 1 номинация на «Оскар»',
     }),
   ).toBeVisible();
@@ -263,7 +263,7 @@ it("a card that comes into sight shows its IMDb score, country, a series' years,
 it("the panel of a card: genres without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
-  const arcane = await within(main()).findByRole('button', {
+  const arcane = await within(main()).findByRole('link', {
     name: /^Аркейн .* 8 «Эмми»$/,
   });
   expect(within(arcane).getByText('НФ и фэнтези')).toBeInTheDocument();
@@ -271,7 +271,7 @@ it("the panel of a card: genres without «мультфильм», then a film's 
   expect(
     within(arcane).queryByText(/в топе TMDB/, { selector: '[aria-hidden] *' }),
   ).toBeNull();
-  const matrix = within(main()).getByRole('button', {
+  const matrix = within(main()).getByRole('link', {
     name: /^Матрица 1999/,
   });
   expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
@@ -283,12 +283,12 @@ it('without an OMDb key a card shows the TMDB score', async () => {
   seeEverything();
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
     }),
   ).toBeVisible();
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: 'Аркейн 2021–2024 · США рейтинг 8.7 № 3 в топе TMDB',
     }),
   ).toBeVisible();
@@ -305,7 +305,7 @@ it("a card's score shows once, when OMDb has answered: never TMDB's first", asyn
   // OMDb is asked once TMDB has given the IMDb id: TMDB's score is known by now.
   await waitFor(() => expect(answers).toHaveLength(3));
   await new Promise((r) => setTimeout(r, 20));
-  const matrix = within(main()).getByRole('button', { name: /^Матрица 1999/ });
+  const matrix = within(main()).getByRole('link', { name: /^Матрица 1999/ });
   expect(matrix).not.toHaveAccessibleName(/рейтинг/);
   act(() =>
     answers.forEach((answer) =>
@@ -313,7 +313,7 @@ it("a card's score shows once, when OMDb has answered: never TMDB's first", asyn
     ),
   );
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: /^Матрица 1999 · США рейтинг 7\.7 /,
     }),
   ).toBeVisible();
@@ -327,7 +327,7 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
   );
   await renderAppWith(services);
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
     }),
   ).toBeVisible();
@@ -342,7 +342,7 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
     Awards: 'N/A',
   });
   await renderAppWith(services);
-  const matrix = await within(main()).findByRole('button', {
+  const matrix = await within(main()).findByRole('link', {
     name: /^Матрица 1999 · США рейтинг 6\.9 /,
   });
   const star = (card: HTMLElement) =>

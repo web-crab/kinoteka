@@ -1,4 +1,5 @@
-import { useOpen } from '../../app/overlay';
+import { personTo } from '../../app/overlay';
+import { WindowLink } from '../../app/WindowLink';
 import { nameLines } from '../domain/people';
 import type { PersonRef } from '../tmdb/map';
 import { PersonPhoto } from './PersonPhoto';
@@ -10,13 +11,11 @@ import { PersonPhoto } from './PersonPhoto';
  */
 export function PersonRow(props: { person: PersonRef; role?: string }) {
   const { person } = props;
-  const open = useOpen();
   const [first, last] = nameLines(person.name);
   return (
-    <button
-      type="button"
+    <WindowLink
+      to={personTo(person.id)}
       aria-label={`${props.role ?? ''} ${person.name}`.trim()}
-      onClick={() => open({ to: '/person/$id', params: { id: person.id } })}
       className="flex items-center gap-2.5 p-0 text-left active:scale-[0.98] motion-safe:transition-transform"
     >
       <PersonPhoto
@@ -28,6 +27,6 @@ export function PersonRow(props: { person: PersonRef; role?: string }) {
         <span className="block">{first}</span>
         {last && <span className="block">{last}</span>}
       </span>
-    </button>
+    </WindowLink>
   );
 }

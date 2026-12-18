@@ -18,6 +18,7 @@ import {
 import { idle } from '../shared/lib/idle';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useCatalogPlace, useServices } from './context';
+import { WindowLinkScope } from './WindowLink';
 import { QueryProvider } from './QueryProvider';
 import type { AppRouter } from './router';
 import type { Services } from './services';
@@ -68,7 +69,7 @@ export function Shell() {
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (
-    <>
+    <WindowLinkScope>
       <CatalogScreen
         q={q}
         onQ={(next, enter = false) => go(withQuery(place, next, enter))}
@@ -77,7 +78,7 @@ export function Shell() {
       <Outlet />
       <AuthGate />
       <ToastViewport />
-    </>
+    </WindowLinkScope>
   );
 }
 

@@ -83,7 +83,7 @@ it('the test password logs in and refreshes', async () => {
   expect(await screen.findByText('Вход выполнен')).toBeVisible();
   await waitFor(() =>
     expect(
-      within(screen.getByRole('main')).getAllByRole('button'),
+      within(screen.getByRole('main')).getAllByRole('link'),
     ).toHaveLength(3),
   );
   expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();

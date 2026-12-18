@@ -47,18 +47,19 @@ it('the Matrix window', async () => {
   expect(
     await within(w).findAllByText('118-е место в топ-250 TMDB'),
   ).toHaveLength(2);
-  const lana = within(w).getByRole('button', {
+  const lana = within(w).getByRole('link', {
     name: 'Режиссёр Лана Вачовски',
   });
   expect(within(lana).getByText('Лана')).not.toBe(
     within(lana).getByText('Вачовски'),
   );
   expect(
-    within(w).getByRole('button', { name: 'Режиссёр Лилли Вачовски' }),
+    within(w).getByRole('link', { name: 'Режиссёр Лилли Вачовски' }),
   ).toBeVisible();
   expect(within(w).queryByText(/^Режиссёры?$/)).toBeNull();
   expect(within(w).queryByRole('combobox', { name: 'Что это' })).toBeNull();
-  expect(within(w).queryByRole('link', { name: /TMDB/ })).toBeNull();
+  // No link out to TMDB's site.
+  expect(w.querySelector('a[href*="themoviedb.org"]')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Закрыть' })).toBeNull();
   expect(within(w).getByRole('button', { name: 'Назад' })).toBeVisible();
 });
@@ -83,7 +84,7 @@ it('a series: creators, seasons and only the number of Emmys', async () => {
     ),
   ).toBeVisible();
   expect(
-    within(w).getByRole('button', { name: 'Создатель Дэвид Бениофф' }),
+    within(w).getByRole('link', { name: 'Создатель Дэвид Бениофф' }),
   ).toBeVisible();
   const panel = await within(w).findByRole('region', { name: 'Награды' });
   expect(await within(panel).findByText('59 «Эмми»')).toBeVisible();
@@ -97,7 +98,7 @@ it('a series: creators, seasons and only the number of Emmys', async () => {
 it('cast shows 14 people', async () => {
   await renderApp({ path: '/movie/603' });
   const cast = await within(win()).findByRole('region', { name: 'В ролях' });
-  const people = within(cast).getAllByRole('button');
+  const people = within(cast).getAllByRole('link');
   expect(people).toHaveLength(14);
   expect(people[0]).toHaveAccessibleName('Киану Ривз Нео');
 });
@@ -105,7 +106,7 @@ it('cast shows 14 people', async () => {
 it('all parts of the collection, the open one too, as cards', async () => {
   await renderApp({ path: '/movie/603' });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
-  const cards = await within(parts).findAllByRole('button');
+  const cards = await within(parts).findAllByRole('link');
   expect(cards).toHaveLength(4);
   expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999/);
   expect(cards[1]).toHaveAccessibleName(/^Матрица: Перезагрузка 2003/);
@@ -116,7 +117,7 @@ it('all parts of the collection, the open one too, as cards', async () => {
 it('the open part of the collection adds no step of history', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
-  const [open] = await within(parts).findAllByRole('button');
+  const [open] = await within(parts).findAllByRole('link');
   await user.click(open!);
   expect(router.history.length).toBe(1);
   expect(router.state.location.pathname).toBe('/movie/603');
@@ -128,7 +129,7 @@ it('«Похожее» hides the parts of the collection and the titles of the c
   const similar = await within(win()).findByRole('region', {
     name: 'Похожее',
   });
-  const cards = within(similar).getAllByRole('button');
+  const cards = within(similar).getAllByRole('link');
   expect(cards).toHaveLength(1);
   expect(cards[0]).toHaveAccessibleName(/^Терминатор 2/);
   const t2 = searchItems(response).find((i) => i.tmdb === 280) ?? {
@@ -317,12 +318,12 @@ it('poster is 2:3 and starts at the top', async () => {
 it('the faces of the cast are whole 2:3 photos, not circles', async () => {
   await renderApp({ path: '/movie/603', images: 'cdn' });
   const cast = await within(win()).findByRole('region', { name: 'В ролях' });
-  const keanu = within(cast).getByRole('button', { name: /^Киану Ривз/ });
+  const keanu = within(cast).getByRole('link', { name: /^Киану Ривз/ });
   expectWholePhoto(
     within(keanu).getByTestId('person-photo'),
     '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
   );
-  const weaving = within(cast).getByRole('button', { name: /^Хьюго Уивинг/ });
+  const weaving = within(cast).getByRole('link', { name: /^Хьюго Уивинг/ });
   const box = within(weaving).getByTestId('person-photo');
   expectPhotoShape(box);
   expect(box).toHaveTextContent(/^Х$/);
@@ -334,7 +335,7 @@ it('a person opens one window deeper', async () => {
     beneath: ['/'],
   });
   await user.click(
-    await within(win()).findByRole('button', {
+    await within(win()).findByRole('link', {
       name: 'Режиссёр Лана Вачовски',
     }),
   );

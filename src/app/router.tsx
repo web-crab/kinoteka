@@ -9,6 +9,8 @@ import {
 } from '@tanstack/react-router';
 import { lazy, type ReactNode } from 'react';
 import { readCatalogSearch } from '../shared/domain/place';
+import type { Media } from '../shared/domain/types';
+import { personOptions, titleOptions } from '../shared/tmdb/queries';
 import { Shell } from './App';
 import type { Services } from './services';
 import { SheetHost } from './SheetHost';
@@ -53,11 +55,50 @@ const tmdbId = {
 // Another title or person is a new window: nothing of the last one stays.
 const remountDeps = ({ params }: { params: unknown }) => params;
 
+/** The TMDB client for the key in the settings; null without one. */
+const tmdbOf = ({ backend, config }: Services) =>
+  backend.tmdb({ tmdb: config.get().tmdb, gh: '', repo: '' });
+
+/**
+ * A window's loader starts loading it and never waits: the window opens at once, with the
+ * card's title and its own skeleton. Loaded ahead (a hover, a focus), the window is marked
+ * until it opens: one only looked at stays off the disk.
+ */
+const ahead = (preload: boolean) =>
+  preload ? { meta: { prefetched: true } } : {};
+
+interface WindowLoad {
+  context: RouterContext;
+  params: { id: number };
+  preload: boolean;
+}
+
+const titleLoader =
+  (media: Media) =>
+  ({ context: { services }, params, preload }: WindowLoad) => {
+    const tmdb = tmdbOf(services);
+    if (!tmdb) return;
+    void services.queryClient.prefetchQuery({
+      ...titleOptions(tmdb, media, params.id),
+      ...ahead(preload),
+    });
+  };
+
+function personLoader({ context: { services }, params, preload }: WindowLoad) {
+  const tmdb = tmdbOf(services);
+  if (!tmdb) return;
+  void services.queryClient.prefetchQuery({
+    ...personOptions(tmdb, params.id),
+    ...ahead(preload),
+  });
+}
+
 const movieRoute = createRoute({
   getParentRoute: () => windowRoute,
   path: 'movie/$id',
   params: tmdbId,
   remountDeps,
+  loader: titleLoader('movie'),
   component: MovieWindow,
 });
 
@@ -70,6 +111,7 @@ const tvRoute = createRoute({
   path: 'tv/$id',
   params: tmdbId,
   remountDeps,
+  loader: titleLoader('tv'),
   component: TvWindow,
 });
 
@@ -89,6 +131,7 @@ const personRoute = createRoute({
   validateSearch: (raw: Record<string, unknown>): PersonSearch =>
     raw.sort === 'new' ? { sort: 'new' } : {},
   remountDeps,
+  loader: personLoader,
   component: PersonRouteWindow,
 });
 
@@ -153,6 +196,9 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     routeTree,
     basepath: BASE,
     history,
+    // A window's data lives in the query cache, which knows when it is stale: every
+    // hover asks the loader, which asks the cache.
+    defaultPreloadStaleTime: 0,
     context: { services, queryClient: services.queryClient },
   });
 }

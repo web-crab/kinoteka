@@ -45,7 +45,7 @@ it('Esc closes the windows to the list', async () => {
     beneath: ['/'],
   });
   await user.click(
-    await screen.findByRole('button', { name: /^Лоренс Фишбёрн/ }),
+    await screen.findByRole('link', { name: /^Лоренс Фишбёрн/ }),
   );
   expect(
     await screen.findByRole('heading', { name: 'Лоренс Фишбёрн' }),
@@ -60,7 +60,7 @@ it('Esc closes the windows to the list', async () => {
 
 it('focus goes to the title and back to the card', async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
-  const card = screen.getByRole('button', { name: /^Матрица 1999/ });
+  const card = screen.getByRole('link', { name: /^Матрица 1999/ });
   await user.click(card);
   const title = await screen.findByRole('heading', { name: 'Матрица' });
   await waitFor(() => expect(document.activeElement).toBe(title));

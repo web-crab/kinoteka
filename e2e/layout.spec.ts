@@ -17,9 +17,9 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   } else {
     expect(lists.x + lists.width).toBeLessThanOrEqual(260);
     expect(main.x).toBeGreaterThanOrEqual(248);
-    const buttons = page.getByRole('main').getByRole('button');
-    const card = await buttons.first().boundingBox();
-    const next = await buttons.nth(1).boundingBox();
+    const cards = page.getByRole('main').getByRole('link');
+    const card = await cards.first().boundingBox();
+    const next = await cards.nth(1).boundingBox();
     // At least 200 px; the row's columns share the leftover (4 of them at 1280 px).
     expect(card?.width).toBeGreaterThanOrEqual(200);
     expect(card?.width).toBeLessThan(240);
@@ -60,7 +60,7 @@ test('cards are at least 200 px wide, from 1440 px at least 240', async ({
   test.skip(info.project.name === 'mobile', 'computer screens only');
   await page.goto('');
   await login(page);
-  const card = page.getByRole('main').getByRole('button').first();
+  const card = page.getByRole('main').getByRole('link').first();
   const widthAt = async (width: number) => {
     await page.setViewportSize({ width, height: 900 });
     return (await card.boundingBox())?.width ?? 0;

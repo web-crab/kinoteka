@@ -1,4 +1,5 @@
-import { titleTo, useOpen } from '../../app/overlay';
+import { titleTo } from '../../app/overlay';
+import { WindowLink } from '../../app/WindowLink';
 import type { Item } from '../../shared/domain/types';
 import { Medal } from '../../shared/ui/Medal';
 import { Poster } from '../../shared/ui/Poster';
@@ -9,14 +10,13 @@ const NAMES = { oscar: '«Оскар»', emmy: '«Эмми»' } as const;
 /**
  * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or its
  * title in its place), the award and the year, the category in up to two lines, the work in
- * quotes. A button to the work when Wikidata knows its TMDB number; else plain text.
+ * quotes. A link to the work when Wikidata knows its TMDB number; else plain text.
  */
 export function AwardCard(props: {
   award: AwardEntry;
   known: Record<string, Item>;
 }) {
   const { award } = props;
-  const open = useOpen();
   const work = award.work;
   const key = work?.media && work.tmdb ? `${work.media}:${work.tmdb}` : '';
   const item = key ? props.known[key] : undefined;
@@ -54,15 +54,13 @@ export function AwardCard(props: {
   return (
     <li className="flex flex-none">
       {work?.media && work.tmdb ? (
-        <button
-          type="button"
+        <WindowLink
+          to={titleTo({ media: work.media, tmdb: work.tmdb })}
+          item={item}
           className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
-          onClick={() =>
-            open(titleTo({ media: work.media!, tmdb: work.tmdb! }), item)
-          }
         >
           {body}
-        </button>
+        </WindowLink>
       ) : (
         <div className={box}>{body}</div>
       )}

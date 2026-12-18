@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../test/renderApp';
 import type { AppRouter } from './router';
 
@@ -36,7 +36,7 @@ it('the router shows the catalog at the root of the site', async () => {
   const { router } = await renderApp();
   expect(router.state.location.publicHref).toBe('/kinoteka/');
   expect(
-    within(screen.getByRole('main')).getAllByRole('button').length,
+    within(screen.getByRole('main')).getAllByRole('link').length,
   ).toBeGreaterThan(0);
 });
 
@@ -48,14 +48,14 @@ it('a direct link with a search opens the catalog too', async () => {
 
 it('a list is a link; choosing it changes the address, without a step of history', async () => {
   const { user, router } = await renderApp();
-  expect(link(/^Топчик/)).toHaveAttribute('href', '/kinoteka/?st=liked');
-  await user.click(link(/^Топчик/));
+  expect(link(/^Топчик \d+$/)).toHaveAttribute('href', '/kinoteka/?st=liked');
+  await user.click(link(/^Топчик \d+$/));
   await waitFor(() =>
     expect(router.state.location.search).toEqual({ st: 'liked' }),
   );
   expect(router.history.length).toBe(1);
-  expect(link(/^Топчик/)).toHaveAttribute('aria-current', 'page');
-  expect(link(/^Напотом/)).not.toHaveAttribute('aria-current');
+  expect(link(/^Топчик \d+$/)).toHaveAttribute('aria-current', 'page');
+  expect(link(/^Напотом \d+$/)).not.toHaveAttribute('aria-current');
 });
 
 it('typing puts the query in the address; a letter is no step of history', async () => {
@@ -77,7 +77,7 @@ it('an address with a query opens the search with it', async () => {
 it('a window keeps the place of the catalog in its address', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'мат');
-  await user.click(screen.getByRole('button', { name: 'Топчик Матрица 1999' }));
+  await user.click(screen.getByRole('link', { name: 'Топчик Матрица 1999' }));
   await waitFor(() =>
     expect(at(router)).toEqual({ path: '/movie/603', search: { q: 'мат' }, step: 1 }),
   );
@@ -94,7 +94,7 @@ it('«Назад» brings the query of its step back to the field', async () => 
 
 it('the last list opens a bare address; the tags of the search never become its', async () => {
   const { user, services } = await renderApp({ view: { st: 'liked' } });
-  await user.click(link(/^Пойдет/));
+  await user.click(link(/^Пойдет \d+$/));
   await waitFor(() => expect(services.view.get().st).toBe('meh'));
   await user.type(searchbox(), 'мат');
   await user.click(await screen.findByRole('link', { name: /^пересмотреть/ }));
@@ -114,7 +114,7 @@ it('the last list opens a bare address; the tags of the search never become its'
 it('a window is an address of its own; the catalog beneath keeps its place', async () => {
   await renderApp({ path: '/movie/603?st=liked' });
   expect(await win('Матрица')).toBeVisible();
-  expect(link(/^Топчик/)).toHaveAttribute('aria-current', 'page');
+  expect(link(/^Топчик \d+$/)).toHaveAttribute('aria-current', 'page');
 });
 
 it('a direct link: «←» puts the catalog in place of the window', async () => {
@@ -216,4 +216,80 @@ it('a sheet is an address too; Esc on it goes one step back', async () => {
   await waitFor(() =>
     expect(document.querySelector('dialog[open]')).toBeNull(),
   );
+});
+
+describe('cards are links', () => {
+  const card = (name: RegExp) =>
+    within(screen.getByRole('main')).getByRole('link', { name });
+  const matrix = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
+    services.queryClient
+      .getQueryCache()
+      .find({ queryKey: ['tmdb', 'title', 'movie', 603] });
+
+  it('a card links to its window with the place of the catalog', async () => {
+    await renderApp({ path: '/?st=liked' });
+    expect(card(/^Матрица 1999/)).toHaveAttribute(
+      'href',
+      '/kinoteka/movie/603?st=liked',
+    );
+  });
+
+  it('a hover loads the window ahead, off the disk until it opens', async () => {
+    const { user, services } = await renderApp({ path: '/?st=liked' });
+    expect(matrix(services)).toBeUndefined();
+    await user.hover(card(/^Матрица 1999/));
+    await waitFor(() => expect(matrix(services)?.state.data).toBeDefined());
+    expect(matrix(services)?.meta).toEqual({ prefetched: true });
+    await user.click(card(/^Матрица 1999/));
+    await win('Матрица');
+    expect(matrix(services)?.meta).toBeUndefined();
+  });
+
+  it('focus loads the window ahead: a remote has no hover', async () => {
+    const { services } = await renderApp({ path: '/?st=liked' });
+    act(() => card(/^Матрица 1999/).focus());
+    await waitFor(() => expect(matrix(services)?.state.data).toBeDefined());
+  });
+
+  it('a click with Ctrl or ⌘ is left to the browser: a new tab, no window here', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const clicked = vi.fn();
+    document.addEventListener('click', (e) => {
+      clicked(e.defaultPrevented);
+      e.preventDefault(); // jsdom would try to leave the page
+    });
+    await user.keyboard('{Control>}');
+    await user.click(card(/^Матрица 1999/));
+    await user.keyboard('{/Control}');
+    expect(clicked).toHaveBeenCalledWith(false);
+    expect(at(router)).toEqual({
+      path: '/',
+      search: { st: 'liked' },
+      step: 0,
+    });
+  });
+
+  it('a person of the search, a director and an award are links', async () => {
+    const { user, unmount } = await renderApp();
+    await user.type(searchbox(), 'ривз');
+    const people = await screen.findByRole('region', { name: 'Люди' });
+    expect(
+      within(people)
+        .getByRole('link', { name: 'Киану Ривз Актёр' })
+        .getAttribute('href'),
+    ).toMatch(/^\/kinoteka\/person\/6384\?q=/);
+    unmount();
+    const film = await renderApp({ path: '/movie/603' });
+    expect(
+      await within(await win('Матрица')).findByRole('link', {
+        name: 'Режиссёр Лана Вачовски',
+      }),
+    ).toHaveAttribute('href', '/kinoteka/person/9340');
+    film.unmount();
+    await renderApp({ path: '/person/2975' });
+    const awards = await screen.findByRole('region', { name: 'Награды' });
+    expect(
+      await within(awards).findByRole('link', { name: /^«Эмми» 1997/ }),
+    ).toHaveAttribute('href', '/kinoteka/movie/133958');
+  });
 });

@@ -24,12 +24,12 @@ test('person photos are 2:3 in the search, the title window and the person page'
   await search.fill('матрица');
   await page
     .getByRole('region', { name: 'В каталоге' })
-    .getByRole('button', { name: /Матрица 1999/ })
+    .getByRole('link', { name: /Матрица 1999/ })
     .click();
   const sheet = page.getByRole('dialog');
   await expectTwoByThree(sheet.getByRole('region', { name: 'В ролях' }));
 
-  await sheet.getByRole('button', { name: /^Киану Ривз/ }).click();
+  await sheet.getByRole('link', { name: /^Киану Ривз/ }).click();
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();

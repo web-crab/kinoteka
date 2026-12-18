@@ -95,7 +95,7 @@ it('opening a result records the title and the query', async () => {
   await user.type(searchbox(), 'мат');
   await user.click(
     within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
-      'button',
+      'link',
       { name: 'Топчик Матрица 1999' },
     ),
   );
@@ -109,7 +109,7 @@ it('the last five titles show as cards with the status the catalog gives them no
   });
   await user.click(searchbox());
   const opened = screen.getByRole('region', { name: 'Недавно открытые' });
-  const cards = within(opened).getAllByRole('button');
+  const cards = within(opened).getAllByRole('link');
   expect(cards).toHaveLength(2);
   expect(cards[0]).toHaveAccessibleName('Топчик Матрица 1999');
   expect(cards[1]).toHaveAccessibleName('Форрест Гамп 1994');
@@ -155,7 +155,7 @@ it('a list keeps the query waiting; the search shows it again, the tags chosen a
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(
     within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
-      'button',
+      'link',
       { name: 'Топчик Матрица 1999' },
     ),
   ).toBeVisible();
@@ -176,7 +176,7 @@ it('clearing the waiting query on a list keeps the list and its tags', async () 
 it('closing a title opened from the search returns to the search with its query', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'мат');
-  await user.click(screen.getByRole('button', { name: 'Топчик Матрица 1999' }));
+  await user.click(screen.getByRole('link', { name: 'Топчик Матрица 1999' }));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   await user.keyboard('{Escape}');
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
@@ -201,7 +201,7 @@ it('on the search page the type and the tags narrow the recent titles', async ()
   const names = () =>
     within(
       screen.getByRole('region', { name: 'Недавно открытые' }),
-    ).getAllByRole('button');
+    ).getAllByRole('link');
   expect(tab('Всё 3')).toBeVisible();
   expect(tab('Без тегов 1')).toBeVisible();
   expect(tab('пересмотреть 1')).toBeVisible();

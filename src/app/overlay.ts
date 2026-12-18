@@ -12,18 +12,32 @@ declare module '@tanstack/history' {
   }
 }
 
+/** The window of a film, a series or a person. */
+export interface WindowTo {
+  to: '/movie/$id' | '/tv/$id' | '/person/$id';
+  params: { id: number };
+}
+
 /** A window or a sheet over the catalog. */
-export type Overlay =
-  | { to: '/movie/$id' | '/tv/$id' | '/person/$id'; params: { id: number } }
-  | { to: '/tags' | '/settings' };
+export type Overlay = WindowTo | { to: '/tags' | '/settings' };
 
 /** The window of a film or a series. */
-export function titleTo(item: Pick<Item, 'media' | 'tmdb'>): Overlay {
+export function titleTo(item: Pick<Item, 'media' | 'tmdb'>): WindowTo {
   return {
     to: item.media === 'tv' ? '/tv/$id' : '/movie/$id',
     params: { id: item.tmdb },
   };
 }
+
+/** A window's address without the base: `/movie/603`. */
+export const windowPath = (to: WindowTo): string =>
+  to.to.replace('$id', String(to.params.id));
+
+/** The window of a person. */
+export const personTo = (id: number): WindowTo => ({
+  to: '/person/$id',
+  params: { id },
+});
 
 /**
  * Opens a window or a sheet one step of history above the screen, over the catalog's place

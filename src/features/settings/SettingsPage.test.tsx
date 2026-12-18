@@ -50,7 +50,7 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
   await user.type(key, 'new-tmdb-key');
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
-    await screen.findByRole('button', { name: /^Матрица: Перезагрузка/ }),
+    await screen.findByRole('link', { name: /^Матрица: Перезагрузка/ }),
   ).toBeVisible();
   expect(screen.queryByText('TMDB не принял ключ')).toBeNull();
 });
@@ -63,7 +63,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
   });
   const main = () => screen.getByRole('main');
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: /^Матрица 1999 · США рейтинг 8\.2 /,
     }),
   ).toBeVisible();
@@ -72,7 +72,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
   await user.type(within(dialog).getByLabelText('Ключ OMDb'), 'new-omdb-key');
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
-    await within(main()).findByRole('button', {
+    await within(main()).findByRole('link', {
       name: /^Матрица 1999 · США рейтинг 8\.7 /,
     }),
   ).toBeVisible();

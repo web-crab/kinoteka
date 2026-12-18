@@ -10,7 +10,7 @@ async function openMatrix(page: Page) {
   await statusTab(page, 'Топчик').click();
   await page
     .getByRole('main')
-    .getByRole('button', { name: /^Матрица 1999/ })
+    .getByRole('link', { name: /^Матрица 1999/ })
     .click();
   const win = page.getByRole('dialog');
   await expect(
@@ -66,7 +66,7 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
 
   await win
     .getByRole('region', { name: 'В ролях' })
-    .getByRole('button', { name: /^Лоренс Фишбёрн/ })
+    .getByRole('link', { name: /^Лоренс Фишбёрн/ })
     .click();
   await expect(
     win.getByRole('heading', { name: 'Лоренс Фишбёрн' }),
@@ -74,7 +74,7 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(
     win
       .getByRole('region', { name: 'Награды' })
-      .getByRole('button', { name: /Дети Мисс Эверс/ }),
+      .getByRole('link', { name: /Дети Мисс Эверс/ }),
   ).toBeVisible();
 
   await win.getByRole('button', { name: 'Назад', exact: true }).click();
@@ -127,7 +127,7 @@ test('on a phone the window covers the screen; «←» is a step back', async ({
     ),
   ).toBe(true);
 
-  await win.getByRole('button', { name: 'Режиссёр Лана Вачовски' }).click();
+  await win.getByRole('link', { name: 'Режиссёр Лана Вачовски' }).click();
   await expect(
     win.getByRole('heading', { name: 'Лана Вачовски' }),
   ).toBeVisible();
@@ -138,4 +138,24 @@ test('on a phone the window covers the screen; «←» is a step back', async ({
   await win.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+});
+
+test('a remote: Enter on a card opens its window, Esc brings the focus back to the card', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await statusTab(page, 'Топчик').click();
+  const card = page
+    .getByRole('main')
+    .getByRole('link', { name: /^Матрица 1999/ });
+  await card.focus();
+  await page.keyboard.press('Enter');
+  const win = page.getByRole('dialog');
+  await expect(
+    win.getByRole('heading', { name: 'Матрица', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(win).toBeHidden();
+  await expect(card).toBeFocused();
 });

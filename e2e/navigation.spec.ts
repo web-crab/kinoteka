@@ -13,7 +13,7 @@ test('movie → actor → movie → Назад → Esc; browser back does not re
   ).toBeVisible();
   await sheet
     .getByRole('region', { name: 'В ролях' })
-    .getByRole('button', { name: /^Киану Ривз/ })
+    .getByRole('link', { name: /^Киану Ривз/ })
     .click();
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
@@ -22,7 +22,7 @@ test('movie → actor → movie → Назад → Esc; browser back does not re
   await expect(page).toHaveURL(/\/kinoteka\/person\/6384\?st=liked$/);
   await sheet
     .getByRole('tabpanel')
-    .getByRole('button', { name: /^Матрица: Перезагрузка/ })
+    .getByRole('link', { name: /^Матрица: Перезагрузка/ })
     .click();
   await expect(
     sheet.getByRole('heading', { name: 'Матрица: Перезагрузка' }),
@@ -86,7 +86,7 @@ test('search page: history, a title closes back to the search, a list keeps the 
 
   await field.fill('форрест');
   const found = page.getByRole('region', { name: 'Найдено в TMDB' });
-  const forrest = found.getByRole('button', { name: /^Форрест Гамп/ });
+  const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('dialog');
   await expect(
@@ -116,7 +116,7 @@ test('search page: history, a title closes back to the search, a list keeps the 
   await expect(
     page
       .getByRole('region', { name: 'Недавно открытые' })
-      .getByRole('button', { name: /^Форрест Гамп/ }),
+      .getByRole('link', { name: /^Форрест Гамп/ }),
   ).toBeVisible();
 });
 
@@ -131,7 +131,7 @@ test('search shows people between own and TMDB titles; a person closes back to t
   await field.fill('ри');
   const keanu = main
     .getByRole('region', { name: 'Люди' })
-    .getByRole('button', { name: 'Киану Ривз Актёр' });
+    .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
     /^В каталоге/,
@@ -141,7 +141,7 @@ test('search shows people between own and TMDB titles; a person closes back to t
   // A person is as wide as a title card, the photo 2:3; name and job 14 px.
   const card = await main
     .getByRole('region', { name: 'Найдено в TMDB' })
-    .getByRole('button')
+    .getByRole('link')
     .first()
     .boundingBox();
   const face = await keanu.locator('img').boundingBox();

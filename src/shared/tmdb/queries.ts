@@ -2,7 +2,6 @@ import {
   queryOptions,
   skipToken,
   useQuery,
-  useQueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { useTmdb } from '../../app/context';
@@ -125,18 +124,4 @@ export function useTitleWindow(
 
 export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
   return useQuery(personOptions(useTmdb(), id));
-}
-
-/** Loads a title's window ahead of a tap (hover, touch or focus on a card). */
-export function usePrefetchTitle(item: Pick<Item, 'media' | 'tmdb'>) {
-  const tmdb = useTmdb();
-  const queryClient = useQueryClient();
-  return () => {
-    if (!tmdb) return;
-    // Marked until the window opens: a window only hovered stays off the disk.
-    void queryClient.prefetchQuery({
-      ...titleOptions(tmdb, item.media, item.tmdb),
-      meta: { prefetched: true },
-    });
-  };
 }
