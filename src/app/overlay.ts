@@ -47,7 +47,7 @@ export const personTo = (id: number): WindowTo => ({
 });
 
 /** The window an address shows, under a sheet too: `/movie/603` of `/movie/603/tags`. */
-export function windowAt(pathname: string): WindowTo | undefined {
+function windowAt(pathname: string): WindowTo | undefined {
   const found = /^\/(movie|tv|person)\/(\d+)(\/|$)/.exec(pathname);
   if (!found) return undefined;
   return {
