@@ -1,99 +1,221 @@
-import { useCatalog } from '../../app/context';
-import type { Item } from '../../shared/domain/types';
-import { usePersonPage } from '../../shared/tmdb/queries';
-import { Block } from '../../shared/ui/Block';
-import { NavRow } from '../../shared/ui/NavRow';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowDownUp } from 'lucide-react';
+import { useId, useState } from 'react';
+import { useCatalog, useWikidata } from '../../app/context';
+import { cx } from '../../shared/lib/cx';
+import {
+  bornText,
+  sortWorks,
+  type PersonWindow,
+  type Work,
+} from '../../shared/tmdb/person';
+import { usePersonWindow } from '../../shared/tmdb/queries';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
-import { Skeleton } from '../../shared/ui/Skeleton';
+import {
+  WINDOW_HEADER,
+  WINDOW_POSTER_SIZES,
+  WindowTitle,
+} from '../../shared/ui/WindowTitle';
+import { awardsOptions } from '../../shared/wikidata/queries';
+import { GRID, GRID_SIZES } from '../catalog/CatalogGrid';
 import { TitleCard } from '../catalog/TitleCard';
+import { AwardCard } from './AwardCard';
+import { PersonTabs, type TabInfo } from './PersonTabs';
 
-function Filmography(props: { title: string; items: Item[] }) {
-  if (!props.items.length) return null;
+const IN_CATALOG = 'catalog';
+const HEAD =
+  'm-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400';
+
+/** The Oscars and Emmys of a person, cards in a strip; nothing without them. */
+function Awards(props: { person: PersonWindow }) {
+  const wd = useQuery(awardsOptions(useWikidata(), props.person.imdb));
+  const list = wd.data ?? [];
+  if (!list.length) return null;
   return (
-    <Block title={`${props.title} · ${props.items.length}`}>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
-        {props.items.map((item) => (
-          <TitleCard key={item.id} item={item} sizes="110px" mini showStatus />
+    <section
+      aria-label="Награды"
+      className="col-span-full mt-1 min-w-0 lg:mt-3.5"
+    >
+      <h3 className={HEAD}>
+        Награды <span className="text-mauve-500">{list.length}</span>
+      </h3>
+      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0">
+        {list.map((a) => (
+          <AwardCard
+            key={`${a.award}-${a.won}-${a.year}-${a.category}-${a.work?.title ?? ''}`}
+            award={a}
+            known={props.person.known}
+          />
         ))}
-      </div>
-    </Block>
+      </ul>
+    </section>
   );
 }
 
-/** A director or an actor: photo, birth line, bio and filmography, the bigger part first. */
+function Filmography(props: { works: readonly Work[] }) {
+  return (
+    <div className={cx(GRID, 'mt-4')}>
+      {props.works.map((w) => (
+        <TitleCard
+          key={w.item.id}
+          item={w.item}
+          sizes={GRID_SIZES}
+          showStatus
+          quiet
+          sub={[w.item.year, w.role].filter(Boolean).join(' · ')}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The window of a person: the name, the photo with the Latin name, the birth line and the
+ * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
+ * filmography in list cards, sorted by popularity or by year.
+ */
 export function PersonPage(props: { id: number }) {
-  const person = usePersonPage(props.id);
+  const person = usePersonWindow(props.id);
   const { catalog } = useCatalog();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [order, setOrder] = useState<'popular' | 'new'>('popular');
+  const ids = useId();
 
   if (!person.data) {
     return (
-      <>
-        <h2 id="window-title" tabIndex={-1} className="sr-only">
-          Человек
-        </h2>
-        {person.isError ? (
-          <p className="m-0 text-[13px] text-mauve-400">
-            {person.error.message}
-          </p>
-        ) : (
-          <Skeleton lines={4} testId="person-skeleton" />
-        )}
-        <NavRow />
-      </>
+      <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
+        <WindowTitle id="window-title" title="Человек" />
+        <div className="mt-[18px]">
+          {person.isError ? (
+            <p className="m-0 text-[13px] text-mauve-400">
+              {person.error.message}
+            </p>
+          ) : (
+            <div
+              data-testid="person-skeleton"
+              aria-hidden="true"
+              className="flex flex-col gap-2.5"
+            >
+              {[90, 70, 80, 60].map((w) => (
+                <span
+                  key={w}
+                  className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
+                  style={{ width: `${w}%` }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     );
   }
 
   const p = person.data;
-  const own = new Set(
-    [...p.directed, ...p.acted]
-      .map((i) => i.id)
-      .filter((id) => catalog.items.some((m) => m.id === id)),
-  );
-  const directed = <Filmography title="Режиссёр" items={p.directed} />;
-  const acted = <Filmography title="Актёр" items={p.acted} />;
+  const owned = new Set(catalog.items.map((i) => i.id));
+  const mine: Work[] = [];
+  const seen = new Set<string>();
+  for (const tab of p.tabs) {
+    for (const w of tab.works) {
+      if (owned.has(w.item.id) && !seen.has(w.item.id)) {
+        seen.add(w.item.id);
+        mine.push(w);
+      }
+    }
+  }
+  const tabs: (TabInfo & { works: readonly Work[] })[] = [
+    ...p.tabs.map((t) => ({ ...t, count: t.works.length })),
+    ...(mine.length
+      ? [
+          {
+            key: IN_CATALOG,
+            name: 'В кинотеке',
+            count: mine.length,
+            works: mine,
+          },
+        ]
+      : []),
+  ];
+  const current = tabs.find((t) => t.key === chosen) ?? tabs[0];
+  const works = current ? sortWorks(current.works, order) : [];
+  const born = bornText(p.birthday, p.deathday, new Date());
+
   return (
-    <>
-      <div className="flex gap-4">
+    <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
+      <WindowTitle id="window-title" title={p.name} />
+      <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
         <PersonPhoto
           person={p}
-          sizes="96px"
-          className="w-24 flex-none self-start text-3xl"
+          sizes={WINDOW_POSTER_SIZES}
+          className="col-start-1 self-start text-4xl"
         />
-        <div>
-          <h2
-            id="window-title"
-            tabIndex={-1}
-            className="m-0 mb-1.5 font-display text-xl leading-[1.15] font-bold"
-          >
-            {p.name}
-          </h2>
-          <div className="text-[13px] leading-tight text-mauve-400">
-            {[p.born, p.place].filter(Boolean).join(' · ')}
+        <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
+          <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-[1.45] text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+            {p.orig && (
+              <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+                {p.orig}
+              </div>
+            )}
+            {(born || p.place) && (
+              <div>
+                {born && <span className="block lg:inline">{born}</span>}
+                {born && p.place && (
+                  <span aria-hidden="true" className="hidden lg:inline">
+                    {' · '}
+                  </span>
+                )}
+                {p.place && <span className="block lg:inline">{p.place}</span>}
+              </div>
+            )}
           </div>
-          {own.size > 0 && (
-            <div className="mt-1.5 text-[13px] leading-tight font-bold text-mauve-300">
-              В ваших списках: {own.size}
-            </div>
-          )}
-          {p.bio && (
-            <p className="m-0 mt-3 line-clamp-5 text-sm text-mauve-400">
-              {p.bio}
-            </p>
-          )}
+          <Awards person={p} />
         </div>
       </div>
-      {p.directed.length >= p.acted.length ? (
-        <>
-          {directed}
-          {acted}
-        </>
-      ) : (
-        <>
-          {acted}
-          {directed}
-        </>
+      {current && (
+        <section className="mt-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            {tabs.length > 1 ? (
+              <div className="-mr-4 max-w-[calc(100%+16px)] overflow-x-auto lg:mr-0 lg:max-w-full">
+                <PersonTabs
+                  idPrefix={ids}
+                  tabs={tabs}
+                  value={current.key}
+                  onChange={setChosen}
+                />
+              </div>
+            ) : (
+              <h3 className="m-0 font-display text-lg leading-tight font-bold">
+                Фильмография{' '}
+                <span className="text-mauve-400">{current.count}</span>
+              </h3>
+            )}
+            <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-mauve-400">
+              <ArrowDownUp size={16} strokeWidth={2.2} aria-hidden="true" />
+              <select
+                aria-label="Порядок"
+                value={order}
+                onChange={(e) =>
+                  setOrder(e.target.value === 'new' ? 'new' : 'popular')
+                }
+                className="cursor-pointer bg-transparent text-sm font-semibold text-mauve-300"
+              >
+                <option value="popular">Сначала популярные</option>
+                <option value="new">Сначала новые</option>
+              </select>
+            </label>
+          </div>
+          {tabs.length > 1 ? (
+            <div
+              id={`${ids}-panel`}
+              role="tabpanel"
+              aria-labelledby={`${ids}-tab-${current.key}`}
+            >
+              <Filmography works={works} />
+            </div>
+          ) : (
+            <Filmography works={works} />
+          )}
+        </section>
       )}
-      <NavRow />
-    </>
+    </div>
   );
 }

@@ -23,6 +23,8 @@ export function TitleCard(props: {
   sizes: string;
   showStatus?: boolean;
   mini?: boolean;
+  /** Asks TMDB and OMDb nothing, but is a full card: a person's filmography (a hundred works). */
+  quiet?: boolean;
   /** Replaces the years and the country under the title: «сейчас», a role. */
   sub?: string;
   /** The title whose window is open (a collection): aria-current, the sub in white. */
@@ -40,7 +42,7 @@ export function TitleCard(props: {
   const warm = () => prefetch(item);
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
-  const info = useCardInfo(item, { seen, mini: props.mini });
+  const info = useCardInfo(item, { seen, mini: props.mini || props.quiet });
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');

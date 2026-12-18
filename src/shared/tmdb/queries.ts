@@ -19,6 +19,7 @@ import {
   type TitleDetails,
 } from './map';
 import type { TmdbDetails } from './types';
+import { mapPersonWindow, type PersonWindow } from './person';
 import { mapCollection, mapTitleWindow, type TitleWindow } from './window';
 
 const HOUR = 60 * 60 * 1000;
@@ -170,6 +171,18 @@ export function useTitleWindow(
 
 export function useCollection(id: number | null): UseQueryResult<Item[]> {
   return useQuery(collectionOptions(useTmdb(), id));
+}
+
+/** The person's window: the same answer as the old page, read another way. */
+export function personWindowOptions(tmdb: TmdbClient | null, id: number) {
+  return queryOptions({
+    ...personOptions(tmdb, id),
+    select: mapPersonWindow,
+  });
+}
+
+export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
+  return useQuery(personWindowOptions(useTmdb(), id));
 }
 
 export function usePersonPage(id: number): UseQueryResult<PersonInfo> {

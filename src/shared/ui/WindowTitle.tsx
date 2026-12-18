@@ -2,6 +2,17 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useSheetNav } from '../../app/nav';
 
+/**
+ * (Tailwind puts min-[1440px] before lg in the CSS: the lg rule stops at 1439 px.)
+ * The header's columns: the poster as wide as a card when five stand in a row (as in the
+ * list if more fit); on a tablet the list's grid, on a phone its three columns.
+ */
+export const WINDOW_HEADER =
+  'relative z-[3] grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 lg:max-[1439px]:grid-cols-[repeat(auto-fill,minmax(min(200px,calc((100%_-_80px)/5)),1fr))] lg:gap-5 min-[1440px]:grid-cols-[repeat(auto-fill,minmax(min(240px,calc((100%_-_80px)/5)),1fr))]';
+
+export const WINDOW_POSTER_SIZES =
+  '(min-width: 1440px) 254px, (min-width: 1024px) 212px, (min-width: 481px) 240px, 33vw';
+
 /** «№ 21 в топ-250»: a round plate, no accent; a screen reader hears the place. */
 export function TopPlate(props: { place: number; className?: string }) {
   return (

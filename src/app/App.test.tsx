@@ -15,11 +15,13 @@ it('a direct link gets the catalog beneath it', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-it('NavRow shows «← Назад» only deeper than one sheet', () => {
-  const first = renderApp({ path: '/person/6384', state: { depth: 1 } });
+it('NavRow of a sheet shows «← Назад» only deeper than one sheet', async () => {
+  const first = renderApp({ path: '/tags', state: { depth: 1 } });
+  await screen.findByRole('heading', { name: 'Теги' });
   expect(screen.queryByRole('button', { name: '← Назад' })).toBeNull();
   first.unmount();
-  renderApp({ path: '/person/6384', state: { depth: 2 } });
+  renderApp({ path: '/tags', state: { depth: 2 } });
+  await screen.findByRole('heading', { name: 'Теги' });
   expect(screen.getByRole('button', { name: '← Назад' })).toBeVisible();
 });
 

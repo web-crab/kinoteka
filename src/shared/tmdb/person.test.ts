@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
+import { bornText, mapPersonWindow, sortWorks, type Work } from './person';
+import type { TmdbPerson } from './types';
+
+const raw = () => structuredClone(fishburne) as TmdbPerson;
+const today = new Date('2026-12-18T12:00:00');
+
+describe('bornText', () => {
+  it('the date with the age', () => {
+    expect(bornText('1961-07-30', '', today)).toBe('30 июля 1961, 65 лет');
+  });
+  it('a birthday not yet come this year: a year younger', () => {
+    expect(bornText('1964-12-31', '', today)).toBe('31 декабря 1964, 61 год');
+    expect(bornText('2004-12-18', '', today)).toBe('18 декабря 2004, 22 года');
+  });
+  it('a person who died: the years', () => {
+    expect(bornText('1931-02-08', '2020-03-05', today)).toBe('1931–2020');
+  });
+  it('no date: nothing', () => {
+    expect(bornText('', '', today)).toBe('');
+    expect(bornText('', '2020-03-05', today)).toBe('');
+  });
+});
+
+describe('mapPersonWindow', () => {
+  it('Laurence Fishburne', () => {
+    const p = mapPersonWindow(raw());
+    expect(p).toMatchObject({
+      id: 2975,
+      name: 'Лоренс Фишбёрн',
+      orig: 'Laurence Fishburne',
+      birthday: '1961-07-30',
+      deathday: '',
+      place: 'Augusta, Georgia, USA',
+      imdb: 'nm0000401',
+    });
+    expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
+      ['Актёр', 6],
+      ['Продюсер', 1],
+      ['Режиссёр', 1],
+    ]);
+    expect(p.tabs[0]!.works[0]).toMatchObject({
+      role: 'Морфеус',
+      item: { id: 'movie:603', title: 'Матрица' },
+    });
+    expect(p.tabs[1]!.works[0]!.role).toBe('исполнительный продюсер');
+    expect(p.tabs[2]!.works[0]!.role).toBe('режиссёр');
+    expect(p.known['movie:15765']!.poster).toBe(
+      '/ekCZaoknkwamSpXonOHitGQhHwa.jpg',
+    );
+    expect(p.known['tv:98624']!.title).toBe('#FreeRayshawn');
+  });
+
+  it('without dates, a place or other names: empty strings', () => {
+    const r = raw();
+    delete r.birthday;
+    r.place_of_birth = null;
+    delete r.also_known_as;
+    delete r.external_ids;
+    expect(mapPersonWindow(r)).toMatchObject({
+      birthday: '',
+      deathday: '',
+      place: '',
+      orig: '',
+      imdb: null,
+    });
+  });
+
+  it('an actress tab is «Актриса»', () => {
+    const r = raw();
+    r.gender = 1;
+    expect(mapPersonWindow(r).tabs[0]!.name).toBe('Актриса');
+  });
+
+  it('talk shows and «Self» are not roles', () => {
+    const r = raw();
+    const cast = r.combined_credits!.cast!;
+    cast.push(
+      { ...cast[5]!, id: 1, character: 'Self', genre_ids: [35] },
+      { ...cast[5]!, id: 2, character: 'Гость', genre_ids: [10767] },
+    );
+    expect(mapPersonWindow(r).tabs[0]!.works).toHaveLength(6);
+  });
+
+  it('a work repeats once in a tab; the known profession comes first', () => {
+    const r = raw();
+    const crew = r.combined_credits!.crew!;
+    crew.push({ ...crew[0]!, job: 'Producer' });
+    r.known_for_department = 'Directing';
+    const p = mapPersonWindow(r);
+    expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
+      ['Режиссёр', 1],
+      ['Актёр', 6],
+      ['Продюсер', 1],
+    ]);
+  });
+
+  it('the Latin name that matches the name, not the longest', () => {
+    const r = raw();
+    r.also_known_as = ['Ларри Фишбёрн', 'Laurence John Fishburne III'];
+    expect(mapPersonWindow(r).orig).toBe('Laurence John Fishburne III');
+    r.also_known_as = ['Ларри Фишбёрн'];
+    expect(mapPersonWindow(r).orig).toBe('');
+  });
+});
+
+describe('sortWorks', () => {
+  const works = mapPersonWindow(raw()).tabs[0]!.works;
+  it('popular: by TMDB popularity, the most popular first', () => {
+    expect(sortWorks(works, 'popular').map((w) => w.item.tmdb)).toEqual([
+      603, 604, 28, 15765, 133958, 98624,
+    ]);
+  });
+  it('new: by year, the newest first', () => {
+    expect(sortWorks(works, 'new').map((w: Work) => w.item.year)).toEqual([
+      '2020',
+      '2003',
+      '1999',
+      '1997',
+      '1993',
+      '1979',
+    ]);
+  });
+  it('leaves the list it was given alone', () => {
+    const before = works.map((w) => w.item.id);
+    sortWorks(works, 'new');
+    expect(works.map((w) => w.item.id)).toEqual(before);
+  });
+});

@@ -99,7 +99,7 @@ export function searchItems(resp: TmdbSearchResponse): Item[] {
 }
 
 /** What a person is known for, as a line under the face; nothing for the rarer crafts. */
-const DEPARTMENTS = new Map([
+export const DEPARTMENTS = new Map([
   ['Acting', 'Актёр'],
   ['Directing', 'Режиссёр'],
   ['Writing', 'Сценарист'],
@@ -227,6 +227,11 @@ const SHOW_GENRES = [10763, 10767];
 // «Self», «Himself (voice)», «Сам себя»… but not «Саманта» or «Selfridge».
 const SELF = /^(himself|herself|self|себя|сама?)(?![\p{L}])/iu;
 
+/** A role, not an appearance: no talk show or news, no «Self». */
+export const isActing = (x: TmdbCredit): boolean =>
+  !(x.genre_ids ?? []).some((g) => SHOW_GENRES.includes(g)) &&
+  !SELF.test(x.character || '');
+
 function filmography(credits: readonly TmdbCredit[]): Item[] {
   const seen = new Set<string>();
   return credits
@@ -242,11 +247,7 @@ function filmography(credits: readonly TmdbCredit[]): Item[] {
 
 export function mapPerson(raw: TmdbPerson): PersonInfo {
   const credits = raw.combined_credits;
-  const acting = (credits?.cast ?? []).filter(
-    (x) =>
-      !(x.genre_ids ?? []).some((g) => SHOW_GENRES.includes(g)) &&
-      !SELF.test(x.character || ''),
-  );
+  const acting = (credits?.cast ?? []).filter(isActing);
   const directing = (credits?.crew ?? []).filter(
     (x) => x.job === 'Director' || x.job === 'Creator',
   );

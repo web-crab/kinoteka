@@ -1,104 +1,201 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
-import { renderApp } from '../../test/renderApp';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import lana from '../../backend/fixtures/tmdb/person-9340.json';
+import { App } from '../../app/App';
+import type { TmdbPerson } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
+import { createTestServices, renderApp, TEST_CFG } from '../../test/renderApp';
 
-const sheet = () => screen.getByRole('dialog');
+afterEach(() => vi.restoreAllMocks());
 
-it('shows the name, the birth line and the bio', async () => {
-  renderApp({ path: '/person/6384' });
+const win = () => screen.getByRole('dialog');
+const awards = () => within(win()).findByRole('region', { name: 'Награды' });
+
+it("Fishburne's window", async () => {
+  renderApp({ path: '/person/2975' });
   expect(
-    await within(sheet()).findByRole('heading', { name: 'Киану Ривз' }),
+    await within(win()).findByRole('heading', { name: 'Лоренс Фишбёрн' }),
   ).toBeVisible();
-  expect(within(sheet()).getByText('1964 г. р. · Бейрут, Ливан')).toBeVisible();
+  expect(within(win()).getByText('Laurence Fishburne')).toBeVisible();
   expect(
-    within(sheet()).getByText(/^Канадский актёр\. Известен по ролям/),
+    within(win()).getByText(/^30 июля 1961, \d+ (год|года|лет)$/),
   ).toBeVisible();
+  expect(within(win()).getByText('Augusta, Georgia, USA')).toBeVisible();
+  expect(within(win()).queryByText(/В ваших списках/)).toBeNull();
+  expect(within(win()).queryByRole('button', { name: 'Закрыть' })).toBeNull();
+  expect(within(win()).getByRole('button', { name: 'Назад' })).toBeVisible();
 });
 
-it('counts titles from the catalog', async () => {
-  renderApp({ path: '/person/6384' });
-  expect(await within(sheet()).findByText('В ваших списках: 1')).toBeVisible();
-});
-
-it('puts the bigger section first', async () => {
-  renderApp({ path: '/person/6384' });
-  const acted = await within(sheet()).findByRole('region', {
-    name: 'Актёр · 2',
-  });
-  const directed = within(sheet()).getByRole('region', {
-    name: 'Режиссёр · 1',
-  });
-  expect(
-    acted.compareDocumentPosition(directed) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-  const cards = within(acted).getAllByRole('button');
-  expect(cards).toHaveLength(2);
-  expect(cards[0]).toHaveAccessibleName(
-    'Матрица: Перезагрузка 2003 рейтинг 7.1',
+it('award cards', async () => {
+  renderApp({ path: '/person/2975', images: 'cdn' });
+  const region = await awards();
+  const cards = within(region).getAllByRole('listitem');
+  expect(cards.map((c) => c.textContent)).toEqual([
+    expect.stringMatching(/^«Эмми» 2020/),
+    expect.stringMatching(/^«Эмми» 1997/),
+    expect.stringMatching(/^«Эмми» 1993/),
+    expect.stringMatching(/^номинация на «Оскар» 1994/),
+    expect.stringMatching(/^номинация на «Эмми» 1996/),
+  ]);
+  // 56 px wide: the browser takes w185 from the set.
+  const img = cards[0]!.querySelector('img');
+  expect(img).toHaveAttribute('sizes', '56px');
+  expect(img?.getAttribute('srcset')).toContain(
+    'https://image.tmdb.org/t/p/w185/5S00zTt1wwdEeIXv9kfMltSHhCG.jpg 185w',
   );
-  expect(cards[1]).toHaveAccessibleName('Топчик Матрица 1999 рейтинг 8.2');
+  expect(within(cards[0]!).getByText('«FreeRayshawn»')).toBeVisible();
+  // TriBeCa is not among his credits: the poster's place has its title.
+  expect(cards[2]!.querySelector('img')).toBeNull();
+  expect(within(cards[2]!).getAllByText(/TriBeCa/)).toHaveLength(2);
+  expect(within(cards[3]!).getByText('Лучшая мужская роль')).toBeVisible();
 });
 
-it('a director comes first when directing is the bigger part', async () => {
-  renderApp({ path: '/person/9340' });
-  const directed = await within(sheet()).findByRole('region', {
-    name: 'Режиссёр · 2',
-  });
-  expect(within(directed).getAllByRole('button')).toHaveLength(2);
-  expect(within(sheet()).queryByRole('region', { name: /^Актёр/ })).toBeNull();
-});
-
-it('opens a title from the filmography', async () => {
-  const { user } = renderApp({ path: '/person/6384' });
-  const acted = await within(sheet()).findByRole('region', {
-    name: 'Актёр · 2',
-  });
+it('an award card opens its work', async () => {
+  const { user } = renderApp({ path: '/person/2975' });
+  const region = await awards();
   await user.click(
-    within(acted).getByRole('button', {
-      name: 'Матрица: Перезагрузка 2003 рейтинг 7.1',
-    }),
+    within(region).getByRole('button', { name: /^«Эмми» 1997/ }),
   );
-  expect(location.pathname).toBe('/kinoteka/movie/604');
+  expect(location.pathname).toBe('/kinoteka/movie/133958');
   expect(history.state).toMatchObject({
     depth: 2,
-    item: { id: 'movie:604' },
+    item: { id: 'movie:133958' },
   });
-  expect(
-    await within(sheet()).findByRole('heading', {
-      name: 'Матрица: Перезагрузка',
-    }),
-  ).toBeVisible();
 });
 
-it('shows the skeleton while loading and the error text on failure', async () => {
+it('an award without a TMDB work is plain text', async () => {
+  renderApp({ path: '/person/2975' });
+  const region = await awards();
+  expect(within(region).getAllByRole('button')).toHaveLength(4);
+  expect(
+    within(region).queryByRole('button', { name: /Пилоты из Таскиги/ }),
+  ).toBeNull();
+  expect(within(region).getByText('«Пилоты из Таскиги»')).toBeVisible();
+});
+
+it('no awards, no block', async () => {
+  renderApp({ path: '/person/6384' });
+  await within(win()).findByRole('heading', { name: 'Киану Ривз' });
+  await within(win()).findByRole('tablist');
+  expect(within(win()).queryByRole('region', { name: 'Награды' })).toBeNull();
+});
+
+it('profession tabs', async () => {
+  const { user } = renderApp({ path: '/person/2975' });
+  const tabs = await within(win()).findByRole('tablist');
+  expect(
+    within(tabs)
+      .getAllByRole('tab')
+      .map((t) => t.textContent),
+  ).toEqual(['Актёр 6', 'Продюсер 1', 'Режиссёр 1', 'В кинотеке 1']);
+  expect(within(tabs).getByRole('tab', { name: 'Актёр 6' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(
+    within(win()).getAllByRole('button', { name: /^(Топчик )?Матрица/ }),
+  ).toHaveLength(2);
+  await user.click(within(tabs).getByRole('tab', { name: 'В кинотеке 1' }));
+  const panel = within(win()).getByRole('tabpanel');
+  const cards = within(panel).getAllByRole('button');
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999 · Морфеус/);
+});
+
+it('filmography cards are list cards that ask nothing', async () => {
+  const { backend } = renderApp({ path: '/person/2975' });
+  const tmdb = backend.tmdb(TEST_CFG)!;
+  const omdb = backend.omdb(TEST_CFG)!;
+  const brief = vi.spyOn(tmdb, 'brief');
+  const title = vi.spyOn(omdb, 'title');
+  const panel = await within(win()).findByRole('tabpanel');
+  const card = within(panel).getByRole('button', {
+    name: /^Апокалипсис сегодня 1979 · Тайрон «Клин» Миллер/,
+  });
+  expect(within(card).getByText('1979 · Тайрон «Клин» Миллер')).toBeVisible();
+  // The TMDB score on the poster, as everywhere.
+  expect(within(card).getByText('8.3')).toBeInTheDocument();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(brief).not.toHaveBeenCalled();
+  expect(title).not.toHaveBeenCalled();
+});
+
+it('sorting', async () => {
+  const { user } = renderApp({ path: '/person/2975' });
+  const panel = await within(win()).findByRole('tabpanel');
+  const first = () => within(panel).getAllByRole('button')[0];
+  expect(first()).toHaveAccessibleName(/^Топчик Матрица 1999/);
+  const order = within(win()).getByRole('combobox', { name: 'Порядок' });
+  expect(order).toHaveDisplayValue('Сначала популярные');
+  await user.selectOptions(order, 'Сначала новые');
+  expect(first()).toHaveAccessibleName(/^#FreeRayshawn 2020/);
+});
+
+it('one profession and nothing in the catalog: «Фильмография N», no tabs', async () => {
+  const { services, backend } = createTestServices({
+    catalog: { items: [], tags: [] },
+  });
+  const raw = structuredClone(lana) as TmdbPerson;
+  raw.combined_credits!.crew = raw.combined_credits!.crew!.filter(
+    (x) => x.department === 'Directing',
+  );
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
+  history.replaceState({ depth: 1 }, '', '/kinoteka/person/9340');
+  render(<App services={services} />);
+  expect(
+    await within(win()).findByRole('heading', { name: 'Фильмография 2' }),
+  ).toBeVisible();
+  expect(within(win()).queryByRole('tablist')).toBeNull();
+});
+
+it('Lana: director and writer, and the catalog has her film', async () => {
+  renderApp({ path: '/person/9340' });
+  const tabs = await within(win()).findByRole('tablist');
+  expect(
+    within(tabs)
+      .getAllByRole('tab')
+      .map((t) => t.textContent),
+  ).toEqual(['Режиссёр 2', 'Сценарист 1', 'В кинотеке 1']);
+});
+
+it('a card opens its title one window deeper', async () => {
+  const user = userEvent.setup();
+  renderApp({ path: '/person/2975' });
+  const panel = await within(win()).findByRole('tabpanel');
+  await user.click(
+    within(panel).getByRole('button', { name: /^Матрица: Перезагрузка/ }),
+  );
+  expect(location.pathname).toBe('/kinoteka/movie/604');
+  expect(history.state).toMatchObject({ depth: 2, item: { id: 'movie:604' } });
+});
+
+it('the skeleton while loading, the error text on failure', async () => {
   const ok = renderApp({ path: '/person/6384' });
   expect(screen.getByTestId('person-skeleton')).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByTestId('person-skeleton')).toBeNull(),
   );
   ok.unmount();
-  renderApp({ path: '/person/1' });
-  expect(await within(sheet()).findByText('TMDB: ошибка 404')).toBeVisible();
+  const { user } = renderApp({ path: '/person/1' });
+  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
   expect(screen.queryByTestId('person-skeleton')).toBeNull();
-  expect(
-    within(sheet()).getByRole('button', { name: 'Закрыть' }),
-  ).toBeVisible();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
 });
 
-it('the photo is 2:3 and whole, in the two sizes TMDB has for people', async () => {
+it('the photo is 2:3, whole and at the top', async () => {
   renderApp({ path: '/person/6384', images: 'cdn' });
-  await within(sheet()).findByRole('heading', { name: 'Киану Ривз' });
-  expectWholePhoto(
-    within(sheet()).getByTestId('person-photo'),
-    '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
-  );
+  await within(win()).findByRole('heading', { name: 'Киану Ривз' });
+  const box = within(win()).getByTestId('person-photo');
+  expectWholePhoto(box, '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg');
+  expect(box).toHaveClass('self-start');
 });
 
-it('without a photo the page shows the first letter in the 2:3 shape', async () => {
+it('without a photo the window shows the first letter in the 2:3 shape', async () => {
   renderApp({ path: '/person/9340' });
-  await within(sheet()).findByRole('heading', { name: 'Лана Вачовски' });
-  const box = within(sheet()).getByTestId('person-photo');
+  await within(win()).findByRole('heading', { name: 'Лана Вачовски' });
+  const box = within(win()).getByTestId('person-photo');
   expectPhotoShape(box);
   expect(box).toHaveTextContent(/^Л$/);
 });

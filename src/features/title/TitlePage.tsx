@@ -16,7 +16,12 @@ import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
-import { TopPlate, WindowTitle } from '../../shared/ui/WindowTitle';
+import {
+  TopPlate,
+  WINDOW_HEADER,
+  WINDOW_POSTER_SIZES,
+  WindowTitle,
+} from '../../shared/ui/WindowTitle';
 import { AwardsPanel } from './AwardsPanel';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
@@ -25,17 +30,6 @@ import { TrashButton } from './TrashButton';
 
 /** From this score up the star is in the accent colour; below it is grey. */
 const GOOD = 7;
-
-/**
- * (Tailwind puts min-[1440px] before lg in the CSS: the lg rule stops at 1439 px.)
- * The header's columns: the poster as wide as a card when five stand in a row (as in the
- * list if more fit); on a tablet the list's grid, on a phone its three columns.
- */
-const HEADER =
-  'relative z-[3] grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 lg:max-[1439px]:grid-cols-[repeat(auto-fill,minmax(min(200px,calc((100%_-_80px)/5)),1fr))] lg:gap-5 min-[1440px]:grid-cols-[repeat(auto-fill,minmax(min(240px,calc((100%_-_80px)/5)),1fr))]';
-
-const POSTER_SIZES =
-  '(min-width: 1440px) 254px, (min-width: 1024px) 212px, (min-width: 481px) 240px, 33vw';
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -223,10 +217,10 @@ export function TitlePage(props: { media: Media; id: number }) {
             )
           }
         />
-        <div className={cx(HEADER, 'lg:mt-[18px]')}>
+        <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
           <Poster
             item={base}
-            sizes={POSTER_SIZES}
+            sizes={WINDOW_POSTER_SIZES}
             testId="window-poster"
             className="col-start-1 self-start"
           />
