@@ -1,15 +1,11 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
+import { idle } from '../shared/lib/idle';
 import { Window } from '../shared/ui/Window';
 import { isSheetPath, isWindowPath, useSheetNav } from './nav';
 import { PersonWindow, preloadWindows, TitleWindow } from './windows';
 
 const ROUTE = /^\/(movie|tv|person)\/(\d+)/;
-
-const idle = (run: () => void) =>
-  'requestIdleCallback' in window
-    ? requestIdleCallback(run)
-    : setTimeout(run, 1);
 
 /**
  * The film, series or person of the address in the window. A sheet opened over it (the

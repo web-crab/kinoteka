@@ -1,3 +1,4 @@
+import { QueryObserver } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
@@ -140,6 +141,22 @@ describe('createServices', () => {
       ).toBe('pending');
     });
     expect(queryClient.getQueryData(['card', 'movie', 2])).toBe('ok');
+  });
+
+  it("a card's data stays in memory when the card is gone: the cache keeps it a week", async () => {
+    const { services } = fakeServices();
+    const { queryClient } = services;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: ['card', 'movie', 1],
+      queryFn: async () => 'ok',
+    });
+    const stop = observer.subscribe(() => {});
+    await waitFor(() =>
+      expect(queryClient.getQueryData(['card', 'movie', 1])).toBe('ok'),
+    );
+    stop();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(queryClient.getQueryData(['card', 'movie', 1])).toBe('ok');
   });
 
   it('persists config and view', () => {

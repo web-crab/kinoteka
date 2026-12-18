@@ -1,25 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import type { ReactNode } from 'react';
 import { useServices } from './context';
-import { persistOptions } from './queryCache';
 
-/** TanStack Query; the answers are kept in IndexedDB for a month when a persister exists. */
+/** TanStack Query; its copy on the disk is read before the first render (main.tsx). */
 export function QueryProvider(props: { children: ReactNode }) {
-  const { queryClient, persister } = useServices();
-  if (!persister) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        {props.children}
-      </QueryClientProvider>
-    );
-  }
   return (
-    <PersistQueryClientProvider
-      client={queryClient}
-      persistOptions={{ persister, ...persistOptions }}
-    >
+    <QueryClientProvider client={useServices().queryClient}>
       {props.children}
-    </PersistQueryClientProvider>
+    </QueryClientProvider>
   );
 }

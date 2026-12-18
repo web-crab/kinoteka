@@ -13,6 +13,11 @@ window.addEventListener('vite:preloadError', () => location.reload());
 
 bootstrapHistory(import.meta.env.BASE_URL);
 const services = createServices(await loadBackend());
+// Cards show their scores from the first frame; a slow disk waits no longer than a second.
+await Promise.race([
+  services.restoreCache(),
+  new Promise((resolve) => setTimeout(resolve, 1000)),
+]);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App services={services} />

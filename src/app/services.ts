@@ -1,7 +1,4 @@
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { QueryClient, timeoutManager } from '@tanstack/react-query';
-import type { Persister } from '@tanstack/react-query-persist-client';
-import { del, get, set } from 'idb-keyval';
+import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import {
@@ -18,7 +15,7 @@ import {
   type CatalogStore,
 } from '../shared/sync/catalogStore';
 import { TmdbError } from '../shared/tmdb/client';
-import { longTimers } from './queryCache';
+import { diskCache } from './queryCache';
 
 export interface ToastMsg {
   id: number;
@@ -38,8 +35,11 @@ export interface Services {
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
   queryClient: QueryClient;
-  /** IndexedDB copy of the TMDB cache; null in tests and without IndexedDB. */
-  persister: Persister | null;
+  /**
+   * Reads the copy of the cache from IndexedDB, then keeps it up to date; called once,
+   * before the first render. Nothing in tests.
+   */
+  restoreCache(): Promise<void>;
   clearTmdbCache(): Promise<void>;
 }
 
@@ -97,11 +97,10 @@ export function createServices(
   config.subscribe(syncRemote);
   catalog.subscribe(() => view.set((v) => pruneView(v, catalog.get().catalog)));
 
-  // Before the client: every timer of the cache goes through it.
-  timeoutManager.setTimeoutProvider(longTimers);
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
+        // Not longer than 24.8 days: a longer browser timer fires at once.
         gcTime: WEEK,
         retry: retryOnce,
         refetchOnWindowFocus: false,
@@ -137,16 +136,7 @@ export function createServices(
     keys = next;
   });
   const persist = opts.persist ?? typeof indexedDB !== 'undefined';
-  const persister = persist
-    ? createAsyncStoragePersister({
-        storage: {
-          getItem: (key) => get<string>(key),
-          setItem: (key, value) => set(key, value),
-          removeItem: (key) => del(key),
-        },
-        key: `${backend.kvPrefix}tmdb`,
-      })
-    : null;
+  const disk = persist ? diskCache(queryClient, backend.kvPrefix) : null;
 
   return {
     backend,
@@ -159,14 +149,10 @@ export function createServices(
     toasts,
     notify,
     queryClient,
-    persister,
+    restoreCache: async () => disk?.restore(),
     async clearTmdbCache() {
-      queryClient.clear();
-      try {
-        await persister?.removeClient();
-      } catch {
-        /* IndexedDB unavailable */
-      }
+      if (disk) await disk.clear();
+      else queryClient.clear();
     },
   };
 }
