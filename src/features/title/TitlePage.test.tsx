@@ -185,11 +185,10 @@ it('status buttons', async () => {
   expect(backend.remote.log()).toHaveLength(before);
 });
 
-it('an unsaved title shows the tags hint and no trash', async () => {
+it('an unsaved title has no tags and no trash', async () => {
   renderApp({ path: '/movie/603', catalog: withoutMatrix() });
-  expect(
-    await within(win()).findByText('Теги — после выбора списка'),
-  ).toBeVisible();
+  await within(win()).findByRole('group', { name: 'Список' });
+  expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
   expect(
     within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
   ).toBeNull();
@@ -218,7 +217,7 @@ it('trash asks once more, then removes; the window stays', async () => {
       'false',
     );
   }
-  expect(within(win()).getByText('Теги — после выбора списка')).toBeVisible();
+  expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
   expect(
     within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
   ).toBeNull();

@@ -160,8 +160,11 @@ describe('TMDB queries', () => {
 
   it('usePrefetchTitle fills the window ahead, marked as not opened; opening it clears the mark', async () => {
     const { services, wrapper } = setup();
-    const { result } = renderHook(() => usePrefetchTitle(), { wrapper });
-    act(() => result.current({ media: 'movie', tmdb: 603 }));
+    const { result } = renderHook(
+      () => usePrefetchTitle({ media: 'movie', tmdb: 603 }),
+      { wrapper },
+    );
+    act(() => result.current());
     const query = () =>
       services.queryClient
         .getQueryCache()

@@ -27,12 +27,11 @@ export function TitleCard(props: {
 }) {
   const { item } = props;
   const nav = useSheetNav();
-  const prefetch = usePrefetchTitle();
+  const warm = usePrefetchTitle(item);
   const { catalog } = useCatalog();
   const status = props.showStatus
     ? catalog.items.find((i) => i.id === item.id)?.status
     : undefined;
-  const warm = () => prefetch(item);
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
   const info = useCardInfo(item, seen);

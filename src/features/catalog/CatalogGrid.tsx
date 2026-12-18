@@ -14,11 +14,31 @@ export const GRID_SIZES =
 export const GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 lg:gap-5 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 min-[1440px]:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]';
 
+/**
+ * Titles as cards in the grid of the list. With a name: a section under a small heading,
+ * nothing without titles (the blocks of a window).
+ */
 export function CatalogGrid(props: {
   items: readonly Item[];
+  name?: string;
   showStatus?: boolean;
   onOpen?(item: Item): void;
 }) {
+  if (props.name) {
+    if (!props.items.length) return null;
+    return (
+      <section aria-label={props.name} className="relative mt-5">
+        <h3 className="m-0 mb-2 text-[13px] leading-5 font-bold text-mauve-400">
+          {props.name}
+        </h3>
+        <CatalogGrid
+          items={props.items}
+          showStatus={props.showStatus}
+          onOpen={props.onOpen}
+        />
+      </section>
+    );
+  }
   return (
     <div className={GRID}>
       {props.items.map((item) => (

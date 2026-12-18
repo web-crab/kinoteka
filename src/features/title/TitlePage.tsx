@@ -22,23 +22,18 @@ import {
   WINDOW_POSTER_SIZES,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
-import { GRID_SIZES } from '../catalog/CatalogGrid';
+import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PersonCard } from '../catalog/PersonCard';
 import { GOOD } from '../catalog/PosterInfo';
-import { TitleCard } from '../catalog/TitleCard';
 import { cardOptions, scoreOf } from '../catalog/useCardInfo';
 import { AwardsPanel } from './AwardsPanel';
-import { useSimilar } from './similar';
+import { similarOf } from './similar';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
 
 const HEAD =
   'm-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400';
-
-/** Five cards in a row, three on a phone: the parts of a collection, similar titles. */
-const CARDS =
-  'grid grid-cols-5 gap-4 lg:gap-5 max-[480px]:grid-cols-3 max-[480px]:gap-2.5';
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -118,21 +113,6 @@ function Facts(props: {
   );
 }
 
-/** Titles as cards under a small heading; nothing without titles. */
-function Cards(props: { name: string; items: readonly Item[] }) {
-  if (!props.items.length) return null;
-  return (
-    <section aria-label={props.name} className="relative mt-5">
-      <h3 className={HEAD}>{props.name}</h3>
-      <div className={CARDS}>
-        {props.items.map((t) => (
-          <TitleCard key={t.id} item={t} sizes={GRID_SIZES} showStatus />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /**
  * The window of a film or a series. The title row comes at once; the header (poster, facts,
  * directors, lists and tags, the awards) and the parts of the collection, the cast and
@@ -152,7 +132,9 @@ export function TitlePage(props: { media: Media; id: number }) {
   const card = useQuery(cardOptions(tmdb, useOmdb(), media, id));
   const top = useQuery(topOptions(tmdb, media));
   const data = details.data;
-  const similar = useSimilar(data, catalog.items);
+  const similar = data
+    ? similarOf(data.similar, [...data.parts, ...catalog.items])
+    : [];
 
   const mine = catalog.items.find((i) => i.id === itemId);
   // The record as the catalog last had it: after the basket the window keeps it, and a
@@ -183,13 +165,7 @@ export function TitlePage(props: { media: Media; id: number }) {
           services.notify(`«${base.title}» → ${s.name}`);
         }}
       />
-      {mine ? (
-        <TagMenu item={mine} />
-      ) : (
-        <span className="text-[13px] text-mauve-400">
-          Теги — после выбора списка
-        </span>
-      )}
+      {mine && <TagMenu item={mine} />}
     </>
   );
 
@@ -287,7 +263,7 @@ export function TitlePage(props: { media: Media; id: number }) {
 
       {data && (
         <>
-          <Cards name="Все части" items={data.parts} />
+          <CatalogGrid name="Все части" items={data.parts} showStatus />
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-5">
               <h3 className={HEAD}>В ролях</h3>
@@ -298,7 +274,7 @@ export function TitlePage(props: { media: Media; id: number }) {
               </div>
             </section>
           )}
-          <Cards name="Похожее" items={similar} />
+          <CatalogGrid name="Похожее" items={similar} showStatus />
         </>
       )}
     </div>
