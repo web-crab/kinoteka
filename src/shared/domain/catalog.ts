@@ -25,6 +25,18 @@ export function fix(raw: unknown): Catalog {
 }
 
 /** Every tag: the saved list first (keeps tags not used yet), then any found on items. */
+const ids = new WeakMap<Catalog, Map<string, Item>>();
+
+/** A record by id: one map per catalog (a change makes a new catalog), not a search per card. */
+export function itemOf(c: Catalog, id: string): Item | undefined {
+  let map = ids.get(c);
+  if (!map) {
+    map = new Map(c.items.map((i) => [i.id, i]));
+    ids.set(c, map);
+  }
+  return map.get(id);
+}
+
 export function allTags(c: Catalog): string[] {
   return [
     ...new Set([...(c.tags ?? []), ...c.items.flatMap((i) => i.tags ?? [])]),

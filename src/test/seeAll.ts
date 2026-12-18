@@ -13,6 +13,7 @@ export function seeEverything(): void {
         this as unknown as IntersectionObserver,
       );
     }
+    unobserve() {}
     disconnect() {}
   }
   vi.stubGlobal('IntersectionObserver', SeeAll);

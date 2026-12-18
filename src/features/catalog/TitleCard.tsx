@@ -1,3 +1,4 @@
+import { itemOf } from '../../shared/domain/catalog';
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
 import { titlePath, useSheetNav } from '../../app/nav';
@@ -30,7 +31,7 @@ export function TitleCard(props: {
   const warm = usePrefetchTitle(item);
   const { catalog } = useCatalog();
   const status = props.showStatus
-    ? catalog.items.find((i) => i.id === item.id)?.status
+    ? itemOf(catalog, item.id)?.status
     : undefined;
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);

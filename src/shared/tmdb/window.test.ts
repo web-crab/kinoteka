@@ -60,7 +60,7 @@ describe('mapTitleWindow', () => {
       iso_3166_1: c,
     }));
     expect(mapTitleWindow(raw, 'movie').facts[1]).toBe(
-      'США, Австралия, Великобритания',
+      'США, Австралия, Британия',
     );
   });
 

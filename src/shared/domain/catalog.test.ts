@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  itemOf,
   addTag,
   allTags,
   cleanTag,
@@ -206,5 +207,15 @@ describe('commitMessage', () => {
     expect(commitMessage.remove('Матрица')).toBe('delete: Матрица');
     expect(commitMessage.renameTag('a', 'b')).toBe('rename #a → #b');
     expect(commitMessage.deleteTag('a')).toBe('delete #a');
+  });
+});
+
+describe('itemOf', () => {
+  it('finds a record by id through one map per catalog', () => {
+    const c = fix({ items: [{ id: 'movie:1', title: 'А' }], tags: [] });
+    expect(itemOf(c, 'movie:1')?.title).toBe('А');
+    expect(itemOf(c, 'movie:2')).toBeUndefined();
+    const next = { ...c, items: [] };
+    expect(itemOf(next, 'movie:1')).toBeUndefined();
   });
 });

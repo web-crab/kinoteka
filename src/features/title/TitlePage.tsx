@@ -5,6 +5,7 @@ import { useCatalog, useOmdb, useServices, useTmdb } from '../../app/context';
 import { useSheetNav } from '../../app/nav';
 import {
   commitMessage,
+  itemOf,
   removeItem,
   setStatus,
 } from '../../shared/domain/catalog';
@@ -136,7 +137,7 @@ export function TitlePage(props: { media: Media; id: number }) {
     ? similarOf(data.similar, [...data.parts, ...catalog.items])
     : [];
 
-  const mine = catalog.items.find((i) => i.id === itemId);
+  const mine = itemOf(catalog, itemId);
   // The record as the catalog last had it: after the basket the window keeps it, and a
   // list puts the title back as it was.
   const [kept, setKept] = useState(mine);

@@ -30,7 +30,7 @@ describe('years on a card', () => {
 describe('country on a card', () => {
   it('a short Russian name from the ISO code', () => {
     expect(countryName('US')).toBe('США');
-    expect(countryName('GB')).toBe('Великобритания');
+    expect(countryName('GB')).toBe('Британия');
     expect(countryName('JP')).toBe('Япония');
     expect(countryName('KR')).toBe('Южная Корея');
     expect(countryName('HK')).toBe('Гонконг');

@@ -51,7 +51,7 @@ test('a card shows the years and the country, not the type', async ({
   await login(page);
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),
-  ).toHaveAccessibleName(/^Интерстеллар 2014 · Великобритания/);
+  ).toHaveAccessibleName(/^Интерстеллар 2014 · Британия/);
   await statusTab(page, 'Топчик').click();
   await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
     /^Аркейн 2021–2024 · США/,

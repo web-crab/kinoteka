@@ -23,6 +23,7 @@ const NAMES: Record<string, string> = {
   XC: 'Чехословакия',
   XG: 'ГДР',
   CS: 'Сербия и Черногория',
+  GB: 'Британия',
 };
 
 let regions: Intl.DisplayNames | null | undefined;
