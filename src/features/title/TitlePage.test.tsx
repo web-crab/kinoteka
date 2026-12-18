@@ -227,9 +227,9 @@ it('trash asks once more, then removes; the window stays', async () => {
   );
 });
 
-it('404 keeps the window usable', async () => {
+it('404 keeps the window usable: the title can be saved, removed and saved again', async () => {
   const lost = { ...reloaded, id: 'movie:1', tmdb: 1 };
-  const { user } = renderApp({
+  const { user, services } = renderApp({
     path: '/movie/1',
     state: { depth: 1, item: lost },
   });
@@ -237,15 +237,30 @@ it('404 keeps the window usable', async () => {
     within(win()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
   expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  const lists = within(win()).getByRole('group', { name: 'Список' });
+  await user.click(within(lists).getByRole('button', { name: 'Напотом' }));
+  expect(itemOf(services, 'movie:1')).toMatchObject({
+    title: 'Матрица: Перезагрузка',
+  });
+  await user.click(
+    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+  );
+  await user.click(
+    within(win()).getByRole('button', { name: 'Точно убрать?' }),
+  );
+  expect(itemOf(services, 'movie:1')).toBeUndefined();
+  await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
+  expect(itemOf(services, 'movie:1')).toMatchObject({ status: 'liked' });
   await user.keyboard('{Escape}');
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
 });
 
-it('without a TMDB key: the title row and a hint, no header', () => {
+it('without a TMDB key: the title row, a hint and the lists, no header', () => {
   renderApp({ path: '/movie/603', cfg: { tmdb: '' } });
   expect(within(win()).getByRole('heading', { name: 'Матрица' })).toBeVisible();
   expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
-  expect(within(win()).queryByRole('group', { name: 'Список' })).toBeNull();
+  expect(within(win()).getByRole('group', { name: 'Список' })).toBeVisible();
+  expect(within(win()).queryByTestId('window-poster')).toBeNull();
   expect(
     within(win()).getByRole('button', { name: 'Убрать из каталога' }),
   ).toBeVisible();

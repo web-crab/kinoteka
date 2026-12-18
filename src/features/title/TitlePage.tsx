@@ -135,7 +135,9 @@ function Cards(props: { name: string; items: readonly Item[] }) {
 /**
  * The window of a film or a series. The title row comes at once; the header (poster, facts,
  * directors, lists and tags, the awards) and the parts of the collection, the cast and
- * similar titles come together with TMDB's answer, a skeleton until then.
+ * similar titles come together with TMDB's answer, a skeleton until then. Without an
+ * answer (no key, an error) the lists stay: a title can still be saved, or removed and
+ * put back.
  */
 export function TitlePage(props: { media: Media; id: number }) {
   const { media, id } = props;
@@ -161,6 +163,27 @@ export function TitlePage(props: { media: Media; id: number }) {
     : scoreOf({ rating: data?.rating ?? undefined }, card.data);
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
+  const lists = base && (
+    <>
+      <StatusRow
+        value={mine?.status}
+        onPick={(s) => {
+          services.catalog.change(
+            setStatus(base, s.key, mine?.kind ?? base.kind, now()),
+            commitMessage.status(s.name, base.title),
+          );
+          services.notify(`«${base.title}» → ${s.name}`);
+        }}
+      />
+      {mine ? (
+        <TagMenu item={mine} />
+      ) : (
+        <span className="text-[13px] text-mauve-400">
+          Теги — после выбора списка
+        </span>
+      )}
+    </>
+  );
 
   return (
     <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
@@ -224,23 +247,7 @@ export function TitlePage(props: { media: Media; id: number }) {
                   </div>
                 )}
                 <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
-                  <StatusRow
-                    value={mine?.status}
-                    onPick={(s) => {
-                      services.catalog.change(
-                        setStatus(base, s.key, mine?.kind ?? base.kind, now()),
-                        commitMessage.status(s.name, base.title),
-                      );
-                      services.notify(`«${base.title}» → ${s.name}`);
-                    }}
-                  />
-                  {mine ? (
-                    <TagMenu item={mine} />
-                  ) : (
-                    <span className="text-[13px] text-mauve-400">
-                      Теги — после выбора списка
-                    </span>
-                  )}
+                  {lists}
                 </div>
               </div>
               <AwardsPanel
@@ -260,6 +267,11 @@ export function TitlePage(props: { media: Media; id: number }) {
               <p className="m-0 text-[13px] text-mauve-400">{error}</p>
             ) : (
               <Bars lines={4} testId="credits-skeleton" />
+            )}
+            {(tmdb === null || error) && lists && (
+              <div className="mt-4 flex flex-col items-start gap-2.5">
+                {lists}
+              </div>
             )}
           </div>
         )}
