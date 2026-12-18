@@ -6,6 +6,7 @@ import { useStore } from '../shared/store/store';
 import type { CatalogState } from '../shared/sync/catalogStore';
 import type { OmdbClient } from '../shared/omdb/client';
 import type { TmdbClient } from '../shared/tmdb/client';
+import type { WikidataClient } from '../shared/wikidata/client';
 import type { Services } from './services';
 
 const ServicesContext = createContext<Services | null>(null);
@@ -81,4 +82,9 @@ export function useOmdb(): OmdbClient | null {
     () => backend.omdb({ tmdb: '', gh: '', repo: '', omdb: key }),
     [backend, key],
   );
+}
+
+/** Wikidata for the Oscars and Emmys: no key, the same client always. */
+export function useWikidata(): WikidataClient {
+  return useServices().backend.wikidata();
 }

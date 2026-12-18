@@ -3,6 +3,7 @@ import type { Cfg } from '../shared/domain/types';
 import type { GithubClient } from '../shared/github/client';
 import type { OmdbClient } from '../shared/omdb/client';
 import type { TmdbClient } from '../shared/tmdb/client';
+import type { WikidataClient } from '../shared/wikidata/client';
 
 /** Posters come in widths; a person's photo, beyond w185, only 632 px high. */
 export type ImageSize = 'w185' | 'w342' | 'w500' | 'w780' | 'h632';
@@ -17,6 +18,8 @@ export interface Backend {
   tmdb(cfg: Cfg): TmdbClient | null;
   /** null without cfg.omdb */
   omdb(cfg: Cfg): OmdbClient | null;
+  /** Oscars and Emmys; Wikidata needs no key. */
+  wikidata(): WikidataClient;
   /** null when the login file is missing or unreadable */
   accessBox(): Promise<SealedBox | null>;
   imageUrl(path: string, size: ImageSize): string;

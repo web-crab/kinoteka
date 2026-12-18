@@ -18,6 +18,9 @@ it('rejects api.github.com, api.themoviedb.org and omdbapi.com and lets other ho
     target.fetch(new Request('https://api.themoviedb.org/3/movie/603')),
   ).rejects.toThrow('api.themoviedb.org');
   await expect(
+    target.fetch('https://query.wikidata.org/sparql?query=x'),
+  ).rejects.toThrow('query.wikidata.org');
+  await expect(
     target.fetch(new URL('https://uploads.github.com/x')),
   ).rejects.toThrow();
   await expect(

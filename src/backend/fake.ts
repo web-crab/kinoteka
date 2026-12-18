@@ -6,6 +6,7 @@ import { GithubError, type GithubClient } from '../shared/github/client';
 import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
+import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -24,6 +25,8 @@ import searchFixture from './fixtures/tmdb/search.json';
 import topFixture from './fixtures/tmdb/top.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import votes from './fixtures/tmdb/votes.json';
+import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
+import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
 
@@ -64,6 +67,10 @@ const PEOPLE: Record<number, TmdbPerson> = {
   2975: person2975,
   6384: person6384,
   9340: person9340,
+};
+const AWARDS: Record<string, WikidataAnswer> = {
+  nm0000401: wikidataFishburne,
+  tt0133093: wikidataMatrix,
 };
 const COLLECTIONS: Record<number, TmdbCollection> = {
   2344: collection2344,
@@ -188,6 +195,12 @@ export function createFakeBackend(
     },
   };
 
+  const wikidata: WikidataClient = {
+    async awards(imdbId) {
+      return structuredClone(AWARDS[imdbId] ?? { results: { bindings: [] } });
+    },
+  };
+
   return {
     mode: 'fake',
     kvPrefix: PREFIX,
@@ -195,6 +208,7 @@ export function createFakeBackend(
     github: (cfg) => (cfg.gh ? github : null),
     tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
     omdb: (cfg) => (cfg.omdb ? omdb : null),
+    wikidata: () => wikidata,
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>
       images === 'local'

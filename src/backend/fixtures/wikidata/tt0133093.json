@@ -1,0 +1,219 @@
+{
+  "head": {
+    "vars": ["kind", "awardLabel", "en", "time", "forLabel", "tmdbM", "tmdbT"]
+  },
+  "results": {
+    "bindings": [
+      {
+        "kind": {
+          "type": "literal",
+          "value": "won"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Оскар» за лучший звуковой монтаж"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Sound Editing"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-03-26T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "nom"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Премия «Оскар» за лучший монтаж"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Film Editing"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-02-15T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "won"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Оскар» за лучшие визуальные эффекты"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Visual Effects"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-03-26T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "won"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Премия «Оскар» за лучший монтаж"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Film Editing"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-03-26T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "nom"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Оскар» за лучший звук"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Sound"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-02-15T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "nom"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Оскар» за лучший звуковой монтаж"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Sound Editing"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-02-15T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "won"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Оскар» за лучший звук"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Sound"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-03-26T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "nom"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Оскар» за лучшие визуальные эффекты"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Academy Award for Best Visual Effects"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-02-15T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "won"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия «Сатурн» за лучший научно-фантастический фильм"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Saturn Award for Best Science Fiction Film"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-06-06T00:00:00Z"
+        }
+      },
+      {
+        "kind": {
+          "type": "literal",
+          "value": "won"
+        },
+        "awardLabel": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "премия BAFTA за лучшие визуальные эффекты"
+        },
+        "en": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "BAFTA Award for Best Special Visual Effects"
+        },
+        "time": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "2000-04-09T00:00:00Z"
+        }
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 const GUARDED = Symbol.for('kinoteka.networkGuard');
 
 const blocked = (host: string) =>
-  ['github.com', 'themoviedb.org', 'omdbapi.com'].some(
+  ['github.com', 'themoviedb.org', 'omdbapi.com', 'wikidata.org'].some(
     (domain) => host === domain || host.endsWith(`.${domain}`),
   );
 
@@ -15,7 +15,7 @@ function hostOf(input: RequestInfo | URL): string | null {
 }
 
 /**
- * Fake mode and tests: requests to the real GitHub, TMDB and OMDb fail at once.
+ * Fake mode and tests: requests to the real GitHub, TMDB, OMDb and Wikidata fail at once.
  * Calling it again changes nothing.
  */
 export function installNetworkGuard(
