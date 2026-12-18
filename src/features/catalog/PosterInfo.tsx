@@ -10,7 +10,7 @@ import { Medal } from '../../shared/ui/Medal';
 import type { CardInfo } from './useCardInfo';
 
 /** From this score up the star is in the accent colour; below it is grey. */
-const GOOD = 7;
+export const GOOD = 7;
 
 const CHIP =
   'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';

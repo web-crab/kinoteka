@@ -23,6 +23,7 @@ import {
 } from '../../shared/ui/WindowTitle';
 import { GRID_SIZES } from '../catalog/CatalogGrid';
 import { PersonCard } from '../catalog/PersonCard';
+import { GOOD } from '../catalog/PosterInfo';
 import { TitleCard } from '../catalog/TitleCard';
 import { cardOptions, scoreOf } from '../catalog/useCardInfo';
 import { AwardsPanel } from './AwardsPanel';
@@ -30,9 +31,6 @@ import { useSimilar } from './similar';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
-
-/** From this score up the star is in the accent colour; below it is grey. */
-const GOOD = 7;
 
 const HEAD =
   'm-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400';
@@ -221,12 +219,7 @@ export function TitlePage(props: { media: Media; id: number }) {
                 {data.crew.length > 0 && (
                   <div className="col-span-full mt-1 flex flex-wrap gap-x-4 gap-y-2 lg:mt-1.5">
                     {data.crew.map((p) => (
-                      <PersonRow
-                        key={p.id}
-                        person={p}
-                        variant="crew"
-                        role={data.crewRole}
-                      />
+                      <PersonRow key={p.id} person={p} role={data.crewRole} />
                     ))}
                   </div>
                 )}

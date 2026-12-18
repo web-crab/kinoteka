@@ -1,6 +1,14 @@
 import { countryName, plural, yearsOf } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
-import { briefOf, fmtRuntime, ratingOf, toItem, type PersonRef } from './map';
+import {
+  ANIMATION,
+  briefOf,
+  fmtRuntime,
+  isMedia,
+  ratingOf,
+  toItem,
+  type PersonRef,
+} from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -33,9 +41,6 @@ export interface TitleWindow {
   /** TMDB's own score. */
   rating: number | null;
 }
-
-const ANIMATION = 16;
-const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
 // American marks in Russian terms (films, then series).
 const US_AGE: Record<string, string> = {

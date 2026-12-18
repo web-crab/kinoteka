@@ -7,7 +7,7 @@ import type {
   TmdbSearchResponse,
 } from './types';
 
-const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
+export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
 /** TMDB's user score to one decimal; none while fewer than 10 people voted. */
 export function ratingOf(raw: {
@@ -36,7 +36,8 @@ export interface TitleBrief {
   episodes?: number;
 }
 
-const ANIMATION = 16;
+/** TMDB's genre «мультфильм»: plain from the poster, so it is left out of genre lines. */
+export const ANIMATION = 16;
 const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
 const ENDED = ['Ended', 'Canceled'];
 

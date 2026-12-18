@@ -1,6 +1,6 @@
 import { plural } from '../domain/titleMeta';
-import type { Item, Media } from '../domain/types';
-import { DEPARTMENTS, isActing, toItem } from './map';
+import type { Item } from '../domain/types';
+import { DEPARTMENTS, isActing, isMedia, toItem } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 /** A work in a profession tab: the card, the role under it, TMDB's popularity for sorting. */
@@ -73,7 +73,6 @@ const MONTHS = [
   'декабря',
 ];
 
-const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
 const words = (s: string) => s.trim().split(/\s+/).length;
 

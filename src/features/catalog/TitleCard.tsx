@@ -4,7 +4,6 @@ import { titlePath, useSheetNav } from '../../app/nav';
 import { statusInfo } from '../../shared/domain/labels';
 import { countryName, yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
-import { cx } from '../../shared/lib/cx';
 import { useSeen } from '../../shared/lib/useSeen';
 import { usePrefetchTitle } from '../../shared/tmdb/queries';
 import { Poster } from '../../shared/ui/Poster';
@@ -23,8 +22,6 @@ export function TitleCard(props: {
   showStatus?: boolean;
   /** Replaces the years and the country under the title: «сейчас», a role. */
   sub?: string;
-  /** The title whose window is open (a collection): aria-current, the sub in white. */
-  current?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
 }) {
@@ -46,7 +43,6 @@ export function TitleCard(props: {
     <button
       ref={ref}
       type="button"
-      aria-current={props.current ? 'true' : undefined}
       className="group relative flex flex-col gap-1.5 p-0 text-left outline-none"
       onClick={() => {
         props.onOpen?.(item);
@@ -60,12 +56,7 @@ export function TitleCard(props: {
       <span className="truncate text-sm leading-tight font-bold">
         {item.title}
       </span>{' '}
-      <span
-        className={cx(
-          '-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight',
-          props.current ? 'font-bold text-mauve-100' : 'text-mauve-400',
-        )}
-      >
+      <span className="-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400">
         {props.sub ?? meta}
       </span>{' '}
       {/* First on screen, last for a screen reader: the title is heard before the score. */}
