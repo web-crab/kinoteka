@@ -64,10 +64,12 @@ const wentBack = () =>
   );
 
 export function useSheetNav() {
-  const [, navigate] = useLocation();
+  const [here, navigate] = useLocation();
   const state = useHistoryState<SheetState | null>();
   return {
     open(path: string, item?: Item, opts: { replace?: boolean } = {}) {
+      // The address already shown (the open film among «Все части»): no step to undo.
+      if (path === here && !opts.replace) return;
       // Read the live state: two quick taps must not get the same depth.
       const depth = depthOf(history.state) ?? 0;
       navigate(path, {

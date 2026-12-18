@@ -102,6 +102,15 @@ describe('the window and the tag menu', () => {
     expect(history.state).toEqual({ depth: 1, item: matrix });
   });
 
+  it('open of the address already shown adds no step: «Назад» leaves it at once', () => {
+    const { result } = renderHook(() => useSheetNav(), { wrapper });
+    act(() => result.current.open('/movie/603', matrix));
+    const length = history.length;
+    act(() => result.current.open('/movie/603', matrix));
+    expect(history.length).toBe(length);
+    expect(history.state).toEqual({ depth: 1, item: matrix });
+  });
+
   it('open with replace takes the place of the menu step', () => {
     const { result } = renderHook(() => useSheetNav(), { wrapper });
     act(() => result.current.open('/movie/603', matrix));
