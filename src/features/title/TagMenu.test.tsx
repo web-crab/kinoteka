@@ -141,18 +141,23 @@ it('«Назад» closes only the menu', async () => {
   expect(win()).toBeInTheDocument();
 });
 
-it('«Изменить теги…» opens the tags sheet and «Назад» returns to the title', async () => {
+it('«Изменить теги…» opens the tags sheet over the title; «Назад» returns to it', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
   });
   const m = await openMenu(user);
   await user.click(m.getByRole('button', { name: 'Изменить теги…' }));
-  // The sheet takes the menu's step.
+  // The sheet takes the menu's step, over the window.
   await waitFor(() =>
-    expect(at(router)).toEqual({ path: '/tags', step: 2, menu: false }),
+    expect(at(router)).toEqual({
+      path: '/movie/603/tags',
+      step: 2,
+      menu: false,
+    }),
   );
   expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
   act(() => router.history.back());
   expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
   expect(at(router)).toEqual({ path: '/movie/603', step: 1, menu: false });

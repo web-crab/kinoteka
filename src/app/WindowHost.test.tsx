@@ -75,18 +75,20 @@ it('a sheet over the window closes back to it', async () => {
     beneath: ['/'],
   });
   await screen.findByRole('dialog', { name: 'Матрица' });
-  await act(() => router.navigate({ to: '/tags' }));
+  await act(() =>
+    router.navigate({ to: '/movie/$id/tags', params: { id: 603 } }),
+  );
   expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
   expect(document.querySelector('dialog[open]')).not.toBeNull();
+  // The window stays under the sheet.
+  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
   // jsdom sends no «cancel» on Esc: the browser's own, by hand. It closes the sheet alone.
   act(() => {
     document
       .querySelector('dialog[open]')!
       .dispatchEvent(new Event('cancel', { cancelable: true }));
   });
-  expect(
-    await screen.findByRole('dialog', { name: 'Матрица' }),
-  ).toBeVisible();
+  expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
   expect(router.state.location.pathname).toBe('/movie/603');
   await waitFor(() =>
     expect(document.querySelector('dialog[open]')).toBeNull(),

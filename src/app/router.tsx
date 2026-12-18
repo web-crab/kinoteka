@@ -4,7 +4,9 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  Outlet,
   redirect,
+  type AnyRoute,
   type RouterHistory,
 } from '@tanstack/react-router';
 import { lazy, type ReactNode } from 'react';
@@ -102,8 +104,14 @@ const movieRoute = createRoute({
   component: MovieWindow,
 });
 
+// A window draws its sheet (tags, settings) over itself: the window stays beneath.
 function MovieWindow(): ReactNode {
-  return <TitleWindow media="movie" id={movieRoute.useParams().id} />;
+  return (
+    <>
+      <TitleWindow media="movie" id={movieRoute.useParams().id} />
+      <Outlet />
+    </>
+  );
 }
 
 const tvRoute = createRoute({
@@ -116,7 +124,12 @@ const tvRoute = createRoute({
 });
 
 function TvWindow(): ReactNode {
-  return <TitleWindow media="tv" id={tvRoute.useParams().id} />;
+  return (
+    <>
+      <TitleWindow media="tv" id={tvRoute.useParams().id} />
+      <Outlet />
+    </>
+  );
 }
 
 /** The filmography's order: by popularity, or the newest first (`?sort=new`). */
@@ -140,53 +153,76 @@ function PersonRouteWindow(): ReactNode {
   const { sort } = personRoute.useSearch();
   const navigate = personRoute.useNavigate();
   return (
-    <PersonWindow
-      id={id}
-      order={sort === 'new' ? 'new' : 'popular'}
-      // The order is no step of history, like a place of the catalog.
-      onOrder={(order) =>
-        void navigate({
-          search: (s) => ({ ...s, sort: order === 'new' ? 'new' : undefined }),
-          replace: true,
-          state: true,
-        })
-      }
-    />
+    <>
+      <PersonWindow
+        id={id}
+        order={sort === 'new' ? 'new' : 'popular'}
+        // The order is no step of history, like a place of the catalog.
+        onOrder={(order) =>
+          void navigate({
+            to: '.',
+            search: (s: PersonSearch) => ({
+              ...s,
+              sort: order === 'new' ? 'new' : undefined,
+            }),
+            replace: true,
+            state: true,
+          })
+        }
+      />
+      <Outlet />
+    </>
   );
 }
 
-/** The tags and the settings: a modal sheet. */
-const sheetRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  id: '_sheet',
-  component: SheetHost,
-});
+const TagsPage = lazy(() => import('../features/tags/TagsPage'));
+const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
 
-const tagsRoute = createRoute({
-  getParentRoute: () => sheetRoute,
-  path: 'tags',
-  component: lazy(() => import('../features/tags/TagsPage')),
-});
-
-const settingsRoute = createRoute({
-  getParentRoute: () => sheetRoute,
-  path: 'settings',
-  component: lazy(() => import('../features/settings/SettingsPage')),
-});
+/**
+ * The tags and the settings: a modal sheet over the catalog (`/tags`) or over a window
+ * (`/movie/603/tags`), which stays beneath it.
+ */
+function sheetsOver<TParent extends AnyRoute>(parent: TParent) {
+  const sheet = createRoute({
+    getParentRoute: () => parent,
+    id: '_sheet',
+    component: SheetHost,
+  });
+  return sheet.addChildren([
+    createRoute({
+      getParentRoute: () => sheet,
+      path: 'tags',
+      component: TagsPage,
+    }),
+    createRoute({
+      getParentRoute: () => sheet,
+      path: 'settings',
+      component: SettingsPage,
+    }),
+  ]);
+}
 
 /** An address the site does not know: the catalog, in its place. */
 const unknownRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$',
   beforeLoad: ({ search }) => {
-    throw redirect({ to: '/', search: readCatalogSearch(search), replace: true });
+    throw redirect({
+      to: '/',
+      search: readCatalogSearch(search),
+      replace: true,
+    });
   },
 });
 
 const routeTree = rootRoute.addChildren([
   catalogRoute,
-  windowRoute.addChildren([movieRoute, tvRoute, personRoute]),
-  sheetRoute.addChildren([tagsRoute, settingsRoute]),
+  windowRoute.addChildren([
+    movieRoute.addChildren([sheetsOver(movieRoute)]),
+    tvRoute.addChildren([sheetsOver(tvRoute)]),
+    personRoute.addChildren([sheetsOver(personRoute)]),
+  ]),
+  sheetsOver(rootRoute),
   unknownRoute,
 ]);
 

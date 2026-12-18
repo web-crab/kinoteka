@@ -18,8 +18,15 @@ export interface WindowTo {
   params: { id: number };
 }
 
+/** A sheet: over the window on screen, if there is one, else over the catalog. */
+export interface SheetTo {
+  to: '/tags' | '/settings';
+}
+
 /** A window or a sheet over the catalog. */
-export type Overlay = WindowTo | { to: '/tags' | '/settings' };
+export type Overlay = WindowTo | SheetTo;
+
+const isSheet = (to: Overlay): to is SheetTo => !('params' in to);
 
 /** The window of a film or a series. */
 export function titleTo(item: Pick<Item, 'media' | 'tmdb'>): WindowTo {
@@ -39,6 +46,29 @@ export const personTo = (id: number): WindowTo => ({
   params: { id },
 });
 
+/** The window an address shows, under a sheet too: `/movie/603` of `/movie/603/tags`. */
+export function windowAt(pathname: string): WindowTo | undefined {
+  const found = /^\/(movie|tv|person)\/(\d+)(\/|$)/.exec(pathname);
+  if (!found) return undefined;
+  return {
+    to: `/${found[1] as 'movie' | 'tv' | 'person'}/$id`,
+    params: { id: Number(found[2]) },
+  };
+}
+
+/** Where a sheet opens: over the window on screen, which keeps its search and record. */
+function sheetNext(router: AppRouter, to: SheetTo) {
+  const { pathname, state } = router.state.location;
+  const under = windowAt(pathname);
+  const kept = {
+    search: true as const,
+    state: under && state.item ? { item: state.item } : {},
+  };
+  return under
+    ? { to: `${under.to}${to.to}` as const, params: under.params, ...kept }
+    : { to: to.to, ...kept };
+}
+
 /**
  * Opens a window or a sheet one step of history above the screen, over the catalog's place
  * as it is. The address already shown adds no step. Reads the router only when called: a
@@ -48,9 +78,13 @@ export function useOpen() {
   const router = useRouter();
   return (to: Overlay, item?: Item, opts: { replace?: boolean } = {}) => {
     const next = {
-      ...to,
-      search: readCatalogSearch(router.state.location.search),
-      state: item ? { item } : {},
+      ...(isSheet(to)
+        ? sheetNext(router, to)
+        : {
+            ...to,
+            search: readCatalogSearch(router.state.location.search),
+            state: item ? { item } : {},
+          }),
       replace: opts.replace,
     };
     // publicHref: a built location's href has the base, the current one's has not.
@@ -88,10 +122,27 @@ export async function close(router: AppRouter): Promise<void> {
   });
 }
 
-/** One step back; on the first step (the app opened here) the catalog takes its place. */
+/**
+ * One step back. On the first step (a link opened the app here) there is none: a sheet
+ * over a window gives way to the window, anything else to the catalog.
+ */
 export function back(router: AppRouter): void {
-  if (router.history.canGoBack()) router.history.back();
-  else void close(router);
+  if (router.history.canGoBack()) {
+    router.history.back();
+    return;
+  }
+  const { pathname, state } = router.state.location;
+  const under = windowAt(pathname);
+  if (!under || windowPath(under) === pathname) {
+    void close(router);
+    return;
+  }
+  void router.navigate({
+    ...under,
+    search: true,
+    state: state.item ? { item: state.item } : {},
+    replace: true,
+  });
 }
 
 /**

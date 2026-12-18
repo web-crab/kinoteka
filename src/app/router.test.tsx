@@ -79,7 +79,11 @@ it('a window keeps the place of the catalog in its address', async () => {
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('link', { name: 'Топчик Матрица 1999' }));
   await waitFor(() =>
-    expect(at(router)).toEqual({ path: '/movie/603', search: { q: 'мат' }, step: 1 }),
+    expect(at(router)).toEqual({
+      path: '/movie/603',
+      search: { q: 'мат' },
+      step: 1,
+    }),
   );
   expect(searchbox()).toHaveValue('мат');
 });
@@ -99,9 +103,10 @@ it('the last list opens a bare address; the tags of the search never become its'
   await user.type(searchbox(), 'мат');
   await user.click(await screen.findByRole('link', { name: /^пересмотреть/ }));
   await waitFor(() =>
-    expect(
-      screen.getByRole('link', { name: /^пересмотреть/ }),
-    ).toHaveAttribute('aria-current', 'page'),
+    expect(screen.getByRole('link', { name: /^пересмотреть/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    ),
   );
   expect(services.view.get()).toEqual({
     st: 'meh',
@@ -196,7 +201,11 @@ it('the person window keeps its order in the address', async () => {
     'Сначала новые',
   );
   await waitFor(() =>
-    expect(at(router)).toEqual({ path: '/person/2975', search: { sort: 'new' }, step: 0 }),
+    expect(at(router)).toEqual({
+      path: '/person/2975',
+      search: { sort: 'new' },
+      step: 0,
+    }),
   );
   expect(router.history.length).toBe(1);
 });
@@ -218,10 +227,31 @@ it('a sheet is an address too; Esc on it goes one step back', async () => {
   );
 });
 
+it('a direct link to a sheet over a window: closing the sheet leaves the window as it was', async () => {
+  const { router } = await renderApp({ path: '/person/2975/tags?sort=new' });
+  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+  expect(await win('Лоренс Фишбёрн')).toBeInTheDocument();
+  act(() => {
+    document
+      .querySelector('dialog[open]')!
+      .dispatchEvent(new Event('cancel', { cancelable: true }));
+  });
+  await waitFor(() =>
+    expect(at(router)).toEqual({
+      path: '/person/2975',
+      search: { sort: 'new' },
+      step: 0,
+    }),
+  );
+  expect(await win('Лоренс Фишбёрн')).toBeVisible();
+});
+
 describe('cards are links', () => {
   const card = (name: RegExp) =>
     within(screen.getByRole('main')).getByRole('link', { name });
-  const matrix = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
+  const matrix = (
+    services: Awaited<ReturnType<typeof renderApp>>['services'],
+  ) =>
     services.queryClient
       .getQueryCache()
       .find({ queryKey: ['tmdb', 'title', 'movie', 603] });
