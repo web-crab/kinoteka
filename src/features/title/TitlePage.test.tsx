@@ -152,8 +152,9 @@ it('an unsaved title shows the tags hint and no trash', async () => {
   ).toBeNull();
 });
 
-it('trash asks once more, then removes and closes', async () => {
+it('trash asks once more, then removes; the window stays', async () => {
   const { user, services, backend } = renderApp({ path: '/movie/603' });
+  const lists = await within(win()).findByRole('group', { name: 'Список' });
   await user.click(
     within(win()).getByRole('button', { name: 'Убрать из каталога' }),
   );
@@ -162,9 +163,22 @@ it('trash asks once more, then removes and closes', async () => {
     within(win()).getByRole('button', { name: 'Точно убрать?' }),
   );
   expect(itemOf(services, 'movie:603')).toBeUndefined();
-  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(await screen.findByText('Удалено')).toBeInTheDocument();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(history.state).toMatchObject({ depth: 1 });
+  const title = within(win()).getByRole('heading', { name: 'Матрица' });
+  expect(document.activeElement).toBe(title);
+  for (const name of STATUS_NAMES) {
+    expect(within(lists).getByRole('button', { name })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  }
+  expect(within(win()).getByText('Теги — после выбора списка')).toBeVisible();
+  expect(
+    within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
+  ).toBeNull();
   await waitFor(() =>
     expect(backend.remote.log()).toContain('delete: Матрица'),
   );

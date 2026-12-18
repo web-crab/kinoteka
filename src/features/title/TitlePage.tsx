@@ -188,8 +188,10 @@ export function TitlePage(props: { media: Media; id: number }) {
                     commitMessage.remove(mine.title),
                   );
                   services.notify('Удалено');
-                  if (nav.depth > 1) nav.back();
-                  else void nav.close();
+                  // The window stays; the basket goes away with the record.
+                  document
+                    .getElementById('window-title')
+                    ?.focus({ preventScroll: true });
                 }}
               />
             )
