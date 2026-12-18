@@ -17,6 +17,7 @@ import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
 import omdbFixture from './fixtures/omdb.json';
 import collection2344 from './fixtures/tmdb/collection-2344.json';
+import movie13 from './fixtures/tmdb/movie-13.json';
 import movie603 from './fixtures/tmdb/movie-603.json';
 import person2975 from './fixtures/tmdb/person-2975.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
@@ -60,6 +61,7 @@ export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
 }
 
 const DETAILS: Record<string, TmdbDetails> = {
+  'movie:13': movie13,
   'movie:603': movie603,
   'tv:1399': tv1399,
 };
