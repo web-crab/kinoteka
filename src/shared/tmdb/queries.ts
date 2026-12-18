@@ -19,6 +19,7 @@ import {
   type TitleDetails,
 } from './map';
 import type { TmdbDetails } from './types';
+import { mapCollection, mapTitleWindow, type TitleWindow } from './window';
 
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
@@ -44,10 +45,36 @@ export function detailsOptions(
   id: number,
 ) {
   return queryOptions({
-    queryKey: ['tmdb', 'details', media, id],
+    // «title», not «details»: answers saved before the age mark and the IMDb id are asked again.
+    queryKey: ['tmdb', 'title', media, id],
     queryFn: tmdb ? () => tmdb.details(media, id) : skipToken,
     staleTime: WEEK,
     select: media === 'movie' ? selectMovie : selectTv,
+  });
+}
+
+const windowOfMovie = (raw: TmdbDetails) => mapTitleWindow(raw, 'movie');
+const windowOfTv = (raw: TmdbDetails) => mapTitleWindow(raw, 'tv');
+
+/** The same answer as detailsOptions, read for the title window. */
+export function titleWindowOptions(
+  tmdb: TmdbClient | null,
+  media: Media,
+  id: number,
+) {
+  return queryOptions({
+    ...detailsOptions(tmdb, media, id),
+    select: media === 'movie' ? windowOfMovie : windowOfTv,
+  });
+}
+
+/** The films of a collection, by date; nothing is asked without an id. */
+export function collectionOptions(tmdb: TmdbClient | null, id: number | null) {
+  return queryOptions({
+    queryKey: ['tmdb', 'collection', id],
+    queryFn: tmdb && id !== null ? () => tmdb.collection(id) : skipToken,
+    staleTime: WEEK,
+    select: mapCollection,
   });
 }
 
@@ -132,6 +159,17 @@ export function useTitleDetails(
   id: number,
 ): UseQueryResult<TitleDetails> {
   return useQuery(detailsOptions(useTmdb(), media, id));
+}
+
+export function useTitleWindow(
+  media: Media,
+  id: number,
+): UseQueryResult<TitleWindow> {
+  return useQuery(titleWindowOptions(useTmdb(), media, id));
+}
+
+export function useCollection(id: number | null): UseQueryResult<Item[]> {
+  return useQuery(collectionOptions(useTmdb(), id));
 }
 
 export function usePersonPage(id: number): UseQueryResult<PersonInfo> {

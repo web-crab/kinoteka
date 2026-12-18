@@ -9,10 +9,12 @@ import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
 import {
   topOptions,
+  useCollection,
   usePersonPage,
   usePrefetchTitle,
   useSearchItems,
   useTitleDetails,
+  useTitleWindow,
 } from './queries';
 
 function setup(cfg: Partial<Cfg> = {}) {
@@ -39,6 +41,38 @@ function setup(cfg: Partial<Cfg> = {}) {
 }
 
 describe('TMDB queries', () => {
+  it('title details are cached under a new key', async () => {
+    const { services, wrapper } = setup();
+    const { result } = renderHook(() => useTitleWindow('movie', 603), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data?.age).toBe('18+'));
+    const cache = services.queryClient.getQueryCache();
+    expect(
+      cache.find({ queryKey: ['tmdb', 'title', 'movie', 603] }),
+    ).toBeTruthy();
+    expect(
+      cache.find({ queryKey: ['tmdb', 'details', 'movie', 603] }),
+    ).toBeUndefined();
+  });
+
+  it('a collection is asked only with an id', async () => {
+    const { services, wrapper } = setup();
+    const none = renderHook(() => useCollection(null), { wrapper });
+    expect(none.result.current.fetchStatus).toBe('idle');
+    const { result } = renderHook(() => useCollection(2344), { wrapper });
+    await waitFor(() =>
+      expect(result.current.data?.map((i) => i.tmdb)).toEqual([
+        603, 604, 605, 624860,
+      ]),
+    );
+    expect(
+      services.queryClient
+        .getQueryCache()
+        .find({ queryKey: ['tmdb', 'collection', 2344] }),
+    ).toBeTruthy();
+  });
+
   it('the top: the ids of the 250 best, in order, from 13 pages', async () => {
     const { services } = setup();
     const tmdb = services.backend.tmdb(services.config.get())!;
@@ -100,7 +134,7 @@ describe('TMDB queries', () => {
     act(() => result.current({ media: 'movie', tmdb: 603 }));
     await waitFor(() =>
       expect(
-        services.queryClient.getQueryData(['tmdb', 'details', 'movie', 603]),
+        services.queryClient.getQueryData(['tmdb', 'title', 'movie', 603]),
       ).toBeDefined(),
     );
   });

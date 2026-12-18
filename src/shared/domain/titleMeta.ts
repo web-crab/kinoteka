@@ -48,7 +48,12 @@ export function countryName(code: string): string {
 const pluralRules = new Intl.PluralRules('ru');
 
 /** «1 сезон», «2 сезона», «5 сезонов» */
-function plural(n: number, one: string, few: string, many: string): string {
+export function plural(
+  n: number,
+  one: string,
+  few: string,
+  many: string,
+): string {
   const form = pluralRules.select(n);
   return `${n} ${form === 'one' ? one : form === 'few' ? few : many}`;
 }

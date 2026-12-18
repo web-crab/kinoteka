@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import collectionFixture from '../../backend/fixtures/tmdb/collection-2344.json';
+import movieFixture from '../../backend/fixtures/tmdb/movie-603.json';
+import tvFixture from '../../backend/fixtures/tmdb/tv-1399.json';
+import type { TmdbCollection, TmdbDetails } from './types';
+import { ageOf, mapCollection, mapTitleWindow } from './window';
+
+const movie = (): TmdbDetails => structuredClone(movieFixture);
+const tv = (): TmdbDetails => structuredClone(tvFixture);
+
+describe('mapTitleWindow', () => {
+  it('a film: facts, age, genres, crew and collection', () => {
+    const w = mapTitleWindow(movie(), 'movie');
+    expect(w.item).toMatchObject({ id: 'movie:603', title: 'Матрица' });
+    expect(w.facts).toEqual(['1999', 'США, Австралия', '2 ч 16 мин']);
+    expect(w.age).toBe('18+');
+    expect(w.genres).toBe('фантастика, боевик');
+    expect(w.imdb).toBe('tt0133093');
+    expect(w.backdrop).toBe('/icmmSD4vTTDKOq2vvdulafOGw93.jpg');
+    expect(w.crew).toEqual([
+      {
+        id: 9340,
+        name: 'Лана Вачовски',
+        photo: '/4nE4ttPQBuw1virOz0LYT08c1Vm.jpg',
+        sub: '',
+      },
+      {
+        id: 9339,
+        name: 'Лилли Вачовски',
+        photo: '/rCScAjSpeKA19BLNR07MqNNeeTT.jpg',
+        sub: '',
+      },
+    ]);
+    expect(w.crewRole).toBe('Режиссёр');
+    expect(w.cast).toHaveLength(15);
+    expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
+    expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
+    expect(w.rating).toBe(8.2);
+  });
+
+  it('a series: years, seasons and episode time, creators', () => {
+    const w = mapTitleWindow(tv(), 'tv');
+    expect(w.facts).toEqual([
+      '2011–2019',
+      'США',
+      '8 сезонов, 73 серии',
+      'серия ≈ 1 ч',
+    ]);
+    expect(w.age).toBe('18+');
+    expect(w.crewRole).toBe('Создатель');
+    expect(w.crew.map((p) => p.name)).toEqual(['Дэвид Бениофф', 'Д. Б. Уайсс']);
+    expect(w.imdb).toBe('tt0944947');
+    expect(w.collection).toBeNull();
+    expect(w.backdrop).toBe('');
+  });
+
+  it('no more than three countries, in Russian', () => {
+    const raw = movie();
+    raw.production_countries = ['US', 'AU', 'GB', 'DE'].map((c) => ({
+      iso_3166_1: c,
+    }));
+    expect(mapTitleWindow(raw, 'movie').facts[1]).toBe(
+      'США, Австралия, Великобритания',
+    );
+  });
+
+  it('a cartoon is plain from its poster: «мультфильм» is left out of the genres', () => {
+    const raw = movie();
+    raw.genres = [
+      { id: 16, name: 'мультфильм' },
+      { id: 35, name: 'Комедия' },
+    ];
+    expect(mapTitleWindow(raw, 'movie').genres).toBe('комедия');
+  });
+
+  it('similar keeps 18 without repeats, recommendations first', () => {
+    const raw = movie();
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      id: 1000 + i,
+      media_type: 'movie',
+      title: `Фильм ${i}`,
+    }));
+    raw.recommendations = { results: [many[0]!, many[1]!] };
+    raw.similar = { results: many };
+    const ids = mapTitleWindow(raw, 'movie').similar.map((i) => i.tmdb);
+    expect(ids).toHaveLength(18);
+    expect(new Set(ids).size).toBe(18);
+    expect(ids.slice(0, 3)).toEqual([1000, 1001, 1002]);
+  });
+
+  it('episode time under or over an hour', () => {
+    const raw = tv();
+    raw.episode_run_time = [50];
+    expect(mapTitleWindow(raw, 'tv').facts).toContain('серия ≈ 50 мин');
+    raw.episode_run_time = [70];
+    expect(mapTitleWindow(raw, 'tv').facts).toContain('серия ≈ 1 ч 10 мин');
+    raw.episode_run_time = [];
+    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('8 сезонов, 73 серии');
+  });
+
+  it('a running series and seasons without episodes', () => {
+    const raw = tv();
+    raw.status = 'Returning Series';
+    delete raw.number_of_episodes;
+    expect(mapTitleWindow(raw, 'tv').facts.slice(0, 3)).toEqual([
+      '2011–…',
+      'США',
+      '8 сезонов',
+    ]);
+  });
+});
+
+describe('ageOf', () => {
+  const film = (marks: Record<string, string>) =>
+    ({
+      id: 1,
+      release_dates: {
+        results: Object.entries(marks).map(([iso, c]) => ({
+          iso_3166_1: iso,
+          release_dates: [{ certification: c }],
+        })),
+      },
+    }) as TmdbDetails;
+  const series = (marks: Record<string, string>) =>
+    ({
+      id: 1,
+      content_ratings: {
+        results: Object.entries(marks).map(([iso, rating]) => ({
+          iso_3166_1: iso,
+          rating,
+        })),
+      },
+    }) as TmdbDetails;
+
+  it('takes the Russian mark first', () => {
+    expect(ageOf(film({ US: 'R', RU: '16+' }), 'movie')).toBe('16+');
+    expect(ageOf(series({ US: 'TV-MA', RU: '12+' }), 'tv')).toBe('12+');
+  });
+
+  it('translates an American mark', () => {
+    const films: Record<string, string> = {
+      G: '0+',
+      PG: '6+',
+      'PG-13': '12+',
+      R: '18+',
+      'NC-17': '18+',
+    };
+    for (const [us, ru] of Object.entries(films)) {
+      expect(ageOf(film({ US: us }), 'movie')).toBe(ru);
+    }
+    const shows: Record<string, string> = {
+      'TV-Y': '0+',
+      'TV-G': '0+',
+      'TV-Y7': '6+',
+      'TV-PG': '6+',
+      'TV-14': '16+',
+      'TV-MA': '18+',
+    };
+    for (const [us, ru] of Object.entries(shows)) {
+      expect(ageOf(series({ US: us }), 'tv')).toBe(ru);
+    }
+  });
+
+  it('an empty Russian mark gives way to the American one; none at all is empty', () => {
+    expect(ageOf(film({ RU: '', US: 'PG-13' }), 'movie')).toBe('12+');
+    expect(ageOf(film({ FR: '12' }), 'movie')).toBe('');
+    expect(ageOf({ id: 1 }, 'tv')).toBe('');
+  });
+});
+
+it('mapCollection sorts the parts by date', () => {
+  const parts = mapCollection(
+    structuredClone(collectionFixture) as TmdbCollection,
+  );
+  expect(parts.map((p) => p.id)).toEqual([
+    'movie:603',
+    'movie:604',
+    'movie:605',
+    'movie:624860',
+  ]);
+});
