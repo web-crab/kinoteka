@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { QueryProvider } from '../../app/QueryProvider';
 import { ServicesProvider } from '../../app/context';
 import { createServices } from '../../app/services';
@@ -9,11 +9,9 @@ import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
 import {
   topOptions,
-  useCollection,
-  usePersonPage,
+  usePersonWindow,
   usePrefetchTitle,
   useSearchItems,
-  useTitleDetails,
   useTitleWindow,
 } from './queries';
 
@@ -56,21 +54,34 @@ describe('TMDB queries', () => {
     ).toBeUndefined();
   });
 
-  it('a collection is asked only with an id', async () => {
+  it('a window comes with the films of its collection, by date: one query', async () => {
     const { services, wrapper } = setup();
-    const none = renderHook(() => useCollection(null), { wrapper });
-    expect(none.result.current.fetchStatus).toBe('idle');
-    const { result } = renderHook(() => useCollection(2344), { wrapper });
+    const { result } = renderHook(() => useTitleWindow('movie', 603), {
+      wrapper,
+    });
     await waitFor(() =>
-      expect(result.current.data?.map((i) => i.tmdb)).toEqual([
+      expect(result.current.data?.parts.map((i) => i.tmdb)).toEqual([
         603, 604, 605, 624860,
       ]),
     );
-    expect(
-      services.queryClient
-        .getQueryCache()
-        .find({ queryKey: ['tmdb', 'collection', 2344] }),
-    ).toBeTruthy();
+    const keys = services.queryClient
+      .getQueryCache()
+      .getAll()
+      .map((q) => q.queryKey);
+    expect(keys).toEqual([['tmdb', 'title', 'movie', 603]]);
+  });
+
+  it('a title without a collection asks for none; a collection that fails leaves the window whole', async () => {
+    const { services, wrapper } = setup();
+    const tmdb = services.backend.tmdb(services.config.get())!;
+    const collection = vi.spyOn(tmdb, 'collection');
+    const series = renderHook(() => useTitleWindow('tv', 1399), { wrapper });
+    await waitFor(() => expect(series.result.current.data?.parts).toEqual([]));
+    expect(collection).not.toHaveBeenCalled();
+    collection.mockRejectedValue(new Error('TMDB: ошибка 500'));
+    const film = renderHook(() => useTitleWindow('movie', 603), { wrapper });
+    await waitFor(() => expect(film.result.current.data?.parts).toEqual([]));
+    expect(film.result.current.data?.collection?.id).toBe(2344);
   });
 
   it('the top: the ids of the 250 best, in order, from 13 pages', async () => {
@@ -139,25 +150,19 @@ describe('TMDB queries', () => {
     );
   });
 
-  it('useTitleDetails and usePersonPage map the answers', async () => {
-    const { wrapper } = setup();
-    const details = renderHook(() => useTitleDetails('movie', 603), {
-      wrapper,
-    });
-    const person = renderHook(() => usePersonPage(6384), { wrapper });
+  it('a person window is kept mapped', async () => {
+    const { services, wrapper } = setup();
+    const person = renderHook(() => usePersonWindow(6384), { wrapper });
     await waitFor(() =>
-      expect(details.result.current.data?.extra).toBe(
-        'фантастика, боевик · 2 ч 16 мин',
-      ),
+      expect(person.result.current.data?.name).toBe('Киану Ривз'),
     );
-    await waitFor(() =>
-      expect(person.result.current.data?.born).toBe('1964 г. р.'),
-    );
+    const raw = services.queryClient.getQueryData(['tmdb', 'person', 6384]);
+    expect(raw).toEqual(person.result.current.data);
   });
 
   it('an unknown title ends in an error with the TMDB text', async () => {
     const { wrapper } = setup();
-    const { result } = renderHook(() => useTitleDetails('tv', 5), { wrapper });
+    const { result } = renderHook(() => useTitleWindow('tv', 5), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe('TMDB: ошибка 404');
   });

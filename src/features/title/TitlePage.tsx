@@ -10,11 +10,7 @@ import {
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import {
-  topOptions,
-  useCollection,
-  useTitleWindow,
-} from '../../shared/tmdb/queries';
+import { topOptions, useTitleWindow } from '../../shared/tmdb/queries';
 import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
@@ -155,14 +151,7 @@ export function TitlePage(props: { media: Media; id: number }) {
   const card = useQuery(cardOptions(tmdb, useOmdb(), media, id));
   const top = useQuery(topOptions(tmdb, media));
   const data = details.data;
-  const coll = useCollection(data?.collection?.id ?? null);
-  const parts = coll.data ?? [];
-  // The collection's films stay out of «Похожее»: it waits for them.
-  const similar = useSimilar(
-    data?.similar,
-    coll.isLoading ? undefined : parts,
-    catalog.items,
-  );
+  const similar = useSimilar(data, catalog.items);
 
   const mine = catalog.items.find((i) => i.id === itemId);
   const base =
@@ -285,7 +274,7 @@ export function TitlePage(props: { media: Media; id: number }) {
 
       {data && (
         <>
-          {data.collection && <Cards name="Все части" items={parts} />}
+          <Cards name="Все части" items={data.parts} />
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-5">
               <h3 className={HEAD}>В ролях</h3>

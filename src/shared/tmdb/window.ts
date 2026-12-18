@@ -28,6 +28,8 @@ export interface TitleWindow {
   /** Recommendations, then similar, without repeats: up to 40, a page of each. */
   similar: Item[];
   collection: { id: number; name: string } | null;
+  /** The films of the collection by date, the open one too; [] without one. */
+  parts: Item[];
   /** TMDB's own score. */
   rating: number | null;
 }
@@ -142,6 +144,7 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     collection: collection
       ? { id: collection.id, name: collection.name }
       : null,
+    parts: [],
     rating: ratingOf(raw),
   };
 }

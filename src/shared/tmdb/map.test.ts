@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
-import person6384 from '../../backend/fixtures/tmdb/person-6384.json';
-import person9340 from '../../backend/fixtures/tmdb/person-9340.json';
 import search from '../../backend/fixtures/tmdb/search.json';
-import tv1399 from '../../backend/fixtures/tmdb/tv-1399.json';
 import {
   briefOf,
   fmtRuntime,
-  mapPerson,
-  mapTitleDetails,
+  isActing,
   ratingOf,
   searchItems,
   searchPeople,
@@ -92,69 +88,7 @@ describe('search', () => {
   });
 });
 
-describe('title details', () => {
-  it('maps a film: directors, 15 actors, similar titles and the extra line', () => {
-    const d = mapTitleDetails(movie603, 'movie');
-    expect(d.people.label).toBe('Режиссёр');
-    expect(d.people.list.map((p) => p.id)).toEqual([9340, 9339]);
-    expect(d.cast).toHaveLength(15);
-    expect(d.cast[0]).toEqual({
-      id: 6384,
-      name: 'Киану Ривз',
-      photo: '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
-      sub: 'Нео',
-    });
-    expect(d.similar.map((i) => i.id)).toEqual([
-      'movie:604',
-      'movie:605',
-      'movie:280',
-    ]);
-    expect(d.extra).toBe('фантастика, боевик · 2 ч 16 мин');
-    expect(d.rating).toBe(8.2);
-    expect(d.item).toMatchObject({
-      id: 'movie:603',
-      kind: 'film',
-      year: '1999',
-      orig: 'The Matrix',
-    });
-  });
-
-  it('maps a series: creators and seasons', () => {
-    expect(mapTitleDetails(tv1399, 'tv')).toMatchObject({
-      people: {
-        label: 'Создатели',
-        list: [
-          {
-            id: 9813,
-            name: 'Дэвид Бениофф',
-            photo: '/xvNN5huL0X8yJ7h3IZfGG4O2zBD.jpg',
-            sub: '',
-          },
-          {
-            id: 228068,
-            name: 'Д. Б. Уайсс',
-            photo: '/6Wt006TIQoDSSnl0YaKihfn3w7K.jpg',
-            sub: '',
-          },
-        ],
-      },
-      extra: 'НФ и фэнтези, драма, боевик и приключения · 8 сез.',
-      rating: 8.4,
-      similar: [{ id: 'tv:1396', kind: 'series' }],
-    });
-  });
-
-  it('copes with a bare answer without credits and lists', () => {
-    expect(mapTitleDetails({ id: 1, title: 'Икс' }, 'movie')).toEqual({
-      item: expect.objectContaining({ id: 'movie:1', title: 'Икс', year: '' }),
-      people: { label: 'Режиссёр', list: [] },
-      cast: [],
-      similar: [],
-      extra: '',
-      rating: null,
-    });
-  });
-
+describe('runtime', () => {
   it('formats runtime', () => {
     expect(fmtRuntime(120)).toBe('2 ч 0 мин');
     expect(fmtRuntime(136)).toBe('2 ч 16 мин');
@@ -164,52 +98,27 @@ describe('title details', () => {
   });
 });
 
-describe('person', () => {
-  it('maps the birth line and the filmography', () => {
-    const p = mapPerson(person6384);
-    expect(p).toMatchObject({
-      id: 6384,
-      name: 'Киану Ривз',
-      photo: '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
-      born: '1964 г. р.',
-      place: 'Бейрут, Ливан',
-    });
-    expect(p.acted.map((i) => i.id)).toEqual(['movie:604', 'movie:603']);
-    expect(p.directed.map((i) => i.id)).toEqual(['movie:76203']);
-  });
-
-  it('keeps directing credits only, once each, newest first', () => {
-    const p = mapPerson(person9340);
-    expect(p.directed.map((i) => i.id)).toEqual(['movie:604', 'movie:603']);
-    expect(p.acted).toEqual([]);
-    expect(p).toMatchObject({ photo: '', bio: '' });
-  });
-});
-
 describe('self appearances', () => {
   it('drops «Self», «Himself», «Сам себя» but keeps a role like «Саманта»', () => {
     const credit = (id: number, character: string) => ({
       id,
       media_type: 'movie',
       title: `Фильм ${id}`,
-      release_date: '2000-01-01',
       character,
     });
-    const p = mapPerson({
-      id: 1,
-      name: 'Икс',
-      combined_credits: {
-        cast: [
-          credit(1, 'Саманта'),
-          credit(2, 'Self (archive footage)'),
-          credit(3, 'Сам себя'),
-          credit(4, 'Himself - Host'),
-          credit(5, 'Selfridge'),
-        ],
-        crew: [],
-      },
-    });
-    expect(p.acted.map((i) => i.tmdb)).toEqual([1, 5]);
+    const kept = [
+      credit(1, 'Саманта'),
+      credit(2, 'Self (archive footage)'),
+      credit(3, 'Сам себя'),
+      credit(4, 'Himself - Host'),
+      credit(5, 'Selfridge'),
+    ].filter(isActing);
+    expect(kept.map((c) => c.id)).toEqual([1, 5]);
+  });
+
+  it('drops talk shows and news', () => {
+    const show = { id: 1, media_type: 'tv', name: 'Шоу', genre_ids: [10767] };
+    expect(isActing(show)).toBe(false);
   });
 });
 

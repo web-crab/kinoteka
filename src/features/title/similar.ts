@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useOmdb, useTmdb } from '../../app/context';
 import type { Item } from '../../shared/domain/types';
+import type { TitleWindow } from '../../shared/tmdb/window';
 import { cardOptions, scoreOf, type CardData } from '../catalog/useCardInfo';
 
 /** How many similar titles are weighed: the best by TMDB's own score. */
@@ -41,18 +42,17 @@ export function bestSimilar(
 /**
  * «Похожее» as the window shows it: the pool's cards are asked together and ranked once
  * all have come, so the block appears whole, in its final order. It follows the catalog:
- * a title put into a list leaves, the next one comes in. Empty until then, and while the
- * collection (whose films are left out) is unknown.
+ * a title put into a list leaves, the next one comes in. Empty until then.
  */
 export function useSimilar(
-  similar: readonly Item[] | undefined,
-  parts: readonly Item[] | undefined,
+  data: Pick<TitleWindow, 'similar' | 'parts'> | undefined,
   catalog: readonly Item[],
 ): Item[] {
   const tmdb = useTmdb();
   const omdb = useOmdb();
-  const pool =
-    similar && parts ? similarPool(similar, [...parts, ...catalog]) : [];
+  const pool = data
+    ? similarPool(data.similar, [...data.parts, ...catalog])
+    : [];
   const cards = useQueries({
     queries: pool.map((i) => cardOptions(tmdb, omdb, i.media, i.tmdb)),
   });
