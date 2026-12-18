@@ -1,9 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { App } from '../../app/App';
 import { TmdbError } from '../../shared/tmdb/client';
-import { createTestServices, renderApp } from '../../test/renderApp';
+import {
+  createTestServices,
+  renderApp,
+  renderAppWith,
+} from '../../test/renderApp';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
 import { seeEverything } from '../../test/seeAll';
 
@@ -18,7 +21,7 @@ function expectCards(el: HTMLElement, names: string[]) {
 }
 
 it('one letter shows only own matches', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'м');
   expect(
     within(region('В каталоге')).getByRole('button', {
@@ -30,7 +33,7 @@ it('one letter shows only own matches', async () => {
 });
 
 it('each part of the results has a big title with its count', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
   await within(region('Найдено в TMDB')).findAllByRole('button');
   const titles = screen
@@ -40,7 +43,7 @@ it('each part of the results has a big title with its count', async () => {
 });
 
 it('people come between own titles and TMDB titles, with their count', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   // «ри» finds own titles, a person and TMDB titles.
   await user.type(searchbox(), 'ри');
   const people = await screen.findByRole('region', { name: 'Люди' });
@@ -52,7 +55,7 @@ it('people come between own titles and TMDB titles, with their count', async () 
 });
 
 it('people alone: no empty TMDB block under them', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'вачовски');
   expectCards(await screen.findByRole('region', { name: 'Люди' }), [
     'Лана Вачовски Режиссёр',
@@ -63,7 +66,7 @@ it('people alone: no empty TMDB block under them', async () => {
 });
 
 it('a person opens one sheet deep; the query is remembered, the person is no recent title', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'ривз');
   const people = await screen.findByRole('region', { name: 'Люди' });
   await user.click(
@@ -91,7 +94,7 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
 });
 
 it('people stay whatever the type or the tags', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'ри');
   await screen.findByRole('region', { name: 'Люди' });
   await user.click(screen.getByRole('button', { name: /^Сериалы \d+$/ }));
@@ -105,14 +108,14 @@ it('people stay whatever the type or the tags', async () => {
 });
 
 it('people are not counted in the types', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'ривз');
   await screen.findByRole('region', { name: 'Люди' });
   expect(screen.getByRole('button', { name: 'Всё 0' })).toBeVisible();
 });
 
 it('finds in TMDB after typing', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
   const tmdb = region('Найдено в TMDB');
   expect(
@@ -133,7 +136,7 @@ it('finds in TMDB after typing', async () => {
 
 it('a TMDB result in sight shows its country; unknown to IMDb, it keeps its TMDB score', async () => {
   seeEverything();
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
   expect(
     await within(region('Найдено в TMDB')).findByRole('button', {
@@ -143,7 +146,7 @@ it('a TMDB result in sight shows its country; unknown to IMDb, it keeps its TMDB
 });
 
 it('the kind filter applies to both lists', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.click(screen.getByRole('button', { name: /^Мультфильмы \d+$/ }));
   await user.type(searchbox(), 'мат');
   const tmdb = region('Найдено в TMDB');
@@ -163,7 +166,7 @@ it('the kind filter applies to both lists', async () => {
 });
 
 it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тегов» keeps TMDB', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   const tmdb = region('Найдено в TMDB');
   await within(tmdb).findByRole('button', {
@@ -182,7 +185,7 @@ it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тег
 });
 
 it('without a TMDB key shows «Нужен ключ TMDB»', async () => {
-  const { user } = renderApp({ cfg: { tmdb: '' } });
+  const { user } = await renderApp({ cfg: { tmdb: '' } });
   await user.type(searchbox(), 'мат');
   expect(screen.getByText('Нужен ключ TMDB')).toBeVisible();
   expect(
@@ -195,7 +198,7 @@ it('without a TMDB key shows «Нужен ключ TMDB»', async () => {
 });
 
 it('fast typing shows results of the last query only', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.clear(searchbox());
   await user.type(searchbox(), 'форрест');
@@ -210,7 +213,7 @@ it('fast typing shows results of the last query only', async () => {
 });
 
 it('replacing the query hides the results of the old one at once', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   expect(
     await within(region('Найдено в TMDB')).findByRole('button', {
@@ -235,7 +238,7 @@ it('replacing the query hides the results of the old one at once', async () => {
 });
 
 it('says «Пока ничего» while TMDB finds nothing', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'щщщ');
   await waitFor(() =>
     expect(
@@ -257,8 +260,7 @@ it('a TMDB error shows in place of the results', async () => {
     );
   });
   const user = userEvent.setup();
-  history.replaceState(null, '', '/kinoteka/');
-  render(<App services={services} />);
+  await renderAppWith(services, { path: '/' });
   await user.type(searchbox(), 'мат');
   expect(
     await within(region('Найдено в TMDB')).findByText('TMDB не принял ключ'),
@@ -266,7 +268,7 @@ it('a TMDB error shows in place of the results', async () => {
 });
 
 it('the clear button empties the query and returns to the search page', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
@@ -276,7 +278,7 @@ it('the clear button empties the query and returns to the search page', async ()
 });
 
 it('the query stays after a title is opened and closed', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
     await within(region('Найдено в TMDB')).findByRole('button', {
@@ -296,7 +298,7 @@ it('the query stays after a title is opened and closed', async () => {
 });
 
 it('a person photo is 2:3 and whole', async () => {
-  const { user } = renderApp({ images: 'cdn' });
+  const { user } = await renderApp({ images: 'cdn' });
   await user.type(searchbox(), 'ривз');
   const people = await screen.findByRole('region', { name: 'Люди' });
   const card = within(people).getByRole('button', { name: 'Киану Ривз Актёр' });
@@ -307,7 +309,7 @@ it('a person photo is 2:3 and whole', async () => {
 });
 
 it('a person without a photo gets the first letter in the same 2:3 shape', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'вачовски');
   const people = await screen.findByRole('region', { name: 'Люди' });
   for (const name of ['Лана Вачовски Режиссёр', 'Лилли Вачовски Режиссёр']) {

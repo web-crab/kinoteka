@@ -1,11 +1,15 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import lana from '../../backend/fixtures/tmdb/person-9340.json';
-import { App } from '../../app/App';
 import type { TmdbPerson } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
-import { createTestServices, renderApp, TEST_CFG } from '../../test/renderApp';
+import {
+  createTestServices,
+  renderApp,
+  TEST_CFG,
+  renderAppWith,
+} from '../../test/renderApp';
 import { seeEverything } from '../../test/seeAll';
 
 afterEach(() => vi.restoreAllMocks());
@@ -14,7 +18,7 @@ const win = () => screen.getByRole('dialog');
 const awards = () => within(win()).findByRole('region', { name: 'Награды' });
 
 it("Fishburne's window", async () => {
-  renderApp({ path: '/person/2975' });
+  await renderApp({ path: '/person/2975' });
   expect(
     await within(win()).findByRole('heading', { name: 'Лоренс Фишбёрн' }),
   ).toBeVisible();
@@ -29,7 +33,7 @@ it("Fishburne's window", async () => {
 });
 
 it('award cards', async () => {
-  renderApp({ path: '/person/2975', images: 'cdn' });
+  await renderApp({ path: '/person/2975', images: 'cdn' });
   const region = await awards();
   const cards = within(region).getAllByRole('listitem');
   expect(cards.map((c) => c.textContent)).toEqual([
@@ -53,7 +57,7 @@ it('award cards', async () => {
 });
 
 it('an award card opens its work', async () => {
-  const { user } = renderApp({ path: '/person/2975' });
+  const { user } = await renderApp({ path: '/person/2975' });
   const region = await awards();
   await user.click(
     within(region).getByRole('button', { name: /^«Эмми» 1997/ }),
@@ -66,7 +70,7 @@ it('an award card opens its work', async () => {
 });
 
 it('an award without a TMDB work is plain text', async () => {
-  renderApp({ path: '/person/2975' });
+  await renderApp({ path: '/person/2975' });
   const region = await awards();
   expect(within(region).getAllByRole('button')).toHaveLength(4);
   expect(
@@ -76,14 +80,14 @@ it('an award without a TMDB work is plain text', async () => {
 });
 
 it('no awards, no block', async () => {
-  renderApp({ path: '/person/6384' });
+  await renderApp({ path: '/person/6384' });
   await within(win()).findByRole('heading', { name: 'Киану Ривз' });
   await within(win()).findByRole('tablist');
   expect(within(win()).queryByRole('region', { name: 'Награды' })).toBeNull();
 });
 
 it('profession tabs', async () => {
-  const { user } = renderApp({ path: '/person/2975' });
+  const { user } = await renderApp({ path: '/person/2975' });
   const tabs = await within(win()).findByRole('tablist');
   expect(
     within(tabs)
@@ -106,7 +110,7 @@ it('profession tabs', async () => {
 
 it('a filmography card in sight shows what a catalog card does: the IMDb score, and genres and runtime on hover', async () => {
   seeEverything();
-  renderApp({ path: '/person/2975' });
+  await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   const matrix = await within(panel).findByRole('button', {
     name: /^Топчик Матрица 1999 · Морфеус рейтинг 8\.7 /,
@@ -116,7 +120,7 @@ it('a filmography card in sight shows what a catalog card does: the IMDb score, 
 });
 
 it('sorting', async () => {
-  const { user } = renderApp({ path: '/person/2975' });
+  const { user } = await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   const first = () => within(panel).getAllByRole('button')[0];
   expect(first()).toHaveAccessibleName(/^Топчик Матрица 1999/);
@@ -135,8 +139,7 @@ it('one profession and nothing in the catalog: «Фильмография N», n
     (x) => x.department === 'Directing',
   );
   vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
-  history.replaceState({ depth: 1 }, '', '/kinoteka/person/9340');
-  render(<App services={services} />);
+  await renderAppWith(services, { path: '/person/9340', state: { depth: 1 } });
   expect(
     await within(win()).findByRole('heading', { name: 'Фильмография 2' }),
   ).toBeVisible();
@@ -148,8 +151,7 @@ it('a person who died: both dates and the age at death', async () => {
   const raw = structuredClone(lana) as TmdbPerson;
   raw.deathday = '2020-03-05';
   vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
-  history.replaceState({ depth: 1 }, '', '/kinoteka/person/9340');
-  render(<App services={services} />);
+  await renderAppWith(services, { path: '/person/9340', state: { depth: 1 } });
   expect(
     await within(win()).findByText(
       '21 июня 1965 — 5 марта 2020, умерла в 54 года',
@@ -158,7 +160,7 @@ it('a person who died: both dates and the age at death', async () => {
 });
 
 it('Lana: director and writer, and the catalog has her film', async () => {
-  renderApp({ path: '/person/9340' });
+  await renderApp({ path: '/person/9340' });
   const tabs = await within(win()).findByRole('tablist');
   expect(
     within(tabs)
@@ -169,7 +171,7 @@ it('Lana: director and writer, and the catalog has her film', async () => {
 
 it('a card opens its title one window deeper', async () => {
   const user = userEvent.setup();
-  renderApp({ path: '/person/2975' });
+  await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   await user.click(
     within(panel).getByRole('button', { name: /^Матрица: Перезагрузка/ }),
@@ -179,13 +181,13 @@ it('a card opens its title one window deeper', async () => {
 });
 
 it('the skeleton while loading, the error text on failure', async () => {
-  const ok = renderApp({ path: '/person/6384' });
+  const ok = await renderApp({ path: '/person/6384' });
   expect(screen.getByTestId('person-skeleton')).toBeInTheDocument();
   await waitFor(() =>
     expect(screen.queryByTestId('person-skeleton')).toBeNull(),
   );
   ok.unmount();
-  const { user } = renderApp({ path: '/person/1' });
+  const { user } = await renderApp({ path: '/person/1' });
   expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
   expect(screen.queryByTestId('person-skeleton')).toBeNull();
   await user.keyboard('{Escape}');
@@ -193,7 +195,7 @@ it('the skeleton while loading, the error text on failure', async () => {
 });
 
 it('the photo is 2:3, whole and at the top', async () => {
-  renderApp({ path: '/person/6384', images: 'cdn' });
+  await renderApp({ path: '/person/6384', images: 'cdn' });
   await within(win()).findByRole('heading', { name: 'Киану Ривз' });
   const box = within(win()).getByTestId('person-photo');
   expectWholePhoto(box, '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg');
@@ -201,7 +203,7 @@ it('the photo is 2:3, whole and at the top', async () => {
 });
 
 it('without a photo the window shows the first letter in the 2:3 shape', async () => {
-  renderApp({ path: '/person/9340' });
+  await renderApp({ path: '/person/9340' });
   await within(win()).findByRole('heading', { name: 'Лана Вачовски' });
   const box = within(win()).getByTestId('person-photo');
   expectPhotoShape(box);

@@ -18,7 +18,7 @@ const page = async () => {
 };
 
 it('shows the keys of this device', async () => {
-  renderApp({ path: '/settings' });
+  await renderApp({ path: '/settings' });
   const dialog = await page();
   expect(within(dialog).getByLabelText('Ключ TMDB')).toHaveValue(TEST_CFG.tmdb);
   expect(within(dialog).getByLabelText('Ключ OMDb')).toHaveValue(TEST_CFG.omdb);
@@ -31,7 +31,7 @@ it('shows the keys of this device', async () => {
 });
 
 it('saving a new TMDB key runs a failed search again, with the new key', async () => {
-  const { user, backend } = renderApp();
+  const { user, backend } = await renderApp();
   const old = backend.tmdb(TEST_CFG)!;
   const fresh: TmdbClient = { ...old };
   vi.spyOn(old, 'search').mockRejectedValue(
@@ -57,7 +57,10 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
 
 it("saving an OMDb key: the cards on screen get IMDb's score at once", async () => {
   seeEverything();
-  const { user } = renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
+  const { user } = await renderApp({
+    view: { st: 'liked' },
+    cfg: { omdb: '' },
+  });
   const main = () => screen.getByRole('main');
   expect(
     await within(main()).findByRole('button', {
@@ -76,7 +79,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
 });
 
 it('save trims the values and falls back to the default repo', async () => {
-  const { user, services } = renderApp({ path: '/settings' });
+  const { user, services } = await renderApp({ path: '/settings' });
   const dialog = await page();
   const tmdb = within(dialog).getByLabelText('Ключ TMDB');
   await user.clear(tmdb);
@@ -97,7 +100,7 @@ it('save trims the values and falls back to the default repo', async () => {
 });
 
 it('export downloads kinoteka-<date>.json', async () => {
-  const { user, services } = renderApp({ path: '/settings' });
+  const { user, services } = await renderApp({ path: '/settings' });
   const dialog = await page();
   await user.click(
     within(dialog).getByRole('button', { name: 'Скачать каталог' }),
@@ -109,7 +112,7 @@ it('export downloads kinoteka-<date>.json', async () => {
 });
 
 it('«Теги» opens the tag manager one sheet deeper', async () => {
-  const { user } = renderApp({ path: '/settings' });
+  const { user } = await renderApp({ path: '/settings' });
   const dialog = await page();
   await user.click(within(dialog).getByRole('button', { name: 'Теги' }));
   expect(location.pathname).toBe('/kinoteka/tags');
@@ -117,7 +120,7 @@ it('«Теги» opens the tag manager one sheet deeper', async () => {
 });
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {
-  const { user } = renderApp({ path: '/settings' });
+  const { user } = await renderApp({ path: '/settings' });
   const dialog = await page();
   const form = within(dialog).getByRole('form', {
     name: 'Пароль для входа с других устройств',
@@ -152,7 +155,7 @@ it('password file: the mismatch message, then access.json that opens with the ne
 });
 
 it('the password file form needs both keys', async () => {
-  renderApp({ path: '/settings', cfg: { gh: '' } });
+  await renderApp({ path: '/settings', cfg: { gh: '' } });
   await page();
   expect(
     screen.queryByRole('form', { name: 'Пароль для входа с других устройств' }),
@@ -163,7 +166,7 @@ it('the password file form needs both keys', async () => {
 });
 
 it('logout needs two clicks and clears keys, catalog and the TMDB cache', async () => {
-  const { user, services } = renderApp({ path: '/settings' });
+  const { user, services } = await renderApp({ path: '/settings' });
   const clear = vi.spyOn(services, 'clearTmdbCache');
   const dialog = await page();
   await user.click(

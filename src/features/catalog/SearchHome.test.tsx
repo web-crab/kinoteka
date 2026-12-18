@@ -52,7 +52,7 @@ function stored(storage: Storage) {
 }
 
 it('a click on the field opens the search page: «Поиск», no list pressed; the type counts the recent titles', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   const steps = history.length;
   await user.click(searchbox());
   // The search is no step of the browser history: «Назад» does not lead out of it.
@@ -68,21 +68,21 @@ it('a click on the field opens the search page: «Поиск», no list pressed;
 });
 
 it('typing from a list opens the search page with the results, type and tags with them', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
   expect(screen.getByRole('group', { name: 'Тип' })).toBeVisible();
 });
 
 it('focus alone does not open the search', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   while (document.activeElement !== searchbox()) await user.tab();
   expect(location.pathname).toBe('/kinoteka/');
   expect(heading('Поиск')).toBeNull();
 });
 
 it('a click in the results records the query; a click on the page without a query does not', async () => {
-  const { user, storage } = renderApp();
+  const { user, storage } = await renderApp();
   await user.click(searchbox());
   await user.click(main());
   expect(stored(storage)?.queries ?? []).toEqual([]);
@@ -92,7 +92,7 @@ it('a click in the results records the query; a click on the page without a quer
 });
 
 it('opening a result records the title and the query', async () => {
-  const { user, storage } = renderApp();
+  const { user, storage } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
     within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
@@ -105,7 +105,7 @@ it('opening a result records the title and the query', async () => {
 });
 
 it('the last five titles show as cards with the status the catalog gives them now', async () => {
-  const { user } = renderApp({
+  const { user } = await renderApp({
     recent: { queries: [], titles: [matrix, forrest] },
   });
   await user.click(searchbox());
@@ -118,7 +118,7 @@ it('the last five titles show as cards with the status the catalog gives them no
 });
 
 it('a query row puts its text in the field; its ✕ removes only it; «Очистить» clears everything', async () => {
-  const { user, storage } = renderApp({
+  const { user, storage } = await renderApp({
     recent: { queries: ['нолан', 'матрица'], titles: [matrix] },
   });
   await user.click(searchbox());
@@ -142,7 +142,7 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
 });
 
 it('a list keeps the query waiting; the search shows it again, the tags chosen anew', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
   await user.click(tab('пересмотреть 1'));
   await user.click(tab('Топчик 3'));
@@ -164,7 +164,7 @@ it('a list keeps the query waiting; the search shows it again, the tags chosen a
 });
 
 it('clearing the waiting query on a list keeps the list and its tags', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
   await user.click(tab('Топчик 3'));
   await user.click(tab('пересмотреть 2'));
@@ -175,7 +175,7 @@ it('clearing the waiting query on a list keeps the list and its tags', async () 
 });
 
 it('closing a title opened from the search returns to the search with its query', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Топчик Матрица 1999' }));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -187,7 +187,7 @@ it('closing a title opened from the search returns to the search with its query'
 });
 
 it('on the search page the search row looks pressed, even before a query', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   const row = () => searchbox().parentElement!;
   expect(row()).not.toHaveClass('lg:bg-mauve-800');
   await user.click(searchbox());
@@ -195,7 +195,7 @@ it('on the search page the search row looks pressed, even before a query', async
 });
 
 it('on the search page the type and the tags narrow the recent titles', async () => {
-  const { user } = renderApp({
+  const { user } = await renderApp({
     recent: { queries: [], titles: [matrix, forrest, spirited] },
   });
   await user.click(searchbox());
@@ -220,7 +220,7 @@ it('on the search page the type and the tags narrow the recent titles', async ()
 });
 
 it('a recent query drops the tags chosen on the search page, as typing does', async () => {
-  const { user } = renderApp({
+  const { user } = await renderApp({
     recent: { queries: ['форрест'], titles: [matrix, forrest] },
   });
   await user.click(searchbox());
@@ -237,7 +237,7 @@ it('a recent query drops the tags chosen on the search page, as typing does', as
 });
 
 it('back to a waiting query, the type counts match the results at once, not a moment later', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'форрест');
   await screen.findByRole('region', { name: 'Найдено в TMDB' });
   const all = screen.getByRole('button', { name: /^Всё \d+$/ });

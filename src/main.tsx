@@ -5,14 +5,17 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { bootstrapHistory } from './app/nav';
+import { createAppRouter } from './app/router';
 import { createServices } from './app/services';
 import { loadBackend } from './backend';
 
 // After a deploy, old lazy chunks are gone: load the new version.
 window.addEventListener('vite:preloadError', () => location.reload());
 
-bootstrapHistory(import.meta.env.BASE_URL);
 const services = createServices(await loadBackend());
+const router = createAppRouter(services);
+// After the router: its history marks the first entry as its own.
+bootstrapHistory(import.meta.env.BASE_URL);
 // Cards show their scores from the first frame; a slow disk waits no longer than a second.
 await Promise.race([
   services.restoreCache(),
@@ -20,6 +23,6 @@ await Promise.race([
 ]);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App services={services} />
+    <App services={services} router={router} />
   </StrictMode>,
 );

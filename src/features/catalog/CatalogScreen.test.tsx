@@ -3,7 +3,12 @@ import { expect, it, vi } from 'vitest';
 import { toggleTag } from '../../shared/domain/catalog';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { OmdbError } from '../../shared/omdb/client';
-import { renderApp, TEST_CFG } from '../../test/renderApp';
+import {
+  createTestServices,
+  renderApp,
+  renderAppWith,
+  TEST_CFG,
+} from '../../test/renderApp';
 import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
@@ -16,8 +21,8 @@ function expectCards(names: string[]) {
   names.forEach((name, i) => expect(list[i]).toHaveAccessibleName(name));
 }
 
-it('shows status tabs with counts', () => {
-  renderApp();
+it('shows status tabs with counts', async () => {
+  await renderApp();
   for (const name of [
     'Напотом 3',
     'Топчик 3',
@@ -31,7 +36,7 @@ it('shows status tabs with counts', () => {
 });
 
 it('a type narrows the list, but every list keeps counting all its titles', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   const kinds = screen.getByRole('group', { name: 'Тип' });
   expect(within(kinds).getAllByRole('button')).toHaveLength(5);
   await user.click(tab('Мультфильмы 2'));
@@ -42,7 +47,7 @@ it('a type narrows the list, but every list keeps counting all its titles', asyn
 });
 
 it('the section title names the current list and how many titles it shows', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   const title = (name: string | RegExp) =>
     screen.queryByRole('heading', { level: 2, name });
   expect(title('Топчик 3')).toBeVisible();
@@ -53,13 +58,13 @@ it('the section title names the current list and how many titles it shows', asyn
 });
 
 it('lists the section newest first', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.click(tab('Топчик 3'));
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021']);
 });
 
 it('the tag filter is AND and «Сбросить» clears it', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.click(tab('Топчик 3'));
   await user.click(tab('пересмотреть 2'));
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
@@ -73,7 +78,7 @@ it('the tag filter is AND and «Сбросить» clears it', async () => {
 });
 
 it('switching to another status resets selected tags; the same status keeps them', async () => {
-  const { user, services } = renderApp();
+  const { user, services } = await renderApp();
   await user.click(tab('Топчик 3'));
   await user.click(tab('пересмотреть 2'));
   await user.click(tab('Топчик 3'));
@@ -89,8 +94,8 @@ it('switching to another status resets selected tags; the same status keeps them
   expect(tab('пересмотреть 2')).toHaveAttribute('aria-pressed', 'false');
 });
 
-it('shows the empty states', () => {
-  const a = renderApp({ view: { st: 'liked', tg: ['однажды'] } });
+it('shows the empty states', async () => {
+  const a = await renderApp({ view: { st: 'liked', tg: ['однажды'] } });
   // Tags that match nothing say nothing either: the title counts 0.
   expect(
     screen.getByRole('heading', { level: 2, name: 'Топчик 0' }),
@@ -99,14 +104,14 @@ it('shows the empty states', () => {
   expect(tab('однажды 0')).toHaveAttribute('aria-pressed', 'true');
   a.unmount();
   // An empty list says nothing: its title already counts 0.
-  const b = renderApp({ view: { st: 'meh', kd: 'cartoon' } });
+  const b = await renderApp({ view: { st: 'meh', kd: 'cartoon' } });
   expect(
     screen.getByRole('heading', { level: 2, name: 'Пойдет 0' }),
   ).toBeVisible();
   expect(screen.queryByText('Здесь пока пусто')).toBeNull();
   expect(screen.queryByText(/^Начните печатать/)).toBeNull();
   b.unmount();
-  renderApp({ catalog: { items: [], tags: [] } });
+  await renderApp({ catalog: { items: [], tags: [] } });
   expect(screen.getByText('Каталог пуст')).toBeVisible();
   expect(
     screen.getByText(
@@ -115,8 +120,8 @@ it('shows the empty states', () => {
   ).toBeVisible();
 });
 
-it('a title without year and updated renders and goes last; without a poster it shows the title', () => {
-  renderApp();
+it('a title without year and updated renders and goes last; without a poster it shows the title', async () => {
+  await renderApp();
   const list = cards();
   const castle = list.at(-1)!;
   expect(castle).toHaveAccessibleName('Ходячий замок');
@@ -124,8 +129,8 @@ it('a title without year and updated renders and goes last; without a poster it 
   expect(castle.querySelector('img')).toBeNull();
 });
 
-it('posters are lazy, responsive and CORS-enabled', () => {
-  const { container } = renderApp();
+it('posters are lazy, responsive and CORS-enabled', async () => {
+  const { container } = await renderApp();
   const img = container.querySelector('main img')!;
   expect(img).toHaveAttribute('loading', 'lazy');
   expect(img).toHaveAttribute('decoding', 'async');
@@ -143,7 +148,7 @@ it('posters are lazy, responsive and CORS-enabled', () => {
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.click(tab('Топчик 3'));
   await user.click(cards()[0]!);
   expect(location.pathname).toBe('/kinoteka/movie/603');
@@ -154,7 +159,7 @@ it('clicking a card opens /kinoteka/movie/603 with the item in history.state', a
 });
 
 it('the gear opens the settings', async () => {
-  const { user } = renderApp();
+  const { user } = await renderApp();
   await user.click(screen.getByRole('button', { name: 'Настройки' }));
   expect(location.pathname).toBe('/kinoteka/settings');
   expect(
@@ -163,7 +168,9 @@ it('the gear opens the settings', async () => {
 });
 
 it('the search is a place like a list: no list is pressed, the tags are those of the matches, chosen anew', async () => {
-  const { user } = renderApp({ view: { st: 'liked', tg: ['с друзьями'] } });
+  const { user } = await renderApp({
+    view: { st: 'liked', tg: ['с друзьями'] },
+  });
   const search = screen.getByRole('searchbox', { name: 'Поиск' });
   await user.type(search, 'мат');
   expect(tab('Топчик 3')).toHaveAttribute('aria-pressed', 'false');
@@ -184,8 +191,8 @@ it('the search is a place like a list: no list is pressed, the tags are those of
   expect(tab('Пойдет 1')).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('the search is the first row, «Поиск», above the lists without a caption', () => {
-  renderApp();
+it('the search is the first row, «Поиск», above the lists without a caption', async () => {
+  await renderApp();
   const search = screen.getByRole('searchbox', { name: 'Поиск' });
   expect(search).toHaveAttribute('placeholder', 'Поиск');
   const lists = screen.getByRole('navigation', { name: 'Статусы' });
@@ -196,7 +203,7 @@ it('the search is the first row, «Поиск», above the lists without a capti
 });
 
 it('types count what the list holds; tags do not change them', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   for (const name of [
     'Всё 3',
     'Фильмы 2',
@@ -214,7 +221,7 @@ it('types count what the list holds; tags do not change them', async () => {
 });
 
 it('«Без тегов» shows titles without tags; a tag and «Без тегов» exclude each other', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   await user.click(tab('Без тегов 1'));
   expect(tab('Без тегов 1')).toHaveAttribute('aria-pressed', 'true');
   expectCards(['Аркейн 2021']);
@@ -231,7 +238,7 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
 it("a card that comes into sight shows its IMDb score, country, a series' years, its TMDB top place and main award", async () => {
   // jsdom has no IntersectionObserver: cards there never load their brief.
   seeEverything();
-  renderApp({ view: { st: 'liked' } });
+  await renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('button', {
       name: 'Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
@@ -251,7 +258,7 @@ it("a card that comes into sight shows its IMDb score, country, a series' years,
 
 it("the panel of a card: genres without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
   seeEverything();
-  renderApp({ view: { st: 'liked' } });
+  await renderApp({ view: { st: 'liked' } });
   const arcane = await within(main()).findByRole('button', {
     name: /^Аркейн .* 8 «Эмми»$/,
   });
@@ -270,7 +277,7 @@ it("the panel of a card: genres without «мультфильм», then a film's 
 
 it('without an OMDb key a card shows the TMDB score', async () => {
   seeEverything();
-  renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
+  await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('button', {
       name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
@@ -286,10 +293,11 @@ it('without an OMDb key a card shows the TMDB score', async () => {
 it("a card's score shows once, when OMDb has answered: never TMDB's first", async () => {
   seeEverything();
   const answers: ((raw: OmdbTitle) => void)[] = [];
-  const { backend } = renderApp({ view: { st: 'liked' } });
+  const { services, backend } = createTestServices({ view: { st: 'liked' } });
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
     () => new Promise((resolve) => answers.push(resolve)),
   );
+  await renderAppWith(services);
   // OMDb is asked once TMDB has given the IMDb id: TMDB's score is known by now.
   await waitFor(() => expect(answers).toHaveLength(3));
   await new Promise((r) => setTimeout(r, 20));
@@ -309,10 +317,11 @@ it("a card's score shows once, when OMDb has answered: never TMDB's first", asyn
 
 it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () => {
   seeEverything();
-  const { backend } = renderApp({ view: { st: 'liked' } });
+  const { services, backend } = createTestServices({ view: { st: 'liked' } });
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockRejectedValue(
     new OmdbError(401, 'OMDb не принял ключ'),
   );
+  await renderAppWith(services);
   expect(
     await within(main()).findByRole('button', {
       name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
@@ -322,12 +331,13 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
 
 it('a score below 7 is grey, 7 and above has the accent star', async () => {
   seeEverything();
-  const { backend } = renderApp({ view: { st: 'liked' } });
+  const { services, backend } = createTestServices({ view: { st: 'liked' } });
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockResolvedValue({
     Response: 'True',
     imdbRating: '6.9',
     Awards: 'N/A',
   });
+  await renderAppWith(services);
   const matrix = await within(main()).findByRole('button', {
     name: /^Матрица 1999 · США рейтинг 6\.9 /,
   });
@@ -340,13 +350,13 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
   vi.mocked(backend.omdb(TEST_CFG)!.title).mockRestore();
 });
 
-it('shows the «Тестовые данные» badge in fake mode', () => {
-  renderApp();
+it('shows the «Тестовые данные» badge in fake mode', async () => {
+  await renderApp();
   expect(screen.getByText('Тестовые данные')).toBeVisible();
 });
 
 it('shows the sync label while saving', async () => {
-  const { services } = renderApp();
+  const { services } = await renderApp();
   act(() =>
     services.catalog.change(toggleTag('movie:603', 'x', true), '+#x: Матрица'),
   );
@@ -360,7 +370,7 @@ it('shows the sync label while saving', async () => {
 });
 
 it("the chosen type's count is accent; other counts, a chosen tag's too, are not", async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   const count = (name: string, n: string) => within(tab(name)).getByText(n);
   expect(count('Всё 3', '3')).toHaveClass('text-accent');
   expect(count('Фильмы 2', '2')).not.toHaveClass('text-accent');
@@ -374,12 +384,12 @@ it("the chosen type's count is accent; other counts, a chosen tag's too, are not
   expect(again().lastElementChild).not.toHaveClass('text-accent');
 });
 
-it('on a phone the list title shows only when it counts 0: then nothing else says so', () => {
+it('on a phone the list title shows only when it counts 0: then nothing else says so', async () => {
   const title = (name: string) =>
     screen.getByRole('heading', { level: 2, name });
-  const a = renderApp({ view: { st: 'liked' } });
+  const a = await renderApp({ view: { st: 'liked' } });
   expect(title('Топчик 3')).toHaveClass('hidden', 'lg:block');
   a.unmount();
-  renderApp({ view: { st: 'liked', tg: ['однажды'] } });
+  await renderApp({ view: { st: 'liked', tg: ['однажды'] } });
   expect(title('Топчик 0')).not.toHaveClass('hidden');
 });

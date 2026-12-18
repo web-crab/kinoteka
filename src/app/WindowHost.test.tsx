@@ -22,7 +22,7 @@ function wide() {
 }
 
 it('a title opens in a window, not a modal dialog; the list under it is inert', async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   const win = await screen.findByRole('dialog', { name: 'Матрица' });
   expect(win.tagName).toBe('SECTION');
   expect(document.querySelector('dialog[open]')).toBeNull();
@@ -33,14 +33,14 @@ it('a title opens in a window, not a modal dialog; the list under it is inert', 
 
 it('on a computer the left column stays alive', async () => {
   wide();
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   await screen.findByRole('dialog', { name: 'Матрица' });
   expect(document.querySelector('main')).toHaveAttribute('inert');
   expect(document.querySelector('header')).not.toHaveAttribute('inert');
 });
 
 it('Esc closes the windows to the list', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await user.click(
     await screen.findByRole('button', { name: /^Лоренс Фишбёрн/ }),
   );
@@ -55,7 +55,7 @@ it('Esc closes the windows to the list', async () => {
 });
 
 it('focus goes to the title and back to the card', async () => {
-  const { user } = renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ view: { st: 'liked' } });
   const card = screen.getByRole('button', { name: /^Матрица 1999/ });
   await user.click(card);
   const title = await screen.findByRole('heading', { name: 'Матрица' });
@@ -66,7 +66,7 @@ it('focus goes to the title and back to the card', async () => {
 });
 
 it('tags open as a sheet over the window and close back to it', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await screen.findByRole('dialog', { name: 'Матрица' });
   act(() => history.pushState({ depth: 2 }, '', '/kinoteka/tags'));
   expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
@@ -103,7 +103,7 @@ it('tags open as a sheet over the window and close back to it', async () => {
 
 it('a left-column click closes the window and does what was clicked', async () => {
   wide();
-  const { user, services } = renderApp({
+  const { user, services } = await renderApp({
     path: '/movie/603',
     view: { st: 'liked' },
   });

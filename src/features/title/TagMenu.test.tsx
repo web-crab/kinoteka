@@ -7,7 +7,7 @@ import { renderApp } from '../../test/renderApp';
 afterEach(() => vi.restoreAllMocks());
 
 const win = () => screen.getByRole('dialog');
-const tagsOf = (services: ReturnType<typeof renderApp>['services']) =>
+const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
   services.catalog.get().catalog.items.find((i) => i.id === 'movie:603')
     ?.tags ?? [];
 const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
@@ -16,7 +16,7 @@ const plus = () => within(win()).getByRole('button', { name: 'Тег' });
 /** The header with the tags comes with TMDB's answer. */
 const loaded = () => within(win()).findByRole('button', { name: 'Тег' });
 
-async function openMenu(user: ReturnType<typeof renderApp>['user']) {
+async function openMenu(user: Awaited<ReturnType<typeof renderApp>>['user']) {
   await user.click(await loaded());
   return within(menu()!);
 }
@@ -30,7 +30,7 @@ const goBack = async () => {
 };
 
 it("chips show only this title's tags", async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   await loaded();
   expect(
     within(win()).getByRole('button', { name: 'пересмотреть' }),
@@ -42,7 +42,7 @@ it("chips show only this title's tags", async () => {
 });
 
 it('«+ Тег» opens a menu with all tags checked as on the title', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   expect(m.getByRole('checkbox', { name: 'пересмотреть' })).toBeChecked();
   expect(m.getByRole('checkbox', { name: 'с друзьями' })).not.toBeChecked();
@@ -52,7 +52,7 @@ it('«+ Тег» opens a menu with all tags checked as on the title', async () =
 });
 
 it('a checkbox toggles at once and the menu stays', async () => {
-  const { user, services, backend } = renderApp({ path: '/movie/603' });
+  const { user, services, backend } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   await user.click(m.getByRole('checkbox', { name: 'с друзьями' }));
   expect(tagsOf(services)).toContain('с друзьями');
@@ -67,7 +67,7 @@ it('a checkbox toggles at once and the menu stays', async () => {
 });
 
 it('typing filters and Enter creates a new tag', async () => {
-  const { user, services } = renderApp({ path: '/movie/603' });
+  const { user, services } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   const field = m.getByRole('textbox', { name: 'Найти или создать' });
   await user.type(field, 'с др');
@@ -83,7 +83,7 @@ it('typing filters and Enter creates a new tag', async () => {
 });
 
 it('Enter on an existing name toggles it', async () => {
-  const { user, services } = renderApp({ path: '/movie/603' });
+  const { user, services } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   await user.type(
     m.getByRole('textbox', { name: 'Найти или создать' }),
@@ -96,7 +96,7 @@ it('Enter on an existing name toggles it', async () => {
 it('Enter prefers the exact name to an earlier partial match', async () => {
   const catalog = fix(structuredClone(fixture));
   catalog.tags = ['аниме-кино', 'кино', ...(catalog.tags ?? [])];
-  const { user, services } = renderApp({ path: '/movie/603', catalog });
+  const { user, services } = await renderApp({ path: '/movie/603', catalog });
   const m = await openMenu(user);
   await user.type(
     m.getByRole('textbox', { name: 'Найти или создать' }),
@@ -107,7 +107,7 @@ it('Enter prefers the exact name to an earlier partial match', async () => {
 });
 
 it('Esc with focus outside the menu still closes only the menu', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   await user.type(m.getByRole('textbox', { name: 'Найти или создать' }), 'нов');
   // «Создать» goes away once clicked: the focus falls to the page.
@@ -122,7 +122,7 @@ it('Esc with focus outside the menu still closes only the menu', async () => {
 });
 
 it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.keyboard('{Escape}');
   await waitFor(() => expect(menu()).toBeNull());
@@ -133,7 +133,7 @@ it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
 });
 
 it('«Назад» closes only the menu', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await goBack();
   expect(menu()).toBeNull();
@@ -142,7 +142,7 @@ it('«Назад» closes only the menu', async () => {
 });
 
 it('«Изменить теги…» opens the tags sheet and «Назад» returns to the title', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   await user.click(m.getByRole('button', { name: 'Изменить теги…' }));
   expect(location.pathname).toBe('/kinoteka/tags');
@@ -169,7 +169,7 @@ it('a left-column click with the menu open lands on the catalog', async () => {
         dispatchEvent: () => false,
       }) as MediaQueryList,
   );
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.click(screen.getByRole('button', { name: /^Напотом \d+$/ }));
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
@@ -178,7 +178,7 @@ it('a left-column click with the menu open lands on the catalog', async () => {
 });
 
 it('a chip opens the same menu', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await user.click(
     await within(win()).findByRole('button', { name: 'пересмотреть' }),
   );
@@ -188,7 +188,7 @@ it('a chip opens the same menu', async () => {
 });
 
 it('a click elsewhere in the window closes the menu', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));
   await waitFor(() => expect(menu()).toBeNull());

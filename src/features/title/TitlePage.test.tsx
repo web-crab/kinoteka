@@ -7,13 +7,18 @@ import type { OmdbTitle } from '../../shared/omdb/client';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
-import { renderApp, TEST_CFG } from '../../test/renderApp';
+import {
+  createTestServices,
+  renderApp,
+  renderAppWith,
+  TEST_CFG,
+} from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
 const reloaded = searchItems(response).find((i) => i.tmdb === 604)!;
 const win = () => screen.getByRole('dialog');
 const itemOf = (
-  services: ReturnType<typeof renderApp>['services'],
+  services: Awaited<ReturnType<typeof renderApp>>['services'],
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
 const STATUS_NAMES = ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо'];
@@ -26,7 +31,7 @@ function withoutMatrix() {
 }
 
 it('the Matrix window', async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   const w = win();
   expect(within(w).getByRole('heading', { name: 'Матрица' })).toBeVisible();
   expect(await within(w).findByText('The Matrix')).toBeVisible();
@@ -59,7 +64,7 @@ it('the Matrix window', async () => {
 });
 
 it('awards panel lists the Oscars', async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   const panel = await within(win()).findByRole('region', { name: 'Награды' });
   expect(await within(panel).findByText('4 «Оскара»')).toBeVisible();
   expect(
@@ -70,7 +75,7 @@ it('awards panel lists the Oscars', async () => {
 });
 
 it('a series: creators, seasons and only the number of Emmys', async () => {
-  renderApp({ path: '/tv/1399' });
+  await renderApp({ path: '/tv/1399' });
   const w = win();
   expect(
     await within(w).findByText(
@@ -90,7 +95,7 @@ it('a series: creators, seasons and only the number of Emmys', async () => {
 });
 
 it('cast shows 14 people', async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   const cast = await within(win()).findByRole('region', { name: 'В ролях' });
   const people = within(cast).getAllByRole('button');
   expect(people).toHaveLength(14);
@@ -98,7 +103,7 @@ it('cast shows 14 people', async () => {
 });
 
 it('all parts of the collection, the open one too, as cards', async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
   const cards = await within(parts).findAllByRole('button');
   expect(cards).toHaveLength(4);
@@ -109,7 +114,7 @@ it('all parts of the collection, the open one too, as cards', async () => {
 });
 
 it('«Похожее» hides the parts of the collection and the titles of the catalog, and follows the catalog', async () => {
-  const { services } = renderApp({ path: '/movie/603' });
+  const { services } = await renderApp({ path: '/movie/603' });
   // TMDB's similar titles: «Перезагрузка» and «Революция» (the collection), «Терминатор 2».
   const similar = await within(win()).findByRole('region', {
     name: 'Похожее',
@@ -134,10 +139,11 @@ it('«Похожее» hides the parts of the collection and the titles of the c
 
 it("the window's score shows once OMDb has answered: never TMDB's first", async () => {
   const answers: ((raw: OmdbTitle) => void)[] = [];
-  const { backend } = renderApp({ path: '/movie/603' });
+  const { services, backend } = createTestServices();
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
     () => new Promise((resolve) => answers.push(resolve)),
   );
+  await renderAppWith(services, { path: '/movie/603' });
   await within(win()).findByRole('group', { name: 'Список' });
   await waitFor(() => expect(answers.length).toBeGreaterThan(0));
   expect(within(win()).queryByText('8.2')).toBeNull();
@@ -153,7 +159,7 @@ it("the window's score shows once OMDb has answered: never TMDB's first", async 
 });
 
 it('status buttons', async () => {
-  const { user, services, backend } = renderApp({
+  const { user, services, backend } = await renderApp({
     path: '/movie/603',
     catalog: withoutMatrix(),
   });
@@ -186,7 +192,7 @@ it('status buttons', async () => {
 });
 
 it('an unsaved title has no tags and no trash', async () => {
-  renderApp({ path: '/movie/603', catalog: withoutMatrix() });
+  await renderApp({ path: '/movie/603', catalog: withoutMatrix() });
   await within(win()).findByRole('group', { name: 'Список' });
   expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
   expect(
@@ -195,7 +201,7 @@ it('an unsaved title has no tags and no trash', async () => {
 });
 
 it('trash asks once more, then removes; the window stays', async () => {
-  const { user, services, backend } = renderApp({ path: '/movie/603' });
+  const { user, services, backend } = await renderApp({ path: '/movie/603' });
   const lists = await within(win()).findByRole('group', { name: 'Список' });
   await user.click(
     within(win()).getByRole('button', { name: 'Убрать из каталога' }),
@@ -228,7 +234,7 @@ it('trash asks once more, then removes; the window stays', async () => {
 
 it('404 keeps the window usable: the title can be saved, removed and saved again', async () => {
   const lost = { ...reloaded, id: 'movie:1', tmdb: 1 };
-  const { user, services } = renderApp({
+  const { user, services } = await renderApp({
     path: '/movie/1',
     state: { depth: 1, item: lost },
   });
@@ -256,7 +262,7 @@ it('404 keeps the window usable: the title can be saved, removed and saved again
 
 it("removed without TMDB's answer, a title keeps its name and lists and goes back as it was removed", async () => {
   // A direct link: no record in history.state, TMDB answers 404.
-  const { user, services } = renderApp({ path: '/movie/550' });
+  const { user, services } = await renderApp({ path: '/movie/550' });
   expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
   services.catalog.change(toggleTag('movie:550', 'пересмотреть', false), '');
   await user.click(
@@ -278,8 +284,8 @@ it("removed without TMDB's answer, a title keeps its name and lists and goes bac
   });
 });
 
-it('without a TMDB key: the title row, a hint and the lists, no header', () => {
-  renderApp({ path: '/movie/603', cfg: { tmdb: '' } });
+it('without a TMDB key: the title row, a hint and the lists, no header', async () => {
+  await renderApp({ path: '/movie/603', cfg: { tmdb: '' } });
   expect(within(win()).getByRole('heading', { name: 'Матрица' })).toBeVisible();
   expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
   expect(within(win()).getByRole('group', { name: 'Список' })).toBeVisible();
@@ -290,14 +296,14 @@ it('without a TMDB key: the title row, a hint and the lists, no header', () => {
 });
 
 it('poster is 2:3 and starts at the top', async () => {
-  renderApp({ path: '/movie/603' });
+  await renderApp({ path: '/movie/603' });
   const poster = await within(win()).findByTestId('window-poster');
   expect(poster).toHaveClass('self-start');
   expect(poster).toHaveClass('aspect-[2/3]');
 });
 
 it('the faces of the cast are whole 2:3 photos, not circles', async () => {
-  renderApp({ path: '/movie/603', images: 'cdn' });
+  await renderApp({ path: '/movie/603', images: 'cdn' });
   const cast = await within(win()).findByRole('region', { name: 'В ролях' });
   const keanu = within(cast).getByRole('button', { name: /^Киану Ривз/ });
   expectWholePhoto(
@@ -311,7 +317,7 @@ it('the faces of the cast are whole 2:3 photos, not circles', async () => {
 });
 
 it('a person opens one window deeper', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
+  const { user } = await renderApp({ path: '/movie/603' });
   await user.click(
     await within(win()).findByRole('button', {
       name: 'Режиссёр Лана Вачовски',

@@ -1,19 +1,20 @@
+import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { Router } from 'wouter';
+import { Router as Wouter } from 'wouter';
 import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { withoutTags } from '../shared/domain/filters';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useSearchPlace, useViewState } from './context';
 import { QueryProvider } from './QueryProvider';
+import type { AppRouter } from './router';
 import type { Services } from './services';
 import { SheetHost } from './SheetHost';
 import { WindowHost } from './WindowHost';
 import { useAutoRefresh } from './useAutoRefresh';
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-function Shell() {
+/** The page: the catalog with the windows and the sheets over it. */
+export function Shell() {
   useAutoRefresh();
   // The query lives here: the catalog stays mounted under a sheet, and the query waits
   // while a list is shown.
@@ -36,23 +37,21 @@ function Shell() {
     setView(withoutTags);
   }, [searching, setView]);
   return (
-    <>
+    <Wouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <CatalogScreen q={q} onQ={changeQ} />
       <WindowHost />
       <SheetHost />
       <AuthGate />
       <ToastViewport />
-    </>
+    </Wouter>
   );
 }
 
-export function App(props: { services: Services }) {
+export function App(props: { services: Services; router: AppRouter }) {
   return (
     <ServicesProvider services={props.services}>
       <QueryProvider>
-        <Router base={BASE}>
-          <Shell />
-        </Router>
+        <RouterProvider router={props.router} />
       </QueryProvider>
     </ServicesProvider>
   );

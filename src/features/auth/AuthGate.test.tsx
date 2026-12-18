@@ -1,10 +1,14 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { App } from '../../app/App';
 import { FAKE_PASSWORD, seedFakeRemote } from '../../backend/fake';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
-import { createTestServices, renderApp, TEST_CFG } from '../../test/renderApp';
+import {
+  createTestServices,
+  renderApp,
+  TEST_CFG,
+  renderAppWith,
+} from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -12,7 +16,7 @@ const signedOut = { tmdb: '', gh: '', omdb: '' };
 const login = () => screen.findByRole('dialog', { name: 'Вход' });
 
 it('without keys shows the login when access.json exists', async () => {
-  renderApp({ cfg: signedOut });
+  await renderApp({ cfg: signedOut });
   const dialog = await login();
   expect(
     within(dialog).getByText(`Тестовый режим — пароль: ${FAKE_PASSWORD}`),
@@ -24,8 +28,7 @@ it('without keys shows the login when access.json exists', async () => {
 it('without keys and without access.json opens the settings', async () => {
   const { services, backend } = createTestServices({ cfg: signedOut });
   vi.spyOn(backend, 'accessBox').mockResolvedValue(null);
-  history.replaceState(null, '', '/kinoteka/');
-  render(<App services={services} />);
+  await renderAppWith(services, { path: '/' });
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
@@ -37,14 +40,13 @@ it('with keys refreshes the catalog and shows no login', async () => {
   const { services, backend } = createTestServices();
   const accessBox = vi.spyOn(backend, 'accessBox');
   const refresh = vi.spyOn(services.catalog, 'refresh');
-  history.replaceState(null, '', '/kinoteka/');
-  render(<App services={services} />);
+  await renderAppWith(services, { path: '/' });
   await waitFor(() => expect(refresh).toHaveBeenCalled());
   expect(accessBox).not.toHaveBeenCalled();
 });
 
 it('a wrong password says «Неверный пароль»', async () => {
-  const { user, services } = renderApp({ cfg: signedOut });
+  const { user, services } = await renderApp({ cfg: signedOut });
   const dialog = await login();
   await user.type(within(dialog).getByLabelText('Пароль'), 'не тот пароль');
   await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
@@ -57,7 +59,7 @@ it('while the password is checked, «Войти» is busy, not disabled, and ign
   const derive = vi
     .spyOn(crypto.subtle, 'deriveKey')
     .mockReturnValue(new Promise<CryptoKey>(() => {}));
-  const { user } = renderApp({ cfg: signedOut });
+  const { user } = await renderApp({ cfg: signedOut });
   const dialog = await login();
   await user.type(within(dialog).getByLabelText('Пароль'), FAKE_PASSWORD);
   await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
@@ -69,7 +71,7 @@ it('while the password is checked, «Войти» is busy, not disabled, and ign
 });
 
 it('the test password logs in and refreshes', async () => {
-  const { user, services, storage } = renderApp({
+  const { user, services, storage } = await renderApp({
     cfg: signedOut,
     catalog: { items: [], tags: [] },
   });
@@ -88,7 +90,7 @@ it('the test password logs in and refreshes', async () => {
 });
 
 it('«Ввести ключи вручную» opens the settings', async () => {
-  const { user } = renderApp({ cfg: signedOut });
+  const { user } = await renderApp({ cfg: signedOut });
   const dialog = await login();
   await user.click(
     within(dialog).getByRole('button', { name: 'Ввести ключи вручную' }),

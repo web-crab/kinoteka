@@ -5,7 +5,7 @@ import { renderApp } from '../../test/renderApp';
 const row = (tag: string) => screen.findByRole('form', { name: tag });
 
 it('lists tags with counts', async () => {
-  renderApp({ path: '/tags' });
+  await renderApp({ path: '/tags' });
   for (const [tag, count] of [
     ['пересмотреть', '2'],
     ['с друзьями', '2'],
@@ -21,12 +21,12 @@ it('lists tags with counts', async () => {
 });
 
 it('says so when there are no tags', async () => {
-  renderApp({ path: '/tags', catalog: { items: [], tags: [] } });
+  await renderApp({ path: '/tags', catalog: { items: [], tags: [] } });
   expect(await screen.findByText('Тегов пока нет.')).toBeVisible();
 });
 
 it('rename merges into an existing tag', async () => {
-  const { user, services, backend } = renderApp({ path: '/tags' });
+  const { user, services, backend } = await renderApp({ path: '/tags' });
   const form = await row('с друзьями');
   const input = within(form).getByRole('textbox', { name: 'Название тега' });
   await user.clear(input);
@@ -49,7 +49,7 @@ it('rename merges into an existing tag', async () => {
 });
 
 it('an unchanged or empty name saves nothing', async () => {
-  const { user, services } = renderApp({ path: '/tags' });
+  const { user, services } = await renderApp({ path: '/tags' });
   const form = await row('однажды');
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }));
   const input = within(form).getByRole('textbox', { name: 'Название тега' });
@@ -61,7 +61,7 @@ it('an unchanged or empty name saves nothing', async () => {
 });
 
 it('rename updates the tag filter selection', async () => {
-  const { user, services } = renderApp({
+  const { user, services } = await renderApp({
     path: '/tags',
     view: { st: 'later', tg: ['с друзьями'] },
   });
@@ -77,7 +77,7 @@ it('rename updates the tag filter selection', async () => {
 });
 
 it('delete asks with the count first', async () => {
-  const { user, services, backend } = renderApp({
+  const { user, services, backend } = await renderApp({
     path: '/tags',
     view: { st: 'liked', tg: ['с друзьями'] },
   });
