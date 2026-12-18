@@ -1,4 +1,4 @@
-import { QueryClient, type Query } from '@tanstack/react-query';
+import { QueryClient, QueryObserver, type Query } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { diskCache, forDisk, keepOnDisk, type DiskStore } from './queryCache';
 
@@ -74,6 +74,37 @@ it('what waits is written at once when the page goes to the background', async (
   expect(store.set).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1100);
   expect(store.set).toHaveBeenCalledTimes(1);
+});
+
+it('a window fetched on a hover goes to the disk once it is opened', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  const key = ['tmdb', 'title', 'movie', 603];
+  const queryFn = async () => ({ title: 'Матрица' });
+  await client.prefetchQuery({
+    queryKey: key,
+    queryFn,
+    meta: { prefetched: true },
+  });
+  await vi.advanceTimersByTimeAsync(1100);
+  const saved = () =>
+    (
+      store.data.get('kt-dev.cache') as
+        { state: { queries: { queryKey: unknown[] }[] } } | undefined
+    )?.state.queries.map((q) => q.queryKey.join(':')) ?? [];
+  expect(saved()).not.toContain('tmdb:title:movie:603');
+  // The window opens: the data is there and fresh, nothing is asked again.
+  const opened = new QueryObserver(client, {
+    queryKey: key,
+    queryFn,
+    staleTime: Infinity,
+  });
+  const stop = opened.subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(saved()).toContain('tmdb:title:movie:603');
+  stop();
 });
 
 it('the disk keeps cards, top lists, awards and windows; not searches, errors or answers older than a month', () => {

@@ -106,7 +106,12 @@ export function diskCache(
       client.getQueryCache().subscribe((event) => {
         const changed =
           event.type === 'removed' ||
-          (event.type === 'updated' && event.action.type === 'success');
+          (event.type === 'updated' && event.action.type === 'success') ||
+          // A window opened with data already there (fetched on a hover): no answer
+          // comes, but now it belongs on the disk.
+          (event.type === 'observerAdded' &&
+            isWindow(event.query.queryKey) &&
+            event.query.state.status === 'success');
         if (!changed || pending || !isKept(event.query.queryKey)) return;
         pending = true;
         timer = setTimeout(() => idle(save), DELAY);
