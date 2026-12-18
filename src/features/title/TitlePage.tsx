@@ -74,28 +74,6 @@ function Score(props: { imdb: string | null; tmdb: number | null }) {
   );
 }
 
-/** The frame behind the header, fading left and down; without one, the poster, fainter. */
-function Backdrop(props: { path: string; poster: string }) {
-  const { backend } = useServices();
-  if (!props.path && !props.poster) return null;
-  return (
-    <div aria-hidden="true" className="window-backdrop">
-      <img
-        src={
-          props.path
-            ? backend.imageUrl(props.path, 'w1280')
-            : backend.imageUrl(props.poster, 'w92')
-        }
-        alt=""
-        decoding="async"
-        crossOrigin="anonymous"
-        // A poster in place of a frame stays dim everywhere.
-        style={props.path ? undefined : { opacity: 0.45 }}
-      />
-    </div>
-  );
-}
-
 function Facts(props: {
   base: Item;
   kind: string;
@@ -195,7 +173,16 @@ export function TitlePage(props: { media: Media; id: number }) {
     <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
       {/* The frame starts at the window's top edge, behind the title row and the header. */}
       <div className="relative -mx-4 -mt-3 px-4 pt-3 lg:-mx-6 lg:-mt-5 lg:px-6 lg:pt-5">
-        <Backdrop path={data?.backdrop ?? ''} poster={base.poster} />
+        {data.backdrop && (
+          <div aria-hidden="true" className="window-backdrop">
+            <img
+              src={services.backend.imageUrl(data.backdrop, 'w1280')}
+              alt=""
+              decoding="async"
+              crossOrigin="anonymous"
+            />
+          </div>
+        )}
         <WindowTitle
           id="window-title"
           title={base.title}

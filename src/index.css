@@ -96,12 +96,12 @@
   }
   @media (min-width: 1024px) {
     .window-backdrop {
-      left: 60%;
+      left: 20%;
       height: auto;
       bottom: -90px;
       mask-image:
-        linear-gradient(to right, transparent, #000 45%),
-        linear-gradient(to top, transparent, #000 40%);
+        linear-gradient(to right, transparent, #000 100%),
+        linear-gradient(to top, transparent, #000 100%);
       mask-composite: intersect;
     }
     .window-backdrop img {
