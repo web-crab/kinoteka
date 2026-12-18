@@ -16,7 +16,7 @@ export function StatusRow(props: {
     <div
       role="group"
       aria-label="Список"
-      className="grid w-full grid-cols-5 gap-0.5 rounded-[14px] border border-mauve-800 bg-mauve-950 p-0.5 lg:inline-flex lg:w-auto lg:self-start lg:rounded-xl"
+      className="grid w-full grid-cols-5 gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5 lg:inline-flex lg:w-auto lg:self-start lg:rounded-xl"
     >
       {STATUSES.map((s) => (
         <button
@@ -26,13 +26,22 @@ export function StatusRow(props: {
           onClick={() => {
             if (props.value !== s.key) props.onPick(s);
           }}
-          style={{ '--c': s.color } as CSSProperties}
-          className="group flex h-[54px] flex-col items-center justify-center gap-[3px] rounded-[11px] text-xs font-bold whitespace-nowrap text-mauve-300 active:scale-[0.97] motion-safe:transition-transform aria-pressed:bg-[color-mix(in_oklab,var(--c)_18%,transparent)] aria-pressed:text-mauve-50 lg:h-8 lg:flex-row lg:gap-1.5 lg:rounded-[9px] lg:pr-[11px] lg:pl-[9px] lg:text-sm"
+          // The chosen list's own colour, faint: inline, a utility class would weigh more.
+          style={
+            {
+              '--status': s.color,
+              background:
+                props.value === s.key
+                  ? 'color-mix(in oklab, var(--status) 18%, transparent)'
+                  : undefined,
+            } as CSSProperties
+          }
+          className="group flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-[10px] text-xs font-bold whitespace-nowrap text-mauve-300 active:scale-[0.97] motion-safe:transition-transform aria-pressed:text-mauve-50 lg:h-8 lg:flex-row lg:gap-1.5 lg:rounded-lg lg:px-3 lg:text-sm"
         >
           <StatusIcon
             status={s.key}
             size={18}
-            className="flex-none text-mauve-400 group-aria-pressed:text-[var(--c)]"
+            className="flex-none text-mauve-400 group-aria-pressed:text-(--status)"
           />
           {s.name}
         </button>

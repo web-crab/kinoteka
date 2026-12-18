@@ -13,7 +13,7 @@ import type { Item } from '../../shared/domain/types';
 
 // No size or colour here: a row adds its own (two text colours would fight in the CSS).
 const ROW =
-  'flex h-[38px] w-full items-center gap-2.5 rounded-[9px] px-2.5 text-left font-semibold whitespace-nowrap hover:bg-mauve-800 focus-visible:bg-mauve-800 focus-visible:outline-none';
+  'flex h-10 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-left font-semibold whitespace-nowrap hover:bg-mauve-800';
 
 /**
  * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with a
@@ -135,7 +135,7 @@ export function TagMenu(props: { item: Item }) {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={openMenu}
-        className="inline-flex h-8 items-center gap-1 rounded-full bg-mauve-900 pr-3 pl-[9px] text-sm font-semibold text-mauve-300 active:scale-[0.97] motion-safe:transition-transform"
+        className="inline-flex h-8 items-center gap-1 rounded-full bg-mauve-900 px-3 text-sm font-semibold text-mauve-300 active:scale-[0.97] motion-safe:transition-transform"
       >
         <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
         Тег
@@ -145,9 +145,9 @@ export function TagMenu(props: { item: Item }) {
           data-menu
           role="group"
           aria-label="Теги фильма"
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-2xl border border-mauve-700 bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_18px_50px_#000c] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[250px] lg:rounded-[14px] lg:pb-1.5"
+          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-xl border border-mauve-800 bg-mauve-900 p-1.5 pb-[env(safe-area-inset-bottom)] shadow-lg shadow-black/40 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[250px] lg:rounded-xl lg:pb-1.5"
         >
-          <label className="mb-1 flex h-[38px] items-center gap-2 rounded-[9px] border border-mauve-700 px-2.5 text-mauve-500 focus-within:border-mauve-400">
+          <label className="mb-1.5 flex h-10 items-center gap-2 rounded-[9px] border border-mauve-800 px-2.5 text-mauve-500 focus-within:border-mauve-400">
             <Search size={15} strokeWidth={2.2} aria-hidden="true" />
             <input
               autoFocus
@@ -167,7 +167,7 @@ export function TagMenu(props: { item: Item }) {
                   setQuery('');
                 } else create(typed);
               }}
-              className="min-w-0 flex-1 bg-transparent text-base text-mauve-100 placeholder:text-mauve-500 focus:outline-none lg:text-sm"
+              className="min-w-0 flex-1 bg-transparent text-base text-mauve-100 placeholder:text-mauve-400 focus:outline-none lg:text-sm"
             />
           </label>
           {found.map((tag) => {
@@ -175,7 +175,7 @@ export function TagMenu(props: { item: Item }) {
             return (
               <label
                 key={tag}
-                className={`${ROW} cursor-pointer text-[15px] text-mauve-200 has-[:focus-visible]:bg-mauve-800`}
+                className={`${ROW} cursor-pointer text-[15px] text-mauve-100 has-[:focus-visible]:bg-mauve-800`}
               >
                 <input
                   type="checkbox"
@@ -185,7 +185,7 @@ export function TagMenu(props: { item: Item }) {
                 />
                 <span
                   aria-hidden="true"
-                  className="grid size-[18px] flex-none place-items-center rounded-[5px] border-[1.5px] border-mauve-500 text-mauve-950 peer-checked:border-mauve-100 peer-checked:bg-mauve-100"
+                  className="grid size-[18px] flex-none place-items-center rounded border-[1.5px] border-mauve-400 text-mauve-950 peer-checked:border-mauve-100 peer-checked:bg-mauve-100"
                 >
                   {on && <Check size={13} strokeWidth={3} />}
                 </span>
@@ -202,7 +202,7 @@ export function TagMenu(props: { item: Item }) {
               Создать «{typed}»
             </button>
           )}
-          <div aria-hidden="true" className="mx-1 my-[5px] h-px bg-mauve-800" />
+          <div aria-hidden="true" className="mt-1.5 mb-1.5 h-px bg-mauve-800" />
           <button
             type="button"
             onClick={() => {

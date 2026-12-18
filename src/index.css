@@ -64,6 +64,13 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-mauve-950);
+    /* The narrowest card of the list: the header's poster is as wide, five at least in a row. */
+    --card: 200px;
+  }
+  @media (min-width: 1440px) {
+    .window {
+      --card: 240px;
+    }
   }
   @media (min-width: 1024px) {
     .window {
@@ -87,9 +94,6 @@
     object-position: center 25%;
     opacity: 0.42;
   }
-  .window-backdrop-poster img {
-    opacity: 0.45;
-  }
   @media (min-width: 1024px) {
     .window-backdrop {
       left: 60%;
@@ -102,9 +106,6 @@
     }
     .window-backdrop img {
       opacity: 0.8;
-    }
-    .window-backdrop-poster img {
-      opacity: 0.45;
     }
   }
   @media (prefers-reduced-motion: no-preference) {

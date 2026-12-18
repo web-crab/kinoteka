@@ -28,7 +28,7 @@ export function PersonRow(props: {
         <PersonPhoto
           person={person}
           sizes="48px"
-          className="w-8 rounded-[5px]! text-[11px] lg:rounded-[7px]! lg:max-[1439px]:w-10 min-[1440px]:w-12"
+          className="w-10 rounded-[7px]! text-[11px]"
         />
         <span className="min-w-0 text-sm leading-tight font-bold">
           <span className="block">{first}</span>
@@ -46,7 +46,7 @@ export function PersonRow(props: {
       <PersonPhoto
         person={person}
         sizes="38px"
-        className="w-[38px] rounded-[7px]! text-[11px]"
+        className="w-10 rounded-[7px]! text-[11px]"
       />
       <span className="min-w-0">
         <span className="block truncate text-sm leading-tight font-bold">

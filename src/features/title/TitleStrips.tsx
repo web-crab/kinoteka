@@ -52,7 +52,7 @@ export function TitleStrips(props: {
   if (!parts.length && !similar.length) return null;
   const sizes = '(min-width: 1900px) 110px, (min-width: 1024px) 72px, 96px';
   return (
-    <div className="mt-6 flex flex-col gap-6 lg:mt-[18px] lg:flex-row lg:gap-7">
+    <div className="mt-5 flex flex-col gap-5 lg:mt-[18px] lg:flex-row">
       {parts.length > 0 && props.collection && (
         <Strip
           title={`Коллекция «${props.collection.name}»`}

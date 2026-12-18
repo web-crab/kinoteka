@@ -32,10 +32,7 @@ function Awards(props: { person: PersonWindow }) {
   const list = wd.data ?? [];
   if (!list.length) return null;
   return (
-    <section
-      aria-label="Награды"
-      className="col-span-full mt-1 min-w-0 lg:mt-3.5"
-    >
+    <section aria-label="Награды" className="col-span-full mt-3 min-w-0">
       <h3 className={HEAD}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
@@ -146,10 +143,10 @@ export function PersonPage(props: { id: number }) {
         <PersonPhoto
           person={p}
           sizes={WINDOW_POSTER_SIZES}
-          className="col-start-1 self-start text-4xl"
+          className="col-start-1 self-start text-3xl"
         />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
-          <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-[1.45] text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+          <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
             {p.orig && (
               <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
                 {p.orig}
@@ -171,10 +168,10 @@ export function PersonPage(props: { id: number }) {
         </div>
       </div>
       {current && (
-        <section className="mt-6">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <section className="mt-5">
+          <div className="flex flex-wrap items-center gap-3">
             {tabs.length > 1 ? (
-              <div className="-mr-4 max-w-[calc(100%+16px)] overflow-x-auto lg:mr-0 lg:max-w-full">
+              <div className="max-w-full overflow-x-auto">
                 <PersonTabs
                   idPrefix={ids}
                   tabs={tabs}
@@ -183,7 +180,7 @@ export function PersonPage(props: { id: number }) {
                 />
               </div>
             ) : (
-              <h3 className="m-0 font-display text-lg leading-tight font-bold">
+              <h3 className="m-0 font-display text-xl leading-tight font-bold">
                 Фильмография{' '}
                 <span className="text-mauve-400">{current.count}</span>
               </h3>

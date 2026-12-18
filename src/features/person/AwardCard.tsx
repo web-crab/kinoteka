@@ -22,17 +22,17 @@ export function AwardCard(props: {
   const item = key ? props.known[key] : undefined;
   const body = (
     <>
-      <span className="flex min-w-0 flex-col gap-1 pt-0.5">
+      <span className="flex min-w-0 flex-col gap-1">
         <span
           className={`flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
         >
-          <Medal className="size-3.5" outline={!award.won} />
+          <Medal className="size-3.5" hollow={!award.won} />
           {award.won
             ? NAMES[award.award]
             : `номинация на ${NAMES[award.award]}`}{' '}
           <span className="font-semibold text-mauve-400">{award.year}</span>
         </span>{' '}
-        <span className="line-clamp-2 text-sm leading-[1.3] font-bold text-mauve-100">
+        <span className="line-clamp-2 text-sm leading-snug font-bold text-mauve-100">
           {award.category}
         </span>{' '}
         {work && (
@@ -45,12 +45,12 @@ export function AwardCard(props: {
       <Poster
         item={item ?? { poster: '', title: work?.title ?? '' }}
         sizes="56px"
-        className="-order-1 w-14 flex-none self-start rounded-lg! text-[10px] leading-tight"
+        className="-order-1 w-14 flex-none self-start rounded-lg! text-[11px] leading-tight"
       />
     </>
   );
   const box =
-    'flex w-[270px] flex-none gap-3 rounded-[14px] border border-mauve-800 bg-mauve-900 p-2.5 text-left lg:w-[290px]';
+    'flex w-[280px] flex-none gap-3 rounded-xl border border-mauve-800 bg-mauve-900 p-2.5 text-left';
   return (
     <li className="flex flex-none">
       {work?.media && work.tmdb ? (

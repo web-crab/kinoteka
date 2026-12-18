@@ -36,7 +36,7 @@ function Bars(props: { lines: number; testId?: string }) {
     <div
       data-testid={props.testId}
       aria-hidden="true"
-      className="flex w-full flex-col gap-2.5 pt-1"
+      className="flex w-full flex-col gap-2.5"
     >
       {Array.from({ length: props.lines }, (_, i) => (
         <span
@@ -56,7 +56,7 @@ function Score(props: { imdb: string | null; tmdb: number | null }) {
   const value = imdb ?? props.tmdb;
   if (value === null) return null;
   return (
-    <span className="inline-flex h-[30px] items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-[11px] text-sm font-bold text-mauve-50 tabular-nums">
+    <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 tabular-nums">
       <Star
         size={14}
         strokeWidth={1}
@@ -79,10 +79,7 @@ function Backdrop(props: { path: string; poster: string }) {
   const { backend } = useServices();
   if (!props.path && !props.poster) return null;
   return (
-    <div
-      aria-hidden="true"
-      className={cx('window-backdrop', !props.path && 'window-backdrop-poster')}
-    >
+    <div aria-hidden="true" className="window-backdrop">
       <img
         src={
           props.path
@@ -92,6 +89,8 @@ function Backdrop(props: { path: string; poster: string }) {
         alt=""
         decoding="async"
         crossOrigin="anonymous"
+        // A poster in place of a frame stays dim everywhere.
+        style={props.path ? undefined : { opacity: 0.45 }}
       />
     </div>
   );
@@ -108,7 +107,7 @@ function Facts(props: {
   const { base, data } = props;
   const orig = data?.item.orig || base.orig;
   return (
-    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-[1.45] text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
       {props.top ? (
         <TopPlate place={props.top} className="inline-flex lg:hidden" />
       ) : null}
@@ -130,7 +129,7 @@ function Facts(props: {
             {data.age && (
               <>
                 <span aria-hidden="true"> · </span>
-                <span className="inline-block rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-200">
+                <span className="inline-flex rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-100">
                   {data.age}
                 </span>
               </>
@@ -224,7 +223,7 @@ export function TitlePage(props: { media: Media; id: number }) {
             testId="window-poster"
             className="col-start-1 self-start"
           />
-          <div className="contents lg:col-[2/-1] lg:flex lg:gap-6">
+          <div className="contents lg:col-[2/-1] lg:flex lg:gap-5">
             <div className="contents lg:flex lg:max-w-[520px] lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-[9px] lg:pt-1">
               <Facts
                 base={base}
@@ -235,7 +234,7 @@ export function TitlePage(props: { media: Media; id: number }) {
                 hasKey={tmdb !== null}
               />
               {data && data.crew.length > 0 && (
-                <div className="col-span-full mt-1 flex flex-wrap gap-x-6 gap-y-2 lg:mt-1.5 lg:gap-x-7 lg:gap-y-2.5">
+                <div className="col-span-full mt-1 flex flex-wrap gap-x-4 gap-y-2 lg:mt-1.5">
                   {data.crew.map((p) => (
                     <PersonRow
                       key={p.id}
@@ -260,7 +259,7 @@ export function TitlePage(props: { media: Media; id: number }) {
                 {mine ? (
                   <TagMenu item={mine} />
                 ) : (
-                  <span className="text-[13px] leading-8 text-mauve-400">
+                  <span className="text-[13px] text-mauve-400">
                     Теги — после выбора списка
                   </span>
                 )}
@@ -271,11 +270,11 @@ export function TitlePage(props: { media: Media; id: number }) {
         </div>
       </div>
       {data && data.cast.length > 0 && (
-        <section aria-label="В ролях" className="relative mt-6 lg:mt-5">
+        <section aria-label="В ролях" className="relative mt-5">
           <h3 className="m-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400">
             В ролях <span className="text-mauve-500">{data.cast.length}</span>
           </h3>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-x-4 gap-y-2.5 max-[480px]:grid-cols-2 max-[480px]:gap-x-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-2.5 max-[480px]:grid-cols-2">
             {data.cast.map((p) => (
               <PersonRow key={p.id} person={p} variant="cast" />
             ))}
@@ -283,7 +282,7 @@ export function TitlePage(props: { media: Media; id: number }) {
         </section>
       )}
       {!data && !error && tmdb !== null && (
-        <div className="mt-6">
+        <div className="mt-5">
           <Bars lines={3} />
         </div>
       )}

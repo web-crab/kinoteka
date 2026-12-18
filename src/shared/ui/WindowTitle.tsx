@@ -8,7 +8,7 @@ import { useSheetNav } from '../../app/nav';
  * list if more fit); on a tablet the list's grid, on a phone its three columns.
  */
 export const WINDOW_HEADER =
-  'relative z-[3] grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 lg:max-[1439px]:grid-cols-[repeat(auto-fill,minmax(min(200px,calc((100%_-_80px)/5)),1fr))] lg:gap-5 min-[1440px]:grid-cols-[repeat(auto-fill,minmax(min(240px,calc((100%_-_80px)/5)),1fr))]';
+  'relative z-[3] grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 lg:grid-cols-[repeat(auto-fill,minmax(min(var(--card),calc((100%_-_80px)/5)),1fr))] lg:gap-5';
 
 export const WINDOW_POSTER_SIZES =
   '(min-width: 1440px) 254px, (min-width: 1024px) 212px, (min-width: 481px) 240px, 33vw';
@@ -17,7 +17,7 @@ export const WINDOW_POSTER_SIZES =
 export function TopPlate(props: { place: number; className?: string }) {
   return (
     <span
-      className={`h-[30px] flex-none items-center gap-1.5 rounded-full border border-mauve-700 bg-mauve-950/70 px-[11px] text-sm font-bold whitespace-nowrap text-mauve-50 tabular-nums ${props.className ?? 'inline-flex'}`}
+      className={`h-8 flex-none items-center gap-1.5 rounded-full border border-mauve-800 bg-mauve-950/85 px-3 text-sm font-bold whitespace-nowrap text-mauve-50 tabular-nums ${props.className ?? 'inline-flex'}`}
     >
       <span aria-hidden="true">
         №&nbsp;{props.place}{' '}
@@ -40,12 +40,12 @@ export function WindowTitle(props: {
 }) {
   const nav = useSheetNav();
   return (
-    <div className="relative z-[3] mb-4 flex items-start gap-3 lg:-mt-1.5 lg:mb-0 lg:min-h-9 lg:items-center">
+    <div className="relative z-[3] mb-5 flex items-start gap-3 lg:-mt-1.5 lg:mb-0 lg:items-center">
       <button
         type="button"
         aria-label="Назад"
         onClick={() => (nav.depth > 0 ? nav.back() : void nav.close())}
-        className="grid size-10 flex-none place-items-center rounded-[10px] border border-mauve-800 bg-mauve-950/60 text-mauve-200 active:scale-[0.97] motion-safe:transition-transform lg:size-9"
+        className="grid size-10 flex-none place-items-center rounded-[10px] border border-mauve-800 bg-mauve-950/85 text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
       >
         <ArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" />
       </button>

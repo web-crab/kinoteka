@@ -10,8 +10,7 @@ import { awardsOptions } from '../../shared/wikidata/queries';
 
 const NO_LIST = { wins: [] as string[], noms: [] as string[] };
 
-const ITEM =
-  'relative pl-[25px] text-sm leading-[1.3] text-mauve-200 before:absolute before:top-[7px] before:left-2 before:size-1 before:rounded-full before:bg-mauve-500';
+const ITEM = 'ml-[25px] list-disc text-sm leading-snug text-mauve-100';
 
 function Lines(props: { names: readonly string[] }) {
   return (
@@ -54,14 +53,14 @@ export function AwardsPanel(props: { media: Media; imdb: string | null }) {
     <section
       aria-label="Награды"
       className={cx(
-        'relative z-[3] col-span-full rounded-2xl border border-mauve-800 bg-mauve-900 lg:flex-none lg:self-start lg:bg-mauve-950/80',
+        'relative z-[3] col-span-full rounded-xl border border-mauve-800 bg-mauve-900 lg:flex-none lg:self-start',
         solo
           ? 'justify-self-start px-4 py-2.5 lg:ml-auto'
-          : 'px-4 pt-3.5 pb-3 lg:ml-auto lg:w-[280px]',
+          : 'px-4 pt-4 pb-2.5 lg:ml-auto lg:w-[280px]',
       )}
     >
       <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
-        {head.won && <Medal className="size-[17px]" />}
+        {head.won && <Medal className="size-[18px]" />}
         {awardText(head)}
       </div>
       {loading ? (
@@ -69,7 +68,7 @@ export function AwardsPanel(props: { media: Media; imdb: string | null }) {
           {Array.from({ length: Math.min(head.count, 4) }, (_, i) => (
             <span
               key={i}
-              className="ml-[25px] block h-3 rounded bg-mauve-800 motion-safe:animate-pulse"
+              className="ml-[25px] block h-4 rounded bg-mauve-800 motion-safe:animate-pulse"
               style={{ width: `${70 - i * 8}%` }}
             />
           ))}

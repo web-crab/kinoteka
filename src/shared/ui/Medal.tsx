@@ -1,20 +1,20 @@
 import { cx } from '../lib/cx';
 
 /** A medal on a ribbon, filled and slightly rounded like the star; outlined for a nomination. */
-export function Medal(props: { className?: string; outline?: boolean }) {
+export function Medal(props: { className?: string; hollow?: boolean }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
       width="1em"
       height="1em"
-      fill={props.outline ? 'none' : 'currentColor'}
+      fill={props.hollow ? 'none' : 'currentColor'}
       stroke="currentColor"
-      strokeWidth={props.outline ? 2 : 1}
+      strokeWidth={props.hollow ? 2 : 1}
       strokeLinejoin="round"
       className={cx(
         'flex-none',
-        props.outline ? 'text-mauve-400' : 'text-accent',
+        props.hollow ? 'text-mauve-400' : 'text-accent',
         props.className,
       )}
     >

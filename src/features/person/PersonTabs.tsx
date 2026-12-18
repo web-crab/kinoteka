@@ -34,7 +34,7 @@ export function PersonTabs(props: {
             aria-controls={`${props.idPrefix}-panel`}
             onClick={() => props.onChange(t.key)}
             className={cx(
-              'inline-flex h-[34px] items-center gap-[7px] rounded-[9px] px-[13px] text-sm font-bold whitespace-nowrap max-[480px]:px-2.5 max-[480px]:text-[13px]',
+              'inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-sm font-bold whitespace-nowrap max-[480px]:text-[13px]',
               on ? 'bg-mauve-800 text-mauve-50' : 'text-mauve-300',
             )}
           >
