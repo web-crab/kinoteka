@@ -5,7 +5,11 @@ import {
   seasonsText,
 } from '../../shared/domain/titleMeta';
 import { fmtRuntime } from '../../shared/tmdb/map';
+import { cx } from '../../shared/lib/cx';
 import type { CardInfo } from './useCardInfo';
+
+/** From this score up the star is in the accent colour; below it is grey. */
+const GOOD = 7;
 
 const CHIP =
   'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
@@ -62,7 +66,10 @@ export function PosterInfo(props: { info: CardInfo }) {
               <Star
                 size="0.9em"
                 strokeWidth={2.2}
-                className="fill-current text-accent"
+                className={cx(
+                  'fill-current',
+                  rating < GOOD ? 'text-mauve-400' : 'text-accent',
+                )}
               />
               {rating.toFixed(1)}
             </span>

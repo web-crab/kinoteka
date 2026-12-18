@@ -321,6 +321,26 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
   ).toBeVisible();
 });
 
+it('a score below 7 is grey, 7 and above has the accent star', async () => {
+  seeEverything();
+  const { backend } = renderApp({ view: { st: 'liked' } });
+  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockResolvedValue({
+    Response: 'True',
+    imdbRating: '6.9',
+    Awards: 'N/A',
+  });
+  const matrix = await within(main()).findByRole('button', {
+    name: /^Матрица 1999 · США рейтинг 6\.9 /,
+  });
+  const star = (card: HTMLElement) =>
+    within(card)
+      .getByText(/^\d\.\d$/)
+      .querySelector('svg')!;
+  expect(star(matrix)).toHaveClass('text-mauve-400');
+  expect(star(matrix)).not.toHaveClass('text-accent');
+  vi.mocked(backend.omdb(TEST_CFG)!.title).mockRestore();
+});
+
 it('shows the «Тестовые данные» badge in fake mode', () => {
   renderApp();
   expect(screen.getByText('Тестовые данные')).toBeVisible();
