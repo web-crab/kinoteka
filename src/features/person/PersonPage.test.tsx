@@ -88,7 +88,7 @@ it('profession tabs', async () => {
     within(tabs)
       .getAllByRole('tab')
       .map((t) => t.textContent),
-  ).toEqual(['Актёр 6', 'Продюсер 1', 'Режиссёр 1', 'В кинотеке 1']);
+  ).toEqual(['Актёр 6', 'Режиссёр 1', 'В кинотеке 1']);
   expect(within(tabs).getByRole('tab', { name: 'Актёр 6' })).toHaveAttribute(
     'aria-selected',
     'true',

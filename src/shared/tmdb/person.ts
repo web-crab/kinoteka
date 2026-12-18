@@ -41,17 +41,22 @@ export interface PersonWindow {
 /** Crew jobs in Russian, lower case: they stand after the year. */
 const JOBS: Record<string, string> = {
   Director: 'режиссёр',
-  Producer: 'продюсер',
-  'Executive Producer': 'исполнительный продюсер',
   Writer: 'сценарист',
   Screenplay: 'сценарист',
+  Teleplay: 'сценарист',
   Novel: 'роман',
+  Book: 'книга',
+  'Comic Book': 'комикс',
   Story: 'сюжет',
-  'Original Music Composer': 'композитор',
-  'Director of Photography': 'оператор',
-  Editor: 'монтаж',
-  Creator: 'создатель',
+  'Original Story': 'сюжет',
+  Characters: 'персонажи',
+  Author: 'автор',
 };
+
+/** Besides the roles, a person's window shows only the directing and the writing. */
+const isTabWork = (x: TmdbCredit) =>
+  x.department === 'Writing' ||
+  (x.department === 'Directing' && x.job === 'Director');
 
 const MONTHS = [
   'января',
@@ -137,7 +142,7 @@ function tabsOf(raw: TmdbPerson): PersonTab[] {
   for (const x of raw.combined_credits?.crew ?? []) {
     const dep = x.department ?? '';
     const name = DEPARTMENTS.get(dep);
-    if (!name || dep === 'Acting') continue;
+    if (!name || !isTabWork(x)) continue;
     add(dep, name, x, JOBS[x.job ?? ''] ?? x.job ?? '');
   }
   const list = [...tabs.values()]

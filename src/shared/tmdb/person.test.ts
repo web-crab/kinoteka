@@ -50,15 +50,13 @@ describe('mapPersonWindow', () => {
     });
     expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
       ['Актёр', 6],
-      ['Продюсер', 1],
       ['Режиссёр', 1],
     ]);
     expect(p.tabs[0]!.works[0]).toMatchObject({
       role: 'Морфеус',
       item: { id: 'movie:603', title: 'Матрица' },
     });
-    expect(p.tabs[1]!.works[0]!.role).toBe('исполнительный продюсер');
-    expect(p.tabs[2]!.works[0]!.role).toBe('режиссёр');
+    expect(p.tabs[1]!.works[0]!.role).toBe('режиссёр');
     expect(p.known['movie:15765']!.poster).toBe(
       '/ekCZaoknkwamSpXonOHitGQhHwa.jpg',
     );
@@ -99,13 +97,36 @@ describe('mapPersonWindow', () => {
   it('a work repeats once in a tab; the known profession comes first', () => {
     const r = raw();
     const crew = r.combined_credits!.crew!;
-    crew.push({ ...crew[0]!, job: 'Producer' });
+    crew.push({ ...crew[1]! });
     r.known_for_department = 'Directing';
     const p = mapPersonWindow(r);
     expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
       ['Режиссёр', 1],
       ['Актёр', 6],
-      ['Продюсер', 1],
+    ]);
+  });
+
+  it('only the actor, the director and the writer: no other crew work', () => {
+    const r = raw();
+    const crew = r.combined_credits!.crew!;
+    const job = (department: string, job: string, id: number) => ({
+      ...crew[1]!,
+      id,
+      department,
+      job,
+    });
+    crew.push(
+      job('Directing', 'Assistant Director', 11),
+      job('Sound', 'Original Music Composer', 12),
+      job('Camera', 'Director of Photography', 13),
+      job('Writing', 'Screenplay', 14),
+      job('Writing', 'Novel', 15),
+    );
+    const p = mapPersonWindow(r);
+    expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
+      ['Актёр', 6],
+      ['Сценарист', 2],
+      ['Режиссёр', 1],
     ]);
   });
 
