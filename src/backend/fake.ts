@@ -7,6 +7,7 @@ import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
 import type {
+  TmdbCollection,
   TmdbDetails,
   TmdbPerson,
   TmdbSearchResponse,
@@ -14,7 +15,9 @@ import type {
 import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
 import omdbFixture from './fixtures/omdb.json';
+import collection2344 from './fixtures/tmdb/collection-2344.json';
 import movie603 from './fixtures/tmdb/movie-603.json';
+import person2975 from './fixtures/tmdb/person-2975.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
 import searchFixture from './fixtures/tmdb/search.json';
@@ -58,8 +61,12 @@ const DETAILS: Record<string, TmdbDetails> = {
   'tv:1399': tv1399,
 };
 const PEOPLE: Record<number, TmdbPerson> = {
+  2975: person2975,
   6384: person6384,
   9340: person9340,
+};
+const COLLECTIONS: Record<number, TmdbCollection> = {
+  2344: collection2344,
 };
 
 const githubError = (status: number) =>
@@ -163,6 +170,11 @@ export function createFakeBackend(
     },
     async topRated(media, page) {
       return topPage(media, page);
+    },
+    async collection(id) {
+      const found = COLLECTIONS[id];
+      if (!found) throw notFound();
+      return structuredClone(found);
     },
   };
 

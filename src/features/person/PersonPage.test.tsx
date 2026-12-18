@@ -34,8 +34,10 @@ it('puts the bigger section first', async () => {
   ).toBeTruthy();
   const cards = within(acted).getAllByRole('button');
   expect(cards).toHaveLength(2);
-  expect(cards[0]).toHaveAccessibleName('Матрица: Перезагрузка 2003');
-  expect(cards[1]).toHaveAccessibleName('Топчик Матрица 1999');
+  expect(cards[0]).toHaveAccessibleName(
+    'Матрица: Перезагрузка 2003 рейтинг 7.1',
+  );
+  expect(cards[1]).toHaveAccessibleName('Топчик Матрица 1999 рейтинг 8.2');
 });
 
 it('a director comes first when directing is the bigger part', async () => {
@@ -53,7 +55,9 @@ it('opens a title from the filmography', async () => {
     name: 'Актёр · 2',
   });
   await user.click(
-    within(acted).getByRole('button', { name: 'Матрица: Перезагрузка 2003' }),
+    within(acted).getByRole('button', {
+      name: 'Матрица: Перезагрузка 2003 рейтинг 7.1',
+    }),
   );
   expect(location.pathname).toBe('/kinoteka/movie/604');
   expect(history.state).toMatchObject({

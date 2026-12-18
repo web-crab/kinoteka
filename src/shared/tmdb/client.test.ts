@@ -43,14 +43,37 @@ describe('TMDB client', () => {
       api_key: 'abc123',
     });
     expect(details!.pathname).toBe('/3/tv/1399');
-    expect(details!.searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar',
-    );
     expect(details!.searchParams.get('language')).toBe('ru-RU');
     expect(person!.pathname).toBe('/3/person/6384');
-    expect(person!.searchParams.get('append_to_response')).toBe(
-      'combined_credits',
+  });
+
+  it('details asks for release dates of a film and content ratings and external ids of a series', async () => {
+    const fetch = recorder();
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    await tmdb.details('movie', 603);
+    await tmdb.details('tv', 1399);
+    expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
+      'credits,recommendations,similar,release_dates',
     );
+    expect(urlOf(fetch, 1).searchParams.get('append_to_response')).toBe(
+      'credits,recommendations,similar,content_ratings,external_ids',
+    );
+  });
+
+  it('person asks for combined credits and external ids', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).person(2975);
+    expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
+      'combined_credits,external_ids',
+    );
+  });
+
+  it('collection asks /collection/:id in Russian', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).collection(2344);
+    const url = urlOf(fetch, 0);
+    expect(url.pathname).toBe('/3/collection/2344');
+    expect(url.searchParams.get('language')).toBe('ru-RU');
   });
 
   it('brief asks for the title alone; a series adds its external ids (IMDb)', async () => {

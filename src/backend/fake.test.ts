@@ -102,6 +102,19 @@ describe('fake backend', () => {
     await expect(tmdb.person(1)).rejects.toMatchObject({ status: 404 });
   });
 
+  it('serves the Matrix collection and Laurence Fishburne; an unknown collection is 404', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    const collection = await tmdb.collection(2344);
+    expect(collection.parts?.map((p) => p.id).sort((a, b) => a - b)).toEqual([
+      603, 604, 605, 624860,
+    ]);
+    await expect(tmdb.person(2975)).resolves.toMatchObject({
+      name: 'Лоренс Фишбёрн',
+      external_ids: { imdb_id: 'nm0000401' },
+    });
+    await expect(tmdb.collection(1)).rejects.toMatchObject({ status: 404 });
+  });
+
   it('brief gives country, series state and dates', async () => {
     const tmdb = fresh().tmdb(cfg)!;
     await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({

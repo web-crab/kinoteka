@@ -124,8 +124,18 @@ describe('title details', () => {
       people: {
         label: 'Создатели',
         list: [
-          { id: 9813, name: 'Дэвид Бениофф', photo: '', sub: '' },
-          { id: 228068, name: 'Д. Б. Уайсс', photo: '', sub: '' },
+          {
+            id: 9813,
+            name: 'Дэвид Бениофф',
+            photo: '/xvNN5huL0X8yJ7h3IZfGG4O2zBD.jpg',
+            sub: '',
+          },
+          {
+            id: 228068,
+            name: 'Д. Б. Уайсс',
+            photo: '/6Wt006TIQoDSSnl0YaKihfn3w7K.jpg',
+            sub: '',
+          },
         ],
       },
       extra: 'НФ и фэнтези, драма, боевик и приключения · 8 сез.',

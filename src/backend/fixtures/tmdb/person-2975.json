@@ -1,0 +1,127 @@
+{
+  "id": 2975,
+  "name": "Лоренс Фишбёрн",
+  "birthday": "1961-07-30",
+  "deathday": null,
+  "place_of_birth": "Augusta, Georgia, USA",
+  "profile_path": "/2GbXERENPpl5MmlqOLlPVaVtifD.jpg",
+  "biography": "Американский актёр, продюсер и режиссёр.",
+  "gender": 2,
+  "known_for_department": "Acting",
+  "also_known_as": [
+    "Laurence John Fishburne III",
+    "Laurence Fishburne",
+    "Ларри Фишбёрн"
+  ],
+  "external_ids": {
+    "imdb_id": "nm0000401"
+  },
+  "combined_credits": {
+    "cast": [
+      {
+        "id": 603,
+        "media_type": "movie",
+        "title": "Матрица",
+        "original_title": "The Matrix",
+        "release_date": "1999-03-30",
+        "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+        "genre_ids": [878, 28],
+        "character": "Морфеус",
+        "popularity": 92.5,
+        "vote_average": 8.2,
+        "vote_count": 26450
+      },
+      {
+        "id": 604,
+        "media_type": "movie",
+        "title": "Матрица: Перезагрузка",
+        "original_title": "The Matrix Reloaded",
+        "release_date": "2003-05-15",
+        "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
+        "genre_ids": [12, 28, 53, 878],
+        "character": "Морфеус",
+        "popularity": 61.2,
+        "vote_average": 7.1,
+        "vote_count": 11200
+      },
+      {
+        "id": 28,
+        "media_type": "movie",
+        "title": "Апокалипсис сегодня",
+        "original_title": "Apocalypse Now",
+        "release_date": "1979-05-19",
+        "poster_path": "/qD22STmuP6DiBmqIUmFrWSlpwCW.jpg",
+        "genre_ids": [18, 10752],
+        "character": "Тайрон «Клин» Миллер",
+        "popularity": 40.1,
+        "vote_average": 8.3,
+        "vote_count": 8300
+      },
+      {
+        "id": 15765,
+        "media_type": "movie",
+        "title": "На что способна любовь",
+        "original_title": "What's Love Got to Do with It",
+        "release_date": "1993-06-09",
+        "poster_path": "/ekCZaoknkwamSpXonOHitGQhHwa.jpg",
+        "genre_ids": [18, 10402],
+        "character": "Айк Тёрнер",
+        "popularity": 12.3,
+        "vote_average": 7.1,
+        "vote_count": 420
+      },
+      {
+        "id": 133958,
+        "media_type": "movie",
+        "title": "Дети мисс Эверс",
+        "original_title": "Miss Evers' Boys",
+        "release_date": "1997-02-22",
+        "poster_path": "/fnC7xMbXGDEO7ETVOsTOOPYXTCM.jpg",
+        "genre_ids": [18, 10770],
+        "character": "Калеб Хамфрис",
+        "popularity": 4.2,
+        "vote_average": 6.9,
+        "vote_count": 38
+      },
+      {
+        "id": 98624,
+        "media_type": "tv",
+        "name": "#FreeRayshawn",
+        "original_name": "#FreeRayshawn",
+        "first_air_date": "2020-04-06",
+        "poster_path": "/5S00zTt1wwdEeIXv9kfMltSHhCG.jpg",
+        "genre_ids": [80, 18],
+        "character": "Стив Пул",
+        "popularity": 3.1,
+        "vote_average": 6.6,
+        "vote_count": 52
+      }
+    ],
+    "crew": [
+      {
+        "id": 98624,
+        "media_type": "tv",
+        "name": "#FreeRayshawn",
+        "original_name": "#FreeRayshawn",
+        "first_air_date": "2020-04-06",
+        "poster_path": "/5S00zTt1wwdEeIXv9kfMltSHhCG.jpg",
+        "genre_ids": [80, 18],
+        "department": "Production",
+        "job": "Executive Producer",
+        "popularity": 3.1
+      },
+      {
+        "id": 26593,
+        "media_type": "movie",
+        "title": "Однажды в жизни",
+        "original_title": "Once in the Life",
+        "release_date": "2000-10-25",
+        "poster_path": null,
+        "genre_ids": [80, 18],
+        "department": "Directing",
+        "job": "Director",
+        "popularity": 2.2
+      }
+    ]
+  }
+}

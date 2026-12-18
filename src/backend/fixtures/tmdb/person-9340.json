@@ -16,7 +16,8 @@
         "release_date": "1999-03-30",
         "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
         "genre_ids": [878, 28],
-        "job": "Director"
+        "job": "Director",
+        "department": "Directing"
       },
       {
         "id": 603,
@@ -26,7 +27,8 @@
         "release_date": "1999-03-30",
         "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
         "genre_ids": [878, 28],
-        "job": "Writer"
+        "job": "Writer",
+        "department": "Writing"
       },
       {
         "id": 604,
@@ -36,8 +38,11 @@
         "release_date": "2003-05-15",
         "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
         "genre_ids": [12, 28, 53, 878],
-        "job": "Director"
+        "job": "Director",
+        "department": "Directing"
       }
     ]
-  }
+  },
+  "known_for_department": "Directing",
+  "gender": 1
 }

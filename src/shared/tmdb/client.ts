@@ -1,5 +1,10 @@
 import type { Media } from '../domain/types';
-import type { TmdbDetails, TmdbPerson, TmdbSearchResponse } from './types';
+import type {
+  TmdbCollection,
+  TmdbDetails,
+  TmdbPerson,
+  TmdbSearchResponse,
+} from './types';
 
 export interface TmdbClient {
   search(query: string): Promise<TmdbSearchResponse>;
@@ -9,6 +14,8 @@ export interface TmdbClient {
   person(id: number): Promise<TmdbPerson>;
   /** One page (20 titles) of TMDB's best rated films or series. */
   topRated(media: Media, page: number): Promise<TmdbSearchResponse>;
+  /** The films of one series («Матрица»). */
+  collection(id: number): Promise<TmdbCollection>;
 }
 
 export class TmdbError extends Error {
@@ -60,9 +67,14 @@ export function createTmdbClient(opts: {
   return {
     search: (query) =>
       get('/search/multi', { query: query.trim(), include_adult: 'false' }),
+    // The age mark of a film is among its release dates; a series has its own ratings and
+    // keeps the IMDb id among the external ids.
     details: (media, id) =>
       get(`/${media}/${id}`, {
-        append_to_response: 'credits,recommendations,similar',
+        append_to_response:
+          media === 'movie'
+            ? 'credits,recommendations,similar,release_dates'
+            : 'credits,recommendations,similar,content_ratings,external_ids',
       }),
     // A film carries imdb_id itself; a series has it among its external ids.
     brief: (media, id) =>
@@ -71,8 +83,11 @@ export function createTmdbClient(opts: {
         media === 'tv' ? { append_to_response: 'external_ids' } : {},
       ),
     person: (id) =>
-      get(`/person/${id}`, { append_to_response: 'combined_credits' }),
+      get(`/person/${id}`, {
+        append_to_response: 'combined_credits,external_ids',
+      }),
     topRated: (media, page) =>
       get(`/${media}/top_rated`, { page: String(page) }),
+    collection: (id) => get(`/collection/${id}`, {}),
   };
 }

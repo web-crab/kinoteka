@@ -25,6 +25,8 @@ export interface TmdbListItem {
   vote_average?: number;
   vote_count?: number;
   origin_country?: string[];
+  /** How much TMDB sees it watched now; for ordering a filmography. */
+  popularity?: number;
 }
 
 export interface TmdbSearchResponse {
@@ -61,12 +63,34 @@ export interface TmdbDetails extends TmdbListItem {
   credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
   recommendations?: { results?: TmdbListItem[] };
   similar?: { results?: TmdbListItem[] };
+  backdrop_path?: string | null;
+  belongs_to_collection?: { id: number; name: string } | null;
+  /** A series: minutes of an episode, the usual length first. */
+  episode_run_time?: number[];
+  /** A film's age marks by country, with append_to_response=release_dates */
+  release_dates?: {
+    results?: {
+      iso_3166_1: string;
+      release_dates?: { certification?: string }[];
+    }[];
+  };
+  /** A series' age marks by country, with append_to_response=content_ratings */
+  content_ratings?: { results?: { iso_3166_1: string; rating?: string }[] };
+}
+
+/** A collection: the films of one series («Матрица»), in no set order. */
+export interface TmdbCollection {
+  id: number;
+  name: string;
+  parts?: TmdbListItem[];
 }
 
 /** A title in a person's combined credits. */
 export interface TmdbCredit extends TmdbListItem {
   character?: string;
   job?: string;
+  /** A crew credit: «Directing», «Production», «Writing»… */
+  department?: string;
 }
 
 export interface TmdbPerson {
@@ -77,4 +101,12 @@ export interface TmdbPerson {
   place_of_birth?: string | null;
   biography?: string;
   combined_credits?: { cast?: TmdbCredit[]; crew?: TmdbCredit[] };
+  deathday?: string | null;
+  /** Other spellings of the name: the Latin one among them. */
+  also_known_as?: string[];
+  /** 1 for a woman */
+  gender?: number;
+  known_for_department?: string;
+  /** With append_to_response=external_ids */
+  external_ids?: { imdb_id?: string | null };
 }

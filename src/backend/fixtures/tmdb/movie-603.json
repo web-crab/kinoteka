@@ -9,8 +9,14 @@
   "vote_average": 8.217,
   "vote_count": 26450,
   "genres": [
-    { "id": 878, "name": "фантастика" },
-    { "id": 28, "name": "боевик" }
+    {
+      "id": 878,
+      "name": "фантастика"
+    },
+    {
+      "id": 28,
+      "name": "боевик"
+    }
   ],
   "credits": {
     "cast": [
@@ -116,13 +122,13 @@
         "id": 9340,
         "name": "Лана Вачовски",
         "job": "Director",
-        "profile_path": null
+        "profile_path": "/4nE4ttPQBuw1virOz0LYT08c1Vm.jpg"
       },
       {
         "id": 9339,
         "name": "Лилли Вачовски",
         "job": "Director",
-        "profile_path": null
+        "profile_path": "/rCScAjSpeKA19BLNR07MqNNeeTT.jpg"
       },
       {
         "id": 1091,
@@ -175,6 +181,43 @@
         "poster_path": "/5M0j0B18abtBI5gi2RhfjjurTqb.jpg",
         "overview": "Киборг из будущего защищает подростка, от которого зависит судьба человечества.",
         "genre_ids": [28, 53, 878]
+      }
+    ]
+  },
+  "imdb_id": "tt0133093",
+  "backdrop_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg",
+  "belongs_to_collection": {
+    "id": 2344,
+    "name": "Матрица (Коллекция)"
+  },
+  "production_countries": [
+    {
+      "iso_3166_1": "US"
+    },
+    {
+      "iso_3166_1": "AU"
+    }
+  ],
+  "release_dates": {
+    "results": [
+      {
+        "iso_3166_1": "US",
+        "release_dates": [
+          {
+            "certification": ""
+          },
+          {
+            "certification": "R"
+          }
+        ]
+      },
+      {
+        "iso_3166_1": "RU",
+        "release_dates": [
+          {
+            "certification": "18+"
+          }
+        ]
       }
     ]
   }
