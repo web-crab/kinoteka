@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
+import { fix } from '../../shared/domain/catalog';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
@@ -14,6 +16,13 @@ const itemOf = (
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
 const STATUS_NAMES = ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо'];
+
+/** The fixture catalog without the Matrix: its window is one of a title not saved yet. */
+function withoutMatrix() {
+  const catalog = fix(structuredClone(fixture));
+  catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
+  return catalog;
+}
 
 it('the Matrix window', async () => {
   renderApp({ path: '/movie/603' });
@@ -78,44 +87,34 @@ it('a series: creators, seasons and only the number of Emmys', async () => {
   );
 });
 
-it('cast shows 15 people', async () => {
+it('cast shows 14 people', async () => {
   renderApp({ path: '/movie/603' });
   const cast = await within(win()).findByRole('region', { name: 'В ролях' });
   const people = within(cast).getAllByRole('button');
-  expect(people).toHaveLength(15);
+  expect(people).toHaveLength(14);
   expect(people[0]).toHaveAccessibleName('Киану Ривз Нео');
 });
 
-it('collection and similar', async () => {
+it('all parts of the collection, the open one too, as cards', async () => {
   renderApp({ path: '/movie/603' });
-  const coll = await within(win()).findByRole('region', {
-    name: 'Коллекция «Матрица (Коллекция)»',
-  });
-  const parts = within(coll).getAllByRole('button');
-  expect(parts).toHaveLength(4);
-  const here = parts.find((b) => b.getAttribute('aria-current') === 'true')!;
-  expect(here).toHaveAccessibleName(/^Топчик Матрица сейчас/);
-  expect(within(here).getByText('сейчас')).toBeVisible();
-  expect(parts.filter((b) => b.hasAttribute('aria-current'))).toHaveLength(1);
-  // A mini card shows only the status icon on its poster: no score, place or status name.
-  await waitFor(() => expect(within(coll).queryByText('7.1')).toBeNull());
-  expect(within(coll).queryByText('№ 118')).toBeNull();
-  expect(within(here).getByText('Топчик')).toHaveClass('sr-only');
-  const similar = within(win()).getByRole('region', { name: 'Похожее' });
+  const parts = await within(win()).findByRole('region', { name: 'Все части' });
+  const cards = await within(parts).findAllByRole('button');
+  expect(cards).toHaveLength(4);
+  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999/);
+  expect(cards[1]).toHaveAccessibleName(/^Матрица: Перезагрузка 2003/);
+  expect(cards[2]).toHaveAccessibleName(/^Матрица: Революция 2003/);
+  expect(cards[3]).toHaveAccessibleName(/^Матрица: Воскрешение 2021/);
   expect(
-    within(similar).queryByRole('button', { name: /^Матрица: / }),
-  ).toBeNull();
-  expect(
-    within(similar).getByRole('button', { name: /^Терминатор 2/ }),
-  ).toBeVisible();
+    within(win()).getByRole('region', { name: 'Похожее' }),
+  ).toBeInTheDocument();
 });
 
 it('status buttons', async () => {
   const { user, services, backend } = renderApp({
-    path: '/movie/604',
-    state: { depth: 1, item: reloaded },
+    path: '/movie/603',
+    catalog: withoutMatrix(),
   });
-  const group = within(win()).getByRole('group', { name: 'Список' });
+  const group = await within(win()).findByRole('group', { name: 'Список' });
   for (const name of STATUS_NAMES) {
     expect(within(group).getByRole('button', { name })).toHaveAttribute(
       'aria-pressed',
@@ -123,21 +122,19 @@ it('status buttons', async () => {
     );
   }
   await user.click(within(group).getByRole('button', { name: 'Топчик' }));
-  expect(itemOf(services, 'movie:604')).toMatchObject({
+  expect(itemOf(services, 'movie:603')).toMatchObject({
     status: 'liked',
     kind: 'film',
-    title: 'Матрица: Перезагрузка',
+    title: 'Матрица',
   });
-  expect(screen.getByRole('status')).toHaveTextContent(
-    '«Матрица: Перезагрузка» → Топчик',
-  );
-  expect(location.pathname).toBe('/kinoteka/movie/604');
+  expect(screen.getByRole('status')).toHaveTextContent('«Матрица» → Топчик');
+  expect(location.pathname).toBe('/kinoteka/movie/603');
   expect(within(group).getByRole('button', { name: 'Топчик' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await waitFor(() =>
-    expect(backend.remote.log()).toContain('Топчик: Матрица: Перезагрузка'),
+    expect(backend.remote.log()).toContain('Топчик: Матрица'),
   );
   const before = backend.remote.log().length;
   await user.click(within(group).getByRole('button', { name: 'Топчик' }));
@@ -145,9 +142,11 @@ it('status buttons', async () => {
   expect(backend.remote.log()).toHaveLength(before);
 });
 
-it('an unsaved title shows the tags hint and no trash', () => {
-  renderApp({ path: '/movie/604', state: { depth: 1, item: reloaded } });
-  expect(within(win()).getByText('Теги — после выбора списка')).toBeVisible();
+it('an unsaved title shows the tags hint and no trash', async () => {
+  renderApp({ path: '/movie/603', catalog: withoutMatrix() });
+  expect(
+    await within(win()).findByText('Теги — после выбора списка'),
+  ).toBeVisible();
   expect(
     within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
   ).toBeNull();
@@ -185,20 +184,19 @@ it('404 keeps the window usable', async () => {
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
 });
 
-it('without a TMDB key', async () => {
-  const { user, services } = renderApp({
-    path: '/movie/603',
-    cfg: { tmdb: '' },
-  });
-  expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
+it('without a TMDB key: the title row and a hint, no header', () => {
+  renderApp({ path: '/movie/603', cfg: { tmdb: '' } });
   expect(within(win()).getByRole('heading', { name: 'Матрица' })).toBeVisible();
-  await user.click(within(win()).getByRole('button', { name: 'Пойдет' }));
-  expect(itemOf(services, 'movie:603')?.status).toBe('meh');
+  expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
+  expect(within(win()).queryByRole('group', { name: 'Список' })).toBeNull();
+  expect(
+    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+  ).toBeVisible();
 });
 
-it('poster is 2:3 and starts at the top', () => {
+it('poster is 2:3 and starts at the top', async () => {
   renderApp({ path: '/movie/603' });
-  const poster = within(win()).getByTestId('window-poster');
+  const poster = await within(win()).findByTestId('window-poster');
   expect(poster).toHaveClass('self-start');
   expect(poster).toHaveClass('aspect-[2/3]');
 });

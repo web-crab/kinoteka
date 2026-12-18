@@ -32,7 +32,7 @@ describe('mapTitleWindow', () => {
       },
     ]);
     expect(w.crewRole).toBe('Режиссёр');
-    expect(w.cast).toHaveLength(15);
+    expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
     expect(w.rating).toBe(8.2);

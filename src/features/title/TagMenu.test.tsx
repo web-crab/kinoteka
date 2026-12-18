@@ -13,8 +13,11 @@ const tagsOf = (services: ReturnType<typeof renderApp>['services']) =>
 const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
 const plus = () => within(win()).getByRole('button', { name: 'Тег' });
 
+/** The header with the tags comes with TMDB's answer. */
+const loaded = () => within(win()).findByRole('button', { name: 'Тег' });
+
 async function openMenu(user: ReturnType<typeof renderApp>['user']) {
-  await user.click(plus());
+  await user.click(await loaded());
   return within(menu()!);
 }
 
@@ -26,8 +29,9 @@ const goBack = async () => {
   await act(() => back);
 };
 
-it("chips show only this title's tags", () => {
+it("chips show only this title's tags", async () => {
   renderApp({ path: '/movie/603' });
+  await loaded();
   expect(
     within(win()).getByRole('button', { name: 'пересмотреть' }),
   ).toBeVisible();
@@ -175,7 +179,9 @@ it('a left-column click with the menu open lands on the catalog', async () => {
 
 it('a chip opens the same menu', async () => {
   const { user } = renderApp({ path: '/movie/603' });
-  await user.click(within(win()).getByRole('button', { name: 'пересмотреть' }));
+  await user.click(
+    await within(win()).findByRole('button', { name: 'пересмотреть' }),
+  );
   expect(
     within(menu()!).getByRole('checkbox', { name: 'пересмотреть' }),
   ).toBeChecked();

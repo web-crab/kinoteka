@@ -16,13 +16,12 @@ import { useCardInfo } from './useCardInfo';
  * A poster card that opens the title; details start loading on hover, touch or focus.
  * The title takes one line; under it the years and the country, the IMDb score (else
  * TMDB's) at the end.
- * A mini card (lists inside a title or a person) asks TMDB nothing: its year and own score.
+ * A quiet card (a person's filmography) asks TMDB nothing: its year and own score.
  */
 export function TitleCard(props: {
   item: Item;
   sizes: string;
   showStatus?: boolean;
-  mini?: boolean;
   /** Asks TMDB and OMDb nothing, but is a full card: a person's filmography (a hundred works). */
   quiet?: boolean;
   /** Replaces the years and the country under the title: «сейчас», a role. */
@@ -42,7 +41,7 @@ export function TitleCard(props: {
   const warm = () => prefetch(item);
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
-  const info = useCardInfo(item, { seen, mini: props.mini || props.quiet });
+  const info = useCardInfo(item, { seen, mini: props.quiet });
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');
@@ -90,8 +89,8 @@ export function TitleCard(props: {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
         />
-        {status && <StatusBadge status={status} compact={props.mini} />}
-        <PosterInfo info={info} bare={props.mini} />
+        {status && <StatusBadge status={status} />}
+        <PosterInfo info={info} />
       </span>
     </button>
   );

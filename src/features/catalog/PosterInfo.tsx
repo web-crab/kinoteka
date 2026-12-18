@@ -22,7 +22,7 @@ const CHIP =
  * genres and a film's runtime or a series' seasons and episodes. A screen reader hears
  * the score, the place and the award.
  */
-export function PosterInfo(props: { info: CardInfo; bare?: boolean }) {
+export function PosterInfo(props: { info: CardInfo }) {
   const { rating, top, award } = props.info;
   const won = award?.won ? award : null;
   const heard = (
@@ -32,8 +32,6 @@ export function PosterInfo(props: { info: CardInfo; bare?: boolean }) {
       {award && awardText(award)}
     </span>
   );
-  // A mini card (a strip in a window) is too small for plates: they are only heard.
-  if (props.bare) return heard;
   return (
     <>
       {heard}

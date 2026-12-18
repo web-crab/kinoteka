@@ -23,7 +23,7 @@ export interface TitleWindow {
   /** Directors of a film, creators of a series. */
   crew: PersonRef[];
   crewRole: 'Режиссёр' | 'Создатель';
-  /** The first 15, the character as sub. */
+  /** The first 14 (two rows of seven), the character as sub. */
   cast: PersonRef[];
   /** Up to 18: recommendations, then similar, without repeats. */
   similar: Item[];
