@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { useOmdb, useWikidata } from '../../app/context';
+import { useWikidata } from '../../app/context';
 import { awardText, plural } from '../../shared/domain/titleMeta';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { omdbOptions } from '../../shared/omdb/queries';
+import type { Award } from '../../shared/omdb/map';
 import { Medal } from '../../shared/ui/Medal';
 import { filmAwards } from '../../shared/wikidata/map';
 import { awardsOptions } from '../../shared/wikidata/queries';
@@ -29,15 +29,18 @@ function Lines(props: { names: readonly string[] }) {
  * OMDb (it comes fast), the categories from Wikidata (first time 3–8 s; grey bars until).
  * A series shows the number alone. No number and no entries: no panel.
  */
-export function AwardsPanel(props: { media: Media; imdb: string | null }) {
+export function AwardsPanel(props: {
+  media: Media;
+  imdb: string | null;
+  /** OMDb's main award, from the title's card data. */
+  award: Award | null;
+}) {
   const { media, imdb } = props;
   const name = media === 'movie' ? 'oscar' : 'emmy';
-  const omdbClient = useOmdb();
   const wikidata = useWikidata();
-  const omdb = useQuery(omdbOptions(omdbClient, imdb ?? undefined));
   // A series' Emmys are dozens, and Wikidata knows only some: the number alone.
   const wd = useQuery(awardsOptions(media === 'movie' ? wikidata : null, imdb));
-  const fromOmdb = omdb.data?.award?.name === name ? omdb.data.award : null;
+  const fromOmdb = props.award?.name === name ? props.award : null;
   const list = wd.data ? filmAwards(wd.data, 'oscar') : NO_LIST;
   const head =
     fromOmdb ??

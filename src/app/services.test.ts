@@ -91,26 +91,55 @@ describe('createServices', () => {
     });
   });
 
-  it('a new OMDb key asks again what failed with the old one, and only that', async () => {
+  it('a new OMDb key asks again the cards without an IMDb answer, and only those', () => {
     const { services } = fakeServices();
     const { queryClient } = services;
-    const fail = () => Promise.reject(new Error('OMDb не принял ключ'));
-    await queryClient
-      .fetchQuery({ queryKey: ['omdb', 'tt1'], queryFn: fail, retry: false })
-      .catch(() => {});
+    const brief = { rating: 8.2, country: 'US', imdb: 'tt1' };
+    const card = (id: number) => ['card', 'movie', id];
+    queryClient.setQueryData(card(1), { brief, omdb: null, failed: true });
+    queryClient.setQueryData(card(2), { brief, omdb: null });
+    queryClient.setQueryData(card(3), {
+      brief,
+      omdb: { imdb: 8.7, award: null },
+    });
+    const invalid = (id: number) =>
+      queryClient.getQueryState(card(id))?.isInvalidated;
+    services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
+    expect(invalid(1)).toBe(false);
+    services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
+    expect([invalid(1), invalid(2), invalid(3)]).toEqual([true, true, false]);
+  });
+
+  it('a new TMDB key asks again what failed with the old one, and only that', async () => {
+    const { services } = fakeServices();
+    const { queryClient } = services;
+    const fail = () => Promise.reject(new Error('TMDB не принял ключ'));
+    for (const key of [
+      ['card', 'movie', 1],
+      ['tmdb', 'title', 'movie', 1],
+    ]) {
+      await queryClient
+        .fetchQuery({ queryKey: key, queryFn: fail, retry: false })
+        .catch(() => {});
+    }
     await queryClient.fetchQuery({
-      queryKey: ['omdb', 'tt2'],
+      queryKey: ['card', 'movie', 2],
       queryFn: () => Promise.resolve('ok'),
     });
-    services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    expect(queryClient.getQueryState(['omdb', 'tt1'])?.status).toBe('error');
     services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
-    await waitFor(() =>
-      expect(queryClient.getQueryState(['omdb', 'tt1'])?.status).toBe(
-        'pending',
-      ),
+    expect(queryClient.getQueryState(['card', 'movie', 1])?.status).toBe(
+      'error',
     );
-    expect(queryClient.getQueryData(['omdb', 'tt2'])).toBe('ok');
+    services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
+    await waitFor(() => {
+      expect(queryClient.getQueryState(['card', 'movie', 1])?.status).toBe(
+        'pending',
+      );
+      expect(
+        queryClient.getQueryState(['tmdb', 'title', 'movie', 1])?.status,
+      ).toBe('pending');
+    });
+    expect(queryClient.getQueryData(['card', 'movie', 2])).toBe('ok');
   });
 
   it('persists config and view', () => {

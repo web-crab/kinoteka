@@ -58,7 +58,6 @@ function Filmography(props: { works: readonly Work[] }) {
           item={w.item}
           sizes={GRID_SIZES}
           showStatus
-          quiet
           sub={[w.item.year, w.role].filter(Boolean).join(' · ')}
         />
       ))}

@@ -16,14 +16,11 @@ import { useCardInfo } from './useCardInfo';
  * A poster card that opens the title; details start loading on hover, touch or focus.
  * The title takes one line; under it the years and the country, the IMDb score (else
  * TMDB's) at the end.
- * A quiet card (a person's filmography) asks TMDB nothing: its year and own score.
  */
 export function TitleCard(props: {
   item: Item;
   sizes: string;
   showStatus?: boolean;
-  /** Asks TMDB and OMDb nothing, but is a full card: a person's filmography (a hundred works). */
-  quiet?: boolean;
   /** Replaces the years and the country under the title: «сейчас», a role. */
   sub?: string;
   /** The title whose window is open (a collection): aria-current, the sub in white. */
@@ -41,7 +38,7 @@ export function TitleCard(props: {
   const warm = () => prefetch(item);
   const ref = useRef<HTMLButtonElement>(null);
   const seen = useSeen(ref);
-  const info = useCardInfo(item, { seen, mini: props.quiet });
+  const info = useCardInfo(item, seen);
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');

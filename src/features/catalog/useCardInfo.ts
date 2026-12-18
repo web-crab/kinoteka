@@ -1,12 +1,64 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useOmdb, useTmdb } from '../../app/context';
-import type { Item } from '../../shared/domain/types';
-import type { Award } from '../../shared/omdb/map';
-import { omdbOptions } from '../../shared/omdb/queries';
-import { briefOptions, topOptions } from '../../shared/tmdb/queries';
+import type { Item, Media } from '../../shared/domain/types';
+import type { OmdbClient } from '../../shared/omdb/client';
+import { omdbInfo, type Award, type OmdbInfo } from '../../shared/omdb/map';
+import type { TmdbClient } from '../../shared/tmdb/client';
+import { briefOf, type TitleBrief } from '../../shared/tmdb/map';
+import { topOptions } from '../../shared/tmdb/queries';
+
+const HOUR = 60 * 60 * 1000;
+const WEEK = 7 * 24 * HOUR;
+const MONTH = 30 * 24 * HOUR;
+
+/** What one title's card knows beyond its record: TMDB's brief and OMDb's answer, together. */
+export interface CardData {
+  brief: TitleBrief;
+  /** The IMDb score and the main award; null without an OMDb key or an IMDb id, or when OMDb failed. */
+  omdb: OmdbInfo | null;
+  /** OMDb failed (a wrong key, the daily limit): the card is asked again in an hour. */
+  failed?: true;
+}
+
+/**
+ * A card's data in one query: TMDB's brief, then OMDb by the IMDb id it gives. Both come
+ * at once, so a score never changes on screen. A film stays fresh a month (a free OMDb key
+ * gives 1000 requests a day), a series a week (its seasons grow).
+ */
+export function cardOptions(
+  tmdb: TmdbClient | null,
+  omdb: OmdbClient | null,
+  media: Media,
+  id: number,
+) {
+  return queryOptions({
+    queryKey: ['card', media, id],
+    queryFn: tmdb
+      ? async (): Promise<CardData> => {
+          const brief = briefOf(await tmdb.brief(media, id), media);
+          if (!omdb || !brief.imdb) return { brief, omdb: null };
+          try {
+            return { brief, omdb: omdbInfo(await omdb.title(brief.imdb)) };
+          } catch {
+            return { brief, omdb: null, failed: true };
+          }
+        }
+      : skipToken,
+    staleTime: (query) =>
+      query.state.data?.failed ? HOUR : media === 'tv' ? WEEK : MONTH,
+  });
+}
+
+/** The score a card shows once its data has come: IMDb's, else TMDB's. */
+export function scoreOf(
+  item: Pick<Item, 'rating'>,
+  data: CardData | undefined,
+): number | null {
+  return data?.omdb?.imdb ?? data?.brief.rating ?? item.rating ?? null;
+}
 
 export interface CardInfo {
-  /** IMDb's score, else TMDB's (until OMDb answers, or without it). */
+  /** IMDb's score, else TMDB's; null until the card's data has come. */
   rating: number | null;
   /** ISO code of the country of origin; '' while unknown. */
   country: string;
@@ -28,35 +80,31 @@ export interface CardInfo {
 const NONE: readonly string[] = [];
 
 /**
- * What a card shows beyond its record, asked once the card is in sight (`seen`): the
- * country, genres, a series' years and seasons and the top place from TMDB, the IMDb
- * score and the main award from OMDb.
- * The score is IMDb's, else TMDB's (a TMDB result brings its own): what is known shows at
- * once, IMDb's replaces it when OMDb answers. A mini card asks nothing.
+ * What a card shows beyond its record, asked once the card is in sight (`seen`): one
+ * query for the country, genres, a series' years and seasons (TMDB), the IMDb score and
+ * the main award (OMDb); the top place comes from TMDB's list of the 250 best.
  */
 export function useCardInfo(
   item: Pick<Item, 'media' | 'tmdb' | 'rating'>,
-  opts: { seen: boolean; mini?: boolean },
+  seen: boolean,
 ): CardInfo {
-  const ask = opts.seen && !opts.mini;
   const tmdb = useTmdb();
   const omdb = useOmdb();
-  const brief = useQuery(
-    briefOptions(ask ? tmdb : null, item.media, item.tmdb),
+  const card = useQuery(
+    cardOptions(seen ? tmdb : null, omdb, item.media, item.tmdb),
   );
-  const imdbId = brief.data?.imdb;
-  const imdb = useQuery(omdbOptions(ask ? omdb : null, imdbId));
-  const top = useQuery(topOptions(ask ? tmdb : null, item.media));
+  const top = useQuery(topOptions(seen ? tmdb : null, item.media));
   const place = (top.data?.indexOf(item.tmdb) ?? -1) + 1;
+  const brief = card.data?.brief;
   return {
-    rating: imdb.data?.imdb ?? item.rating ?? brief.data?.rating ?? null,
-    country: brief.data?.country ?? '',
-    ended: brief.data?.ended,
-    award: imdb.data?.award ?? null,
+    rating: card.isPending ? null : scoreOf(item, card.data),
+    country: brief?.country ?? '',
+    ended: brief?.ended,
+    award: card.data?.omdb?.award ?? null,
     top: place || null,
-    genres: brief.data?.genres ?? NONE,
-    runtime: brief.data?.runtime ?? 0,
-    seasons: brief.data?.seasons ?? 0,
-    episodes: brief.data?.episodes ?? 0,
+    genres: brief?.genres ?? NONE,
+    runtime: brief?.runtime ?? 0,
+    seasons: brief?.seasons ?? 0,
+    episodes: brief?.episodes ?? 0,
   };
 }

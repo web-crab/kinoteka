@@ -2,8 +2,9 @@ import { type Query, timeoutManager } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import { MemoryStorage } from '../shared/storage/memory';
-import { omdbOptions } from '../shared/omdb/queries';
+import { cardOptions } from '../features/catalog/useCardInfo';
 import type { OmdbClient } from '../shared/omdb/client';
+import type { TmdbClient } from '../shared/tmdb/client';
 import { keepOnDisk, MONTH, persistOptions } from './queryCache';
 import { createServices } from './services';
 
@@ -24,12 +25,15 @@ it('a timer longer than the browser allows waits instead of firing at once', asy
   timeoutManager.clearTimeout(id);
 });
 
-it('an IMDb score stays in the cache after its window closes', async () => {
+it("a card's IMDb score stays in the cache after its window closes", async () => {
   const { queryClient } = services();
+  const tmdb = {
+    brief: async () => ({ id: 603, imdb_id: 'tt0133093' }),
+  } as unknown as TmdbClient;
   const omdb = {
     title: async () => ({ Response: 'True', imdbRating: '8.7' }),
   } as unknown as OmdbClient;
-  const options = omdbOptions(omdb, 'tt0133093');
+  const options = cardOptions(tmdb, omdb, 'movie', 603);
   await queryClient.fetchQuery(options);
   await tick();
   expect(queryClient.getQueryData(options.queryKey)).toBeDefined();

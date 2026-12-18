@@ -283,19 +283,18 @@ it('without an OMDb key a card shows the TMDB score', async () => {
   ).toBeVisible();
 });
 
-it('the TMDB score shows at once and gives way to IMDb when OMDb answers', async () => {
+it("a card's score shows once, when OMDb has answered: never TMDB's first", async () => {
   seeEverything();
   const answers: ((raw: OmdbTitle) => void)[] = [];
   const { backend } = renderApp({ view: { st: 'liked' } });
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
     () => new Promise((resolve) => answers.push(resolve)),
   );
-  expect(
-    await within(main()).findByRole('button', {
-      name: /^Матрица 1999 · США рейтинг 8\.2 /,
-    }),
-  ).toBeVisible();
+  // OMDb is asked once TMDB has given the IMDb id: TMDB's score is known by now.
   await waitFor(() => expect(answers).toHaveLength(3));
+  await new Promise((r) => setTimeout(r, 20));
+  const matrix = within(main()).getByRole('button', { name: /^Матрица 1999/ });
+  expect(matrix).not.toHaveAccessibleName(/рейтинг/);
   act(() =>
     answers.forEach((answer) =>
       answer({ Response: 'True', imdbRating: '7.7', Awards: 'N/A' }),

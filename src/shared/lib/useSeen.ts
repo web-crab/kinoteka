@@ -1,8 +1,9 @@
 import { useEffect, useState, type RefObject } from 'react';
 
 /**
- * True once the element comes within 300 px of the viewport, and from then on.
- * Without IntersectionObserver (jsdom) it stays false.
+ * True once the element comes within 300 px of sight, and from then on. In a window the
+ * margin counts from the window: it scrolls itself, and the viewport's margin would not
+ * reach past its edge. Without IntersectionObserver (jsdom) it stays false.
  */
 export function useSeen(ref: RefObject<Element | null>): boolean {
   const [seen, setSeen] = useState(false);
@@ -13,7 +14,7 @@ export function useSeen(ref: RefObject<Element | null>): boolean {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) setSeen(true);
       },
-      { rootMargin: '300px' },
+      { root: el.closest('.window'), rootMargin: '300px' },
     );
     io.observe(el);
     return () => io.disconnect();

@@ -10,7 +10,6 @@ import { useTmdb } from '../../app/context';
 import type { Item, Media } from '../domain/types';
 import type { TmdbClient } from './client';
 import {
-  briefOf,
   mapPerson,
   mapTitleDetails,
   searchResults,
@@ -76,22 +75,6 @@ export function collectionOptions(tmdb: TmdbClient | null, id: number | null) {
     queryFn: tmdb && id !== null ? () => tmdb.collection(id) : skipToken,
     staleTime: WEEK,
     select: mapCollection,
-  });
-}
-
-/** Only what a card shows is kept: a few bytes per title in the saved cache. */
-export function briefOptions(
-  tmdb: TmdbClient | null,
-  media: Media,
-  id: number,
-) {
-  return queryOptions({
-    // «card», not «brief»: briefs saved before the IMDb id are asked again.
-    queryKey: ['tmdb', 'card', media, id],
-    queryFn: tmdb
-      ? async () => briefOf(await tmdb.brief(media, id), media)
-      : skipToken,
-    staleTime: WEEK,
   });
 }
 

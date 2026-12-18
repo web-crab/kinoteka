@@ -111,8 +111,8 @@ export function createServices(
       },
     },
   });
-  // A new TMDB or OMDb key: answers that failed with the old one are asked again
-  // («Сохранить» refreshes the search too).
+  // A new TMDB key: what failed with the old one is asked again («Сохранить» refreshes
+  // the search too). A new OMDb key: the cards without OMDb's answer.
   const apiKeys = () => {
     const cfg = config.get();
     return { tmdb: cfg.tmdb, omdb: cfg.omdb ?? '' };
@@ -120,11 +120,18 @@ export function createServices(
   let keys = apiKeys();
   config.subscribe(() => {
     const next = apiKeys();
-    for (const api of ['tmdb', 'omdb'] as const) {
-      if (next[api] === keys[api]) continue;
+    if (next.tmdb !== keys.tmdb) {
       void queryClient.resetQueries({
-        queryKey: [api],
-        predicate: (q) => q.state.status === 'error',
+        predicate: (q) =>
+          q.state.status === 'error' &&
+          (q.queryKey[0] === 'tmdb' || q.queryKey[0] === 'card'),
+      });
+    }
+    if (next.omdb !== keys.omdb) {
+      void queryClient.invalidateQueries({
+        queryKey: ['card'],
+        predicate: (q) =>
+          !(q.state.data as { omdb?: unknown } | undefined)?.omdb,
       });
     }
     keys = next;

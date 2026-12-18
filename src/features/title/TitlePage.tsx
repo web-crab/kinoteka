@@ -10,7 +10,6 @@ import {
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { omdbOptions } from '../../shared/omdb/queries';
 import {
   topOptions,
   useCollection,
@@ -29,6 +28,7 @@ import {
 import { GRID_SIZES } from '../catalog/CatalogGrid';
 import { PersonCard } from '../catalog/PersonCard';
 import { TitleCard } from '../catalog/TitleCard';
+import { cardOptions, scoreOf } from '../catalog/useCardInfo';
 import { AwardsPanel } from './AwardsPanel';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
@@ -63,10 +63,8 @@ function Bars(props: { lines: number; testId?: string }) {
 }
 
 /** «★ 8.7 IMDb»: OMDb's score, else TMDB's. */
-function Score(props: { imdb: string | null; tmdb: number | null }) {
-  const omdb = useQuery(omdbOptions(useOmdb(), props.imdb ?? undefined));
-  const imdb = omdb.data?.imdb ?? null;
-  const value = imdb ?? props.tmdb;
+function Score(props: { value: number | null; imdb: boolean }) {
+  const { value } = props;
   if (value === null) return null;
   return (
     <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 tabular-nums">
@@ -81,7 +79,7 @@ function Score(props: { imdb: string | null; tmdb: number | null }) {
       />
       <span>{value.toFixed(1)}</span>{' '}
       <small className="text-xs font-bold text-mauve-400">
-        {imdb !== null ? 'IMDb' : 'TMDB'}
+        {props.imdb ? 'IMDb' : 'TMDB'}
       </small>
     </span>
   );
@@ -91,6 +89,8 @@ function Facts(props: {
   base: Item;
   kind: string;
   data: TitleWindow;
+  score: number | null;
+  imdb: boolean;
   top: number | null;
 }) {
   const { base, data } = props;
@@ -117,7 +117,7 @@ function Facts(props: {
         )}
       </div>
       {data.genres && <div>{data.genres}</div>}
-      <Score imdb={data.imdb} tmdb={data.rating} />
+      <Score value={props.score} imdb={props.imdb} />
     </div>
   );
 }
@@ -150,6 +150,8 @@ export function TitlePage(props: { media: Media; id: number }) {
   const nav = useSheetNav();
   const tmdb = useTmdb();
   const details = useTitleWindow(media, id);
+  // The score and the award: the same query as the title's card, so both show the same.
+  const card = useQuery(cardOptions(tmdb, useOmdb(), media, id));
   const top = useQuery(topOptions(tmdb, media));
   const data = details.data;
   const { data: parts = [] } = useCollection(data?.collection?.id ?? null);
@@ -158,6 +160,10 @@ export function TitlePage(props: { media: Media; id: number }) {
   const base =
     mine ?? (nav.item?.id === itemId ? nav.item : undefined) ?? data?.item;
   const place = (top.data?.indexOf(id) ?? -1) + 1 || null;
+  // The score waits for the card's data, so it shows once: IMDb's, else TMDB's.
+  const score = card.isPending
+    ? null
+    : scoreOf({ rating: data?.rating ?? undefined }, card.data);
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
 
@@ -211,6 +217,8 @@ export function TitlePage(props: { media: Media; id: number }) {
                   base={base}
                   kind={KIND_NAMES[mine?.kind ?? base.kind]}
                   data={data}
+                  score={score}
+                  imdb={card.data?.omdb?.imdb != null}
                   top={place}
                 />
                 {data.crew.length > 0 && (
@@ -245,7 +253,11 @@ export function TitlePage(props: { media: Media; id: number }) {
                   )}
                 </div>
               </div>
-              <AwardsPanel media={media} imdb={data.imdb} />
+              <AwardsPanel
+                media={media}
+                imdb={data.imdb}
+                award={card.data?.omdb?.award ?? null}
+              />
             </div>
           </div>
         ) : (

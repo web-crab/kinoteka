@@ -1,12 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import { fix } from '../../shared/domain/catalog';
+import type { OmdbTitle } from '../../shared/omdb/client';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
-import { renderApp } from '../../test/renderApp';
+import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
 const reloaded = searchItems(response).find((i) => i.tmdb === 604)!;
@@ -34,8 +35,9 @@ it('the Matrix window', async () => {
   ).toBeVisible();
   expect(within(w).getByText('18+')).toBeVisible();
   expect(within(w).getByText('фантастика, боевик')).toBeVisible();
-  expect(await within(w).findByText('8.7')).toBeVisible();
-  expect(within(w).getByText('IMDb')).toBeVisible();
+  expect((await within(w).findByText('IMDb')).parentElement).toHaveTextContent(
+    /^8\.7 IMDb$/,
+  );
   // Two plates: in the title row on a computer, first in the facts on a phone (CSS picks one).
   expect(
     await within(w).findAllByText('118-е место в топ-250 TMDB'),
@@ -107,6 +109,26 @@ it('all parts of the collection, the open one too, as cards', async () => {
   expect(
     within(win()).getByRole('region', { name: 'Похожее' }),
   ).toBeInTheDocument();
+});
+
+it("the window's score shows once OMDb has answered: never TMDB's first", async () => {
+  const answers: ((raw: OmdbTitle) => void)[] = [];
+  const { backend } = renderApp({ path: '/movie/603' });
+  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
+    () => new Promise((resolve) => answers.push(resolve)),
+  );
+  await within(win()).findByRole('group', { name: 'Список' });
+  await waitFor(() => expect(answers.length).toBeGreaterThan(0));
+  expect(within(win()).queryByText('8.2')).toBeNull();
+  expect(within(win()).queryByText('TMDB', { exact: true })).toBeNull();
+  act(() =>
+    answers.forEach((answer) =>
+      answer({ Response: 'True', imdbRating: '8.7', Awards: 'N/A' }),
+    ),
+  );
+  expect(
+    (await within(win()).findByText('IMDb')).parentElement,
+  ).toHaveTextContent(/^8\.7 IMDb$/);
 });
 
 it('status buttons', async () => {

@@ -6,6 +6,7 @@ import { App } from '../../app/App';
 import type { TmdbPerson } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
 import { createTestServices, renderApp, TEST_CFG } from '../../test/renderApp';
+import { seeEverything } from '../../test/seeAll';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -103,22 +104,15 @@ it('profession tabs', async () => {
   expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999 · Морфеус/);
 });
 
-it('filmography cards are list cards that ask nothing', async () => {
-  const { backend } = renderApp({ path: '/person/2975' });
-  const tmdb = backend.tmdb(TEST_CFG)!;
-  const omdb = backend.omdb(TEST_CFG)!;
-  const brief = vi.spyOn(tmdb, 'brief');
-  const title = vi.spyOn(omdb, 'title');
+it('a filmography card in sight shows what a catalog card does: the IMDb score, and genres and runtime on hover', async () => {
+  seeEverything();
+  renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
-  const card = within(panel).getByRole('button', {
-    name: /^Апокалипсис сегодня 1979 · Тайрон «Клин» Миллер/,
+  const matrix = await within(panel).findByRole('button', {
+    name: /^Топчик Матрица 1999 · Морфеус рейтинг 8\.7 /,
   });
-  expect(within(card).getByText('1979 · Тайрон «Клин» Миллер')).toBeVisible();
-  // The TMDB score on the poster, as everywhere.
-  expect(within(card).getByText('8.3')).toBeInTheDocument();
-  await new Promise((r) => setTimeout(r, 50));
-  expect(brief).not.toHaveBeenCalled();
-  expect(title).not.toHaveBeenCalled();
+  expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
 });
 
 it('sorting', async () => {
@@ -157,7 +151,9 @@ it('a person who died: both dates and the age at death', async () => {
   history.replaceState({ depth: 1 }, '', '/kinoteka/person/9340');
   render(<App services={services} />);
   expect(
-    await within(win()).findByText('21 июня 1965 — 5 марта 2020, умерла в 54 года'),
+    await within(win()).findByText(
+      '21 июня 1965 — 5 марта 2020, умерла в 54 года',
+    ),
   ).toBeVisible();
 });
 
