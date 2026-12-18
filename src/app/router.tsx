@@ -235,6 +235,11 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     // A window's data lives in the query cache, which knows when it is stale: every
     // hover asks the loader, which asks the cache.
     defaultPreloadStaleTime: 0,
+    // The router remembers how far each step of history was scrolled, but moves the page
+    // only on the catalog's own address: a new list starts at the top, and back from a
+    // window the catalog is where it was. Under a window or a sheet the page stays still
+    // (a TV pays for every scroll); the window takes its own place back (WindowHost).
+    scrollRestoration: ({ location }) => location.pathname === '/',
     context: { services, queryClient: services.queryClient },
   });
 }
