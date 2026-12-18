@@ -68,15 +68,6 @@ export function setStatus(
   };
 }
 
-export function setKind(id: string, kind: Kind, now: string): Recipe {
-  return (c) => {
-    const x = find(c, id);
-    if (!x) return;
-    x.kind = kind;
-    x.updated = now;
-  };
-}
-
 export function toggleTag(id: string, tag: string, on: boolean): Recipe {
   return (c) => {
     const x = find(c, id);
@@ -128,7 +119,6 @@ export const commitMessage = {
   status: (statusName: string, title: string) => `${statusName}: ${title}`,
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
-  kind: (title: string) => `kind: ${title}`,
   remove: (title: string) => `delete: ${title}`,
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   deleteTag: (tag: string) => `delete #${tag}`,

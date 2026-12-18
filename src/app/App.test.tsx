@@ -5,13 +5,14 @@ import { renderApp } from '../test/renderApp';
 afterEach(() => vi.restoreAllMocks());
 
 it('a direct link gets the catalog beneath it', async () => {
-  const { user, container } = renderApp({ path: '/movie/603' });
+  const { user } = renderApp({ path: '/movie/603' });
   expect(history.state).toMatchObject({ depth: 1 });
-  const dialog = container.querySelector('dialog')!;
-  expect(dialog).toHaveAttribute('open');
-  await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+  expect(
+    await screen.findByRole('dialog', { name: 'Матрица' }),
+  ).toBeInTheDocument();
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
 it('NavRow shows «← Назад» only deeper than one sheet', () => {

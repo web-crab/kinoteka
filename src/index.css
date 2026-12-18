@@ -19,7 +19,8 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
-  html:has(dialog[open]) {
+  html:has(dialog[open]),
+  html:has(.window) {
     overflow: hidden;
   }
   body {
@@ -55,6 +56,70 @@
 }
 
 @layer components {
+  /* The window of a film or a person: the whole screen on a phone, beside the left column from 1024 px. */
+  .window {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-mauve-950);
+  }
+  @media (min-width: 1024px) {
+    .window {
+      left: 248px;
+    }
+  }
+  /* The frame behind a window's header: a phone has it over the top, fading down; a computer
+     at the right, from 60 % of the width, fading left and down. No text lies on it. */
+  .window-backdrop {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 250px;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  }
+  .window-backdrop img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    opacity: 0.42;
+  }
+  .window-backdrop-poster img {
+    opacity: 0.45;
+  }
+  @media (min-width: 1024px) {
+    .window-backdrop {
+      left: 60%;
+      height: auto;
+      bottom: -90px;
+      mask-image:
+        linear-gradient(to right, transparent, #000 45%),
+        linear-gradient(to top, transparent, #000 40%);
+      mask-composite: intersect;
+    }
+    .window-backdrop img {
+      opacity: 0.8;
+    }
+    .window-backdrop-poster img {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .window {
+      transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
+    }
+    @starting-style {
+      .window {
+        transform: translateX(24px);
+        opacity: 0;
+      }
+    }
+  }
   /* Sheets: a full-screen transparent <dialog>, the panel at the bottom (centered from 700 px). */
   .sheet {
     position: fixed;

@@ -28,7 +28,7 @@ export function PersonPage(props: { id: number }) {
   if (!person.data) {
     return (
       <>
-        <h2 id="sheet-title" className="sr-only">
+        <h2 id="window-title" tabIndex={-1} className="sr-only">
           Человек
         </h2>
         {person.isError ? (
@@ -61,7 +61,8 @@ export function PersonPage(props: { id: number }) {
         />
         <div>
           <h2
-            id="sheet-title"
+            id="window-title"
+            tabIndex={-1}
             className="m-0 mb-1.5 font-display text-xl leading-[1.15] font-bold"
           >
             {p.name}

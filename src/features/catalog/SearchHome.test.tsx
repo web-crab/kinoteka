@@ -178,9 +178,8 @@ it('closing a title opened from the search returns to the search with its query'
   const { user } = renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Топчик Матрица 1999' }));
-  await user.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрыть' }),
-  );
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');

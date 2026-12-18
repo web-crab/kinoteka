@@ -63,7 +63,7 @@ it('people alone: no empty TMDB block under them', async () => {
 });
 
 it('a person opens one sheet deep; the query is remembered, the person is no recent title', async () => {
-  const { user, container } = renderApp();
+  const { user } = renderApp();
   await user.type(searchbox(), 'ривз');
   const people = await screen.findByRole('region', { name: 'Люди' });
   await user.click(
@@ -76,11 +76,9 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
       name: 'Киану Ривз',
     }),
   ).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  await waitFor(() =>
-    expect(container.querySelector('dialog')).not.toHaveAttribute('open'),
-  );
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('ривз');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(
@@ -278,7 +276,7 @@ it('the clear button empties the query and returns to the search page', async ()
 });
 
 it('the query stays after a title is opened and closed', async () => {
-  const { user, container } = renderApp();
+  const { user } = renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
     await within(region('Найдено в TMDB')).findByRole('button', {
@@ -286,11 +284,9 @@ it('the query stays after a title is opened and closed', async () => {
     }),
   );
   expect(location.pathname).toBe('/kinoteka/movie/604');
-  await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
-  await waitFor(() =>
-    expect(container.querySelector('dialog')).not.toHaveAttribute('open'),
-  );
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
   expect(
     within(region('Найдено в TMDB')).getByRole('button', {

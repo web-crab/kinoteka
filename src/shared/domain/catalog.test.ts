@@ -9,7 +9,6 @@ import {
   kindOf,
   removeItem,
   renameTag,
-  setKind,
   setStatus,
   toggleTag,
 } from './catalog';
@@ -133,13 +132,6 @@ describe('recipes', () => {
     ]);
   });
 
-  it('setKind changes kind and updated of a saved title only', () => {
-    const c: Catalog = { items: [{ ...matrix, updated: 'U' }], tags: [] };
-    setKind('movie:603', 'cartoon', now)(c);
-    setKind('movie:999', 'series', now)(c);
-    expect(c.items).toEqual([{ ...matrix, kind: 'cartoon', updated: now }]);
-  });
-
   it('toggleTag adds the tag to the end and removes it', () => {
     const c: Catalog = { items: [{ ...matrix, tags: ['b', 'a'] }], tags: [] };
     toggleTag('movie:603', 'b', true)(c);
@@ -211,7 +203,6 @@ describe('commitMessage', () => {
     expect(commitMessage.status('Топчик', 'Матрица')).toBe('Топчик: Матрица');
     expect(commitMessage.tag(true, 'tag', 'Матрица')).toBe('+#tag: Матрица');
     expect(commitMessage.tag(false, 'tag', 'Матрица')).toBe('-#tag: Матрица');
-    expect(commitMessage.kind('Матрица')).toBe('kind: Матрица');
     expect(commitMessage.remove('Матрица')).toBe('delete: Матрица');
     expect(commitMessage.renameTag('a', 'b')).toBe('rename #a → #b');
     expect(commitMessage.deleteTag('a')).toBe('delete #a');

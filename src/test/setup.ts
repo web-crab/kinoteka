@@ -30,3 +30,18 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 };
 
 window.scrollTo = () => {};
+
+// jsdom has no matchMedia: a phone by default; a test of the computer layout mocks it.
+if (typeof window.matchMedia !== 'function') {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}

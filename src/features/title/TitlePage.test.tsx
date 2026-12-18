@@ -1,241 +1,211 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
-import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { searchItems } from '../../shared/tmdb/map';
-import { renderApp } from '../../test/renderApp';
+import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
-
-/** The TMDB score next to the kind select: a hidden «рейтинг» and the number. */
-const rating = (value: string) => (_: string, el: Element | null) =>
-  el?.tagName === 'SPAN' && el.textContent === `рейтинг ${value}`;
+import { renderApp } from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
 const reloaded = searchItems(response).find((i) => i.tmdb === 604)!;
-const sheet = () => screen.getByRole('dialog');
+const win = () => screen.getByRole('dialog');
 const itemOf = (
   services: ReturnType<typeof renderApp>['services'],
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
+const STATUS_NAMES = ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо'];
 
-it('shows an unsaved title from history state with the tags hint', () => {
-  renderApp({ path: '/movie/604', state: { depth: 1, item: reloaded } });
-  const dialog = sheet();
+it('the Matrix window', async () => {
+  renderApp({ path: '/movie/603' });
+  const w = win();
+  expect(within(w).getByRole('heading', { name: 'Матрица' })).toBeVisible();
+  expect(await within(w).findByText('The Matrix')).toBeVisible();
   expect(
-    within(dialog).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
+    within(w).getByText('Фильм · 1999 · США, Австралия · 2 ч 16 мин'),
   ).toBeVisible();
+  expect(within(w).getByText('18+')).toBeVisible();
+  expect(within(w).getByText('фантастика, боевик')).toBeVisible();
+  expect(await within(w).findByText('8.7')).toBeVisible();
+  expect(within(w).getByText('IMDb')).toBeVisible();
+  // Two plates: in the title row on a computer, first in the facts on a phone (CSS picks one).
   expect(
-    within(dialog).getByText(
-      'Сначала выберите статус — потом можно ставить теги.',
-    ),
-  ).toBeVisible();
-  for (const name of ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо']) {
-    expect(within(dialog).getByRole('button', { name })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  }
-  expect(within(dialog).getByRole('link', { name: 'TMDB' })).toHaveAttribute(
-    'href',
-    'https://www.themoviedb.org/movie/604',
+    await within(w).findAllByText('118-е место в топ-250 TMDB'),
+  ).toHaveLength(2);
+  const lana = within(w).getByRole('button', {
+    name: 'Режиссёр Лана Вачовски',
+  });
+  expect(within(lana).getByText('Лана')).not.toBe(
+    within(lana).getByText('Вачовски'),
   );
-  expect(within(dialog).queryByRole('button', { name: 'Удалить' })).toBeNull();
+  expect(
+    within(w).getByRole('button', { name: 'Режиссёр Лилли Вачовски' }),
+  ).toBeVisible();
+  expect(within(w).queryByText(/^Режиссёры?$/)).toBeNull();
+  expect(within(w).queryByRole('combobox', { name: 'Что это' })).toBeNull();
+  expect(within(w).queryByRole('link', { name: /TMDB/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Закрыть' })).toBeNull();
+  expect(within(w).getByRole('button', { name: 'Назад' })).toBeVisible();
 });
 
-it('choosing a status adds the title and keeps the page open', async () => {
+it('awards panel lists the Oscars', async () => {
+  renderApp({ path: '/movie/603' });
+  const panel = await within(win()).findByRole('region', { name: 'Награды' });
+  expect(await within(panel).findByText('4 «Оскара»')).toBeVisible();
+  expect(
+    await within(panel).findByText('Лучший звуковой монтаж'),
+  ).toBeVisible();
+  expect(within(panel).getAllByRole('listitem')).toHaveLength(4);
+  expect(within(panel).queryByText(/номинаци/)).toBeNull();
+});
+
+it('a series: creators, seasons and only the number of Emmys', async () => {
+  renderApp({ path: '/tv/1399' });
+  const w = win();
+  expect(
+    await within(w).findByText(
+      'Сериал · 2011–2019 · США · 8 сезонов, 73 серии · серия ≈ 1 ч',
+    ),
+  ).toBeVisible();
+  expect(
+    within(w).getByRole('button', { name: 'Создатель Дэвид Бениофф' }),
+  ).toBeVisible();
+  const panel = await within(w).findByRole('region', { name: 'Награды' });
+  expect(await within(panel).findByText('59 «Эмми»')).toBeVisible();
+  expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
+  expect(within(w).getByRole('button', { name: 'Мимо' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+it('cast shows 15 people', async () => {
+  renderApp({ path: '/movie/603' });
+  const cast = await within(win()).findByRole('region', { name: 'В ролях' });
+  const people = within(cast).getAllByRole('button');
+  expect(people).toHaveLength(15);
+  expect(people[0]).toHaveAccessibleName('Киану Ривз Нео');
+});
+
+it('collection and similar', async () => {
+  renderApp({ path: '/movie/603' });
+  const coll = await within(win()).findByRole('region', {
+    name: 'Коллекция «Матрица (Коллекция)»',
+  });
+  const parts = within(coll).getAllByRole('button');
+  expect(parts).toHaveLength(4);
+  const here = parts.find((b) => b.getAttribute('aria-current') === 'true')!;
+  expect(here).toHaveAccessibleName(/^Топчик Матрица сейчас/);
+  expect(within(here).getByText('сейчас')).toBeVisible();
+  expect(parts.filter((b) => b.hasAttribute('aria-current'))).toHaveLength(1);
+  // A mini card shows only the status icon on its poster: no score, place or status name.
+  await waitFor(() => expect(within(coll).queryByText('7.1')).toBeNull());
+  expect(within(coll).queryByText('№ 118')).toBeNull();
+  expect(within(here).getByText('Топчик')).toHaveClass('sr-only');
+  const similar = within(win()).getByRole('region', { name: 'Похожее' });
+  expect(
+    within(similar).queryByRole('button', { name: /^Матрица: / }),
+  ).toBeNull();
+  expect(
+    within(similar).getByRole('button', { name: /^Терминатор 2/ }),
+  ).toBeVisible();
+});
+
+it('status buttons', async () => {
   const { user, services, backend } = renderApp({
     path: '/movie/604',
     state: { depth: 1, item: reloaded },
   });
-  await user.click(within(sheet()).getByRole('button', { name: 'Топчик' }));
-  const saved = itemOf(services, 'movie:604');
-  expect(saved).toMatchObject({
+  const group = within(win()).getByRole('group', { name: 'Список' });
+  for (const name of STATUS_NAMES) {
+    expect(within(group).getByRole('button', { name })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  }
+  await user.click(within(group).getByRole('button', { name: 'Топчик' }));
+  expect(itemOf(services, 'movie:604')).toMatchObject({
     status: 'liked',
     kind: 'film',
     title: 'Матрица: Перезагрузка',
   });
-  expect(saved?.added).toEqual(expect.any(String));
-  expect(saved?.updated).toBe(saved?.added);
-  expect(
-    within(sheet()).getByRole('button', { name: 'Топчик' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  expect(within(sheet()).getByRole('status')).toHaveTextContent(
+  expect(screen.getByRole('status')).toHaveTextContent(
     '«Матрица: Перезагрузка» → Топчик',
   );
   expect(location.pathname).toBe('/kinoteka/movie/604');
-  expect(
-    within(sheet()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
-  ).toBeVisible();
-  expect(
-    within(sheet()).getByRole('textbox', { name: 'Новый тег' }),
-  ).toBeVisible();
-  await waitFor(() =>
-    expect(backend.remote.log()).toContain('Топчик: Матрица: Перезагрузка'),
-  );
-});
-
-it('a kind change of a saved title is saved', async () => {
-  const { user, services, backend } = renderApp({ path: '/movie/603' });
-  await user.selectOptions(
-    within(sheet()).getByRole('combobox', { name: 'Что это' }),
-    'Мультфильм',
-  );
-  expect(itemOf(services, 'movie:603')?.kind).toBe('cartoon');
-  await waitFor(() => expect(backend.remote.log()).toContain('kind: Матрица'));
-});
-
-it('the kind chosen before saving is used when adding', async () => {
-  const { user, services } = renderApp({
-    path: '/movie/604',
-    state: { depth: 1, item: reloaded },
-  });
-  const select = within(sheet()).getByRole('combobox', { name: 'Что это' });
-  await user.selectOptions(select, 'Мультфильм');
-  expect(select).toHaveValue('cartoon');
-  expect(itemOf(services, 'movie:604')).toBeUndefined();
-  await user.click(within(sheet()).getByRole('button', { name: 'Пойдет' }));
-  expect(itemOf(services, 'movie:604')).toMatchObject({
-    kind: 'cartoon',
-    status: 'meh',
-  });
-});
-
-it('toggles tags and adds a new one', async () => {
-  const { user, services, backend } = renderApp({ path: '/movie/603' });
-  const dialog = sheet();
-  expect(
-    within(dialog).getByRole('button', { name: 'пересмотреть' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await user.click(within(dialog).getByRole('button', { name: 'с друзьями' }));
-  expect(
-    within(dialog).getByRole('button', { name: 'с друзьями' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  const input = within(dialog).getByRole('textbox', { name: 'Новый тег' });
-  await user.type(input, '  #новый ');
-  await user.click(within(dialog).getByRole('button', { name: 'Добавить' }));
-  expect(within(dialog).getByRole('button', { name: 'новый' })).toHaveAttribute(
+  expect(within(group).getByRole('button', { name: 'Топчик' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  expect(input).toHaveValue('');
-  expect(services.catalog.get().catalog.tags).toContain('новый');
   await waitFor(() =>
-    expect(backend.remote.log()).toEqual(
-      expect.arrayContaining(['+#с друзьями: Матрица', '+#новый: Матрица']),
-    ),
+    expect(backend.remote.log()).toContain('Топчик: Матрица: Перезагрузка'),
   );
+  const before = backend.remote.log().length;
+  await user.click(within(group).getByRole('button', { name: 'Топчик' }));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(backend.remote.log()).toHaveLength(before);
 });
 
-it('«Изменить теги» opens the tag manager', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
-  await user.click(
-    within(sheet()).getByRole('button', { name: 'Изменить теги' }),
-  );
-  expect(location.pathname).toBe('/kinoteka/tags');
-  expect(history.state).toMatchObject({ depth: 2 });
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+it('an unsaved title shows the tags hint and no trash', () => {
+  renderApp({ path: '/movie/604', state: { depth: 1, item: reloaded } });
+  expect(within(win()).getByText('Теги — после выбора списка')).toBeVisible();
+  expect(
+    within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
+  ).toBeNull();
 });
 
-it('shows directors, cast and similar from TMDB', async () => {
-  renderApp({ path: '/movie/603' });
-  const dialog = sheet();
-  const directors = await within(dialog).findByRole('region', {
-    name: 'Режиссёр',
-  });
-  expect(
-    within(directors).getByRole('button', { name: 'Лана Вачовски' }),
-  ).toBeVisible();
-  expect(within(directors).getAllByRole('button')).toHaveLength(2);
-  const cast = within(dialog).getByRole('region', { name: 'В ролях' });
-  expect(
-    within(cast).getByRole('button', { name: 'Киану Ривз Нео' }),
-  ).toBeVisible();
-  const similar = within(dialog).getByRole('region', { name: 'Похожее' });
-  expect(within(similar).getAllByRole('button')).toHaveLength(3);
-  expect(
-    within(similar).getByRole('button', { name: 'Матрица: Перезагрузка 2003' }),
-  ).toBeVisible();
-  expect(
-    within(dialog).getByText(
-      'The Matrix · 1999 · фантастика, боевик · 2 ч 16 мин',
-    ),
-  ).toBeVisible();
-  expect(within(dialog).getByText(rating('8.2'))).toBeVisible();
-});
-
-it('a person opens one sheet deeper', async () => {
-  const { user } = renderApp({ path: '/movie/603' });
-  const directors = await within(sheet()).findByRole('region', {
-    name: 'Режиссёр',
-  });
-  await user.click(
-    within(directors).getByRole('button', { name: 'Лана Вачовски' }),
-  );
-  expect(location.pathname).toMatch(/^\/kinoteka\/person\/\d+$/);
-  expect(history.state).toMatchObject({ depth: 2 });
-});
-
-it('shows the skeleton while details load', async () => {
-  renderApp({ path: '/movie/603' });
-  expect(screen.getByTestId('credits-skeleton')).toBeInTheDocument();
-  await waitFor(() =>
-    expect(screen.queryByTestId('credits-skeleton')).toBeNull(),
-  );
-  expect(
-    within(sheet()).getByRole('region', { name: 'В ролях' }),
-  ).toBeVisible();
-});
-
-it('deletes after confirmation and goes back', async () => {
+it('trash asks once more, then removes and closes', async () => {
   const { user, services, backend } = renderApp({ path: '/movie/603' });
-  await user.click(within(sheet()).getByRole('button', { name: 'Удалить' }));
+  await user.click(
+    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+  );
   expect(itemOf(services, 'movie:603')).toBeDefined();
   await user.click(
-    within(sheet()).getByRole('button', { name: 'Точно удалить?' }),
+    within(win()).getByRole('button', { name: 'Точно убрать?' }),
   );
   expect(itemOf(services, 'movie:603')).toBeUndefined();
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(await screen.findByText('Удалено')).toBeInTheDocument();
   await waitFor(() =>
     expect(backend.remote.log()).toContain('delete: Матрица'),
   );
 });
 
-it('a direct link without a TMDB key says «Нужен ключ TMDB»', () => {
-  renderApp({ path: '/movie/604', cfg: { tmdb: '' } });
-  expect(within(sheet()).getByText('Нужен ключ TMDB')).toBeVisible();
-  expect(screen.queryByTestId('credits-skeleton')).toBeNull();
-});
-
-it('a direct link to an unknown id shows «TMDB: ошибка 404»', async () => {
-  renderApp({ path: '/movie/999' });
-  expect(screen.getByTestId('credits-skeleton')).toBeInTheDocument();
-  expect(await within(sheet()).findByText('TMDB: ошибка 404')).toBeVisible();
-});
-
-it('series show «Создатели»', async () => {
-  renderApp({ path: '/tv/1399' });
-  const creators = await within(sheet()).findByRole('region', {
-    name: 'Создатели',
+it('404 keeps the window usable', async () => {
+  const lost = { ...reloaded, id: 'movie:1', tmdb: 1 };
+  const { user } = renderApp({
+    path: '/movie/1',
+    state: { depth: 1, item: lost },
   });
   expect(
-    within(creators).getByRole('button', { name: 'Дэвид Бениофф' }),
+    within(win()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  expect(
-    within(sheet()).getByText(
-      'Game of Thrones · 2011 · НФ и фэнтези, драма, боевик и приключения · 8 сез.',
-    ),
-  ).toBeVisible();
-  expect(within(sheet()).getByText(rating('8.4'))).toBeVisible();
-  expect(within(sheet()).getByRole('button', { name: 'Мимо' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+});
+
+it('without a TMDB key', async () => {
+  const { user, services } = renderApp({
+    path: '/movie/603',
+    cfg: { tmdb: '' },
+  });
+  expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
+  expect(within(win()).getByRole('heading', { name: 'Матрица' })).toBeVisible();
+  await user.click(within(win()).getByRole('button', { name: 'Пойдет' }));
+  expect(itemOf(services, 'movie:603')?.status).toBe('meh');
+});
+
+it('poster is 2:3 and starts at the top', () => {
+  renderApp({ path: '/movie/603' });
+  const poster = within(win()).getByTestId('window-poster');
+  expect(poster).toHaveClass('self-start');
+  expect(poster).toHaveClass('aspect-[2/3]');
 });
 
 it('the faces of the cast are whole 2:3 photos, not circles', async () => {
   renderApp({ path: '/movie/603', images: 'cdn' });
-  const cast = await within(sheet()).findByRole('region', { name: 'В ролях' });
+  const cast = await within(win()).findByRole('region', { name: 'В ролях' });
   const keanu = within(cast).getByRole('button', { name: /^Киану Ривз/ });
   expectWholePhoto(
     within(keanu).getByTestId('person-photo'),
@@ -245,4 +215,15 @@ it('the faces of the cast are whole 2:3 photos, not circles', async () => {
   const box = within(weaving).getByTestId('person-photo');
   expectPhotoShape(box);
   expect(box).toHaveTextContent(/^Х$/);
+});
+
+it('a person opens one window deeper', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  await user.click(
+    await within(win()).findByRole('button', {
+      name: 'Режиссёр Лана Вачовски',
+    }),
+  );
+  expect(location.pathname).toMatch(/^\/kinoteka\/person\/\d+$/);
+  expect(history.state).toMatchObject({ depth: 2 });
 });

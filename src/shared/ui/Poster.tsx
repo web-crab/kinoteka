@@ -15,12 +15,14 @@ export function Poster(props: {
   sizes: string;
   className?: string;
   imgClassName?: string;
+  testId?: string;
 }) {
   const { backend } = useServices();
   const { poster, title } = props.item;
   return (
     <span
       aria-hidden="true"
+      data-testid={props.testId}
       className={cx(
         'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-mauve-800 p-1.5 text-center text-[13px] text-mauve-400',
         props.className,

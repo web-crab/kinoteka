@@ -1,4 +1,7 @@
+import { useLocation } from 'wouter';
 import { useCatalog, useRecent, useViewState } from '../../app/context';
+import { isWindowPath } from '../../app/nav';
+import { useWide } from '../../shared/lib/useWide';
 import { addQuery } from '../../shared/domain/recent';
 import { visibleItems } from '../../shared/domain/filters';
 import { statusInfo } from '../../shared/domain/labels';
@@ -52,16 +55,26 @@ export function CatalogScreen(props: { q: string; onQ(q: string): void }) {
   const { searching } = place;
   const [, setRecent] = useRecent();
   const typed = props.q.trim() !== '';
+  // Under the window the list is out of reach; on a phone the window covers the header too.
+  const [location] = useLocation();
+  const covered = isWindowPath(location);
+  const wide = useWide();
   // Any click among the results means the query was worth it: the search remembers it.
   const remember = () => {
     if (searching && typed) setRecent((r) => addQuery(r, props.q));
   };
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <Header q={props.q} onQ={props.onQ} place={place} />
+      <Header
+        q={props.q}
+        onQ={props.onQ}
+        place={place}
+        inert={covered && !wide}
+      />
       <main
         className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20"
         onClick={remember}
+        inert={covered}
       >
         {searching ? (
           typed ? (

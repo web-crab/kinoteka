@@ -6,6 +6,7 @@ import {
 } from '../../shared/domain/titleMeta';
 import { fmtRuntime } from '../../shared/tmdb/map';
 import { cx } from '../../shared/lib/cx';
+import { Medal } from '../../shared/ui/Medal';
 import type { CardInfo } from './useCardInfo';
 
 /** From this score up the star is in the accent colour; below it is grey. */
@@ -14,26 +15,6 @@ const GOOD = 7;
 const CHIP =
   'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
 
-/** A medal on a ribbon, filled and slightly rounded like the star. */
-function Medal() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      width="0.95em"
-      height="0.95em"
-      fill="currentColor"
-      stroke="currentColor"
-      strokeWidth={1}
-      strokeLinejoin="round"
-      className="text-accent"
-    >
-      <path d="M8.3 14.2 7 21.5l5-2.6 5 2.6-1.3-7.3" />
-      <circle cx="12" cy="9" r="6.5" />
-    </svg>
-  );
-}
-
 /**
  * What sits on a card's poster: at the upper left the score and a won award, at the
  * upper right (on a phone, where the row is too narrow, the lower right) the place among
@@ -41,16 +22,21 @@ function Medal() {
  * genres and a film's runtime or a series' seasons and episodes. A screen reader hears
  * the score, the place and the award.
  */
-export function PosterInfo(props: { info: CardInfo }) {
+export function PosterInfo(props: { info: CardInfo; bare?: boolean }) {
   const { rating, top, award } = props.info;
   const won = award?.won ? award : null;
+  const heard = (
+    <span className="sr-only">
+      {rating !== null && `рейтинг ${rating.toFixed(1)} `}
+      {top && `№ ${top} в топе TMDB `}
+      {award && awardText(award)}
+    </span>
+  );
+  // A mini card (a strip in a window) is too small for plates: they are only heard.
+  if (props.bare) return heard;
   return (
     <>
-      <span className="sr-only">
-        {rating !== null && `рейтинг ${rating.toFixed(1)} `}
-        {top && `№ ${top} в топе TMDB `}
-        {award && awardText(award)}
-      </span>
+      {heard}
       {(rating !== null || won) && (
         <span
           aria-hidden="true"
@@ -71,7 +57,7 @@ export function PosterInfo(props: { info: CardInfo }) {
           )}
           {won && (
             <span className={CHIP}>
-              <Medal />
+              <Medal className="size-[0.95em]" />
               {won.count}
             </span>
           )}

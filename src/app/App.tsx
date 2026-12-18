@@ -8,6 +8,7 @@ import { ServicesProvider, useSearchPlace, useViewState } from './context';
 import { QueryProvider } from './QueryProvider';
 import type { Services } from './services';
 import { SheetHost } from './SheetHost';
+import { WindowHost } from './WindowHost';
 import { useAutoRefresh } from './useAutoRefresh';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -37,6 +38,7 @@ function Shell() {
   return (
     <>
       <CatalogScreen q={q} onQ={changeQ} />
+      <WindowHost />
       <SheetHost />
       <AuthGate />
       <ToastViewport />

@@ -1,7 +1,7 @@
 import { Settings } from 'lucide-react';
 import { useCatalog, useSearchPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
-import { useSheetNav } from '../../app/nav';
+import { useSheetNav, type SheetState } from '../../app/nav';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -28,6 +28,7 @@ export function Header(props: {
   q: string;
   onQ(q: string): void;
   place: Place;
+  inert?: boolean;
 }) {
   const { backend } = useServices();
   const nav = useSheetNav();
@@ -35,7 +36,25 @@ export function Header(props: {
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
     // fixed bottom bar inside it.
-    <header className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden">
+    <header
+      inert={props.inert}
+      // A click here while a window is open closes it first, then happens again on the list.
+      onClickCapture={(e) => {
+        const depth = (history.state as SheetState | null)?.depth ?? 0;
+        if (depth === 0) return;
+        const target = (e.target as Element).closest<HTMLElement>(
+          'button, a, input, select, label',
+        );
+        if (!target) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void nav.close().then(() => {
+          target.focus({ preventScroll: true });
+          target.click();
+        });
+      }}
+      className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden"
+    >
       <div className="flex h-16 items-center gap-3 lg:contents">
         <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:px-3">
           <Logo />
