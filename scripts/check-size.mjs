@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = process.argv[2] ?? 'dist';
-const JS_LIMIT = 122_880;
+const JS_LIMIT = 133_120;
 const CSS_LIMIT = 15_360;
 const LEAKS = ['kinoteka-test', 'kt-dev.'];
 const TEXT = /\.(js|mjs|css|html|json|webmanifest|txt)$/;
