@@ -12,7 +12,6 @@ import {
 import { lazy, type ReactNode } from 'react';
 import { readCatalogSearch } from '../shared/domain/place';
 import type { Media } from '../shared/domain/types';
-import { personOptions, titleOptions } from '../shared/tmdb/queries';
 import { Shell } from './App';
 import type { Services } from './services';
 import { SheetHost } from './SheetHost';
@@ -64,7 +63,8 @@ const tmdbOf = ({ backend, config }: Services) =>
 /**
  * A window's loader starts loading it and never waits: the window opens at once, with the
  * card's title and its own skeleton. Loaded ahead (a hover, a focus), the window is marked
- * until it opens: one only looked at stays off the disk.
+ * until it opens: one only looked at stays off the disk. The windows' queries come with the
+ * windows' code, not with the first screen; it is fetched in the background after the start.
  */
 const ahead = (preload: boolean) =>
   preload ? { meta: { prefetched: true } } : {};
@@ -80,19 +80,23 @@ const titleLoader =
   ({ context: { services }, params, preload }: WindowLoad) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
-    void services.queryClient.prefetchQuery({
-      ...titleOptions(tmdb, media, params.id),
-      ...ahead(preload),
-    });
+    void import('../shared/tmdb/windowQueries').then(({ titleOptions }) =>
+      services.queryClient.prefetchQuery({
+        ...titleOptions(tmdb, media, params.id),
+        ...ahead(preload),
+      }),
+    );
   };
 
 function personLoader({ context: { services }, params, preload }: WindowLoad) {
   const tmdb = tmdbOf(services);
   if (!tmdb) return;
-  void services.queryClient.prefetchQuery({
-    ...personOptions(tmdb, params.id),
-    ...ahead(preload),
-  });
+  void import('../shared/tmdb/windowQueries').then(({ personOptions }) =>
+    services.queryClient.prefetchQuery({
+      ...personOptions(tmdb, params.id),
+      ...ahead(preload),
+    }),
+  );
 }
 
 const movieRoute = createRoute({

@@ -9,7 +9,7 @@ import {
   type PersonWindow,
   type Work,
 } from '../../shared/tmdb/person';
-import { usePersonWindow } from '../../shared/tmdb/queries';
+import { usePersonWindow } from '../../shared/tmdb/windowQueries';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
   WINDOW_HEADER,

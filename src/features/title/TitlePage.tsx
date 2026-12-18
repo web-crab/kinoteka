@@ -12,7 +12,8 @@ import {
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { topOptions, useTitleWindow } from '../../shared/tmdb/queries';
+import { topOptions } from '../../shared/tmdb/queries';
+import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';

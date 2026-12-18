@@ -7,12 +7,8 @@ import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
-import {
-  topOptions,
-  usePersonWindow,
-  useSearchItems,
-  useTitleWindow,
-} from './queries';
+import { topOptions, useSearchItems } from './queries';
+import { usePersonWindow, useTitleWindow } from './windowQueries';
 
 function setup(cfg: Partial<Cfg> = {}) {
   const storage = new MemoryStorage();

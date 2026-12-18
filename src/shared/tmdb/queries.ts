@@ -1,15 +1,8 @@
-import {
-  queryOptions,
-  skipToken,
-  useQuery,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useTmdb } from '../../app/context';
 import type { Item, Media } from '../domain/types';
 import type { TmdbClient } from './client';
 import { searchResults, type PersonRef } from './map';
-import { mapPersonWindow, type PersonWindow } from './person';
-import { mapCollection, mapTitleWindow, type TitleWindow } from './window';
 
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
@@ -22,34 +15,6 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
     // Old queries leave memory (and the saved cache) after an hour.
     gcTime: HOUR,
     select: searchResults,
-  });
-}
-
-/**
- * A title's window in one query: the details, mapped, with the films of its collection by
- * date. A collection that fails leaves «Все части» out, not the window, and only until
- * the next open.
- */
-export function titleOptions(
-  tmdb: TmdbClient | null,
-  media: Media,
-  id: number,
-) {
-  return queryOptions({
-    queryKey: ['tmdb', 'title', media, id],
-    queryFn: tmdb
-      ? async (): Promise<TitleWindow> => {
-          const window = mapTitleWindow(await tmdb.details(media, id), media);
-          if (!window.collection) return window;
-          const parts = await tmdb
-            .collection(window.collection.id)
-            .then(mapCollection, () => null);
-          return parts
-            ? { ...window, parts }
-            : { ...window, partsFailed: true };
-        }
-      : skipToken,
-    staleTime: (query) => (query.state.data?.partsFailed ? 0 : WEEK),
   });
 }
 
@@ -70,17 +35,6 @@ export function topOptions(tmdb: TmdbClient | null, media: Media) {
           const ids = pages.flatMap((p) => p.results.map((r) => r.id));
           return [...new Set(ids)].slice(0, TOP);
         }
-      : skipToken,
-    staleTime: WEEK,
-  });
-}
-
-/** A person's window, mapped. */
-export function personOptions(tmdb: TmdbClient | null, id: number) {
-  return queryOptions({
-    queryKey: ['tmdb', 'person', id],
-    queryFn: tmdb
-      ? async () => mapPersonWindow(await tmdb.person(id))
       : skipToken,
     staleTime: WEEK,
   });
@@ -113,15 +67,4 @@ export function useSearchItems(q: string): SearchState {
     pending: result.isPending,
     error: result.error,
   };
-}
-
-export function useTitleWindow(
-  media: Media,
-  id: number,
-): UseQueryResult<TitleWindow> {
-  return useQuery(titleOptions(useTmdb(), media, id));
-}
-
-export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
-  return useQuery(personOptions(useTmdb(), id));
 }
