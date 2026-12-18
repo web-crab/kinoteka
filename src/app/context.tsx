@@ -2,7 +2,11 @@
 import { rootRouteId, useSearch } from '@tanstack/react-router';
 import { createContext, use, useMemo, type ReactNode } from 'react';
 import { pruneView } from '../shared/domain/filters';
-import { toPlace, type CatalogPlace } from '../shared/domain/place';
+import {
+  readCatalogSearch,
+  toPlace,
+  type CatalogPlace,
+} from '../shared/domain/place';
 import type { Recent } from '../shared/domain/recent';
 import type { Cfg } from '../shared/domain/types';
 import { useStore } from '../shared/store/store';
@@ -44,9 +48,15 @@ export function useRecent(): [
 /**
  * Where the catalog is, by the address: the list or the search, the type, the tags and the
  * query. A bare address shows the last list. Tags the catalog no longer has are left out.
+ * Only the catalog's own part of the address counts: a window's (the person's order) leaves
+ * the catalog under it as it was.
  */
 export function useCatalogPlace(): CatalogPlace {
-  const search = useSearch({ from: rootRouteId });
+  const search = useSearch({
+    from: rootRouteId,
+    select: readCatalogSearch,
+    structuralSharing: true,
+  });
   const last = useStore(useServices().view);
   const { catalog } = useCatalog();
   const place = toPlace(search, last);

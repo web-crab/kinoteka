@@ -61,8 +61,10 @@ export function CatalogScreen(props: {
   const [, setRecent] = useRecent();
   const typed = props.q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
+  // Only whether there is one: a step from window to window leaves the catalog as it was.
   const covered =
-    useMatch({ from: '/_window', shouldThrow: false }) !== undefined;
+    useMatch({ from: '/_window', shouldThrow: false, select: () => true }) ===
+    true;
   const wide = useWide();
   // Any click among the results means the query was worth it: the search remembers it.
   const remember = () => {
