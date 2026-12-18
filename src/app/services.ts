@@ -1,5 +1,5 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, timeoutManager } from '@tanstack/react-query';
 import type { Persister } from '@tanstack/react-query-persist-client';
 import { del, get, set } from 'idb-keyval';
 import type { Backend } from '../backend';
@@ -18,6 +18,7 @@ import {
   type CatalogStore,
 } from '../shared/sync/catalogStore';
 import { TmdbError } from '../shared/tmdb/client';
+import { longTimers } from './queryCache';
 
 export interface ToastMsg {
   id: number;
@@ -96,6 +97,8 @@ export function createServices(
   config.subscribe(syncRemote);
   catalog.subscribe(() => view.set((v) => pruneView(v, catalog.get().catalog)));
 
+  // Before the client: every timer of the cache goes through it.
+  timeoutManager.setTimeoutProvider(longTimers);
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {

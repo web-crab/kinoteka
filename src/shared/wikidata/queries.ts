@@ -6,9 +6,9 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * The Oscars and Emmys of a title or a person. The parsed list is kept (a few hundred
- * bytes, not the answer) and stays fresh a month: awards change once a year. It is kept the
- * client's week: a month does not fit a timer (2³¹ ms) and would drop it at once. No retry:
- * the service is slow and a second try would only keep the window waiting.
+ * bytes, not the answer) and stays fresh a month, as long as the disk keeps it: awards
+ * change once a year. No retry: the service is slow and a second try would only keep the
+ * window waiting.
  */
 export function awardsOptions(
   wd: WikidataClient | null,
