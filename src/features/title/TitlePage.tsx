@@ -19,6 +19,7 @@ import { Poster } from '../../shared/ui/Poster';
 import { TopPlate, WindowTitle } from '../../shared/ui/WindowTitle';
 import { AwardsPanel } from './AwardsPanel';
 import { StatusRow } from './StatusRow';
+import { TagMenu } from './TagMenu';
 import { TitleStrips } from './TitleStrips';
 import { TrashButton } from './TrashButton';
 
@@ -263,18 +264,7 @@ export function TitlePage(props: { media: Media; id: number }) {
                   }}
                 />
                 {mine ? (
-                  (mine.tags?.length ?? 0) > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {mine.tags?.map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex h-8 items-center rounded-full bg-mauve-800 px-3 text-sm font-semibold text-mauve-100"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )
+                  <TagMenu item={mine} />
                 ) : (
                   <span className="text-[13px] leading-8 text-mauve-400">
                     Теги — после выбора списка

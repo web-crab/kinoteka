@@ -1,0 +1,160 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { renderApp } from '../../test/renderApp';
+
+afterEach(() => vi.restoreAllMocks());
+
+const win = () => screen.getByRole('dialog');
+const tagsOf = (services: ReturnType<typeof renderApp>['services']) =>
+  services.catalog.get().catalog.items.find((i) => i.id === 'movie:603')
+    ?.tags ?? [];
+const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
+const plus = () => within(win()).getByRole('button', { name: 'Тег' });
+
+async function openMenu(user: ReturnType<typeof renderApp>['user']) {
+  await user.click(plus());
+  return within(menu()!);
+}
+
+const goBack = async () => {
+  const back = new Promise((r) =>
+    addEventListener('popstate', r, { once: true }),
+  );
+  act(() => history.back());
+  await act(() => back);
+};
+
+it("chips show only this title's tags", () => {
+  renderApp({ path: '/movie/603' });
+  expect(
+    within(win()).getByRole('button', { name: 'пересмотреть' }),
+  ).toBeVisible();
+  expect(
+    within(win()).queryByRole('button', { name: 'с друзьями' }),
+  ).toBeNull();
+  expect(menu()).toBeNull();
+});
+
+it('«+ Тег» opens a menu with all tags checked as on the title', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  expect(m.getByRole('checkbox', { name: 'пересмотреть' })).toBeChecked();
+  expect(m.getByRole('checkbox', { name: 'с друзьями' })).not.toBeChecked();
+  expect(m.getByRole('checkbox', { name: 'однажды' })).not.toBeChecked();
+  expect(m.getByRole('textbox', { name: 'Найти или создать' })).toHaveFocus();
+  expect(history.state).toMatchObject({ depth: 1, menu: true });
+});
+
+it('a checkbox toggles at once and the menu stays', async () => {
+  const { user, services, backend } = renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  await user.click(m.getByRole('checkbox', { name: 'с друзьями' }));
+  expect(tagsOf(services)).toContain('с друзьями');
+  expect(
+    within(win()).getByRole('button', { name: 'с друзьями' }),
+  ).toBeVisible();
+  expect(menu()).not.toBeNull();
+  expect(m.getByRole('checkbox', { name: 'с друзьями' })).toBeChecked();
+  await waitFor(() =>
+    expect(backend.remote.log()).toContain('+#с друзьями: Матрица'),
+  );
+});
+
+it('typing filters and Enter creates a new tag', async () => {
+  const { user, services } = renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  const field = m.getByRole('textbox', { name: 'Найти или создать' });
+  await user.type(field, 'с др');
+  expect(m.getAllByRole('checkbox')).toHaveLength(1);
+  await user.clear(field);
+  await user.type(field, 'нов');
+  expect(m.queryAllByRole('checkbox')).toHaveLength(0);
+  expect(m.getByRole('button', { name: 'Создать «нов»' })).toBeVisible();
+  await user.keyboard('{Enter}');
+  expect(tagsOf(services)).toContain('нов');
+  expect(field).toHaveValue('');
+  expect(m.getByRole('checkbox', { name: 'нов' })).toBeChecked();
+});
+
+it('Enter on an existing name toggles it', async () => {
+  const { user, services } = renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  await user.type(
+    m.getByRole('textbox', { name: 'Найти или создать' }),
+    'одна{Enter}',
+  );
+  expect(tagsOf(services)).toContain('однажды');
+  expect(services.catalog.get().catalog.tags).not.toContain('одна');
+});
+
+it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  await openMenu(user);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(menu()).toBeNull());
+  expect(win()).toBeInTheDocument();
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(history.state).toEqual({ depth: 1 });
+  expect(plus()).toHaveFocus();
+});
+
+it('«Назад» closes only the menu', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  await openMenu(user);
+  await goBack();
+  expect(menu()).toBeNull();
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(win()).toBeInTheDocument();
+});
+
+it('«Изменить теги…» opens the tags sheet and «Назад» returns to the title', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  await user.click(m.getByRole('button', { name: 'Изменить теги…' }));
+  expect(location.pathname).toBe('/kinoteka/tags');
+  expect(history.state).toEqual({ depth: 2 });
+  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+  await goBack();
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+  expect(history.state).toEqual({ depth: 1 });
+  expect(menu()).toBeNull();
+  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
+});
+
+it('a left-column click with the menu open lands on the catalog', async () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+  const { user } = renderApp({ path: '/movie/603' });
+  await openMenu(user);
+  await user.click(screen.getByRole('button', { name: /^Напотом \d+$/ }));
+  await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(history.state).toEqual({ depth: 0 });
+});
+
+it('a chip opens the same menu', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  await user.click(within(win()).getByRole('button', { name: 'пересмотреть' }));
+  expect(
+    within(menu()!).getByRole('checkbox', { name: 'пересмотреть' }),
+  ).toBeChecked();
+});
+
+it('a click elsewhere in the window closes the menu', async () => {
+  const { user } = renderApp({ path: '/movie/603' });
+  await openMenu(user);
+  await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));
+  await waitFor(() => expect(menu()).toBeNull());
+  expect(location.pathname).toBe('/kinoteka/movie/603');
+});
