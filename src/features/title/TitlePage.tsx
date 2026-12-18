@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
+import { useState } from 'react';
 import { useCatalog, useOmdb, useServices, useTmdb } from '../../app/context';
 import { useSheetNav } from '../../app/nav';
 import {
@@ -154,8 +155,15 @@ export function TitlePage(props: { media: Media; id: number }) {
   const similar = useSimilar(data, catalog.items);
 
   const mine = catalog.items.find((i) => i.id === itemId);
+  // The record as the catalog last had it: after the basket the window keeps it, and a
+  // list puts the title back as it was.
+  const [kept, setKept] = useState(mine);
+  if (mine && mine !== kept) setKept(mine);
   const base =
-    mine ?? (nav.item?.id === itemId ? nav.item : undefined) ?? data?.item;
+    mine ??
+    kept ??
+    (nav.item?.id === itemId ? nav.item : undefined) ??
+    data?.item;
   const place = (top.data?.indexOf(id) ?? -1) + 1 || null;
   // The score waits for the card's data, so it shows once: IMDb's, else TMDB's.
   const score = card.isPending

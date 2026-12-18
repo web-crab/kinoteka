@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
-import { fix, setStatus } from '../../shared/domain/catalog';
+import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
@@ -253,6 +253,30 @@ it('404 keeps the window usable: the title can be saved, removed and saved again
   expect(itemOf(services, 'movie:1')).toMatchObject({ status: 'liked' });
   await user.keyboard('{Escape}');
   await waitFor(() => expect(location.pathname).toBe('/kinoteka/'));
+});
+
+it("removed without TMDB's answer, a title keeps its name and lists and goes back as it was removed", async () => {
+  // A direct link: no record in history.state, TMDB answers 404.
+  const { user, services } = renderApp({ path: '/movie/550' });
+  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  services.catalog.change(toggleTag('movie:550', 'пересмотреть', false), '');
+  await user.click(
+    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+  );
+  await user.click(
+    within(win()).getByRole('button', { name: 'Точно убрать?' }),
+  );
+  expect(itemOf(services, 'movie:550')).toBeUndefined();
+  expect(
+    within(win()).getByRole('heading', { name: 'Бойцовский клуб' }),
+  ).toBeVisible();
+  const lists = within(win()).getByRole('group', { name: 'Список' });
+  await user.click(within(lists).getByRole('button', { name: 'Пойдет' }));
+  expect(itemOf(services, 'movie:550')).toMatchObject({
+    title: 'Бойцовский клуб',
+    status: 'meh',
+    tags: ['с друзьями'],
+  });
 });
 
 it('without a TMDB key: the title row, a hint and the lists, no header', () => {
