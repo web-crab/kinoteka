@@ -137,7 +137,7 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     crew: crew.map((p) => ref(p)),
     crewRole: media === 'movie' ? 'Режиссёр' : 'Создатель',
     cast: (raw.credits?.cast ?? [])
-      .slice(0, 15)
+      .slice(0, 14)
       .map((p) => ref(p, p.character || '')),
     similar,
     collection: collection
