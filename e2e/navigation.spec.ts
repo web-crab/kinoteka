@@ -1,6 +1,6 @@
 import { cards, expect, login, statusTab, test } from './fixtures';
 
-test('movie → actor → movie → Назад → Закрыть; browser back does not reopen', async ({
+test('movie → actor → movie → Назад → Esc; browser back does not reopen', async ({
   page,
 }) => {
   await page.goto('');
@@ -8,7 +8,9 @@ test('movie → actor → movie → Назад → Закрыть; browser back 
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByRole('heading', { name: 'Матрица' })).toBeVisible();
+  await expect(
+    sheet.getByRole('heading', { name: 'Матрица', exact: true }),
+  ).toBeVisible();
   await sheet
     .getByRole('region', { name: 'В ролях' })
     .getByRole('button', { name: /^Киану Ривз/ })
@@ -18,17 +20,17 @@ test('movie → actor → movie → Назад → Закрыть; browser back 
   ).toBeVisible();
   await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
   await sheet
-    .getByRole('region', { name: /^Актёр/ })
+    .getByRole('tabpanel')
     .getByRole('button', { name: /^Матрица: Перезагрузка/ })
     .click();
   await expect(
     sheet.getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  await sheet.getByRole('button', { name: '← Назад' }).click();
+  await sheet.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  await sheet.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/$/);
   await page.goBack();
@@ -43,13 +45,15 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await login(page);
   await page.goto('movie/603');
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByRole('heading', { name: 'Матрица' })).toBeVisible();
-  // The header poster keeps its 110 px (a width class conflict once stretched it).
-  const poster = await sheet.locator('img').first().boundingBox();
-  expect(Math.round(poster?.width ?? 0)).toBe(110);
+  const title = sheet.getByRole('heading', { name: 'Матрица', exact: true });
+  await expect(title).toBeVisible();
+  // The header poster is as wide as a card when five stand in a row; three on a phone.
+  const poster = await sheet.getByTestId('window-poster').boundingBox();
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  expect(poster?.width).toBeCloseTo(wide ? 181 : 113, -0.5);
   await page.reload();
-  await expect(sheet.getByRole('heading', { name: 'Матрица' })).toBeVisible();
-  await sheet.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(title).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/kinoteka\/$/);
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(cards(page)).not.toHaveCount(0);
@@ -86,7 +90,7 @@ test('search page: history, a title closes back to the search, a list keeps the 
   await expect(
     sheet.getByRole('heading', { name: 'Форрест Гамп' }),
   ).toBeVisible();
-  await sheet.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(field).toHaveValue('форрест');
   await expect(found).toBeVisible();
@@ -146,7 +150,7 @@ test('search shows people between own and TMDB titles; a person closes back to t
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
-  await sheet.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/$/);
   await expect(field).toHaveValue('ри');

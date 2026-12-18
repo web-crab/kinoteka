@@ -15,7 +15,7 @@ test('search → add to Топчик → visible in the tab', async ({ page }) =
   const liked = sheet.getByRole('button', { name: 'Топчик', exact: true });
   await liked.click();
   await expect(liked).toHaveAttribute('aria-pressed', 'true');
-  await sheet.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await page.getByRole('button', { name: 'Очистить' }).click();
   await statusTab(page, 'Топчик').click();

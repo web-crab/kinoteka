@@ -24,6 +24,8 @@ test('a second launch offline shows the catalog and a direct link', async ({
   await expect(cards(page).first()).toHaveAccessibleName(/^Матрица/);
   await page.goto('movie/603');
   await expect(
-    page.getByRole('dialog').getByRole('heading', { name: 'Матрица' }),
+    page
+      .getByRole('dialog')
+      .getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
 });
