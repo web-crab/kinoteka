@@ -1,7 +1,7 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { QueryProvider } from '../../app/QueryProvider';
 import { ServicesProvider } from '../../app/context';
 import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
@@ -27,7 +27,9 @@ function setup(cfg: Partial<Cfg> = {}) {
   );
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
-      <QueryProvider>{children}</QueryProvider>
+      <QueryClientProvider client={services.queryClient}>
+        {children}
+      </QueryClientProvider>
     </ServicesProvider>
   );
   return { services, wrapper };

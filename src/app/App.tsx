@@ -1,3 +1,4 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import {
   Outlet,
   RouterProvider,
@@ -19,7 +20,6 @@ import { idle } from '../shared/lib/idle';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useCatalogPlace, useServices } from './context';
 import { WindowLinkScope } from './WindowLink';
-import { QueryProvider } from './QueryProvider';
 import type { AppRouter } from './router';
 import type { Services } from './services';
 import { useAutoRefresh } from './useAutoRefresh';
@@ -85,9 +85,9 @@ export function Shell() {
 export function App(props: { services: Services; router: AppRouter }) {
   return (
     <ServicesProvider services={props.services}>
-      <QueryProvider>
+      <QueryClientProvider client={props.services.queryClient}>
         <RouterProvider router={props.router} />
-      </QueryProvider>
+      </QueryClientProvider>
     </ServicesProvider>
   );
 }
