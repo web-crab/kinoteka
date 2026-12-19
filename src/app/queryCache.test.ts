@@ -1,6 +1,30 @@
 import { QueryClient, QueryObserver, type Query } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
-import { diskCache, forDisk, keepOnDisk, type DiskStore } from './queryCache';
+import omdbTitles from '../backend/fixtures/omdb.json';
+import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
+import movie603 from '../backend/fixtures/tmdb/movie-603.json';
+import person2975 from '../backend/fixtures/tmdb/person-2975.json';
+import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
+import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
+import type { OmdbTitle } from '../shared/omdb/client';
+import { omdbInfo } from '../shared/omdb/map';
+import { briefOf } from '../shared/tmdb/map';
+import { mapPersonWindow } from '../shared/tmdb/person';
+import type {
+  TmdbCollection,
+  TmdbDetails,
+  TmdbPerson,
+} from '../shared/tmdb/types';
+import { mapCollection, mapTitleWindow } from '../shared/tmdb/window';
+import type { WikidataAnswer } from '../shared/wikidata/client';
+import { awardsOf } from '../shared/wikidata/map';
+import {
+  diskCache,
+  forDisk,
+  keepOnDisk,
+  VERSION,
+  type DiskStore,
+} from './queryCache';
 
 const DAY = 24 * 60 * 60 * 1000;
 const card = { brief: { rating: 8.2, country: 'US' }, omdb: null };
@@ -20,6 +44,23 @@ function memoryStore() {
   return store;
 }
 
+type Store = ReturnType<typeof memoryStore>;
+
+interface Copy {
+  state: { queries: { queryKey: unknown[]; state: { data: unknown } }[] };
+}
+
+const copyOf = (store: Store) =>
+  store.data.get('kt-dev.cache') as Copy | undefined;
+
+/** The keys on the disk, as 'card:movie:603'. */
+const saved = (store: Store) =>
+  copyOf(store)?.state.queries.map((q) => q.queryKey.join(':')) ?? [];
+
+const savedData = (store: Store, key: string) =>
+  copyOf(store)?.state.queries.find((q) => q.queryKey.join(':') === key)?.state
+    .data;
+
 /** The page goes to the background: another tab, the phone locked. */
 function hidePage() {
   Object.defineProperty(document, 'visibilityState', {
@@ -27,6 +68,17 @@ function hidePage() {
     get: () => 'hidden',
   });
   document.dispatchEvent(new Event('visibilitychange'));
+}
+
+/** A window opens and closes: its query gets an observer for a moment. */
+async function openWindow(client: QueryClient, id: number) {
+  const stop = new QueryObserver(client, {
+    queryKey: ['tmdb', 'title', 'movie', id],
+    queryFn: async () => ({ id }),
+    staleTime: Infinity,
+  }).subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(10);
+  stop();
 }
 
 afterEach(() => {
@@ -76,78 +128,155 @@ it('what waits is written at once when the page goes to the background', async (
   expect(store.set).toHaveBeenCalledTimes(1);
 });
 
-it('a window fetched on a hover goes to the disk once it is opened', async () => {
+it('a window only fetched ahead writes nothing; once opened it is on the disk, and stays there when fetched ahead again', async () => {
   vi.useFakeTimers();
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  const key = ['tmdb', 'title', 'movie', 603];
-  const queryFn = async () => ({ title: 'Матрица' });
-  await client.prefetchQuery({
-    queryKey: key,
-    queryFn,
-    meta: { prefetched: true },
-  });
+  const queryKey = ['tmdb', 'title', 'movie', 603];
+  let answers = 0;
+  const queryFn = async () => ({ title: 'Матрица', answer: ++answers });
+  // A hover or a focus: the router's loader fetches the window ahead.
+  await client.query({ queryKey, queryFn });
   await vi.advanceTimersByTimeAsync(1100);
-  const saved = () =>
-    (
-      store.data.get('kt-dev.cache') as
-        { state: { queries: { queryKey: unknown[] }[] } } | undefined
-    )?.state.queries.map((q) => q.queryKey.join(':')) ?? [];
-  expect(saved()).not.toContain('tmdb:title:movie:603');
+  expect(store.set).not.toHaveBeenCalled();
   // The window opens: the data is there and fresh, nothing is asked again.
-  const opened = new QueryObserver(client, {
-    queryKey: key,
+  const stop = new QueryObserver(client, {
+    queryKey,
     queryFn,
     staleTime: Infinity,
-  });
-  const stop = opened.subscribe(() => {});
+  }).subscribe(() => {});
   await vi.advanceTimersByTimeAsync(1100);
-  expect(saved()).toContain('tmdb:title:movie:603');
+  expect(savedData(store, 'tmdb:title:movie:603')).toEqual({
+    title: 'Матрица',
+    answer: 1,
+  });
   stop();
+  // A week later its card is focused again: the window is fetched anew and stays.
+  await client.query({ queryKey, queryFn, staleTime: 0 });
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(savedData(store, 'tmdb:title:movie:603')).toEqual({
+    title: 'Матрица',
+    answer: 2,
+  });
 });
 
-it('the disk keeps cards, top lists, awards and windows; not searches, errors or answers older than a month', () => {
-  const q = (key: unknown[], status = 'success', age = DAY) =>
+it('of the windows, the disk keeps the twenty opened last, a window opened again from memory too', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  client.setQueryData(['card', 'movie', 1], card);
+  for (let id = 0; id < 20; id++) await openWindow(client, id);
+  // Opened again: the data is fresh, nothing is fetched.
+  await openWindow(client, 0);
+  for (let id = 20; id < 25; id++) await openWindow(client, id);
+  await vi.advanceTimersByTimeAsync(1100);
+  const windows = saved(store).filter((k) => k.startsWith('tmdb:title'));
+  expect(windows).toHaveLength(20);
+  expect(windows).toContain('tmdb:title:movie:0');
+  expect(windows).not.toContain('tmdb:title:movie:1');
+  expect(windows).not.toContain('tmdb:title:movie:5');
+  expect(windows).toContain('tmdb:title:movie:6');
+  expect(saved(store)).toContain('card:movie:1');
+});
+
+it('the opened windows are remembered with the copy', async () => {
+  vi.useFakeTimers();
+  const store = memoryStore();
+  const first = new QueryClient();
+  await diskCache(first, 'kt-dev.', store).restore();
+  for (let id = 0; id < 20; id++) await openWindow(first, id);
+  await vi.advanceTimersByTimeAsync(1100);
+  // The next start: one more window opened pushes out the oldest, not the others.
+  const next = new QueryClient();
+  await diskCache(next, 'kt-dev.', store).restore();
+  await openWindow(next, 20);
+  await vi.advanceTimersByTimeAsync(1100);
+  const windows = saved(store).filter((k) => k.startsWith('tmdb:title'));
+  expect(windows).toHaveLength(20);
+  expect(windows).not.toContain('tmdb:title:movie:0');
+  expect(windows).toContain('tmdb:title:movie:1');
+  expect(windows).toContain('tmdb:title:movie:20');
+});
+
+it('a refetch that failed keeps the last answer on the disk, to be asked again', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  const queryKey = ['card', 'tv', 1399];
+  client.setQueryData(queryKey, card);
+  // No network: the answer stays on screen, its refetch fails.
+  await client
+    .query({ queryKey, queryFn: () => Promise.reject(new Error('offline')) })
+    .catch(() => {});
+  expect(client.getQueryState(queryKey)?.status).toBe('error');
+  client.setQueryData(['card', 'movie', 603], card);
+  await vi.advanceTimersByTimeAsync(1100);
+  const next = new QueryClient();
+  await diskCache(next, 'kt-dev.', store).restore();
+  expect(next.getQueryData(queryKey)).toEqual(card);
+  expect(next.getQueryState(queryKey)).toMatchObject({
+    status: 'success',
+    error: null,
+    fetchFailureReason: null,
+    isInvalidated: true,
+  });
+});
+
+it('what leaves the cache leaves the disk too: a new OMDb key, an answer forgotten', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  client.setQueryData(['card', 'movie', 1], card);
+  client.setQueryData(['card', 'movie', 2], card);
+  await vi.advanceTimersByTimeAsync(1100);
+  client.removeQueries({ queryKey: ['card', 'movie', 1] });
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(saved(store)).toEqual(['card:movie:2']);
+});
+
+it('the disk keeps cards, top lists, awards and opened windows; not searches, windows only fetched ahead, or answers never come or older than a month', () => {
+  const q = (key: unknown[], status = 'success', age = DAY, answered = true) =>
     ({
       queryKey: key,
-      state: { status, dataUpdatedAt: Date.now() - age },
+      queryHash: JSON.stringify(key),
+      state: {
+        status,
+        data: answered ? {} : undefined,
+        dataUpdatedAt: Date.now() - age,
+      },
     }) as unknown as Query;
-  expect(keepOnDisk(q(['card', 'movie', 1]))).toBe(true);
-  expect(keepOnDisk(q(['tmdb', 'top', 'movie']))).toBe(true);
-  expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']))).toBe(true);
-  expect(keepOnDisk(q(['tmdb', 'title', 'movie', 1]))).toBe(true);
-  expect(keepOnDisk(q(['tmdb', 'person', 1]))).toBe(true);
-  // A window only fetched ahead, on a hover, stays in memory.
-  const hovered = {
-    ...q(['tmdb', 'title', 'movie', 2]),
-    meta: { prefetched: true },
-  };
-  expect(keepOnDisk(hovered as unknown as Query)).toBe(false);
-  expect(keepOnDisk(q(['tmdb', 'search', 'матрица']))).toBe(false);
-  expect(keepOnDisk(q(['card', 'movie', 1], 'error'))).toBe(false);
-  expect(keepOnDisk(q(['card', 'movie', 1], 'success', 29 * DAY))).toBe(true);
-  expect(keepOnDisk(q(['card', 'movie', 1], 'success', 31 * DAY))).toBe(false);
+  const opened = [
+    JSON.stringify(['tmdb', 'title', 'movie', 1]),
+    JSON.stringify(['tmdb', 'person', 1]),
+  ];
+  expect(keepOnDisk(q(['card', 'movie', 1]), opened)).toBe(true);
+  expect(keepOnDisk(q(['tmdb', 'top', 'movie']), opened)).toBe(true);
+  expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']), opened)).toBe(true);
+  expect(keepOnDisk(q(['tmdb', 'title', 'movie', 1]), opened)).toBe(true);
+  expect(keepOnDisk(q(['tmdb', 'person', 1]), opened)).toBe(true);
+  expect(keepOnDisk(q(['tmdb', 'title', 'movie', 2]), opened)).toBe(false);
+  expect(keepOnDisk(q(['tmdb', 'search', 'матрица']), opened)).toBe(false);
+  // A new kind of query stays in memory until the disk is told to keep it.
+  expect(keepOnDisk(q(['tmdb', 'season', 1399, 1]), opened)).toBe(false);
+  expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
+  // A refetch that failed keeps its answer; a first try that failed has none.
+  expect(keepOnDisk(q(['card', 'movie', 1], 'error'), opened)).toBe(true);
+  expect(
+    keepOnDisk(q(['card', 'movie', 1], 'error', DAY, false), opened),
+  ).toBe(false);
+  expect(keepOnDisk(q(['card', 'movie', 1], 'success', 29 * DAY), opened)).toBe(
+    true,
+  );
+  expect(keepOnDisk(q(['card', 'movie', 1], 'success', 31 * DAY), opened)).toBe(
+    false,
+  );
 });
 
-it('of the windows, the disk keeps the twenty newest', () => {
-  const client = new QueryClient();
-  for (let i = 0; i < 25; i++) {
-    client.setQueryData(
-      ['tmdb', 'title', 'movie', i],
-      { i },
-      { updatedAt: Date.now() - (25 - i) * 1000 },
-    );
-  }
-  client.setQueryData(['card', 'movie', 1], card);
-  const keys = forDisk(client).queries.map((q) => q.queryKey);
-  expect(keys.filter((k) => k[1] === 'title')).toHaveLength(20);
-  expect(keys).toContainEqual(['tmdb', 'title', 'movie', 24]);
-  expect(keys).not.toContainEqual(['tmdb', 'title', 'movie', 4]);
-  expect(keys).toContainEqual(['card', 'movie', 1]);
-});
-
-it('an answer older than a month is not read back; the old copy of the whole cache is dropped', async () => {
+it('an answer older than a month is not read back', async () => {
   const store = memoryStore();
   const old = new QueryClient();
   old.setQueryData(['card', 'movie', 1], card, {
@@ -155,10 +284,11 @@ it('an answer older than a month is not read back; the old copy of the whole cac
   });
   old.setQueryData(['card', 'movie', 2], card);
   store.data.set('kt-dev.cache', {
-    version: 2,
+    version: VERSION,
+    opened: [],
     state: {
       queries: [
-        ...forDisk(old).queries,
+        ...forDisk(old, []).queries,
         {
           queryKey: ['card', 'movie', 1],
           queryHash: '["card","movie",1]',
@@ -168,12 +298,63 @@ it('an answer older than a month is not read back; the old copy of the whole cac
       mutations: [],
     },
   });
-  store.data.set('kt-dev.tmdb', '{"a huge":"string"}');
   const client = new QueryClient();
   await diskCache(client, 'kt-dev.', store).restore();
   expect(client.getQueryData(['card', 'movie', 2])).toEqual(card);
   expect(client.getQueryData(['card', 'movie', 1])).toBeUndefined();
+});
+
+/** A short fingerprint of a text (FNV-1a). */
+function fingerprint(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+it('what a device keeps for a month is what VERSION says it is', () => {
+  const film = movie603 as TmdbDetails;
+  const series = tv1399 as TmdbDetails;
+  const kept = [
+    briefOf(film, 'movie'),
+    briefOf(series, 'tv'),
+    omdbInfo((omdbTitles as Record<string, OmdbTitle>).tt0133093!),
+    mapTitleWindow(film, 'movie'),
+    mapTitleWindow(series, 'tv'),
+    mapCollection(collection2344 as TmdbCollection),
+    mapPersonWindow(person2975 as TmdbPerson),
+    awardsOf(awards603 as WikidataAnswer),
+  ];
+  // Changed what a mapper returns, its fields or its values? Raise VERSION in
+  // queryCache.ts, so a copy written by the older code is not read, and put the new
+  // fingerprint under it.
+  const FINGERPRINTS: Record<number, string> = { 3: '8816d1e2' };
+  expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
+});
+
+it('a copy of an older shape is not read', async () => {
+  const store = memoryStore();
+  const old = new QueryClient();
+  old.setQueryData(['card', 'movie', 1], card);
+  store.data.set('kt-dev.cache', {
+    version: VERSION - 1,
+    opened: [],
+    state: forDisk(old, []),
+  });
+  const client = new QueryClient();
+  await diskCache(client, 'kt-dev.', store).restore();
+  expect(client.getQueryData(['card', 'movie', 1])).toBeUndefined();
+});
+
+it('the old copy of the whole cache is dropped after the read: the first frame does not wait for it', async () => {
+  const store = memoryStore();
+  store.data.set('kt-dev.tmdb', '{"a huge":"string"}');
+  await diskCache(new QueryClient(), 'kt-dev.', store).restore();
   expect(store.data.has('kt-dev.tmdb')).toBe(false);
+  expect(store.get.mock.invocationCallOrder[0]).toBeLessThan(
+    store.del.mock.invocationCallOrder[0]!,
+  );
 });
 
 it('without IndexedDB (a private window) the app starts with an empty cache', async () => {
@@ -192,7 +373,11 @@ it('clearing empties the cache and its copy on the disk', async () => {
   const disk = diskCache(client, 'kt-dev.', store);
   await disk.restore();
   client.setQueryData(['card', 'movie', 1], card);
-  store.data.set('kt-dev.cache', { version: 2, state: forDisk(client) });
+  store.data.set('kt-dev.cache', {
+    version: VERSION,
+    opened: [],
+    state: forDisk(client, []),
+  });
   await disk.clear();
   expect(client.getQueryData(['card', 'movie', 1])).toBeUndefined();
   expect(store.data.has('kt-dev.cache')).toBe(false);

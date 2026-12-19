@@ -61,39 +61,33 @@ const tmdbId = {
 // Another title or person is a new window: nothing of the last one stays.
 const remountDeps = ({ params }: { params: unknown }) => params;
 
-/**
- * A window's loader starts loading it and never waits: the window opens at once, with the
- * card's title and its own skeleton. Loaded ahead (a hover, a focus), the window is marked
- * until it opens: one only looked at stays off the disk.
- */
-const ahead = (preload: boolean) =>
-  preload ? { meta: { prefetched: true } } : {};
+interface WindowLoad {
+  context: RouterContext;
+  params: { id: number };
+}
 
 /** A failed load is the window's to show (its own query); the loader stays quiet. */
 const ignore = () => {};
 
-interface WindowLoad {
-  context: RouterContext;
-  params: { id: number };
-  preload: boolean;
-}
-
+/**
+ * A window's loader starts loading it and never waits: the window opens at once, with the
+ * card's title and its own skeleton. Loaded ahead (a hover, a focus), it stays in memory:
+ * the disk keeps only the windows that opened (queryCache.ts).
+ */
 const titleLoader =
   (media: Media) =>
-  ({ context: { services }, params, preload }: WindowLoad) => {
+  ({ context: { services }, params }: WindowLoad) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
     services.queryClient
-      .query({ ...titleOptions(tmdb, media, params.id), ...ahead(preload) })
+      .query(titleOptions(tmdb, media, params.id))
       .catch(ignore);
   };
 
-function personLoader({ context: { services }, params, preload }: WindowLoad) {
+function personLoader({ context: { services }, params }: WindowLoad) {
   const tmdb = tmdbOf(services);
   if (!tmdb) return;
-  services.queryClient
-    .query({ ...personOptions(tmdb, params.id), ...ahead(preload) })
-    .catch(ignore);
+  services.queryClient.query(personOptions(tmdb, params.id)).catch(ignore);
 }
 
 const movieRoute = createRoute({
