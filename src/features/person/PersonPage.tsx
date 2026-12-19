@@ -25,17 +25,25 @@ const IN_CATALOG = 'catalog';
 const HEAD =
   'm-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400';
 
-/** The Oscars and Emmys of a person, cards in a strip; nothing without them. */
+/**
+ * The Oscars and Emmys of a person, cards in a strip; nothing without them. On a computer the
+ * strip takes the height left beside the photo, the cards' bottom on the photo's: from a zero
+ * basis, so the cards do not make the row taller; at least four lines of a category. The
+ * padding for the scrollbar and the focus ring hangs below.
+ */
 function Awards(props: { person: PersonWindow }) {
   const wd = useAwards(props.person.imdb);
   const list = wd.data ?? [];
   if (!list.length) return null;
   return (
-    <section aria-label="Награды" className="col-span-full mt-3 min-w-0">
+    <section
+      aria-label="Награды"
+      className="col-span-full mt-3 min-w-0 lg:flex lg:flex-1 lg:flex-col"
+    >
       <h3 className={HEAD}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
-      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0">
+      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
         {list.map((a) => (
           <AwardCard
             key={`${a.award}-${a.won}-${a.year}-${a.category}-${a.work?.title ?? ''}`}

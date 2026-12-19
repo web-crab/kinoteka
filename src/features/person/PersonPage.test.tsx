@@ -43,9 +43,9 @@ it('award cards', async () => {
     expect.stringMatching(/^номинация на «Оскар» 1994/),
     expect.stringMatching(/^номинация на «Эмми» 1996/),
   ]);
-  // 56 px wide: the browser takes w185 from the set.
+  // 56 px wide on a phone, up to 160 on a computer: the browser takes w185 or w342 from the set.
   const img = cards[0]!.querySelector('img');
-  expect(img).toHaveAttribute('sizes', '56px');
+  expect(img).toHaveAttribute('sizes', '(min-width: 1024px) 160px, 56px');
   expect(img?.getAttribute('srcset')).toContain(
     'https://image.tmdb.org/t/p/w185/5S00zTt1wwdEeIXv9kfMltSHhCG.jpg 185w',
   );
