@@ -52,20 +52,19 @@ const t = (over: Partial<Title>): Title => ({
   ...over,
 });
 
-test('the four tops by IMDb type and genres', () => {
+test('the four tops by IMDb type and animation; documentaries and shows stay', () => {
   expect(kindOfTitle(t({}))).toBe('film');
   expect(kindOfTitle(t({ genres: ['Animation', 'Family'] }))).toBe('cartoon');
-  expect(kindOfTitle(t({ genres: ['Documentary', 'Music'] }))).toBeNull();
+  expect(kindOfTitle(t({ genres: ['Documentary', 'Music'] }))).toBe('film');
   expect(kindOfTitle(t({ type: 'tvMiniSeries' }))).toBe('series');
   expect(kindOfTitle(t({ type: 'tvSeries', genres: ['Documentary'] }))).toBe(
     'series',
   );
-  expect(
-    kindOfTitle(t({ type: 'tvSeries', genres: ['Reality-TV'] })),
-  ).toBeNull();
-  expect(
-    kindOfTitle(t({ type: 'tvSeries', genres: ['Talk-Show'] })),
-  ).toBeNull();
+  for (const genre of ['Reality-TV', 'Talk-Show', 'News', 'Game-Show']) {
+    expect(kindOfTitle(t({ type: 'tvSeries', genres: [genre] }))).toBe(
+      'series',
+    );
+  }
   expect(
     kindOfTitle(t({ type: 'tvSeries', genres: ['Animation', 'Action'] })),
   ).toBe('animseries');

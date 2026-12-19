@@ -64,34 +64,31 @@ export function readRatings(line: string): [number, number, number] | null {
   return [imdb, Math.round(Number(score) * 10), Number(votes)];
 }
 
-const FILM_TYPES = new Set(['movie']);
 const SERIES_TYPES = new Set(['tvSeries', 'tvMiniSeries']);
-/** Not a series to watch: shows of the day. Documentary series stay, as in IMDb's own top. */
-const NOT_SERIES = new Set(['Reality-TV', 'Talk-Show', 'News', 'Game-Show']);
 
-/** Which top a title may stand in; null for none (a documentary film, a talk show, an episode). */
+/**
+ * Which top a title may stand in; null for none (an episode, a short, a TV film).
+ * Documentaries, talk shows and the like stay, as in IMDb's own tops: on real data they
+ * take a few places of the films and about a tenth of the series.
+ */
 export function kindOfTitle(t: Pick<Title, 'type' | 'genres'>): Kind | null {
   const animated = t.genres.includes('Animation');
-  if (FILM_TYPES.has(t.type)) {
-    if (t.genres.includes('Documentary')) return null;
-    return animated ? 'cartoon' : 'film';
-  }
-  if (SERIES_TYPES.has(t.type)) {
-    if (animated) return 'animseries';
-    return t.genres.some((g) => NOT_SERIES.has(g)) ? null : 'series';
-  }
+  if (t.type === 'movie') return animated ? 'cartoon' : 'film';
+  if (SERIES_TYPES.has(t.type)) return animated ? 'animseries' : 'series';
   return null;
 }
 
 /**
  * Who may stand in a top (`votes` at least) and m of the weighted score (`weight`): how
- * many votes a score needs to count in full. Films as IMDb counts its Top 250.
+ * many votes a score needs to count in full. Films as IMDb counts its Top 250. Tuned on
+ * the datasets of December 2026: with less weight, a new series or anime of its fans
+ * (9.3 from 30 000 votes) stood above «Друзья» and «Симпсоны».
  */
 export const TOP_RULES: Record<Kind, { votes: number; weight: number }> = {
   film: { votes: 25_000, weight: 25_000 },
-  cartoon: { votes: 25_000, weight: 25_000 },
-  series: { votes: 10_000, weight: 10_000 },
-  animseries: { votes: 5_000, weight: 5_000 },
+  cartoon: { votes: 25_000, weight: 50_000 },
+  series: { votes: 10_000, weight: 25_000 },
+  animseries: { votes: 10_000, weight: 25_000 },
 };
 
 /**
