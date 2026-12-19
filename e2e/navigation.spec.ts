@@ -90,7 +90,7 @@ test('search page: history, a title closes back to the search, the field keeps i
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(0);
 
   await field.fill('форрест');
-  const found = page.getByRole('region', { name: 'Найдено в TMDB' });
+  const found = page.getByRole('region', { name: 'В каталоге' });
   const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('dialog');
@@ -138,13 +138,13 @@ test('search shows people between own and TMDB titles; a person closes back to t
     .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-    /^В каталоге/,
+    /^В кинотеке/,
     /^Люди/,
-    /^Найдено в TMDB/,
+    /^В каталоге/,
   ]);
   // A person is as wide as a title card, the photo 2:3; name and job 14 px.
   const card = await main
-    .getByRole('region', { name: 'Найдено в TMDB' })
+    .getByRole('region', { name: 'В каталоге' })
     .getByRole('link')
     .first()
     .boundingBox();

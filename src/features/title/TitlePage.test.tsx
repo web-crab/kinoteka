@@ -224,7 +224,7 @@ it('an unsaved title has no tags and no trash', async () => {
   await within(win()).findByRole('group', { name: 'Список' });
   expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
   expect(
-    within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
+    within(win()).queryByRole('button', { name: 'Убрать из кинотеки' }),
   ).toBeNull();
 });
 
@@ -234,7 +234,7 @@ it('trash asks once more, then removes; the window stays', async () => {
   });
   const lists = await within(win()).findByRole('group', { name: 'Список' });
   await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
   );
   expect(itemOf(services, 'movie:603')).toBeDefined();
   await user.click(
@@ -255,7 +255,7 @@ it('trash asks once more, then removes; the window stays', async () => {
   }
   expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
   expect(
-    within(win()).queryByRole('button', { name: 'Убрать из каталога' }),
+    within(win()).queryByRole('button', { name: 'Убрать из кинотеки' }),
   ).toBeNull();
   await waitFor(() =>
     expect(backend.remote.log()).toContain('delete: Матрица'),
@@ -279,7 +279,7 @@ it('404 keeps the window usable: the title can be saved, removed and saved again
     title: 'Матрица: Перезагрузка',
   });
   await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
   );
   await user.click(
     within(win()).getByRole('button', { name: 'Точно убрать?' }),
@@ -297,7 +297,7 @@ it("removed without TMDB's answer, a title keeps its name and lists and goes bac
   expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
   services.catalog.change(toggleTag('movie:550', 'пересмотреть', false), '');
   await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
   );
   await user.click(
     within(win()).getByRole('button', { name: 'Точно убрать?' }),
@@ -322,7 +322,7 @@ it('without a TMDB key: the title row, a hint and the lists, no header', async (
   expect(within(win()).getByRole('group', { name: 'Список' })).toBeVisible();
   expect(within(win()).queryByTestId('window-poster')).toBeNull();
   expect(
-    within(win()).getByRole('button', { name: 'Убрать из каталога' }),
+    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
   ).toBeVisible();
 });
 

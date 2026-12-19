@@ -71,7 +71,7 @@ it('typing puts the query in the address; a letter is no step of history', async
 it('an address with a query opens the search with it', async () => {
   await renderApp({ path: '/?q=мат' });
   expect(searchbox()).toHaveValue('мат');
-  expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
 });
 
 it('a window keeps the place of the catalog in its address', async () => {
