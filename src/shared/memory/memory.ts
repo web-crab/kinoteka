@@ -1,5 +1,6 @@
-import type { Item, Kind, Media } from '../domain/types';
+import type { Item, Kind } from '../domain/types';
 import type { Award } from '../omdb/map';
+import { KINDS, mediaOf } from './build';
 import { imdbNumber, unpackRatings, type PackedRatings } from './codec';
 
 /** A place of a top as the memory file keeps it: what a card needs. */
@@ -35,16 +36,6 @@ export interface Memory {
   /** The 250 best of each type, the best first, as catalog records. */
   tops: Record<Kind, Item[]>;
 }
-
-export const KINDS: readonly Kind[] = [
-  'film',
-  'series',
-  'cartoon',
-  'animseries',
-];
-
-export const mediaOf = (kind: Kind): Media =>
-  kind === 'film' || kind === 'cartoon' ? 'movie' : 'tv';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -1,7 +1,19 @@
 // How the memory is built from IMDb's datasets (datasets.imdbws.com): the scores kept and
 // the four tops. Pure: the build script streams the files through it. The script runs
 // this file in Node as it is, so it imports with «.ts» and only types from the site.
-import type { Kind } from '../domain/types.ts';
+import type { Kind, Media } from '../domain/types.ts';
+
+/** The tops, in the catalog's order of types. */
+export const KINDS: readonly Kind[] = [
+  'film',
+  'series',
+  'cartoon',
+  'animseries',
+];
+
+/** Films and cartoons are TMDB's movies, the series its tv. */
+export const mediaOf = (kind: Kind): Media =>
+  kind === 'film' || kind === 'cartoon' ? 'movie' : 'tv';
 
 /** A title of title.basics with its line of title.ratings. */
 export interface Title {

@@ -18,5 +18,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "e2e", "vite-plugins", "*.config.ts"]
+  "include": ["src", "e2e", "vite-plugins", "scripts", "*.config.ts"]
 }
