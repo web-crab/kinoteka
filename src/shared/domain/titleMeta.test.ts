@@ -13,9 +13,12 @@ describe('years on a card', () => {
     expect(yearsOf('1999', undefined)).toBe('1999');
   });
 
-  it('an ended series: first and last year, once when they are the same', () => {
+  it('an ended series: first and last year', () => {
     expect(yearsOf('2011', '2019')).toBe('2011–2019');
-    expect(yearsOf('2023', '2023')).toBe('2023');
+  });
+
+  it('a series that ended the year it began: the year twice, so it reads as a series', () => {
+    expect(yearsOf('2012', '2012')).toBe('2012–2012');
   });
 
   it('a running series: «с» and the first year', () => {
@@ -99,9 +102,9 @@ describe('the panel of a card', () => {
   });
 
   it('seasons and episodes; episodes may be unknown', () => {
-    expect(seasonsText(8, 73)).toBe('8 сезонов · 73 серии');
-    expect(seasonsText(1, 8)).toBe('1 сезон · 8 серий');
-    expect(seasonsText(2, 21)).toBe('2 сезона · 21 серия');
+    expect(seasonsText(8, 73)).toBe('8 сезонов, 73 серии');
+    expect(seasonsText(1, 8)).toBe('1 сезон, 8 серий');
+    expect(seasonsText(2, 21)).toBe('2 сезона, 21 серия');
     expect(seasonsText(3, 0)).toBe('3 сезона');
     expect(seasonsText(0, 10)).toBe('');
   });

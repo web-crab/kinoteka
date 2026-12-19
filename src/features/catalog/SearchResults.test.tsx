@@ -142,7 +142,7 @@ it('a TMDB result in sight shows its country; unknown to IMDb, it keeps its TMDB
   await user.type(searchbox(), 'матрица');
   expect(
     await within(region('В каталоге')).findByRole('link', {
-      name: 'Матрица: Перезагрузка 2003 · США рейтинг 7.1',
+      name: 'Матрица: Перезагрузка 2003, США рейтинг 7.1',
     }),
   ).toBeVisible();
 });

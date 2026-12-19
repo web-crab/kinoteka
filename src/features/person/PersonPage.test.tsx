@@ -114,15 +114,15 @@ it('profession tabs', async () => {
   const panel = within(win()).getByRole('tabpanel');
   const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
-  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999 · Морфеус/);
+  expect(cards[0]).toHaveAccessibleName('Топчик Матрица 1999');
 });
 
-it('a filmography card in sight shows what a catalog card does: the IMDb score, and genres and runtime on hover', async () => {
+it('a filmography card in sight shows what a catalog card does: the years and the country, not the role; the IMDb score, and genres and runtime on hover', async () => {
   seeEverything();
   await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   const matrix = await within(panel).findByRole('link', {
-    name: /^Топчик Матрица 1999 · Морфеус рейтинг 8\.7 /,
+    name: /^Топчик Матрица 1999, США рейтинг 8\.7 /,
   });
   expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();

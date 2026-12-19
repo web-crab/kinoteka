@@ -262,17 +262,17 @@ it("a card that comes into sight shows its IMDb score, country, a series' years,
   await renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999 · США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
+      name: 'Матрица 1999, США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024 · США рейтинг 9.0 № 3 в топе TMDB 8 «Эмми»',
+      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе TMDB 8 «Эмми»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Бойцовский клуб 1999 · США рейтинг 8.8 № 26 в топе TMDB 1 номинация на «Оскар»',
+      name: 'Бойцовский клуб 1999, США рейтинг 8.8 № 26 в топе TMDB 1 номинация на «Оскар»',
     }),
   ).toBeVisible();
 });
@@ -284,7 +284,7 @@ it("the panel of a card: genres without «мультфильм», then a film's 
     name: /^Аркейн .* 8 «Эмми»$/,
   });
   expect(within(arcane).getByText('НФ и фэнтези')).toBeInTheDocument();
-  expect(within(arcane).getByText('2 сезона · 18 серий')).toBeInTheDocument();
+  expect(within(arcane).getByText('2 сезона, 18 серий')).toBeInTheDocument();
   expect(
     within(arcane).queryByText(/в топе TMDB/, { selector: '[aria-hidden] *' }),
   ).toBeNull();
@@ -301,12 +301,12 @@ it('without an OMDb key a card shows the TMDB score', async () => {
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
+      name: 'Матрица 1999, США рейтинг 8.2 № 118 в топе TMDB',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024 · США рейтинг 8.7 № 3 в топе TMDB',
+      name: 'Аркейн 2021–2024, США рейтинг 8.7 № 3 в топе TMDB',
     }),
   ).toBeVisible();
 });
@@ -331,7 +331,7 @@ it("a card's score shows once, when OMDb has answered: never TMDB's first", asyn
   );
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999 · США рейтинг 7\.7 /,
+      name: /^Матрица 1999, США рейтинг 7\.7 /,
     }),
   ).toBeVisible();
 });
@@ -345,7 +345,7 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
   await renderAppWith(services);
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999 · США рейтинг 8.2 № 118 в топе TMDB',
+      name: 'Матрица 1999, США рейтинг 8.2 № 118 в топе TMDB',
     }),
   ).toBeVisible();
 });
@@ -360,7 +360,7 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
   });
   await renderAppWith(services);
   const matrix = await within(main()).findByRole('link', {
-    name: /^Матрица 1999 · США рейтинг 6\.9 /,
+    name: /^Матрица 1999, США рейтинг 6\.9 /,
   });
   const star = (card: HTMLElement) =>
     within(card)

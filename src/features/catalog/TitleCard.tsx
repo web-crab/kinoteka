@@ -33,15 +33,13 @@ function Here() {
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * The title takes one line; under it the years and the country, the IMDb score (else
- * TMDB's) at the end.
+ * The title takes one line; under it the years and the country, «1993, США», the IMDb
+ * score (else TMDB's) at the end.
  */
 export function TitleCard(props: {
   item: Item;
   sizes: string;
   showStatus?: boolean;
-  /** Replaces the years and the country under the title: «сейчас», a role. */
-  sub?: string;
   /** The title of the window open now: dimmed, opens nothing. */
   current?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
@@ -57,7 +55,7 @@ export function TitleCard(props: {
   const info = useCard(item, seen);
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
     <WindowLink
       to={titleTo(item)}
@@ -77,7 +75,7 @@ export function TitleCard(props: {
         {item.title}
       </span>{' '}
       <span className="-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400">
-        {props.sub ?? meta}
+        {meta}
       </span>{' '}
       {/* First on screen, last for a screen reader: the title is heard before the score. */}
       {/* Lifts on hover with a ring around it; the picture grows inside its frame. */}

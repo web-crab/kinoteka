@@ -2,6 +2,7 @@ import type { Award } from '../omdb/map';
 
 /**
  * A card's years: a film's year; an ended series «2011–2019», a running one «2022–…».
+ * A series that ended the year it began is «2012–2012»: a range says it is a series.
  * `ended` is the last year of an ended series, null while it runs, undefined when unknown.
  */
 export function yearsOf(
@@ -9,8 +10,7 @@ export function yearsOf(
   ended: string | null | undefined,
 ): string {
   if (!year || ended === undefined) return year;
-  if (ended === null) return `${year}–…`;
-  return ended === year ? year : `${year}–${ended}`;
+  return `${year}–${ended ?? '…'}`;
 }
 
 // Short names where the browser's are long, and countries that are gone (TMDB keeps them).
@@ -90,11 +90,11 @@ export function categoryText(category: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** «8 сезонов · 73 серии»; without episodes the seasons alone; without seasons ''. */
+/** «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. */
 export function seasonsText(seasons: number, episodes: number): string {
   if (!seasons) return '';
   const s = plural(seasons, 'сезон', 'сезона', 'сезонов');
-  return episodes ? `${s} · ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
+  return episodes ? `${s}, ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
 }
 
 /** TMDB names genres in lower case: «Фантастика, боевик». */
