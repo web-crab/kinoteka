@@ -284,7 +284,7 @@ it("the panel of a card: genres without «мультфильм», then a film's 
     name: /^Аркейн .* 8 «Эмми»$/,
   });
   expect(within(arcane).getByText('НФ и фэнтези')).toBeInTheDocument();
-  expect(within(arcane).getByText('2 сезона · 18 серий')).toBeInTheDocument();
+  expect(within(arcane).getByText('2 сезона, 18 серий')).toBeInTheDocument();
   expect(
     within(arcane).queryByText(/в топе TMDB/, { selector: '[aria-hidden] *' }),
   ).toBeNull();

@@ -77,11 +77,11 @@ export function awardText(award: Award): string {
   return `${nominations} на ${one}`;
 }
 
-/** «8 сезонов · 73 серии»; without episodes the seasons alone; without seasons ''. */
+/** «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. */
 export function seasonsText(seasons: number, episodes: number): string {
   if (!seasons) return '';
   const s = plural(seasons, 'сезон', 'сезона', 'сезонов');
-  return episodes ? `${s} · ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
+  return episodes ? `${s}, ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
 }
 
 /** TMDB names genres in lower case: «Фантастика, боевик». */
