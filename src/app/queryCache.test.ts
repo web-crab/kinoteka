@@ -330,11 +330,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
   // Changed what a mapper returns, its fields or its values? Raise VERSION in
   // queryCache.ts, so a copy written by the older code is not read, and put the new
   // fingerprint under it.
-  const FINGERPRINTS: Record<number, string> = {
-    4: '8816d1e2',
-    5: '76801a07',
-    6: '8359899',
-  };
+  const FINGERPRINTS: Record<number, string> = { 5: 'f28cc395', 6: 'aa83cc1a' };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
 

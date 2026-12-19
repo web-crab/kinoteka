@@ -26,6 +26,15 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 };
 
 window.scrollTo = () => {};
+// Nor element scrolling: the position moves at once.
+Element.prototype.scrollTo = function scrollTo(
+  this: Element,
+  opts?: ScrollToOptions | number,
+) {
+  if (typeof opts !== 'object') return;
+  if (opts.left !== undefined) this.scrollLeft = opts.left;
+  if (opts.top !== undefined) this.scrollTop = opts.top;
+};
 
 // jsdom has no matchMedia: a phone by default; a test of the computer layout mocks it.
 if (typeof window.matchMedia !== 'function') {

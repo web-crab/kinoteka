@@ -63,6 +63,8 @@ export function WindowLink({
   'aria-label'?: string;
   /** The window open now: no address and no click (not a link), marked as the current one. */
   current?: boolean;
+  /** Opens in place of the window on screen, on its step of history: «Назад» skips it. */
+  replace?: boolean;
   /** Called as the link opens its window, not on a click that opens a new tab. */
   onOpen?(): void;
   children: ReactNode;
@@ -96,7 +98,7 @@ export function WindowLink({
         e.preventDefault();
         cancel();
         props.onOpen?.();
-        open(props.to, props.item);
+        open(props.to, props.item, { replace: props.replace });
       }}
       onMouseEnter={later}
       onMouseLeave={cancel}

@@ -53,11 +53,23 @@ describe('TMDB client', () => {
     await tmdb.details('movie', 603);
     await tmdb.details('tv', 1399);
     expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar,release_dates',
+      'credits,recommendations,similar,release_dates,images',
     );
     expect(urlOf(fetch, 1).searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar,content_ratings,external_ids',
+      'credits,recommendations,similar,content_ratings,external_ids,images',
     );
+  });
+
+  it('details asks for the frames without a language: no title written on them', async () => {
+    const fetch = recorder();
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    await tmdb.details('movie', 603);
+    await tmdb.details('tv', 1399);
+    for (const i of [0, 1]) {
+      expect(urlOf(fetch, i).searchParams.get('include_image_language')).toBe(
+        'null',
+      );
+    }
   });
 
   it('person asks for combined credits and external ids', async () => {

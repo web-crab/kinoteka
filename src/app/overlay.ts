@@ -69,18 +69,19 @@ function sheetNext(router: AppRouter, to: SheetTo) {
 
 /**
  * Opens a window or a sheet one step of history above the screen, over the catalog's place
- * as it is. The address already shown adds no step. Reads the router only when called: a
- * card subscribes to nothing.
+ * as it is; with `replace`, a window in place of the one on screen, on its step. The address
+ * already shown adds no step. Reads the router only when called: a card subscribes to nothing.
  */
 export function useOpen() {
   const router = useRouter();
-  return (to: Overlay, item?: Item) => {
+  return (to: Overlay, item?: Item, opts: { replace?: boolean } = {}) => {
     const next = isSheet(to)
       ? sheetNext(router, to)
       : {
           ...to,
           search: readCatalogSearch(router.state.location.search),
           state: item ? { item } : {},
+          replace: opts.replace,
         };
     // publicHref: a built location's href has the base, the current one's has not.
     const here = router.state.location.publicHref;

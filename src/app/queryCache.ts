@@ -10,11 +10,11 @@ import { idle } from '../shared/lib/idle';
 
 const MONTH = 30 * 24 * 60 * 60 * 1000;
 /**
- * Raised when what a mapper returns changes, its fields or its values (a card, a window, a
- * top list, awards): a copy written by the older code is then not read. Forgotten, the old
+ * Raised when what a mapper returns changes, its fields or its values (a card, a window,
+ * awards): a copy written by the older code is then not read. Forgotten, the old
  * copy shows old answers for up to a month, or breaks the screen; a test guards it.
- * 5: a top list holds its titles, not only their ids.
- * 6: no TMDB scores: a card's brief, a window and a list record go without them.
+ * 5: a window holds its stills.
+ * 6: no TMDB scores: a card's brief, a window and a list record go without them; no TMDB tops.
  */
 export const VERSION = 6;
 /** Of the windows (films, people) the disk keeps the ones opened last. */

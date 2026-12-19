@@ -25,6 +25,8 @@ export function CatalogGrid(props: {
   showStatus?: boolean;
   /** The id of the title whose window is open: its card is dimmed and opens nothing. */
   current?: string;
+  /** A card opens its title in place of the window open now: «Назад» skips them all. */
+  replace?: boolean;
   onOpen?(item: Item): void;
 }) {
   if (props.name) {
@@ -36,6 +38,7 @@ export function CatalogGrid(props: {
           items={props.items}
           showStatus={props.showStatus}
           current={props.current}
+          replace={props.replace}
           onOpen={props.onOpen}
         />
       </section>
@@ -50,6 +53,7 @@ export function CatalogGrid(props: {
           sizes={GRID_SIZES}
           showStatus={props.showStatus}
           current={item.id === props.current}
+          replace={props.replace}
           onOpen={props.onOpen}
         />
       ))}

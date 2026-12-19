@@ -13,6 +13,7 @@ export function PersonPhoto(props: {
   person: Pick<PersonRef, 'photo'>;
   sizes: string;
   className?: string;
+  imgClassName?: string;
 }) {
   const { backend } = useServices();
   const { photo } = props.person;
@@ -34,7 +35,10 @@ export function PersonPhoto(props: {
           srcSet={`${small} 185w, ${backend.imageUrl(photo, 'h632')} 421w`}
           sizes={props.sizes}
           fallback={none}
-          className="absolute inset-0 size-full object-contain"
+          className={cx(
+            'absolute inset-0 size-full object-contain',
+            props.imgClassName,
+          )}
         />
       ) : (
         none

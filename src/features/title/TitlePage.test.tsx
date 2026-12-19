@@ -147,6 +147,63 @@ it('the open part of the collection opens nothing', async () => {
   expect(router.state.location.pathname).toBe('/movie/603');
 });
 
+it('another part of the collection takes the place of this window: «←» goes where the first part came from', async () => {
+  const { user, router } = await renderApp({
+    path: '/movie/603?st=liked',
+    beneath: ['/?st=liked'],
+  });
+  const parts = await within(win()).findByRole('region', { name: 'Все части' });
+  await user.click(
+    await within(parts).findByRole('link', { name: /^Матрица: Перезагрузка/ }),
+  );
+  expect(
+    await within(win()).findByRole('heading', {
+      name: 'Матрица: Перезагрузка',
+    }),
+  ).toBeVisible();
+  expect(router.state.location.pathname).toBe('/movie/604');
+  expect(router.state.location.search).toEqual({ st: 'liked' });
+  expect(router.state.location.state.item?.tmdb).toBe(604);
+  expect(router.state.location.state.__TSR_index).toBe(1);
+  expect(router.history.length).toBe(2);
+  await user.click(within(win()).getByRole('button', { name: 'Назад' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  expect(router.state.location.state.__TSR_index).toBe(0);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('a direct link to a part: another part in its place, «←» to the catalog', async () => {
+  const { user, router } = await renderApp({ path: '/movie/603' });
+  const parts = await within(win()).findByRole('region', { name: 'Все части' });
+  await user.click(
+    await within(parts).findByRole('link', { name: /^Матрица: Перезагрузка/ }),
+  );
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/movie/604'),
+  );
+  expect(router.state.location.state.__TSR_index).toBe(0);
+  expect(router.history.length).toBe(1);
+  await user.click(within(win()).getByRole('button', { name: 'Назад' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  expect(router.history.length).toBe(1);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('«Похожее» opens its title a step of history above the window', async () => {
+  const { user, router } = await renderApp({ path: '/movie/603' });
+  const similar = await within(win()).findByRole('region', {
+    name: 'Похожее',
+  });
+  await user.click(
+    within(similar).getByRole('link', { name: /^Терминатор 2/ }),
+  );
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/movie/280'),
+  );
+  expect(router.state.location.state.__TSR_index).toBe(1);
+  expect(router.history.length).toBe(2);
+});
+
 it('«Похожее» hides the parts of the collection and the titles of the catalog, and follows the catalog', async () => {
   const { services } = await renderApp({ path: '/movie/603' });
   // TMDB's similar titles: «Перезагрузка» and «Революция» (the collection), «Терминатор 2».

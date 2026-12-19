@@ -20,6 +20,8 @@ export interface TitleWindow {
   item: Item;
   /** The frame behind the header; '' without one. */
   backdrop: string;
+  /** Frames of the title without words on them, up to 20, the header's one left out. */
+  stills: string[];
   /** Years, countries, length (or seasons and episodes, the episode time). */
   facts: string[];
   /** «18+»; '' when TMDB knows no mark. */
@@ -77,6 +79,9 @@ export function ageOf(raw: TmdbDetails, media: Media): string {
   return us ? (US_AGE[us.trim()] ?? '') : '';
 }
 
+/** As many frames as a strip of them shows. */
+const STILLS = 20;
+
 const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   id: p.id,
   name: p.name,
@@ -131,9 +136,14 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
   const imdb =
     (media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id) || null;
   const collection = raw.belongs_to_collection;
+  const backdrop = raw.backdrop_path || '';
   return {
     item,
-    backdrop: raw.backdrop_path || '',
+    backdrop,
+    stills: (raw.images?.backdrops ?? [])
+      .filter((b) => !b.iso_639_1 && b.file_path !== backdrop)
+      .slice(0, STILLS)
+      .map((b) => b.file_path),
     facts: [years, countriesOf(raw, media), ...lengthFacts(raw, media)].filter(
       Boolean,
     ),

@@ -116,6 +116,38 @@ describe('mapTitleWindow', () => {
     expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 45 мин');
   });
 
+  it('stills: the frames without a language, in TMDB order, not the one behind the header', () => {
+    const film = mapTitleWindow(movie(), 'movie');
+    expect(film.stills).toHaveLength(19);
+    expect(film.stills.slice(0, 3)).toEqual([
+      '/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg',
+      '/lrtSb1skJayPydZk0OSMAKjBOVe.jpg',
+      '/ncEsesgOJDNrTUED89hYbA117wo.jpg',
+    ]);
+    expect(film.stills).not.toContain(film.backdrop);
+    expect(film.stills).not.toContain('/text-ru.jpg');
+    expect(film.stills).not.toContain('/text-en.jpg');
+    const series = mapTitleWindow(tv(), 'tv');
+    expect(series.stills).toHaveLength(20);
+    expect(series.stills[0]).toBe('/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg');
+  });
+
+  it('stills: no more than 20; none without images', () => {
+    const raw = movie();
+    raw.backdrop_path = null;
+    raw.images = {
+      backdrops: Array.from({ length: 30 }, (_, i) => ({
+        file_path: `/${i}.jpg`,
+        iso_639_1: null,
+      })),
+    };
+    expect(mapTitleWindow(raw, 'movie').stills).toEqual(
+      Array.from({ length: 20 }, (_, i) => `/${i}.jpg`),
+    );
+    delete raw.images;
+    expect(mapTitleWindow(raw, 'movie').stills).toEqual([]);
+  });
+
   it('a running series and seasons without episodes', () => {
     const raw = tv();
     raw.status = 'Returning Series';

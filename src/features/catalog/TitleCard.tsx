@@ -10,6 +10,7 @@ import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { CardFrame, PICTURE } from './CardFrame';
 import { PosterInfo } from './PosterInfo';
 import { useCard } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
@@ -42,6 +43,8 @@ export function TitleCard(props: {
   showStatus?: boolean;
   /** The title of the window open now: dimmed, opens nothing. */
   current?: boolean;
+  /** Opens in place of the window open now, on its step of history. */
+  replace?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
 }) {
@@ -62,6 +65,7 @@ export function TitleCard(props: {
       item={item}
       ref={ref}
       current={props.current}
+      replace={props.replace}
       className={cx(
         'group relative flex flex-col gap-1.5 p-0 text-left outline-none',
         // The open title: no hover; the title and the line under it dimmed (the poster's
@@ -78,17 +82,12 @@ export function TitleCard(props: {
         {meta}
       </span>{' '}
       {/* First on screen, last for a screen reader: the title is heard before the score. */}
-      {/* Lifts on hover with a ring around it; the picture grows inside its frame. */}
-      <span className="relative -order-1 rounded-xl transition-[translate,scale] duration-[175ms] ease-in-out group-hover:-translate-y-[2.5px] group-active:scale-[0.99]">
+      <CardFrame className="-order-1">
         <Poster
           item={item}
           sizes={props.sizes}
           className="isolate w-full"
-          imgClassName="transition-[scale] duration-[175ms] ease-in-out group-hover:scale-105"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-mauve-600 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-accent/80"
+          imgClassName={PICTURE}
         />
         {/* A hairline inside the edge keeps a dark poster apart from the page. */}
         <span
@@ -98,7 +97,7 @@ export function TitleCard(props: {
         {status && <StatusBadge status={status} />}
         <PosterInfo info={info} />
         {props.current && <Here />}
-      </span>
+      </CardFrame>
     </WindowLink>
   );
 }

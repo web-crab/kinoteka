@@ -9,6 +9,7 @@ import type { WikidataClient } from '../shared/wikidata/client';
 export type ImageSize =
   | 'w92'
   | 'w185'
+  | 'w300'
   | 'w342'
   | 'w500'
   | 'w780'

@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { PersonPage } from '../features/person/PersonPage';
 import SettingsPage from '../features/settings/SettingsPage';
 import TagsPage from '../features/tags/TagsPage';
+import { StillViewer } from '../features/title/Stills';
 import { TitlePage } from '../features/title/TitlePage';
 import { readCatalogSearch } from '../shared/domain/place';
 import { tmdbOf } from '../shared/sources';
@@ -127,6 +128,39 @@ function TvWindow(): ReactNode {
   );
 }
 
+/** The frame the frames open at, from 1: `/movie/603/stills?n=3`. */
+export interface StillsSearch {
+  n?: number;
+}
+
+const readStills = (raw: Record<string, unknown>): StillsSearch => {
+  const n = Number(raw.n);
+  return Number.isInteger(n) && n > 0 ? { n } : {};
+};
+
+/** A title's frames over its window, the whole screen: a step of history. */
+const movieStillsRoute = createRoute({
+  getParentRoute: () => movieRoute,
+  path: 'stills',
+  validateSearch: readStills,
+  component: function MovieStills() {
+    const { id } = movieRoute.useParams();
+    const { n } = movieStillsRoute.useSearch();
+    return <StillViewer media="movie" id={id} n={n ?? 1} />;
+  },
+});
+
+const tvStillsRoute = createRoute({
+  getParentRoute: () => tvRoute,
+  path: 'stills',
+  validateSearch: readStills,
+  component: function TvStills() {
+    const { id } = tvRoute.useParams();
+    const { n } = tvStillsRoute.useSearch();
+    return <StillViewer media="tv" id={id} n={n ?? 1} />;
+  },
+});
+
 /** The filmography's order: by popularity, or the newest first (`?sort=new`). */
 export interface PersonSearch {
   sort?: 'new';
@@ -210,8 +244,8 @@ const unknownRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   catalogRoute,
   windowRoute.addChildren([
-    movieRoute.addChildren([sheetsOver(movieRoute)]),
-    tvRoute.addChildren([sheetsOver(tvRoute)]),
+    movieRoute.addChildren([sheetsOver(movieRoute), movieStillsRoute]),
+    tvRoute.addChildren([sheetsOver(tvRoute), tvStillsRoute]),
     personRoute.addChildren([sheetsOver(personRoute)]),
   ]),
   sheetsOver(rootRoute),
