@@ -94,8 +94,26 @@ describe('mapTitleWindow', () => {
     expect(mapTitleWindow(raw, 'tv').facts).toContain('серия ≈ 50 мин');
     raw.episode_run_time = [70];
     expect(mapTitleWindow(raw, 'tv').facts).toContain('серия ≈ 1 ч 10 мин');
+  });
+
+  it('without the usual episode time: the length of the last episode, else of the next', () => {
+    const raw = tv();
     raw.episode_run_time = [];
+    raw.last_episode_to_air = { runtime: 52 };
+    raw.next_episode_to_air = { runtime: 58 };
+    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 52 мин');
+    raw.last_episode_to_air = { runtime: null };
+    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 58 мин');
+    raw.last_episode_to_air = null;
+    raw.next_episode_to_air = null;
     expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('8 сезонов, 73 серии');
+  });
+
+  it('the usual episode time wins over the last episode', () => {
+    const raw = tv();
+    raw.episode_run_time = [45];
+    raw.last_episode_to_air = { runtime: 80 };
+    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 45 мин');
   });
 
   it('a running series and seasons without episodes', () => {

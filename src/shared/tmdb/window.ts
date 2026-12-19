@@ -97,7 +97,11 @@ function lengthFacts(raw: TmdbDetails, media: Media): string[] {
         ...(episodes ? [plural(episodes, 'серия', 'серии', 'серий')] : []),
       ].join(', ')
     : '';
-  const episode = raw.episode_run_time?.[0];
+  // TMDB often leaves the usual length empty: then the last episode's, else the next one's.
+  const episode =
+    raw.episode_run_time?.[0] ||
+    raw.last_episode_to_air?.runtime ||
+    raw.next_episode_to_air?.runtime;
   return [
     parts,
     episode ? `серия ≈ ${fmtRuntime(episode).replace(/ 0 мин$/, '')}` : '',

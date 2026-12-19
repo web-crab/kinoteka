@@ -65,8 +65,11 @@ export interface TmdbDetails extends TmdbListItem {
   similar?: { results?: TmdbListItem[] };
   backdrop_path?: string | null;
   belongs_to_collection?: { id: number; name: string } | null;
-  /** A series: minutes of an episode, the usual length first. */
+  /** A series: minutes of an episode, the usual length first; often empty. */
   episode_run_time?: number[];
+  /** A series: the episode aired last and the one coming next; their minutes stand in for an empty episode_run_time. */
+  last_episode_to_air?: { runtime?: number | null } | null;
+  next_episode_to_air?: { runtime?: number | null } | null;
   /** A film's age marks by country, with append_to_response=release_dates */
   release_dates?: {
     results?: {

@@ -76,6 +76,14 @@
   },
   "origin_country": ["US"],
   "episode_run_time": [60],
+  "last_episode_to_air": {
+    "air_date": "2019-05-19",
+    "episode_number": 6,
+    "name": "Железный трон",
+    "runtime": 80,
+    "season_number": 8
+  },
+  "next_episode_to_air": null,
   "number_of_episodes": 73,
   "status": "Ended",
   "last_air_date": "2019-05-19",
