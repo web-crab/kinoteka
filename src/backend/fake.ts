@@ -4,6 +4,7 @@ import { normalize } from '../shared/domain/filters';
 import type { Catalog, Kind, Media } from '../shared/domain/types';
 import { GithubError, type GithubClient } from '../shared/github/client';
 import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
+import type { MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
 import { ANIMATION } from '../shared/tmdb/map';
@@ -30,6 +31,7 @@ import tv1399 from './fixtures/tmdb/tv-1399.json';
 import votes from './fixtures/tmdb/votes.json';
 import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
 import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
+import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
 
@@ -41,6 +43,8 @@ export interface FakeBackend extends Backend {
     log(): string[];
     catalog(): Catalog;
     failNext(status: number): void;
+    /** What imdb.json holds; null: the monthly build has not run yet. */
+    setMemory(file: MemoryFile | null): void;
   };
 }
 
@@ -160,6 +164,8 @@ export function createFakeBackend(
   const kv = createKv(PREFIX, opts.storage);
   const images = opts.images ?? import.meta.env.VITE_IMAGES;
   let failNext: number | null = null;
+  let memory: MemoryFile | null = fakeMemoryFile();
+  let memorySha = 1;
 
   const load = (): RemoteState => {
     const saved = kv.get<Partial<RemoteState> | null>('remote', null);
@@ -183,6 +189,11 @@ export function createFakeBackend(
       maybeFail();
       const { catalog, sha } = load();
       return { catalog, sha };
+    },
+    async imdb(known) {
+      if (!memory) return null;
+      const sha = `fake-imdb-${memorySha}`;
+      return { sha, text: sha === known ? null : JSON.stringify(memory) };
     },
     async push(c, sha, message) {
       maybeFail();
@@ -272,6 +283,10 @@ export function createFakeBackend(
       catalog: () => load().catalog,
       failNext(status) {
         failNext = status;
+      },
+      setMemory(file) {
+        memory = file;
+        memorySha++;
       },
     },
   };

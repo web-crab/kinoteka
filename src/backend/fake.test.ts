@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { unseal } from '../shared/crypto/seal';
 import type { Cfg } from '../shared/domain/types';
+import { readMemory } from '../shared/memory/memory';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createFakeBackend, FAKE_PASSWORD, seedFakeRemote } from './fake';
 
@@ -64,6 +65,37 @@ describe('fake GitHub', () => {
       .pull();
     expect(catalog).toEqual({ items: [], tags: ['один'] });
     expect(sha).toBe('fake-1');
+  });
+});
+
+describe('fake memory', () => {
+  it('the data repo holds the memory: scores, Oscars, the four tops', async () => {
+    const gh = fresh().github(cfg)!;
+    const got = (await gh.imdb())!;
+    const memory = readMemory(JSON.parse(got.text!))!;
+    expect(memory.rating('tt0133093')).toBe(8.7);
+    expect(memory.rating('tt0328832')).toBeNull();
+    expect(memory.oscar('tt0109830')).toMatchObject({ won: true, count: 6 });
+    expect(memory.oscar('tt0944947')).toBeNull();
+    expect(memory.tops.film).toHaveLength(250);
+    expect(memory.tops.film[117]).toMatchObject({ id: 'movie:603' });
+    expect(memory.tops.cartoon[10]).toMatchObject({ id: 'movie:129' });
+    expect(memory.tops.series[28]).toMatchObject({ id: 'tv:1399' });
+    expect(memory.tops.animseries[2]).toMatchObject({ id: 'tv:94605' });
+    expect(memory.tops.animseries[0]).toMatchObject({
+      title: 'Мультсериал № 1',
+      poster: '',
+    });
+    await expect(gh.imdb(got.sha)).resolves.toEqual({
+      sha: got.sha,
+      text: null,
+    });
+  });
+
+  it('a test can take the memory away', async () => {
+    const backend = fresh();
+    backend.remote.setMemory(null);
+    await expect(backend.github(cfg)!.imdb()).resolves.toBeNull();
   });
 });
 

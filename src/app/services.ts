@@ -10,6 +10,11 @@ import {
   createCatalogStore,
   type CatalogStore,
 } from '../shared/sync/catalogStore';
+import {
+  idbMemoryDisk,
+  inMemoryDisk,
+  type MemoryDisk,
+} from '../shared/memory/store';
 import { TmdbError } from '../shared/tmdb/client';
 import { diskCache } from './queryCache';
 
@@ -30,6 +35,8 @@ export interface Services {
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
   queryClient: QueryClient;
+  /** The IMDb memory on the device: IndexedDB, or the page's memory in dev and tests. */
+  memoryDisk: MemoryDisk;
   /**
    * Reads the copy of the cache from IndexedDB, then keeps it up to date; called once,
    * before the first render. Nothing in tests.
@@ -132,7 +139,8 @@ export function createServices(
   // shows what the code maps now, not a copy written by an older version or another branch.
   const persist =
     opts.persist ??
-    (import.meta.env.MODE !== 'development' && typeof indexedDB !== 'undefined');
+    (import.meta.env.MODE !== 'development' &&
+      typeof indexedDB !== 'undefined');
   const disk = persist ? diskCache(queryClient, backend.kvPrefix) : null;
 
   return {
@@ -145,6 +153,7 @@ export function createServices(
     toasts,
     notify,
     queryClient,
+    memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
     restoreCache: async () => disk?.restore(),
     async clearTmdbCache() {
       if (disk) await disk.clear();

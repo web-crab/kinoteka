@@ -160,3 +160,58 @@ describe('network failure', () => {
     ).rejects.toMatchObject({ status: 0, message: 'Нет связи с GitHub' });
   });
 });
+
+describe('imdb', () => {
+  const memoryFile = (sha: string, content?: string) =>
+    json({
+      name: 'imdb.json',
+      path: 'imdb.json',
+      sha,
+      type: 'file',
+      ...(content === undefined
+        ? { encoding: 'none', content: '' }
+        : { encoding: 'base64', content: encodeBase64Utf8(content) }),
+    });
+
+  it('is null while the data repo has no memory', async () => {
+    const { gh } = setup(json({ message: 'Not Found' }, 404));
+    await expect(gh.imdb()).resolves.toBeNull();
+  });
+
+  it('asks for the file only when its sha is not the one known', async () => {
+    const { fetch, gh } = setup(memoryFile('m1', '{"v":1}'));
+    await expect(gh.imdb('m1')).resolves.toEqual({ sha: 'm1', text: null });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(String(fetch.mock.calls[0]![0])).toMatch(
+      /^https:\/\/api\.github\.com\/repos\/me\/data\/contents\/imdb\.json\?t=\d+$/,
+    );
+  });
+
+  it('a small file comes in the answer', async () => {
+    const { fetch, gh } = setup(memoryFile('m2', '{"v":1}'));
+    await expect(gh.imdb('m1')).resolves.toEqual({
+      sha: 'm2',
+      text: '{"v":1}',
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('a file over a megabyte comes raw', async () => {
+    const { fetch, gh } = setup(
+      memoryFile('m3'),
+      new Response('{"v":1,"big":true}'),
+    );
+    await expect(gh.imdb()).resolves.toEqual({
+      sha: 'm3',
+      text: '{"v":1,"big":true}',
+    });
+    expect(headersOf(fetch.mock.calls[1]!).Accept).toBe(
+      'application/vnd.github.raw+json',
+    );
+  });
+
+  it('rejects another failure with its status', async () => {
+    const { gh } = setup(json({ message: 'Server Error' }, 500));
+    await expect(gh.imdb()).rejects.toMatchObject({ status: 500 });
+  });
+});

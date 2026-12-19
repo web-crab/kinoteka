@@ -34,6 +34,11 @@ class FakeRemote implements GithubClient {
     this.sha = `elsewhere${++this.version}`;
   }
 
+  /** The catalog store never reads the memory. */
+  async imdb() {
+    return null;
+  }
+
   async pull(): Promise<Pulled> {
     this.pulls++;
     if (this.pullErrors.length) throw this.pullErrors.shift();
