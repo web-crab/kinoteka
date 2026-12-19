@@ -9,8 +9,8 @@ import type { AwardEntry } from '../../shared/wikidata/map';
 const NAMES = { oscar: '«Оскар»', emmy: '«Эмми»' } as const;
 
 /**
- * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or its
- * title in its place), the award and the year, the category in up to two lines; the work's
+ * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or a
+ * clapperboard in its place), the award and the year, the category in up to two lines; the work's
  * title for a screen reader alone. A link to the work when Wikidata knows its TMDB number;
  * else plain text. On a computer the card is as tall as the strip: the poster grows with it,
  * the category takes up to four lines.
@@ -43,7 +43,7 @@ export function AwardCard(props: {
       </span>
       {/* First on screen, last for a screen reader and in the text. */}
       <Poster
-        item={item ?? { poster: '', title: work?.title ?? '' }}
+        item={item ?? { poster: '' }}
         sizes="(min-width: 1024px) 160px, 56px"
         className="-order-1 w-14 flex-none self-start rounded-lg! text-[11px] leading-tight lg:w-auto lg:self-stretch"
       />

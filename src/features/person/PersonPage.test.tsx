@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import lana from '../../backend/fixtures/tmdb/person-9340.json';
 import type { TmdbPerson } from '../../shared/tmdb/types';
-import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
+import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
 import {
   createTestServices,
   renderApp,
@@ -54,9 +54,10 @@ it('award cards', async () => {
   expect(
     within(cards[0]!).getByRole('link', { name: /«FreeRayshawn»/ }),
   ).toBeVisible();
-  // TriBeCa is not among his credits: the poster's place has its title.
+  // TriBeCa is not among his credits: no poster, a clapperboard in its place.
   expect(cards[2]!.querySelector('img')).toBeNull();
-  expect(within(cards[2]!).getAllByText(/TriBeCa/)).toHaveLength(2);
+  expect(cards[2]!.querySelector('svg.lucide-clapperboard')).not.toBeNull();
+  expect(within(cards[2]!).getAllByText(/TriBeCa/)).toHaveLength(1);
   expect(within(cards[3]!).getByText('Мужская роль')).toBeVisible();
   expect(within(region).queryByText(/Лучш/)).toBeNull();
 });
@@ -237,10 +238,8 @@ it('the photo is 2:3, whole and at the top', async () => {
   expect(box).toHaveClass('self-start');
 });
 
-it('without a photo the window shows the first letter in the 2:3 shape', async () => {
+it("without a photo the window shows a person's icon in the 2:3 shape", async () => {
   await renderApp({ path: '/person/9340' });
   await within(win()).findByRole('heading', { name: 'Лана Вачовски' });
-  const box = within(win()).getByTestId('person-photo');
-  expectPhotoShape(box);
-  expect(box).toHaveTextContent(/^Л$/);
+  expectNoPhoto(within(win()).getByTestId('person-photo'));
 });

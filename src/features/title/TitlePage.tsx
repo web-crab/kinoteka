@@ -218,11 +218,17 @@ export function TitlePage(props: { media: Media; id: number }) {
                   top={place}
                 />
                 {data.crew.length > 0 && (
-                  <div className="col-span-full mt-1 flex flex-wrap gap-x-4 gap-y-2 lg:mt-1.5">
-                    {data.crew.map((p) => (
-                      <PersonRow key={p.id} person={p} role={data.crewRole} />
-                    ))}
-                  </div>
+                  <section
+                    aria-label="Создатели"
+                    className="col-span-full mt-1 lg:mt-1.5"
+                  >
+                    <h3 className={HEAD}>Создатели</h3>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                      {data.crew.map((p) => (
+                        <PersonRow key={p.id} person={p} role={data.crewRole} />
+                      ))}
+                    </div>
+                  </section>
                 )}
                 <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
                   {lists}

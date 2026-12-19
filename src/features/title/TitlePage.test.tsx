@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
@@ -6,7 +12,7 @@ import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
-import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
+import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
 import {
   createTestServices,
   renderApp,
@@ -82,8 +88,9 @@ it('a series: creators, seasons and only the number of Emmys', async () => {
       'Сериал · 2011–2019 · США · 8 сезонов, 73 серии · серия ≈ 1 ч',
     ),
   ).toBeVisible();
+  const creators = within(w).getByRole('region', { name: 'Создатели' });
   expect(
-    within(w).getByRole('link', { name: 'Создатель Дэвид Бениофф' }),
+    within(creators).getByRole('link', { name: 'Создатель Дэвид Бениофф' }),
   ).toBeVisible();
   const panel = await within(w).findByRole('region', { name: 'Награды' });
   expect(await within(panel).findByText('59 «Эмми»')).toBeVisible();
@@ -342,9 +349,42 @@ it('the faces of the cast are whole 2:3 photos, not circles', async () => {
     '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
   );
   const weaving = within(cast).getByRole('link', { name: /^Хьюго Уивинг/ });
-  const box = within(weaving).getByTestId('person-photo');
-  expectPhotoShape(box);
-  expect(box).toHaveTextContent(/^Х$/);
+  expectNoPhoto(within(weaving).getByTestId('person-photo'));
+});
+
+it('the directors stand under the heading «Создатели»', async () => {
+  await renderApp({ path: '/movie/603' });
+  const creators = await within(win()).findByRole('region', {
+    name: 'Создатели',
+  });
+  expect(
+    within(creators).getByRole('heading', { name: 'Создатели' }),
+  ).toBeVisible();
+  expect(
+    within(creators).getByRole('link', { name: 'Режиссёр Лана Вачовски' }),
+  ).toBeVisible();
+  expect(
+    within(creators).getByRole('link', { name: 'Режиссёр Лилли Вачовски' }),
+  ).toBeVisible();
+});
+
+// TMDB's CDN answers with Access-Control-Allow-Origin only a request that has Origin, and says
+// no Vary: Origin, for a year: a picture the old site loaded without CORS (people at w185, the
+// size of a director's photo) fails with CORS from the browser's cache.
+it("a director's photo that fails with CORS loads again without it, then gives way to a person's icon", async () => {
+  await renderApp({ path: '/movie/603', images: 'cdn' });
+  const lana = await within(win()).findByRole('link', {
+    name: 'Режиссёр Лана Вачовски',
+  });
+  const box = within(lana).getByTestId('person-photo');
+  const img = () => box.querySelector('img');
+  const src = 'https://image.tmdb.org/t/p/w185/4nE4ttPQBuw1virOz0LYT08c1Vm.jpg';
+  expect(img()).toHaveAttribute('crossorigin', 'anonymous');
+  fireEvent.error(img()!);
+  expect(img()).toHaveAttribute('src', src);
+  expect(img()).not.toHaveAttribute('crossorigin');
+  fireEvent.error(img()!);
+  expectNoPhoto(box);
 });
 
 it('a person opens one window deeper', async () => {

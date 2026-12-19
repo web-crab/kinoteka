@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { toggleTag } from '../../shared/domain/catalog';
 import type { OmdbTitle } from '../../shared/omdb/client';
@@ -120,13 +126,15 @@ it('shows the empty states', async () => {
   ).toBeVisible();
 });
 
-it('a title without year and updated renders and goes last; without a poster it shows the title', async () => {
+it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {
   await renderApp();
   const list = cards();
   const castle = list.at(-1)!;
   expect(castle).toHaveAccessibleName('Ходячий замок');
-  expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(2);
+  // The title stands under the card once, not again in the poster's place.
+  expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(1);
   expect(castle.querySelector('img')).toBeNull();
+  expect(castle.querySelector('svg.lucide-clapperboard')).not.toBeNull();
 });
 
 it('posters are lazy, responsive and CORS-enabled', async () => {
@@ -145,6 +153,28 @@ it('posters are lazy, responsive and CORS-enabled', async () => {
   expect(img.getAttribute('srcset')).toMatch(
     /185w, .+ 342w, .+ 500w, .+ 780w$/,
   );
+});
+
+// TMDB's CDN answers with Access-Control-Allow-Origin only a request that has Origin, and says
+// no Vary: Origin, for a year: a poster the old site loaded without CORS (w342, w185) fails with
+// CORS from the browser's cache. A screen without dense pixels, a TV, asks for exactly those.
+it('a poster that fails with CORS loads again without it, then gives way to a clapperboard', async () => {
+  const { user } = await renderApp({ images: 'cdn' });
+  await user.click(tab('Топчик 3'));
+  const card = cards()[0]!;
+  const img = () => card.querySelector('img');
+  const box = img()!.parentElement!;
+  const src = img()!.getAttribute('src');
+  const srcset = img()!.getAttribute('srcset');
+  expect(src).toMatch(/^https:\/\/image\.tmdb\.org\/t\/p\/w342\//);
+  fireEvent.error(img()!);
+  expect(img()).toHaveAttribute('src', src);
+  expect(img()).toHaveAttribute('srcset', srcset);
+  expect(img()).not.toHaveAttribute('crossorigin');
+  fireEvent.error(img()!);
+  expect(img()).toBeNull();
+  expect(box.querySelector('svg.lucide-clapperboard')).not.toBeNull();
+  expect(box).toHaveTextContent('');
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {
