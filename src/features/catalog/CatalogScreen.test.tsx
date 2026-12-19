@@ -190,9 +190,26 @@ it('the search is a place like a list: no list is current, the tags are those of
   await user.type(search, 'мат');
   expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
   await user.click(tab('Пойдет 1'));
-  // The query waits in the field for a return to the search.
+  // The field keeps its text for a return to the search; the list is no search.
   expect(search).toHaveValue('мат');
   expect(tab('Пойдет 1')).toHaveAttribute('aria-current', 'page');
+  await user.click(search);
+  expect(tab('Пойдет 1')).not.toHaveAttribute('aria-current');
+  expect(
+    await screen.findByRole('region', { name: 'В каталоге' }),
+  ).toBeVisible();
+});
+
+it('on a list «Очистить» empties the field and stays on the list', async () => {
+  const { user, router } = await renderApp({ view: { st: 'liked' } });
+  const search = screen.getByRole('searchbox', { name: 'Поиск' });
+  await user.type(search, 'мат');
+  await user.click(tab('Топчик 3'));
+  expect(search).toHaveValue('мат');
+  await user.click(screen.getByRole('button', { name: 'Очистить' }));
+  expect(search).toHaveValue('');
+  expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
+  expect(router.state.location.search).toEqual({ st: 'liked' });
 });
 
 it('the search is the first row, «Поиск», above the lists without a caption', async () => {

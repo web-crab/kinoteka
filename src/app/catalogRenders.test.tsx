@@ -22,9 +22,9 @@ vi.mock('../features/catalog/CatalogScreen', async (load) => {
   const m = await load<typeof import('../features/catalog/CatalogScreen')>();
   return {
     ...m,
-    CatalogScreen(props: Parameters<typeof m.CatalogScreen>[0]) {
+    CatalogScreen() {
       renders.screen++;
-      return m.CatalogScreen(props);
+      return m.CatalogScreen();
     },
   };
 });

@@ -26,16 +26,12 @@ function SyncLabel() {
  * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom.
  */
 export function Header(props: {
-  q: string;
-  onQ(q: string, enter?: boolean): void;
-  onEnter(): void;
   place: Place;
   inert?: boolean;
 }) {
   const { backend } = useServices();
   const router = useRouter();
   const open = useOpen();
-  const { searching } = props.place;
   return (
     // The blur sits on ::before: a backdrop-filter on the header itself would pin the
     // fixed bottom bar inside it.
@@ -66,12 +62,7 @@ export function Header(props: {
             </span>
           )}
         </div>
-        <SearchBox
-          q={props.q}
-          searching={searching}
-          onQ={props.onQ}
-          onEnter={props.onEnter}
-        />
+        <SearchBox />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
           <SyncLabel />
           <button

@@ -2,7 +2,7 @@ import { useCatalog } from '../../app/context';
 import type { Item } from '../../shared/domain/types';
 import { useDebounced } from '../../shared/lib/useDebounced';
 import type { PersonRef } from '../../shared/tmdb/map';
-import { useSearchItems } from '../../shared/tmdb/queries';
+import { useSearchItems, useSearchKnown } from '../../shared/tmdb/queries';
 
 /**
  * TMDB titles of the search that are not in the catalog, of any kind, and the people it found.
@@ -20,7 +20,10 @@ export interface SearchFound {
 export function useSearchFound(q: string): SearchFound {
   const { catalog } = useCatalog();
   const query = q.trim();
-  const debounced = useDebounced(query, 350);
+  // The pause is for typing; a query asked before (back from a list) shows at once.
+  const known = useSearchKnown(query);
+  const waited = useDebounced(query, 350);
+  const debounced = known ? query : waited;
   const search = useSearchItems(debounced);
   const current = debounced === query && !search.pending;
   const own = new Set(catalog.items.map((i) => i.id));

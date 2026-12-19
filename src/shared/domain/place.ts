@@ -10,7 +10,7 @@ export interface CatalogSearch {
   tag?: string[];
   /** «Без тегов»; never together with `tag`. */
   notag?: true;
-  /** The search's query; with a list, the query waiting in the field. */
+  /** The search's query; its presence without a list is the search. */
   q?: string;
 }
 
@@ -18,7 +18,7 @@ export interface CatalogSearch {
 export interface CatalogPlace {
   view: View;
   searching: boolean;
-  /** The search's query, or the one waiting under a list; '' for none. */
+  /** The search's query; '' on its first page and on a list. */
   q: string;
 }
 
@@ -56,7 +56,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   return {
     view: { st: s.st ?? DEFAULT_VIEW.st, kd: s.kind ?? 'all', tg, nt },
     searching: false,
-    q: s.q ?? '',
+    q: '',
   };
 }
 
@@ -67,9 +67,19 @@ export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.view.kd !== 'all') s.kind = p.view.kd;
   if (p.view.tg.length) s.tag = p.view.tg;
   else if (p.view.nt) s.notag = true;
-  // A list drops an empty waiting query; on the search it is the search's first page.
-  if (p.searching || p.q) s.q = p.q;
+  // An empty query is the search's first page.
+  if (p.searching) s.q = p.q;
   return s;
+}
+
+/** An address with the catalog's part replaced; a window's own part (a person's order) stays. */
+export function withCatalog(
+  prev: Record<string, unknown>,
+  next: CatalogSearch,
+): Record<string, unknown> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the catalog's part goes
+  const { st, kind, tag, notag, q, ...own } = prev;
+  return { ...own, ...next };
 }
 
 export function sameView(a: View, b: View): boolean {
@@ -82,34 +92,18 @@ export function sameView(a: View, b: View): boolean {
   );
 }
 
-/** Another list starts without the tag choice; the type and the waiting query stay. */
+/** Another list starts without the tag choice; the type stays. */
 export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
   if (!p.searching && p.view.st === st) return p;
-  return { view: withoutTags({ ...p.view, st }), searching: false, q: p.q };
-}
-
-/** The search, with the query that waited in the field; the list's tags stay with the list. */
-export function enterSearch(p: CatalogPlace): CatalogPlace {
-  if (p.searching) return p;
-  return { view: withoutTags(p.view), searching: true, q: p.q };
+  return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
 }
 
 /**
- * A new query in the field. Typing (`enter`) opens the search; on the search a query keeps
- * it. The search's first page and its results are different places, as a list and the
- * search are: going between them drops the tag choice. A list keeps its query waiting.
+ * The search for a query. The search's first page and its results are different places, as
+ * a list and the search are: going between them drops the tag choice.
  */
-export function withQuery(
-  p: CatalogPlace,
-  q: string,
-  enter: boolean,
-): CatalogPlace {
-  if (!p.searching && !enter) return { ...p, q };
+export function searchFor(p: CatalogPlace, q: string): CatalogPlace {
   const crossing =
     !p.searching || (p.q.trim() === '') !== (q.trim() === '');
-  return {
-    view: crossing ? withoutTags(p.view) : p.view,
-    searching: true,
-    q,
-  };
+  return { view: crossing ? withoutTags(p.view) : p.view, searching: true, q };
 }

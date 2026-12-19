@@ -210,6 +210,21 @@ it('the person window keeps its order in the address', async () => {
   expect(router.history.length).toBe(1);
 });
 
+it("typing under a window from the keyboard keeps the window's own part of the address", async () => {
+  wide();
+  const { user, router } = await renderApp({ path: '/person/2975?sort=new' });
+  await win('Лоренс Фишбёрн');
+  act(() => searchbox().focus());
+  await user.keyboard('м');
+  await waitFor(() =>
+    expect(at(router)).toEqual({
+      path: '/person/2975',
+      search: { sort: 'new', q: 'м' },
+      step: 0,
+    }),
+  );
+});
+
 it('a sheet is an address too; Esc on it goes one step back', async () => {
   const { router } = await renderApp({ path: '/settings', beneath: ['/'] });
   expect(
