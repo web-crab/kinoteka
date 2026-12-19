@@ -113,21 +113,30 @@ it('cast shows 14 people', async () => {
   expect(people[0]).toHaveAccessibleName('Киану Ривз Нео');
 });
 
-it('all parts of the collection, the open one too, as cards', async () => {
+it('all parts of the collection as cards, the open one in its place but no link', async () => {
   await renderApp({ path: '/movie/603' });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
   const cards = await within(parts).findAllByRole('link');
-  expect(cards).toHaveLength(4);
-  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999/);
-  expect(cards[1]).toHaveAccessibleName(/^Матрица: Перезагрузка 2003/);
-  expect(cards[2]).toHaveAccessibleName(/^Матрица: Революция 2003/);
-  expect(cards[3]).toHaveAccessibleName(/^Матрица: Воскрешение 2021/);
+  expect(cards).toHaveLength(3);
+  expect(cards[0]).toHaveAccessibleName(/^Матрица: Перезагрузка 2003/);
+  expect(cards[1]).toHaveAccessibleName(/^Матрица: Революция 2003/);
+  expect(cards[2]).toHaveAccessibleName(/^Матрица: Воскрешение 2021/);
+  const open = parts.querySelector('[aria-current="page"]');
+  expect(open).toHaveTextContent(/^Топчик Матрица 1999/);
+  expect(open).not.toHaveAttribute('href');
+  expect(open).not.toHaveAttribute('tabindex');
+  expect(parts.querySelector('a, [aria-current]')).toBe(open);
+  // Dimmed with «Вы здесь» over the poster; the other parts as they are.
+  expect(within(parts).getByText('Вы здесь')).toBeVisible();
+  expect(open).toContainElement(within(parts).getByText('Вы здесь'));
 });
 
-it('the open part of the collection adds no step of history', async () => {
+it('the open part of the collection opens nothing', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
-  const [open] = await within(parts).findAllByRole('link');
+  await within(parts).findAllByRole('link');
+  const open = parts.querySelector('[aria-current="page"]');
+  expect(open).not.toBeNull();
   await user.click(open!);
   expect(router.history.length).toBe(1);
   expect(router.state.location.pathname).toBe('/movie/603');

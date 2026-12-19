@@ -9,7 +9,7 @@ import {
   type Work,
 } from '../../shared/tmdb/person';
 import { usePersonWindow } from '../../shared/tmdb/windowQueries';
-import { HEAD_TEXT, SECTION_HEAD } from '../../shared/ui/Block';
+import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
   WINDOW_HEADER,
@@ -31,7 +31,7 @@ function Awards(props: { person: PersonWindow }) {
   if (!list.length) return null;
   return (
     <section aria-label="Награды" className="col-span-full mt-4 min-w-0">
-      <h3 className={SECTION_HEAD}>
+      <h3 className={HEAD}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0">

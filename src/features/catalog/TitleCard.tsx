@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { itemOf } from '../../shared/domain/catalog';
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
@@ -11,6 +12,24 @@ import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { PosterInfo } from './PosterInfo';
 import { useCard } from '../../shared/card';
+import { cx } from '../../shared/lib/cx';
+
+/** Over the poster of the title open now, its plates too: a dark veil and «Вы здесь» in the middle. */
+function Here() {
+  return (
+    <span className="absolute inset-0 z-[3] grid place-items-center rounded-xl bg-mauve-950/70">
+      <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-mauve-700 bg-mauve-900 px-3 text-sm font-bold whitespace-nowrap text-mauve-100 max-[480px]:h-7 max-[480px]:gap-1 max-[480px]:px-2 max-[480px]:text-xs">
+        <Eye
+          size={16}
+          strokeWidth={2.2}
+          aria-hidden="true"
+          className="flex-none max-[480px]:size-3.5"
+        />
+        Вы здесь
+      </span>
+    </span>
+  );
+}
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
@@ -23,6 +42,8 @@ export function TitleCard(props: {
   showStatus?: boolean;
   /** Replaces the years and the country under the title: «сейчас», a role. */
   sub?: string;
+  /** The title of the window open now: dimmed, opens nothing. */
+  current?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
 }) {
@@ -42,7 +63,13 @@ export function TitleCard(props: {
       to={titleTo(item)}
       item={item}
       ref={ref}
-      className="group relative flex flex-col gap-1.5 p-0 text-left outline-none"
+      current={props.current}
+      className={cx(
+        'group relative flex flex-col gap-1.5 p-0 text-left outline-none',
+        // The open title: no hover; the title and the line under it dimmed (the poster's
+        // frame is the last child and carries «Вы здесь»).
+        props.current && 'pointer-events-none *:not-last:opacity-60',
+      )}
       onOpen={() => props.onOpen?.(item)}
     >
       {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
@@ -72,6 +99,7 @@ export function TitleCard(props: {
         />
         {status && <StatusBadge status={status} />}
         <PosterInfo info={info} />
+        {props.current && <Here />}
       </span>
     </WindowLink>
   );

@@ -14,7 +14,7 @@ import { useCard } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
-import { SECTION_HEAD } from '../../shared/ui/Block';
+import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
@@ -253,10 +253,15 @@ export function TitlePage(props: { media: Media; id: number }) {
 
       {data && (
         <>
-          <CatalogGrid name="Все части" items={data.parts} showStatus />
+          <CatalogGrid
+            name="Все части"
+            items={data.parts}
+            showStatus
+            current={itemId}
+          />
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
-              <h3 className={SECTION_HEAD}>В ролях</h3>
+              <h3 className={HEAD}>В ролях</h3>
               <div className="grid grid-cols-7 gap-3 lg:gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5">
                 {data.cast.map((p) => (
                   <PersonCard key={p.id} person={p} />

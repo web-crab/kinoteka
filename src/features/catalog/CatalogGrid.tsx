@@ -23,6 +23,8 @@ export function CatalogGrid(props: {
   items: readonly Item[];
   name?: string;
   showStatus?: boolean;
+  /** The id of the title whose window is open: its card is dimmed and opens nothing. */
+  current?: string;
   onOpen?(item: Item): void;
 }) {
   if (props.name) {
@@ -33,6 +35,7 @@ export function CatalogGrid(props: {
         <CatalogGrid
           items={props.items}
           showStatus={props.showStatus}
+          current={props.current}
           onOpen={props.onOpen}
         />
       </section>
@@ -46,6 +49,7 @@ export function CatalogGrid(props: {
           item={item}
           sizes={GRID_SIZES}
           showStatus={props.showStatus}
+          current={item.id === props.current}
           onOpen={props.onOpen}
         />
       ))}
