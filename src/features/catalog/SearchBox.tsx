@@ -1,23 +1,29 @@
 import { Search, X } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useCatalogPlace } from '../../app/context';
 import { cx } from '../../shared/lib/cx';
+import { useSearchFor } from './useSearchFor';
 
-/** The search field; a click or the first letter opens the search page, focus alone does not. */
-export function SearchBox(props: {
-  q: string;
-  /** The search page is the place: the row looks pressed, like the current list. */
-  searching: boolean;
-  /** A new query; `enter` (typing) opens the search. */
-  onQ(q: string, enter?: boolean): void;
-  onEnter(): void;
-}) {
+/**
+ * The search field; a click or the first letter opens the search page, focus alone does not.
+ * The field keeps its own text: on a list it waits there for a return to the search.
+ */
+export function SearchBox() {
+  const { searching, q } = useCatalogPlace();
+  const open = useSearchFor();
   const inputRef = useRef<HTMLInputElement>(null);
+  // A query that comes from elsewhere («Назад», a recent query) shows in the field; while
+  // one types there, the field is ahead of the address and stays as it is.
+  useEffect(() => {
+    const field = inputRef.current;
+    if (field && searching && document.activeElement !== field) field.value = q;
+  }, [searching, q]);
   return (
     // On a computer it is the first row of the lists, always on a fill; pressed while searching.
     <div
       className={cx(
         'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
-        props.searching
+        searching
           ? 'lg:bg-mauve-800'
           : 'lg:bg-mauve-900 lg:hover:bg-mauve-800/75',
       )}
@@ -35,24 +41,25 @@ export function SearchBox(props: {
         placeholder="Поиск"
         autoComplete="off"
         enterKeyHint="search"
-        value={props.q}
-        onClick={props.onEnter}
-        onChange={(e) => props.onQ(e.target.value, true)}
-        className="h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
+        defaultValue={q}
+        onClick={(e) => open(e.currentTarget.value)}
+        onChange={(e) => open(e.currentTarget.value)}
+        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
       />
-      {props.q && (
-        <button
-          type="button"
-          aria-label="Очистить"
-          className="absolute top-0 right-0 grid size-10 place-items-center rounded-xl text-mauve-400 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
-          onClick={() => {
-            props.onQ('');
-            inputRef.current?.focus();
-          }}
-        >
-          <X aria-hidden="true" size={18} />
-        </button>
-      )}
+      {/* Shown while the field has text: the browser knows, the field is its own. */}
+      <button
+        type="button"
+        aria-label="Очистить"
+        className="absolute top-0 right-0 grid size-10 place-items-center rounded-xl text-mauve-400 peer-placeholder-shown:hidden hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
+        onClick={() => {
+          const field = inputRef.current!;
+          field.value = '';
+          field.focus();
+          if (searching) open('');
+        }}
+      >
+        <X aria-hidden="true" size={18} />
+      </button>
     </div>
   );
 }

@@ -49,17 +49,11 @@ function SectionTitle() {
  * The catalog: the navigation (a header and a bottom bar on a phone, a left column on a
  * computer), then the section, the search page or the search results.
  */
-export function CatalogScreen(props: {
-  q: string;
-  /** A new query; `enter` (typing) opens the search, else a list keeps it waiting. */
-  onQ(q: string, enter?: boolean): void;
-  /** A click on the field: the search, with the query that waited. */
-  onEnter(): void;
-}) {
-  const place = usePlace(props.q);
-  const { searching } = place;
+export function CatalogScreen() {
+  const place = usePlace();
+  const { searching, q } = place;
   const [, setRecent] = useRecent();
-  const typed = props.q.trim() !== '';
+  const typed = q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
   // Only whether there is one: a step from window to window leaves the catalog as it was.
   const covered =
@@ -68,14 +62,11 @@ export function CatalogScreen(props: {
   const wide = useWide();
   // Any click among the results means the query was worth it: the search remembers it.
   const remember = () => {
-    if (searching && typed) setRecent((r) => addQuery(r, props.q));
+    if (searching && typed) setRecent((r) => addQuery(r, q));
   };
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <Header
-        q={props.q}
-        onQ={props.onQ}
-        onEnter={props.onEnter}
         place={place}
         inert={covered && !wide}
       />
@@ -88,7 +79,7 @@ export function CatalogScreen(props: {
           typed ? (
             <SearchResults found={place.found} />
           ) : (
-            <SearchHome onQ={props.onQ} />
+            <SearchHome />
           )
         ) : (
           <>

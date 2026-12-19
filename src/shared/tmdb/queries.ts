@@ -1,4 +1,9 @@
-import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { Item, Media } from '../domain/types';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
@@ -53,6 +58,14 @@ const IDLE: SearchState = {
   pending: false,
   error: null,
 };
+
+/** Whether TMDB's answer to the query is already at hand: then there is nothing to wait for. */
+export function useSearchKnown(q: string): boolean {
+  const client = useQueryClient();
+  return (
+    client.getQueryData(searchOptions(null, q.trim()).queryKey) !== undefined
+  );
+}
 
 /** TMDB search for two letters and more; results belong to this very query, never to an earlier one. */
 export function useSearchItems(q: string): SearchState {

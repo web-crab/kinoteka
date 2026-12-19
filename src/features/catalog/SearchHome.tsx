@@ -10,13 +10,15 @@ import {
 import type { Item } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
 import { PlaceTitle } from './PlaceTitle';
+import { useSearchFor } from './useSearchFor';
 
 /**
  * The search page before a query: the last queries, then the titles last opened from the
  * search, as ordinary cards with the status the catalog gives them now. The type and the
  * tags narrow those titles, as they narrow a list.
  */
-export function SearchHome(props: { onQ(q: string): void }) {
+export function SearchHome() {
+  const searchFor = useSearchFor();
   const { catalog } = useCatalog();
   const [recent, setRecent] = useRecent();
   const { view } = useCatalogPlace();
@@ -56,7 +58,7 @@ export function SearchHome(props: { onQ(q: string): void }) {
               <button
                 type="button"
                 className="flex h-10 w-full items-center gap-3 rounded-lg bg-mauve-900 pr-10 pl-3 text-left text-[15px] font-semibold text-mauve-300 hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform"
-                onClick={() => props.onQ(q)}
+                onClick={() => searchFor(q)}
               >
                 <History
                   aria-hidden="true"

@@ -60,7 +60,7 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await expect(cards(page)).not.toHaveCount(0);
 });
 
-test('search page: history, a title closes back to the search, a list keeps the query, a reload keeps both', async ({
+test('search page: history, a title closes back to the search, the field keeps its text under a list, a reload keeps the search', async ({
   page,
 }) => {
   await page.goto('');
@@ -104,10 +104,9 @@ test('search page: history, a title closes back to the search, a list keeps the 
   await field.click();
   await expect(forrest).toBeVisible();
 
-  // A reload keeps the history and, from the address, the query waiting under the list.
+  // A reload keeps the history and, from the address, the search with its query.
   await page.reload();
   await expect(field).toHaveValue('форрест');
-  await field.click();
   await expect(forrest).toBeVisible();
   await clearField.click();
   await expect(

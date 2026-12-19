@@ -140,7 +140,7 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   expect(stored(storage)).toEqual({ queries: [], titles: [] });
 });
 
-it('a list keeps the query waiting; the search shows it again, the tags chosen anew', async () => {
+it('the field keeps its text under a list; the search shows it again, the tags chosen anew', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
   await user.click(tab('пересмотреть 1'));
@@ -162,7 +162,7 @@ it('a list keeps the query waiting; the search shows it again, the tags chosen a
   expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
 });
 
-it('clearing the waiting query on a list keeps the list and its tags', async () => {
+it('clearing the field on a list keeps the list and its tags', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
   await user.click(tab('Топчик 3'));
@@ -235,7 +235,7 @@ it('a recent query drops the tags chosen on the search page, as typing does', as
   ).toBeVisible();
 });
 
-it('back to a waiting query, the type counts match the results at once, not a moment later', async () => {
+it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'форрест');
   await screen.findByRole('region', { name: 'Найдено в TMDB' });
