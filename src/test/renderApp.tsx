@@ -4,15 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../app/App';
 import { createAppRouter } from '../app/router';
 import { createServices, type Services } from '../app/services';
-import { preloadWindows } from '../app/windows';
 import { createFakeBackend, seedFakeRemote } from '../backend/fake';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
 import type { Catalog, Cfg, Item, View } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
-
-// The app preloads the window code once the catalog is up; a test opens a window at once.
-await preloadWindows();
 
 /** The keys inside the fake login file. */
 export const TEST_CFG: Cfg = {

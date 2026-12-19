@@ -9,14 +9,18 @@ import {
   type AnyRoute,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { lazy, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { PersonPage } from '../features/person/PersonPage';
+import SettingsPage from '../features/settings/SettingsPage';
+import TagsPage from '../features/tags/TagsPage';
+import { TitlePage } from '../features/title/TitlePage';
 import { readCatalogSearch } from '../shared/domain/place';
 import { tmdbOf } from '../shared/sources';
 import type { Media } from '../shared/domain/types';
+import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
 import type { Services } from './services';
 import { SheetHost } from './SheetHost';
-import { PersonWindow, TitleWindow } from './windows';
 import { WindowHost } from './WindowHost';
 
 /** What every route sees: the services and their query client. */
@@ -60,8 +64,7 @@ const remountDeps = ({ params }: { params: unknown }) => params;
 /**
  * A window's loader starts loading it and never waits: the window opens at once, with the
  * card's title and its own skeleton. Loaded ahead (a hover, a focus), the window is marked
- * until it opens: one only looked at stays off the disk. The windows' queries come with the
- * windows' code, not with the first screen; it is fetched in the background after the start.
+ * until it opens: one only looked at stays off the disk.
  */
 const ahead = (preload: boolean) =>
   preload ? { meta: { prefetched: true } } : {};
@@ -80,26 +83,16 @@ const titleLoader =
   ({ context: { services }, params, preload }: WindowLoad) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
-    void import('../shared/tmdb/windowQueries')
-      .then(({ titleOptions }) =>
-        services.queryClient.query({
-          ...titleOptions(tmdb, media, params.id),
-          ...ahead(preload),
-        }),
-      )
+    services.queryClient
+      .query({ ...titleOptions(tmdb, media, params.id), ...ahead(preload) })
       .catch(ignore);
   };
 
 function personLoader({ context: { services }, params, preload }: WindowLoad) {
   const tmdb = tmdbOf(services);
   if (!tmdb) return;
-  void import('../shared/tmdb/windowQueries')
-    .then(({ personOptions }) =>
-      services.queryClient.query({
-        ...personOptions(tmdb, params.id),
-        ...ahead(preload),
-      }),
-    )
+  services.queryClient
+    .query({ ...personOptions(tmdb, params.id), ...ahead(preload) })
     .catch(ignore);
 }
 
@@ -116,7 +109,7 @@ const movieRoute = createRoute({
 function MovieWindow(): ReactNode {
   return (
     <>
-      <TitleWindow media="movie" id={movieRoute.useParams().id} />
+      <TitlePage media="movie" id={movieRoute.useParams().id} />
       <Outlet />
     </>
   );
@@ -134,7 +127,7 @@ const tvRoute = createRoute({
 function TvWindow(): ReactNode {
   return (
     <>
-      <TitleWindow media="tv" id={tvRoute.useParams().id} />
+      <TitlePage media="tv" id={tvRoute.useParams().id} />
       <Outlet />
     </>
   );
@@ -162,7 +155,7 @@ function PersonRouteWindow(): ReactNode {
   const navigate = personRoute.useNavigate();
   return (
     <>
-      <PersonWindow
+      <PersonPage
         id={id}
         order={sort === 'new' ? 'new' : 'popular'}
         // The order is no step of history, like a place of the catalog.
@@ -182,9 +175,6 @@ function PersonRouteWindow(): ReactNode {
     </>
   );
 }
-
-const TagsPage = lazy(() => import('../features/tags/TagsPage'));
-const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
 
 /**
  * The tags and the settings: a modal sheet over the catalog (`/tags`) or over a window

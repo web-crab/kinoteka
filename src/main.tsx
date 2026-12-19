@@ -8,12 +8,8 @@ import { createAppRouter } from './app/router';
 import { createServices } from './app/services';
 import { loadBackend } from './backend';
 
-// After a deploy, old lazy chunks are gone: load the new version.
-window.addEventListener('vite:preloadError', () => location.reload());
-
-// No top-level await: the first screen's code is one file (vite.config.ts), and a chunk
-// it loads while still evaluating (the fake backend imports from it) would wait for it
-// forever.
+// No top-level await: the fake backend (test builds) is a chunk that imports from this
+// file, and loaded while this file is still evaluating it would wait for it forever.
 async function start() {
   const services = createServices(await loadBackend());
   const router = createAppRouter(services);

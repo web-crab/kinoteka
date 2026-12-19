@@ -1,9 +1,8 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useCfg, useServices } from '../../app/context';
 import { useOpen } from '../../app/overlay';
 import type { SealedBox } from '../../shared/crypto/seal';
-
-const LoginSheet = lazy(() => import('./LoginSheet'));
+import LoginSheet from './LoginSheet';
 
 /**
  * With both keys the catalog is pulled; without them the login opens when
@@ -38,9 +37,5 @@ export function AuthGate() {
   }, [signedIn, keys, backend, catalog]);
 
   if (signedIn || !box) return null;
-  return (
-    <Suspense fallback={null}>
-      <LoginSheet box={box} onDone={() => setBox(null)} />
-    </Suspense>
-  );
+  return <LoginSheet box={box} onDone={() => setBox(null)} />;
 }

@@ -24,7 +24,7 @@
 | `npm run dev:real` | dev-сервер на http://localhost:8793/kinoteka/ (real) |
 | `npm run check` | типы, ESLint и Vitest |
 | `npm run build` | сборка сайта в `dist/` (real) |
-| `npm run size` | бюджет: стартовый JS до 130 КБ gzip, CSS до 15 КБ; в сборке нет тестового бэкенда |
+| `npm run size` | бюджет: JS до 150 КБ gzip, CSS до 15 КБ; в сборке нет тестового бэкенда |
 | `npm run e2e` | Playwright на сборке `dist-e2e` (fake), экраны 1280×800 и 390×844 |
 
 ## Публикация

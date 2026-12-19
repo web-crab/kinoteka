@@ -60,17 +60,6 @@ export default defineConfig({
       },
     }),
   ],
-  build: {
-    rolldownOptions: {
-      output: {
-        // All the first screen needs is one file: compressed together it is ~4 KB smaller
-        // than in the pieces shared with the lazy code. The rest stays lazy.
-        codeSplitting: {
-          groups: [{ name: 'start', tags: ['$initial'] }],
-        },
-      },
-    },
-  },
   server: {
     fs: {
       // Vite's defaults plus deploy/: the dev server never serves the real login file.

@@ -3,7 +3,6 @@ import {
   useChildMatches,
   useElementScrollRestoration,
 } from '@tanstack/react-router';
-import { Suspense } from 'react';
 import { Window } from '../shared/ui/Window';
 import { useOverlay } from './overlay';
 
@@ -27,9 +26,7 @@ export function WindowHost() {
       // The tag menu goes first, wherever the focus is (it may fall to the page).
       onEscape={() => (nav.menu ? nav.popMenu() : void nav.close())}
     >
-      <Suspense>
-        <Outlet />
-      </Suspense>
+      <Outlet />
     </Window>
   );
 }

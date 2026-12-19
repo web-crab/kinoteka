@@ -1,5 +1,4 @@
 import { Outlet, useChildMatches } from '@tanstack/react-router';
-import { Suspense } from 'react';
 import { Sheet } from '../shared/ui/Sheet';
 import { useOverlay } from './overlay';
 
@@ -9,9 +8,7 @@ export function SheetHost() {
   const shown = useChildMatches({ select: (m) => m[0]?.id ?? '' });
   return (
     <Sheet open onClose={nav.back} resetKey={shown} labelledBy="sheet-title">
-      <Suspense fallback={<p className="text-sm text-mauve-400">Загружаю…</p>}>
-        <Outlet />
-      </Suspense>
+      <Outlet />
     </Sheet>
   );
 }

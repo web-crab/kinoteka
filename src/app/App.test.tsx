@@ -25,13 +25,6 @@ it('NavRow of a sheet shows «← Назад» only deeper than one sheet', asyn
   expect(screen.getByRole('button', { name: '← Назад' })).toBeVisible();
 });
 
-it('lazy sheets load', async () => {
-  await renderApp({ path: '/tags' });
-  expect(
-    await screen.findByRole('heading', { name: 'Теги' }),
-  ).toBeInTheDocument();
-});
-
 it('refreshes when the page becomes visible or the network returns, unless saving', async () => {
   const { services } = await renderApp();
   const refresh = vi.spyOn(services.catalog, 'refresh').mockResolvedValue();

@@ -1,15 +1,11 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, configure } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { webcrypto } from 'node:crypto';
 import { afterEach } from 'vitest';
 
 afterEach(() => {
   cleanup();
 });
-
-// The first test that opens a lazy sheet (login, settings) waits for its chunk to be
-// transformed; with every worker busy that can pass the default 1 s of findBy.
-configure({ asyncUtilTimeout: 3000 });
 
 // jsdom has no WebCrypto subtle API; the login code needs PBKDF2 and AES-GCM.
 if (!globalThis.crypto?.subtle) {

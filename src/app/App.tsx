@@ -16,22 +16,16 @@ import {
   withQuery,
   type CatalogPlace,
 } from '../shared/domain/place';
-import { idle } from '../shared/lib/idle';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useCatalogPlace, useServices } from './context';
 import { WindowLinkScope } from './WindowLink';
 import type { AppRouter } from './router';
 import type { Services } from './services';
 import { useAutoRefresh } from './useAutoRefresh';
-import { preloadWindows } from './windows';
 
 /** The page: the catalog, and the window or the sheet of the address over it. */
 export function Shell() {
   useAutoRefresh();
-  // The windows' code is not part of the first screen: it comes once the catalog is up.
-  useEffect(() => {
-    idle(() => void preloadWindows());
-  }, []);
   const services = useServices();
   const router = useRouter();
   const navigate = useNavigate();
