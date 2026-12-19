@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   awardText,
+  categoryText,
   countryName,
   genresText,
   seasonsText,
@@ -45,6 +46,32 @@ describe('country on a card', () => {
 
   it('no code: nothing', () => {
     expect(countryName('')).toBe('');
+  });
+});
+
+describe('an award category on screen', () => {
+  const cases: [string, string][] = [
+    ['Лучший оригинальный сценарий', 'Оригинальный сценарий'],
+    ['Лучшая мужская роль второго плана', 'Мужская роль второго плана'],
+    ['Лучшее исполнение', 'Исполнение'],
+    ['Лучшие визуальные эффекты', 'Визуальные эффекты'],
+    ['Лучший фильм', 'Фильм'],
+    ['лучшая режиссура', 'Режиссура'],
+    ['Лучший  звук', 'Звук'],
+    // Wikidata's English label when there is no Russian one.
+    ['Best Film Editing', 'Film Editing'],
+    ['Outstanding Guest Actor in a Drama Series', 'Guest Actor in a Drama Series'],
+  ];
+  it.each(cases)('%s → %s', (category, text) => {
+    expect(categoryText(category)).toBe(text);
+  });
+
+  it('keeps what does not start with «Лучший»', () => {
+    expect(categoryText('За лучшего актёра')).toBe('За лучшего актёра');
+    expect(categoryText('Мужская роль')).toBe('Мужская роль');
+    expect(categoryText('Лучшийфильм')).toBe('Лучшийфильм');
+    expect(categoryText('Лучший')).toBe('Лучший');
+    expect(categoryText('')).toBe('');
   });
 });
 

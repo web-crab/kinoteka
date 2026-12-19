@@ -97,14 +97,9 @@ describe('awardsOf', () => {
   });
 });
 
-it('filmAwards sorts the categories by name', () => {
+it('filmAwards names the categories without «Лучший» and sorts them by that name', () => {
   expect(filmAwards(awardsOf(matrix as WikidataAnswer), 'oscar')).toEqual({
-    wins: [
-      'Лучшие визуальные эффекты',
-      'Лучший звук',
-      'Лучший звуковой монтаж',
-      'Лучший монтаж',
-    ],
+    wins: ['Визуальные эффекты', 'Звук', 'Звуковой монтаж', 'Монтаж'],
     noms: [],
   });
 });

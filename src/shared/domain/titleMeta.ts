@@ -77,6 +77,19 @@ export function awardText(award: Award): string {
   return `${nominations} на ${one}`;
 }
 
+// «Лучший», «лучшая», «Лучшее», «Лучшие»; Wikidata's English «Best», «Outstanding».
+const BEST = /^(?:лучш(?:ий|ая|ее|ие)|best|outstanding)\s+(?=\S)/i;
+
+/**
+ * A category as the window shows it: every one is the best of something, so without the word.
+ * «Лучший оригинальный сценарий» → «Оригинальный сценарий». At display, not in the mapper:
+ * the disk cache keeps Wikidata's names as they were.
+ */
+export function categoryText(category: string): string {
+  const text = category.replace(BEST, '');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** «8 сезонов · 73 серии»; without episodes the seasons alone; without seasons ''. */
 export function seasonsText(seasons: number, episodes: number): string {
   if (!seasons) return '';

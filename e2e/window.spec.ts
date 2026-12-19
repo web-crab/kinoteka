@@ -19,6 +19,31 @@ async function openMatrix(page: Page) {
   return win;
 }
 
+test("a person's awards: on a computer down to the photo's bottom, on a phone a strip under the photo", async ({
+  page,
+}) => {
+  await page.goto('person/2975');
+  await login(page);
+  const win = page.getByRole('dialog');
+  const cards = win
+    .getByRole('region', { name: 'Награды' })
+    .getByRole('listitem');
+  await expect(cards.first()).toBeVisible();
+  const photo = (await win.getByTestId('person-photo').boundingBox())!;
+  const card = (await cards.first().boundingBox())!;
+  const poster = (await cards.first().locator('img').boundingBox())!;
+  if (wide(page)) {
+    // Taller cards, the bottom on the photo's; the poster as tall as the card lets it.
+    expect(card.y + card.height).toBeCloseTo(photo.y + photo.height, 0);
+    expect(card.y).toBeGreaterThan(photo.y);
+    expect(poster.height).toBeGreaterThan(card.height - 30);
+    expect(poster.width / poster.height).toBeCloseTo(2 / 3, 1);
+  } else {
+    expect(card.y).toBeGreaterThan(photo.y + photo.height);
+    expect(poster.width).toBeCloseTo(56, 0);
+  }
+});
+
 test('a window and a sheet appear at once: nothing slides or fades in', async ({
   page,
 }) => {
