@@ -264,6 +264,7 @@ export function TitlePage(props: { media: Media; id: number }) {
             items={data.parts}
             showStatus
             current={itemId}
+            replace
           />
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
