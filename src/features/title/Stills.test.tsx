@@ -114,8 +114,8 @@ it('← and → go between the frames, keys and the wide zones at the sides, not
     within(v).queryByRole('button', { name: 'Предыдущий кадр' }),
   ).toBeNull();
   const next = within(v).getByRole('button', { name: 'Следующий кадр' });
-  // A quarter of the width from the edge.
-  expect(next).toHaveClass('w-1/4');
+  // 30 % of the width from the edge.
+  expect(next).toHaveStyle({ width: '30%' });
   await user.click(next);
   expect(within(v).getByText('2 / 19')).toBeVisible();
   await user.keyboard('{ArrowRight}');

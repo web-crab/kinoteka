@@ -223,8 +223,8 @@ test('the frames: a row at the bottom, the whole screen on a click, ← → and 
   await expect(slide(2)).toBeInViewport({ ratio: 1 });
   const next = viewer.getByRole('button', { name: 'Следующий кадр' });
   if (wide(page)) {
-    // A quarter of the screen at each side turns the frame.
-    expect((await next.boundingBox())!.width).toBeCloseTo(size.width / 4, 0);
+    // 30 % of the screen at each side turns the frame.
+    expect((await next.boundingBox())!.width).toBeCloseTo(size.width * 0.3, 0);
     await next.click({ position: { x: 20, y: size.height / 2 } });
     await expect(viewer.getByText('4 / 19')).toBeVisible();
     await viewer.getByRole('button', { name: 'Предыдущий кадр' }).click();
@@ -314,12 +314,18 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; t
   const side = viewer.getByRole('button', { name: 'Следующий кадр' });
   const shade = side.locator(':scope > :first-child');
   const arrow = side.locator(':scope > :last-child');
+  const icon = arrow.locator('svg');
+  // A bare arrow, half seen: no ring, no ground; whole under the pointer.
+  await expect(arrow).toHaveCSS('border-top-width', '0px');
+  await expect(arrow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(arrow).toHaveCSS('opacity', '0.6');
   await expect(shade).toHaveCSS('opacity', '0');
   await side.hover();
   await expect(shade).toHaveCSS('opacity', '1');
-  await expect(arrow).toHaveCSS('scale', '1.05');
+  await expect(arrow).toHaveCSS('opacity', '1');
+  await expect(icon).toHaveCSS('scale', '1.05');
   await page.mouse.down();
-  await expect(arrow).toHaveCSS('scale', '0.95');
+  await expect(icon).toHaveCSS('scale', '0.95');
   await page.mouse.up();
   await expect(viewer.getByText('18 / 19')).toBeVisible();
 });

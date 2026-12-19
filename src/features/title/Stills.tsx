@@ -120,8 +120,9 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
 }
 
 /**
- * A quarter of the screen at its side: a click there is the frame before or after. A phone
- * swipes instead: a touch on a side would not move the frames.
+ * 30 % of the screen at its side: a click there is the frame before or after. A phone swipes
+ * instead: a touch on a side would not move the frames. The width is a style of its own, as the
+ * shade and the dark halo of the arrow: the stylesheet has no room left for them.
  */
 function Side(props: { next?: boolean; onClick(): void }) {
   const Icon = props.next ? ChevronRight : ChevronLeft;
@@ -130,15 +131,15 @@ function Side(props: { next?: boolean; onClick(): void }) {
       type="button"
       aria-label={props.next ? 'Следующий кадр' : 'Предыдущий кадр'}
       onClick={props.onClick}
+      style={{ width: '30%' }}
       className={cx(
-        'group absolute flex w-1/4 items-center px-3 max-[480px]:hidden',
+        'group absolute flex items-center px-3 max-[480px]:hidden',
         // inset-0 with a width stands at the left.
         props.next ? 'top-0 right-0 bottom-0' : 'inset-0',
       )}
     >
-      {/* Under the pointer the side darkens and its arrow grows, pressed the arrow gives: a click
-          there turns the frame.
-          The shade is a style of its own: the stylesheet has no room left for two gradients. */}
+      {/* Under the pointer the side darkens and its arrow, half seen till then, comes whole and
+          grows; pressed, the arrow gives: a click there turns the frame. */}
       <span
         aria-hidden="true"
         style={{
@@ -146,14 +147,20 @@ function Side(props: { next?: boolean; onClick(): void }) {
         }}
         className="absolute inset-0 opacity-0 transition-[opacity,translate] duration-[175ms] ease-in-out group-hover:opacity-100"
       />
+      {/* A bare arrow; a soft dark halo keeps it seen on a light frame. */}
       <span
         aria-hidden="true"
+        style={{ filter: 'drop-shadow(0 1px 3px rgb(0 0 0 / 0.6))' }}
         className={cx(
-          'relative grid size-10 place-items-center rounded-full border border-mauve-800 bg-mauve-950/85 group-hover:scale-105 group-active:scale-95 motion-safe:transition-transform',
+          'relative text-mauve-50 opacity-60 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100',
           props.next && 'ml-auto',
         )}
       >
-        <Icon size={22} strokeWidth={2.2} />
+        <Icon
+          size={32}
+          strokeWidth={2.2}
+          className="group-hover:scale-105 group-active:scale-95 motion-safe:transition-transform"
+        />
       </span>
     </button>
   );
@@ -162,7 +169,7 @@ function Side(props: { next?: boolean; onClick(): void }) {
 /**
  * A title's frames over its window, the whole screen, from frame `n` (from 1): a step of
  * history, so Esc, «Закрыть», the browser's and the remote's «Назад» close it. ← and → (keys,
- * and a quarter of the screen at each side) go between frames; a phone swipes them.
+ * and 30 % of the screen at each side) go between frames; a phone swipes them.
  */
 export function StillViewer(props: { media: Media; id: number; n: number }) {
   const { backend } = useServices();
