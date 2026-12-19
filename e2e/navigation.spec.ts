@@ -1,6 +1,6 @@
 import { cards, expect, login, statusTab, test } from './fixtures';
 
-test('movie → actor → movie → Назад → Esc; browser back does not reopen', async ({
+test('movie → actor → movie → Назад → Esc → Esc; browser back does not reopen', async ({
   page,
 }) => {
   await page.goto('');
@@ -30,6 +30,11 @@ test('movie → actor → movie → Назад → Esc; browser back does not re
   await sheet.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
+  ).toBeVisible();
+  // Esc is the browser's «Назад»: one window at a time.
+  await page.keyboard.press('Escape');
+  await expect(
+    sheet.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();

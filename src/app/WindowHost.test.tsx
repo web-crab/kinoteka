@@ -39,7 +39,7 @@ it('on a computer the left column stays alive', async () => {
   expect(document.querySelector('header')).not.toHaveAttribute('inert');
 });
 
-it('Esc closes the windows to the list', async () => {
+it("Esc goes one step back, as the browser's «Назад» does", async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
@@ -51,6 +51,9 @@ it('Esc closes the windows to the list', async () => {
     await screen.findByRole('heading', { name: 'Лоренс Фишбёрн' }),
   ).toBeVisible();
   expect(router.state.location.state.__TSR_index).toBe(2);
+  await user.keyboard('{Escape}');
+  expect(await screen.findByRole('heading', { name: 'Матрица' })).toBeVisible();
+  expect(router.state.location.state.__TSR_index).toBe(1);
   await user.keyboard('{Escape}');
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   expect(router.state.location.state.__TSR_index).toBe(0);

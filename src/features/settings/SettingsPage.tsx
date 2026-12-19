@@ -72,7 +72,7 @@ export default function SettingsPage() {
               omdb: omdb.trim(),
             });
             services.notify('Сохранено');
-            nav.close();
+            nav.back();
           }}
         >
           Сохранить
@@ -109,7 +109,7 @@ export default function SettingsPage() {
                 services.catalog.reset();
                 void services.clearTmdbCache();
                 services.notify('Вы вышли');
-                nav.close();
+                nav.back();
               }}
             />
           )

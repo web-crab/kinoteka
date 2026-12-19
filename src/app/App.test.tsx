@@ -15,14 +15,18 @@ it('a direct link: Esc puts the catalog in place of the window', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-it('NavRow of a sheet shows «← Назад» only deeper than one sheet', async () => {
-  const first = await renderApp({ path: '/tags', beneath: ['/'] });
+it('«Закрыть» of a sheet goes one step back: to the sheet beneath', async () => {
+  const { user, router } = await renderApp({
+    path: '/tags',
+    beneath: ['/', '/settings'],
+  });
   await screen.findByRole('heading', { name: 'Теги' });
   expect(screen.queryByRole('button', { name: '← Назад' })).toBeNull();
-  first.unmount();
-  await renderApp({ path: '/tags', beneath: ['/', '/settings'] });
-  await screen.findByRole('heading', { name: 'Теги' });
-  expect(screen.getByRole('button', { name: '← Назад' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+  expect(
+    await screen.findByRole('heading', { name: 'Настройки' }),
+  ).toBeVisible();
+  expect(router.state.location.state.__TSR_index).toBe(1);
 });
 
 it('refreshes when the page becomes visible or the network returns, unless saving', async () => {

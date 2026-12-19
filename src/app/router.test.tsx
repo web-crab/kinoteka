@@ -144,18 +144,21 @@ it('«←» goes one step back: to the window it came from', async () => {
   expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 });
 });
 
-it('Esc closes the windows down to the step of the catalog', async () => {
+it('Esc goes one step back each time, down to the catalog', async () => {
   const { user, router } = await renderApp({
     path: '/person/6384?st=liked',
     beneath: ['/?st=liked', '/movie/603?st=liked'],
   });
   await win('Киану Ривз');
   await user.keyboard('{Escape}');
+  expect(await win('Матрица')).toBeVisible();
+  expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 });
+  await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(at(router)).toEqual({ path: '/', search: { st: 'liked' }, step: 0 }),
   );
   expect(screen.queryByRole('dialog')).toBeNull();
-  // Back to the catalog, not a new step over the windows.
+  // Back along the history, not a new step over the windows.
   expect(router.history.length).toBe(3);
 });
 
@@ -166,11 +169,14 @@ it('Esc under a direct link to a window: the catalog takes the first step', asyn
   });
   await win('Киану Ривз');
   await user.keyboard('{Escape}');
+  expect(await win('Матрица')).toBeVisible();
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(at(router)).toMatchObject({ path: '/', step: 0 }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(router.history.length).toBe(2);
 });
 
-it('a left-column click closes the window, then does what was clicked', async () => {
+it('a left-column click is a step to the catalog, then does what was clicked', async () => {
   wide();
   const { user, router, services } = await renderApp({
     path: '/movie/603?st=liked',
@@ -179,10 +185,13 @@ it('a left-column click closes the window, then does what was clicked', async ()
   await win('Матрица');
   await user.click(link(/^Напотом \d+$/));
   await waitFor(() =>
-    expect(at(router)).toEqual({ path: '/', search: { st: 'later' }, step: 0 }),
+    expect(at(router)).toEqual({ path: '/', search: { st: 'later' }, step: 2 }),
   );
   await waitFor(() => expect(services.view.get().st).toBe('later'));
   expect(screen.queryByRole('dialog')).toBeNull();
+  // «Назад» of the browser brings the window back.
+  act(() => router.history.back());
+  expect(await win('Матрица')).toBeVisible();
 });
 
 it('an unknown address shows the catalog', async () => {

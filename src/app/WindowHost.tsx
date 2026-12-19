@@ -10,8 +10,8 @@ const SCROLL_ID = 'window';
 
 /**
  * The window of the address's film, series or person: one panel for every window route, so
- * the focus returns to the card that opened the first of them. Back on a step of history,
- * the window is scrolled as it was left there.
+ * the focus returns to the card that opened the first of them. Esc is one step back, as the
+ * browser's «Назад»; back on a step, the window is scrolled as it was left there.
  */
 export function WindowHost() {
   const nav = useOverlay();
@@ -23,8 +23,7 @@ export function WindowHost() {
       resetKey={shown}
       scrollId={SCROLL_ID}
       startAt={scrolled ?? 0}
-      // The tag menu goes first, wherever the focus is (it may fall to the page).
-      onEscape={() => (nav.menu ? nav.popMenu() : void nav.close())}
+      onEscape={nav.back}
     >
       <Outlet />
     </Window>

@@ -120,7 +120,10 @@ it('«Теги» opens the tag manager one sheet deeper', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Теги' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/tags'));
   expect(router.state.location.state.__TSR_index).toBe(2);
-  expect(await screen.findByRole('button', { name: '← Назад' })).toBeVisible();
+  await user.click(await screen.findByRole('button', { name: 'Закрыть' }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/settings'),
+  );
 });
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {
