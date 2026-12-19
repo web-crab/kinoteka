@@ -47,7 +47,10 @@ const ownClick = (e: MouseEvent) =>
  * goes along, so the catalog beneath stays as it is; the window loads ahead on a hover, a
  * touch or a focus (the TV's remote). A card passes its record: the window has the title
  * at once. Not the router's `<Link>`: that one rebuilds its address on every change of the
- * address, a cost per card that the TV would pay on every window opened.
+ * address, a cost per card that the TV would pay on every window opened. Measured on 409
+ * cards, the CPU slowed 6×: a window opened and closed costs 50 ms of script here, 95–105 ms
+ * with `<Link>` (2026-12-19). `<Link>` also drops a hover's or a focus's preload when the
+ * card renders again (a new `state` object) and steps on the window already open.
  */
 export function WindowLink({
   ref,
