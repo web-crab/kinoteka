@@ -61,6 +61,8 @@ export function WindowLink({
   ref?: Ref<HTMLAnchorElement>;
   className?: string;
   'aria-label'?: string;
+  /** The window open now: no address and no click (not a link), marked as the current one. */
+  current?: boolean;
   /** Called as the link opens its window, not on a click that opens a new tab. */
   onOpen?(): void;
   children: ReactNode;
@@ -81,11 +83,16 @@ export function WindowLink({
   return (
     <a
       ref={ref}
-      href={`${import.meta.env.BASE_URL}${windowPath(props.to).slice(1)}${query}`}
+      href={
+        props.current
+          ? undefined
+          : `${import.meta.env.BASE_URL}${windowPath(props.to).slice(1)}${query}`
+      }
+      aria-current={props.current ? 'page' : undefined}
       className={props.className}
       aria-label={props['aria-label']}
       onClick={(e) => {
-        if (!ownClick(e)) return;
+        if (props.current || !ownClick(e)) return;
         e.preventDefault();
         cancel();
         props.onOpen?.();

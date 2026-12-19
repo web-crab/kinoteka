@@ -1,4 +1,5 @@
 import type { Item } from '../../shared/domain/types';
+import { SECTION_HEAD } from '../../shared/ui/Block';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -22,18 +23,19 @@ export function CatalogGrid(props: {
   items: readonly Item[];
   name?: string;
   showStatus?: boolean;
+  /** The id of the title whose window is open: its card is dimmed and opens nothing. */
+  current?: string;
   onOpen?(item: Item): void;
 }) {
   if (props.name) {
     if (!props.items.length) return null;
     return (
-      <section aria-label={props.name} className="relative mt-5">
-        <h3 className="m-0 mb-2 text-[13px] leading-5 font-bold text-mauve-400">
-          {props.name}
-        </h3>
+      <section aria-label={props.name} className="relative mt-8">
+        <h3 className={SECTION_HEAD}>{props.name}</h3>
         <CatalogGrid
           items={props.items}
           showStatus={props.showStatus}
+          current={props.current}
           onOpen={props.onOpen}
         />
       </section>
@@ -47,6 +49,7 @@ export function CatalogGrid(props: {
           item={item}
           sizes={GRID_SIZES}
           showStatus={props.showStatus}
+          current={item.id === props.current}
           onOpen={props.onOpen}
         />
       ))}
