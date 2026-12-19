@@ -86,6 +86,60 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
 
+test('the lists of a film and the jobs of a person: one switch 40 px high, lit under the pointer, pressed in', async ({
+  page,
+}) => {
+  test.skip(
+    !wide(page),
+    'a computer: on a phone the lists are five cells, the icon over the name',
+  );
+  const win = await openMatrix(page);
+  const lists = win.getByRole('group', { name: 'Список' });
+  expect((await lists.boundingBox())?.height).toBe(40);
+  const miss = lists.getByRole('button', { name: 'Мимо' });
+  await expect(miss).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await miss.hover();
+  await expect(miss).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+  await win
+    .getByRole('region', { name: 'В ролях' })
+    .getByRole('link', { name: /^Киану Ривз/ })
+    .click();
+  const jobs = win.getByRole('tablist', { name: 'Профессии' });
+  expect((await jobs.boundingBox())?.height).toBe(40);
+  const name = await jobs
+    .getByRole('tab', { selected: false })
+    .first()
+    .textContent();
+  const other = jobs.getByRole('tab', { name: name ?? '', exact: true });
+  await expect(other).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await other.hover();
+  await expect(other).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.mouse.down();
+  await expect(other).toHaveCSS('scale', '0.97');
+  await page.mouse.up();
+  await expect(other).toHaveAttribute('aria-selected', 'true');
+});
+
+test('a person card under the pointer, as a title card: the photo lifts in a ring and grows inside it', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  const card = win
+    .getByRole('region', { name: 'В ролях' })
+    .getByRole('link', { name: /^Киану Ривз/ });
+  const photo = card.getByTestId('person-photo');
+  const frame = photo.locator('..');
+  const ring = frame.locator(':scope > :last-child');
+  await expect(ring).toHaveCSS('opacity', '0');
+  await card.hover();
+  await expect(frame).toHaveCSS('translate', '0px -2.5px');
+  await expect(ring).toHaveCSS('opacity', '1');
+  await expect(photo.locator('img')).toHaveCSS('scale', '1.05');
+  await page.mouse.down();
+  await expect(frame).toHaveCSS('scale', '0.99');
+});
+
 test('on a computer the window stands right of the left column, which still works', async ({
   page,
 }) => {

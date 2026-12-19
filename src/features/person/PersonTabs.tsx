@@ -1,4 +1,5 @@
 import { cx } from '../../shared/lib/cx';
+import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 
 export interface TabInfo {
   key: string;
@@ -8,7 +9,8 @@ export interface TabInfo {
 
 /**
  * The professions over the filmography: buttons in one frame, the chosen one on a grey
- * ground. Real tabs for a screen reader; no own arrow keys: a remote moves between them.
+ * ground; the switch of a title's lists. Real tabs for a screen reader; no own arrow keys:
+ * a remote moves between them.
  */
 export function PersonTabs(props: {
   idPrefix: string;
@@ -20,7 +22,7 @@ export function PersonTabs(props: {
     <div
       role="tablist"
       aria-label="Профессии"
-      className="inline-flex flex-none gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5"
+      className={cx(SEGMENTS, 'inline-flex flex-none')}
     >
       {props.tabs.map((t) => {
         const on = t.key === props.value;
@@ -33,16 +35,18 @@ export function PersonTabs(props: {
             aria-selected={on}
             aria-controls={`${props.idPrefix}-panel`}
             onClick={() => props.onChange(t.key)}
-            className={cx(
-              'inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-sm font-bold whitespace-nowrap max-[480px]:text-[13px]',
-              on ? 'bg-mauve-800 text-mauve-50' : 'text-mauve-300',
+            className={segmentClass(
+              on,
+              cx('group gap-2 max-[480px]:text-[13px]', on && 'bg-mauve-800'),
             )}
           >
             {t.name}{' '}
             <i
               className={cx(
                 'font-semibold not-italic',
-                on ? 'text-mauve-300' : 'text-mauve-500',
+                on
+                  ? 'text-mauve-300'
+                  : 'text-mauve-500 group-hover:text-mauve-400',
               )}
             >
               {t.count}

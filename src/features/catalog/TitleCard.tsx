@@ -9,6 +9,7 @@ import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { CardFrame } from './CardFrame';
 import { PosterInfo } from './PosterInfo';
 import { useCard } from '../../shared/card';
 
@@ -53,18 +54,8 @@ export function TitleCard(props: {
         {props.sub ?? meta}
       </span>{' '}
       {/* First on screen, last for a screen reader: the title is heard before the score. */}
-      {/* Lifts on hover with a ring around it; the picture grows inside its frame. */}
-      <span className="relative -order-1 rounded-xl transition-[translate,scale] duration-[175ms] ease-in-out group-hover:-translate-y-[2.5px] group-active:scale-[0.99]">
-        <Poster
-          item={item}
-          sizes={props.sizes}
-          className="isolate w-full"
-          imgClassName="transition-[scale] duration-[175ms] ease-in-out group-hover:scale-105"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-mauve-600 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-accent/80"
-        />
+      <CardFrame className="-order-1">
+        <Poster item={item} sizes={props.sizes} className="isolate w-full" />
         {/* A hairline inside the edge keeps a dark poster apart from the page. */}
         <span
           aria-hidden="true"
@@ -72,7 +63,7 @@ export function TitleCard(props: {
         />
         {status && <StatusBadge status={status} />}
         <PosterInfo info={info} />
-      </span>
+      </CardFrame>
     </WindowLink>
   );
 }
