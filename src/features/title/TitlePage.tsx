@@ -20,6 +20,7 @@ import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
 import {
   TopPlate,
+  type TopRef,
   WINDOW_HEADER,
   WINDOW_POSTER_SIZES,
   WindowTitle,
@@ -80,14 +81,14 @@ function Facts(props: {
   data: TitleWindow;
   score: number | null;
   imdb: boolean;
-  top: number | null;
+  top: TopRef | null;
 }) {
   const { base, data } = props;
   const orig = data.item.orig || base.orig;
   return (
     <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
       {props.top ? (
-        <TopPlate place={props.top} className="inline-flex lg:hidden" />
+        <TopPlate top={props.top} className="inline-flex lg:hidden" />
       ) : null}
       {orig && orig !== base.title && (
         <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
@@ -143,7 +144,7 @@ export function TitlePage(props: { media: Media; id: number }) {
     kept ??
     (nav.item?.id === itemId ? nav.item : undefined) ??
     data?.item;
-  const place = card.top;
+  const place = card.top ? { place: card.top, media, id } : null;
   const score = card.rating;
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();

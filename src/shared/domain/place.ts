@@ -1,8 +1,11 @@
 import { DEFAULT_VIEW, withoutTags } from './filters';
 import { isKindFilter, isStatus } from './labels';
-import type { Kind, Status, View } from './types';
+import type { Kind, Media, Status, View } from './types';
 
-/** The catalog in the address: the list or the search, the type, the tags and the query. */
+/**
+ * The catalog in the address: the list or the search, the type, the tags and the query;
+ * or TMDB's 250 best films or series.
+ */
 export interface CatalogSearch {
   st?: Status;
   /** Absent for «Всё». */
@@ -12,14 +15,21 @@ export interface CatalogSearch {
   notag?: true;
   /** The search's query; its presence without a list is the search. */
   q?: string;
+  /** The top of films or of series; with it the rest says nothing. */
+  top?: Media;
 }
 
-/** Where the catalog is. On the search `view.st` is the last list, which nothing shows. */
+/**
+ * Where the catalog is. On the search and in the top `view.st` is the last list, which
+ * nothing shows.
+ */
 export interface CatalogPlace {
   view: View;
   searching: boolean;
   /** The search's query; '' on its first page and on a list. */
   q: string;
+  /** TMDB's 250 best films or series; absent elsewhere. */
+  top?: Media;
 }
 
 /** The catalog's part of a parsed address: what it knows, nothing else. */
@@ -36,11 +46,13 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   if (raw.q !== undefined && raw.q !== null && typeof raw.q !== 'object') {
     s.q = String(raw.q as string | number | boolean);
   }
+  if (raw.top === 'movie' || raw.top === 'tv') s.top = raw.top;
   return s;
 }
 
 /** The place an address shows; a bare address shows the last list. */
 export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
+  if (s.top) return { view: last, searching: false, q: '', top: s.top };
   const tg = s.tag ?? [];
   const nt = s.notag === true && !tg.length;
   if (s.st === undefined && s.q !== undefined) {
@@ -62,6 +74,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
 
 /** The address of a place, written out in full. */
 export function toSearch(p: CatalogPlace): CatalogSearch {
+  if (p.top) return { top: p.top };
   const s: CatalogSearch = {};
   if (!p.searching) s.st = p.view.st;
   if (p.view.kd !== 'all') s.kind = p.view.kd;
@@ -78,7 +91,7 @@ export function withCatalog(
   next: CatalogSearch,
 ): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the catalog's part goes
-  const { st, kind, tag, notag, q, ...own } = prev;
+  const { st, kind, tag, notag, q, top, ...own } = prev;
   return { ...own, ...next };
 }
 
@@ -92,10 +105,20 @@ export function sameView(a: View, b: View): boolean {
   );
 }
 
+/** The list on screen; none on the search and in the top. */
+export function listOf(p: CatalogPlace): Status | null {
+  return p.searching || p.top ? null : p.view.st;
+}
+
 /** Another list starts without the tag choice; the type stays. */
 export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
-  if (!p.searching && p.view.st === st) return p;
+  if (listOf(p) === st) return p;
   return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
+}
+
+/** The top of films or series; what lies under it stays for the way back. */
+export function pickTop(p: CatalogPlace, media: Media): CatalogPlace {
+  return { view: p.view, searching: false, q: '', top: media };
 }
 
 /**

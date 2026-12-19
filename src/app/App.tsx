@@ -16,9 +16,9 @@ export function Shell() {
   useAutoRefresh();
   const services = useServices();
   const place = useCatalogPlace();
-  // The last list is what a bare address shows; the search never becomes it.
+  // The last list is what a bare address shows; the search and a top never become it.
   useEffect(() => {
-    if (place.searching) return;
+    if (place.searching || place.top) return;
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (

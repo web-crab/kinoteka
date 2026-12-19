@@ -9,6 +9,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { Header } from './Header';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
+import { TopList } from './TopList';
 import { PlaceTitle } from './PlaceTitle';
 import { usePlace } from './usePlace';
 
@@ -47,11 +48,12 @@ function SectionTitle() {
 
 /**
  * The catalog: the navigation (a header and a bottom bar on a phone, a left column on a
- * computer), then the section, the search page or the search results.
+ * computer), then the section, the search page, the search results or a top.
  */
 export function CatalogScreen() {
   const place = usePlace();
   const { searching, q } = place;
+  const { top } = useCatalogPlace();
   const [, setRecent] = useRecent();
   const typed = q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
@@ -75,7 +77,9 @@ export function CatalogScreen() {
         onClick={remember}
         inert={covered}
       >
-        {searching ? (
+        {top ? (
+          <TopList media={top} />
+        ) : searching ? (
           typed ? (
             <SearchResults found={place.found} />
           ) : (

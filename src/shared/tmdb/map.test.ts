@@ -9,6 +9,7 @@ import {
   searchItems,
   searchPeople,
   toItem,
+  topItems,
 } from './map';
 
 describe('search', () => {
@@ -85,6 +86,21 @@ describe('search', () => {
       toItem({ ...movie603, genres: [{ id: 16, name: 'мультфильм' }] }, 'movie')
         .kind,
     ).toBe('cartoon');
+  });
+});
+
+describe('the top', () => {
+  it('the titles of the pages in order, each once, 250 at most, of one media', () => {
+    const page = (ids: number[]) => ({
+      results: ids.map((id) => ({ id, title: `T${id}`, genre_ids: [] })),
+    });
+    const items = topItems([page([1, 2]), page([2, 3])], 'tv');
+    expect(items.map((i) => i.id)).toEqual(['tv:1', 'tv:2', 'tv:3']);
+    expect(items[0]).toMatchObject({ tmdb: 1, media: 'tv', title: 'T1' });
+    const many = Array.from({ length: 13 }, (_, p) =>
+      page(Array.from({ length: 20 }, (_, i) => p * 20 + i + 1)),
+    );
+    expect(topItems(many, 'movie')).toHaveLength(250);
   });
 });
 

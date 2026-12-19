@@ -10,6 +10,7 @@ import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
 import type {
   TmdbCollection,
   TmdbDetails,
+  TmdbListItem,
   TmdbPerson,
   TmdbSearchResponse,
 } from '../shared/tmdb/types';
@@ -90,15 +91,37 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-// The best rated: fixture titles at their places (top.json: place → id), filler elsewhere.
+// The best rated: fixture titles at their places (top.json: place → TMDB's answer), filler
+// elsewhere: «Фильм № 5», no poster, a score that goes down with the place.
 const TOP_PAGES = 13;
+const FILLER = { movie: 900_000, tv: 800_000 };
+const isFiller = (id: number) => id > FILLER.tv && id <= FILLER.movie + 250;
+
+function filler(media: Media, place: number): TmdbListItem {
+  const date = `${1950 + ((place * 7) % 75)}-01-01`;
+  const named =
+    media === 'movie'
+      ? { title: `Фильм № ${place}`, release_date: date }
+      : { name: `Сериал № ${place}`, first_air_date: date };
+  return {
+    id: FILLER[media] + place,
+    ...named,
+    poster_path: null,
+    overview: '',
+    genre_ids: [],
+    vote_average: Math.round((9 - place * 0.005) * 1000) / 1000,
+    vote_count: 1000,
+  };
+}
+
 function topPage(media: Media, page: number): TmdbSearchResponse {
   if (page < 1 || page > TOP_PAGES) return { results: [] };
-  const placed: Record<string, number> = topFixture[media];
-  const filler = media === 'movie' ? 900_000 : 800_000;
+  const placed = (topFixture as Record<Media, Record<string, TmdbListItem>>)[
+    media
+  ];
   const results = Array.from({ length: 20 }, (_, i) => {
     const place = (page - 1) * 20 + i + 1;
-    return { id: placed[place] ?? filler + place };
+    return structuredClone(placed[place]) ?? filler(media, place);
   });
   return { results };
 }
@@ -168,6 +191,8 @@ export function createFakeBackend(
       return structuredClone(found);
     },
     async brief(media: Media, id: number) {
+      // A filler of the top: TMDB knows it, there is just nothing to tell.
+      if (isFiller(id)) return { id };
       const found = (votes as Record<string, object>)[`${media}:${id}`];
       if (!found) throw notFound();
       return { id, ...found };

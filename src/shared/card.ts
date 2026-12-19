@@ -97,7 +97,7 @@ export function useCard(
     cardOptions(seen ? tmdb : null, omdb, item.media, item.tmdb),
   );
   const top = useQuery(topOptions(seen ? tmdb : null, item.media));
-  const place = (top.data?.indexOf(item.tmdb) ?? -1) + 1;
+  const place = (top.data?.findIndex((i) => i.tmdb === item.tmdb) ?? -1) + 1;
   const brief = card.data?.brief;
   return {
     rating: card.isPending ? null : scoreOf(item, card.data),

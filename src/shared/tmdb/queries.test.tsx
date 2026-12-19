@@ -7,7 +7,7 @@ import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
-import { topOptions, useSearchItems } from './queries';
+import { topOptions, useSearchItems, useTopItems } from './queries';
 import { usePersonWindow, useTitleWindow } from './windowQueries';
 
 function setup(cfg: Partial<Cfg> = {}) {
@@ -100,17 +100,40 @@ describe('TMDB queries', () => {
     expect(collection).toHaveBeenCalledTimes(2);
   });
 
-  it('the top: the ids of the 250 best, in order, from 13 pages', async () => {
+  it('the top: the 250 best as titles, in order, from 13 pages', async () => {
     const { services } = setup();
     const tmdb = services.backend.tmdb(services.config.get())!;
-    const ids = await services.queryClient.fetchQuery(
+    const items = await services.queryClient.fetchQuery(
       topOptions(tmdb, 'movie'),
     );
-    expect(ids).toHaveLength(250);
-    expect(ids.indexOf(129) + 1).toBe(11);
-    expect(ids.indexOf(603) + 1).toBe(118);
+    expect(items).toHaveLength(250);
+    expect(items[10]).toMatchObject({
+      id: 'movie:129',
+      kind: 'cartoon',
+      title: 'Унесённые призраками',
+      year: '2001',
+    });
+    expect(items[117]).toMatchObject({ id: 'movie:603', title: 'Матрица' });
     const tv = await services.queryClient.fetchQuery(topOptions(tmdb, 'tv'));
-    expect(tv.indexOf(1399) + 1).toBe(29);
+    expect(tv[28]).toMatchObject({ id: 'tv:1399', title: 'Игра престолов' });
+  });
+
+  it('useTopItems: the titles of a top once they come; nothing to wait for without a key', async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useTopItems('tv'), { wrapper });
+    expect(result.current).toMatchObject({ items: [], pending: true });
+    await waitFor(() => expect(result.current.items).toHaveLength(250));
+    expect(result.current).toMatchObject({ pending: false, error: null });
+    expect(result.current.items[2]!.title).toBe('Аркейн');
+
+    const none = renderHook(() => useTopItems('tv'), {
+      wrapper: setup({ tmdb: '' }).wrapper,
+    });
+    expect(none.result.current).toMatchObject({
+      items: [],
+      pending: false,
+      noKey: true,
+    });
   });
 
   it('useSearchItems returns films and series, and people apart', async () => {

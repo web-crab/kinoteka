@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  listOf,
   pickList,
+  pickTop,
   readCatalogSearch,
   sameView,
   searchFor,
@@ -23,6 +25,12 @@ const search = (view: Partial<View>, q: string): CatalogPlace => ({
   searching: true,
   q,
 });
+const top = (media: 'movie' | 'tv', view: Partial<View> = {}): CatalogPlace => ({
+  view: { st: 'liked', kd: 'all', tg: [], nt: false, ...view },
+  searching: false,
+  q: '',
+  top: media,
+});
 
 describe('the address', () => {
   it('keeps what it knows and drops the rest', () => {
@@ -41,6 +49,16 @@ describe('the address', () => {
     ).toEqual({});
     // A query of digits comes parsed as a number.
     expect(readCatalogSearch({ q: 42 })).toEqual({ q: '42' });
+  });
+
+  it('the top of films or of series', () => {
+    expect(readCatalogSearch({ top: 'movie' })).toEqual({ top: 'movie' });
+    expect(readCatalogSearch({ top: 'tv', kind: 'film' })).toEqual({
+      top: 'tv',
+      kind: 'film',
+    });
+    expect(readCatalogSearch({ top: 'person' })).toEqual({});
+    expect(readCatalogSearch({ top: true })).toEqual({});
   });
 
   it('«Без тегов» only without tags', () => {
@@ -69,6 +87,33 @@ describe('the place of an address', () => {
       search({ kd: 'film', nt: true }, 'мат'),
     );
     expect(toPlace({ q: '' }, LAST)).toEqual(search({}, ''));
+  });
+
+  it('the top, whatever else the address says; under it the last list', () => {
+    expect(toPlace({ top: 'tv' }, LAST)).toEqual({
+      view: LAST,
+      searching: false,
+      q: '',
+      top: 'tv',
+    });
+    expect(toPlace({ top: 'movie', st: 'meh', q: 'мат' }, LAST)).toEqual({
+      view: LAST,
+      searching: false,
+      q: '',
+      top: 'movie',
+    });
+  });
+
+  it('the top is written as the top alone', () => {
+    expect(toSearch(top('tv', { kd: 'film', tg: ['a'] }))).toEqual({
+      top: 'tv',
+    });
+  });
+
+  it('the list on screen: none on the search and in the top', () => {
+    expect(listOf(list({ st: 'meh' }))).toBe('meh');
+    expect(listOf(search({}, 'мат'))).toBeNull();
+    expect(listOf(top('movie'))).toBeNull();
   });
 
   it('writes a place out in full: a bare address gets the last list', () => {
@@ -100,6 +145,19 @@ describe('moves', () => {
     expect(pickList(here, 'later')).toBe(here);
     // From the search: the list, without the query.
     expect(pickList(search({ tg: ['a'] }, 'мат'), 'later')).toEqual(list({}));
+    // From the top: the list, even the one under it.
+    expect(pickList(top('movie', { st: 'later' }), 'later')).toEqual(list({}));
+  });
+
+  it('the top keeps what lies under it; the search and a list leave it', () => {
+    const here = list({ kd: 'film', tg: ['a'] });
+    expect(pickTop(here, 'tv')).toEqual(
+      top('tv', { st: 'later', kd: 'film', tg: ['a'] }),
+    );
+    expect(pickTop(top('tv'), 'movie')).toEqual(top('movie'));
+    expect(searchFor(top('tv', { kd: 'film', tg: ['a'] }), '')).toEqual(
+      search({ kd: 'film' }, ''),
+    );
   });
 
   it('a query opens the search; the tags go when the place changes', () => {
@@ -117,7 +175,7 @@ describe('moves', () => {
   it("the catalog's part of an address replaces its own, a window's part stays", () => {
     expect(
       withCatalog(
-        { sort: 'new', st: 'liked', tag: ['a'], q: 'x' },
+        { sort: 'new', st: 'liked', tag: ['a'], q: 'x', top: 'tv' },
         { kind: 'film', q: 'мат' },
       ),
     ).toEqual({ sort: 'new', kind: 'film', q: 'мат' });

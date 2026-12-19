@@ -9,7 +9,7 @@ import { useSearchFor } from './useSearchFor';
  * The field keeps its own text: on a list it waits there for a return to the search.
  */
 export function SearchBox() {
-  const { searching, q } = useCatalogPlace();
+  const { searching, q, top } = useCatalogPlace();
   const open = useSearchFor();
   const inputRef = useRef<HTMLInputElement>(null);
   // A query that comes from elsewhere («Назад», a recent query) shows in the field; while
@@ -19,11 +19,12 @@ export function SearchBox() {
     if (field && searching && document.activeElement !== field) field.value = q;
   }, [searching, q]);
   return (
-    // On a computer it is the first row of the lists, always on a fill; pressed while searching.
+    // On a computer it is the first row of the lists, always on a fill; pressed while searching
+    // and in a top, which the search page leads to.
     <div
       className={cx(
         'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
-        searching
+        searching || top
           ? 'lg:bg-mauve-800'
           : 'lg:bg-mauve-900 lg:hover:bg-mauve-800/75',
       )}

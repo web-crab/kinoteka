@@ -91,6 +91,18 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
   };
 }
 
+/** TMDB's best rated as titles: the pages in order, each title once, 250 at most. */
+export function topItems(pages: TmdbSearchResponse[], media: Media): Item[] {
+  const seen = new Set<number>();
+  const items: Item[] = [];
+  for (const r of pages.flatMap((p) => p.results)) {
+    if (seen.has(r.id) || items.length === 250) continue;
+    seen.add(r.id);
+    items.push(toItem(r, media));
+  }
+  return items;
+}
+
 export function searchItems(resp: TmdbSearchResponse): Item[] {
   return resp.results
     .filter((r) => isMedia(r.media_type))

@@ -1,5 +1,5 @@
 import { Settings } from 'lucide-react';
-import { useCatalog, useServices } from '../../app/context';
+import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
@@ -30,6 +30,7 @@ export function Header(props: {
   inert?: boolean;
 }) {
   const { backend } = useServices();
+  const { top } = useCatalogPlace();
   const router = useRouter();
   const open = useOpen();
   return (
@@ -77,10 +78,13 @@ export function Header(props: {
         </div>
       </div>
       <StatusTabs />
-      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-        <KindTabs place={props.place} />
-        <TagFilter place={props.place} />
-      </div>
+      {/* A top has its own switch by its title, and TMDB titles have no tags. */}
+      {!top && (
+        <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
+          <KindTabs place={props.place} />
+          <TagFilter place={props.place} />
+        </div>
+      )}
     </header>
   );
 }

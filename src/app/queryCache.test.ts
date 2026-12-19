@@ -4,11 +4,12 @@ import omdbTitles from '../backend/fixtures/omdb.json';
 import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
 import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import person2975 from '../backend/fixtures/tmdb/person-2975.json';
+import top from '../backend/fixtures/tmdb/top.json';
 import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
 import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
 import type { OmdbTitle } from '../shared/omdb/client';
 import { omdbInfo } from '../shared/omdb/map';
-import { briefOf } from '../shared/tmdb/map';
+import { briefOf, topItems } from '../shared/tmdb/map';
 import { mapPersonWindow } from '../shared/tmdb/person';
 import type {
   TmdbCollection,
@@ -325,11 +326,13 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     mapCollection(collection2344 as TmdbCollection),
     mapPersonWindow(person2975 as TmdbPerson),
     awardsOf(awards603 as WikidataAnswer),
+    topItems([{ results: Object.values(top.movie) }], 'movie'),
+    topItems([{ results: Object.values(top.tv) }], 'tv'),
   ];
   // Changed what a mapper returns, its fields or its values? Raise VERSION in
   // queryCache.ts, so a copy written by the older code is not read, and put the new
   // fingerprint under it.
-  const FINGERPRINTS: Record<number, string> = { 4: '8816d1e2' };
+  const FINGERPRINTS: Record<number, string> = { 4: '8816d1e2', 5: 'b6cc3d1' };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
 

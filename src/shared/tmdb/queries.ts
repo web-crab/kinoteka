@@ -7,7 +7,7 @@ import {
 import type { Item, Media } from '../domain/types';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
-import { searchResults, type PersonRef } from './map';
+import { searchResults, topItems, type PersonRef } from './map';
 
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
@@ -23,26 +23,51 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
   });
 }
 
-const TOP = 250;
-const TOP_PAGES = Math.ceil(TOP / 20);
+const TOP_PAGES = Math.ceil(250 / 20);
 
-/** The ids of TMDB's 250 best rated films or series, best first: 13 pages a week. */
+/** TMDB's 250 best rated films or series as titles, best first: 13 pages a week. */
 export function topOptions(tmdb: TmdbClient | null, media: Media) {
   return queryOptions({
     queryKey: ['tmdb', 'top', media],
     queryFn: tmdb
-      ? async () => {
-          const pages = await Promise.all(
-            Array.from({ length: TOP_PAGES }, (_, i) =>
-              tmdb.topRated(media, i + 1),
+      ? async () =>
+          topItems(
+            await Promise.all(
+              Array.from({ length: TOP_PAGES }, (_, i) =>
+                tmdb.topRated(media, i + 1),
+              ),
             ),
-          );
-          const ids = pages.flatMap((p) => p.results.map((r) => r.id));
-          return [...new Set(ids)].slice(0, TOP);
-        }
+            media,
+          )
       : skipToken,
     staleTime: WEEK,
   });
+}
+
+export interface TopState {
+  /** The titles at their places, the first at 0; empty until they come. */
+  items: readonly Item[];
+  pending: boolean;
+  error: Error | null;
+  /** No TMDB key: there is no top to ask for. */
+  noKey: boolean;
+}
+
+const NO_ITEMS: readonly Item[] = [];
+
+/**
+ * The top of films or of series, for the top's page; the search's tiles only read it
+ * (`ask` false): what the cards have already brought.
+ */
+export function useTopItems(media: Media, ask = true): TopState {
+  const tmdb = useTmdb();
+  const result = useQuery(topOptions(ask ? tmdb : null, media));
+  return {
+    items: result.data ?? NO_ITEMS,
+    pending: tmdb !== null && result.isPending,
+    error: result.error,
+    noKey: tmdb === null,
+  };
 }
 
 interface SearchState {

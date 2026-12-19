@@ -156,6 +156,33 @@ describe('fake backend', () => {
     expect((await tmdb.topRated('tv', 14)).results).toEqual([]);
   });
 
+  it('the top answers as TMDB: fixture titles in full, filler named by its place', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    const [page] = [await tmdb.topRated('movie', 1)];
+    expect(page.results[10]).toMatchObject({
+      id: 129,
+      title: 'Унесённые призраками',
+      release_date: '2001-07-20',
+      genre_ids: [16, 10751],
+    });
+    expect(page.results[10]!.poster_path).toMatch(/^\/.+\.jpg$/);
+    expect(page.results[0]).toMatchObject({
+      title: 'Фильм № 1',
+      poster_path: null,
+      vote_count: 1000,
+    });
+    // The score goes down with the place.
+    expect(page.results[0]!.vote_average).toBeGreaterThan(
+      page.results[1]!.vote_average!,
+    );
+    const tv = await tmdb.topRated('tv', 1);
+    expect(tv.results[0]).toMatchObject({ name: 'Сериал № 1' });
+    // A filler's card asks for its brief: an answer with nothing in it, no error.
+    await expect(tmdb.brief('movie', page.results[0]!.id)).resolves.toEqual({
+      id: page.results[0]!.id,
+    });
+  });
+
   it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {
     const tmdb = fresh().tmdb(cfg)!;
     await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({
