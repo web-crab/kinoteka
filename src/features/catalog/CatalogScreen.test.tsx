@@ -112,7 +112,7 @@ it('shows the empty states', async () => {
   expect(screen.queryByText(/^Начните печатать/)).toBeNull();
   b.unmount();
   await renderApp({ catalog: { items: [], tags: [] } });
-  expect(screen.getByText('Каталог пуст')).toBeVisible();
+  expect(screen.getByText('Кинотека пуста')).toBeVisible();
   expect(
     screen.getByText(
       'Начните печатать название в поиске сверху, выберите фильм и список, в который его положить.',

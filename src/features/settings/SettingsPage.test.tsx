@@ -103,7 +103,7 @@ it('export downloads kinoteka-<date>.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
   const dialog = await page();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Скачать каталог' }),
+    within(dialog).getByRole('button', { name: 'Скачать кинотеку' }),
   );
   expect(downloadText).toHaveBeenCalledTimes(1);
   const [name, text] = vi.mocked(downloadText).mock.calls[0]!;

@@ -8,8 +8,8 @@ export function TrashButton(props: { onConfirm(): void }) {
   return (
     <button
       type="button"
-      aria-label={armed ? undefined : 'Убрать из каталога'}
-      title="Убрать из каталога"
+      aria-label={armed ? undefined : 'Убрать из кинотеки'}
+      title="Убрать из кинотеки"
       onBlur={() => setArmed(false)}
       onClick={() => {
         if (!armed) {

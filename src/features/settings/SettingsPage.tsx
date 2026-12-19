@@ -86,7 +86,7 @@ export default function SettingsPage() {
             )
           }
         >
-          Скачать каталог
+          Скачать кинотеку
         </Button>
         <Button variant="ghost" onClick={() => open({ to: '/tags' })}>
           Теги

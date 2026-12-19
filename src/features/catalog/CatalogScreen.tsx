@@ -21,7 +21,7 @@ function CatalogSection() {
   // Only an empty catalog has a message.
   if (catalog.items.length) return null;
   return (
-    <EmptyState title="Каталог пуст">
+    <EmptyState title="Кинотека пуста">
       Начните печатать название в поиске сверху, выберите фильм и список, в
       который его положить.
     </EmptyState>
