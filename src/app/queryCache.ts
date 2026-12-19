@@ -14,7 +14,7 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  * top list, awards): a copy written by the older code is then not read. Forgotten, the old
  * copy shows old answers for up to a month, or breaks the screen; a test guards it.
  */
-export const VERSION = 4;
+export const VERSION = 5;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */

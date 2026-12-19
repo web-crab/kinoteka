@@ -79,6 +79,13 @@ export interface TmdbDetails extends TmdbListItem {
   };
   /** A series' age marks by country, with append_to_response=content_ratings */
   content_ratings?: { results?: { iso_3166_1: string; rating?: string }[] };
+  /**
+   * With append_to_response=images: the frames of the title. A frame with a language has
+   * the title written on it.
+   */
+  images?: {
+    backdrops?: { file_path: string; iso_639_1?: string | null }[];
+  };
 }
 
 /** A collection: the films of one series («Матрица»), in no set order. */

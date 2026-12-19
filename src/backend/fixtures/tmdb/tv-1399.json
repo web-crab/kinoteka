@@ -97,5 +97,165 @@
   },
   "external_ids": {
     "imdb_id": "tt0944947"
+  },
+  "images": {
+    "backdrops": [
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": null,
+        "file_path": "/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg",
+        "width": 3840
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1440,
+        "iso_639_1": null,
+        "file_path": "/wXSnajAZ5ppTKa8Z5zzWGOK85YH.jpg",
+        "width": 2560
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": "ru",
+        "file_path": "/text-ru.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/4kTINu9mv2YV1PqFqPGG1FZMnhi.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.777,
+        "height": 1491,
+        "iso_639_1": null,
+        "file_path": "/jJojoFmsuLPQz8AOdkeV0b686RN.jpg",
+        "width": 2650
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/suopoADq0k8YZr4dQXcU6pToj6s.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": null,
+        "file_path": "/rIe3PnM6S7IBUmvNwDkBMX0i9EZ.jpg",
+        "width": 3840
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": "en",
+        "file_path": "/text-en.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/y8hfzG91BngWMHVDgivG2y9sU7C.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/2UrGpntyQtgunf039MErok78ZOK.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/ogtPIH1quolQcutu4ycUxmPBwSI.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/95mqtO1ZHvtnsqoMXAqBk8EjuRu.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 2160,
+        "iso_639_1": null,
+        "file_path": "/2p2oMKQx44UaB5GHM4HKvxP8cvK.jpg",
+        "width": 3840
+      },
+      {
+        "aspect_ratio": 1.784,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/19QcCc7S7jWxjiWVM0sPOpPIYD1.jpg",
+        "width": 1927
+      },
+      {
+        "aspect_ratio": 1.781,
+        "height": 1078,
+        "iso_639_1": null,
+        "file_path": "/hSHvmasiHxGm9rWLAmaMTnBLdO2.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.78,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/zTecedmK7x614QCMJuOiQAxrw9k.jpg",
+        "width": 1922
+      },
+      {
+        "aspect_ratio": 1.78,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/4AFbYVHWYfdVhQ6Xn7CpyExbGZL.jpg",
+        "width": 1922
+      },
+      {
+        "aspect_ratio": 1.779,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/tQgFboFojxc1uMHYVGFx5k3d7Si.jpg",
+        "width": 1921
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/q5v3L9ANub4HZZSCscoeQPHG5Qa.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.779,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/1SV0zGplocGkBhVzTf7fYl4m0WU.jpg",
+        "width": 1921
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/6wgbITGRPodtlB9Ihu0GAtCTJrA.jpg",
+        "width": 1920
+      },
+      {
+        "aspect_ratio": 1.778,
+        "height": 1080,
+        "iso_639_1": null,
+        "file_path": "/yjn8hkCj8xOBDKLwCqvu75dradZ.jpg",
+        "width": 1920
+      }
+    ],
+    "logos": [],
+    "posters": []
   }
 }
