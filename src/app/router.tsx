@@ -69,6 +69,9 @@ const tmdbOf = ({ backend, config }: Services) =>
 const ahead = (preload: boolean) =>
   preload ? { meta: { prefetched: true } } : {};
 
+/** A failed load is the window's to show (its own query); the loader stays quiet. */
+const ignore = () => {};
+
 interface WindowLoad {
   context: RouterContext;
   params: { id: number };
@@ -80,23 +83,27 @@ const titleLoader =
   ({ context: { services }, params, preload }: WindowLoad) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
-    void import('../shared/tmdb/windowQueries').then(({ titleOptions }) =>
-      services.queryClient.prefetchQuery({
-        ...titleOptions(tmdb, media, params.id),
-        ...ahead(preload),
-      }),
-    );
+    void import('../shared/tmdb/windowQueries')
+      .then(({ titleOptions }) =>
+        services.queryClient.query({
+          ...titleOptions(tmdb, media, params.id),
+          ...ahead(preload),
+        }),
+      )
+      .catch(ignore);
   };
 
 function personLoader({ context: { services }, params, preload }: WindowLoad) {
   const tmdb = tmdbOf(services);
   if (!tmdb) return;
-  void import('../shared/tmdb/windowQueries').then(({ personOptions }) =>
-    services.queryClient.prefetchQuery({
-      ...personOptions(tmdb, params.id),
-      ...ahead(preload),
-    }),
-  );
+  void import('../shared/tmdb/windowQueries')
+    .then(({ personOptions }) =>
+      services.queryClient.query({
+        ...personOptions(tmdb, params.id),
+        ...ahead(preload),
+      }),
+    )
+    .catch(ignore);
 }
 
 const movieRoute = createRoute({
