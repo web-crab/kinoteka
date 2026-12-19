@@ -1,7 +1,7 @@
 import { Check, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useOpen, useOverlay } from '../../app/overlay';
+import { useOpen } from '../../app/overlay';
 import {
   addTag,
   allTags,
@@ -18,19 +18,19 @@ const ROW =
 /**
  * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with a
  * field «Найти или создать» and every tag of the catalog, checked as on the title. The menu
- * is a step of history: «Назад», Esc, a click or Tab elsewhere in the window close it alone.
+ * is no step of history: Esc, a click or Tab elsewhere in the window close it alone; «Назад»
+ * leaves the window, menu and all.
  * A computer: under the button, 250 px; a phone: a panel at the bottom of the screen.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const nav = useOverlay();
   const openSheet = useOpen();
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
-  const open = nav.menu;
   const mine = item.tags ?? [];
   const tags = allTags(catalog);
   const typed = cleanTag(query);
@@ -55,7 +55,7 @@ export function TagMenu(props: { item: Item }) {
     setQuery('');
   };
   const close = () => {
-    nav.popMenu();
+    setOpen(false);
     setQuery('');
   };
 
@@ -70,17 +70,22 @@ export function TagMenu(props: { item: Item }) {
     const onDown = (e: PointerEvent) => {
       if (outside(e.target)) close();
     };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
-  });
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
+    // Esc, wherever the focus is (it may fall to the page): the menu, not the window.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
       close();
       plusRef.current?.focus();
-      return;
-    }
+    };
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey, true);
+    };
+  });
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const items = [
       ...(rootRef.current?.querySelectorAll<HTMLElement>(
@@ -109,7 +114,7 @@ export function TagMenu(props: { item: Item }) {
   const openMenu = () => {
     if (open) return;
     setQuery('');
-    nav.pushMenu();
+    setOpen(true);
   };
 
   return (
@@ -219,8 +224,8 @@ export function TagMenu(props: { item: Item }) {
           <button
             type="button"
             onClick={() => {
-              setQuery('');
-              openSheet({ to: '/tags' }, undefined, { replace: true });
+              close();
+              openSheet({ to: '/tags' });
             }}
             className={`${ROW} text-sm text-accent`}
           >

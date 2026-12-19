@@ -2,7 +2,7 @@ import { Settings } from 'lucide-react';
 import { useCatalog, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
-import { close, useOpen } from '../../app/overlay';
+import { toCatalog, useOpen } from '../../app/overlay';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -41,7 +41,8 @@ export function Header(props: {
     // fixed bottom bar inside it.
     <header
       inert={props.inert}
-      // A click here while a window is open closes it first, then happens again on the list.
+      // A click here while a window is open first goes to the catalog (a step of its own, so
+      // «Назад» brings the window back), then happens again on the list.
       onClickCapture={(e) => {
         if (router.state.location.pathname === '/') return;
         const target = (e.target as Element).closest<HTMLElement>(
@@ -50,7 +51,7 @@ export function Header(props: {
         if (!target) return;
         e.preventDefault();
         e.stopPropagation();
-        void close(router).then(() => {
+        void toCatalog(router).then(() => {
           target.focus({ preventScroll: true });
           target.click();
         });

@@ -7,8 +7,6 @@ declare module '@tanstack/history' {
   interface HistoryState {
     /** The record behind a title, from its card: the window has the name at once. */
     item?: Item;
-    /** The tag menu is open: a step of its own over the same address, so «Назад» closes it alone. */
-    menu?: true;
   }
 }
 
@@ -76,55 +74,35 @@ function sheetNext(router: AppRouter, to: SheetTo) {
  */
 export function useOpen() {
   const router = useRouter();
-  return (to: Overlay, item?: Item, opts: { replace?: boolean } = {}) => {
-    const next = {
-      ...(isSheet(to)
-        ? sheetNext(router, to)
-        : {
-            ...to,
-            search: readCatalogSearch(router.state.location.search),
-            state: item ? { item } : {},
-          }),
-      replace: opts.replace,
-    };
+  return (to: Overlay, item?: Item) => {
+    const next = isSheet(to)
+      ? sheetNext(router, to)
+      : {
+          ...to,
+          search: readCatalogSearch(router.state.location.search),
+          state: item ? { item } : {},
+        };
     // publicHref: a built location's href has the base, the current one's has not.
     const here = router.state.location.publicHref;
-    if (!opts.replace && router.buildLocation(next).publicHref === here) return;
+    if (router.buildLocation(next).publicHref === here) return;
     void router.navigate(next);
   };
 }
 
-const resolved = (router: AppRouter) =>
-  new Promise<void>((resolve) => {
-    const stop = router.subscribe('onResolved', ({ toLocation }) => {
-      if (toLocation.state.__TSR_index !== 0) return;
-      stop();
-      resolve();
-    });
-  });
-
-/**
- * Back to the catalog: down every step above the first one, then, if the app opened on a
- * window or a sheet (a link), the catalog takes that step's place. Resolves once it is shown.
- */
-export async function close(router: AppRouter): Promise<void> {
-  const steps = router.history.location.state.__TSR_index ?? 0;
-  if (steps > 0) {
-    const landed = resolved(router);
-    router.history.go(-steps);
-    await landed;
-  }
-  if (router.state.location.pathname === '/') return;
-  await router.navigate({
+/** The catalog at its place: a step of its own, or in place of this one. */
+export const toCatalog = (
+  router: AppRouter,
+  opts: { replace?: boolean } = {},
+) =>
+  router.navigate({
     to: '/',
     search: readCatalogSearch(router.state.location.search),
-    replace: true,
+    replace: opts.replace,
   });
-}
 
 /**
- * One step back. On the first step (a link opened the app here) there is none: a sheet
- * over a window gives way to the window, anything else to the catalog.
+ * One step back, as the browser's «Назад». On the first step (a link opened the app here)
+ * there is none: a sheet over a window gives way to the window, anything else to the catalog.
  */
 export function back(router: AppRouter): void {
   if (router.history.canGoBack()) {
@@ -134,7 +112,7 @@ export function back(router: AppRouter): void {
   const { pathname, state } = router.state.location;
   const under = windowAt(pathname);
   if (!under || windowPath(under) === pathname) {
-    void close(router);
+    void toCatalog(router, { replace: true });
     return;
   }
   void router.navigate({
@@ -145,28 +123,9 @@ export function back(router: AppRouter): void {
   });
 }
 
-/**
- * The step of history on screen: how deep above the first one, the record its card passed,
- * whether it is the tag menu's; and the ways down.
- */
+/** The step of history on screen: the record its card passed, and the way back. */
 export function useOverlay() {
   const router = useRouter();
-  const state = useLocation({ select: (l) => l.state });
-  return {
-    /** Steps above the first: the catalog's, unless a link opened the app on a window. */
-    depth: state.__TSR_index ?? 0,
-    item: state.item,
-    menu: state.menu === true,
-    back: () => back(router),
-    close: () => close(router),
-    /** The tag menu's own step: the same address once more, so «Назад» closes it alone. */
-    pushMenu() {
-      const { href, state } = router.history.location;
-      if (state.menu) return;
-      router.history.push(href, { item: state.item, menu: true });
-    },
-    popMenu() {
-      if (router.history.location.state.menu) router.history.back();
-    },
-  };
+  const item = useLocation({ select: (l) => l.state.item });
+  return { item, back: () => back(router) };
 }
