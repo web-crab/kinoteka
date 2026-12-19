@@ -21,7 +21,7 @@ export function PersonRow(props: { person: PersonRef; role?: string }) {
       <PersonPhoto
         person={person}
         sizes="48px"
-        className="w-10 rounded-[7px]! text-[11px]"
+        className="w-10 rounded-[7px]!"
       />
       <span className="min-w-0 text-sm leading-tight font-bold">
         <span className="block">{first}</span>

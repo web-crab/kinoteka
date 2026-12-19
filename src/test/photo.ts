@@ -9,6 +9,14 @@ export function expectPhotoShape(box: HTMLElement) {
   expect(box).not.toHaveClass('rounded-full');
 }
 
+/** A person without a photo, or whose photo won't load: a person's icon, no letter, no picture. */
+export function expectNoPhoto(box: HTMLElement) {
+  expectPhotoShape(box);
+  expect(box.querySelector('img')).toBeNull();
+  expect(box.querySelector('svg.lucide-user-round')).not.toBeNull();
+  expect(box).toHaveTextContent('');
+}
+
 /**
  * A person's photo shows whole: a 2:3 box, nothing cut, in the two sizes TMDB has for people.
  * Needs services with CDN addresses (`images: 'cdn'`); jsdom loads no pictures.

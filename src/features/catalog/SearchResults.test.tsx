@@ -7,7 +7,7 @@ import {
   renderApp,
   renderAppWith,
 } from '../../test/renderApp';
-import { expectPhotoShape, expectWholePhoto } from '../../test/photo';
+import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
 import { seeEverything } from '../../test/seeAll';
 
 afterEach(() => vi.restoreAllMocks());
@@ -310,15 +310,12 @@ it('a person photo is 2:3 and whole', async () => {
   );
 });
 
-it('a person without a photo gets the first letter in the same 2:3 shape', async () => {
+it("a person without a photo gets a person's icon in the same 2:3 shape", async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'вачовски');
   const people = await screen.findByRole('region', { name: 'Люди' });
   for (const name of ['Лана Вачовски Режиссёр', 'Лилли Вачовски Режиссёр']) {
     const card = within(people).getByRole('link', { name });
-    const box = within(card).getByTestId('person-photo');
-    expectPhotoShape(box);
-    expect(box).toHaveTextContent(/^Л$/);
-    expect(box.querySelector('img')).toBeNull();
+    expectNoPhoto(within(card).getByTestId('person-photo'));
   }
 });

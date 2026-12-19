@@ -3,7 +3,7 @@ import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
 import type { Item } from '../domain/types';
 import { cx } from '../lib/cx';
-import { TmdbImage } from './TmdbImage';
+import { NO_PICTURE, TmdbImage } from './TmdbImage';
 
 /** w780 only goes to big screens with dense pixels: a TV, a 4K monitor. */
 const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500', 'w780'];
@@ -23,7 +23,7 @@ export function Poster(props: {
   const { backend } = useServices();
   const { poster } = props.item;
   const none = (
-    <Clapperboard strokeWidth={2.2} className="h-auto w-1/4 max-w-12" />
+    <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />
   );
   return (
     <span

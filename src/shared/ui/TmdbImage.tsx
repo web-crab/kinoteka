@@ -1,5 +1,8 @@
 import { type ReactNode, useState } from 'react';
 
+/** The icon in place of a picture: centred, a quarter of the width, 14 to 48 px. */
+export const NO_PICTURE = 'h-auto w-1/4 min-w-3.5 max-w-12';
+
 /**
  * A TMDB picture: lazy, decorative, with CORS so the service worker can keep it, and never a
  * broken picture. TMDB's CDN answers with Access-Control-Allow-Origin only a request that has
