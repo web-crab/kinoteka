@@ -10,7 +10,7 @@ import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { PosterInfo } from './PosterInfo';
-import { useCardInfo } from './useCardInfo';
+import { useCard } from '../../shared/card';
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
@@ -33,7 +33,7 @@ export function TitleCard(props: {
     : undefined;
   const ref = useRef<HTMLAnchorElement>(null);
   const seen = useSeen(ref);
-  const info = useCardInfo(item, seen);
+  const info = useCard(item, seen);
   const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
     .filter(Boolean)
     .join(' · ');

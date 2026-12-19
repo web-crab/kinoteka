@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { useState } from 'react';
-import { useCatalog, useOmdb, useServices, useTmdb } from '../../app/context';
+import { useCatalog, useCfg, useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
   commitMessage,
@@ -11,8 +10,8 @@ import {
 } from '../../shared/domain/catalog';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
+import { useCard } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
-import { topOptions } from '../../shared/tmdb/queries';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -27,7 +26,6 @@ import {
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PersonCard } from '../catalog/PersonCard';
 import { GOOD } from '../catalog/PosterInfo';
-import { cardOptions, scoreOf } from '../catalog/useCardInfo';
 import { AwardsPanel } from './AwardsPanel';
 import { similarOf } from './similar';
 import { StatusRow } from './StatusRow';
@@ -128,12 +126,11 @@ export function TitlePage(props: { media: Media; id: number }) {
   const services = useServices();
   const { catalog } = useCatalog();
   const nav = useOverlay();
-  const tmdb = useTmdb();
   const details = useTitleWindow(media, id);
-  // The score and the award: the same query as the title's card, so both show the same.
-  const card = useQuery(cardOptions(tmdb, useOmdb(), media, id));
-  const top = useQuery(topOptions(tmdb, media));
+  const noKey = !useCfg().tmdb;
   const data = details.data;
+  // The score, the award and the top place: what the title's card shows.
+  const card = useCard({ media, tmdb: id, rating: data?.rating }, true);
   const similar = data
     ? similarOf(data.similar, [...data.parts, ...catalog.items])
     : [];
@@ -148,11 +145,8 @@ export function TitlePage(props: { media: Media; id: number }) {
     kept ??
     (nav.item?.id === itemId ? nav.item : undefined) ??
     data?.item;
-  const place = (top.data?.indexOf(id) ?? -1) + 1 || null;
-  // The score waits for the card's data, so it shows once: IMDb's, else TMDB's.
-  const score = card.isPending
-    ? null
-    : scoreOf({ rating: data?.rating ?? undefined }, card.data);
+  const place = card.top;
+  const score = card.rating;
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
   const lists = base && (
@@ -222,7 +216,7 @@ export function TitlePage(props: { media: Media; id: number }) {
                   kind={KIND_NAMES[mine?.kind ?? base.kind]}
                   data={data}
                   score={score}
-                  imdb={card.data?.omdb?.imdb != null}
+                  imdb={card.imdb}
                   top={place}
                 />
                 {data.crew.length > 0 && (
@@ -236,16 +230,12 @@ export function TitlePage(props: { media: Media; id: number }) {
                   {lists}
                 </div>
               </div>
-              <AwardsPanel
-                media={media}
-                imdb={data.imdb}
-                award={card.data?.omdb?.award ?? null}
-              />
+              <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
             </div>
           </div>
         ) : (
           <div className="lg:mt-[18px]">
-            {tmdb === null ? (
+            {noKey ? (
               <EmptyState title="Нужен ключ TMDB">
                 Чтобы увидеть сведения, добавьте ключ в настройках.
               </EmptyState>
@@ -254,7 +244,7 @@ export function TitlePage(props: { media: Media; id: number }) {
             ) : (
               <Bars lines={4} testId="credits-skeleton" />
             )}
-            {(tmdb === null || error) && lists && (
+            {(noKey || error) && lists && (
               <div className="mt-4 flex flex-col items-start gap-2.5">
                 {lists}
               </div>

@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import { ArrowDownUp } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useCatalog, useWikidata } from '../../app/context';
+import { useCatalog } from '../../app/context';
 import { cx } from '../../shared/lib/cx';
 import {
   bornText,
@@ -16,7 +15,7 @@ import {
   WINDOW_POSTER_SIZES,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
-import { awardsOptions } from '../../shared/wikidata/queries';
+import { useAwards } from '../../shared/wikidata/queries';
 import { GRID, GRID_SIZES } from '../catalog/CatalogGrid';
 import { TitleCard } from '../catalog/TitleCard';
 import { AwardCard } from './AwardCard';
@@ -28,7 +27,7 @@ const HEAD =
 
 /** The Oscars and Emmys of a person, cards in a strip; nothing without them. */
 function Awards(props: { person: PersonWindow }) {
-  const wd = useQuery(awardsOptions(useWikidata(), props.person.imdb));
+  const wd = useAwards(props.person.imdb);
   const list = wd.data ?? [];
   if (!list.length) return null;
   return (

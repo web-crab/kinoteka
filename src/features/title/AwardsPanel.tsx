@@ -1,12 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
-import { useWikidata } from '../../app/context';
 import { awardText, plural } from '../../shared/domain/titleMeta';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import type { Award } from '../../shared/omdb/map';
 import { Medal } from '../../shared/ui/Medal';
 import { filmAwards } from '../../shared/wikidata/map';
-import { awardsOptions } from '../../shared/wikidata/queries';
+import { useAwards } from '../../shared/wikidata/queries';
 
 const NO_LIST = { wins: [] as string[], noms: [] as string[] };
 
@@ -37,9 +35,8 @@ export function AwardsPanel(props: {
 }) {
   const { media, imdb } = props;
   const name = media === 'movie' ? 'oscar' : 'emmy';
-  const wikidata = useWikidata();
   // A series' Emmys are dozens, and Wikidata knows only some: the number alone.
-  const wd = useQuery(awardsOptions(media === 'movie' ? wikidata : null, imdb));
+  const wd = useAwards(media === 'movie' ? imdb : null);
   const fromOmdb = props.award?.name === name ? props.award : null;
   const list = wd.data ? filmAwards(wd.data, 'oscar') : NO_LIST;
   const head =

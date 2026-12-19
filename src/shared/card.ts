@@ -1,11 +1,11 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
-import { useOmdb, useTmdb } from '../../app/context';
-import type { Item, Media } from '../../shared/domain/types';
-import type { OmdbClient } from '../../shared/omdb/client';
-import { omdbInfo, type Award, type OmdbInfo } from '../../shared/omdb/map';
-import type { TmdbClient } from '../../shared/tmdb/client';
-import { briefOf, type TitleBrief } from '../../shared/tmdb/map';
-import { topOptions } from '../../shared/tmdb/queries';
+import type { Item, Media } from './domain/types';
+import type { OmdbClient } from './omdb/client';
+import { omdbInfo, type Award, type OmdbInfo } from './omdb/map';
+import { useOmdb, useTmdb } from './sources';
+import type { TmdbClient } from './tmdb/client';
+import { briefOf, type TitleBrief } from './tmdb/map';
+import { topOptions } from './tmdb/queries';
 
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
@@ -25,7 +25,7 @@ export interface CardData {
  * at once, so a score never changes on screen. A film stays fresh a month (a free OMDb key
  * gives 1000 requests a day), a series a week (its seasons grow).
  */
-export function cardOptions(
+function cardOptions(
   tmdb: TmdbClient | null,
   omdb: OmdbClient | null,
   media: Media,
@@ -50,8 +50,8 @@ export function cardOptions(
 }
 
 /** The score a card shows once its data has come: IMDb's, else TMDB's. */
-export function scoreOf(
-  item: Pick<Item, 'rating'>,
+function scoreOf(
+  item: { rating?: number | null },
   data: CardData | undefined,
 ): number | null {
   return data?.omdb?.imdb ?? data?.brief.rating ?? item.rating ?? null;
@@ -60,6 +60,8 @@ export function scoreOf(
 export interface CardInfo {
   /** IMDb's score, else TMDB's; null until the card's data has come. */
   rating: number | null;
+  /** The score is IMDb's, not TMDB's. */
+  imdb: boolean;
   /** ISO code of the country of origin; '' while unknown. */
   country: string;
   /** A series: the year it ended, null while it runs; undefined for a film or unknown. */
@@ -80,12 +82,13 @@ export interface CardInfo {
 const NONE: readonly string[] = [];
 
 /**
- * What a card shows beyond its record, asked once the card is in sight (`seen`): one
+ * What a title shows beyond its record, asked once its card is in sight (`seen`): one
  * query for the country, genres, a series' years and seasons (TMDB), the IMDb score and
- * the main award (OMDb); the top place comes from TMDB's list of the 250 best.
+ * the main award (OMDb); the top place comes from TMDB's list of the 250 best. The card
+ * and the title's window ask the same, so both show the same.
  */
-export function useCardInfo(
-  item: Pick<Item, 'media' | 'tmdb' | 'rating'>,
+export function useCard(
+  item: Pick<Item, 'media' | 'tmdb'> & { rating?: number | null },
   seen: boolean,
 ): CardInfo {
   const tmdb = useTmdb();
@@ -98,6 +101,7 @@ export function useCardInfo(
   const brief = card.data?.brief;
   return {
     rating: card.isPending ? null : scoreOf(item, card.data),
+    imdb: card.data?.omdb?.imdb != null,
     country: brief?.country ?? '',
     ended: brief?.ended,
     award: card.data?.omdb?.award ?? null,

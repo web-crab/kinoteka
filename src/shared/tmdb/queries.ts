@@ -1,6 +1,6 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
-import { useTmdb } from '../../app/context';
 import type { Item, Media } from '../domain/types';
+import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { searchResults, type PersonRef } from './map';
 

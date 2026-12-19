@@ -28,4 +28,22 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Screens ask the data hooks (`useCard`, `useTitleWindow`, …), never a source.
+    files: ['src/features/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/shared/sources', '**/shared/*/client'],
+              message: 'Данные — через хуки из shared, не из источника.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

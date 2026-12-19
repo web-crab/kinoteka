@@ -4,8 +4,8 @@ import {
   useQuery,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { useTmdb } from '../../app/context';
 import type { Media } from '../domain/types';
+import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
 import { mapCollection, mapTitleWindow, type TitleWindow } from './window';

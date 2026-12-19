@@ -7,7 +7,7 @@ import {
 import { fmtRuntime } from '../../shared/tmdb/map';
 import { cx } from '../../shared/lib/cx';
 import { Medal } from '../../shared/ui/Medal';
-import type { CardInfo } from './useCardInfo';
+import type { CardInfo } from '../../shared/card';
 
 /** From this score up the star is in the accent colour; below it is grey. */
 export const GOOD = 7;

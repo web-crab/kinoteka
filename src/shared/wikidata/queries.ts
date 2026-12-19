@@ -1,4 +1,5 @@
-import { queryOptions, skipToken } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { useWikidata } from '../sources';
 import type { WikidataClient } from './client';
 import { awardsOf } from './map';
 
@@ -21,4 +22,9 @@ export function awardsOptions(
     staleTime: MONTH,
     retry: false,
   });
+}
+
+/** The Oscars and Emmys of an IMDb id: a title's or a person's; nothing without one. */
+export function useAwards(imdbId: string | null | undefined) {
+  return useQuery(awardsOptions(useWikidata(), imdbId));
 }

@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router';
 import { lazy, type ReactNode } from 'react';
 import { readCatalogSearch } from '../shared/domain/place';
+import { tmdbOf } from '../shared/sources';
 import type { Media } from '../shared/domain/types';
 import { Shell } from './App';
 import type { Services } from './services';
@@ -55,10 +56,6 @@ const tmdbId = {
 
 // Another title or person is a new window: nothing of the last one stays.
 const remountDeps = ({ params }: { params: unknown }) => params;
-
-/** The TMDB client for the key in the settings; null without one. */
-const tmdbOf = ({ backend, config }: Services) =>
-  backend.tmdb({ tmdb: config.get().tmdb, gh: '', repo: '' });
 
 /**
  * A window's loader starts loading it and never waits: the window opens at once, with the
