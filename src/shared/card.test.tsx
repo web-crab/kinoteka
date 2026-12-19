@@ -28,7 +28,7 @@ function setup(cfg: Partial<Cfg> = {}) {
   );
 }
 
-const MATRIX = { media: 'movie', tmdb: 603 } as const;
+const MATRIX = { media: 'movie', tmdb: 603, kind: 'film' } as const;
 
 it("useCard gives IMDb's score and the Oscar with an OMDb key", async () => {
   const wrapper = setup({ omdb: 'fake-omdb-key' });
@@ -38,6 +38,34 @@ it("useCard gives IMDb's score and the Oscar with an OMDb key", async () => {
   expect(result.current.award).toMatchObject({ name: 'oscar', won: true });
   expect(result.current.country).toBe('US');
   await waitFor(() => expect(result.current.top).toBe(118));
+});
+
+it('useCard finds a title in the top of its type; without the type, in none', async () => {
+  const wrapper = setup();
+  const spirited = renderHook(
+    () => useCard({ media: 'movie', tmdb: 129, kind: 'cartoon' }, true),
+    { wrapper },
+  );
+  await waitFor(() => expect(spirited.result.current.top).toBe(11));
+  const arcane = renderHook(
+    () => useCard({ media: 'tv', tmdb: 94605, kind: 'animseries' }, true),
+    { wrapper },
+  );
+  await waitFor(() => expect(arcane.result.current.top).toBe(3));
+  // Asked as a film, a cartoon is not in the top of films.
+  const asFilm = renderHook(
+    () => useCard({ media: 'movie', tmdb: 129, kind: 'film' }, true),
+    { wrapper },
+  );
+  await waitFor(() => expect(asFilm.result.current.rating).not.toBeNull());
+  await new Promise((r) => setTimeout(r, 50));
+  expect(asFilm.result.current.top).toBeNull();
+  const unknown = renderHook(
+    () => useCard({ media: 'tv', tmdb: 94605 }, true),
+    { wrapper },
+  );
+  await waitFor(() => expect(unknown.result.current.rating).not.toBeNull());
+  expect(unknown.result.current.top).toBeNull();
 });
 
 it("useCard gives TMDB's score without an OMDb key", async () => {

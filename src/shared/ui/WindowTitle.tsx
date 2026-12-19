@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { back } from '../../app/overlay';
-import type { Media } from '../domain/types';
+import type { Kind } from '../domain/types';
 
 /**
  * (Tailwind puts min-[1440px] before lg in the CSS: the lg rule stops at 1439 px.)
@@ -15,10 +15,10 @@ export const WINDOW_HEADER =
 export const WINDOW_POSTER_SIZES =
   '(min-width: 1440px) 254px, (min-width: 1024px) 212px, (min-width: 481px) 240px, 33vw';
 
-/** A title's place in TMDB's 250 best films or series. */
+/** A title's place among the 250 best of its type. */
 export interface TopRef {
   place: number;
-  media: Media;
+  kind: Kind;
   id: number;
 }
 
@@ -27,12 +27,12 @@ export interface TopRef {
  * top a step of history above the window, scrolled to the title.
  */
 export function TopPlate(props: { top: TopRef; className?: string }) {
-  const { place, media, id } = props.top;
+  const { place, kind, id } = props.top;
   return (
     <Link
       to="/"
-      search={{ top: media }}
-      hash={`top-${id}`}
+      search={{ top: kind }}
+      hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
       className={`h-8 flex-none items-center gap-1.5 rounded-full border border-mauve-800 bg-mauve-950/85 px-3 text-sm font-bold whitespace-nowrap text-mauve-50 tabular-nums hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform ${props.className ?? 'inline-flex'}`}
     >

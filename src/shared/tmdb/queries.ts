@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { Item, Media } from '../domain/types';
+import type { Item, Kind, Media } from '../domain/types';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { searchResults, topItems, type PersonRef } from './map';
@@ -25,16 +25,47 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
 
 const TOP_PAGES = Math.ceil(250 / 20);
 
-/** TMDB's 250 best rated films or series as titles, best first: 13 pages a week. */
-export function topOptions(tmdb: TmdbClient | null, media: Media) {
+/**
+ * What a top asks TMDB's discover. Not TMDB's own «best rated»: that one counts a title
+ * with a couple of hundred votes, so this month's films stood above «Побег из Шоушенка».
+ * Here a title needs enough votes (animated series have fewer, so fewer are asked), and
+ * documentaries (concerts), news, talk shows and reality stay out. Animation is the type.
+ */
+const TOP_QUERY: Record<Kind, readonly [Media, Record<string, string>]> = {
+  film: ['movie', { 'vote_count.gte': '1000', without_genres: '16|99' }],
+  cartoon: [
+    'movie',
+    { 'vote_count.gte': '1000', with_genres: '16', without_genres: '99' },
+  ],
+  series: [
+    'tv',
+    { 'vote_count.gte': '1000', without_genres: '16|10763|10764|10767' },
+  ],
+  animseries: [
+    'tv',
+    {
+      'vote_count.gte': '500',
+      with_genres: '16',
+      without_genres: '10763|10764|10767',
+    },
+  ],
+};
+
+/** The 250 best of a type as titles, best first: 13 pages a week. */
+export function topOptions(tmdb: TmdbClient | null, kind: Kind) {
+  const [media, params] = TOP_QUERY[kind];
   return queryOptions({
-    queryKey: ['tmdb', 'top', media],
+    queryKey: ['tmdb', 'top', kind],
     queryFn: tmdb
       ? async () =>
           topItems(
             await Promise.all(
               Array.from({ length: TOP_PAGES }, (_, i) =>
-                tmdb.topRated(media, i + 1),
+                tmdb.discover(media, {
+                  sort_by: 'vote_average.desc',
+                  ...params,
+                  page: String(i + 1),
+                }),
               ),
             ),
             media,
@@ -56,12 +87,12 @@ export interface TopState {
 const NO_ITEMS: readonly Item[] = [];
 
 /**
- * The top of films or of series, for the top's page; the search's tiles only read it
- * (`ask` false): what the cards have already brought.
+ * The top of a type, for the top's page; the search's tiles only read it (`ask` false):
+ * what the cards have already brought.
  */
-export function useTopItems(media: Media, ask = true): TopState {
+export function useTopItems(kind: Kind, ask = true): TopState {
   const tmdb = useTmdb();
-  const result = useQuery(topOptions(ask ? tmdb : null, media));
+  const result = useQuery(topOptions(ask ? tmdb : null, kind));
   return {
     items: result.data ?? NO_ITEMS,
     pending: tmdb !== null && result.isPending,

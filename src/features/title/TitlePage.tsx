@@ -128,13 +128,18 @@ export function TitlePage(props: { media: Media; id: number }) {
   const details = useTitleWindow(media, id);
   const noKey = !useCfg().tmdb;
   const data = details.data;
-  // The score, the award and the top place: what the title's card shows.
-  const card = useCard({ media, tmdb: id, rating: data?.rating }, true);
+  const mine = itemOf(catalog, itemId);
+  // The score, the award and the top place: what the title's card shows. The top is the
+  // one of its type: as the catalog, the card it came from or TMDB's answer says.
+  const kind =
+    mine?.kind ??
+    (nav.item?.id === itemId ? nav.item.kind : undefined) ??
+    data?.item.kind;
+  const card = useCard({ media, tmdb: id, kind, rating: data?.rating }, true);
   const similar = data
     ? similarOf(data.similar, [...data.parts, ...catalog.items])
     : [];
 
-  const mine = itemOf(catalog, itemId);
   // The record as the catalog last had it: after the basket the window keeps it, and a
   // list puts the title back as it was.
   const [kept, setKept] = useState(mine);
@@ -144,7 +149,7 @@ export function TitlePage(props: { media: Media; id: number }) {
     kept ??
     (nav.item?.id === itemId ? nav.item : undefined) ??
     data?.item;
-  const place = card.top ? { place: card.top, media, id } : null;
+  const place = card.top && kind ? { place: card.top, kind, id } : null;
   const score = card.rating;
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();

@@ -1,4 +1,4 @@
-import type { Kind, KindFilter, Media, Status } from './types';
+import type { Kind, KindFilter, Status } from './types';
 
 export interface StatusInfo {
   key: Status;
@@ -36,10 +36,12 @@ export function isKindFilter(value: unknown): value is KindFilter {
   return KIND_FILTERS.some(([key]) => key === value);
 }
 
-/** TMDB's tops: the switch's name, the name of the way in. */
-export const TOPS: readonly (readonly [Media, string, string])[] = [
-  ['movie', 'Фильмы', 'Топ-250 фильмов'],
-  ['tv', 'Сериалы', 'Топ-250 сериалов'],
+/** The tops, a type each, in the order of the types: the switch's name, the name of the way in. */
+export const TOPS: readonly (readonly [Kind, string, string])[] = [
+  ['film', 'Фильмы', 'Топ-250 фильмов'],
+  ['series', 'Сериалы', 'Топ-250 сериалов'],
+  ['cartoon', 'Мультфильмы', 'Топ-250 мультфильмов'],
+  ['animseries', 'Мультсериалы', 'Топ-250 мультсериалов'],
 ];
 
 export const KIND_NAMES: Record<Kind, string> = {

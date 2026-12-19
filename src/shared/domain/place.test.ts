@@ -11,7 +11,7 @@ import {
   withCatalog,
   type CatalogPlace,
 } from './place';
-import type { View } from './types';
+import type { Kind, View } from './types';
 
 const LAST: View = { st: 'liked', kd: 'film', tg: ['x'], nt: false };
 
@@ -25,11 +25,11 @@ const search = (view: Partial<View>, q: string): CatalogPlace => ({
   searching: true,
   q,
 });
-const top = (media: 'movie' | 'tv', view: Partial<View> = {}): CatalogPlace => ({
+const top = (kind: Kind, view: Partial<View> = {}): CatalogPlace => ({
   view: { st: 'liked', kd: 'all', tg: [], nt: false, ...view },
   searching: false,
   q: '',
-  top: media,
+  top: kind,
 });
 
 describe('the address', () => {
@@ -51,13 +51,17 @@ describe('the address', () => {
     expect(readCatalogSearch({ q: 42 })).toEqual({ q: '42' });
   });
 
-  it('the top of films or of series', () => {
-    expect(readCatalogSearch({ top: 'movie' })).toEqual({ top: 'movie' });
-    expect(readCatalogSearch({ top: 'tv', kind: 'film' })).toEqual({
-      top: 'tv',
+  it('the top of a type: films, series, cartoons or animated series', () => {
+    expect(readCatalogSearch({ top: 'film' })).toEqual({ top: 'film' });
+    expect(readCatalogSearch({ top: 'cartoon' })).toEqual({ top: 'cartoon' });
+    expect(readCatalogSearch({ top: 'animseries', kind: 'film' })).toEqual({
+      top: 'animseries',
       kind: 'film',
     });
     expect(readCatalogSearch({ top: 'person' })).toEqual({});
+    // «Всё» has no top; a TMDB media is no type.
+    expect(readCatalogSearch({ top: 'all' })).toEqual({});
+    expect(readCatalogSearch({ top: 'movie' })).toEqual({});
     expect(readCatalogSearch({ top: true })).toEqual({});
   });
 
@@ -90,30 +94,30 @@ describe('the place of an address', () => {
   });
 
   it('the top, whatever else the address says; under it the last list', () => {
-    expect(toPlace({ top: 'tv' }, LAST)).toEqual({
+    expect(toPlace({ top: 'series' }, LAST)).toEqual({
       view: LAST,
       searching: false,
       q: '',
-      top: 'tv',
+      top: 'series',
     });
-    expect(toPlace({ top: 'movie', st: 'meh', q: 'мат' }, LAST)).toEqual({
+    expect(toPlace({ top: 'film', st: 'meh', q: 'мат' }, LAST)).toEqual({
       view: LAST,
       searching: false,
       q: '',
-      top: 'movie',
+      top: 'film',
     });
   });
 
   it('the top is written as the top alone', () => {
-    expect(toSearch(top('tv', { kd: 'film', tg: ['a'] }))).toEqual({
-      top: 'tv',
+    expect(toSearch(top('series', { kd: 'film', tg: ['a'] }))).toEqual({
+      top: 'series',
     });
   });
 
   it('the list on screen: none on the search and in the top', () => {
     expect(listOf(list({ st: 'meh' }))).toBe('meh');
     expect(listOf(search({}, 'мат'))).toBeNull();
-    expect(listOf(top('movie'))).toBeNull();
+    expect(listOf(top('film'))).toBeNull();
   });
 
   it('writes a place out in full: a bare address gets the last list', () => {
@@ -146,16 +150,16 @@ describe('moves', () => {
     // From the search: the list, without the query.
     expect(pickList(search({ tg: ['a'] }, 'мат'), 'later')).toEqual(list({}));
     // From the top: the list, even the one under it.
-    expect(pickList(top('movie', { st: 'later' }), 'later')).toEqual(list({}));
+    expect(pickList(top('film', { st: 'later' }), 'later')).toEqual(list({}));
   });
 
   it('the top keeps what lies under it; the search and a list leave it', () => {
     const here = list({ kd: 'film', tg: ['a'] });
-    expect(pickTop(here, 'tv')).toEqual(
-      top('tv', { st: 'later', kd: 'film', tg: ['a'] }),
+    expect(pickTop(here, 'series')).toEqual(
+      top('series', { st: 'later', kd: 'film', tg: ['a'] }),
     );
-    expect(pickTop(top('tv'), 'movie')).toEqual(top('movie'));
-    expect(searchFor(top('tv', { kd: 'film', tg: ['a'] }), '')).toEqual(
+    expect(pickTop(top('series'), 'cartoon')).toEqual(top('cartoon'));
+    expect(searchFor(top('series', { kd: 'film', tg: ['a'] }), '')).toEqual(
       search({ kd: 'film' }, ''),
     );
   });
@@ -175,7 +179,7 @@ describe('moves', () => {
   it("the catalog's part of an address replaces its own, a window's part stays", () => {
     expect(
       withCatalog(
-        { sort: 'new', st: 'liked', tag: ['a'], q: 'x', top: 'tv' },
+        { sort: 'new', st: 'liked', tag: ['a'], q: 'x', top: 'series' },
         { kind: 'film', q: 'мат' },
       ),
     ).toEqual({ sort: 'new', kind: 'film', q: 'мат' });

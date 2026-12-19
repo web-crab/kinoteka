@@ -1,5 +1,5 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
-import type { Item, Media } from './domain/types';
+import type { Item, Kind, Media } from './domain/types';
 import type { OmdbClient } from './omdb/client';
 import { omdbInfo, type Award, type OmdbInfo } from './omdb/map';
 import { useOmdb, useTmdb } from './sources';
@@ -68,7 +68,7 @@ export interface CardInfo {
   ended: string | null | undefined;
   /** The Oscar or the Emmy; null without one. */
   award: Award | null;
-  /** The place among TMDB's 250 best films or series; null outside them. */
+  /** The place among the 250 best of the title's type; null outside them or while the type is unknown. */
   top: number | null;
   /** Up to two genres as TMDB names them. */
   genres: readonly string[];
@@ -84,11 +84,11 @@ const NONE: readonly string[] = [];
 /**
  * What a title shows beyond its record, asked once its card is in sight (`seen`): one
  * query for the country, genres, a series' years and seasons (TMDB), the IMDb score and
- * the main award (OMDb); the top place comes from TMDB's list of the 250 best. The card
- * and the title's window ask the same, so both show the same.
+ * the main award (OMDb); the top place comes from the 250 best of its type (a cartoon among
+ * cartoons). The card and the title's window ask the same, so both show the same.
  */
 export function useCard(
-  item: Pick<Item, 'media' | 'tmdb'> & { rating?: number | null },
+  item: Pick<Item, 'media' | 'tmdb'> & { kind?: Kind; rating?: number | null },
   seen: boolean,
 ): CardInfo {
   const tmdb = useTmdb();
@@ -96,8 +96,12 @@ export function useCard(
   const card = useQuery(
     cardOptions(seen ? tmdb : null, omdb, item.media, item.tmdb),
   );
-  const top = useQuery(topOptions(seen ? tmdb : null, item.media));
-  const place = (top.data?.findIndex((i) => i.tmdb === item.tmdb) ?? -1) + 1;
+  const top = useQuery(
+    topOptions(seen && item.kind ? tmdb : null, item.kind ?? 'film'),
+  );
+  const place = item.kind
+    ? (top.data?.findIndex((i) => i.tmdb === item.tmdb) ?? -1) + 1
+    : 0;
   const brief = card.data?.brief;
   return {
     rating: card.isPending ? null : scoreOf(item, card.data),

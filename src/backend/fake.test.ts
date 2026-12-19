@@ -144,43 +144,62 @@ describe('fake backend', () => {
     });
   });
 
-  it('topRated puts fixture titles at their places among filler, 20 a page', async () => {
+  it('discover gives the best of a type: fixture titles at their places among filler, 20 a page', async () => {
     const tmdb = fresh().tmdb(cfg)!;
-    const first = await tmdb.topRated('movie', 1);
-    expect(first.results).toHaveLength(20);
-    expect(first.results[10]!.id).toBe(129);
-    const sixth = await tmdb.topRated('movie', 6);
+    const films = await tmdb.discover('movie', { page: '1' });
+    expect(films.results).toHaveLength(20);
+    expect(films.results[12]!.id).toBe(680);
+    expect(films.results[16]!.id).toBe(13);
+    const sixth = await tmdb.discover('movie', { page: '6' });
     expect(sixth.results[17]!.id).toBe(603);
-    const tv = await tmdb.topRated('tv', 1);
-    expect(tv.results[2]!.id).toBe(94605);
-    expect((await tmdb.topRated('tv', 14)).results).toEqual([]);
+    // Animation asked for: the cartoons.
+    const cartoons = await tmdb.discover('movie', { with_genres: '16' });
+    expect(cartoons.results[10]!.id).toBe(129);
+    const series = await tmdb.discover('tv', { page: '1' });
+    expect(series.results[4]!.id).toBe(1396);
+    const anim = await tmdb.discover('tv', { with_genres: '16', page: '1' });
+    expect(anim.results[2]!.id).toBe(94605);
+    expect((await tmdb.discover('tv', { page: '14' })).results).toEqual([]);
   });
 
-  it('the top answers as TMDB: fixture titles in full, filler named by its place', async () => {
+  it('the best answer as TMDB: fixture titles in full, filler named by its type and place', async () => {
     const tmdb = fresh().tmdb(cfg)!;
-    const [page] = [await tmdb.topRated('movie', 1)];
-    expect(page.results[10]).toMatchObject({
+    const cartoons = await tmdb.discover('movie', { with_genres: '16' });
+    expect(cartoons.results[10]).toMatchObject({
       id: 129,
       title: 'Унесённые призраками',
       release_date: '2001-07-20',
       genre_ids: [16, 10751],
     });
-    expect(page.results[10]!.poster_path).toMatch(/^\/.+\.jpg$/);
-    expect(page.results[0]).toMatchObject({
+    expect(cartoons.results[10]!.poster_path).toMatch(/^\/.+\.jpg$/);
+    expect(cartoons.results[0]).toMatchObject({
+      title: 'Мультфильм № 1',
+      genre_ids: [16],
+    });
+    const films = await tmdb.discover('movie', {});
+    expect(films.results[0]).toMatchObject({
       title: 'Фильм № 1',
       poster_path: null,
+      genre_ids: [],
       vote_count: 1000,
     });
     // The score goes down with the place.
-    expect(page.results[0]!.vote_average).toBeGreaterThan(
-      page.results[1]!.vote_average!,
+    expect(films.results[0]!.vote_average).toBeGreaterThan(
+      films.results[1]!.vote_average!,
     );
-    const tv = await tmdb.topRated('tv', 1);
-    expect(tv.results[0]).toMatchObject({ name: 'Сериал № 1' });
+    const series = await tmdb.discover('tv', {});
+    expect(series.results[0]).toMatchObject({ name: 'Сериал № 1' });
+    const anim = await tmdb.discover('tv', { with_genres: '16' });
+    expect(anim.results[0]).toMatchObject({ name: 'Мультсериал № 1' });
     // A filler's card asks for its brief: an answer with nothing in it, no error.
-    await expect(tmdb.brief('movie', page.results[0]!.id)).resolves.toEqual({
-      id: page.results[0]!.id,
-    });
+    for (const [media, r] of [
+      ['movie', films.results[0]!],
+      ['movie', cartoons.results[0]!],
+      ['tv', series.results[0]!],
+      ['tv', anim.results[0]!],
+    ] as const) {
+      await expect(tmdb.brief(media, r.id)).resolves.toEqual({ id: r.id });
+    }
   });
 
   it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {

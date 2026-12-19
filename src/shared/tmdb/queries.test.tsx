@@ -100,33 +100,88 @@ describe('TMDB queries', () => {
     expect(collection).toHaveBeenCalledTimes(2);
   });
 
-  it('the top: the 250 best as titles, in order, from 13 pages', async () => {
+  it('a top: the 250 best of a type as titles, in order, from 13 pages', async () => {
     const { services } = setup();
     const tmdb = services.backend.tmdb(services.config.get())!;
-    const items = await services.queryClient.fetchQuery(
-      topOptions(tmdb, 'movie'),
+    const cartoons = await services.queryClient.fetchQuery(
+      topOptions(tmdb, 'cartoon'),
     );
-    expect(items).toHaveLength(250);
-    expect(items[10]).toMatchObject({
+    expect(cartoons).toHaveLength(250);
+    expect(cartoons[10]).toMatchObject({
       id: 'movie:129',
       kind: 'cartoon',
       title: 'Унесённые призраками',
       year: '2001',
     });
-    expect(items[117]).toMatchObject({ id: 'movie:603', title: 'Матрица' });
-    const tv = await services.queryClient.fetchQuery(topOptions(tmdb, 'tv'));
-    expect(tv[28]).toMatchObject({ id: 'tv:1399', title: 'Игра престолов' });
+    const films = await services.queryClient.fetchQuery(
+      topOptions(tmdb, 'film'),
+    );
+    expect(films[117]).toMatchObject({ id: 'movie:603', title: 'Матрица' });
+    const series = await services.queryClient.fetchQuery(
+      topOptions(tmdb, 'series'),
+    );
+    expect(series[28]).toMatchObject({
+      id: 'tv:1399',
+      title: 'Игра престолов',
+    });
+  });
+
+  it('a top is the best by score among titles with enough votes; no documentaries, talk shows, news or reality', async () => {
+    const { services } = setup();
+    const tmdb = services.backend.tmdb(services.config.get())!;
+    const discover = vi.spyOn(tmdb, 'discover');
+    const best = { sort_by: 'vote_average.desc' };
+    await services.queryClient.fetchQuery(topOptions(tmdb, 'film'));
+    expect(discover).toHaveBeenCalledTimes(13);
+    expect(discover).toHaveBeenCalledWith('movie', {
+      ...best,
+      'vote_count.gte': '1000',
+      without_genres: '16|99',
+      page: '1',
+    });
+    expect(discover).toHaveBeenCalledWith(
+      'movie',
+      expect.objectContaining({ page: '13' }),
+    );
+    discover.mockClear();
+    await services.queryClient.fetchQuery(topOptions(tmdb, 'cartoon'));
+    expect(discover).toHaveBeenCalledWith('movie', {
+      ...best,
+      'vote_count.gte': '1000',
+      with_genres: '16',
+      without_genres: '99',
+      page: '1',
+    });
+    discover.mockClear();
+    await services.queryClient.fetchQuery(topOptions(tmdb, 'series'));
+    expect(discover).toHaveBeenCalledWith('tv', {
+      ...best,
+      'vote_count.gte': '1000',
+      without_genres: '16|10763|10764|10767',
+      page: '1',
+    });
+    discover.mockClear();
+    await services.queryClient.fetchQuery(topOptions(tmdb, 'animseries'));
+    expect(discover).toHaveBeenCalledWith('tv', {
+      ...best,
+      'vote_count.gte': '500',
+      with_genres: '16',
+      without_genres: '10763|10764|10767',
+      page: '1',
+    });
   });
 
   it('useTopItems: the titles of a top once they come; nothing to wait for without a key', async () => {
     const { wrapper } = setup();
-    const { result } = renderHook(() => useTopItems('tv'), { wrapper });
+    const { result } = renderHook(() => useTopItems('animseries'), {
+      wrapper,
+    });
     expect(result.current).toMatchObject({ items: [], pending: true });
     await waitFor(() => expect(result.current.items).toHaveLength(250));
     expect(result.current).toMatchObject({ pending: false, error: null });
     expect(result.current.items[2]!.title).toBe('Аркейн');
 
-    const none = renderHook(() => useTopItems('tv'), {
+    const none = renderHook(() => useTopItems('series'), {
       wrapper: setup({ tmdb: '' }).wrapper,
     });
     expect(none.result.current).toMatchObject({

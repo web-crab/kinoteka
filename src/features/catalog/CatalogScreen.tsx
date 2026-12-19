@@ -78,7 +78,7 @@ export function CatalogScreen() {
         inert={covered}
       >
         {top ? (
-          <TopList media={top} />
+          <TopList kind={top} />
         ) : searching ? (
           typed ? (
             <SearchResults found={place.found} />

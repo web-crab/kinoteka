@@ -1,11 +1,12 @@
 import type { SealedBox } from '../shared/crypto/seal';
-import { fix } from '../shared/domain/catalog';
+import { fix, kindOf } from '../shared/domain/catalog';
 import { normalize } from '../shared/domain/filters';
-import type { Catalog, Media } from '../shared/domain/types';
+import type { Catalog, Kind, Media } from '../shared/domain/types';
 import { GithubError, type GithubClient } from '../shared/github/client';
 import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
+import { ANIMATION } from '../shared/tmdb/map';
 import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
 import type {
   TmdbCollection,
@@ -91,37 +92,54 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-// The best rated: fixture titles at their places (top.json: place → TMDB's answer), filler
-// elsewhere: «Фильм № 5», no poster, a score that goes down with the place.
+// The best of a type, as discover answers a top's conditions: fixture titles at their places
+// (top.json: place → TMDB's answer, a title in the top of its type: a film with animation
+// among cartoons), filler elsewhere: «Мультфильм № 5», no poster, a score that goes down
+// with the place. Only animation asked for or not tells the tops of one media apart.
 const TOP_PAGES = 13;
-const FILLER = { movie: 900_000, tv: 800_000 };
-const isFiller = (id: number) => id > FILLER.tv && id <= FILLER.movie + 250;
+const FILLER: Record<Kind, [number, string]> = {
+  film: [9_000_000, 'Фильм'],
+  cartoon: [9_100_000, 'Мультфильм'],
+  series: [8_000_000, 'Сериал'],
+  animseries: [8_100_000, 'Мультсериал'],
+};
+const isFiller = (id: number) => id > 8_000_000 && id <= 9_100_250;
 
-function filler(media: Media, place: number): TmdbListItem {
+function filler(media: Media, kind: Kind, place: number): TmdbListItem {
   const date = `${1950 + ((place * 7) % 75)}-01-01`;
+  const [base, word] = FILLER[kind];
   const named =
     media === 'movie'
-      ? { title: `Фильм № ${place}`, release_date: date }
-      : { name: `Сериал № ${place}`, first_air_date: date };
+      ? { title: `${word} № ${place}`, release_date: date }
+      : { name: `${word} № ${place}`, first_air_date: date };
   return {
-    id: FILLER[media] + place,
+    id: base + place,
     ...named,
     poster_path: null,
     overview: '',
-    genre_ids: [],
+    genre_ids: kind === 'cartoon' || kind === 'animseries' ? [ANIMATION] : [],
     vote_average: Math.round((9 - place * 0.005) * 1000) / 1000,
     vote_count: 1000,
   };
 }
 
-function topPage(media: Media, page: number): TmdbSearchResponse {
+function topPage(
+  media: Media,
+  params: Record<string, string>,
+): TmdbSearchResponse {
+  const page = Number(params.page ?? 1);
   if (page < 1 || page > TOP_PAGES) return { results: [] };
+  const animated = (params.with_genres ?? '').split(/[,|]/).includes('16');
+  const kind = kindOf(media, animated ? [ANIMATION] : []);
   const placed = (topFixture as Record<Media, Record<string, TmdbListItem>>)[
     media
   ];
   const results = Array.from({ length: 20 }, (_, i) => {
     const place = (page - 1) * 20 + i + 1;
-    return structuredClone(placed[place]) ?? filler(media, place);
+    const title = placed[place];
+    return title && kindOf(media, title.genre_ids ?? []) === kind
+      ? structuredClone(title)
+      : filler(media, kind, place);
   });
   return { results };
 }
@@ -202,8 +220,8 @@ export function createFakeBackend(
       if (!found) throw notFound();
       return structuredClone(found);
     },
-    async topRated(media, page) {
-      return topPage(media, page);
+    async discover(media, params) {
+      return topPage(media, params);
     },
     async collection(id) {
       const found = COLLECTIONS[id];

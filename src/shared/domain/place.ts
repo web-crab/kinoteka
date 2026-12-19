@@ -1,6 +1,6 @@
 import { DEFAULT_VIEW, withoutTags } from './filters';
 import { isKindFilter, isStatus } from './labels';
-import type { Kind, Media, Status, View } from './types';
+import type { Kind, Status, View } from './types';
 
 /**
  * The catalog in the address: the list or the search, the type, the tags and the query;
@@ -15,8 +15,8 @@ export interface CatalogSearch {
   notag?: true;
   /** The search's query; its presence without a list is the search. */
   q?: string;
-  /** The top of films or of series; with it the rest says nothing. */
-  top?: Media;
+  /** The top of a type (films, series, cartoons, animated series); with it the rest says nothing. */
+  top?: Kind;
 }
 
 /**
@@ -29,7 +29,7 @@ export interface CatalogPlace {
   /** The search's query; '' on its first page and on a list. */
   q: string;
   /** TMDB's 250 best films or series; absent elsewhere. */
-  top?: Media;
+  top?: Kind;
 }
 
 /** The catalog's part of a parsed address: what it knows, nothing else. */
@@ -46,7 +46,8 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   if (raw.q !== undefined && raw.q !== null && typeof raw.q !== 'object') {
     s.q = String(raw.q as string | number | boolean);
   }
-  if (raw.top === 'movie' || raw.top === 'tv') s.top = raw.top;
+  const top = isKindFilter(raw.top) ? raw.top : 'all';
+  if (top !== 'all') s.top = top;
   return s;
 }
 
@@ -116,9 +117,9 @@ export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
   return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
 }
 
-/** The top of films or series; what lies under it stays for the way back. */
-export function pickTop(p: CatalogPlace, media: Media): CatalogPlace {
-  return { view: p.view, searching: false, q: '', top: media };
+/** The top of a type; what lies under it stays for the way back. */
+export function pickTop(p: CatalogPlace, kind: Kind): CatalogPlace {
+  return { view: p.view, searching: false, q: '', top: kind };
 }
 
 /**

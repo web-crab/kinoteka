@@ -10,15 +10,14 @@ test('the top from the search page: a film opens from it, «Назад» brings 
   await login(page);
   await page.getByRole('searchbox', { name: 'Поиск' }).click();
   await page.getByRole('link', { name: /^Топ-250 фильмов/ }).click();
-  await expect(page).toHaveURL(/\?top=movie$/);
+  await expect(page).toHaveURL(/\?top=film$/);
   await expect(
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
   const tops = page.getByRole('navigation', { name: 'Топ-250' });
-  await expect(tops.getByRole('link', { name: 'Фильмы' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(
+    tops.getByRole('link', { name: 'Фильмы', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
   // No list is current, and the top has no type or tags of the catalog.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
   await expect(page.getByRole('group', { name: 'Тип' })).toBeHidden();
@@ -44,12 +43,12 @@ test('the top from the search page: a film opens from it, «Назад» brings 
   ).toBeVisible();
   await win.getByRole('button', { name: 'Назад' }).click();
   await expect(win).toBeHidden();
-  await expect(page).toHaveURL(/\?top=movie$/);
+  await expect(page).toHaveURL(/\?top=film$/);
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
   await expect(forrest).toBeInViewport();
 
-  await tops.getByRole('link', { name: 'Сериалы' }).click();
-  await expect(page).toHaveURL(/\?top=tv$/);
+  await tops.getByRole('link', { name: 'Мультсериалы', exact: true }).click();
+  await expect(page).toHaveURL(/\?top=animseries$/);
   await expect(
     page.getByRole('main').getByRole('link', { name: /Аркейн 2021/ }),
   ).toBeVisible();
@@ -71,7 +70,7 @@ test("the window's place in the top leads to the top at that title, a step above
     .locator('visible=true')
     .click();
   await expect(win).toBeHidden();
-  await expect(page).toHaveURL(/\?top=movie#top-603$/);
+  await expect(page).toHaveURL(/\?top=film#tmdb-603$/);
   await expect(
     page.getByRole('main').getByRole('link', { name: /Матрица 1999/ }),
   ).toBeInViewport();
