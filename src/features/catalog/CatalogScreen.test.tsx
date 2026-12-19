@@ -196,7 +196,7 @@ it('the search is a place like a list: no list is current, the tags are those of
   await user.click(search);
   expect(tab('Пойдет 1')).not.toHaveAttribute('aria-current');
   expect(
-    await screen.findByRole('region', { name: 'В каталоге' }),
+    await screen.findByRole('region', { name: 'В кинотеке' }),
   ).toBeVisible();
 });
 

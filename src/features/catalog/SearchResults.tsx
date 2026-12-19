@@ -57,7 +57,7 @@ export function SearchResults(props: { found: SearchFound }) {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <Block title="Найдено в TMDB" count={found.length}>
+      <Block title="В каталоге" count={found.length}>
         {found.length ? (
           <CatalogGrid items={found} onOpen={opened} />
         ) : (
@@ -76,7 +76,7 @@ export function SearchResults(props: { found: SearchFound }) {
   return (
     <>
       {mine.length > 0 && (
-        <Block title="В каталоге" count={mine.length}>
+        <Block title="В кинотеке" count={mine.length}>
           <CatalogGrid items={mine} showStatus onOpen={opened} />
         </Block>
       )}

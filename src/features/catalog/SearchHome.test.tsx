@@ -69,7 +69,7 @@ it('a click on the field opens the search page: «Поиск», no list current;
 it('typing from a list opens the search page with the results, type and tags with them', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
-  expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
   expect(screen.getByRole('group', { name: 'Тип' })).toBeVisible();
 });
 
@@ -94,7 +94,7 @@ it('opening a result records the title and the query', async () => {
   const { user, storage } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
-    within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
+    within(screen.getByRole('region', { name: 'В кинотеке' })).getByRole(
       'link',
       { name: 'Топчик Матрица 1999' },
     ),
@@ -124,7 +124,7 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   const queries = () => screen.getByRole('list', { name: 'Недавние запросы' });
   await user.click(within(queries()).getByRole('button', { name: 'матрица' }));
   expect(searchbox()).toHaveValue('матрица');
-  expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(heading('Поиск')).toBeVisible();
   await user.click(
@@ -147,14 +147,14 @@ it('the field keeps its text under a list; the search shows it again, the tags c
   await user.click(tab('Топчик 3'));
   expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(heading('Топчик 3')).toBeVisible();
-  expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
   expect(searchbox()).toHaveValue('мат');
   expect(searchbox().parentElement).not.toHaveClass('lg:bg-mauve-800');
   expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   await user.click(searchbox());
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(
-    within(screen.getByRole('region', { name: 'В каталоге' })).getByRole(
+    within(screen.getByRole('region', { name: 'В кинотеке' })).getByRole(
       'link',
       { name: 'Топчик Матрица 1999' },
     ),
@@ -182,7 +182,7 @@ it('closing a title opened from the search returns to the search with its query'
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
-  expect(screen.getByRole('region', { name: 'В каталоге' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
 });
 
 it('on the search page the search row looks pressed, even before a query', async () => {
@@ -231,14 +231,14 @@ it('a recent query drops the tags chosen on the search page, as typing does', as
     screen.queryByRole('link', { name: /^пересмотреть/, current: 'page' }),
   ).toBeNull();
   expect(
-    await screen.findByRole('region', { name: 'Найдено в TMDB' }),
+    await screen.findByRole('region', { name: 'В каталоге' }),
   ).toBeVisible();
 });
 
 it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'форрест');
-  await screen.findByRole('region', { name: 'Найдено в TMDB' });
+  await screen.findByRole('region', { name: 'В каталоге' });
   const all = screen.getByRole('link', { name: /^Всё \d+$/ });
   await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
   const counted = all.textContent;
