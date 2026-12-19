@@ -29,6 +29,7 @@ import { PersonCard } from '../catalog/PersonCard';
 import { GOOD } from '../catalog/PosterInfo';
 import { AwardsPanel } from './AwardsPanel';
 import { similarOf } from './similar';
+import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
@@ -113,8 +114,8 @@ function Facts(props: {
 
 /**
  * The window of a film or a series. The title row comes at once; the header (poster, facts,
- * directors, lists and tags, the awards) and the parts of the collection, the cast and
- * similar titles come together with TMDB's answer, a skeleton until then. Without an
+ * directors, lists and tags, the awards) and the parts of the collection, the cast, similar
+ * titles and the frames come together with TMDB's answer, a skeleton until then. Without an
  * answer (no key, an error) the lists stay: a title can still be saved, or removed and
  * put back.
  */
@@ -276,6 +277,7 @@ export function TitlePage(props: { media: Media; id: number }) {
             </section>
           )}
           <CatalogGrid name="Похожее" items={similar} showStatus />
+          <Stills media={media} id={id} stills={data.stills} />
         </>
       )}
     </div>

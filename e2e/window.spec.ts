@@ -184,3 +184,65 @@ test('a remote: Enter on a card opens its window, Esc brings the focus back to t
   await expect(win).toBeHidden();
   await expect(card).toBeFocused();
 });
+
+test('the frames: a row at the bottom, the whole screen on a click, ← → and the sides (a swipe on a phone), Esc back to the window', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  const frames = win.getByRole('region', { name: 'Кадры' });
+  await frames.scrollIntoViewIfNeeded();
+  // One row: four on a computer, three on a phone.
+  const tiles = frames.getByRole('button');
+  await expect(tiles).toHaveCount(wide(page) ? 4 : 3);
+  const tops = await tiles.evaluateAll((all) =>
+    all.map((t) => t.getBoundingClientRect().top),
+  );
+  expect(new Set(tops).size).toBe(1);
+  await expect(tiles.last()).toHaveText(wide(page) ? '+15' : '+16');
+  // The last part of the window, after «Похожее».
+  const similar = (await win
+    .getByRole('region', { name: 'Похожее' })
+    .boundingBox())!;
+  expect((await frames.boundingBox())!.y).toBeGreaterThan(
+    similar.y + similar.height,
+  );
+
+  await tiles.nth(1).click();
+  const viewer = page.getByRole('dialog', { name: 'Кадры' });
+  await expect(viewer).toBeVisible();
+  await expect(page).toHaveURL(/\/movie\/603\/stills\?(.*&)?n=2/);
+  await expect(viewer.getByText('2 / 19')).toBeVisible();
+  // Each frame has the whole screen; the one opened is in it.
+  const slide = (n: number) => viewer.locator('img').nth(n).locator('..');
+  const size = page.viewportSize()!;
+  await expect(slide(1)).toBeInViewport({ ratio: 1 });
+  expect((await slide(1).boundingBox())!.width).toBeCloseTo(size.width, 0);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.getByText('3 / 19')).toBeVisible();
+  await expect(slide(2)).toBeInViewport({ ratio: 1 });
+  const next = viewer.getByRole('button', { name: 'Следующий кадр' });
+  if (wide(page)) {
+    // A quarter of the screen at each side turns the frame.
+    expect((await next.boundingBox())!.width).toBeCloseTo(size.width / 4, 0);
+    await next.click({ position: { x: 20, y: size.height / 2 } });
+    await expect(viewer.getByText('4 / 19')).toBeVisible();
+    await viewer.getByRole('button', { name: 'Предыдущий кадр' }).click();
+    await page.keyboard.press('ArrowLeft');
+    await expect(viewer.getByText('2 / 19')).toBeVisible();
+  } else {
+    // A phone swipes: no sides over the frame, and where the frames come to rest is the number.
+    await expect(next).toBeHidden();
+    await page.mouse.move(size.width / 2, size.height / 2);
+    await page.mouse.wheel(size.width, 0);
+    await expect(viewer.getByText('4 / 19')).toBeVisible();
+    await expect(slide(3)).toBeInViewport({ ratio: 1 });
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  await expect(page).toHaveURL(/\/movie\/603(\?|$)/);
+  await expect(
+    win.getByRole('heading', { name: 'Матрица', exact: true }),
+  ).toBeVisible();
+});
