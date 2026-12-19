@@ -288,14 +288,11 @@ describe('cards are links', () => {
     );
   });
 
-  it('a hover loads the window ahead, off the disk until it opens', async () => {
+  it('a hover loads the window ahead, unmarked: the disk itself takes only opened windows', async () => {
     const { user, services } = await renderApp({ path: '/?st=liked' });
     expect(matrix(services)).toBeUndefined();
     await user.hover(card(/^Матрица 1999/));
     await waitFor(() => expect(matrix(services)?.state.data).toBeDefined());
-    expect(matrix(services)?.meta).toEqual({ prefetched: true });
-    await user.click(card(/^Матрица 1999/));
-    await win('Матрица');
     expect(matrix(services)?.meta).toBeUndefined();
   });
 

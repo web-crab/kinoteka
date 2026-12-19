@@ -106,6 +106,13 @@ describe('mapPersonWindow', () => {
     ]);
   });
 
+  it('a work in a tab is the one in known: the window holds each work once', () => {
+    const p = mapPersonWindow(raw());
+    const works = p.tabs.flatMap((t) => t.works);
+    expect(works.length).toBeGreaterThan(0);
+    for (const w of works) expect(w.item).toBe(p.known[w.item.id]);
+  });
+
   it('only the actor, the director and the writer: no other crew work', () => {
     const r = raw();
     const crew = r.combined_credits!.crew!;

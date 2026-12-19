@@ -1,6 +1,6 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
@@ -196,5 +196,40 @@ describe('createServices', () => {
     expect(first.text).toBe('Готово');
     expect(second.text).toBe('Готово');
     expect(second.id).toBeGreaterThan(first.id);
+  });
+});
+
+describe('the copy of the query cache on the disk', () => {
+  /** A stand-in IndexedDB that only counts how often it is opened. */
+  function indexedDbOpens() {
+    const open = vi.fn(() => {
+      throw new Error('no disk here');
+    });
+    vi.stubGlobal('indexedDB', { open });
+    return open;
+  }
+
+  async function startIn(mode: string) {
+    vi.stubEnv('MODE', mode);
+    const storage = new MemoryStorage();
+    const backend = createFakeBackend({ storage, images: 'local' });
+    await createServices(backend, { storage }).restoreCache();
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('the built site reads and keeps it', async () => {
+    const open = indexedDbOpens();
+    await startIn('production');
+    expect(open).toHaveBeenCalled();
+  });
+
+  it('`npm run dev` keeps the cache in memory: a reload shows what the code maps now', async () => {
+    const open = indexedDbOpens();
+    await startIn('development');
+    expect(open).not.toHaveBeenCalled();
   });
 });

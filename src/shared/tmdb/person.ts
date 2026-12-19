@@ -120,7 +120,9 @@ function latinName(raw: TmdbPerson): string {
   return latin.find((n) => words(n) === words(raw.name)) ?? latin[0] ?? '';
 }
 
-function tabsOf(raw: TmdbPerson): PersonTab[] {
+// A tab holds the works of `known`, not copies: the window, in memory and on the disk,
+// keeps each work once.
+function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   const tabs = new Map<string, PersonTab & { seen: Set<string> }>();
   const add = (key: string, name: string, x: TmdbCredit, role: string) => {
     if (!isMedia(x.media_type)) return;
@@ -129,7 +131,7 @@ function tabsOf(raw: TmdbPerson): PersonTab[] {
       tab = { key, name, works: [], seen: new Set() };
       tabs.set(key, tab);
     }
-    const item = toItem(x);
+    const item = known[`${x.media_type}:${x.id}`] ?? toItem(x);
     if (tab.seen.has(item.id)) return;
     tab.seen.add(item.id);
     tab.works.push({ item, role, popularity: x.popularity ?? 0 });
@@ -176,7 +178,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     female: raw.gender === 1,
     place: raw.place_of_birth || '',
     imdb: raw.external_ids?.imdb_id || null,
-    tabs: tabsOf(raw),
+    tabs: tabsOf(raw, known),
     known,
   };
 }

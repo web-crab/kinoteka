@@ -17,7 +17,7 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
     queryKey: ['tmdb', 'search', q],
     queryFn: tmdb ? () => tmdb.search(q) : skipToken,
     staleTime: HOUR,
-    // Old queries leave memory (and the saved cache) after an hour.
+    // Old searches leave memory after an hour; they are never saved to the disk.
     gcTime: HOUR,
     select: searchResults,
   });

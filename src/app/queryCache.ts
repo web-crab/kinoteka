@@ -9,9 +9,13 @@ import { del, get, set } from 'idb-keyval';
 import { idle } from '../shared/lib/idle';
 
 const MONTH = 30 * 24 * 60 * 60 * 1000;
-/** Raised when what is saved changes shape: an older copy is then not read. */
-const VERSION = 2;
-/** Of the windows (films, people) the disk keeps the newest. */
+/**
+ * Raised when what a mapper returns changes, its fields or its values (a card, a window, a
+ * top list, awards): a copy written by the older code is then not read. Forgotten, the old
+ * copy shows old answers for up to a month, or breaks the screen; a test guards it.
+ */
+export const VERSION = 3;
+/** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */
 const DELAY = 1000;
@@ -28,42 +32,56 @@ const indexedDb: DiskStore = { get, set, del };
 interface Saved {
   version: number;
   state: DehydratedState;
+  /** The windows opened last, the newest at the end: their queryHash. */
+  opened: string[];
 }
 
 const isWindow = (key: readonly unknown[]) =>
   key[0] === 'tmdb' && (key[1] === 'title' || key[1] === 'person');
 
-// A search changes with every letter: it stays in memory.
+// What lasts: cards, the top lists, awards and windows. A search changes with every letter
+// and stays in memory, as does any new kind of query until it is named here.
 const isKept = (key: readonly unknown[]) =>
   key[0] === 'card' ||
-  key[0] === 'wikidata' ||
-  (key[0] === 'tmdb' && key[1] !== 'search');
+  (key[0] === 'wikidata' && key[1] === 'awards') ||
+  (key[0] === 'tmdb' && key[1] === 'top') ||
+  isWindow(key);
 
 const young = (updatedAt: number) => Date.now() - updatedAt < MONTH;
 
 /**
- * What the disk keeps: cards, top lists, awards and opened windows, answered less than a
- * month ago. A window only fetched ahead, on a hover, stays in memory.
+ * What the disk keeps: cards, top lists, awards and the windows opened last, answered less
+ * than a month ago. A window only fetched ahead, on a hover or a focus, stays in memory.
+ * A refetch that failed (no network) still holds its last answer: that answer is kept.
  */
-export const keepOnDisk = (query: Query): boolean =>
+export const keepOnDisk = (query: Query, opened: readonly string[]): boolean =>
   isKept(query.queryKey) &&
-  !(isWindow(query.queryKey) && query.meta?.prefetched) &&
-  query.state.status === 'success' &&
+  (!isWindow(query.queryKey) || opened.includes(query.queryHash)) &&
+  query.state.data !== undefined &&
   young(query.state.dataUpdatedAt);
 
-/** The cache as the disk keeps it: of the windows, the newest only. */
-export function forDisk(client: QueryClient): DehydratedState {
-  const state = dehydrate(client, { shouldDehydrateQuery: keepOnDisk });
-  const windows = state.queries
-    .filter((q) => isWindow(q.queryKey))
-    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
-    .slice(0, WINDOWS);
+/**
+ * The cache as the disk keeps it. A failed refetch goes as its last answer, without the
+ * error: read back, it shows that answer and is asked again (it stays invalidated).
+ */
+export function forDisk(
+  client: QueryClient,
+  opened: readonly string[],
+): DehydratedState {
+  const state = dehydrate(client, {
+    shouldDehydrateQuery: (query) => keepOnDisk(query, opened),
+  });
   return {
     ...state,
-    queries: [
-      ...state.queries.filter((q) => !isWindow(q.queryKey)),
-      ...windows,
-    ],
+    queries: state.queries.map((q) => ({
+      ...q,
+      state: {
+        ...q.state,
+        status: 'success',
+        error: null,
+        fetchFailureReason: null,
+      },
+    })),
   };
 }
 
@@ -79,42 +97,54 @@ export function diskCache(
   store: DiskStore = indexedDb,
 ) {
   const key = `${prefix}cache`;
+  let opened: string[] = [];
   let pending = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const save = () => {
     if (!pending) return;
     pending = false;
-    clearTimeout(timer);
-    const saved: Saved = { version: VERSION, state: forDisk(client) };
+    const saved: Saved = {
+      version: VERSION,
+      state: forDisk(client, opened),
+      opened,
+    };
     store.set(key, saved).catch(() => {});
   };
   return {
     async restore(): Promise<void> {
       try {
-        // The old copy: the whole cache as one string.
-        store.del(`${prefix}tmdb`).catch(() => {});
         const saved = (await store.get(key)) as Saved | undefined;
         if (saved?.version === VERSION) {
+          opened = saved.opened;
           const queries = saved.state.queries.filter((q) =>
             young(q.state.dataUpdatedAt),
           );
           hydrate(client, { ...saved.state, queries });
         }
+        // The old copy, the whole cache as one string: after the read, which the first
+        // frame waits for.
+        store.del(`${prefix}tmdb`).catch(() => {});
       } catch {
         // No IndexedDB (a private window): the cache starts empty.
       }
       client.getQueryCache().subscribe((event) => {
-        const changed =
-          event.type === 'removed' ||
-          (event.type === 'updated' && event.action.type === 'success') ||
-          // A window opened with data already there (fetched on a hover): no answer
-          // comes, but now it belongs on the disk.
-          (event.type === 'observerAdded' &&
-            isWindow(event.query.queryKey) &&
-            event.query.state.status === 'success');
-        if (!changed || pending || !isKept(event.query.queryKey)) return;
+        const { query } = event;
+        if (event.type === 'observerAdded' && isWindow(query.queryKey)) {
+          // A window opened: the newest of those the disk keeps, even with nothing
+          // fetched (its data came on a hover or from the disk).
+          if (opened.at(-1) === query.queryHash) return;
+          opened = [
+            ...opened.filter((hash) => hash !== query.queryHash),
+            query.queryHash,
+          ].slice(-WINDOWS);
+        } else if (
+          event.type !== 'removed' &&
+          !(event.type === 'updated' && event.action.type === 'success')
+        ) {
+          return;
+        }
+        if (pending || !keepOnDisk(query, opened)) return;
         pending = true;
-        timer = setTimeout(() => idle(save), DELAY);
+        setTimeout(() => idle(save), DELAY);
       });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') save();
@@ -122,8 +152,7 @@ export function diskCache(
     },
     async clear(): Promise<void> {
       client.clear();
-      pending = false;
-      clearTimeout(timer);
+      opened = [];
       try {
         await store.del(key);
       } catch {

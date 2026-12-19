@@ -128,7 +128,11 @@ export function createServices(
     }
     keys = next;
   });
-  const persist = opts.persist ?? typeof indexedDB !== 'undefined';
+  // `npm run dev` keeps the cache in memory: its fake answers come at once, and a reload
+  // shows what the code maps now, not a copy written by an older version or another branch.
+  const persist =
+    opts.persist ??
+    (import.meta.env.MODE !== 'development' && typeof indexedDB !== 'undefined');
   const disk = persist ? diskCache(queryClient, backend.kvPrefix) : null;
 
   return {
