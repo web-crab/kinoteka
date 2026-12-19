@@ -39,7 +39,7 @@ it('the search page offers the four tops, a type each, and asks TMDB for none', 
   );
   for (const kind of ['film', 'series', 'cartoon', 'animseries']) {
     expect(
-      services.queryClient.getQueryState(['tmdb', 'top', kind]),
+      services.queryClient.getQueryState(['tmdb', 'top', kind, 'weighted']),
     ).toMatchObject({ data: undefined, fetchStatus: 'idle' });
   }
 });

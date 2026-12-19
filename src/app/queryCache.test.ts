@@ -326,13 +326,13 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     mapCollection(collection2344 as TmdbCollection),
     mapPersonWindow(person2975 as TmdbPerson),
     awardsOf(awards603 as WikidataAnswer),
-    topItems([{ results: Object.values(top.movie) }], 'movie'),
-    topItems([{ results: Object.values(top.tv) }], 'tv'),
+    topItems([{ results: Object.values(top.movie) }], 'movie', 3000),
+    topItems([{ results: Object.values(top.tv) }], 'tv', 2000),
   ];
   // Changed what a mapper returns, its fields or its values? Raise VERSION in
   // queryCache.ts, so a copy written by the older code is not read, and put the new
   // fingerprint under it.
-  const FINGERPRINTS: Record<number, string> = { 4: '8816d1e2', 5: 'b6cc3d1' };
+  const FINGERPRINTS: Record<number, string> = { 4: '8816d1e2', 5: '76801a07' };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
 

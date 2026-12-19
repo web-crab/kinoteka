@@ -90,17 +90,37 @@ describe('search', () => {
 });
 
 describe('the top', () => {
-  it('the titles of the pages in order, each once, 250 at most, of one media', () => {
+  const title = (id: number, score: number, votes: number) => ({
+    id,
+    title: `T${id}`,
+    genre_ids: [],
+    vote_average: score,
+    vote_count: votes,
+  });
+
+  it('ranks by the weighted score, as IMDb does: few votes pull a score to the mean of all', () => {
+    // 8.9 from 600 votes (a new series of fans), 8.7 from 7500 (a classic), 8.0 from 900,
+    // 7.0 from 20 000; the mean of the four is 8.15.
+    const byScore = {
+      results: [title(1, 8.9, 600), title(2, 8.7, 7500), title(4, 8, 900)],
+    };
+    const byVotes = { results: [title(3, 7, 20000), title(2, 8.7, 7500)] };
+    const items = topItems([byScore, byVotes], 'tv', 1500);
+    // (7500·8.7 + 1500·8.15) / 9000 = 8.61 > (600·8.9 + 1500·8.15) / 2100 = 8.36.
+    expect(items.map((i) => i.id)).toEqual(['tv:2', 'tv:1', 'tv:4', 'tv:3']);
+    expect(items[0]).toMatchObject({ tmdb: 2, media: 'tv', title: 'T2' });
+  });
+
+  it('with the same votes, by the score; each title once, 250 at most', () => {
     const page = (ids: number[]) => ({
-      results: ids.map((id) => ({ id, title: `T${id}`, genre_ids: [] })),
+      results: ids.map((id) => title(id, 9 - id / 1000, 1000)),
     });
-    const items = topItems([page([1, 2]), page([2, 3])], 'tv');
-    expect(items.map((i) => i.id)).toEqual(['tv:1', 'tv:2', 'tv:3']);
-    expect(items[0]).toMatchObject({ tmdb: 1, media: 'tv', title: 'T1' });
-    const many = Array.from({ length: 13 }, (_, p) =>
+    const items = topItems([page([3, 1]), page([2, 3])], 'movie', 3000);
+    expect(items.map((i) => i.tmdb)).toEqual([1, 2, 3]);
+    const many = Array.from({ length: 20 }, (_, p) =>
       page(Array.from({ length: 20 }, (_, i) => p * 20 + i + 1)),
     );
-    expect(topItems(many, 'movie')).toHaveLength(250);
+    expect(topItems(many, 'movie', 3000)).toHaveLength(250);
   });
 });
 

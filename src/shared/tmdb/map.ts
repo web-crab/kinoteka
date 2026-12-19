@@ -91,16 +91,33 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
   };
 }
 
-/** TMDB's best rated as titles: the pages in order, each title once, 250 at most. */
-export function topItems(pages: TmdbSearchResponse[], media: Media): Item[] {
-  const seen = new Set<number>();
-  const items: Item[] = [];
+/**
+ * The 250 best of the titles on the pages, each once, by the weighted score as IMDb counts
+ * its top: (v·R + m·C) / (v + m), R a title's score, v its votes, C the mean score of all
+ * of them, m the `weight`. A score from few votes is pulled to the mean: a new series its
+ * fans gave 8.9 stands below a classic with 8.7 from many. Equal scores: more votes first.
+ */
+export function topItems(
+  pages: TmdbSearchResponse[],
+  media: Media,
+  weight: number,
+): Item[] {
+  const titles = new Map<number, TmdbListItem>();
   for (const r of pages.flatMap((p) => p.results)) {
-    if (seen.has(r.id) || items.length === 250) continue;
-    seen.add(r.id);
-    items.push(toItem(r, media));
+    if (!titles.has(r.id)) titles.set(r.id, r);
   }
-  return items;
+  const all = [...titles.values()];
+  const mean =
+    all.reduce((sum, r) => sum + (r.vote_average ?? 0), 0) / (all.length || 1);
+  const weighted = (r: TmdbListItem) => {
+    const votes = r.vote_count ?? 0;
+    return ((r.vote_average ?? 0) * votes + mean * weight) / (votes + weight);
+  };
+  return all
+    .map((r) => ({ r, score: weighted(r), votes: r.vote_count ?? 0 }))
+    .sort((a, b) => b.score - a.score || b.votes - a.votes)
+    .slice(0, 250)
+    .map(({ r }) => toItem(r, media));
 }
 
 export function searchItems(resp: TmdbSearchResponse): Item[] {

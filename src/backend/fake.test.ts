@@ -183,6 +183,16 @@ describe('fake backend', () => {
       genre_ids: [],
       vote_count: 1000,
     });
+    // In the top's answers every title has 1000 votes and the score of its place, a
+    // fixture title too: the weighted order keeps the places. Its own score comes with its brief.
+    expect(cartoons.results[10]).toMatchObject({
+      vote_count: 1000,
+      vote_average: 8.945,
+    });
+    // Sorted by votes, the same titles: one list of the best.
+    expect(
+      (await tmdb.discover('movie', { sort_by: 'vote_count.desc' })).results,
+    ).toEqual(films.results);
     // The score goes down with the place.
     expect(films.results[0]!.vote_average).toBeGreaterThan(
       films.results[1]!.vote_average!,

@@ -23,52 +23,86 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
   });
 }
 
-const TOP_PAGES = Math.ceil(250 / 20);
+/** Pages of the best by score, and of the most voted (20 titles a page). */
+const BY_SCORE = 13;
+const BY_VOTES = 7;
+
+interface TopQuery {
+  media: Media;
+  /** The type: animation in or out; documentaries (concerts), news, talk shows, reality out. */
+  genres: Record<string, string>;
+  /** Fewer votes than this, and a title is not among the best by score. */
+  votes: number;
+  /** m of the weighted score: how many votes a score needs to count in full. */
+  weight: number;
+}
 
 /**
- * What a top asks TMDB's discover. Not TMDB's own «best rated»: that one counts a title
- * with a couple of hundred votes, so this month's films stood above «Побег из Шоушенка».
- * Here a title needs enough votes (animated series have fewer, so fewer are asked), and
- * documentaries (concerts), news, talk shows and reality stay out. Animation is the type.
+ * How a top is counted, as IMDb counts its own: not TMDB's «best rated» (a couple of hundred
+ * votes are enough there, so this month's films stood above «Побег из Шоушенка»), nor the
+ * plain best score (fans' 8.9 for a running series beat «Атака титанов»). The candidates are
+ * the best by score with enough votes and the most voted; they go by the weighted score.
+ * TMDB's votes are fewer than IMDb's, a series' and an animated one's fewer still.
  */
-const TOP_QUERY: Record<Kind, readonly [Media, Record<string, string>]> = {
-  film: ['movie', { 'vote_count.gte': '1000', without_genres: '16|99' }],
-  cartoon: [
-    'movie',
-    { 'vote_count.gte': '1000', with_genres: '16', without_genres: '99' },
-  ],
-  series: [
-    'tv',
-    { 'vote_count.gte': '1000', without_genres: '16|10763|10764|10767' },
-  ],
-  animseries: [
-    'tv',
-    {
-      'vote_count.gte': '500',
-      with_genres: '16',
-      without_genres: '10763|10764|10767',
-    },
-  ],
+const TOP_QUERY: Record<Kind, TopQuery> = {
+  film: {
+    media: 'movie',
+    genres: { without_genres: '16|99' },
+    votes: 1000,
+    weight: 3000,
+  },
+  cartoon: {
+    media: 'movie',
+    genres: { with_genres: '16', without_genres: '99' },
+    votes: 1000,
+    weight: 2000,
+  },
+  series: {
+    media: 'tv',
+    genres: { without_genres: '16|10763|10764|10767' },
+    votes: 1000,
+    weight: 2000,
+  },
+  animseries: {
+    media: 'tv',
+    genres: { with_genres: '16', without_genres: '10763|10764|10767' },
+    votes: 500,
+    weight: 1500,
+  },
 };
 
-/** The 250 best of a type as titles, best first: 13 pages a week. */
+const pages = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1));
+
+/**
+ * The 250 best of a type as titles, best first: 20 pages a week. The way it is counted is
+ * in the key: a top counted the old way is never shown from a cache.
+ */
 export function topOptions(tmdb: TmdbClient | null, kind: Kind) {
-  const [media, params] = TOP_QUERY[kind];
+  const { media, genres, votes, weight } = TOP_QUERY[kind];
   return queryOptions({
-    queryKey: ['tmdb', 'top', kind],
+    queryKey: ['tmdb', 'top', kind, 'weighted'],
     queryFn: tmdb
       ? async () =>
           topItems(
-            await Promise.all(
-              Array.from({ length: TOP_PAGES }, (_, i) =>
+            await Promise.all([
+              ...pages(BY_SCORE).map((page) =>
                 tmdb.discover(media, {
                   sort_by: 'vote_average.desc',
-                  ...params,
-                  page: String(i + 1),
+                  'vote_count.gte': String(votes),
+                  ...genres,
+                  page,
                 }),
               ),
-            ),
+              ...pages(BY_VOTES).map((page) =>
+                tmdb.discover(media, {
+                  sort_by: 'vote_count.desc',
+                  ...genres,
+                  page,
+                }),
+              ),
+            ]),
             media,
+            weight,
           )
       : skipToken,
     staleTime: WEEK,

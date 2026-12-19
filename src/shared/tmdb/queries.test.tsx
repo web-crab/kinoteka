@@ -100,7 +100,7 @@ describe('TMDB queries', () => {
     expect(collection).toHaveBeenCalledTimes(2);
   });
 
-  it('a top: the 250 best of a type as titles, in order, from 13 pages', async () => {
+  it('a top: the 250 best of a type as titles, in order', async () => {
     const { services } = setup();
     const tmdb = services.backend.tmdb(services.config.get())!;
     const cartoons = await services.queryClient.fetchQuery(
@@ -126,27 +126,37 @@ describe('TMDB queries', () => {
     });
   });
 
-  it('a top is the best by score among titles with enough votes; no documentaries, talk shows, news or reality', async () => {
+  it('a top is counted as IMDb counts: the best by score with enough votes and the most voted, weighted by votes; no documentaries, talk shows, news or reality', async () => {
     const { services } = setup();
     const tmdb = services.backend.tmdb(services.config.get())!;
     const discover = vi.spyOn(tmdb, 'discover');
-    const best = { sort_by: 'vote_average.desc' };
+    const byScore = { sort_by: 'vote_average.desc' };
+    const byVotes = { sort_by: 'vote_count.desc' };
     await services.queryClient.fetchQuery(topOptions(tmdb, 'film'));
-    expect(discover).toHaveBeenCalledTimes(13);
+    // 13 pages of the best by score, 7 of the most voted.
+    expect(discover).toHaveBeenCalledTimes(20);
+    const film = { without_genres: '16|99' };
     expect(discover).toHaveBeenCalledWith('movie', {
-      ...best,
+      ...byScore,
       'vote_count.gte': '1000',
-      without_genres: '16|99',
+      ...film,
       page: '1',
     });
-    expect(discover).toHaveBeenCalledWith(
-      'movie',
-      expect.objectContaining({ page: '13' }),
-    );
+    expect(discover).toHaveBeenCalledWith('movie', {
+      ...byScore,
+      'vote_count.gte': '1000',
+      ...film,
+      page: '13',
+    });
+    expect(discover).toHaveBeenCalledWith('movie', {
+      ...byVotes,
+      ...film,
+      page: '7',
+    });
     discover.mockClear();
     await services.queryClient.fetchQuery(topOptions(tmdb, 'cartoon'));
     expect(discover).toHaveBeenCalledWith('movie', {
-      ...best,
+      ...byScore,
       'vote_count.gte': '1000',
       with_genres: '16',
       without_genres: '99',
@@ -155,7 +165,7 @@ describe('TMDB queries', () => {
     discover.mockClear();
     await services.queryClient.fetchQuery(topOptions(tmdb, 'series'));
     expect(discover).toHaveBeenCalledWith('tv', {
-      ...best,
+      ...byScore,
       'vote_count.gte': '1000',
       without_genres: '16|10763|10764|10767',
       page: '1',
@@ -163,7 +173,13 @@ describe('TMDB queries', () => {
     discover.mockClear();
     await services.queryClient.fetchQuery(topOptions(tmdb, 'animseries'));
     expect(discover).toHaveBeenCalledWith('tv', {
-      ...best,
+      ...byVotes,
+      with_genres: '16',
+      without_genres: '10763|10764|10767',
+      page: '1',
+    });
+    expect(discover).toHaveBeenCalledWith('tv', {
+      ...byScore,
       'vote_count.gte': '500',
       with_genres: '16',
       without_genres: '10763|10764|10767',

@@ -95,7 +95,8 @@ const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 // The best of a type, as discover answers a top's conditions: fixture titles at their places
 // (top.json: place → TMDB's answer, a title in the top of its type: a film with animation
 // among cartoons), filler elsewhere: «Мультфильм № 5», no poster, a score that goes down
-// with the place. Only animation asked for or not tells the tops of one media apart.
+// with the place. Only animation asked for or not tells the tops of one media apart; sorted
+// by votes, the answer is the same list.
 const TOP_PAGES = 13;
 const FILLER: Record<Kind, [number, string]> = {
   film: [9_000_000, 'Фильм'],
@@ -137,9 +138,16 @@ function topPage(
   const results = Array.from({ length: 20 }, (_, i) => {
     const place = (page - 1) * 20 + i + 1;
     const title = placed[place];
+    const stand = filler(media, kind, place);
+    // Every title has the votes and the score of its place: the weighted order keeps
+    // the places. A fixture title's own score comes with its brief.
     return title && kindOf(media, title.genre_ids ?? []) === kind
-      ? structuredClone(title)
-      : filler(media, kind, place);
+      ? {
+          ...structuredClone(title),
+          vote_average: stand.vote_average,
+          vote_count: stand.vote_count,
+        }
+      : stand;
   });
   return { results };
 }
