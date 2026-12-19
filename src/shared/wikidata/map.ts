@@ -1,3 +1,4 @@
+import { categoryText } from '../domain/titleMeta';
 import type { Media } from '../domain/types';
 import type { WikidataAnswer } from './client';
 
@@ -110,7 +111,7 @@ export function awardsOf(answer: WikidataAnswer): AwardEntry[] {
     .sort((a, b) => order(a).localeCompare(order(b)));
 }
 
-/** A title's own categories of one award, wins and nominations apart, by name. */
+/** A title's own categories of one award as shown, wins and nominations apart, by name. */
 export function filmAwards(
   entries: readonly AwardEntry[],
   award: 'oscar' | 'emmy',
@@ -118,7 +119,7 @@ export function filmAwards(
   const names = (won: boolean) =>
     entries
       .filter((e) => e.award === award && e.won === won)
-      .map((e) => e.category)
+      .map((e) => categoryText(e.category))
       .sort((a, b) => a.localeCompare(b, 'ru'));
   return { wins: names(true), noms: names(false) };
 }

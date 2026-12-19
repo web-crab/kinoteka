@@ -49,11 +49,16 @@ it('award cards', async () => {
   expect(img?.getAttribute('srcset')).toContain(
     'https://image.tmdb.org/t/p/w185/5S00zTt1wwdEeIXv9kfMltSHhCG.jpg 185w',
   );
-  expect(within(cards[0]!).getByText('«FreeRayshawn»')).toBeVisible();
+  // The poster shows the work; its title is for a screen reader alone.
+  expect(within(cards[0]!).getByText('«FreeRayshawn»')).toHaveClass('sr-only');
+  expect(
+    within(cards[0]!).getByRole('link', { name: /«FreeRayshawn»/ }),
+  ).toBeVisible();
   // TriBeCa is not among his credits: the poster's place has its title.
   expect(cards[2]!.querySelector('img')).toBeNull();
   expect(within(cards[2]!).getAllByText(/TriBeCa/)).toHaveLength(2);
-  expect(within(cards[3]!).getByText('Лучшая мужская роль')).toBeVisible();
+  expect(within(cards[3]!).getByText('Мужская роль')).toBeVisible();
+  expect(within(region).queryByText(/Лучш/)).toBeNull();
 });
 
 it('an award card opens its work', async () => {
@@ -78,7 +83,9 @@ it('an award without a TMDB work is plain text', async () => {
   expect(
     within(region).queryByRole('link', { name: /Пилоты из Таскиги/ }),
   ).toBeNull();
-  expect(within(region).getByText('«Пилоты из Таскиги»')).toBeVisible();
+  expect(within(region).getByText('«Пилоты из Таскиги»')).toHaveClass(
+    'sr-only',
+  );
 });
 
 it('no awards, no block', async () => {

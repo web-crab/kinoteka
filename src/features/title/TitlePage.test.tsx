@@ -68,9 +68,8 @@ it('awards panel lists the Oscars', async () => {
   await renderApp({ path: '/movie/603' });
   const panel = await within(win()).findByRole('region', { name: 'Награды' });
   expect(await within(panel).findByText('4 «Оскара»')).toBeVisible();
-  expect(
-    await within(panel).findByText('Лучший звуковой монтаж'),
-  ).toBeVisible();
+  expect(await within(panel).findByText('Звуковой монтаж')).toBeVisible();
+  expect(within(panel).queryByText(/Лучш/)).toBeNull();
   expect(within(panel).getAllByRole('listitem')).toHaveLength(4);
   expect(within(panel).queryByText(/номинаци/)).toBeNull();
 });

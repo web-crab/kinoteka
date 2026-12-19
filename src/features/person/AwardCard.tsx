@@ -1,5 +1,6 @@
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
+import { categoryText } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { Medal } from '../../shared/ui/Medal';
 import { Poster } from '../../shared/ui/Poster';
@@ -9,8 +10,9 @@ const NAMES = { oscar: '«Оскар»', emmy: '«Эмми»' } as const;
 
 /**
  * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or its
- * title in its place), the award and the year, the category in up to two lines, the work in
- * quotes. A link to the work when Wikidata knows its TMDB number; else plain text.
+ * title in its place), the award and the year, the category in up to two lines; the work's
+ * title for a screen reader alone. A link to the work when Wikidata knows its TMDB number;
+ * else plain text.
  */
 export function AwardCard(props: {
   award: AwardEntry;
@@ -33,13 +35,10 @@ export function AwardCard(props: {
           <span className="font-semibold text-mauve-400">{award.year}</span>
         </span>{' '}
         <span className="line-clamp-2 text-sm leading-snug font-bold text-mauve-100">
-          {award.category}
+          {categoryText(award.category)}
         </span>{' '}
-        {work && (
-          <span className="truncate text-[13px] text-mauve-400">
-            «{work.title}»
-          </span>
-        )}
+        {/* The poster shows the work; a screen reader hears its title. */}
+        {work && <span className="sr-only">«{work.title}»</span>}
       </span>
       {/* First on screen, last for a screen reader and in the text. */}
       <Poster
