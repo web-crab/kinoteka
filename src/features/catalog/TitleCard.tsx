@@ -42,6 +42,8 @@ export function TitleCard(props: {
   showStatus?: boolean;
   /** The title of the window open now: dimmed, opens nothing. */
   current?: boolean;
+  /** Opens in place of the window open now, on its step of history. */
+  replace?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
 }) {
@@ -62,6 +64,7 @@ export function TitleCard(props: {
       item={item}
       ref={ref}
       current={props.current}
+      replace={props.replace}
       className={cx(
         'group relative flex flex-col gap-1.5 p-0 text-left outline-none',
         // The open title: no hover; the title and the line under it dimmed (the poster's

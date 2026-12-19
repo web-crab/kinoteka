@@ -27,6 +27,39 @@ test('the catalog stays where it was scrolled: a window opens over it and «На
   expect(await pageScroll(page)).toBe(half);
 });
 
+test("another part of the collection takes the place of the window, at its top: the browser's «Назад» goes to the catalog", async ({
+  page,
+}) => {
+  // Short enough for the parts to be below the fold.
+  const width = page.viewportSize()!.width;
+  await page.setViewportSize({ width, height: 500 });
+  await page.goto('');
+  await login(page);
+  await statusTab(page, 'Топчик').click();
+  await cards(page).first().click();
+  const win = page.getByRole('dialog');
+  await expect(
+    win.getByRole('heading', { name: 'Матрица', exact: true }),
+  ).toBeVisible();
+  const step = () => page.evaluate(() => history.state?.__TSR_index);
+  expect(await step()).toBe(1);
+  const part = win
+    .getByRole('region', { name: 'Все части' })
+    .getByRole('link', { name: /^Матрица: Перезагрузка/ });
+  await part.scrollIntoViewIfNeeded();
+  expect(await win.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  await part.click();
+  await expect(
+    win.getByRole('heading', { name: 'Матрица: Перезагрузка' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/kinoteka\/movie\/604\?st=liked$/);
+  expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
+  expect(await step()).toBe(1);
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+});
+
 test('a window keeps its own scroll: a film from the filmography, «Назад», the person where it was', async ({
   page,
 }) => {
