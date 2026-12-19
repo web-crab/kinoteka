@@ -95,6 +95,16 @@ it('a series: creators, seasons and only the number of Emmys', async () => {
   );
 });
 
+it('the headings of the sections are 16 px', async () => {
+  await renderApp({ path: '/movie/603' });
+  for (const name of ['Все части', 'В ролях', 'Похожее']) {
+    const region = await within(win()).findByRole('region', { name });
+    expect(within(region).getByRole('heading', { level: 3 })).toHaveClass(
+      'text-base',
+    );
+  }
+});
+
 it('cast shows 14 people', async () => {
   await renderApp({ path: '/movie/603' });
   const cast = await within(win()).findByRole('region', { name: 'В ролях' });

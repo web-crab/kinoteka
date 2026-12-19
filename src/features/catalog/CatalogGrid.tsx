@@ -1,4 +1,5 @@
 import type { Item } from '../../shared/domain/types';
+import { SECTION_HEAD } from '../../shared/ui/Block';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -27,10 +28,8 @@ export function CatalogGrid(props: {
   if (props.name) {
     if (!props.items.length) return null;
     return (
-      <section aria-label={props.name} className="relative mt-5">
-        <h3 className="m-0 mb-2 text-[13px] leading-5 font-bold text-mauve-400">
-          {props.name}
-        </h3>
+      <section aria-label={props.name} className="relative mt-8">
+        <h3 className={SECTION_HEAD}>{props.name}</h3>
         <CatalogGrid
           items={props.items}
           showStatus={props.showStatus}

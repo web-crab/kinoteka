@@ -9,6 +9,7 @@ import {
   type Work,
 } from '../../shared/tmdb/person';
 import { usePersonWindow } from '../../shared/tmdb/windowQueries';
+import { HEAD_TEXT, SECTION_HEAD } from '../../shared/ui/Block';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
   WINDOW_HEADER,
@@ -22,8 +23,6 @@ import { AwardCard } from './AwardCard';
 import { PersonTabs, type TabInfo } from './PersonTabs';
 
 const IN_CATALOG = 'catalog';
-const HEAD =
-  'm-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400';
 
 /** The Oscars and Emmys of a person, cards in a strip; nothing without them. */
 function Awards(props: { person: PersonWindow }) {
@@ -31,8 +30,8 @@ function Awards(props: { person: PersonWindow }) {
   const list = wd.data ?? [];
   if (!list.length) return null;
   return (
-    <section aria-label="Награды" className="col-span-full mt-3 min-w-0">
-      <h3 className={HEAD}>
+    <section aria-label="Награды" className="col-span-full mt-4 min-w-0">
+      <h3 className={SECTION_HEAD}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0">
@@ -170,7 +169,7 @@ export function PersonPage(props: {
         </div>
       </div>
       {current && (
-        <section className="mt-5">
+        <section className="mt-8">
           <div className="flex flex-wrap items-center gap-3">
             {tabs.length > 1 ? (
               <div className="max-w-full overflow-x-auto">
@@ -182,9 +181,9 @@ export function PersonPage(props: {
                 />
               </div>
             ) : (
-              <h3 className="m-0 font-display text-xl leading-tight font-bold">
+              <h3 className={cx('m-0', HEAD_TEXT)}>
                 Фильмография{' '}
-                <span className="text-mauve-400">{current.count}</span>
+                <span className="text-mauve-500">{current.count}</span>
               </h3>
             )}
             <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-mauve-400">

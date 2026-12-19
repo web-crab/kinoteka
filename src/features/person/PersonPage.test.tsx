@@ -142,10 +142,21 @@ it('one profession and nothing in the catalog: «Фильмография N», n
   );
   vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
   await renderAppWith(services, { path: '/person/9340' });
-  expect(
-    await within(win()).findByRole('heading', { name: 'Фильмография 2' }),
-  ).toBeVisible();
+  const head = await within(win()).findByRole('heading', {
+    name: 'Фильмография 2',
+  });
+  expect(head).toBeVisible();
+  // A section heading like those of the title window: 16 px.
+  expect(head).toHaveClass('text-base');
   expect(within(win()).queryByRole('tablist')).toBeNull();
+});
+
+it('the awards heading is 16 px, as in the title window', async () => {
+  await renderApp({ path: '/person/2975' });
+  const region = await awards();
+  expect(within(region).getByRole('heading', { level: 3 })).toHaveClass(
+    'text-base',
+  );
 });
 
 it('a person who died: both dates and the age at death', async () => {

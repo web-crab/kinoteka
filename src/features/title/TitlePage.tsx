@@ -14,6 +14,7 @@ import { useCard } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
+import { SECTION_HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
@@ -31,9 +32,6 @@ import { similarOf } from './similar';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
-
-const HEAD =
-  'm-0 mb-2 flex items-center gap-2 text-[13px] leading-5 font-bold text-mauve-400';
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -257,8 +255,8 @@ export function TitlePage(props: { media: Media; id: number }) {
         <>
           <CatalogGrid name="Все части" items={data.parts} showStatus />
           {data.cast.length > 0 && (
-            <section aria-label="В ролях" className="relative mt-5">
-              <h3 className={HEAD}>В ролях</h3>
+            <section aria-label="В ролях" className="relative mt-8">
+              <h3 className={SECTION_HEAD}>В ролях</h3>
               <div className="grid grid-cols-7 gap-3 lg:gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5">
                 {data.cast.map((p) => (
                   <PersonCard key={p.id} person={p} />
