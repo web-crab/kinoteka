@@ -2,6 +2,7 @@ import type { Award } from '../omdb/map';
 
 /**
  * A card's years: a film's year; an ended series «2011–2019», a running one «2022–…».
+ * A series that ended the year it began is «2012–2012»: a range says it is a series.
  * `ended` is the last year of an ended series, null while it runs, undefined when unknown.
  */
 export function yearsOf(
@@ -9,8 +10,7 @@ export function yearsOf(
   ended: string | null | undefined,
 ): string {
   if (!year || ended === undefined) return year;
-  if (ended === null) return `${year}–…`;
-  return ended === year ? year : `${year}–${ended}`;
+  return `${year}–${ended ?? '…'}`;
 }
 
 // Short names where the browser's are long, and countries that are gone (TMDB keeps them).

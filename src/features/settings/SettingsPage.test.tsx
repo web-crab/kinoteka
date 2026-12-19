@@ -64,7 +64,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
   const main = () => screen.getByRole('main');
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999 · США рейтинг 8\.2 /,
+      name: /^Матрица 1999, США рейтинг 8\.2 /,
     }),
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Настройки' }));
@@ -73,7 +73,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999 · США рейтинг 8\.7 /,
+      name: /^Матрица 1999, США рейтинг 8\.7 /,
     }),
   ).toBeVisible();
 });
