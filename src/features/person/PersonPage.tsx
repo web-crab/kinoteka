@@ -151,7 +151,7 @@ export function PersonPage(props: {
         <PersonPhoto
           person={p}
           sizes={WINDOW_POSTER_SIZES}
-          className="col-start-1 self-start text-3xl"
+          className="col-start-1 self-start"
         />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
           <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">

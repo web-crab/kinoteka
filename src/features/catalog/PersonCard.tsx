@@ -18,7 +18,7 @@ export function PersonCard(props: { person: PersonRef }) {
       <PersonPhoto
         person={person}
         sizes={GRID_SIZES}
-        className="w-full text-3xl group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-mauve-400"
+        className="w-full group-hover:outline-2 group-hover:outline-offset-2 group-hover:outline-mauve-400"
       />{' '}
       <span className="truncate text-sm leading-tight font-bold">
         {person.name}
