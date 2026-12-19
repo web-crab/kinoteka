@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('.');
 
 /* The current list, type or tags of the left column: links that mark it with aria-current. */
 @custom-variant current (&[aria-current]);
