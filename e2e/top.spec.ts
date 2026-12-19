@@ -24,10 +24,12 @@ test('the top from the search page: a film opens from it, «Назад» brings 
 
   const forrest = page
     .getByRole('main')
-    .getByRole('link', { name: /^Форрест Гамп 1994.*№ 17 в топе TMDB/ });
+    .getByRole('link', { name: /^Форрест Гамп 1994/ });
   // Scrolled down to the card, as a person scrolls: the router learns of it from the
-  // scroll event, a frame later, and remembers the place for «Назад».
+  // scroll event, a frame later, and remembers the place for «Назад». In sight, the card
+  // shows its place.
   await forrest.scrollIntoViewIfNeeded();
+  await expect(forrest).toHaveAccessibleName(/№ 17 в топе/);
   const scrolled = await pageScroll(page);
   expect(scrolled).toBeGreaterThan(0);
   await page.evaluate(
@@ -66,7 +68,7 @@ test("the window's place in the top leads to the top at that title, a step above
     .click();
   const win = page.getByRole('dialog');
   await win
-    .getByRole('link', { name: '118-е место в топ-250 TMDB' })
+    .getByRole('link', { name: '118-е место в топ-250 IMDb' })
     .locator('visible=true')
     .click();
   await expect(win).toBeHidden();
@@ -78,4 +80,26 @@ test("the window's place in the top leads to the top at that title, a step above
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
+});
+
+test('on a computer the left column leads to the top last opened', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'computer screens only');
+  await page.goto('');
+  await login(page);
+  const item = page
+    .getByRole('navigation', { name: 'Топы' })
+    .getByRole('link', { name: 'Топ-250' });
+  await item.click();
+  await expect(page).toHaveURL(/\?top=film$/);
+  await expect(item).toHaveAttribute('aria-current', 'page');
+  await page
+    .getByRole('navigation', { name: 'Топ-250' })
+    .getByRole('link', { name: 'Мультфильмы', exact: true })
+    .click();
+  await statusTab(page, 'Напотом').click();
+  await expect(item).not.toHaveAttribute('aria-current');
+  await item.click();
+  await expect(page).toHaveURL(/\?top=cartoon$/);
 });

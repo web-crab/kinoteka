@@ -4,7 +4,7 @@ import type { Kind, Status, View } from './types';
 
 /**
  * The catalog in the address: the list or the search, the type, the tags and the query;
- * or TMDB's 250 best films or series.
+ * or the 250 best of a type by IMDb's votes.
  */
 export interface CatalogSearch {
   st?: Status;
@@ -28,7 +28,7 @@ export interface CatalogPlace {
   searching: boolean;
   /** The search's query; '' on its first page and on a list. */
   q: string;
-  /** TMDB's 250 best films or series; absent elsewhere. */
+  /** The 250 best of a type by IMDb's votes; absent elsewhere. */
   top?: Kind;
 }
 
@@ -117,6 +117,9 @@ export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
   return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
 }
 
+/** The device's key of the top last opened: the left column's «Топ-250» opens it again. */
+export const LAST_TOP = 'top';
+
 /** The top of a type; what lies under it stays for the way back. */
 export function pickTop(p: CatalogPlace, kind: Kind): CatalogPlace {
   return { view: p.view, searching: false, q: '', top: kind };
@@ -127,7 +130,6 @@ export function pickTop(p: CatalogPlace, kind: Kind): CatalogPlace {
  * a list and the search are: going between them drops the tag choice.
  */
 export function searchFor(p: CatalogPlace, q: string): CatalogPlace {
-  const crossing =
-    !p.searching || (p.q.trim() === '') !== (q.trim() === '');
+  const crossing = !p.searching || (p.q.trim() === '') !== (q.trim() === '');
   return { view: crossing ? withoutTags(p.view) : p.view, searching: true, q };
 }

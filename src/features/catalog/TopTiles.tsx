@@ -3,17 +3,17 @@ import { useCatalog, useCatalogPlace } from '../../app/context';
 import { TOPS } from '../../shared/domain/labels';
 import { pickTop } from '../../shared/domain/place';
 import type { Kind } from '../../shared/domain/types';
-import { useTopItems } from '../../shared/tmdb/queries';
+import { useTopItems } from '../../shared/memory/queries';
 import { PlaceLink } from './PlaceLink';
 
 /**
- * A way into a top: its name, and how many of its titles the catalog holds once a card has
- * brought the top. The tile asks TMDB for nothing.
+ * A way into a top: its name, and how many of its titles the catalog holds (the tops come
+ * with the IMDb memory, no request of their own); «IMDb» while there is no memory.
  */
 function TopTile(props: { kind: Kind; name: string }) {
   const place = useCatalogPlace();
   const { catalog } = useCatalog();
-  const { items } = useTopItems(props.kind, false);
+  const { items } = useTopItems(props.kind);
   const own = new Set(catalog.items.map((i) => i.id));
   const count = items.filter((i) => own.has(i.id)).length;
   return (
@@ -32,7 +32,7 @@ function TopTile(props: { kind: Kind; name: string }) {
           {props.name}
         </span>{' '}
         <span className="truncate text-[13px] leading-tight text-mauve-400">
-          {items.length ? `${count} в кинотеке` : 'TMDB'}
+          {items.length ? `${count} в кинотеке` : 'IMDb'}
         </span>
       </span>
     </PlaceLink>
@@ -43,7 +43,7 @@ function TopTile(props: { kind: Kind; name: string }) {
 export function TopTiles() {
   return (
     <nav
-      aria-label="Топы TMDB"
+      aria-label="Топы IMDb"
       className="mb-5 grid gap-x-4 gap-y-2 sm:grid-cols-[repeat(2,minmax(0,300px))]"
     >
       {TOPS.map(([kind, , name]) => (

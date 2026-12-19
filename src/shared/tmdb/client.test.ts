@@ -90,19 +90,6 @@ describe('TMDB client', () => {
     expect(tv.searchParams.get('append_to_response')).toBe('external_ids');
   });
 
-  it('discover asks for films or series by the conditions given', async () => {
-    const fetch = recorder();
-    await createTmdbClient({ key: 'abc123', fetch }).discover('tv', {
-      'vote_count.gte': '500',
-      page: '3',
-    });
-    const url = urlOf(fetch, 0);
-    expect(url.pathname).toBe('/3/discover/tv');
-    expect(url.searchParams.get('vote_count.gte')).toBe('500');
-    expect(url.searchParams.get('page')).toBe('3');
-    expect(url.searchParams.get('language')).toBe('ru-RU');
-  });
-
   it('maps 401 to «TMDB не принял ключ» and other statuses to «TMDB: ошибка N»', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

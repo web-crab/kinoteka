@@ -18,7 +18,7 @@ const CHIP =
 /**
  * What sits on a card's poster: at the upper left the score and a won award, at the
  * upper right (on a phone, where the row is too narrow, the lower right) the place among
- * TMDB's 250 best; on hover or remote focus a panel with the
+ * 250 best of its type (IMDb); on hover or remote focus a panel with the
  * genres and a film's runtime or a series' seasons and episodes. A screen reader hears
  * the score, the place and the award.
  */
@@ -28,7 +28,7 @@ export function PosterInfo(props: { info: CardInfo }) {
   const heard = (
     <span className="sr-only">
       {rating !== null && `рейтинг ${rating.toFixed(1)} `}
-      {top && `№ ${top} в топе TMDB `}
+      {top && `№ ${top} в топе `}
       {award && awardText(award)}
     </span>
   );

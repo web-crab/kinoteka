@@ -52,8 +52,8 @@ function Bars(props: { lines: number; testId?: string }) {
   );
 }
 
-/** «★ 8.7 IMDb»: OMDb's score, else TMDB's. */
-function Score(props: { value: number | null; imdb: boolean }) {
+/** «★ 8.7 IMDb»: the memory's score, else OMDb's. */
+function Score(props: { value: number | null }) {
   const { value } = props;
   if (value === null) return null;
   return (
@@ -68,9 +68,7 @@ function Score(props: { value: number | null; imdb: boolean }) {
         )}
       />
       <span>{value.toFixed(1)}</span>{' '}
-      <small className="text-xs font-bold text-mauve-400">
-        {props.imdb ? 'IMDb' : 'TMDB'}
-      </small>
+      <small className="text-xs font-bold text-mauve-400">IMDb</small>
     </span>
   );
 }
@@ -80,7 +78,6 @@ function Facts(props: {
   kind: string;
   data: TitleWindow;
   score: number | null;
-  imdb: boolean;
   top: TopRef | null;
 }) {
   const { base, data } = props;
@@ -107,7 +104,7 @@ function Facts(props: {
         )}
       </div>
       {data.genres && <div>{data.genres}</div>}
-      <Score value={props.score} imdb={props.imdb} />
+      <Score value={props.score} />
     </div>
   );
 }
@@ -135,7 +132,7 @@ export function TitlePage(props: { media: Media; id: number }) {
     mine?.kind ??
     (nav.item?.id === itemId ? nav.item.kind : undefined) ??
     data?.item.kind;
-  const card = useCard({ media, tmdb: id, kind, rating: data?.rating }, true);
+  const card = useCard({ media, tmdb: id, kind }, true);
   const similar = data
     ? similarOf(data.similar, [...data.parts, ...catalog.items])
     : [];
@@ -220,7 +217,6 @@ export function TitlePage(props: { media: Media; id: number }) {
                   kind={KIND_NAMES[mine?.kind ?? base.kind]}
                   data={data}
                   score={score}
-                  imdb={card.imdb}
                   top={place}
                 />
                 {data.crew.length > 0 && (

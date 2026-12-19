@@ -136,13 +136,13 @@ it('finds in TMDB after typing', async () => {
   ).toBeVisible();
 });
 
-it('a TMDB result in sight shows its country; unknown to IMDb, it keeps its TMDB score', async () => {
+it("a TMDB result in sight shows its country; unknown to IMDb, no score: never TMDB's", async () => {
   seeEverything();
   const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
   expect(
     await within(region('В каталоге')).findByRole('link', {
-      name: 'Матрица: Перезагрузка 2003, США рейтинг 7.1',
+      name: 'Матрица: Перезагрузка 2003, США',
     }),
   ).toBeVisible();
 });
@@ -181,9 +181,7 @@ it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тег
   expect(screen.getByRole('link', { name: 'Всё 3' })).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'Без тегов 2' }));
   expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
-  expect(within(region('В каталоге')).getAllByRole('link')).toHaveLength(
-    2,
-  );
+  expect(within(region('В каталоге')).getAllByRole('link')).toHaveLength(2);
 });
 
 it('without a TMDB key shows «Нужен ключ TMDB»', async () => {

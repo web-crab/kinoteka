@@ -14,7 +14,7 @@ import { TopTiles } from './TopTiles';
 import { useSearchFor } from './useSearchFor';
 
 /**
- * The search page before a query: the ways into TMDB's tops, the last queries, then the
+ * The search page before a query: the ways into the IMDb tops, the last queries, then the
  * titles last opened from the search, as ordinary cards with the status the catalog gives them now. The type and the
  * tags narrow those titles, as they narrow a list.
  */

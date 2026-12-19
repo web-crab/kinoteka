@@ -1,9 +1,10 @@
-import { useCatalogPlace } from '../../app/context';
+import { useEffect } from 'react';
+import { useCatalogPlace, useServices } from '../../app/context';
 import { TOPS } from '../../shared/domain/labels';
-import { pickTop } from '../../shared/domain/place';
+import { LAST_TOP, pickTop } from '../../shared/domain/place';
 import type { Kind } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useTopItems } from '../../shared/tmdb/queries';
+import { useTopItems } from '../../shared/memory/queries';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from './CatalogGrid';
 import { PlaceLink } from './PlaceLink';
@@ -48,10 +49,13 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
 
 /**
  * The 250 best of a type as cards, the best first, own titles with their list. Each card
- * stands in a block named by its id: the window's «№ 118 в топ-250» scrolls there.
+ * stands in a block named by its id: the window's «№ 118 в топ-250» scrolls there. The
+ * tops come with the IMDb memory; before its first monthly build, there are none.
  */
 export function TopList(props: { kind: Kind }) {
   const top = useTopItems(props.kind);
+  const { kv } = useServices();
+  useEffect(() => kv.set(LAST_TOP, props.kind), [kv, props.kind]);
   let body;
   if (top.items.length) {
     body = (
@@ -63,14 +67,12 @@ export function TopList(props: { kind: Kind }) {
         ))}
       </div>
     );
-  } else if (top.noKey) {
+  } else if (top.missing) {
     body = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы смотреть топ, добавьте ключ в настройках.
+      <EmptyState title="Топы ещё не собраны">
+        Их раз в месяц собирает задача в репозитории с данными.
       </EmptyState>
     );
-  } else if (top.error) {
-    body = <p className={NOTE}>{top.error.message}</p>;
   } else {
     body = <p className={NOTE}>Загружаю…</p>;
   }

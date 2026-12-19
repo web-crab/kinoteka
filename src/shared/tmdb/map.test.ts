@@ -5,11 +5,9 @@ import {
   briefOf,
   fmtRuntime,
   isActing,
-  ratingOf,
   searchItems,
   searchPeople,
   toItem,
-  topItems,
 } from './map';
 
 describe('search', () => {
@@ -89,41 +87,6 @@ describe('search', () => {
   });
 });
 
-describe('the top', () => {
-  const title = (id: number, score: number, votes: number) => ({
-    id,
-    title: `T${id}`,
-    genre_ids: [],
-    vote_average: score,
-    vote_count: votes,
-  });
-
-  it('ranks by the weighted score, as IMDb does: few votes pull a score to the mean of all', () => {
-    // 8.9 from 600 votes (a new series of fans), 8.7 from 7500 (a classic), 8.0 from 900,
-    // 7.0 from 20 000; the mean of the four is 8.15.
-    const byScore = {
-      results: [title(1, 8.9, 600), title(2, 8.7, 7500), title(4, 8, 900)],
-    };
-    const byVotes = { results: [title(3, 7, 20000), title(2, 8.7, 7500)] };
-    const items = topItems([byScore, byVotes], 'tv', 1500);
-    // (7500·8.7 + 1500·8.15) / 9000 = 8.61 > (600·8.9 + 1500·8.15) / 2100 = 8.36.
-    expect(items.map((i) => i.id)).toEqual(['tv:2', 'tv:1', 'tv:4', 'tv:3']);
-    expect(items[0]).toMatchObject({ tmdb: 2, media: 'tv', title: 'T2' });
-  });
-
-  it('with the same votes, by the score; each title once, 250 at most', () => {
-    const page = (ids: number[]) => ({
-      results: ids.map((id) => title(id, 9 - id / 1000, 1000)),
-    });
-    const items = topItems([page([3, 1]), page([2, 3])], 'movie', 3000);
-    expect(items.map((i) => i.tmdb)).toEqual([1, 2, 3]);
-    const many = Array.from({ length: 20 }, (_, p) =>
-      page(Array.from({ length: 20 }, (_, i) => p * 20 + i + 1)),
-    );
-    expect(topItems(many, 'movie', 3000)).toHaveLength(250);
-  });
-});
-
 describe('runtime', () => {
   it('formats runtime', () => {
     expect(fmtRuntime(120)).toBe('2 ч 0 мин');
@@ -158,25 +121,16 @@ describe('self appearances', () => {
   });
 });
 
-describe('TMDB rating', () => {
-  it('is the user score to one decimal, none while fewer than 10 people voted', () => {
-    expect(ratingOf({ vote_average: 8.217, vote_count: 26450 })).toBe(8.2);
-    expect(ratingOf({ vote_average: 7.06, vote_count: 10 })).toBe(7.1);
-    expect(ratingOf({ vote_average: 10, vote_count: 9 })).toBeNull();
-    expect(ratingOf({ vote_average: 0, vote_count: 500 })).toBeNull();
-    expect(ratingOf({})).toBeNull();
-  });
-
-  it('a list result carries its rating; one without votes has none', () => {
+describe('no TMDB score', () => {
+  it('a list result goes without its score', () => {
     expect(
       toItem({ id: 1, vote_average: 7.06, vote_count: 11050 }, 'movie'),
-    ).toMatchObject({ rating: 7.1 });
-    expect(toItem({ id: 1 }, 'movie')).not.toHaveProperty('rating');
+    ).not.toHaveProperty('rating');
   });
 });
 
 describe('title brief for a card', () => {
-  it('a film: its score and the first country of origin', () => {
+  it('a film: the first country of origin, no TMDB score', () => {
     expect(
       briefOf(
         {
@@ -188,19 +142,18 @@ describe('title brief for a card', () => {
         },
         'movie',
       ),
-    ).toEqual({ rating: 8.5, country: 'GB' });
+    ).toEqual({ country: 'GB' });
   });
 
   it('without a country of origin, the first production country', () => {
     expect(
       briefOf({ id: 1, production_countries: [{ iso_3166_1: 'FR' }] }, 'movie'),
-    ).toEqual({ rating: null, country: 'FR' });
-    expect(briefOf({ id: 1 }, 'movie')).toEqual({ rating: null, country: '' });
+    ).toEqual({ country: 'FR' });
+    expect(briefOf({ id: 1 }, 'movie')).toEqual({ country: '' });
   });
 
   it('the IMDb id: a film in imdb_id, a series in external_ids; none, none', () => {
     expect(briefOf({ id: 603, imdb_id: 'tt0133093' }, 'movie')).toEqual({
-      rating: null,
       country: '',
       imdb: 'tt0133093',
     });
@@ -228,7 +181,6 @@ describe('title brief for a card', () => {
         'tv',
       ),
     ).toEqual({
-      rating: null,
       country: '',
       genres: ['НФ и фэнтези', 'драма'],
       seasons: 8,
@@ -240,7 +192,6 @@ describe('title brief for a card', () => {
         'movie',
       ),
     ).toEqual({
-      rating: null,
       country: '',
       genres: ['драма', 'боевик и приключения'],
     });
@@ -264,7 +215,6 @@ describe('title brief for a card', () => {
         'movie',
       ),
     ).toEqual({
-      rating: null,
       country: '',
       genres: ['семейный', 'фэнтези'],
       runtime: 125,
@@ -283,7 +233,6 @@ describe('title brief for a card', () => {
       last_air_date: '2019-05-19',
     };
     expect(briefOf({ ...ended, status: 'Ended' }, 'tv')).toEqual({
-      rating: null,
       country: 'US',
       ended: '2019',
     });

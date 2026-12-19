@@ -9,7 +9,6 @@ import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
-import type { OmdbTitle } from '../../shared/omdb/client';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
@@ -51,7 +50,7 @@ it('the Matrix window', async () => {
   );
   // Two plates: in the title row on a computer, first in the facts on a phone (CSS picks one).
   expect(
-    await within(w).findAllByText('118-е место в топ-250 TMDB'),
+    await within(w).findAllByText('118-е место в топ-250 IMDb'),
   ).toHaveLength(2);
   const lana = within(w).getByRole('link', {
     name: 'Режиссёр Лана Вачовски',
@@ -172,25 +171,15 @@ it('«Похожее» hides the parts of the collection and the titles of the c
   expect(within(win()).queryByRole('region', { name: 'Похожее' })).toBeNull();
 });
 
-it("the window's score shows once OMDb has answered: never TMDB's first", async () => {
-  const answers: ((raw: OmdbTitle) => void)[] = [];
+it("the window's score is IMDb's from the memory, without asking OMDb", async () => {
   const { services, backend } = createTestServices();
-  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
-    () => new Promise((resolve) => answers.push(resolve)),
-  );
+  const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
   await renderAppWith(services, { path: '/movie/603' });
-  await within(win()).findByRole('group', { name: 'Список' });
-  await waitFor(() => expect(answers.length).toBeGreaterThan(0));
-  expect(within(win()).queryByText('8.2')).toBeNull();
-  expect(within(win()).queryByText('TMDB', { exact: true })).toBeNull();
-  act(() =>
-    answers.forEach((answer) =>
-      answer({ Response: 'True', imdbRating: '8.7', Awards: 'N/A' }),
-    ),
-  );
   expect(
     (await within(win()).findByText('IMDb')).parentElement,
   ).toHaveTextContent(/^8\.7 IMDb$/);
+  expect(within(win()).queryByText('TMDB', { exact: true })).toBeNull();
+  expect(asked).not.toHaveBeenCalled();
 });
 
 it('status buttons', async () => {

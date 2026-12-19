@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
+import type { Item, Kind } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
 import { readMemory, type Memory } from './memory';
@@ -69,4 +70,25 @@ export function useMemory(): MemoryState {
   const github = useGithub();
   const result = useQuery(memoryOptions(github, memoryDisk, repo));
   return { memory: result.data ?? null, settled: !result.isPending };
+}
+
+export interface TopState {
+  /** The titles at their places, the first at 0; empty while there is no memory. */
+  items: readonly Item[];
+  /** The memory is still being read. */
+  pending: boolean;
+  /** No memory: the monthly build has not run, or there is no GitHub token. */
+  missing: boolean;
+}
+
+const NO_ITEMS: readonly Item[] = [];
+
+/** The 250 best of a type, from the memory: no request of its own. */
+export function useTopItems(kind: Kind): TopState {
+  const { memory, settled } = useMemory();
+  return {
+    items: memory?.tops[kind] ?? NO_ITEMS,
+    pending: !settled,
+    missing: settled && !memory,
+  };
 }

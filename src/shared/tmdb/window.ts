@@ -5,7 +5,6 @@ import {
   briefOf,
   fmtRuntime,
   isMedia,
-  ratingOf,
   toItem,
   type PersonRef,
 } from './map';
@@ -40,8 +39,6 @@ export interface TitleWindow {
   parts: Item[];
   /** The collection did not come: the window is asked again on the next open. */
   partsFailed?: true;
-  /** TMDB's own score. */
-  rating: number | null;
 }
 
 // American marks in Russian terms (films, then series).
@@ -156,7 +153,6 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
       ? { id: collection.id, name: collection.name }
       : null,
     parts: [],
-    rating: ratingOf(raw),
   };
 }
 

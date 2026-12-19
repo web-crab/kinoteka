@@ -12,11 +12,6 @@ export interface TmdbClient {
   /** The title alone, without lists: enough for a card (score, country, years, IMDb id). */
   brief(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
-  /** One page (20 titles) of films or series found by conditions: genres, votes, order. */
-  discover(
-    media: Media,
-    params: Record<string, string>,
-  ): Promise<TmdbSearchResponse>;
   /** The films of one series («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
 }
@@ -89,7 +84,6 @@ export function createTmdbClient(opts: {
       get(`/person/${id}`, {
         append_to_response: 'combined_credits,external_ids',
       }),
-    discover: (media, params) => get(`/discover/${media}`, params),
     collection: (id) => get(`/collection/${id}`, {}),
   };
 }

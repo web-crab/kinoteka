@@ -72,7 +72,7 @@ test('on the poster: the score and the award at the upper left, the top place at
     .getByRole('region', { name: 'В кинотеке' })
     .getByRole('link', { name: /^Топчик Матрица 1999/ });
   await expect(card).toHaveAccessibleName(
-    'Топчик Матрица 1999, США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
+    'Топчик Матрица 1999, США рейтинг 8.7 № 118 в топе 4 «Оскара»',
   );
   const box = (text: RegExp) =>
     card.locator('span', { hasText: text }).first().boundingBox();

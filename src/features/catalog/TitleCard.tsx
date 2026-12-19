@@ -33,8 +33,8 @@ function Here() {
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * The title takes one line; under it the years and the country, «1993, США», the IMDb
- * score (else TMDB's) at the end.
+ * The title takes one line; under it the years and the country, «1993, США»; the IMDb
+ * score on the poster.
  */
 export function TitleCard(props: {
   item: Item;

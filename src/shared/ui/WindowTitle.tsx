@@ -40,14 +40,14 @@ export function TopPlate(props: { top: TopRef; className?: string }) {
         №&nbsp;{place}{' '}
         <small className="text-xs font-bold text-mauve-400">в топ-250</small>
       </span>
-      <span className="sr-only">{place}-е место в топ-250 TMDB</span>
+      <span className="sr-only">{place}-е место в топ-250 IMDb</span>
     </Link>
   );
 }
 
 /**
  * The top row of a window: «←» one step back, the title in the size of the logo (on its
- * line on a computer), the place in TMDB's 250 best on a computer, `end` at the right.
+ * line on a computer), the place in the 250 best of its type (IMDb) on a computer, `end` at the right.
  */
 export function WindowTitle(props: {
   id: string;

@@ -14,7 +14,8 @@ afterEach(() => vi.restoreAllMocks());
 
 const page = async () => {
   await screen.findByRole('heading', { name: 'Настройки' });
-  return screen.getByRole('dialog');
+  // Without a GitHub token the login opens too: the settings by their name.
+  return screen.getByRole('dialog', { name: 'Настройки' });
 };
 
 it('shows the keys of this device', async () => {
@@ -55,7 +56,7 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
   expect(screen.queryByText('TMDB не принял ключ')).toBeNull();
 });
 
-it("saving an OMDb key: the cards on screen get IMDb's score at once", async () => {
+it("saving an OMDb key: a series' card on screen gets its Emmy at once", async () => {
   seeEverything();
   const { user } = await renderApp({
     view: { st: 'liked' },
@@ -64,7 +65,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
   const main = () => screen.getByRole('main');
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999, США рейтинг 8\.2 /,
+      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Настройки' }));
@@ -73,7 +74,7 @@ it("saving an OMDb key: the cards on screen get IMDb's score at once", async () 
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999, США рейтинг 8\.7 /,
+      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе 8 «Эмми»',
     }),
   ).toBeVisible();
 });
@@ -121,9 +122,7 @@ it('«Теги» opens the tag manager one sheet deeper', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/tags'));
   expect(router.state.location.state.__TSR_index).toBe(2);
   await user.click(await screen.findByRole('button', { name: 'Закрыть' }));
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe('/settings'),
-  );
+  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
 });
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {

@@ -9,18 +9,8 @@ import type {
 
 export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
-/** TMDB's user score to one decimal; none while fewer than 10 people voted. */
-export function ratingOf(raw: {
-  vote_average?: number;
-  vote_count?: number;
-}): number | null {
-  if (!raw.vote_average || (raw.vote_count ?? 0) < 10) return null;
-  return Math.round(raw.vote_average * 10) / 10;
-}
-
 /** What a card shows beyond the catalog record: a few bytes per title in the saved cache. */
 export interface TitleBrief {
-  rating: number | null;
   /** ISO 3166-1 code of the country of origin; '' when TMDB names none. */
   country: string;
   /** A series: the year it ended, null while it runs; absent for a film or an unknown state. */
@@ -43,7 +33,6 @@ const ENDED = ['Ended', 'Canceled'];
 
 export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
   const brief: TitleBrief = {
-    rating: ratingOf(raw),
     country:
       raw.origin_country?.[0] ||
       raw.production_countries?.[0]?.iso_3166_1 ||
@@ -75,7 +64,6 @@ export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
 export function toItem(raw: TmdbListItem, media?: Media): Item {
   const m = media ?? (raw.media_type === 'tv' ? 'tv' : 'movie');
   const genres = raw.genre_ids ?? raw.genres?.map((g) => g.id) ?? [];
-  const rating = ratingOf(raw);
   return {
     id: `${m}:${raw.id}`,
     tmdb: raw.id,
@@ -87,37 +75,7 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
     year: (raw.release_date || raw.first_air_date || '').slice(0, 4),
     poster: raw.poster_path || '',
     overview: raw.overview || '',
-    ...(rating !== null && { rating }),
   };
-}
-
-/**
- * The 250 best of the titles on the pages, each once, by the weighted score as IMDb counts
- * its top: (v·R + m·C) / (v + m), R a title's score, v its votes, C the mean score of all
- * of them, m the `weight`. A score from few votes is pulled to the mean: a new series its
- * fans gave 8.9 stands below a classic with 8.7 from many. Equal scores: more votes first.
- */
-export function topItems(
-  pages: TmdbSearchResponse[],
-  media: Media,
-  weight: number,
-): Item[] {
-  const titles = new Map<number, TmdbListItem>();
-  for (const r of pages.flatMap((p) => p.results)) {
-    if (!titles.has(r.id)) titles.set(r.id, r);
-  }
-  const all = [...titles.values()];
-  const mean =
-    all.reduce((sum, r) => sum + (r.vote_average ?? 0), 0) / (all.length || 1);
-  const weighted = (r: TmdbListItem) => {
-    const votes = r.vote_count ?? 0;
-    return ((r.vote_average ?? 0) * votes + mean * weight) / (votes + weight);
-  };
-  return all
-    .map((r) => ({ r, score: weighted(r), votes: r.vote_count ?? 0 }))
-    .sort((a, b) => b.score - a.score || b.votes - a.votes)
-    .slice(0, 250)
-    .map(({ r }) => toItem(r, media));
 }
 
 export function searchItems(resp: TmdbSearchResponse): Item[] {

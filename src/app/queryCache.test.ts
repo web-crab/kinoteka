@@ -4,12 +4,11 @@ import omdbTitles from '../backend/fixtures/omdb.json';
 import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
 import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import person2975 from '../backend/fixtures/tmdb/person-2975.json';
-import top from '../backend/fixtures/tmdb/top.json';
 import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
 import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
 import type { OmdbTitle } from '../shared/omdb/client';
 import { omdbInfo } from '../shared/omdb/map';
-import { briefOf, topItems } from '../shared/tmdb/map';
+import { briefOf } from '../shared/tmdb/map';
 import { mapPersonWindow } from '../shared/tmdb/person';
 import type {
   TmdbCollection,
@@ -28,7 +27,7 @@ import {
 } from './queryCache';
 
 const DAY = 24 * 60 * 60 * 1000;
-const card = { brief: { rating: 8.2, country: 'US' }, omdb: null };
+const card = { brief: { country: 'US' }, omdb: null };
 
 function memoryStore() {
   const data = new Map<string, unknown>();
@@ -239,7 +238,7 @@ it('what leaves the cache leaves the disk too: a new OMDb key, an answer forgott
   expect(saved(store)).toEqual(['card:movie:2']);
 });
 
-it('the disk keeps cards, top lists, awards and opened windows; not searches, windows only fetched ahead, or answers never come or older than a month', () => {
+it('the disk keeps cards, awards and opened windows; not searches, the memory, windows only fetched ahead, or answers never come or older than a month', () => {
   const q = (key: unknown[], status = 'success', age = DAY, answered = true) =>
     ({
       queryKey: key,
@@ -255,7 +254,8 @@ it('the disk keeps cards, top lists, awards and opened windows; not searches, wi
     JSON.stringify(['tmdb', 'person', 1]),
   ];
   expect(keepOnDisk(q(['card', 'movie', 1]), opened)).toBe(true);
-  expect(keepOnDisk(q(['tmdb', 'top', 'movie']), opened)).toBe(true);
+  expect(keepOnDisk(q(['tmdb', 'top', 'movie']), opened)).toBe(false);
+  expect(keepOnDisk(q(['memory', 'x/y']), opened)).toBe(false);
   expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'title', 'movie', 1]), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'person', 1]), opened)).toBe(true);
@@ -266,9 +266,9 @@ it('the disk keeps cards, top lists, awards and opened windows; not searches, wi
   expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
   // A refetch that failed keeps its answer; a first try that failed has none.
   expect(keepOnDisk(q(['card', 'movie', 1], 'error'), opened)).toBe(true);
-  expect(
-    keepOnDisk(q(['card', 'movie', 1], 'error', DAY, false), opened),
-  ).toBe(false);
+  expect(keepOnDisk(q(['card', 'movie', 1], 'error', DAY, false), opened)).toBe(
+    false,
+  );
   expect(keepOnDisk(q(['card', 'movie', 1], 'success', 29 * DAY), opened)).toBe(
     true,
   );
@@ -326,13 +326,15 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     mapCollection(collection2344 as TmdbCollection),
     mapPersonWindow(person2975 as TmdbPerson),
     awardsOf(awards603 as WikidataAnswer),
-    topItems([{ results: Object.values(top.movie) }], 'movie', 3000),
-    topItems([{ results: Object.values(top.tv) }], 'tv', 2000),
   ];
   // Changed what a mapper returns, its fields or its values? Raise VERSION in
   // queryCache.ts, so a copy written by the older code is not read, and put the new
   // fingerprint under it.
-  const FINGERPRINTS: Record<number, string> = { 4: '8816d1e2', 5: '76801a07' };
+  const FINGERPRINTS: Record<number, string> = {
+    4: '8816d1e2',
+    5: '76801a07',
+    6: '8359899',
+  };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
 
