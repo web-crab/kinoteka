@@ -80,8 +80,7 @@ export function TopList(props: { kind: Kind }) {
     <>
       {/*
         The title keeps its margin; the switch, taller, hangs by it, with the title's margin
-        below. On a phone it goes under the title. Only classes the CSS has already: its
-        budget is full.
+        below. On a phone it goes under the title.
       */}
       <div className="flex flex-wrap items-start gap-x-4">
         <PlaceTitle name="Топ-250" />
