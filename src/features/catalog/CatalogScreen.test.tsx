@@ -126,13 +126,15 @@ it('shows the empty states', async () => {
   ).toBeVisible();
 });
 
-it('a title without year and updated renders and goes last; without a poster it shows the title', async () => {
+it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {
   await renderApp();
   const list = cards();
   const castle = list.at(-1)!;
   expect(castle).toHaveAccessibleName('Ходячий замок');
-  expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(2);
+  // The title stands under the card once, not again in the poster's place.
+  expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(1);
   expect(castle.querySelector('img')).toBeNull();
+  expect(castle.querySelector('svg.lucide-clapperboard')).not.toBeNull();
 });
 
 it('posters are lazy, responsive and CORS-enabled', async () => {
@@ -156,7 +158,7 @@ it('posters are lazy, responsive and CORS-enabled', async () => {
 // TMDB's CDN answers with Access-Control-Allow-Origin only a request that has Origin, and says
 // no Vary: Origin, for a year: a poster the old site loaded without CORS (w342, w185) fails with
 // CORS from the browser's cache. A screen without dense pixels, a TV, asks for exactly those.
-it('a poster that fails with CORS loads again without it, then gives way to the title', async () => {
+it('a poster that fails with CORS loads again without it, then gives way to a clapperboard', async () => {
   const { user } = await renderApp({ images: 'cdn' });
   await user.click(tab('Топчик 3'));
   const card = cards()[0]!;
@@ -171,7 +173,8 @@ it('a poster that fails with CORS loads again without it, then gives way to the 
   expect(img()).not.toHaveAttribute('crossorigin');
   fireEvent.error(img()!);
   expect(img()).toBeNull();
-  expect(box).toHaveTextContent(/^Матрица$/);
+  expect(box.querySelector('svg.lucide-clapperboard')).not.toBeNull();
+  expect(box).toHaveTextContent('');
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {

@@ -50,9 +50,10 @@ it('award cards', async () => {
     'https://image.tmdb.org/t/p/w185/5S00zTt1wwdEeIXv9kfMltSHhCG.jpg 185w',
   );
   expect(within(cards[0]!).getByText('«FreeRayshawn»')).toBeVisible();
-  // TriBeCa is not among his credits: the poster's place has its title.
+  // TriBeCa is not among his credits: no poster, a clapperboard in its place.
   expect(cards[2]!.querySelector('img')).toBeNull();
-  expect(within(cards[2]!).getAllByText(/TriBeCa/)).toHaveLength(2);
+  expect(cards[2]!.querySelector('svg.lucide-clapperboard')).not.toBeNull();
+  expect(within(cards[2]!).getAllByText(/TriBeCa/)).toHaveLength(1);
   expect(within(cards[3]!).getByText('Лучшая мужская роль')).toBeVisible();
 });
 

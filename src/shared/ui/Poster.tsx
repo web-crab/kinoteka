@@ -1,3 +1,4 @@
+import { Clapperboard } from 'lucide-react';
 import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
 import type { Item } from '../domain/types';
@@ -8,24 +9,28 @@ import { TmdbImage } from './TmdbImage';
 const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500', 'w780'];
 
 /**
- * A 2:3 poster; without a picture, or when it won't load, the title in its place.
- * Decorative: the card names the title. The caller sets the width.
+ * A 2:3 poster; without a picture, or when it won't load, a clapperboard in its place: the
+ * title already stands beside it. Decorative: the card names the title. The caller sets the
+ * width.
  */
 export function Poster(props: {
-  item: Pick<Item, 'poster' | 'title'>;
+  item: Pick<Item, 'poster'>;
   sizes: string;
   className?: string;
   imgClassName?: string;
   testId?: string;
 }) {
   const { backend } = useServices();
-  const { poster, title } = props.item;
+  const { poster } = props.item;
+  const none = (
+    <Clapperboard strokeWidth={2.2} className="h-auto w-1/4 max-w-12" />
+  );
   return (
     <span
       aria-hidden="true"
       data-testid={props.testId}
       className={cx(
-        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-mauve-800 p-1.5 text-center text-[13px] text-mauve-400',
+        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400',
         props.className,
       )}
     >
@@ -36,14 +41,14 @@ export function Poster(props: {
             (size) => `${backend.imageUrl(poster, size)} ${size.slice(1)}w`,
           ).join(', ')}
           sizes={props.sizes}
-          fallback={title}
+          fallback={none}
           className={cx(
             'absolute inset-0 size-full object-cover',
             props.imgClassName,
           )}
         />
       ) : (
-        title
+        none
       )}
     </span>
   );

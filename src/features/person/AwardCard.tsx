@@ -8,8 +8,8 @@ import type { AwardEntry } from '../../shared/wikidata/map';
 const NAMES = { oscar: '«Оскар»', emmy: '«Эмми»' } as const;
 
 /**
- * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or its
- * title in its place), the award and the year, the category in up to two lines, the work in
+ * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or a
+ * clapperboard in its place), the award and the year, the category in up to two lines, the work in
  * quotes. A link to the work when Wikidata knows its TMDB number; else plain text.
  */
 export function AwardCard(props: {
@@ -43,7 +43,7 @@ export function AwardCard(props: {
       </span>
       {/* First on screen, last for a screen reader and in the text. */}
       <Poster
-        item={item ?? { poster: '', title: work?.title ?? '' }}
+        item={item ?? { poster: '' }}
         sizes="56px"
         className="-order-1 w-14 flex-none self-start rounded-lg! text-[11px] leading-tight"
       />
