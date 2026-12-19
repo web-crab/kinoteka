@@ -246,3 +246,80 @@ test('the frames: a row at the bottom, the whole screen on a click, ← → and 
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
 });
+
+test('a frame under the pointer, as a card: it lifts in a ring and grows inside it; pressed, it gives', async ({
+  page,
+}) => {
+  test.skip(!wide(page), 'a computer: a phone has no pointer');
+  const win = await openMatrix(page);
+  const tile = win
+    .getByRole('region', { name: 'Кадры' })
+    .getByRole('button', { name: 'Кадр 1 из 19' });
+  await tile.scrollIntoViewIfNeeded();
+  const frame = tile.locator(':scope > span');
+  const ring = frame.locator(':scope > :nth-child(2)');
+  await expect(ring).toHaveCSS('opacity', '0');
+  await tile.hover();
+  await expect(frame).toHaveCSS('translate', '0px -2.5px');
+  await expect(ring).toHaveCSS('opacity', '1');
+  await expect(tile.locator('img')).toHaveCSS('scale', '1.05');
+  await page.mouse.down();
+  await expect(frame).toHaveCSS('scale', '0.99');
+  await page.mouse.up();
+  await expect(page.getByRole('dialog', { name: 'Кадры' })).toBeVisible();
+});
+
+test('the open frames: a strip of all of them under the frame, as in Telegram; the buttons answer the pointer', async ({
+  page,
+}) => {
+  await openMatrix(page);
+  await page.goto('movie/603/stills?n=3');
+  const viewer = page.getByRole('dialog', { name: 'Кадры' });
+  const strip = viewer.getByRole('group', { name: 'Все кадры' });
+  const current = strip.locator('[aria-current]');
+  await expect(current).toHaveAccessibleName('Кадр 3 из 19');
+  // Under the frame, not over it.
+  const slide = viewer.locator('img').nth(2).locator('..');
+  const frameBox = (await slide.boundingBox())!;
+  const stripBox = (await strip.boundingBox())!;
+  expect(stripBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height);
+  // As in Telegram: the open one whole and bright, the others narrow and dim until the
+  // pointer comes.
+  const width = async (l: typeof current) => (await l.boundingBox())!.width;
+  await expect(current.locator('img')).toHaveCSS('opacity', '1');
+  const other = strip.getByRole('button', { name: 'Кадр 15 из 19' });
+  await other.scrollIntoViewIfNeeded();
+  expect(await width(other)).toBeLessThan((await width(current)) * 0.6);
+  await expect(other.locator('img')).toHaveCSS('opacity', '0.6');
+  if (wide(page)) {
+    await other.hover();
+    await expect(other.locator('img')).toHaveCSS('opacity', '1');
+  }
+  await other.click();
+  await expect(viewer.getByText('15 / 19')).toBeVisible();
+  await expect(current).toHaveAccessibleName('Кадр 15 из 19');
+  // The strip keeps the open one in sight.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(current).toHaveAccessibleName('Кадр 17 из 19');
+  await expect(current).toBeInViewport({ ratio: 1 });
+
+  if (!wide(page)) return;
+  const close = viewer.getByRole('button', { name: 'Закрыть' });
+  const idle = await close.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await close.hover();
+  await expect(close).not.toHaveCSS('background-color', idle);
+  const side = viewer.getByRole('button', { name: 'Следующий кадр' });
+  const shade = side.locator(':scope > :first-child');
+  const arrow = side.locator(':scope > :last-child');
+  await expect(shade).toHaveCSS('opacity', '0');
+  await side.hover();
+  await expect(shade).toHaveCSS('opacity', '1');
+  await expect(arrow).toHaveCSS('scale', '1.05');
+  await page.mouse.down();
+  await expect(arrow).toHaveCSS('scale', '0.95');
+  await page.mouse.up();
+  await expect(viewer.getByText('18 / 19')).toBeVisible();
+});

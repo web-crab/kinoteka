@@ -81,7 +81,10 @@ it('a frame opens over the window, the whole screen, a step of history; «Зак
     step: 2,
   });
   expect(within(v).getByText('3 / 19')).toBeVisible();
-  const pictures = v.querySelectorAll('img');
+  // The big pictures; the strip under them has its own, small.
+  const pictures = [...v.querySelectorAll('img')].filter((i) =>
+    i.src.includes('/w1280/'),
+  );
   expect(pictures).toHaveLength(19);
   expect(pictures[2]).toHaveAttribute(
     'src',
@@ -167,4 +170,35 @@ it('a toast shows over the frames', async () => {
   const v = await viewer();
   act(() => services.notify('Сохранено'));
   expect(within(v).getByRole('status')).toHaveTextContent('Сохранено');
+});
+
+it('under the open frame a strip of all the frames, as in Telegram: the open one marked, a click opens another', async () => {
+  const { user } = await renderApp({
+    path: '/movie/603/stills?n=3',
+    images: 'cdn',
+  });
+  const v = await viewer();
+  const strip = within(v).getByRole('group', { name: 'Все кадры' });
+  const thumbs = within(strip).getAllByRole('button');
+  expect(thumbs).toHaveLength(19);
+  const marked = () =>
+    thumbs
+      .filter((t) => t.hasAttribute('aria-current'))
+      .map((t) => t.ariaLabel);
+  expect(marked()).toEqual(['Кадр 3 из 19']);
+  expect(thumbs[2]!.querySelector('img')).toHaveAttribute(
+    'src',
+    cdn('w300', '/ncEsesgOJDNrTUED89hYbA117wo.jpg'),
+  );
+  // Only the open one is in the Tab order: the arrows go along the strip.
+  expect(thumbs.map((t) => t.tabIndex)).toEqual(
+    thumbs.map((_, i) => (i === 2 ? 0 : -1)),
+  );
+
+  await user.click(thumbs[6]!);
+  expect(within(v).getByText('7 / 19')).toBeVisible();
+  expect(marked()).toEqual(['Кадр 7 из 19']);
+  await user.keyboard('{ArrowRight}');
+  expect(marked()).toEqual(['Кадр 8 из 19']);
+  expect(thumbs[7]).toHaveAttribute('tabindex', '0');
 });
