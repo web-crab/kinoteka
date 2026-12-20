@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import search from '../../backend/fixtures/tmdb/search.json';
 import {
-  briefOf,
+  endedOf,
   fmtRuntime,
   isActing,
   searchItems,
@@ -132,101 +132,7 @@ describe('no TMDB score', () => {
   });
 });
 
-describe('title brief for a card', () => {
-  it('a film: the first country of origin, no TMDB score', () => {
-    expect(
-      briefOf(
-        {
-          id: 157336,
-          ...TMDB_SCORE,
-          origin_country: ['GB', 'US'],
-          production_countries: [{ iso_3166_1: 'US' }],
-        },
-        'movie',
-      ),
-    ).toEqual({ country: 'GB' });
-  });
-
-  it('without a country of origin, the first production country', () => {
-    expect(
-      briefOf({ id: 1, production_countries: [{ iso_3166_1: 'FR' }] }, 'movie'),
-    ).toEqual({ country: 'FR' });
-    expect(briefOf({ id: 1 }, 'movie')).toEqual({ country: '' });
-  });
-
-  it('the IMDb id: a film in imdb_id, a series in external_ids; none, none', () => {
-    expect(briefOf({ id: 603, imdb_id: 'tt0133093' }, 'movie')).toEqual({
-      country: '',
-      imdb: 'tt0133093',
-    });
-    expect(
-      briefOf({ id: 1399, external_ids: { imdb_id: 'tt0944947' } }, 'tv'),
-    ).toMatchObject({ imdb: 'tt0944947' });
-    expect(briefOf({ id: 1, imdb_id: null }, 'movie')).not.toHaveProperty(
-      'imdb',
-    );
-    expect(briefOf({ id: 1, imdb_id: '' }, 'movie')).not.toHaveProperty('imdb');
-    expect(briefOf({ id: 1, external_ids: {} }, 'tv')).not.toHaveProperty(
-      'imdb',
-    );
-  });
-
-  it('two genres; a series also its seasons and episodes', () => {
-    const genres = [
-      { id: 10765, name: 'НФ и фэнтези' },
-      { id: 18, name: 'драма' },
-      { id: 10759, name: 'боевик и приключения' },
-    ];
-    expect(
-      briefOf(
-        { id: 1399, genres, number_of_seasons: 8, number_of_episodes: 73 },
-        'tv',
-      ),
-    ).toEqual({
-      country: '',
-      genres: ['НФ и фэнтези', 'драма'],
-      seasons: 8,
-      episodes: 73,
-    });
-    expect(
-      briefOf(
-        { id: 603, genres: genres.slice(1), number_of_seasons: 2 },
-        'movie',
-      ),
-    ).toEqual({
-      country: '',
-      genres: ['драма', 'боевик и приключения'],
-    });
-    expect(briefOf({ id: 1, genres: [] }, 'movie')).not.toHaveProperty(
-      'genres',
-    );
-  });
-
-  it('«мультфильм» is not a genre on a card; a film keeps its runtime', () => {
-    expect(
-      briefOf(
-        {
-          id: 129,
-          runtime: 125,
-          genres: [
-            { id: 16, name: 'мультфильм' },
-            { id: 10751, name: 'семейный' },
-            { id: 14, name: 'фэнтези' },
-          ],
-        },
-        'movie',
-      ),
-    ).toEqual({
-      country: '',
-      genres: ['семейный', 'фэнтези'],
-      runtime: 125,
-    });
-    expect(
-      briefOf({ id: 2, genres: [{ id: 16, name: 'Мультфильм' }] }, 'tv'),
-    ).not.toHaveProperty('genres');
-    expect(briefOf({ id: 3, runtime: 50 }, 'tv')).not.toHaveProperty('runtime');
-  });
-
+describe("a series' state for its window", () => {
   it('an ended or cancelled series: the year of its last episode', () => {
     const ended = {
       id: 1399,
@@ -234,13 +140,8 @@ describe('title brief for a card', () => {
       first_air_date: '2011-04-17',
       last_air_date: '2019-05-19',
     };
-    expect(briefOf({ ...ended, status: 'Ended' }, 'tv')).toEqual({
-      country: 'US',
-      ended: '2019',
-    });
-    expect(briefOf({ ...ended, status: 'Canceled' }, 'tv')).toMatchObject({
-      ended: '2019',
-    });
+    expect(endedOf({ ...ended, status: 'Ended' })).toBe('2019');
+    expect(endedOf({ ...ended, status: 'Canceled' })).toBe('2019');
   });
 
   it('a running series: ended is null; an unknown state leaves it out', () => {
@@ -250,8 +151,8 @@ describe('title brief for a card', () => {
       'Planned',
       'Pilot',
     ]) {
-      expect(briefOf({ id: 1, status }, 'tv')).toMatchObject({ ended: null });
+      expect(endedOf({ id: 1, status })).toBeNull();
     }
-    expect(briefOf({ id: 1 }, 'tv')).not.toHaveProperty('ended');
+    expect(endedOf({ id: 1 })).toBeUndefined();
   });
 });

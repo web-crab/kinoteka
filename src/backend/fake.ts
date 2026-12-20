@@ -25,10 +25,9 @@ import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
 import searchFixture from './fixtures/tmdb/search.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
-import votes from './fixtures/tmdb/votes.json';
 import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
 import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
-import { fakeMemoryFile, isFiller } from './fakeMemory';
+import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
 
@@ -163,13 +162,6 @@ export function createFakeBackend(
       const found = DETAILS[`${media}:${id}`];
       if (!found) throw notFound();
       return structuredClone(found);
-    },
-    async brief(media: Media, id: number) {
-      // A filler of the top: TMDB knows it, there is just nothing to tell.
-      if (isFiller(id)) return { id };
-      const found = (votes as Record<string, object>)[`${media}:${id}`];
-      if (!found) throw notFound();
-      return { id, ...found };
     },
     async person(id) {
       const found = PEOPLE[id];

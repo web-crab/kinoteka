@@ -82,6 +82,8 @@ const title = (imdb: number): Title => ({
   type: 'movie',
   title: `Film ${imdb}`,
   year: '2000',
+  end: '',
+  runtime: 0,
   adult: false,
   genres: ['Drama'],
   score10: 80,
@@ -128,8 +130,21 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   const file = buildMemoryFile({
     date: '2026-12-01',
     titles: [
-      { ...title(133093), score10: 87 },
-      { ...title(944947), type: 'tvSeries', score10: 92 },
+      {
+        ...title(133093),
+        score10: 87,
+        genres: ['Action', 'Sci-Fi'],
+        runtime: 136,
+      },
+      {
+        ...title(944947),
+        type: 'tvSeries',
+        year: '2011',
+        end: '2019',
+        runtime: 57,
+        genres: ['Action', 'Adventure', 'Drama'],
+        score10: 92,
+      },
       // Two IMDb titles, one on TMDB: the first stays.
       { ...title(5), score10: 50 },
       { ...title(6), score10: 60 },
@@ -144,6 +159,7 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
       [6, { media: 'movie', tmdb: 50 }],
       [7, null],
     ]),
+    episodes: new Map([[944947, [8, 73]]]),
     oscars: { '133093': [4, 4], '944947': [1, 1], '7': [1, 1] },
     tops: {
       film: [entry('tt0000278')],
@@ -156,6 +172,22 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
   expect(memory.rating({ media: 'tv', tmdb: 1399 })).toBe(9.2);
   expect(memory.rating({ media: 'movie', tmdb: 50 })).toBe(5);
+  expect(memory.facts({ media: 'movie', tmdb: 603 })).toEqual({
+    genres: ['Action', 'Sci-Fi'],
+    runtime: 136,
+    seasons: 0,
+    episodes: 0,
+  });
+  // A series: no minutes (IMDb's are an episode's), the years, seasons, and its IMDb id.
+  expect(memory.facts({ media: 'tv', tmdb: 1399 })).toEqual({
+    genres: ['Action', 'Adventure', 'Drama'],
+    runtime: 0,
+    ended: '2019',
+    seasons: 8,
+    episodes: 73,
+    imdb: 'tt0944947',
+  });
+  expect(memory.facts({ media: 'movie', tmdb: 1399 })).toBeNull();
   expect(memory.oscar({ media: 'movie', tmdb: 603 })).toMatchObject({
     won: true,
     count: 4,

@@ -142,13 +142,13 @@ it('finds in TMDB after typing', async () => {
   ).toBeVisible();
 });
 
-it("a TMDB result in sight shows its country; unknown to IMDb: «без оценки», never TMDB's score", async () => {
+it("a TMDB result unknown to IMDb: «без оценки», never TMDB's score", async () => {
   seeEverything();
   const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
   expect(
     await within(region('В каталоге')).findByRole('link', {
-      name: 'Матрица: Перезагрузка 2003, США без оценки',
+      name: 'Матрица: Перезагрузка 2003 без оценки',
     }),
   ).toBeVisible();
 });

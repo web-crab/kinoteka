@@ -1,5 +1,5 @@
-// How the memory is built from IMDb's datasets (datasets.imdbws.com): the scores kept and
-// the four tops. Pure: the build script streams the files through it. The script runs
+// How the memory is built from IMDb's datasets (datasets.imdbws.com): what it keeps of each
+// title and the four tops. Pure: the build script streams the files through it. The script runs
 // this file in Node as it is, so it imports with «.ts» and only types from the site.
 import type { Kind, Media } from '../domain/types.ts';
 
@@ -24,6 +24,10 @@ export interface Title {
   /** The English name: what a look at the tops without TMDB shows. */
   title: string;
   year: string;
+  /** A series: the year it ended; '' while it runs or unknown. */
+  end: string;
+  /** Minutes (a series: of an episode); 0 unknown. */
+  runtime: number;
   adult: boolean;
   genres: string[];
   /** The score ×10. */
@@ -43,7 +47,8 @@ const idOf = (s: string | undefined) => {
 
 /** A line of title.basics; null for the header or a broken line. */
 export function readBasics(line: string): Basics | null {
-  const [id, type, title, , adult, year, , , genres] = line.split('\t');
+  const [id, type, title, , adult, year, end, runtime, genres] =
+    line.split('\t');
   const imdb = idOf(id);
   if (imdb === null || !type) return null;
   return {
@@ -51,9 +56,54 @@ export function readBasics(line: string): Basics | null {
     type,
     title: value(title),
     year: value(year),
+    end: value(end),
+    runtime: Number(value(runtime)) || 0,
     adult: adult === '1',
     genres: value(genres) ? value(genres).split(',') : [],
   };
+}
+
+/** A line of title.episode: [episode, series, season (0 none)]; null for the header. */
+export function readEpisode(line: string): [number, number, number] | null {
+  const [id, parent, season] = line.split('\t');
+  const episode = idOf(id);
+  const series = idOf(parent);
+  if (episode === null || series === null) return null;
+  return [episode, series, Number(value(season)) || 0];
+}
+
+/**
+ * Seasons and episodes of the series asked (`series`), counting only the episodes aired:
+ * those IMDb has a score for; an announced one has none yet. Series → [seasons, episodes].
+ */
+export function tallyEpisodes(
+  series: ReadonlySet<number>,
+  aired: (episode: number) => boolean,
+) {
+  const tally = new Map<number, { seasons: Set<number>; episodes: number }>();
+  return {
+    add([episode, parent, season]: readonly [number, number, number]) {
+      if (!series.has(parent) || !aired(episode)) return;
+      let t = tally.get(parent);
+      if (!t) tally.set(parent, (t = { seasons: new Set(), episodes: 0 }));
+      if (season) t.seasons.add(season);
+      t.episodes++;
+    },
+    counts(): Map<number, [number, number]> {
+      return new Map(
+        [...tally].map(([id, t]) => [id, [t.seasons.size, t.episodes]]),
+      );
+    },
+  };
+}
+
+/**
+ * The year a series ended, as a card shows it («2008–2013»); null while it runs. A
+ * miniseries IMDb gives no end ended the year it began.
+ */
+export function endedOf(t: Pick<Title, 'type' | 'year' | 'end'>): number | null {
+  if (t.end) return Number(t.end);
+  return t.type === 'tvMiniSeries' ? Number(t.year) || null : null;
 }
 
 /** A line of title.ratings: [number, score ×10, votes]; null for the header. */
@@ -119,19 +169,17 @@ export function topCandidates(
     .map(({ t }) => t);
 }
 
-/** Fewer votes than this, and the memory keeps no score: the file stays about a megabyte. */
+/** Fewer votes than this, and the memory keeps nothing of a title: its score is chance. */
 export const MIN_VOTES = 100;
-const RATED_TYPES = new Set(['movie', 'tvMovie', 'tvSeries', 'tvMiniSeries']);
+const KEPT_TYPES = new Set(['movie', 'tvMovie', 'tvSeries', 'tvMiniSeries']);
 
-/** The scores the memory keeps: [number, score ×10]. */
-export function ratingRows(titles: Iterable<Title>): [number, number][] {
-  const rows: [number, number][] = [];
+/** The titles the memory keeps: films and series with enough votes. */
+export function remembered(titles: Iterable<Title>): Title[] {
+  const kept: Title[] = [];
   for (const t of titles) {
-    if (RATED_TYPES.has(t.type) && t.votes >= MIN_VOTES) {
-      rows.push([t.imdb, t.score10]);
-    }
+    if (KEPT_TYPES.has(t.type) && t.votes >= MIN_VOTES) kept.push(t);
   }
-  return rows;
+  return kept;
 }
 
 const csvRows = (csv: string) =>

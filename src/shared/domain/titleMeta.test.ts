@@ -3,6 +3,7 @@ import {
   awardText,
   categoryText,
   countryName,
+  genreNames,
   genresText,
   seasonsText,
   yearsOf,
@@ -107,6 +108,21 @@ describe('the panel of a card', () => {
     expect(seasonsText(2, 21)).toBe('2 сезона, 21 серия');
     expect(seasonsText(3, 0)).toBe('3 сезона');
     expect(seasonsText(0, 10)).toBe('');
+  });
+
+  it("IMDb's genres in Russian: two at most, a cartoon's «мультфильм» left out (the poster says it)", () => {
+    expect(genreNames(['Action', 'Sci-Fi'])).toEqual(['боевик', 'фантастика']);
+    expect(genreNames(['Adventure', 'Animation', 'Family'])).toEqual([
+      'приключения',
+      'семейный',
+    ]);
+    expect(genreNames(['Crime', 'Drama', 'Thriller'])).toEqual([
+      'криминал',
+      'драма',
+    ]);
+    // A genre the site has no name for yet is left out.
+    expect(genreNames(['Cyberpunk', 'Drama'])).toEqual(['драма']);
+    expect(genreNames([])).toEqual([]);
   });
 
   it('genres: the first one capitalized, comma between', () => {

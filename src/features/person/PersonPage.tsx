@@ -3,11 +3,11 @@ import { useId, useState } from 'react';
 import { useCatalog } from '../../app/context';
 import { useImdbScores } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
+import type { Item } from '../../shared/domain/types';
 import {
   bornText,
   sortWorks,
   type PersonWindow,
-  type Work,
 } from '../../shared/tmdb/person';
 import { usePersonWindow } from '../../shared/tmdb/windowQueries';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
@@ -60,7 +60,7 @@ function Awards(props: { person: PersonWindow }) {
  * The works as list cards, in the chosen order. The best first takes IMDb's scores from
  * the memory: till it has been read, poster-shaped placeholders, so the cards do not jump.
  */
-function Filmography(props: { works: readonly Work[]; order: 'best' | 'new' }) {
+function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
   const { works, order } = props;
   const imdb = useImdbScores();
   if (order === 'best' && !imdb.ready) {
@@ -72,7 +72,7 @@ function Filmography(props: { works: readonly Work[]; order: 'best' | 'new' }) {
       >
         {works.slice(0, 8).map((w) => (
           <span
-            key={w.item.id}
+            key={w.id}
             className="block aspect-[2/3] rounded-xl bg-mauve-800 motion-safe:animate-pulse"
           />
         ))}
@@ -83,8 +83,8 @@ function Filmography(props: { works: readonly Work[]; order: 'best' | 'new' }) {
     <div className={cx(GRID, 'mt-4')}>
       {sortWorks(works, order, imdb.rating).map((w) => (
         <TitleCard
-          key={w.item.id}
-          item={w.item}
+          key={w.id}
+          item={w}
           sizes={GRID_SIZES}
           showStatus
         />
@@ -141,17 +141,17 @@ export function PersonPage(props: {
 
   const p = person.data;
   const owned = new Set(catalog.items.map((i) => i.id));
-  const mine: Work[] = [];
+  const mine: Item[] = [];
   const seen = new Set<string>();
   for (const tab of p.tabs) {
     for (const w of tab.works) {
-      if (owned.has(w.item.id) && !seen.has(w.item.id)) {
-        seen.add(w.item.id);
+      if (owned.has(w.id) && !seen.has(w.id)) {
+        seen.add(w.id);
         mine.push(w);
       }
     }
   }
-  const tabs: (TabInfo & { works: readonly Work[] })[] = [
+  const tabs: (TabInfo & { works: readonly Item[] })[] = [
     ...p.tabs.map((t) => ({ ...t, count: t.works.length })),
     ...(mine.length
       ? [

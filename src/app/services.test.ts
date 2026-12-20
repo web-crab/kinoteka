@@ -101,7 +101,6 @@ describe('createServices', () => {
     queryClient.setQueryData(omdb('tt3'), {
       info: { award: null },
     });
-    queryClient.setQueryData(['card', 'movie', 1], { country: 'US' });
     const kept = (key: unknown[]) =>
       queryClient.getQueryData(key) !== undefined;
     services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
@@ -116,7 +115,6 @@ describe('createServices', () => {
       false,
       true,
     ]);
-    expect(kept(['card', 'movie', 1])).toBe(true);
   });
 
   it('a new TMDB key drops what failed with the old one, and only that: it is asked anew', async () => {
@@ -124,7 +122,7 @@ describe('createServices', () => {
     const { queryClient } = services;
     const fail = () => Promise.reject(new Error('TMDB не принял ключ'));
     for (const key of [
-      ['card', 'movie', 1],
+      ['tmdb', 'person', 1],
       ['tmdb', 'title', 'movie', 1],
     ]) {
       await queryClient
@@ -132,15 +130,17 @@ describe('createServices', () => {
         .catch(() => {});
     }
     await queryClient.fetchQuery({
-      queryKey: ['card', 'movie', 2],
+      queryKey: ['tmdb', 'title', 'movie', 2],
       queryFn: () => Promise.resolve('ok'),
     });
     services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    expect(queryClient.getQueryState(['card', 'movie', 1])).toBeUndefined();
+    expect(queryClient.getQueryState(['tmdb', 'person', 1])).toBeUndefined();
     expect(
       queryClient.getQueryState(['tmdb', 'title', 'movie', 1]),
     ).toBeUndefined();
-    expect(queryClient.getQueryData(['card', 'movie', 2])).toBe('ok');
+    expect(queryClient.getQueryData(['tmdb', 'title', 'movie', 2])).toBe(
+      'ok',
+    );
   });
 
   it("a card's data stays in memory when the card is gone: the cache keeps it a week", async () => {

@@ -75,6 +75,18 @@ describe('fake memory', () => {
     const memory = readMemory(JSON.parse(got.text!))!;
     expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
     expect(memory.rating({ media: 'movie', tmdb: 55931 })).toBeNull();
+    expect(memory.facts({ media: 'movie', tmdb: 603 })).toMatchObject({
+      genres: ['Action', 'Sci-Fi'],
+      runtime: 136,
+    });
+    expect(memory.facts({ media: 'tv', tmdb: 94605 })).toMatchObject({
+      ended: '2024',
+      seasons: 2,
+      episodes: 18,
+      imdb: 'tt11126994',
+    });
+    // «Аниматрица» is a video on IMDb: the memory keeps no films of video.
+    expect(memory.facts({ media: 'movie', tmdb: 55931 })).toBeNull();
     expect(memory.oscar({ media: 'movie', tmdb: 13 })).toMatchObject({
       won: true,
       count: 6,
@@ -148,58 +160,6 @@ describe('fake backend', () => {
       external_ids: { imdb_id: 'nm0000401' },
     });
     await expect(tmdb.collection(1)).rejects.toMatchObject({ status: 404 });
-  });
-
-  it('brief gives country, series state and dates', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({
-      origin_country: ['JP'],
-    });
-    await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
-      origin_country: ['US'],
-      status: 'Ended',
-      first_air_date: '2011-04-17',
-      last_air_date: '2019-05-19',
-      number_of_seasons: 8,
-      number_of_episodes: 73,
-      genres: [
-        { id: 10765, name: 'НФ и фэнтези' },
-        { id: 18, name: 'драма' },
-      ],
-    });
-  });
-
-  it('brief gives the IMDb id: a film in imdb_id, a series in external_ids', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({
-      imdb_id: 'tt0245429',
-    });
-    await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
-      external_ids: { imdb_id: 'tt0944947' },
-    });
-  });
-
-  it("a top's filler: TMDB knows it, its brief has nothing in it", async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    for (const [media, id] of [
-      ['movie', 9_000_001],
-      ['movie', 9_100_250],
-      ['tv', 8_000_001],
-      ['tv', 8_100_001],
-    ] as const) {
-      await expect(tmdb.brief(media, id)).resolves.toEqual({ id });
-    }
-  });
-
-  it('brief gives the IMDb id of every fixture title; an unknown id rejects with 404', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({
-      imdb_id: 'tt0133093',
-    });
-    await expect(tmdb.brief('tv', 94605)).resolves.toMatchObject({
-      external_ids: { imdb_id: 'tt11126994' },
-    });
-    await expect(tmdb.brief('movie', 1)).rejects.toMatchObject({ status: 404 });
   });
 
   it('accessBox opens with FAKE_PASSWORD', async () => {

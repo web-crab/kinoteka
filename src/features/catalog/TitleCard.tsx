@@ -5,7 +5,7 @@ import { useCatalog } from '../../app/context';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import { statusInfo } from '../../shared/domain/labels';
-import { countryName, yearsOf } from '../../shared/domain/titleMeta';
+import { yearsOf } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
@@ -34,8 +34,8 @@ function Here() {
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * The title takes one line; under it the years and the country, «1993, США»; the IMDb
- * score on the poster.
+ * The title takes one line; under it the years, «1993» or a series' «2008–2013»; the IMDb
+ * score on the poster. The country is in the window: a card asks nobody for it.
  */
 export function TitleCard(props: {
   item: Item;
@@ -56,9 +56,7 @@ export function TitleCard(props: {
   const ref = useRef<HTMLAnchorElement>(null);
   const seen = useSeen(ref);
   const info = useCard(item, seen);
-  const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
-    .filter(Boolean)
-    .join(', ');
+  const meta = yearsOf(item.year, info.ended);
   return (
     <WindowLink
       to={titleTo(item)}

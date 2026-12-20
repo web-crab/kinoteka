@@ -8,7 +8,7 @@ import {
 import { expect, it, vi } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { toggleTag } from '../../shared/domain/catalog';
-import { packRatings } from '../../shared/memory/codec';
+import { packTitles } from '../../shared/memory/codec';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { OmdbError } from '../../shared/omdb/client';
 import {
@@ -74,7 +74,7 @@ it('the section title names the current list and how many titles it shows', asyn
 it('lists the section newest first', async () => {
   const { user } = await renderApp();
   await user.click(tab('Топчик 3'));
-  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021']);
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
 });
 
 it('the tag filter is AND and «Сбросить» clears it', async () => {
@@ -283,7 +283,7 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.click(tab('Без тегов 1'));
   expect(tab('Без тегов 1')).toHaveAttribute('aria-current', 'page');
-  expectCards(['Аркейн 2021']);
+  expectCards(['Аркейн 2021–2024']);
   await user.click(tab('пересмотреть 2'));
   expect(tab('Без тегов 1')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(2);
@@ -294,34 +294,34 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   expect(cards()).toHaveLength(3);
 });
 
-it("a card that comes into sight shows its IMDb score, country, a series' years, its TMDB top place and main award", async () => {
-  // jsdom has no IntersectionObserver: cards there never load their brief.
+it("a card shows the memory's IMDb score, a series' years, its top place and main award; no country", async () => {
+  // jsdom has no IntersectionObserver: a series' card would never ask OMDb for its Emmys.
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, США рейтинг 8.7 № 118 в топе 4 «Оскара»',
+      name: 'Матрица 1999 рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе 8 «Эмми»',
+      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе 8 «Эмми»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Бойцовский клуб 1999, США рейтинг 8.8 № 26 в топе 1 номинация на «Оскар»',
+      name: 'Бойцовский клуб 1999 рейтинг 8.8 № 26 в топе 1 номинация на «Оскар»',
     }),
   ).toBeVisible();
 });
 
-it("the panel of a card: genres without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
+it("the panel of a card: IMDb's genres in Russian without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
   const arcane = await within(main()).findByRole('link', {
     name: /^Аркейн .* 8 «Эмми»$/,
   });
-  expect(within(arcane).getByText('НФ и фэнтези')).toBeInTheDocument();
+  expect(within(arcane).getByText('Боевик, приключения')).toBeInTheDocument();
   expect(within(arcane).getByText('2 сезона, 18 серий')).toBeInTheDocument();
   expect(
     within(arcane).queryByText(/в топе/, { selector: '[aria-hidden] *' }),
@@ -329,7 +329,7 @@ it("the panel of a card: genres without «мультфильм», then a film's 
   const matrix = within(main()).getByRole('link', {
     name: /^Матрица 1999/,
   });
-  expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(within(matrix).getByText('Боевик, фантастика')).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
   expect(within(matrix).queryByText(/сезон/)).toBeNull();
 });
@@ -339,12 +339,12 @@ it("without an OMDb key a card shows the memory's IMDb score and Oscars, a serie
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, США рейтинг 8.7 № 118 в топе 4 «Оскара»',
+      name: 'Матрица 1999 рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });
@@ -361,12 +361,12 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   await waitFor(() => expect(answers).toHaveLength(1));
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999, США рейтинг 8\.7 /,
+      name: /^Матрица 1999 рейтинг 8\.7 /,
     }),
   ).toBeVisible();
   const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
   expect(arcane).toHaveAccessibleName(
-    'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе',
+    'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе',
   );
   act(() =>
     answers[0]!({
@@ -377,7 +377,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   );
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе 2 «Эмми»',
+      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе 2 «Эмми»',
     }),
   ).toBeVisible();
 });
@@ -391,7 +391,7 @@ it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", a
   await renderAppWith(services);
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });
@@ -401,17 +401,17 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
   backend.remote.setMemory({
     ...fakeMemoryFile(),
-    ratings: {
-      movie: packRatings([[603, 69]]),
-      tv: packRatings([[94605, 70]]),
+    titles: {
+      movie: packTitles([{ id: 603, score10: 69, genres: [] }]),
+      tv: packTitles([{ id: 94605, score10: 70, genres: [], ended: 2024 }]),
     },
   });
   await renderAppWith(services);
   const matrix = await within(main()).findByRole('link', {
-    name: /^Матрица 1999, США рейтинг 6\.9 /,
+    name: /^Матрица 1999 рейтинг 6\.9 /,
   });
   const arcane = await within(main()).findByRole('link', {
-    name: /^Аркейн 2021–2024, США рейтинг 7\.0 /,
+    name: /^Аркейн 2021–2024 рейтинг 7\.0 /,
   });
   const star = (card: HTMLElement) =>
     within(card)
@@ -427,11 +427,14 @@ it('a title the memory does not hold: a muted «—» instead of the score', asy
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
   backend.remote.setMemory({
     ...fakeMemoryFile(),
-    ratings: { movie: packRatings([]), tv: packRatings([[94605, 90]]) },
+    titles: {
+      movie: packTitles([]),
+      tv: packTitles([{ id: 94605, score10: 90, genres: [] }]),
+    },
   });
   await renderAppWith(services);
   const matrix = await within(main()).findByRole('link', {
-    name: /^Матрица 1999, США без оценки /,
+    name: /^Матрица 1999 без оценки /,
   });
   const dash = within(matrix).getByText('—');
   expect(dash).toHaveClass('text-mauve-400');

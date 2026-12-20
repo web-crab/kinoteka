@@ -1,5 +1,5 @@
-// Builds imdb.json, the site's memory: IMDb's scores, the four tops, the Oscars, all by
-// TMDB id. Runs once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24
+// Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
+// and seasons, the four tops, the Oscars, all by TMDB id. Runs once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24
 // runs it as it is, without npm packages.
 //
 //   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
@@ -24,7 +24,9 @@ import {
   mediaOf,
   oscarsFrom,
   readBasics,
+  readEpisode,
   readRatings,
+  tallyEpisodes,
   topCandidates,
   type Title,
 } from '../src/shared/memory/build.ts';
@@ -96,10 +98,28 @@ for await (const line of lines('title.basics.tsv.gz')) {
   const r = b && TYPES.has(b.type) ? rated.get(b.imdb) : undefined;
   if (b && r) titles.push({ ...b, score10: r[0], votes: r[1] });
 }
-rated.clear();
 console.log(
   `title.basics: ${titles.length} фильмов и сериалов с оценкой, ${took()}`,
 );
+
+// title.episode: the seasons and episodes aired (IMDb has a score for them) of each series.
+const series = new Set(
+  titles
+    .filter((t) => t.type === 'tvSeries' || t.type === 'tvMiniSeries')
+    .map((t) => t.imdb),
+);
+const tally = tallyEpisodes(series, (e) => rated.has(e));
+if (from && !existsSync(join(from, 'title.episode.tsv.gz'))) {
+  console.log('title.episode: нет в папке, сезонов не будет');
+} else {
+  for await (const line of lines('title.episode.tsv.gz')) {
+    const e = readEpisode(line);
+    if (e) tally.add(e);
+  }
+}
+const episodes = tally.counts();
+rated.clear();
+console.log(`title.episode: серии ${episodes.size} сериалов, ${took()}`);
 
 const asIs = (t: Title): TopEntry => ({
   imdb: `tt${String(t.imdb).padStart(7, '0')}`,
@@ -186,6 +206,7 @@ const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
   links,
+  episodes,
   oscars,
   tops,
 });
@@ -193,5 +214,5 @@ const text = JSON.stringify(file);
 await writeFile(out, text + '\n');
 const count = (p: { ids: string }) => (p.ids ? p.ids.split(',').length : 0);
 console.log(
-  `\n${out}: ${count(file.ratings.movie)} оценок фильмов, ${count(file.ratings.tv)} сериалов, ${Object.keys(file.oscars).length} фильмов с «Оскарами», ${Math.round(text.length / 1024)} КБ, ${took()}`,
+  `\n${out}: ${count(file.titles.movie)} фильмов, ${count(file.titles.tv)} сериалов, ${Object.keys(file.oscars).length} фильмов с «Оскарами», ${Math.round(text.length / 1024)} КБ, ${took()}`,
 );

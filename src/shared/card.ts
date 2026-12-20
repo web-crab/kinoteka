@@ -1,31 +1,13 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { genreNames } from './domain/titleMeta';
 import type { Item, Kind, Media } from './domain/types';
 import type { OmdbClient } from './omdb/client';
 import { omdbInfo, type Award, type OmdbInfo } from './omdb/map';
 import { useMemory } from './memory/queries';
-import { useOmdb, useTmdb } from './sources';
-import type { TmdbClient } from './tmdb/client';
-import { briefOf, type TitleBrief } from './tmdb/map';
+import { useOmdb } from './sources';
 
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
-const MONTH = 30 * 24 * HOUR;
-
-/**
- * TMDB's brief of a title: the country, the genres, a film's runtime, a series' years and
- * seasons, and the IMDb id OMDb is asked by. A film stays fresh a month, a series a week
- * (its seasons grow).
- */
-function briefOptions(tmdb: TmdbClient | null, media: Media, id: number) {
-  return queryOptions({
-    queryKey: ['card', media, id],
-    queryFn: tmdb
-      ? async (): Promise<TitleBrief> =>
-          briefOf(await tmdb.brief(media, id), media)
-      : skipToken,
-    staleTime: media === 'tv' ? WEEK : MONTH,
-  });
-}
 
 /** OMDb's answer for a card; `failed` (a wrong key, the daily limit): asked again in an hour. */
 export interface OmdbAnswer {
@@ -50,8 +32,7 @@ function omdbOptions(omdb: OmdbClient | null, media: Media, imdb: string) {
           }
         }
       : skipToken,
-    staleTime: (query) =>
-      query.state.data?.failed ? HOUR : media === 'tv' ? WEEK : MONTH,
+    staleTime: (query) => (query.state.data?.failed ? HOUR : WEEK),
   });
 }
 
@@ -61,15 +42,13 @@ export interface CardInfo {
    * too little known), the card shows «—». Undefined: no memory (yet).
    */
   rating: number | null | undefined;
-  /** ISO code of the country of origin; '' while unknown. */
-  country: string;
   /** A series: the year it ended, null while it runs; undefined for a film or unknown. */
   ended: string | null | undefined;
   /** A film's Oscars (the memory's) or a series' Emmys (OMDb's); null without them. */
   award: Award | null;
   /** The place among the 250 best of the title's type; null outside them or while the type is unknown. */
   top: number | null;
-  /** Up to two genres as TMDB names them. */
+  /** Up to two genres in Russian. */
   genres: readonly string[];
   /** A film: minutes; 0 when unknown. */
   runtime: number;
@@ -81,26 +60,22 @@ export interface CardInfo {
 const NONE: readonly string[] = [];
 
 /**
- * What a title shows beyond its record. The IMDb score, the Oscars and the top place come
- * from the memory by the TMDB id: at once, asking nobody, in sight or not. Once the card
- * is in sight (`seen`), TMDB's brief brings the country, genres, a series' years and
- * seasons, and OMDb, asked by the brief's IMDb id, a series' Emmys. The card and the
- * title's window ask the same, so both show the same.
+ * What a title shows beyond its record, all from the memory by the TMDB id: IMDb's score,
+ * the Oscars, the top place, genres, minutes, a series' years and seasons. At once,
+ * asking nobody, in sight or not. A series in sight (`seen`) asks OMDb for its Emmys by
+ * the IMDb id the memory keeps. The card and the title's window ask the same, so both
+ * show the same.
  */
 export function useCard(
   item: Pick<Item, 'media' | 'tmdb'> & { kind?: Kind },
   seen: boolean,
 ): CardInfo {
-  const tmdb = useTmdb();
   const omdb = useOmdb();
   const { memory } = useMemory();
-  const brief = useQuery(
-    briefOptions(seen ? tmdb : null, item.media, item.tmdb),
-  ).data;
-  const imdb = brief?.imdb ?? '';
-  const emmy = seen && item.media === 'tv' && imdb !== '';
+  const facts = memory?.facts(item) ?? null;
+  const imdb = facts?.imdb ?? '';
   const answer = useQuery(
-    omdbOptions(emmy ? omdb : null, item.media, imdb),
+    omdbOptions(seen && imdb ? omdb : null, item.media, imdb),
   ).data;
   const place =
     memory && item.kind
@@ -108,14 +83,13 @@ export function useCard(
       : 0;
   return {
     rating: memory ? memory.rating(item) : undefined,
-    country: brief?.country ?? '',
-    ended: brief?.ended,
+    ended: facts?.ended,
     award: memory?.oscar(item) ?? answer?.info?.award ?? null,
     top: place || null,
-    genres: brief?.genres ?? NONE,
-    runtime: brief?.runtime ?? 0,
-    seasons: brief?.seasons ?? 0,
-    episodes: brief?.episodes ?? 0,
+    genres: facts ? genreNames(facts.genres) : NONE,
+    runtime: facts?.runtime ?? 0,
+    seasons: facts?.seasons ?? 0,
+    episodes: facts?.episodes ?? 0,
   };
 }
 

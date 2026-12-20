@@ -11,7 +11,7 @@ import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
-import { packRatings } from '../../shared/memory/codec';
+import { packTitles } from '../../shared/memory/codec';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
@@ -270,7 +270,7 @@ it('a title the memory does not hold: «— IMDb», muted, and OMDb is not asked
   const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
   backend.remote.setMemory({
     ...fakeMemoryFile(),
-    ratings: { movie: packRatings([]), tv: packRatings([]) },
+    titles: { movie: packTitles([]), tv: packTitles([]) },
   });
   await renderAppWith(services, { path: '/movie/603' });
   const score = (await within(win()).findByText('IMDb')).parentElement!;

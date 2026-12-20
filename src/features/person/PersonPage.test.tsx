@@ -118,14 +118,14 @@ it('profession tabs', async () => {
   expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999 рейтинг 8\.7/);
 });
 
-it('a filmography card in sight shows what a catalog card does: the years and the country, not the role; the IMDb score, and genres and runtime on hover', async () => {
+it('a filmography card shows what a catalog card does: the years, not the role; the IMDb score, and genres and runtime on hover', async () => {
   seeEverything();
   await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   const matrix = await within(panel).findByRole('link', {
-    name: /^Топчик Матрица 1999, США рейтинг 8\.7 /,
+    name: /^Топчик Матрица 1999 рейтинг 8\.7 /,
   });
-  expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(within(matrix).getByText('Боевик, фантастика')).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
 });
 

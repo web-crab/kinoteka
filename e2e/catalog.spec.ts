@@ -44,20 +44,20 @@ test('the tag filter shows only tagged titles; switching status resets it', asyn
   await expect(friends).not.toHaveAttribute('aria-current');
 });
 
-test('a card shows the years and the country, not the type', async ({
+test('a card shows the years, not the type or the country', async ({
   page,
 }) => {
   await page.goto('');
   await login(page);
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),
-  ).toHaveAccessibleName(/^Интерстеллар 2014, Британия/);
+  ).toHaveAccessibleName(/^Интерстеллар 2014 рейтинг/);
   await statusTab(page, 'Топчик').click();
   await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
-    /^Аркейн 2021–2024, США/,
+    /^Аркейн 2021–2024/,
   );
   await expect(cards(page).filter({ hasText: 'Матрица' })).toHaveAccessibleName(
-    /^Матрица 1999, США/,
+    /^Матрица 1999/,
   );
 });
 
@@ -72,7 +72,7 @@ test('on the poster: the score and the award at the upper left, the top place at
     .getByRole('region', { name: 'В кинотеке' })
     .getByRole('link', { name: /^Топчик Матрица 1999/ });
   await expect(card).toHaveAccessibleName(
-    'Топчик Матрица 1999, США рейтинг 8.7 № 118 в топе 4 «Оскара»',
+    'Топчик Матрица 1999 рейтинг 8.7 № 118 в топе 4 «Оскара»',
   );
   const box = (text: RegExp) =>
     card.locator('span', { hasText: text }).first().boundingBox();
@@ -107,7 +107,7 @@ test('on the poster: the score and the award at the upper left, the top place at
 
   if (phone) return;
   const panel = card.locator('[aria-hidden="true"]', {
-    hasText: 'Фантастика, боевик',
+    hasText: 'Боевик, фантастика',
   });
   await expect(panel).toHaveCSS('opacity', '0');
   await card.hover();

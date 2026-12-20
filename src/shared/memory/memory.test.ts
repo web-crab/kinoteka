@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { packRatings } from './codec';
+import { packTitles } from './codec';
 import { readMemory, type MemoryFile } from './memory';
 
 const entry = (tmdb: number, title: string) => ({
@@ -12,14 +12,24 @@ const entry = (tmdb: number, title: string) => ({
 });
 
 const FILE: MemoryFile = {
-  v: 2,
+  v: 3,
   date: '2026-12-01',
-  ratings: {
-    movie: packRatings([
-      [603, 87],
-      [550, 88],
+  titles: {
+    movie: packTitles([
+      { id: 603, score10: 87, genres: ['Action', 'Sci-Fi'], runtime: 136 },
+      { id: 550, score10: 88, genres: ['Drama'], runtime: 139 },
     ]),
-    tv: packRatings([[94605, 90]]),
+    tv: packTitles([
+      {
+        id: 94605,
+        score10: 90,
+        genres: ['Action', 'Adventure', 'Animation'],
+        imdb: 11126994,
+        ended: null,
+        seasons: 2,
+        episodes: 18,
+      },
+    ]),
   },
   oscars: { '603': [4, 4], '550': [0, 1] },
   tops: {
@@ -41,6 +51,25 @@ test("IMDb's score by the TMDB id any list gives: films and series apart", () =>
   // TMDB numbers films and series apart: series 603 is another title.
   expect(memory.rating(series(603))).toBeNull();
   expect(memory.rating(film(1))).toBeNull();
+});
+
+test('what a card shows of a title, at once: genres, minutes; a series\' years, seasons, IMDb id', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.facts(film(603))).toEqual({
+    genres: ['Action', 'Sci-Fi'],
+    runtime: 136,
+    seasons: 0,
+    episodes: 0,
+  });
+  expect(memory.facts(series(94605))).toEqual({
+    genres: ['Action', 'Adventure', 'Animation'],
+    runtime: 0,
+    ended: null,
+    seasons: 2,
+    episodes: 18,
+    imdb: 'tt11126994',
+  });
+  expect(memory.facts(film(1))).toBeNull();
 });
 
 test('the Oscars of a film: the wins, else the nominations', () => {
@@ -89,13 +118,14 @@ test('a top holds catalog records of its type', () => {
 test('a file of another shape is no memory', () => {
   expect(readMemory(null)).toBeNull();
   expect(readMemory({})).toBeNull();
-  // The first file: the scores by IMDb id.
+  // The files before: the scores by IMDb id (1), the scores alone by TMDB id (2).
   expect(readMemory({ ...FILE, v: 1 })).toBeNull();
-  expect(readMemory({ ...FILE, ratings: { ids: '', scores: '' } })).toBeNull();
+  expect(readMemory({ ...FILE, v: 2 })).toBeNull();
+  expect(readMemory({ ...FILE, titles: { ids: '', scores: '' } })).toBeNull();
   expect(
     readMemory({
       ...FILE,
-      ratings: { movie: { ids: 1 }, tv: FILE.ratings.tv },
+      titles: { movie: { ids: '', scores: '' }, tv: FILE.titles.tv },
     }),
   ).toBeNull();
   expect(readMemory({ ...FILE, tops: { film: [] } })).toBeNull();

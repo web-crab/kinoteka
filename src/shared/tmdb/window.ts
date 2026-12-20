@@ -2,7 +2,7 @@ import { countryName, plural, yearsOf } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
 import {
   ANIMATION,
-  briefOf,
+  endedOf,
   fmtRuntime,
   isMedia,
   toItem,
@@ -121,7 +121,7 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
 export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
   const item = toItem(raw, media);
   const years =
-    media === 'tv' ? yearsOf(item.year, briefOf(raw, 'tv').ended) : item.year;
+    media === 'tv' ? yearsOf(item.year, endedOf(raw)) : item.year;
   const crew =
     media === 'movie'
       ? (raw.credits?.crew ?? []).filter((c) => c.job === 'Director')

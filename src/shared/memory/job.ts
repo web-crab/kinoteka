@@ -2,8 +2,8 @@
 // stand-in, never the real network. Node runs this file as it is: «.ts» imports, only types
 // from the site.
 import type { Kind, Media } from '../domain/types.ts';
-import { ratingRows, type Title } from './build.ts';
-import { packRatings } from './codec.ts';
+import { endedOf, remembered, type Title } from './build.ts';
+import { packTitles, type TitleRow } from './codec.ts';
 import { tmdbFind, type Links } from './links.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
@@ -106,19 +106,30 @@ export function buildMemoryFile(parts: {
   date: string;
   titles: Iterable<Title>;
   links: Links;
+  /** A series' IMDb number → [seasons, episodes] aired. */
+  episodes: ReadonlyMap<number, readonly [number, number]>;
   /** IMDb number → [won, nominated]. */
   oscars: Record<string, [number, number]>;
   tops: Record<Kind, TopEntry[]>;
 }): MemoryFile {
-  const rows: Record<Media, Map<number, number>> = {
+  const rows: Record<Media, Map<number, TitleRow>> = {
     movie: new Map(),
     tv: new Map(),
   };
-  for (const [imdb, score10] of ratingRows(parts.titles)) {
-    const link = parts.links.get(imdb);
-    if (link && !rows[link.media].has(link.tmdb)) {
-      rows[link.media].set(link.tmdb, score10);
+  for (const t of remembered(parts.titles)) {
+    const link = parts.links.get(t.imdb);
+    if (!link || rows[link.media].has(link.tmdb)) continue;
+    const row: TitleRow = {
+      id: link.tmdb,
+      score10: t.score10,
+      genres: t.genres,
+    };
+    if (link.media === 'movie') row.runtime = t.runtime;
+    else {
+      const [seasons, episodes] = parts.episodes.get(t.imdb) ?? [0, 0];
+      Object.assign(row, { imdb: t.imdb, ended: endedOf(t), seasons, episodes });
     }
+    rows[link.media].set(link.tmdb, row);
   }
   const oscars: Record<string, [number, number]> = {};
   for (const [imdb, counts] of Object.entries(parts.oscars)) {
@@ -126,11 +137,11 @@ export function buildMemoryFile(parts: {
     if (link?.media === 'movie') oscars[link.tmdb] = counts;
   }
   return {
-    v: 2,
+    v: 3,
     date: parts.date,
-    ratings: {
-      movie: packRatings([...rows.movie]),
-      tv: packRatings([...rows.tv]),
+    titles: {
+      movie: packTitles([...rows.movie.values()]),
+      tv: packTitles([...rows.tv.values()]),
     },
     oscars,
     tops: parts.tops,

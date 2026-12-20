@@ -2,10 +2,13 @@ import { expect, test } from 'vitest';
 import {
   kindOfTitle,
   MIN_VOTES,
+  endedOf,
   oscarsFrom,
-  ratingRows,
   readBasics,
+  readEpisode,
   readRatings,
+  remembered,
+  tallyEpisodes,
   topCandidates,
   type Title,
 } from './build';
@@ -20,14 +23,21 @@ test('a line of title.basics, «\\N» as nothing, the header as no title', () =>
     type: 'movie',
     title: 'The Shawshank Redemption',
     year: '1994',
+    end: '',
+    runtime: 142,
     adult: false,
     genres: ['Drama'],
   });
   expect(
     readBasics(
+      'tt0903747\ttvSeries\tBreaking Bad\tBreaking Bad\t0\t2008\t2013\t45\tCrime,Drama,Thriller',
+    ),
+  ).toMatchObject({ year: '2008', end: '2013', runtime: 45 });
+  expect(
+    readBasics(
       'tt0000009\tmovie\tMiss Jerry\tMiss Jerry\t1\t\\N\t\\N\t45\t\\N',
     ),
-  ).toMatchObject({ adult: true, year: '', genres: [] });
+  ).toMatchObject({ adult: true, year: '', runtime: 45, genres: [] });
   expect(
     readBasics(
       'tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\tendYear\truntimeMinutes\tgenres',
@@ -45,6 +55,8 @@ const t = (over: Partial<Title>): Title => ({
   type: 'movie',
   title: '',
   year: '',
+  end: '',
+  runtime: 0,
   adult: false,
   genres: ['Drama'],
   score10: 80,
@@ -114,11 +126,45 @@ test('the scores kept: films and series with enough votes, no episodes', () => {
     t({ imdb: 5, type: 'tvMovie', score10: 70 }),
     t({ imdb: 6, type: 'videoGame' }),
   ];
-  expect(ratingRows(titles)).toEqual([
-    [1, 80],
-    [4, 91],
-    [5, 70],
+  expect(remembered(titles).map((x) => x.imdb)).toEqual([1, 4, 5]);
+});
+
+test('a line of title.episode: the episode, its series and season; the header as none', () => {
+  expect(readEpisode('tt0959621\ttt0903747\t1\t1')).toEqual([
+    959621, 903747, 1,
   ]);
+  expect(readEpisode('tt0000001\ttt0000002\t\\N\t\\N')).toEqual([
+    1, 2, 0,
+  ]);
+  expect(
+    readEpisode('tconst\tparentTconst\tseasonNumber\tepisodeNumber'),
+  ).toBeNull();
+});
+
+test('seasons and episodes of the series asked, only the episodes aired (rated)', () => {
+  const tally = tallyEpisodes(new Set([10, 20]), (e) => e !== 99);
+  tally.add([1, 10, 1]);
+  tally.add([2, 10, 1]);
+  tally.add([3, 10, 2]);
+  tally.add([99, 10, 3]); // announced, no rating yet
+  tally.add([4, 30, 1]); // a series not asked
+  tally.add([5, 20, 0]); // no season number
+  expect(tally.counts()).toEqual(
+    new Map([
+      [10, [2, 3]],
+      [20, [0, 1]],
+    ]),
+  );
+});
+
+test('the year a series ended: none while it runs; a miniseries without one ended the year it began', () => {
+  expect(endedOf(t({ type: 'tvSeries', year: '2008', end: '2013' }))).toBe(
+    2013,
+  );
+  expect(endedOf(t({ type: 'tvSeries', year: '2021', end: '' }))).toBeNull();
+  expect(endedOf(t({ type: 'tvMiniSeries', year: '2019', end: '' }))).toBe(
+    2019,
+  );
 });
 
 test('the Oscars from the two answers of Wikidata', () => {

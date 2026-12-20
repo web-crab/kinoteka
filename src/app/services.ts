@@ -123,7 +123,7 @@ export function createServices(
       queryClient.removeQueries({
         predicate: (q) =>
           q.state.status === 'error' &&
-          (q.queryKey[0] === 'tmdb' || q.queryKey[0] === 'card'),
+          q.queryKey[0] === 'tmdb',
       });
     }
     if (next.omdb !== keys.omdb) {
