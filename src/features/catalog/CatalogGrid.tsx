@@ -13,7 +13,7 @@ export const GRID_SIZES =
 
 /** The columns of a grid of cards: titles, and people in the search; from 1440 px not narrower than 240. */
 export const GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 lg:gap-5 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 min-[1440px]:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]';
+  'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 max-[480px]:grid-cols-3 max-[480px]:gap-2.5';
 
 /**
  * Titles as cards in the grid of the list. With a name: a section under a small heading,

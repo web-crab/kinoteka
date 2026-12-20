@@ -71,7 +71,7 @@ export function CatalogScreen() {
         inert={covered && !wide}
       />
       <main
-        className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20"
+        className="min-w-0 px-6 pt-4 pb-28 lg:pt-5 lg:pb-20"
         onClick={remember}
         inert={covered}
       >
