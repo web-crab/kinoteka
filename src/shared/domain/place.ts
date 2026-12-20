@@ -21,7 +21,8 @@ export interface CatalogSearch {
 
 /**
  * Where the catalog is. On the search and in the top `view.st` is the last list, which
- * nothing shows.
+ * nothing shows. The type (`view.kd`) is one for the lists, the search and the top: a top's
+ * type is the catalog's, and stays when the top is left.
  */
 export interface CatalogPlace {
   view: View;
@@ -52,7 +53,14 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
 
 /** The place an address shows; a bare address shows the last list. */
 export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
-  if (s.top) return { view: last, searching: false, q: '', top: s.top };
+  if (s.top) {
+    return {
+      view: { ...last, kd: s.top },
+      searching: false,
+      q: '',
+      top: s.top,
+    };
+  }
   const tg = s.tag ?? [];
   const nt = s.notag === true && !tg.length;
   if (s.st === undefined && s.q !== undefined) {
@@ -116,12 +124,9 @@ export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
   return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
 }
 
-/** The device's key of the top last opened: the left column's «Топ-250» opens it again. */
-export const LAST_TOP = 'top';
-
-/** The top of a type or of all; what lies under it stays for the way back. */
+/** The top of a type or of all, the catalog's type from then on; the list under it stays. */
 export function pickTop(p: CatalogPlace, kind: KindFilter): CatalogPlace {
-  return { view: p.view, searching: false, q: '', top: kind };
+  return { view: { ...p.view, kd: kind }, searching: false, q: '', top: kind };
 }
 
 /**

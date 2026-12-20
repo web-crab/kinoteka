@@ -1,6 +1,3 @@
-import { useEffect } from 'react';
-import { useServices } from '../../app/context';
-import { LAST_TOP } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTopItems } from '../../shared/memory/queries';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -19,8 +16,6 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTopItems(props.kind);
-  const { kv } = useServices();
-  useEffect(() => kv.set(LAST_TOP, props.kind), [kv, props.kind]);
   let body;
   if (top.items.length) {
     body = (

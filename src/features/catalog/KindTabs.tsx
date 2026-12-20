@@ -45,7 +45,7 @@ export function FilterLabel(props: {
 
 /**
  * Types with how many titles each would show in the list, the search or its recent titles.
- * In a top: its type, or all, without counts (a top holds 250 of each).
+ * In a top the same type picks the top, without counts (a top holds 250 of each).
  */
 export function KindTabs(props: { place: Place }) {
   const { catalog } = useCatalog();
@@ -53,7 +53,6 @@ export function KindTabs(props: { place: Place }) {
   const { view, top } = here;
   const { q, extra, searching } = props.place;
   const counts = kindCounts(catalog, view, q, extra, searching);
-  const chosen = top ?? view.kd;
   return (
     <div
       role="group"
@@ -65,13 +64,13 @@ export function KindTabs(props: { place: Place }) {
         <PlaceLink
           key={kd}
           to={top ? pickTop(here, kd) : { ...here, view: { ...view, kd } }}
-          current={chosen === kd}
+          current={view.kd === kd}
           className={`${FILTER_BUTTON} rounded-[10px] current:bg-accent/20 current:text-accent`}
         >
           <FilterLabel
             name={name}
             count={top ? undefined : counts[kd]}
-            accent={chosen === kd}
+            accent={view.kd === kd}
           />
         </PlaceLink>
       ))}

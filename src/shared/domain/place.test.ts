@@ -11,7 +11,7 @@ import {
   withCatalog,
   type CatalogPlace,
 } from './place';
-import type { Kind, View } from './types';
+import type { KindFilter, View } from './types';
 
 const LAST: View = { st: 'liked', kd: 'film', tg: ['x'], nt: false };
 
@@ -25,8 +25,9 @@ const search = (view: Partial<View>, q: string): CatalogPlace => ({
   searching: true,
   q,
 });
-const top = (kind: Kind, view: Partial<View> = {}): CatalogPlace => ({
-  view: { st: 'liked', kd: 'all', tg: [], nt: false, ...view },
+/** A top: its type is the catalog's. */
+const top = (kind: KindFilter, view: Partial<View> = {}): CatalogPlace => ({
+  view: { st: 'liked', tg: [], nt: false, ...view, kd: kind },
   searching: false,
   q: '',
   top: kind,
@@ -93,23 +94,23 @@ describe('the place of an address', () => {
     expect(toPlace({ q: '' }, LAST)).toEqual(search({}, ''));
   });
 
-  it('the top, whatever else the address says; under it the last list', () => {
+  it("the top, whatever else the address says; under it the last list, the top's type its type", () => {
     expect(toPlace({ top: 'series' }, LAST)).toEqual({
-      view: LAST,
+      view: { ...LAST, kd: 'series' },
       searching: false,
       q: '',
       top: 'series',
     });
-    expect(toPlace({ top: 'film', st: 'meh', q: 'мат' }, LAST)).toEqual({
-      view: LAST,
+    expect(toPlace({ top: 'all', st: 'meh', q: 'мат' }, LAST)).toEqual({
+      view: { ...LAST, kd: 'all' },
       searching: false,
       q: '',
-      top: 'film',
+      top: 'all',
     });
   });
 
   it('the top is written as the top alone', () => {
-    expect(toSearch(top('series', { kd: 'film', tg: ['a'] }))).toEqual({
+    expect(toSearch(top('series', { tg: ['a'] }))).toEqual({
       top: 'series',
     });
   });
@@ -149,18 +150,20 @@ describe('moves', () => {
     expect(pickList(here, 'later')).toBe(here);
     // From the search: the list, without the query.
     expect(pickList(search({ tg: ['a'] }, 'мат'), 'later')).toEqual(list({}));
-    // From the top: the list, even the one under it.
-    expect(pickList(top('film', { st: 'later' }), 'later')).toEqual(list({}));
+    // From the top: the list, even the one under it, of the top's type.
+    expect(pickList(top('film', { st: 'later' }), 'later')).toEqual(
+      list({ kd: 'film' }),
+    );
   });
 
-  it('the top keeps what lies under it; the search and a list leave it', () => {
+  it("the type is one for the lists, the search and the top: a top's type is the catalog's", () => {
     const here = list({ kd: 'film', tg: ['a'] });
     expect(pickTop(here, 'series')).toEqual(
-      top('series', { st: 'later', kd: 'film', tg: ['a'] }),
+      top('series', { st: 'later', tg: ['a'] }),
     );
     expect(pickTop(top('series'), 'cartoon')).toEqual(top('cartoon'));
-    expect(searchFor(top('series', { kd: 'film', tg: ['a'] }), '')).toEqual(
-      search({ kd: 'film' }, ''),
+    expect(searchFor(top('series', { tg: ['a'] }), '')).toEqual(
+      search({ kd: 'series' }, ''),
     );
   });
 

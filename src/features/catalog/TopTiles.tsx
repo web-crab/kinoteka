@@ -2,19 +2,17 @@ import { Trophy } from 'lucide-react';
 import { useCatalogPlace } from '../../app/context';
 import { pickTop } from '../../shared/domain/place';
 import { PlaceLink } from './PlaceLink';
-import { useLastTop } from './useLastTop';
 
 /**
- * A phone's way into the tops, on the search page: the top last opened, «Всё» the first
- * time; its type is chosen in «Тип» there. A computer has «Топ-250» in the left column.
+ * A phone's way into the tops, on the search page: the top of the type chosen; in the top
+ * «Тип» changes it. A computer has «Топ-250» in the left column.
  */
 export function TopTiles() {
   const place = useCatalogPlace();
-  const kind = useLastTop();
   return (
     <nav aria-label="Топы IMDb" className="mb-5 grid lg:hidden">
       <PlaceLink
-        to={pickTop(place, kind)}
+        to={pickTop(place, place.view.kd)}
         className="flex h-[54px] min-w-0 items-center gap-3 rounded-xl bg-mauve-900 px-3 text-left hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform sm:max-w-[300px]"
       >
         <Trophy

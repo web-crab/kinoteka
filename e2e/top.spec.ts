@@ -20,7 +20,7 @@ test('the top: from the left column on a computer, the search page on a phone; i
       .getByRole('link', { name: 'Топ-250' })
       .click();
   }
-  // The first time: «Всё».
+  // The type chosen: «Всё».
   await expect(page).toHaveURL(/\?top=all$/);
   await expect(
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
@@ -95,7 +95,7 @@ test("the window's place in the top leads to the top at that title, a step above
   ).toBeVisible();
 });
 
-test('on a computer the left column leads to the top last opened', async ({
+test('on a computer the left column leads to the top of the type chosen; the type stays in the list', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'computer screens only');
@@ -112,6 +112,7 @@ test('on a computer the left column leads to the top last opened', async ({
     .getByRole('link', { name: 'Мультфильмы', exact: true })
     .click();
   await statusTab(page, 'Напотом').click();
+  await expect(page).toHaveURL(/\?st=later&kind=cartoon$/);
   await expect(item).not.toHaveAttribute('aria-current');
   await item.click();
   await expect(page).toHaveURL(/\?top=cartoon$/);

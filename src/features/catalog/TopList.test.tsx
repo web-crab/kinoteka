@@ -13,7 +13,8 @@ const heading = (name: string) =>
   screen.queryByRole('heading', { level: 2, name });
 /** The type of the top: the left column's «Тип», a row under the header on a phone. */
 const types = () => screen.getByRole('group', { name: 'Тип' });
-const type = (name: string) => within(types()).getByRole('link', { name });
+const type = (name: string | RegExp) =>
+  within(types()).getByRole('link', { name });
 /** The cards of the main part, in order: links to a window. */
 const cards = () =>
   within(main())
@@ -48,23 +49,33 @@ it('before the first monthly build there are no tops yet', async () => {
 });
 
 it(
-  "the left column's «Топ-250» opens the top last opened, «Всё» the first time",
+  "one type for the lists and the top: «Топ-250» opens the top of the type chosen, a top's type stays in the list",
   async () => {
     const { user, router } = await renderApp({ view: { st: 'liked' } });
     const tops = () => screen.getByRole('navigation', { name: 'Топы' });
     const link = () => within(tops()).getByRole('link', { name: 'Топ-250' });
+    const lists = () => screen.getByRole('navigation', { name: 'Статусы' });
     expect(link()).not.toHaveAttribute('aria-current');
     await user.click(link());
     expect(router.state.location.search).toEqual({ top: 'all' });
     expect(link()).toHaveAttribute('aria-current', 'page');
     await user.click(type('Сериалы'));
     expect(router.state.location.search).toEqual({ top: 'series' });
-    const lists = screen.getByRole('navigation', { name: 'Статусы' });
-    await user.click(within(lists).getByRole('link', { name: /^Пойдет/ }));
-    expect(router.state.location.search).toEqual({ st: 'meh' });
+    await user.click(within(lists()).getByRole('link', { name: /^Пойдет/ }));
+    expect(router.state.location.search).toEqual({
+      st: 'meh',
+      kind: 'series',
+    });
+    expect(type(/^Сериалы/)).toHaveAttribute('aria-current', 'page');
     expect(link()).not.toHaveAttribute('aria-current');
+    await user.click(type(/^Фильмы/));
     await user.click(link());
-    expect(router.state.location.search).toEqual({ top: 'series' });
+    expect(router.state.location.search).toEqual({ top: 'film' });
+    await user.click(within(lists()).getByRole('link', { name: /^Топчик/ }));
+    expect(router.state.location.search).toEqual({
+      st: 'liked',
+      kind: 'film',
+    });
   },
   TOP,
 );
@@ -181,18 +192,22 @@ it(
 );
 
 it(
-  'a list or the search field leads out of the top',
+  'a list or the search field leads out of the top, the type kept',
   async () => {
     const { user, router } = await renderApp({ path: '/?top=series' });
     await user.click(screen.getByRole('link', { name: /^Пойдет/ }));
-    expect(router.state.location.search).toEqual({ st: 'meh' });
+    expect(router.state.location.search).toEqual({
+      st: 'meh',
+      kind: 'series',
+    });
     await user.click(searchbox());
-    // A phone's tile: the top last opened.
+    expect(router.state.location.search).toEqual({ q: '', kind: 'series' });
+    // A phone's tile: the top of the type chosen.
     await user.click(screen.getByRole('link', { name: 'Топ-250 IMDb' }));
     expect(router.state.location.search).toEqual({ top: 'series' });
     await user.click(searchbox());
     expect(heading('Поиск')).toBeVisible();
-    expect(router.state.location.search).toEqual({ q: '' });
+    expect(router.state.location.search).toEqual({ q: '', kind: 'series' });
   },
   TOP,
 );
