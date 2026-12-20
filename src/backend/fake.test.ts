@@ -67,6 +67,57 @@ describe('fake GitHub', () => {
   });
 });
 
+describe('big catalog (dev server)', () => {
+  const big = (storage = new MemoryStorage()) =>
+    createFakeBackend({ storage, images: 'local', catalog: 'big' });
+
+  it('fills every list: twenty liked, the test titles among them', async () => {
+    const { catalog } = await big().github(cfg)!.pull();
+    const count = (status: string) =>
+      catalog.items.filter((i) => i.status === status).length;
+    expect(count('liked')).toBe(20);
+    expect(count('later')).toBeGreaterThanOrEqual(12);
+    for (const status of ['meh', 'disliked', 'dropped'])
+      expect(count(status)).toBeGreaterThanOrEqual(3);
+    expect(new Set(catalog.items.map((i) => i.id)).size).toBe(
+      catalog.items.length,
+    );
+    expect(catalog.items.map((i) => i.id)).toContain('movie:603');
+  });
+
+  it('every title has a brief and an OMDb answer with a rating', async () => {
+    const backend = big();
+    const { catalog } = await backend.github(cfg)!.pull();
+    for (const item of catalog.items) {
+      const brief = await backend.tmdb(cfg)!.brief(item.media, item.tmdb);
+      const imdbId = brief.imdb_id ?? brief.external_ids?.imdb_id;
+      expect(imdbId, item.title).toMatch(/^tt\d+$/);
+      await expect(
+        backend.omdb(cfg)!.title(imdbId!),
+        item.title,
+      ).resolves.toMatchObject({ Response: 'True' });
+    }
+  });
+
+  it('replaces a saved state of the small catalog, keeps its own edits', async () => {
+    const storage = new MemoryStorage();
+    const old = await createFakeBackend({ storage }).github(cfg)!.pull();
+    await createFakeBackend({ storage })
+      .github(cfg)!
+      .push(old.catalog, old.sha, 'small edit');
+
+    const gh = big(storage).github(cfg)!;
+    const first = await gh.pull();
+    expect(first.catalog.items.length).toBeGreaterThan(40);
+    first.catalog.tags.push('новый');
+    const { sha } = await gh.push(first.catalog, first.sha, '+#новый');
+
+    const again = await big(storage).github(cfg)!.pull();
+    expect(again.sha).toBe(sha);
+    expect(again.catalog.tags).toContain('новый');
+  });
+});
+
 describe('fake backend', () => {
   it('gives no GitHub client without a token and no TMDB client without a key', () => {
     const backend = fresh();

@@ -15,6 +15,9 @@ import type {
 } from '../shared/tmdb/types';
 import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
+import devCatalog from './fixtures/dev/catalog.json';
+import devOmdb from './fixtures/dev/omdb.json';
+import devVotes from './fixtures/dev/votes.json';
 import omdbFixture from './fixtures/omdb.json';
 import collection2344 from './fixtures/tmdb/collection-2344.json';
 import movie13 from './fixtures/tmdb/movie-13.json';
@@ -47,13 +50,26 @@ interface RemoteState {
   catalog: Catalog;
   sha: string;
   log: string[];
+  /** The big catalog's mark: a state saved from other data is replaced by it. */
+  seed?: string;
 }
 
-const initialState = (catalog: Catalog): RemoteState => ({
+const initialState = (catalog: Catalog, seed?: string): RemoteState => ({
   catalog,
   sha: 'fake-1',
   log: [],
+  ...(seed ? { seed } : {}),
 });
+
+/**
+ * Small: the tests' nine titles. Big: those and 41 more, so the dev server's lists
+ * fill a screen. Its mark is the size of its data: an edit of the fixture shows at once.
+ */
+const BIG_CATALOG = {
+  items: [...catalogFixture.items, ...devCatalog.items],
+  tags: catalogFixture.tags,
+};
+const BIG_SEED = `big-${JSON.stringify(devCatalog).length}`;
 
 /** Test helper: the fake data repo starts from this catalog. */
 export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
@@ -105,22 +121,38 @@ function topPage(media: Media, page: number): TmdbSearchResponse {
 
 /** Dev server and tests: data in localStorage, TMDB and OMDb from fixtures, no real network. */
 export function createFakeBackend(
-  opts: { storage?: Storage; images?: 'cdn' | 'local' } = {},
+  opts: {
+    storage?: Storage;
+    images?: 'cdn' | 'local';
+    /** The dev server's default is big, the tests' small. */
+    catalog?: 'small' | 'big';
+  } = {},
 ): FakeBackend {
   installNetworkGuard();
   const kv = createKv(PREFIX, opts.storage);
   const images = opts.images ?? import.meta.env.VITE_IMAGES;
+  const big =
+    (opts.catalog ??
+      (import.meta.env.MODE === 'development' ? 'big' : 'small')) === 'big';
+  const seed = big ? BIG_SEED : undefined;
+  const briefs: Record<string, object> = big
+    ? { ...votes, ...devVotes }
+    : votes;
   let failNext: number | null = null;
 
   const load = (): RemoteState => {
     const saved = kv.get<Partial<RemoteState> | null>('remote', null);
-    return saved && typeof saved.sha === 'string'
+    return saved && typeof saved.sha === 'string' && saved.seed === seed
       ? {
           catalog: fix(saved.catalog),
           sha: saved.sha,
           log: Array.isArray(saved.log) ? saved.log : [],
+          ...(seed ? { seed } : {}),
         }
-      : initialState(fix(structuredClone(catalogFixture)));
+      : initialState(
+          fix(structuredClone(big ? BIG_CATALOG : catalogFixture)),
+          seed,
+        );
   };
   const maybeFail = () => {
     if (failNext === null) return;
@@ -144,6 +176,7 @@ export function createFakeBackend(
         catalog: structuredClone(c),
         sha: next,
         log: [...state.log, message],
+        ...(seed ? { seed } : {}),
       });
       return { sha: next };
     },
@@ -168,7 +201,7 @@ export function createFakeBackend(
       return structuredClone(found);
     },
     async brief(media: Media, id: number) {
-      const found = (votes as Record<string, object>)[`${media}:${id}`];
+      const found = briefs[`${media}:${id}`];
       if (!found) throw notFound();
       return { id, ...found };
     },
@@ -187,7 +220,9 @@ export function createFakeBackend(
     },
   };
 
-  const omdbTitles = omdbFixture as Record<string, OmdbTitle>;
+  const omdbTitles = (
+    big ? { ...omdbFixture, ...devOmdb } : omdbFixture
+  ) as Record<string, OmdbTitle>;
   const omdb: OmdbClient = {
     async title(imdbId) {
       const found = omdbTitles[imdbId];
