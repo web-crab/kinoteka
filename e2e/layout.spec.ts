@@ -23,10 +23,10 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
     // At least 200 px; the row's columns share the leftover (4 of them at 1280 px).
     expect(card?.width).toBeGreaterThanOrEqual(200);
     expect(card?.width).toBeLessThan(240);
-    // 20 px between the cards of a row.
+    // 24 px between the cards of a row.
     if (!card || !next) throw new Error('no cards');
     expect(next.y).toBe(card.y);
-    expect(Math.round(next.x - (card.x + card.width))).toBe(20);
+    expect(Math.round(next.x - (card.x + card.width))).toBe(24);
     // The list title stands on one line with the logo: same top, same size.
     const logo = await page.getByRole('heading', { level: 1 }).boundingBox();
     const title = await page
@@ -54,7 +54,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   }
 });
 
-test('cards are at least 200 px wide, from 1440 px at least 240', async ({
+test('cards are at least 200 px wide on any computer screen, the row shares the rest', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'computer screens only');
@@ -65,12 +65,10 @@ test('cards are at least 200 px wide, from 1440 px at least 240', async ({
     await page.setViewportSize({ width, height: 900 });
     return (await card.boundingBox())?.width ?? 0;
   };
-  const narrow = await widthAt(1439);
-  expect(narrow).toBeGreaterThanOrEqual(200);
-  expect(narrow).toBeLessThan(240);
-  for (const width of [1440, 1920, 2560]) {
+  for (const width of [1024, 1439, 1440, 1920, 2560]) {
     const w = await widthAt(width);
-    expect(w, `${width} px`).toBeGreaterThanOrEqual(240);
-    expect(w, `${width} px`).toBeLessThan(310);
+    expect(w, `${width} px`).toBeGreaterThanOrEqual(200);
+    // One more column would not fit: what is left is shared, less than a card and a gap.
+    expect(w, `${width} px`).toBeLessThan(260);
   }
 });

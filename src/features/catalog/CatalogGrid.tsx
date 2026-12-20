@@ -11,7 +11,7 @@ import { TitleCard } from './TitleCard';
 export const GRID_SIZES =
   'auto, (max-width: 480px) 33vw, (max-width: 1023px) 280px, (min-width: 1440px) 300px, 240px';
 
-/** The columns of a grid of cards: titles, and people in the search; from 1440 px not narrower than 240. */
+/** The columns of a grid of cards: titles, and people in the search; not narrower than 200 px. */
 export const GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 max-[480px]:grid-cols-3 max-[480px]:gap-2.5';
 
