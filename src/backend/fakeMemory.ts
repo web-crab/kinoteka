@@ -1,6 +1,12 @@
 import { kindOf } from '../shared/domain/catalog';
 import type { Kind, Media } from '../shared/domain/types';
-import { KINDS, MIN_VOTES, mediaOf, type Title } from '../shared/memory/build';
+import {
+  KINDS,
+  MIN_VOTES,
+  mediaOf,
+  topOfAll,
+  type Title,
+} from '../shared/memory/build';
 import { imdbNumber } from '../shared/memory/codec';
 import { buildMemoryFile } from '../shared/memory/job';
 import type { Link } from '../shared/memory/links';
@@ -106,6 +112,10 @@ export function fakeMemoryFile(): MemoryFile {
       oscars[imdb] = award.won ? [award.count, 0] : [0, award.count];
     }
   }
+  const four = Object.fromEntries(KINDS.map((k) => [k, topOf(k)])) as Record<
+    Kind,
+    TopEntry[]
+  >;
   return buildMemoryFile({
     date: '2026-12-01',
     titles,
@@ -118,9 +128,7 @@ export function fakeMemoryFile(): MemoryFile {
       ),
     ),
     oscars,
-    tops: Object.fromEntries(KINDS.map((k) => [k, topOf(k)])) as Record<
-      Kind,
-      TopEntry[]
-    >,
+    // «Всё»: the four in turn, a place of each: «Аркейн» 12th, «Унесённые призраками» 43rd.
+    tops: { ...four, all: topOfAll(four, (_, place) => -place) },
   });
 }

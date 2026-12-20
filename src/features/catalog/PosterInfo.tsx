@@ -1,9 +1,5 @@
 import { Star } from 'lucide-react';
-import {
-  awardText,
-  genresText,
-  seasonsText,
-} from '../../shared/domain/titleMeta';
+import { awardText, seasonsText } from '../../shared/domain/titleMeta';
 import { fmtRuntime } from '../../shared/tmdb/map';
 import { cx } from '../../shared/lib/cx';
 import { Medal } from '../../shared/ui/Medal';
@@ -19,8 +15,8 @@ const CHIP =
  * What sits on a card's poster: at the upper left the score (a muted «—» for a title the
  * memory does not hold) and a won award, at the
  * upper right (on a phone, where the row is too narrow, the lower right) the place among
- * 250 best of its type (IMDb); on hover or remote focus a panel with the
- * genres and a film's runtime or a series' seasons and episodes. A screen reader hears
+ * 250 best of its type (IMDb); on hover or remote focus a panel with a film's runtime or
+ * a series' seasons and episodes (the genres are under the title). A screen reader hears
  * the score, the place and the award.
  */
 export function PosterInfo(props: { info: CardInfo }) {
@@ -83,17 +79,15 @@ export function PosterInfo(props: { info: CardInfo }) {
 }
 
 function Panel(props: { info: CardInfo }) {
-  const { genres, runtime, seasons, episodes } = props.info;
-  const genre = genresText(genres);
+  const { runtime, seasons, episodes } = props.info;
   const more = seasons ? seasonsText(seasons, episodes) : fmtRuntime(runtime);
-  if (!genre && !more) return null;
+  if (!more) return null;
   return (
     <span
       aria-hidden="true"
       className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex translate-y-1 flex-col gap-0.5 rounded-b-xl bg-gradient-to-t from-mauve-950/95 via-mauve-950/70 to-transparent px-2.5 pt-10 pb-2.5 text-[12.5px] leading-snug text-mauve-300 opacity-0 transition-[opacity,translate] duration-[175ms] ease-in-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
     >
-      {genre && <span className="font-bold text-mauve-100">{genre}</span>}
-      {more && <span>{more}</span>}
+      <span className="font-bold text-mauve-100">{more}</span>
     </span>
   );
 }

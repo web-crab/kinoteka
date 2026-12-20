@@ -1,10 +1,10 @@
 import { DEFAULT_VIEW, withoutTags } from './filters';
 import { isKindFilter, isStatus } from './labels';
-import type { Kind, Status, View } from './types';
+import type { Kind, KindFilter, Status, View } from './types';
 
 /**
  * The catalog in the address: the list or the search, the type, the tags and the query;
- * or the 250 best of a type by IMDb's votes.
+ * or the 250 best by IMDb's score, of a type or of all.
  */
 export interface CatalogSearch {
   st?: Status;
@@ -15,8 +15,8 @@ export interface CatalogSearch {
   notag?: true;
   /** The search's query; its presence without a list is the search. */
   q?: string;
-  /** The top of a type (films, series, cartoons, animated series); with it the rest says nothing. */
-  top?: Kind;
+  /** The top of a type, or of all («Всё»); with it the rest says nothing. */
+  top?: KindFilter;
 }
 
 /**
@@ -28,8 +28,8 @@ export interface CatalogPlace {
   searching: boolean;
   /** The search's query; '' on its first page and on a list. */
   q: string;
-  /** The 250 best of a type by IMDb's votes; absent elsewhere. */
-  top?: Kind;
+  /** The 250 best of a type or of all by IMDb's score; absent elsewhere. */
+  top?: KindFilter;
 }
 
 /** The catalog's part of a parsed address: what it knows, nothing else. */
@@ -46,8 +46,7 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   if (raw.q !== undefined && raw.q !== null && typeof raw.q !== 'object') {
     s.q = String(raw.q as string | number | boolean);
   }
-  const top = isKindFilter(raw.top) ? raw.top : 'all';
-  if (top !== 'all') s.top = top;
+  if (isKindFilter(raw.top)) s.top = raw.top;
   return s;
 }
 
@@ -120,8 +119,8 @@ export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
 /** The device's key of the top last opened: the left column's «Топ-250» opens it again. */
 export const LAST_TOP = 'top';
 
-/** The top of a type; what lies under it stays for the way back. */
-export function pickTop(p: CatalogPlace, kind: Kind): CatalogPlace {
+/** The top of a type or of all; what lies under it stays for the way back. */
+export function pickTop(p: CatalogPlace, kind: KindFilter): CatalogPlace {
   return { view: p.view, searching: false, q: '', top: kind };
 }
 

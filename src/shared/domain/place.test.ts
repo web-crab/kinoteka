@@ -51,7 +51,7 @@ describe('the address', () => {
     expect(readCatalogSearch({ q: 42 })).toEqual({ q: '42' });
   });
 
-  it('the top of a type: films, series, cartoons or animated series', () => {
+  it('the top of a type, or of all («Всё»)', () => {
     expect(readCatalogSearch({ top: 'film' })).toEqual({ top: 'film' });
     expect(readCatalogSearch({ top: 'cartoon' })).toEqual({ top: 'cartoon' });
     expect(readCatalogSearch({ top: 'animseries', kind: 'film' })).toEqual({
@@ -59,8 +59,8 @@ describe('the address', () => {
       kind: 'film',
     });
     expect(readCatalogSearch({ top: 'person' })).toEqual({});
-    // «Всё» has no top; a TMDB media is no type.
-    expect(readCatalogSearch({ top: 'all' })).toEqual({});
+    expect(readCatalogSearch({ top: 'all' })).toEqual({ top: 'all' });
+    // A TMDB media is no type.
     expect(readCatalogSearch({ top: 'movie' })).toEqual({});
     expect(readCatalogSearch({ top: true })).toEqual({});
   });

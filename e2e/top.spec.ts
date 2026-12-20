@@ -3,24 +3,37 @@ import { expect, login, statusTab, test } from './fixtures';
 
 const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
-test('the top from the search page: a film opens from it, «Назад» brings the top back', async ({
+test('the top: from the left column on a computer, the search page on a phone; its type in «Тип»; a film opens, «Назад» brings the top back', async ({
   page,
-}) => {
+}, info) => {
+  const phone = info.project.name === 'mobile';
   await page.goto('');
   await login(page);
   await page.getByRole('searchbox', { name: 'Поиск' }).click();
-  await page.getByRole('link', { name: /^Топ-250 фильмов/ }).click();
-  await expect(page).toHaveURL(/\?top=film$/);
+  const tile = page.getByRole('link', { name: 'Топ-250 IMDb' });
+  if (phone) await tile.click();
+  else {
+    // A computer's search page has no tops: the left column has them.
+    await expect(tile).toBeHidden();
+    await page
+      .getByRole('navigation', { name: 'Топы' })
+      .getByRole('link', { name: 'Топ-250' })
+      .click();
+  }
+  // The first time: «Всё».
+  await expect(page).toHaveURL(/\?top=all$/);
   await expect(
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
-  const tops = page.getByRole('navigation', { name: 'Топ-250' });
-  await expect(
-    tops.getByRole('link', { name: 'Фильмы', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
-  // No list is current, and the top has no type or tags of the catalog.
+  const types = page.getByRole('group', { name: 'Тип' });
+  const type = (name: string) => types.getByRole('link', { name, exact: true });
+  await expect(type('Всё')).toHaveAttribute('aria-current', 'page');
+  await type('Фильмы').click();
+  await expect(page).toHaveURL(/\?top=film$/);
+  await expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
+  // No list is current, and the top has no tags.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
-  await expect(page.getByRole('group', { name: 'Тип' })).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Теги' })).toBeHidden();
 
   const forrest = page
     .getByRole('main')
@@ -49,7 +62,7 @@ test('the top from the search page: a film opens from it, «Назад» brings 
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
   await expect(forrest).toBeInViewport();
 
-  await tops.getByRole('link', { name: 'Мультсериалы', exact: true }).click();
+  await type('Мультсериалы').click();
   await expect(page).toHaveURL(/\?top=animseries$/);
   await expect(
     page.getByRole('main').getByRole('link', { name: /Аркейн 2021/ }),
@@ -92,10 +105,10 @@ test('on a computer the left column leads to the top last opened', async ({
     .getByRole('navigation', { name: 'Топы' })
     .getByRole('link', { name: 'Топ-250' });
   await item.click();
-  await expect(page).toHaveURL(/\?top=film$/);
+  await expect(page).toHaveURL(/\?top=all$/);
   await expect(item).toHaveAttribute('aria-current', 'page');
   await page
-    .getByRole('navigation', { name: 'Топ-250' })
+    .getByRole('group', { name: 'Тип' })
     .getByRole('link', { name: 'Мультфильмы', exact: true })
     .click();
   await statusTab(page, 'Напотом').click();

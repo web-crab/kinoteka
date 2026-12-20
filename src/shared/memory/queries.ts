@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
-import type { Item, Kind } from '../domain/types';
+import type { Item, KindFilter } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
 import { readMemory, type Memory } from './memory';
@@ -83,8 +83,8 @@ export interface TopState {
 
 const NO_ITEMS: readonly Item[] = [];
 
-/** The 250 best of a type, from the memory: no request of its own. */
-export function useTopItems(kind: Kind): TopState {
+/** The 250 best of a type or of all, from the memory: no request of its own. */
+export function useTopItems(kind: KindFilter): TopState {
   const { memory, settled } = useMemory();
   return {
     items: memory?.tops[kind] ?? NO_ITEMS,

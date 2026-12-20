@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   awardText,
+  cardLine,
   categoryText,
   countryName,
   genreNames,
@@ -29,6 +30,19 @@ describe('years on a card', () => {
   it('no first year: nothing', () => {
     expect(yearsOf('', '2019')).toBe('');
     expect(yearsOf('', null)).toBe('');
+  });
+
+  it('the line under the title: the years, then the genres', () => {
+    expect(cardLine('1999', undefined, ['боевик', 'фантастика'])).toBe(
+      '1999, боевик, фантастика',
+    );
+    expect(cardLine('2021', '2024', ['боевик', 'приключения'])).toBe(
+      '2021–2024, боевик, приключения',
+    );
+    expect(cardLine('1999', undefined, [])).toBe('1999');
+    // No year: the genres, the first capitalized.
+    expect(cardLine('', undefined, ['драма'])).toBe('Драма');
+    expect(cardLine('', undefined, [])).toBe('');
   });
 });
 
@@ -64,7 +78,10 @@ describe('an award category on screen', () => {
     ['Лучший  звук', 'Звук'],
     // Wikidata's English label when there is no Russian one.
     ['Best Film Editing', 'Film Editing'],
-    ['Outstanding Guest Actor in a Drama Series', 'Guest Actor in a Drama Series'],
+    [
+      'Outstanding Guest Actor in a Drama Series',
+      'Guest Actor in a Drama Series',
+    ],
   ];
   it.each(cases)('%s → %s', (category, text) => {
     expect(categoryText(category)).toBe(text);

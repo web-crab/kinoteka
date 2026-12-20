@@ -101,7 +101,9 @@ export function tallyEpisodes(
  * The year a series ended, as a card shows it («2008–2013»); null while it runs. A
  * miniseries IMDb gives no end ended the year it began.
  */
-export function endedOf(t: Pick<Title, 'type' | 'year' | 'end'>): number | null {
+export function endedOf(
+  t: Pick<Title, 'type' | 'year' | 'end'>,
+): number | null {
   if (t.end) return Number(t.end);
   return t.type === 'tvMiniSeries' ? Number(t.year) || null : null;
 }
@@ -144,12 +146,13 @@ export const TOP_RULES: Record<Kind, { votes: number; weight: number }> = {
 /**
  * The best of a type, as IMDb counts its top: (v·R + m·C) / (v + m), R a title's score,
  * v its votes, C the mean score of the candidates, m the weight. Equal: more votes first.
+ * Each with the weighted score it stands by: «Всё» merges the tops by it.
  */
-export function topCandidates(
+export function rankTop(
   titles: Iterable<Title>,
   kind: Kind,
   count: number,
-): Title[] {
+): { title: Title; score: number }[] {
   const { votes, weight } = TOP_RULES[kind];
   const candidates: Title[] = [];
   for (const t of titles) {
@@ -163,10 +166,41 @@ export function topCandidates(
   const weighted = (t: Title) =>
     (t.score10 * t.votes + mean * weight) / (t.votes + weight);
   return candidates
-    .map((t) => ({ t, score: weighted(t) }))
-    .sort((a, b) => b.score - a.score || b.t.votes - a.t.votes)
+    .map((title) => ({ title, score: weighted(title) }))
+    .sort((a, b) => b.score - a.score || b.title.votes - a.title.votes)
+    .slice(0, count);
+}
+
+/** The best of a type, the best first. */
+export const topCandidates = (
+  titles: Iterable<Title>,
+  kind: Kind,
+  count: number,
+): Title[] => rankTop(titles, kind, count).map((r) => r.title);
+
+/** A place of «Всё»: the type and the place in its own top, from 0. */
+export type TopRef = [Kind, number];
+
+/**
+ * «Всё»: the four tops merged by the weighted score each title has in its own top, the
+ * best first; equal scores in the order of the types, then of the places. All of it comes
+ * from the four: a title of the 250 best of all is among the 250 best of its type.
+ */
+export function topOfAll(
+  tops: Record<Kind, readonly unknown[]>,
+  score: (kind: Kind, place: number) => number,
+  count = 250,
+): TopRef[] {
+  const refs = KINDS.flatMap((kind) =>
+    tops[kind].map((_, place) => ({
+      ref: [kind, place] as TopRef,
+      score: score(kind, place),
+    })),
+  );
+  return refs
+    .sort((a, b) => b.score - a.score)
     .slice(0, count)
-    .map(({ t }) => t);
+    .map((r) => r.ref);
 }
 
 /** Fewer votes than this, and the memory keeps nothing of a title: its score is chance. */

@@ -1,7 +1,7 @@
 // The build script's talks with TMDB and Wikidata, with the fetch it is given: tests give a
 // stand-in, never the real network. Node runs this file as it is: «.ts» imports, only types
 // from the site.
-import type { Kind, Media } from '../domain/types.ts';
+import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { packTitles, type TitleRow } from './codec.ts';
 import { tmdbFind, type Links } from './links.ts';
@@ -110,7 +110,7 @@ export function buildMemoryFile(parts: {
   episodes: ReadonlyMap<number, readonly [number, number]>;
   /** IMDb number → [won, nominated]. */
   oscars: Record<string, [number, number]>;
-  tops: Record<Kind, TopEntry[]>;
+  tops: MemoryFile['tops'];
 }): MemoryFile {
   const rows: Record<Media, Map<number, TitleRow>> = {
     movie: new Map(),
@@ -127,7 +127,12 @@ export function buildMemoryFile(parts: {
     if (link.media === 'movie') row.runtime = t.runtime;
     else {
       const [seasons, episodes] = parts.episodes.get(t.imdb) ?? [0, 0];
-      Object.assign(row, { imdb: t.imdb, ended: endedOf(t), seasons, episodes });
+      Object.assign(row, {
+        imdb: t.imdb,
+        ended: endedOf(t),
+        seasons,
+        episodes,
+      });
     }
     rows[link.media].set(link.tmdb, row);
   }

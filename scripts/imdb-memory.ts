@@ -1,9 +1,10 @@
 // Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops, the Oscars, all by TMDB id. Runs once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24
-// runs it as it is, without npm packages.
+// and seasons, the four tops and «Всё», the Oscars, all by TMDB id. Runs once a month in
+// the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it is, without
+// npm packages.
 //
 //   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
-//   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the two .tsv.gz>
+//   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the .tsv.gz>
 //
 // --links: the IMDb → TMDB links kept between months (read and written back). The first
 // run asks TMDB about every rated title, some 210 thousand, for about an hour and a half;
@@ -27,7 +28,8 @@ import {
   readEpisode,
   readRatings,
   tallyEpisodes,
-  topCandidates,
+  rankTop,
+  topOfAll,
   type Title,
 } from '../src/shared/memory/build.ts';
 import {
@@ -130,16 +132,20 @@ const asIs = (t: Title): TopEntry => ({
   poster: '',
 });
 
-const tops = {} as Record<Kind, TopEntry[]>;
+const four = {} as Record<Kind, TopEntry[]>;
+/** IMDb id («tt0111161») → the weighted score it stands by in its top. */
+const weighted = new Map<string, number>();
 for (const kind of KINDS) {
-  const candidates = topCandidates(titles, kind, CANDIDATES);
-  tops[kind] = noTmdb
+  const ranked = rankTop(titles, kind, CANDIDATES);
+  const candidates = ranked.map((r) => r.title);
+  for (const r of ranked) weighted.set(asIs(r.title).imdb, r.score);
+  four[kind] = noTmdb
     ? candidates.slice(0, 250).map(asIs)
     : await fillTop(candidates, (imdb) =>
         findOnTmdb(imdb, mediaOf(kind), key, fetch),
       );
-  console.log(`\nТоп ${kind}: ${tops[kind].length}, ${took()}`);
-  tops[kind].slice(0, 30).forEach((e, i) => {
+  console.log(`\nТоп ${kind}: ${four[kind].length}, ${took()}`);
+  four[kind].slice(0, 30).forEach((e, i) => {
     const t = candidates.find((c) => asIs(c).imdb === e.imdb);
     const score = t ? `${(t.score10 / 10).toFixed(1)} / ${t.votes}` : '';
     console.log(
@@ -147,6 +153,19 @@ for (const kind of KINDS) {
     );
   });
 }
+
+const tops = {
+  ...four,
+  all: topOfAll(
+    four,
+    (kind, place) => weighted.get(four[kind][place]!.imdb) ?? 0,
+  ),
+};
+console.log('\nТоп «Всё»:');
+tops.all.slice(0, 30).forEach(([kind, place], i) => {
+  const e = four[kind][place]!;
+  console.log(`${String(i + 1).padStart(3)}. ${e.title} (${e.year}) ${kind}`);
+});
 
 const categories = (await askWikidata(OSCAR_CATEGORIES, fetch))
   .split(/\r?\n/)

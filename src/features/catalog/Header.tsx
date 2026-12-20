@@ -77,13 +77,11 @@ export function Header(props: { place: Place; inert?: boolean }) {
       </div>
       <StatusTabs />
       <TopLink />
-      {/* A top has its own switch by its title, and TMDB titles have no tags. */}
-      {!top && (
-        <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-          <KindTabs place={props.place} />
-          <TagFilter place={props.place} />
-        </div>
-      )}
+      {/* A top's type is chosen here too; its titles, from the memory, have no tags. */}
+      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
+        <KindTabs place={props.place} />
+        {!top && <TagFilter place={props.place} />}
+      </div>
     </header>
   );
 }

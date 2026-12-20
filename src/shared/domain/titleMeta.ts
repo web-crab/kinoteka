@@ -13,6 +13,15 @@ export function yearsOf(
   return `${year}–${ended ?? '…'}`;
 }
 
+/** The line under a card's title, where the country was: «1999, боевик, фантастика». */
+export function cardLine(
+  year: string,
+  ended: string | null | undefined,
+  genres: readonly string[],
+): string {
+  return genresText([yearsOf(year, ended), ...genres].filter(Boolean));
+}
+
 // Short names where the browser's are long, and countries that are gone (TMDB keeps them).
 const NAMES: Record<string, string> = {
   US: 'США',

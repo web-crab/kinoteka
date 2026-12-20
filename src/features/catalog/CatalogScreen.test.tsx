@@ -24,12 +24,12 @@ const cards = () => within(main()).getAllByRole('link');
 const tab = (name: string) => screen.getByRole('link', { name });
 
 const startsWith = (name: string) =>
-  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`);
+  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,| |$)`);
 
 function expectCards(names: string[]) {
   const list = cards();
   expect(list).toHaveLength(names.length);
-  // The title and the year; what the memory adds (the score, the place) may follow.
+  // The title and the year; what the memory adds (genres, the score, the place) may follow.
   names.forEach((name, i) =>
     expect(list[i]).toHaveAccessibleName(startsWith(name)),
   );
@@ -300,28 +300,30 @@ it("a card shows the memory's IMDb score, a series' years, its top place and mai
   await renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999 рейтинг 8.7 № 118 в топе 4 «Оскара»',
+      name: 'Матрица 1999, боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе 8 «Эмми»',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе 8 «Эмми»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Бойцовский клуб 1999 рейтинг 8.8 № 26 в топе 1 номинация на «Оскар»',
+      name: 'Бойцовский клуб 1999, драма рейтинг 8.8 № 26 в топе 1 номинация на «Оскар»',
     }),
   ).toBeVisible();
 });
 
-it("the panel of a card: IMDb's genres in Russian without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
+it("under the title the years and IMDb's genres in Russian, no «мультфильм»; the panel: a film's runtime or a series' seasons and episodes", async () => {
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
   const arcane = await within(main()).findByRole('link', {
     name: /^Аркейн .* 8 «Эмми»$/,
   });
-  expect(within(arcane).getByText('Боевик, приключения')).toBeInTheDocument();
+  expect(
+    within(arcane).getByText('2021–2024, боевик, приключения'),
+  ).toBeInTheDocument();
   expect(within(arcane).getByText('2 сезона, 18 серий')).toBeInTheDocument();
   expect(
     within(arcane).queryByText(/в топе/, { selector: '[aria-hidden] *' }),
@@ -329,7 +331,9 @@ it("the panel of a card: IMDb's genres in Russian without «мультфильм
   const matrix = within(main()).getByRole('link', {
     name: /^Матрица 1999/,
   });
-  expect(within(matrix).getByText('Боевик, фантастика')).toBeInTheDocument();
+  expect(
+    within(matrix).getByText('1999, боевик, фантастика'),
+  ).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
   expect(within(matrix).queryByText(/сезон/)).toBeNull();
 });
@@ -339,12 +343,12 @@ it("without an OMDb key a card shows the memory's IMDb score and Oscars, a serie
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999 рейтинг 8.7 № 118 в топе 4 «Оскара»',
+      name: 'Матрица 1999, боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });
@@ -361,12 +365,12 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   await waitFor(() => expect(answers).toHaveLength(1));
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999 рейтинг 8\.7 /,
+      name: /^Матрица 1999, боевик, фантастика рейтинг 8\.7 /,
     }),
   ).toBeVisible();
   const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
   expect(arcane).toHaveAccessibleName(
-    'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе',
+    'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
   );
   act(() =>
     answers[0]!({
@@ -377,7 +381,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   );
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе 2 «Эмми»',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе 2 «Эмми»',
     }),
   ).toBeVisible();
 });
@@ -391,7 +395,7 @@ it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", a
   await renderAppWith(services);
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024 рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });

@@ -1,21 +1,17 @@
 import { Trophy } from 'lucide-react';
-import { useCatalogPlace, useServices } from '../../app/context';
-import { KINDS } from '../../shared/memory/build';
-import { LAST_TOP, pickTop } from '../../shared/domain/place';
-import type { Kind } from '../../shared/domain/types';
+import { useCatalogPlace } from '../../app/context';
+import { pickTop } from '../../shared/domain/place';
 import { PlaceLink } from './PlaceLink';
+import { useLastTop } from './useLastTop';
 
 /**
- * «Топ-250» under the lists of the left column, on a computer: the top last opened, the
- * films the first time. A phone's bar at the bottom holds the five lists only: there the
- * tops are on the search page.
+ * «Топ-250» under the lists of the left column, on a computer: the top last opened, «Всё»
+ * the first time. A phone's bar at the bottom holds the five lists only: there the way in
+ * is on the search page.
  */
 export function TopLink() {
   const place = useCatalogPlace();
-  const { kv } = useServices();
-  const last = kv.get<unknown>(LAST_TOP, 'film');
-  const kind: Kind =
-    place.top ?? (KINDS.includes(last as Kind) ? (last as Kind) : 'film');
+  const kind = useLastTop();
   return (
     <nav aria-label="Топы" className="hidden lg:mt-1.5 lg:flex lg:flex-col">
       <PlaceLink

@@ -68,10 +68,7 @@ export function CatalogScreen() {
   };
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <Header
-        place={place}
-        inert={covered && !wide}
-      />
+      <Header place={place} inert={covered && !wide} />
       <main
         className="min-w-0 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-20"
         onClick={remember}

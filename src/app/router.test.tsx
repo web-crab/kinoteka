@@ -78,7 +78,7 @@ it('a window keeps the place of the catalog in its address', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
-    screen.getByRole('link', { name: /^Топчик Матрица 1999( |$)/ }),
+    screen.getByRole('link', { name: /^Топчик Матрица 1999(,| |$)/ }),
   );
   await waitFor(() =>
     expect(at(router)).toEqual({

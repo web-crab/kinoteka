@@ -166,6 +166,7 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
       series: [],
       cartoon: [],
       animseries: [],
+      all: [['film', 0]],
     },
   });
   const memory = readMemory(JSON.parse(JSON.stringify(file)))!;
@@ -194,4 +195,5 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   });
   expect(Object.keys(file.oscars)).toEqual(['603']);
   expect(memory.tops.film[0]!.id).toBe('movie:278');
+  expect(memory.tops.all.map((i) => i.id)).toEqual(['movie:278']);
 });

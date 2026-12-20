@@ -1,6 +1,6 @@
-import type { Item, Kind, Media } from '../domain/types';
+import type { Item, Kind, KindFilter, Media } from '../domain/types';
 import type { Award } from '../omdb/map';
-import { KINDS, mediaOf } from './build';
+import { KINDS, mediaOf, type TopRef } from './build';
 import {
   readRow,
   unpackTitles,
@@ -33,7 +33,8 @@ export interface MemoryFile {
   titles: Record<Media, PackedTitles>;
   /** TMDB id of a film → [Oscars won, nominations]. */
   oscars: Record<string, [number, number]>;
-  tops: Record<Kind, TopEntry[]>;
+  /** The 250 best of each type, and of all (`all`): places of the four, the best first. */
+  tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
 
 type Title = Pick<Item, 'media' | 'tmdb'>;
@@ -62,8 +63,8 @@ export interface Memory {
   facts(title: Title): TitleFacts | null;
   /** A film's Oscars as a card shows them: the wins, else the nominations; null without any. */
   oscar(title: Title): Award | null;
-  /** The 250 best of each type, the best first, as catalog records. */
-  tops: Record<Kind, Item[]>;
+  /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
+  tops: Record<KindFilter, Item[]>;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -85,7 +86,8 @@ function isFile(raw: unknown): raw is MemoryFile {
     isPacked(titles.tv) &&
     isRecord(oscars) &&
     isRecord(tops) &&
-    KINDS.every((k) => Array.isArray(tops[k]))
+    KINDS.every((k) => Array.isArray(tops[k])) &&
+    Array.isArray(tops.all)
   );
 }
 
@@ -112,9 +114,18 @@ export function readMemory(raw: unknown): Memory | null {
     tv: unpackTitles(raw.titles.tv),
   };
   const oscars = raw.oscars;
-  const tops = Object.fromEntries(
+  const four = Object.fromEntries(
     KINDS.map((k) => [k, raw.tops[k].map((e) => toRecord(e, k))]),
   ) as Record<Kind, Item[]>;
+  const tops: Record<KindFilter, Item[]> = {
+    ...four,
+    all: raw.tops.all.flatMap((ref) => {
+      const item = Array.isArray(ref)
+        ? four[ref[0] as Kind]?.[ref[1] as number]
+        : undefined;
+      return item ? [item] : [];
+    }),
+  };
   return {
     date: raw.date,
     rating(title) {

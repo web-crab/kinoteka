@@ -37,6 +37,11 @@ const FILE: MemoryFile = {
     series: [entry(1396, 'Во все тяжкие')],
     cartoon: [entry(129, 'Унесённые призраками')],
     animseries: [entry(94605, 'Аркейн')],
+    all: [
+      ['animseries', 0],
+      ['film', 0],
+      ['series', 0],
+    ],
   },
 };
 
@@ -53,7 +58,7 @@ test("IMDb's score by the TMDB id any list gives: films and series apart", () =>
   expect(memory.rating(film(1))).toBeNull();
 });
 
-test('what a card shows of a title, at once: genres, minutes; a series\' years, seasons, IMDb id', () => {
+test("what a card shows of a title, at once: genres, minutes; a series' years, seasons, IMDb id", () => {
   const memory = readMemory(structuredClone(FILE))!;
   expect(memory.facts(film(603))).toEqual({
     genres: ['Action', 'Sci-Fi'],
@@ -115,6 +120,23 @@ test('a top holds catalog records of its type', () => {
   });
 });
 
+test('«Всё»: the places of the four tops, the best first, as their records', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.tops.all.map((i) => i.id)).toEqual([
+    'tv:94605',
+    'movie:278',
+    'tv:1396',
+  ]);
+  expect(memory.tops.all[1]).toBe(memory.tops.film[0]);
+  // A place the file does not hold is left out.
+  const odd = structuredClone(FILE);
+  odd.tops.all = [
+    ['film', 5],
+    ['film', 0],
+  ];
+  expect(readMemory(odd)!.tops.all.map((i) => i.id)).toEqual(['movie:278']);
+});
+
 test('a file of another shape is no memory', () => {
   expect(readMemory(null)).toBeNull();
   expect(readMemory({})).toBeNull();
@@ -129,4 +151,7 @@ test('a file of another shape is no memory', () => {
     }),
   ).toBeNull();
   expect(readMemory({ ...FILE, tops: { film: [] } })).toBeNull();
+  const four: Record<string, unknown> = { ...FILE.tops };
+  delete four.all;
+  expect(readMemory({ ...FILE, tops: four })).toBeNull();
 });

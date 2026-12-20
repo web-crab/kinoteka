@@ -9,7 +9,9 @@ import {
   readRatings,
   remembered,
   tallyEpisodes,
+  rankTop,
   topCandidates,
+  topOfAll,
   type Title,
 } from './build';
 
@@ -109,6 +111,40 @@ test('a top leaves out too few votes, the adult and other types', () => {
   expect(topCandidates(titles, 'cartoon', 10).map((x) => x.imdb)).toEqual([3]);
 });
 
+test("a top's places carry the weighted score each title stands by", () => {
+  const titles = [
+    t({ imdb: 1, score10: 88, votes: 30_000 }),
+    t({ imdb: 2, score10: 87, votes: 750_000 }),
+  ];
+  const ranked = rankTop(titles, 'film', 10);
+  // The mean is 87.5: (88·30 000 + 87.5·25 000) / 55 000, (87·750 000 + 87.5·25 000) / 775 000.
+  expect(ranked.map((r) => r.title.imdb)).toEqual([1, 2]);
+  expect(ranked[0]!.score).toBeCloseTo(87.773, 3);
+  expect(ranked[1]!.score).toBeCloseTo(87.016, 3);
+});
+
+test("«Всё»: the four tops merged by the score each title has in its own; a tie goes in the types' order", () => {
+  const tops = {
+    film: ['a', 'b'],
+    series: ['c'],
+    cartoon: [],
+    animseries: ['d'],
+  };
+  const scores: Record<string, number> = { a: 90, b: 80, c: 85, d: 80 };
+  const score = (kind: keyof typeof tops, place: number) =>
+    scores[tops[kind][place]!]!;
+  expect(topOfAll(tops, score)).toEqual([
+    ['film', 0],
+    ['series', 0],
+    ['film', 1],
+    ['animseries', 0],
+  ]);
+  expect(topOfAll(tops, score, 2)).toEqual([
+    ['film', 0],
+    ['series', 0],
+  ]);
+});
+
 test('equal weighted scores: more votes first', () => {
   const titles = [
     t({ imdb: 1, score10: 80, votes: 40_000 }),
@@ -133,9 +169,7 @@ test('a line of title.episode: the episode, its series and season; the header as
   expect(readEpisode('tt0959621\ttt0903747\t1\t1')).toEqual([
     959621, 903747, 1,
   ]);
-  expect(readEpisode('tt0000001\ttt0000002\t\\N\t\\N')).toEqual([
-    1, 2, 0,
-  ]);
+  expect(readEpisode('tt0000001\ttt0000002\t\\N\t\\N')).toEqual([1, 2, 0]);
   expect(
     readEpisode('tconst\tparentTconst\tseasonNumber\tepisodeNumber'),
   ).toBeNull();

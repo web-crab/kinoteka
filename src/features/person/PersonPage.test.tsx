@@ -115,17 +115,21 @@ it('profession tabs', async () => {
   const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
   // The score is the memory's: the card shows it before it is in sight.
-  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999 рейтинг 8\.7/);
+  expect(cards[0]).toHaveAccessibleName(
+    /^Топчик Матрица 1999, боевик, фантастика рейтинг 8\.7/,
+  );
 });
 
-it('a filmography card shows what a catalog card does: the years, not the role; the IMDb score, and genres and runtime on hover', async () => {
+it('a filmography card shows what a catalog card does: the years and genres, not the role; the IMDb score, and runtime on hover', async () => {
   seeEverything();
   await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   const matrix = await within(panel).findByRole('link', {
-    name: /^Топчик Матрица 1999 рейтинг 8\.7 /,
+    name: /^Топчик Матрица 1999, боевик, фантастика рейтинг 8\.7 /,
   });
-  expect(within(matrix).getByText('Боевик, фантастика')).toBeInTheDocument();
+  expect(
+    within(matrix).getByText('1999, боевик, фантастика'),
+  ).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
 });
 

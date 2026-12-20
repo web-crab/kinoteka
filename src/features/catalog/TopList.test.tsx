@@ -11,11 +11,13 @@ const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const main = () => screen.getByRole('main');
 const heading = (name: string) =>
   screen.queryByRole('heading', { level: 2, name });
-const switcher = () => screen.getByRole('navigation', { name: 'Топ-250' });
+/** The type of the top: the left column's «Тип», a row under the header on a phone. */
+const types = () => screen.getByRole('group', { name: 'Тип' });
+const type = (name: string) => within(types()).getByRole('link', { name });
 /** The cards of the main part, in order: links to a window. */
 const cards = () =>
   within(main())
-    .getAllByRole('link')
+    .queryAllByRole('link')
     .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
 
 afterEach(() => {
@@ -25,48 +27,38 @@ afterEach(() => {
 /** A test that opens a top draws 250 cards: next to other test runs it takes longer than a usual test. */
 const TOP = 15_000;
 
-it('the search page offers the four tops of the IMDb memory, with how many of each the catalog holds', async () => {
+it("the search page has one way into the tops, for a phone: a computer has the left column's", async () => {
   const { user } = await renderApp();
   await user.click(searchbox());
-  const tiles = () =>
-    within(screen.getByRole('navigation', { name: 'Топы IMDb' })).getAllByRole(
-      'link',
-    );
-  await waitFor(() =>
-    expect(tiles().map((a) => a.textContent)).toEqual([
-      'Топ-250 фильмов 4 в кинотеке',
-      'Топ-250 сериалов 2 в кинотеке',
-      'Топ-250 мультфильмов 2 в кинотеке',
-      'Топ-250 мультсериалов 1 в кинотеке',
-    ]),
+  const tiles = within(
+    screen.getByRole('navigation', { name: 'Топы IMDb' }),
+  ).getAllByRole('link');
+  expect(tiles.map((a) => a.textContent)).toEqual(['Топ-250 IMDb']);
+  expect(screen.getByRole('navigation', { name: 'Топы IMDb' })).toHaveClass(
+    'lg:hidden',
   );
 });
 
 it('before the first monthly build there are no tops yet', async () => {
   const { services, backend } = createTestServices();
   backend.remote.setMemory(null);
-  const { router } = await renderAppWith(services, { path: '/?top=film' });
+  await renderAppWith(services, { path: '/?top=film' });
   expect(await screen.findByText('Топы ещё не собраны')).toBeVisible();
   expect(cards()).toHaveLength(0);
-  await router.navigate({ to: '/', search: { q: '' } });
-  await waitFor(() =>
-    expect(
-      screen.getByRole('link', { name: /^Топ-250 фильмов/ }),
-    ).toHaveAccessibleName('Топ-250 фильмов IMDb'),
-  );
 });
 
 it(
-  "the left column's «Топ-250» opens the top last opened, the films the first time",
+  "the left column's «Топ-250» opens the top last opened, «Всё» the first time",
   async () => {
     const { user, router } = await renderApp({ view: { st: 'liked' } });
     const tops = () => screen.getByRole('navigation', { name: 'Топы' });
     const link = () => within(tops()).getByRole('link', { name: 'Топ-250' });
     expect(link()).not.toHaveAttribute('aria-current');
     await user.click(link());
-    expect(router.state.location.search).toEqual({ top: 'film' });
+    expect(router.state.location.search).toEqual({ top: 'all' });
     expect(link()).toHaveAttribute('aria-current', 'page');
-    await user.click(within(switcher()).getByRole('link', { name: 'Сериалы' }));
+    await user.click(type('Сериалы'));
+    expect(router.state.location.search).toEqual({ top: 'series' });
     const lists = screen.getByRole('navigation', { name: 'Статусы' });
     await user.click(within(lists).getByRole('link', { name: /^Пойдет/ }));
     expect(router.state.location.search).toEqual({ st: 'meh' });
@@ -78,31 +70,27 @@ it(
 );
 
 it(
-  'a tile opens the top in place of the search: no step of history, no list, no type or tags',
+  'the top in place of the list: no step of history, no list; its type in «Тип», with «Всё» and no counts; no tags',
   async () => {
     seeEverything();
     const { user, router } = await renderApp({ view: { st: 'liked' } });
-    await user.click(searchbox());
-    await user.click(screen.getByRole('link', { name: /^Топ-250 фильмов/ }));
+    await user.click(screen.getByRole('link', { name: 'Топ-250' }));
+    await user.click(type('Фильмы'));
     expect(router.state.location.search).toEqual({ top: 'film' });
     expect(router.history.length).toBe(1);
     expect(heading('Топ-250')).toBeVisible();
+    expect(screen.queryByRole('navigation', { name: 'Топ-250' })).toBeNull();
     expect(
-      within(switcher())
+      within(types())
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Фильмы', 'Сериалы', 'Мультфильмы', 'Мультсериалы']);
-    expect(
-      within(switcher()).getByRole('link', { name: 'Фильмы' }),
-    ).toHaveAttribute('aria-current', 'page');
-    expect(
-      within(switcher()).getByRole('link', { name: 'Сериалы' }),
-    ).not.toHaveAttribute('aria-current');
+    ).toEqual(['Всё', 'Фильмы', 'Сериалы', 'Мультфильмы', 'Мультсериалы']);
+    expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
+    expect(type('Всё')).not.toHaveAttribute('aria-current');
     const lists = screen.getByRole('navigation', { name: 'Статусы' });
     for (const link of within(lists).getAllByRole('link')) {
       expect(link).not.toHaveAttribute('aria-current');
     }
-    expect(screen.queryByRole('group', { name: 'Тип' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
     // The top in order; own titles say their list first.
     await waitFor(() => expect(cards()).toHaveLength(250));
@@ -122,14 +110,32 @@ it(
 );
 
 it(
-  'the switch goes from top to top: cartoons, series, animated series',
+  "«Всё»: the four tops merged by IMDb's weighted score; a card's number is its place here",
+  async () => {
+    seeEverything();
+    await renderApp({ path: '/?top=all' });
+    expect(type('Всё')).toHaveAttribute('aria-current', 'page');
+    await waitFor(() => expect(cards()).toHaveLength(250));
+    // The fake memory takes the four in turn.
+    expect(cards()[0]).toHaveAccessibleName(/^Фильм № 1 /);
+    expect(cards()[1]).toHaveAccessibleName(/^Сериал № 1 /);
+    expect(cards()[11]).toHaveAccessibleName(
+      /^Топчик Аркейн 2021–2024.* № 12 в топе/,
+    );
+    expect(cards()[42]).toHaveAccessibleName(
+      /^Напотом Унесённые призраками 2001.* № 43 в топе/,
+    );
+  },
+  TOP,
+);
+
+it(
+  '«Тип» goes from top to top: cartoons, series, animated series',
   async () => {
     seeEverything();
     const { user, router } = await renderApp({ path: '/?top=film' });
     await waitFor(() => expect(cards()).toHaveLength(250));
-    await user.click(
-      within(switcher()).getByRole('link', { name: 'Мультфильмы' }),
-    );
+    await user.click(type('Мультфильмы'));
     expect(router.state.location.search).toEqual({ top: 'cartoon' });
     expect(router.history.length).toBe(1);
     await waitFor(() =>
@@ -138,15 +144,13 @@ it(
       ),
     );
     expect(cards()[0]).toHaveAccessibleName(/^Мультфильм № 1 /);
-    await user.click(within(switcher()).getByRole('link', { name: 'Сериалы' }));
+    await user.click(type('Сериалы'));
     expect(router.state.location.search).toEqual({ top: 'series' });
     await waitFor(() =>
       expect(cards()[4]).toHaveAccessibleName(/^Пойдет Во все тяжкие/),
     );
     expect(cards()[0]).toHaveAccessibleName(/^Сериал № 1 /);
-    await user.click(
-      within(switcher()).getByRole('link', { name: 'Мультсериалы' }),
-    );
+    await user.click(type('Мультсериалы'));
     expect(router.state.location.search).toEqual({ top: 'animseries' });
     await waitFor(() =>
       expect(cards()[2]).toHaveAccessibleName(/^Топчик Аркейн/),
@@ -183,10 +187,9 @@ it(
     await user.click(screen.getByRole('link', { name: /^Пойдет/ }));
     expect(router.state.location.search).toEqual({ st: 'meh' });
     await user.click(searchbox());
-    await user.click(
-      screen.getByRole('link', { name: /^Топ-250 мультсериалов/ }),
-    );
-    expect(router.state.location.search).toEqual({ top: 'animseries' });
+    // A phone's tile: the top last opened.
+    await user.click(screen.getByRole('link', { name: 'Топ-250 IMDb' }));
+    expect(router.state.location.search).toEqual({ top: 'series' });
     await user.click(searchbox());
     expect(heading('Поиск')).toBeVisible();
     expect(router.state.location.search).toEqual({ q: '' });

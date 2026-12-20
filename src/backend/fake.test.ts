@@ -97,6 +97,11 @@ describe('fake memory', () => {
     expect(memory.tops.cartoon[10]).toMatchObject({ id: 'movie:129' });
     expect(memory.tops.series[28]).toMatchObject({ id: 'tv:1399' });
     expect(memory.tops.animseries[2]).toMatchObject({ id: 'tv:94605' });
+    // «Всё» in the fake: the four in turn, a place of each.
+    expect(memory.tops.all).toHaveLength(250);
+    expect(memory.tops.all[11]).toMatchObject({ id: 'tv:94605' });
+    expect(memory.tops.all[42]).toMatchObject({ id: 'movie:129' });
+    expect(memory.tops.all.map((i) => i.id)).not.toContain('movie:603');
     expect(memory.tops.animseries[0]).toMatchObject({
       title: 'Мультсериал № 1',
       poster: '',

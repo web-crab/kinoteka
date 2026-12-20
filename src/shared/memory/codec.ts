@@ -152,7 +152,8 @@ export function unpackTitles(p: PackedTitles): TitleTable {
   const numbers = {} as TitleTable['numbers'];
   for (const field of NUMBERS) {
     const column = p[field];
-    numbers[field] = column === undefined ? null : new Uint32Array(steps.length);
+    numbers[field] =
+      column === undefined ? null : new Uint32Array(steps.length);
     if (column && steps.length) {
       column.split(',').forEach((v, i) => {
         numbers[field]![i] = v ? Number.parseInt(v, 36) : 0;
