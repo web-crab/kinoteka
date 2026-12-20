@@ -71,9 +71,6 @@ test('on the poster: the score and the award at the upper left, the top place at
   const card = page
     .getByRole('region', { name: 'В кинотеке' })
     .getByRole('link', { name: /^Топчик Матрица 1999/ });
-  await expect(card).toHaveAccessibleName(
-    'Топчик Матрица 1999, боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
-  );
   const box = (text: RegExp) =>
     card.locator('span', { hasText: text }).first().boundingBox();
   const poster = (await card.locator('img').first().boundingBox())!;

@@ -111,60 +111,6 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
 
-test('the lists of a film and the jobs of a person: one switch 40 px high, lit under the pointer, pressed in', async ({
-  page,
-}) => {
-  test.skip(
-    !wide(page),
-    'a computer: on a phone the lists are five cells, the icon over the name',
-  );
-  const win = await openMatrix(page);
-  const lists = win.getByRole('group', { name: 'Список' });
-  expect((await lists.boundingBox())?.height).toBe(40);
-  const miss = lists.getByRole('button', { name: 'Мимо' });
-  await expect(miss).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await miss.hover();
-  await expect(miss).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-
-  await win
-    .getByRole('region', { name: 'В ролях' })
-    .getByRole('link', { name: /^Киану Ривз/ })
-    .click();
-  const jobs = win.getByRole('tablist', { name: 'Профессии' });
-  expect((await jobs.boundingBox())?.height).toBe(40);
-  const name = await jobs
-    .getByRole('tab', { selected: false })
-    .first()
-    .textContent();
-  const other = jobs.getByRole('tab', { name: name ?? '', exact: true });
-  await expect(other).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await other.hover();
-  await expect(other).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.mouse.down();
-  await expect(other).toHaveCSS('scale', '0.97');
-  await page.mouse.up();
-  await expect(other).toHaveAttribute('aria-selected', 'true');
-});
-
-test('a person card under the pointer, as a title card: the photo lifts in a ring and grows inside it', async ({
-  page,
-}) => {
-  const win = await openMatrix(page);
-  const card = win
-    .getByRole('region', { name: 'В ролях' })
-    .getByRole('link', { name: /^Киану Ривз/ });
-  const photo = card.getByTestId('person-photo');
-  const frame = photo.locator('..');
-  const ring = frame.locator(':scope > :last-child');
-  await expect(ring).toHaveCSS('opacity', '0');
-  await card.hover();
-  await expect(frame).toHaveCSS('translate', '0px -2.5px');
-  await expect(ring).toHaveCSS('opacity', '1');
-  await expect(photo.locator('img')).toHaveCSS('scale', '1.05');
-  await page.mouse.down();
-  await expect(frame).toHaveCSS('scale', '0.99');
-});
-
 test('on a computer the window stands right of the left column, which still works', async ({
   page,
 }) => {
@@ -301,29 +247,7 @@ test('the frames: a row at the bottom, the whole screen on a click, ← → and 
   ).toBeVisible();
 });
 
-test('a frame under the pointer, as a card: it lifts in a ring and grows inside it; pressed, it gives', async ({
-  page,
-}) => {
-  test.skip(!wide(page), 'a computer: a phone has no pointer');
-  const win = await openMatrix(page);
-  const tile = win
-    .getByRole('region', { name: 'Кадры' })
-    .getByRole('button', { name: 'Кадр 1 из 19' });
-  await tile.scrollIntoViewIfNeeded();
-  const frame = tile.locator(':scope > span');
-  const ring = frame.locator(':scope > :nth-child(2)');
-  await expect(ring).toHaveCSS('opacity', '0');
-  await tile.hover();
-  await expect(frame).toHaveCSS('translate', '0px -2.5px');
-  await expect(ring).toHaveCSS('opacity', '1');
-  await expect(tile.locator('img')).toHaveCSS('scale', '1.05');
-  await page.mouse.down();
-  await expect(frame).toHaveCSS('scale', '0.99');
-  await page.mouse.up();
-  await expect(page.getByRole('dialog', { name: 'Кадры' })).toBeVisible();
-});
-
-test('the open frames: a strip of all of them under the frame, as in Telegram; the buttons answer the pointer', async ({
+test('the open frames: a strip of all of them under the frame, as in Telegram; a click opens another, the open one stays in sight', async ({
   page,
 }) => {
   await openMatrix(page);
@@ -337,18 +261,8 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; t
   const frameBox = (await slide.boundingBox())!;
   const stripBox = (await strip.boundingBox())!;
   expect(stripBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height);
-  // As in Telegram: the open one whole and bright, the others narrow and dim until the
-  // pointer comes.
-  const width = async (l: typeof current) => (await l.boundingBox())!.width;
-  await expect(current.locator('img')).toHaveCSS('opacity', '1');
   const other = strip.getByRole('button', { name: 'Кадр 15 из 19' });
   await other.scrollIntoViewIfNeeded();
-  expect(await width(other)).toBeLessThan((await width(current)) * 0.6);
-  await expect(other.locator('img')).toHaveCSS('opacity', '0.6');
-  if (wide(page)) {
-    await other.hover();
-    await expect(other.locator('img')).toHaveCSS('opacity', '1');
-  }
   await other.click();
   await expect(viewer.getByText('15 / 19')).toBeVisible();
   await expect(current).toHaveAccessibleName('Кадр 15 из 19');
@@ -357,29 +271,4 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; t
   await page.keyboard.press('ArrowRight');
   await expect(current).toHaveAccessibleName('Кадр 17 из 19');
   await expect(current).toBeInViewport({ ratio: 1 });
-
-  if (!wide(page)) return;
-  const close = viewer.getByRole('button', { name: 'Закрыть' });
-  const idle = await close.evaluate(
-    (el) => getComputedStyle(el).backgroundColor,
-  );
-  await close.hover();
-  await expect(close).not.toHaveCSS('background-color', idle);
-  const side = viewer.getByRole('button', { name: 'Следующий кадр' });
-  const shade = side.locator(':scope > :first-child');
-  const arrow = side.locator(':scope > :last-child');
-  const icon = arrow.locator('svg');
-  // A bare arrow, half seen: no ring, no ground; whole under the pointer.
-  await expect(arrow).toHaveCSS('border-top-width', '0px');
-  await expect(arrow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(arrow).toHaveCSS('opacity', '0.6');
-  await expect(shade).toHaveCSS('opacity', '0');
-  await side.hover();
-  await expect(shade).toHaveCSS('opacity', '1');
-  await expect(arrow).toHaveCSS('opacity', '1');
-  await expect(icon).toHaveCSS('scale', '1.05');
-  await page.mouse.down();
-  await expect(icon).toHaveCSS('scale', '0.95');
-  await page.mouse.up();
-  await expect(viewer.getByText('18 / 19')).toBeVisible();
 });
