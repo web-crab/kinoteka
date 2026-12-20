@@ -34,7 +34,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    // Screens ask the data hooks (`useCard`, `useTitleWindow`, …), never a source.
+    // Screens ask the data hooks (`useCards`, `useTitleWindow`, …), never a source.
     files: ['src/features/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {

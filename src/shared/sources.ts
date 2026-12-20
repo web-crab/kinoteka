@@ -7,7 +7,7 @@ import type { TmdbClient } from './tmdb/client';
 import type { WikidataClient } from './wikidata/client';
 
 // Where the data comes from: TMDB, OMDb, Wikidata. Only the data hooks in `shared` ask
-// here (`useCard`, `useTitleWindow`, …); screens never do (eslint.config.js).
+// here (`useCards`, `useTitleWindow`, …); screens never do (eslint.config.js).
 
 /** The TMDB client for the key in the settings; null without one. For the router's loaders. */
 export const tmdbOf = ({ backend, config }: Services): TmdbClient | null =>

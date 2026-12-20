@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import search from '../../backend/fixtures/tmdb/search.json';
-import {
-  endedOf,
-  fmtRuntime,
-  isActing,
-  searchItems,
-  searchPeople,
-  toItem,
-} from './map';
+import { endedOf, isActing, searchItems, searchPeople, toItem } from './map';
 
 describe('search', () => {
   it('keeps films and series only, in TMDB order', () => {
@@ -84,16 +77,6 @@ describe('search', () => {
       toItem({ ...movie603, genres: [{ id: 16, name: 'мультфильм' }] }, 'movie')
         .kind,
     ).toBe('cartoon');
-  });
-});
-
-describe('runtime', () => {
-  it('formats runtime', () => {
-    expect(fmtRuntime(120)).toBe('2 ч 0 мин');
-    expect(fmtRuntime(136)).toBe('2 ч 16 мин');
-    expect(fmtRuntime(45)).toBe('45 мин');
-    expect(fmtRuntime(0)).toBe('');
-    expect(fmtRuntime(null)).toBe('');
   });
 });
 

@@ -10,7 +10,7 @@ import {
 } from '../../shared/domain/catalog';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
-import { useCard, useImdbScores } from '../../shared/card';
+import { useCards, useTitleCard } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
@@ -136,22 +136,13 @@ export function TitlePage(props: { media: Media; id: number }) {
   const noKey = !useCfg().tmdb;
   const data = details.data;
   const mine = itemOf(catalog, itemId);
-  // The score, the award and the top place: what the title's card shows. The top is the
-  // one of its type: as the catalog, the card it came from or TMDB's answer says.
-  const kind =
-    mine?.kind ??
-    (nav.item?.id === itemId ? nav.item.kind : undefined) ??
-    data?.item.kind;
-  const card = useCard({ media, tmdb: id, kind }, true);
+  const parts = useCards(data?.parts ?? [], { status: true }).cards;
   // «Похожее» waits for the memory to be read (it is quick): shown at once in its order.
-  const imdb = useImdbScores();
-  const similar =
-    data && imdb.ready
-      ? similarOf(
-          similarPool(data.similar, [...data.parts, ...catalog.items]),
-          imdb.rating,
-        )
-      : [];
+  const pool = useCards(
+    data ? similarPool(data.similar, [...data.parts, ...catalog.items]) : [],
+    { status: true },
+  );
+  const similar = pool.ready ? similarOf(pool.cards) : [];
 
   // The record as the catalog last had it: after the basket the window keeps it, and a
   // list puts the title back as it was.
@@ -162,8 +153,13 @@ export function TitlePage(props: { media: Media; id: number }) {
     kept ??
     (nav.item?.id === itemId ? nav.item : undefined) ??
     data?.item;
-  const place = card.top && kind ? { place: card.top, kind, id } : null;
-  const score = card.rating;
+  // The score, the award and the top place: what the title's card shows. The top is the
+  // one of its type: as the catalog, the card it came from or TMDB's answer says.
+  const card = useTitleCard(base);
+  const place = card?.top
+    ? { place: card.top, kind: card.item.kind, id }
+    : null;
+  const score = card?.rating;
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
   const lists = base && (
@@ -252,7 +248,11 @@ export function TitlePage(props: { media: Media; id: number }) {
                   {lists}
                 </div>
               </div>
-              <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
+              <AwardsPanel
+                media={media}
+                imdb={data.imdb}
+                award={card?.award ?? null}
+              />
             </div>
           </div>
         ) : (
@@ -279,8 +279,7 @@ export function TitlePage(props: { media: Media; id: number }) {
         <>
           <CatalogGrid
             name="Все части"
-            items={data.parts}
-            showStatus
+            cards={parts}
             current={itemId}
             replace
           />
@@ -294,7 +293,7 @@ export function TitlePage(props: { media: Media; id: number }) {
               </div>
             </section>
           )}
-          <CatalogGrid name="Похожее" items={similar} showStatus />
+          <CatalogGrid name="Похожее" cards={similar} />
           <Stills media={media} id={id} stills={data.stills} />
         </>
       )}

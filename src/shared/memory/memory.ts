@@ -65,6 +65,8 @@ export interface Memory {
   oscar(title: Title): Award | null;
   /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
   tops: Record<KindFilter, Item[]>;
+  /** A title's place in a top by its whole id, the first 1; null outside it. */
+  place(top: KindFilter, title: Pick<Item, 'id'>): number | null;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -126,6 +128,8 @@ export function readMemory(raw: unknown): Memory | null {
       return item ? [item] : [];
     }),
   };
+  // A top's places by id, made when a card first asks.
+  const places = new Map<KindFilter, Map<string, number>>();
   return {
     date: raw.date,
     rating(title) {
@@ -155,5 +159,13 @@ export function readMemory(raw: unknown): Memory | null {
       return null;
     },
     tops,
+    place(top, title) {
+      let at = places.get(top);
+      if (!at) {
+        at = new Map(tops[top].map((item, i) => [item.id, i + 1]));
+        places.set(top, at);
+      }
+      return at.get(title.id) ?? null;
+    },
   };
 }

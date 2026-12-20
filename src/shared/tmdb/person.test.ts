@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
+import { toCard } from '../domain/card';
 import { bornText, mapPersonWindow, sortWorks } from './person';
 import type { TmdbPerson } from './types';
 
@@ -148,23 +149,32 @@ describe('mapPersonWindow', () => {
 describe('sortWorks', () => {
   const works = mapPersonWindow(raw()).tabs[0]!.works;
   const scores: Record<number, number> = { 28: 8.4, 603: 8.7, 604: 7.2 };
-  const rating = (item: { tmdb: number }) => scores[item.tmdb] ?? null;
+  // The works' cards, with IMDb's scores as the memory gives them.
+  const cards = works.map((w) => ({
+    ...toCard(w, null),
+    rating: scores[w.tmdb] ?? null,
+  }));
   it("best: by IMDb's score, the best first; what the memory lacks after, the newest first", () => {
-    const sorted = sortWorks(works, 'best', rating);
+    const sorted = sortWorks(cards, 'best').map((c) => c.item);
     expect(sorted.slice(0, 3).map((w) => w.tmdb)).toEqual([603, 28, 604]);
     const rest = sorted.slice(3).map((w) => w.year);
     expect(rest).toEqual([...rest].sort().reverse());
     expect(rest[0]).toBe('2020');
   });
   it('new: by year, the newest first', () => {
-    expect(
-      sortWorks(works, 'new', rating).map((w) => w.year),
-    ).toEqual(['2020', '2003', '1999', '1997', '1993', '1979']);
+    expect(sortWorks(cards, 'new').map((c) => c.item.year)).toEqual([
+      '2020',
+      '2003',
+      '1999',
+      '1997',
+      '1993',
+      '1979',
+    ]);
   });
   it('leaves the list it was given alone', () => {
-    const before = works.map((w) => w.id);
-    sortWorks(works, 'best', rating);
-    expect(works.map((w) => w.id)).toEqual(before);
+    const before = cards.map((c) => c.item.id);
+    sortWorks(cards, 'best');
+    expect(cards.map((c) => c.item.id)).toEqual(before);
   });
   it('a work carries no TMDB popularity', () => {
     expect(works[0]).not.toHaveProperty('popularity');

@@ -1,3 +1,4 @@
+import { useCards } from '../../shared/cards';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTopItems } from '../../shared/memory/queries';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -16,18 +17,18 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTopItems(props.kind);
+  const { cards } = useCards(top.items, { top: props.kind, status: true });
   let body;
-  if (top.items.length) {
+  if (cards.length) {
     body = (
       <div className={GRID}>
-        {top.items.map((item, i) => (
-          <div key={item.id} id={`tmdb-${item.tmdb}`} className="min-w-0">
-            <TitleCard
-              item={item}
-              sizes={GRID_SIZES}
-              showStatus
-              place={i + 1}
-            />
+        {cards.map((card) => (
+          <div
+            key={card.item.id}
+            id={`tmdb-${card.item.tmdb}`}
+            className="min-w-0"
+          >
+            <TitleCard card={card} sizes={GRID_SIZES} />
           </div>
         ))}
       </div>

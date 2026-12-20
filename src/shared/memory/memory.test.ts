@@ -137,6 +137,17 @@ test('«Всё»: the places of the four tops, the best first, as their records'
   expect(readMemory(odd)!.tops.all.map((i) => i.id)).toEqual(['movie:278']);
 });
 
+test('a place in a top by the whole id: the first is 1, outside the top null', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.place('film', { id: 'movie:278' })).toBe(1);
+  expect(memory.place('all', { id: 'movie:278' })).toBe(2);
+  expect(memory.place('all', { id: 'tv:94605' })).toBe(1);
+  // TMDB numbers films and series apart; a cartoon is not among the films.
+  expect(memory.place('film', { id: 'tv:278' })).toBeNull();
+  expect(memory.place('film', { id: 'movie:129' })).toBeNull();
+  expect(memory.place('cartoon', { id: 'movie:129' })).toBe(1);
+});
+
 test('a file of another shape is no memory', () => {
   expect(readMemory(null)).toBeNull();
   expect(readMemory({})).toBeNull();

@@ -1,9 +1,7 @@
 import { Star } from 'lucide-react';
-import { awardText, seasonsText } from '../../shared/domain/titleMeta';
-import { fmtRuntime } from '../../shared/tmdb/map';
+import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { Medal } from '../../shared/ui/Medal';
-import type { CardInfo } from '../../shared/card';
 
 /** From this score up the star is in the accent colour; below it is grey. */
 export const GOOD = 7;
@@ -19,15 +17,15 @@ const CHIP =
  * a series' seasons and episodes (the genres are under the title). A screen reader hears
  * the score, the place and the award.
  */
-export function PosterInfo(props: { info: CardInfo }) {
-  const { rating, top, award } = props.info;
+export function PosterInfo(props: { card: Card }) {
+  const { rating, top, award } = props.card;
   const won = award?.won ? award : null;
   const heard = (
     <span className="sr-only">
       {typeof rating === 'number' && `рейтинг ${rating.toFixed(1)} `}
       {rating === null && 'без оценки '}
       {top && `№ ${top} в топе `}
-      {award && awardText(award)}
+      {award?.text}
     </span>
   );
   return (
@@ -73,14 +71,13 @@ export function PosterInfo(props: { info: CardInfo }) {
           № {top}
         </span>
       )}
-      <Panel info={props.info} />
+      <Panel more={props.card.more} />
     </>
   );
 }
 
-function Panel(props: { info: CardInfo }) {
-  const { runtime, seasons, episodes } = props.info;
-  const more = seasons ? seasonsText(seasons, episodes) : fmtRuntime(runtime);
+function Panel(props: { more: string }) {
+  const { more } = props;
   if (!more) return null;
   return (
     <span

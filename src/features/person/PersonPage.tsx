@@ -1,7 +1,7 @@
 import { ArrowDownUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useCatalog } from '../../app/context';
-import { useImdbScores } from '../../shared/card';
+import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Item } from '../../shared/domain/types';
 import {
@@ -57,13 +57,14 @@ function Awards(props: { person: PersonWindow }) {
 }
 
 /**
- * The works as list cards, in the chosen order. The best first takes IMDb's scores from
- * the memory: till it has been read, poster-shaped placeholders, so the cards do not jump.
+ * The works as list cards, in the chosen order. The best first sorts by the cards' IMDb
+ * scores, from the memory: till it has been read, poster-shaped placeholders, so the cards
+ * do not jump.
  */
 function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
   const { works, order } = props;
-  const imdb = useImdbScores();
-  if (order === 'best' && !imdb.ready) {
+  const { cards, ready } = useCards(works, { status: true });
+  if (order === 'best' && !ready) {
     return (
       <div
         data-testid="filmography-skeleton"
@@ -81,13 +82,8 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
   }
   return (
     <div className={cx(GRID, 'mt-4')}>
-      {sortWorks(works, order, imdb.rating).map((w) => (
-        <TitleCard
-          key={w.id}
-          item={w}
-          sizes={GRID_SIZES}
-          showStatus
-        />
+      {sortWorks(cards, order).map((card) => (
+        <TitleCard key={card.item.id} card={card} sizes={GRID_SIZES} />
       ))}
     </div>
   );

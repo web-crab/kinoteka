@@ -1,5 +1,6 @@
 import { useMatch } from '@tanstack/react-router';
 import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
+import { useCards } from '../../shared/cards';
 import { useWide } from '../../shared/lib/useWide';
 import { addQuery } from '../../shared/domain/recent';
 import { visibleItems } from '../../shared/domain/filters';
@@ -16,8 +17,8 @@ import { usePlace } from './usePlace';
 function CatalogSection() {
   const { catalog } = useCatalog();
   const { view } = useCatalogPlace();
-  const items = visibleItems(catalog, view);
-  if (items.length) return <CatalogGrid items={items} />;
+  const { cards } = useCards(visibleItems(catalog, view));
+  if (cards.length) return <CatalogGrid cards={cards} />;
   // An empty list, or tags that match nothing, say nothing: the list's title counts 0.
   // Only an empty catalog has a message.
   if (catalog.items.length) return null;
