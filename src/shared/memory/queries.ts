@@ -83,6 +83,20 @@ export interface TopState {
 
 const NO_ITEMS: readonly Item[] = [];
 
+/** How many titles each top holds; none while there is no memory. */
+export function useTopCounts(): Record<KindFilter, number> | null {
+  const { memory } = useMemory();
+  if (!memory) return null;
+  const { tops } = memory;
+  return {
+    all: tops.all.length,
+    film: tops.film.length,
+    series: tops.series.length,
+    cartoon: tops.cartoon.length,
+    animseries: tops.animseries.length,
+  };
+}
+
 /** The 250 best of a type or of all, from the memory: no request of its own. */
 export function useTopItems(kind: KindFilter): TopState {
   const { memory, settled } = useMemory();

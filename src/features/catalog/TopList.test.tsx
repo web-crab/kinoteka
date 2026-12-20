@@ -13,8 +13,11 @@ const heading = (name: string) =>
   screen.queryByRole('heading', { level: 2, name });
 /** The type of the top: the left column's «Тип», a row under the header on a phone. */
 const types = () => screen.getByRole('group', { name: 'Тип' });
+/** A type of «Тип» by its name, with its count or without. */
 const type = (name: string | RegExp) =>
-  within(types()).getByRole('link', { name });
+  within(types()).getByRole('link', {
+    name: typeof name === 'string' ? new RegExp(`^${name}( \\d+)?$`) : name,
+  });
 /** The cards of the main part, in order: links to a window. */
 const cards = () =>
   within(main())
@@ -81,7 +84,7 @@ it(
 );
 
 it(
-  'the top in place of the list: no step of history, no list; its type in «Тип», with «Всё» and no counts; no tags',
+  'the top in place of the list: no step of history, no list; its type in «Тип», with «Всё» and how many each top holds; no tags',
   async () => {
     seeEverything();
     const { user, router } = await renderApp({ view: { st: 'liked' } });
@@ -95,7 +98,13 @@ it(
       within(types())
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Всё', 'Фильмы', 'Сериалы', 'Мультфильмы', 'Мультсериалы']);
+    ).toEqual([
+      'Всё 250',
+      'Фильмы 250',
+      'Сериалы 250',
+      'Мультфильмы 250',
+      'Мультсериалы 250',
+    ]);
     expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
     expect(type('Всё')).not.toHaveAttribute('aria-current');
     const lists = screen.getByRole('navigation', { name: 'Статусы' });

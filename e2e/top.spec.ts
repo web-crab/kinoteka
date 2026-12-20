@@ -26,8 +26,10 @@ test('the top: from the left column on a computer, the search page on a phone; i
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
   const types = page.getByRole('group', { name: 'Тип' });
-  const type = (name: string) => types.getByRole('link', { name, exact: true });
+  const type = (name: string) =>
+    types.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
   await expect(type('Всё')).toHaveAttribute('aria-current', 'page');
+  await expect(type('Всё')).toHaveText('Всё 250');
   await type('Фильмы').click();
   await expect(page).toHaveURL(/\?top=film$/);
   await expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
@@ -109,7 +111,7 @@ test('on a computer the left column leads to the top of the type chosen; the typ
   await expect(item).toHaveAttribute('aria-current', 'page');
   await page
     .getByRole('group', { name: 'Тип' })
-    .getByRole('link', { name: 'Мультфильмы', exact: true })
+    .getByRole('link', { name: /^Мультфильмы \d+$/ })
     .click();
   await statusTab(page, 'Напотом').click();
   await expect(page).toHaveURL(/\?st=later&kind=cartoon$/);
