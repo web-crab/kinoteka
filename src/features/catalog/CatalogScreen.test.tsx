@@ -23,10 +23,16 @@ const main = () => screen.getByRole('main');
 const cards = () => within(main()).getAllByRole('link');
 const tab = (name: string) => screen.getByRole('link', { name });
 
+const startsWith = (name: string) =>
+  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`);
+
 function expectCards(names: string[]) {
   const list = cards();
   expect(list).toHaveLength(names.length);
-  names.forEach((name, i) => expect(list[i]).toHaveAccessibleName(name));
+  // The title and the year; what the memory adds (the score, the place) may follow.
+  names.forEach((name, i) =>
+    expect(list[i]).toHaveAccessibleName(startsWith(name)),
+  );
 }
 
 it('shows status tabs with counts', async () => {
@@ -343,7 +349,7 @@ it("without an OMDb key a card shows the memory's IMDb score and Oscars, a serie
   ).toBeVisible();
 });
 
-it("a series' card shows all at once, when OMDb has answered for its Emmy", async () => {
+it("a series' card: the score at once from the memory, the Emmy when OMDb has answered", async () => {
   seeEverything();
   const answers: ((raw: OmdbTitle) => void)[] = [];
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
@@ -359,7 +365,9 @@ it("a series' card shows all at once, when OMDb has answered for its Emmy", asyn
     }),
   ).toBeVisible();
   const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
-  expect(arcane).not.toHaveAccessibleName(/рейтинг/);
+  expect(arcane).toHaveAccessibleName(
+    'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе',
+  );
   act(() =>
     answers[0]!({
       Response: 'True',
@@ -393,10 +401,10 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
   backend.remote.setMemory({
     ...fakeMemoryFile(),
-    ratings: packRatings([
-      [133093, 69, 2_205_000],
-      [11126994, 70, 350_000],
-    ]),
+    ratings: {
+      movie: packRatings([[603, 69]]),
+      tv: packRatings([[94605, 70]]),
+    },
   });
   await renderAppWith(services);
   const matrix = await within(main()).findByRole('link', {
@@ -412,6 +420,24 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
   expect(star(matrix)).toHaveClass('text-mauve-400');
   expect(star(matrix)).not.toHaveClass('text-accent');
   expect(star(arcane)).toHaveClass('text-accent');
+});
+
+it('a title the memory does not hold: a muted «—» instead of the score', async () => {
+  seeEverything();
+  const { services, backend } = createTestServices({ view: { st: 'liked' } });
+  backend.remote.setMemory({
+    ...fakeMemoryFile(),
+    ratings: { movie: packRatings([]), tv: packRatings([[94605, 90]]) },
+  });
+  await renderAppWith(services);
+  const matrix = await within(main()).findByRole('link', {
+    name: /^Матрица 1999, США без оценки /,
+  });
+  const dash = within(matrix).getByText('—');
+  expect(dash).toHaveClass('text-mauve-400');
+  expect(dash.parentElement!.querySelector('svg')).toHaveClass(
+    'text-mauve-400',
+  );
 });
 
 it('shows the «Тестовые данные» badge in fake mode', async () => {

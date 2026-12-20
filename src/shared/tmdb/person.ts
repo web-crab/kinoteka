@@ -183,21 +183,21 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
 }
 
 /**
- * A copy in the chosen order. Popular: the most known on IMDb first (its votes, from the
- * memory); what the memory does not hold after them, the newest first. New: the newest
- * first, a year's works in TMDB's order. The sort is stable.
+ * A copy in the chosen order. Best: IMDb's best score first (from the memory); what the
+ * memory does not hold after, the newest first. New: the newest first, a year's works in
+ * TMDB's order. The sort is stable.
  */
 export function sortWorks(
   works: readonly Work[],
-  order: 'popular' | 'new',
-  votes: (item: Item) => number | null,
+  order: 'best' | 'new',
+  rating: (item: Item) => number | null,
 ): Work[] {
   const byYear = (a: Work, b: Work) =>
     (b.item.year || '0').localeCompare(a.item.year || '0');
   return [...works].sort(
-    order === 'popular'
+    order === 'best'
       ? (a, b) =>
-          (votes(b.item) ?? -1) - (votes(a.item) ?? -1) || byYear(a, b)
+          (rating(b.item) ?? -1) - (rating(a.item) ?? -1) || byYear(a, b)
       : byYear,
   );
 }

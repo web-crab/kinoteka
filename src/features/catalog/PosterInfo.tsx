@@ -16,7 +16,8 @@ const CHIP =
   'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
 
 /**
- * What sits on a card's poster: at the upper left the score and a won award, at the
+ * What sits on a card's poster: at the upper left the score (a muted «—» for a title the
+ * memory does not hold) and a won award, at the
  * upper right (on a phone, where the row is too narrow, the lower right) the place among
  * 250 best of its type (IMDb); on hover or remote focus a panel with the
  * genres and a film's runtime or a series' seasons and episodes. A screen reader hears
@@ -27,7 +28,8 @@ export function PosterInfo(props: { info: CardInfo }) {
   const won = award?.won ? award : null;
   const heard = (
     <span className="sr-only">
-      {rating !== null && `рейтинг ${rating.toFixed(1)} `}
+      {typeof rating === 'number' && `рейтинг ${rating.toFixed(1)} `}
+      {rating === null && 'без оценки '}
       {top && `№ ${top} в топе `}
       {award && awardText(award)}
     </span>
@@ -35,22 +37,28 @@ export function PosterInfo(props: { info: CardInfo }) {
   return (
     <>
       {heard}
-      {(rating !== null || won) && (
+      {(rating !== undefined || won) && (
         <span
           aria-hidden="true"
           className="absolute top-1.5 left-1.5 z-[1] flex gap-1"
         >
-          {rating !== null && (
+          {rating !== undefined && (
             <span className={CHIP}>
               <Star
                 size="0.9em"
                 strokeWidth={1}
                 className={cx(
                   'fill-current',
-                  rating < GOOD ? 'text-mauve-400' : 'text-accent',
+                  rating === null || rating < GOOD
+                    ? 'text-mauve-400'
+                    : 'text-accent',
                 )}
               />
-              {rating.toFixed(1)}
+              {rating === null ? (
+                <span className="text-mauve-400">—</span>
+              ) : (
+                rating.toFixed(1)
+              )}
             </span>
           )}
           {won && (

@@ -9,12 +9,11 @@ import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
+import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
+import { packRatings } from '../../shared/memory/codec';
 import { searchItems } from '../../shared/tmdb/map';
-import type {
-  TmdbDetails,
-  TmdbSearchResponse,
-} from '../../shared/tmdb/types';
+import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
 import {
   createTestServices,
@@ -256,9 +255,29 @@ it("«Похожее»: IMDb's best score first, a title the memory does not kno
   // 8.8, 8.7, 8.2; «Терминатор 2» is not in the fake memory.
   const links = within(similar).getAllByRole('link');
   expect(links).toHaveLength(4);
-  ['Криминальное чтиво', 'Интерстеллар', 'Ходячий замок', 'Терминатор 2'].forEach(
-    (name, i) => expect(links[i]).toHaveAccessibleName(new RegExp(`^${name}`)),
+  [
+    'Криминальное чтиво',
+    'Интерстеллар',
+    'Ходячий замок',
+    'Терминатор 2',
+  ].forEach((name, i) =>
+    expect(links[i]).toHaveAccessibleName(new RegExp(`^${name}`)),
   );
+});
+
+it('a title the memory does not hold: «— IMDb», muted, and OMDb is not asked', async () => {
+  const { services, backend } = createTestServices();
+  const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
+  backend.remote.setMemory({
+    ...fakeMemoryFile(),
+    ratings: { movie: packRatings([]), tv: packRatings([]) },
+  });
+  await renderAppWith(services, { path: '/movie/603' });
+  const score = (await within(win()).findByText('IMDb')).parentElement!;
+  // A screen reader hears «без оценки».
+  expect(score).toHaveTextContent(/^—без оценки IMDb$/);
+  expect(within(score).getByText('—')).toHaveClass('text-mauve-400');
+  expect(asked).not.toHaveBeenCalled();
 });
 
 it("the window's score is IMDb's from the memory, without asking OMDb", async () => {

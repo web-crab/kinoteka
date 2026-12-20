@@ -1,7 +1,7 @@
 import { kindOf } from '../shared/domain/catalog';
 import type { Kind, Media } from '../shared/domain/types';
 import { KINDS, mediaOf } from '../shared/memory/build';
-import { imdbNumber, packRatings } from '../shared/memory/codec';
+import { packRatings } from '../shared/memory/codec';
 import type { MemoryFile, TopEntry } from '../shared/memory/memory';
 import { awardOf } from '../shared/omdb/map';
 import type { OmdbTitle } from '../shared/omdb/client';
@@ -11,7 +11,8 @@ import topFixture from './fixtures/tmdb/top.json';
 import votes from './fixtures/tmdb/votes.json';
 
 // The memory the fake data repo holds, as the monthly build would write it from the
-// fixtures: IMDb's scores, votes and Oscars of omdb.json, the tops of top.json.
+// fixtures: IMDb's scores and Oscars of omdb.json by the TMDB ids of tmdb/votes.json, the
+// tops of top.json.
 
 /** The first TMDB id of a top's fillers, and the word of their names: «Мультфильм № 5». */
 export const FILLER: Record<Kind, [number, string]> = {
@@ -27,12 +28,21 @@ export const isFiller = (id: number) => id > 8_000_000 && id <= 9_100_250;
 /** Not in the memory: its score comes from OMDb. */
 export const NOT_REMEMBERED = 'tt0328832';
 
+type Brief = { imdb_id?: string; external_ids?: { imdb_id?: string } };
+const briefs = votes as Record<string, Brief>;
+
 const imdbOf = (media: Media, id: number): string => {
-  const brief = (votes as Record<string, { imdb_id?: string }>)[
-    `${media}:${id}`
-  ];
-  return brief?.imdb_id ?? '';
+  const brief = briefs[`${media}:${id}`];
+  return brief?.imdb_id ?? brief?.external_ids?.imdb_id ?? '';
 };
+
+/** IMDb id → the fixture title on TMDB: what the monthly build learns from TMDB's /find. */
+const LINKS = new Map(
+  Object.keys(briefs).map((key) => {
+    const [media, id] = key.split(':') as [Media, string];
+    return [imdbOf(media, Number(id)), { media, tmdb: Number(id) }] as const;
+  }),
+);
 
 function topOf(kind: Kind): TopEntry[] {
   const media = mediaOf(kind);
@@ -65,27 +75,29 @@ function topOf(kind: Kind): TopEntry[] {
 }
 
 export function fakeMemoryFile(): MemoryFile {
-  const titles = Object.entries(omdbFixture as Record<string, OmdbTitle>);
-  const rated = titles.flatMap(([id, t]) => {
-    const n = imdbNumber(id);
-    const score = Number.parseFloat(t.imdbRating ?? '');
-    const votes = Number((t.imdbVotes ?? '').replaceAll(',', ''));
-    return n !== null && id !== NOT_REMEMBERED && Number.isFinite(score)
-      ? [[n, Math.round(score * 10), votes || 100] as const]
-      : [];
-  });
+  const ratings: Record<Media, [number, number][]> = { movie: [], tv: [] };
   const oscars: Record<string, [number, number]> = {};
-  for (const [id, t] of titles) {
+  for (const [imdb, t] of Object.entries(
+    omdbFixture as Record<string, OmdbTitle>,
+  )) {
+    const link = LINKS.get(imdb);
+    if (!link || imdb === NOT_REMEMBERED) continue;
+    const score = Number.parseFloat(t.imdbRating ?? '');
+    if (Number.isFinite(score)) {
+      ratings[link.media].push([link.tmdb, Math.round(score * 10)]);
+    }
     const award = awardOf(t.Awards);
-    const n = imdbNumber(id);
-    if (award?.name === 'oscar' && n !== null && id !== NOT_REMEMBERED) {
-      oscars[n] = award.won ? [award.count, 0] : [0, award.count];
+    if (award?.name === 'oscar' && link.media === 'movie') {
+      oscars[link.tmdb] = award.won ? [award.count, 0] : [0, award.count];
     }
   }
   return {
     v: 2,
     date: '2026-12-01',
-    ratings: packRatings(rated),
+    ratings: {
+      movie: packRatings(ratings.movie),
+      tv: packRatings(ratings.tv),
+    },
     oscars,
     tops: Object.fromEntries(KINDS.map((k) => [k, topOf(k)])) as Record<
       Kind,

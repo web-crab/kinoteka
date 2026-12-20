@@ -18,7 +18,7 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  * 7: a card holds TMDB's brief alone, OMDb's answer is a query of its own; a person's works
  *    go without TMDB's popularity.
  */
-export const VERSION = 7;
+export const VERSION = 8;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */

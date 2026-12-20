@@ -1,14 +1,17 @@
-// Builds imdb.json, the site's memory: IMDb's scores, the four tops, the Oscars.
-// Runs once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it
-// as it is, without npm packages.
+// Builds imdb.json, the site's memory: IMDb's scores, the four tops, the Oscars, all by
+// TMDB id. Runs once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24
+// runs it as it is, without npm packages.
 //
-//   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json
+//   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
 //   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the two .tsv.gz>
 //
-// --no-tmdb: the tops with IMDb's English names and no TMDB ids, to look at them on real
-// data without a TMDB key. --from: the datasets from a folder instead of datasets.imdbws.com.
-import { createReadStream } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+// --links: the IMDb → TMDB links kept between months (read and written back). The first
+// run asks TMDB about every rated title, some 210 thousand, for about an hour and a half;
+// a month later only the new ones. --no-tmdb: no links asked, the tops with IMDb's English
+// names and no TMDB ids, to look at them on real data without a TMDB key. --from: the
+// datasets from a folder instead of datasets.imdbws.com.
+import { createReadStream, existsSync, writeFileSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
@@ -17,6 +20,7 @@ import { createGunzip } from 'node:zlib';
 import type { Kind } from '../src/shared/domain/types.ts';
 import {
   KINDS,
+  MIN_VOTES,
   mediaOf,
   oscarsFrom,
   readBasics,
@@ -32,6 +36,13 @@ import {
   OSCAR_CATEGORIES,
   oscarQueries,
 } from '../src/shared/memory/job.ts';
+import {
+  findLink,
+  linkAll,
+  linksFile,
+  readLinks,
+  toAsk,
+} from '../src/shared/memory/links.ts';
 import type { TopEntry } from '../src/shared/memory/memory.ts';
 
 const DATASETS = 'https://datasets.imdbws.com/';
@@ -44,6 +55,9 @@ const args = process.argv.slice(2);
 const out = args.find((a) => !a.startsWith('--')) ?? 'imdb.json';
 const noTmdb = args.includes('--no-tmdb');
 const from = args.find((a) => a.startsWith('--from='))?.slice('--from='.length);
+const linksPath =
+  args.find((a) => a.startsWith('--links='))?.slice('--links='.length) ??
+  'imdb-tmdb.json';
 const key = process.env.TMDB_KEY ?? '';
 if (!noTmdb && !key) {
   console.error('Нужен ключ TMDB в TMDB_KEY (или --no-tmdb)');
@@ -129,14 +143,55 @@ console.log(
   `\n«Оскары»: ${categories.length} категорий, ${Object.keys(oscars).length} фильмов, ${took()}`,
 );
 
+// IMDb → TMDB: the rated titles and the Oscar films, asked once and kept between months.
+const links = readLinks(
+  existsSync(linksPath) ? JSON.parse(await readFile(linksPath, 'utf8')) : null,
+);
+const kept = new Set(titles.map((t) => t.imdb));
+const wanted = [
+  ...titles.filter((t) => t.votes >= MIN_VOTES),
+  ...Object.keys(oscars)
+    .map(Number)
+    .filter((imdb) => !kept.has(imdb))
+    .map((imdb) => ({ imdb, type: 'movie', year: '' })),
+];
+const asking = noTmdb ? [] : toAsk(wanted, links, new Date().getUTCFullYear());
+console.log(
+  `\nСвязи IMDb → TMDB: ${links.size} известно, спрашиваю ${asking.length}, ${took()}`,
+);
+// Kept every 10 000 answers too: a run cut short by the job's time limit keeps what it
+// learned, and the job commits it; the next run asks only the rest.
+const saveLinks = () =>
+  writeFileSync(linksPath, JSON.stringify(linksFile(links)) + '\n');
+const { failed } = await linkAll(
+  asking,
+  links,
+  (t) => findLink(t.imdb, t.type, key, fetch),
+  20,
+  (done, total) => {
+    saveLinks();
+    console.log(`  ${done} из ${total}, ${took()}`);
+  },
+);
+if (noTmdb) {
+  console.log(`Без TMDB: связи только из ${linksPath}, файл не меняется`);
+} else {
+  saveLinks();
+  console.log(
+    `${linksPath}: ${links.size} связей, не ответил TMDB: ${failed} (спрошу в следующий раз), ${took()}`,
+  );
+}
+
 const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
+  links,
   oscars,
   tops,
 });
 const text = JSON.stringify(file);
 await writeFile(out, text + '\n');
+const count = (p: { ids: string }) => (p.ids ? p.ids.split(',').length : 0);
 console.log(
-  `\n${out}: ${file.ratings.scores.length} оценок, ${Math.round(text.length / 1024)} КБ, ${took()}`,
+  `\n${out}: ${count(file.ratings.movie)} оценок фильмов, ${count(file.ratings.tv)} сериалов, ${Object.keys(file.oscars).length} фильмов с «Оскарами», ${Math.round(text.length / 1024)} КБ, ${took()}`,
 );

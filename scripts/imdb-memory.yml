@@ -5,6 +5,10 @@
 # and variables → Actions): ключ TMDB, тот же, что в настройках сайта.
 #
 # Запускается 1-го числа каждого месяца, вручную — Actions → IMDb memory → Run workflow.
+# Рядом с imdb.json задача хранит imdb-tmdb.json: какой номер TMDB у каждого фильма IMDb.
+# Первый запуск спрашивает TMDB обо всех фильмах с оценкой, около полутора часов; дальше —
+# только о новых, несколько минут. Не успела сборка за 200 минут — задача всё равно
+# сохраняет, что узнала, и следующий запуск спрашивает только остальное.
 # Скрипт берётся из публичного репозитория сайта (ветка main); данные IMDb остаются в
 # приватном репозитории: их можно использовать только лично и не публиковать.
 name: IMDb memory
@@ -23,7 +27,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -34,14 +38,16 @@ jobs:
         with:
           node-version: 24
       - name: Build imdb.json
+        timeout-minutes: 200
         run: node site/scripts/imdb-memory.ts imdb.json
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
       - name: Commit
+        if: ${{ always() }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add imdb.json
+          for f in imdb.json imdb-tmdb.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Память IMDb: $(date -u +%Y-%m-%d)"
           git pull --rebase

@@ -148,14 +148,10 @@ describe('mapPersonWindow', () => {
 
 describe('sortWorks', () => {
   const works = mapPersonWindow(raw()).tabs[0]!.works;
-  const imdbVotes: Record<number, number> = {
-    603: 2_200_000,
-    28: 700_000,
-    604: 650_000,
-  };
-  const votes = (item: { tmdb: number }) => imdbVotes[item.tmdb] ?? null;
-  it('popular: by IMDb votes, the most known first; what the memory lacks after, the newest first', () => {
-    const sorted = sortWorks(works, 'popular', votes);
+  const scores: Record<number, number> = { 28: 8.4, 603: 8.7, 604: 7.2 };
+  const rating = (item: { tmdb: number }) => scores[item.tmdb] ?? null;
+  it("best: by IMDb's score, the best first; what the memory lacks after, the newest first", () => {
+    const sorted = sortWorks(works, 'best', rating);
     expect(sorted.slice(0, 3).map((w) => w.item.tmdb)).toEqual([603, 28, 604]);
     const rest = sorted.slice(3).map((w) => w.item.year);
     expect(rest).toEqual([...rest].sort().reverse());
@@ -163,12 +159,12 @@ describe('sortWorks', () => {
   });
   it('new: by year, the newest first', () => {
     expect(
-      sortWorks(works, 'new', votes).map((w: Work) => w.item.year),
+      sortWorks(works, 'new', rating).map((w: Work) => w.item.year),
     ).toEqual(['2020', '2003', '1999', '1997', '1993', '1979']);
   });
   it('leaves the list it was given alone', () => {
     const before = works.map((w) => w.item.id);
-    sortWorks(works, 'popular', votes);
+    sortWorks(works, 'best', rating);
     expect(works.map((w) => w.item.id)).toEqual(before);
   });
   it('a work carries no TMDB popularity', () => {

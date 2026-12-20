@@ -8,10 +8,8 @@ export interface Award {
   count: number;
 }
 
-/** What a card takes from OMDb: a few bytes per title in the saved cache. */
+/** What a card takes from OMDb: a series' Emmys, a few bytes per title in the saved cache. */
 export interface OmdbInfo {
-  /** IMDb score out of 10; null when IMDb has none. */
-  imdb: number | null;
   award: Award | null;
 }
 
@@ -29,10 +27,6 @@ export function awardOf(text: string | undefined): Award | null {
 }
 
 export function omdbInfo(raw: OmdbTitle): OmdbInfo {
-  if (raw.Response !== 'True') return { imdb: null, award: null };
-  const score = Number.parseFloat(raw.imdbRating ?? '');
-  return {
-    imdb: Number.isFinite(score) ? score : null,
-    award: awardOf(raw.Awards),
-  };
+  if (raw.Response !== 'True') return { award: null };
+  return { award: awardOf(raw.Awards) };
 }

@@ -3,77 +3,66 @@
     "Title": "The Matrix",
     "Response": "True",
     "imdbRating": "8.7",
-    "imdbVotes": "2,205,000",
     "Awards": "Won 4 Oscars. 42 wins & 52 nominations total"
   },
   "tt0137523": {
     "Title": "Fight Club",
     "Response": "True",
     "imdbRating": "8.8",
-    "imdbVotes": "2,640,000",
     "Awards": "Nominated for 1 Oscar. 12 wins & 38 nominations total"
   },
   "tt11126994": {
     "Title": "Arcane",
     "Response": "True",
     "imdbRating": "9.0",
-    "imdbVotes": "350,000",
     "Awards": "Won 8 Primetime Emmys. 41 wins & 13 nominations total"
   },
   "tt0816692": {
     "Title": "Interstellar",
     "Response": "True",
     "imdbRating": "8.7",
-    "imdbVotes": "2,450,000",
     "Awards": "Won 1 Oscar. 45 wins & 148 nominations total"
   },
   "tt0245429": {
     "Title": "Spirited Away",
     "Response": "True",
     "imdbRating": "8.6",
-    "imdbVotes": "960,000",
     "Awards": "Won 1 Oscar. 58 wins & 31 nominations total"
   },
   "tt0347149": {
     "Title": "Howl's Moving Castle",
     "Response": "True",
     "imdbRating": "8.2",
-    "imdbVotes": "460,000",
     "Awards": "Nominated for 1 Oscar. 14 wins & 20 nominations total"
   },
   "tt0903747": {
     "Title": "Breaking Bad",
     "Response": "True",
     "imdbRating": "9.5",
-    "imdbVotes": "2,300,000",
     "Awards": "Won 16 Primetime Emmys. 172 wins & 269 nominations total"
   },
   "tt0110912": {
     "Title": "Pulp Fiction",
     "Response": "True",
     "imdbRating": "8.8",
-    "imdbVotes": "2,280,000",
     "Awards": "Won 1 Oscar. 69 wins & 73 nominations total"
   },
   "tt0944947": {
     "Title": "Game of Thrones",
     "Response": "True",
     "imdbRating": "9.2",
-    "imdbVotes": "2,400,000",
     "Awards": "Won 59 Primetime Emmys. 396 wins & 656 nominations total"
   },
   "tt0109830": {
     "Title": "Forrest Gump",
     "Response": "True",
     "imdbRating": "8.8",
-    "imdbVotes": "2,360,000",
     "Awards": "Won 6 Oscars. 51 wins & 74 nominations total"
   },
   "tt0328832": {
     "Title": "The Animatrix",
     "Response": "True",
     "imdbRating": "7.3",
-    "imdbVotes": "120,000",
     "Awards": "2 wins & 4 nominations"
   }
 }

@@ -73,10 +73,13 @@ describe('fake memory', () => {
     const gh = fresh().github(cfg)!;
     const got = (await gh.imdb())!;
     const memory = readMemory(JSON.parse(got.text!))!;
-    expect(memory.rating('tt0133093')).toBe(8.7);
-    expect(memory.rating('tt0328832')).toBeNull();
-    expect(memory.oscar('tt0109830')).toMatchObject({ won: true, count: 6 });
-    expect(memory.oscar('tt0944947')).toBeNull();
+    expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
+    expect(memory.rating({ media: 'movie', tmdb: 55931 })).toBeNull();
+    expect(memory.oscar({ media: 'movie', tmdb: 13 })).toMatchObject({
+      won: true,
+      count: 6,
+    });
+    expect(memory.oscar({ media: 'tv', tmdb: 1399 })).toBeNull();
     expect(memory.tops.film).toHaveLength(250);
     expect(memory.tops.film[117]).toMatchObject({ id: 'movie:603' });
     expect(memory.tops.cartoon[10]).toMatchObject({ id: 'movie:129' });

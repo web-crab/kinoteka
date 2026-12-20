@@ -14,10 +14,16 @@ afterEach(() => vi.restoreAllMocks());
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const region = (name: string) => screen.getByRole('region', { name });
+const startsWith = (name: string) =>
+  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`);
+
 function expectCards(el: HTMLElement, names: string[]) {
   const list = within(el).getAllByRole('link');
   expect(list).toHaveLength(names.length);
-  names.forEach((name, i) => expect(list[i]).toHaveAccessibleName(name));
+  // The title and the year; what the memory adds (the score, the place) may follow.
+  names.forEach((name, i) =>
+    expect(list[i]).toHaveAccessibleName(startsWith(name)),
+  );
 }
 
 it('one letter shows only own matches', async () => {
@@ -25,7 +31,7 @@ it('one letter shows only own matches', async () => {
   await user.type(searchbox(), 'м');
   expect(
     within(region('В кинотеке')).getByRole('link', {
-      name: 'Топчик Матрица 1999',
+      name: /^Топчик Матрица 1999( |$)/,
     }),
   ).toBeVisible();
   expect(screen.queryByText('В каталоге')).toBeNull();
@@ -126,23 +132,23 @@ it('finds in TMDB after typing', async () => {
     }),
   ).toBeVisible();
   expect(
-    within(tmdb).getByRole('link', { name: 'Аниматрица 2003' }),
+    within(tmdb).getByRole('link', { name: /^Аниматрица 2003( |$)/ }),
   ).toBeVisible();
   expect(within(tmdb).getAllByRole('link')).toHaveLength(2);
   const own = region('В кинотеке');
   expect(within(own).getAllByRole('link')).toHaveLength(1);
   expect(
-    within(own).getByRole('link', { name: 'Топчик Матрица 1999' }),
+    within(own).getByRole('link', { name: /^Топчик Матрица 1999( |$)/ }),
   ).toBeVisible();
 });
 
-it("a TMDB result in sight shows its country; unknown to IMDb, no score: never TMDB's", async () => {
+it("a TMDB result in sight shows its country; unknown to IMDb: «без оценки», never TMDB's score", async () => {
   seeEverything();
   const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
   expect(
     await within(region('В каталоге')).findByRole('link', {
-      name: 'Матрица: Перезагрузка 2003, США',
+      name: 'Матрица: Перезагрузка 2003, США без оценки',
     }),
   ).toBeVisible();
 });
@@ -153,7 +159,7 @@ it('the kind filter applies to both lists', async () => {
   await user.type(searchbox(), 'мат');
   const tmdb = region('В каталоге');
   await within(tmdb).findByRole('link', {
-    name: 'Аниматрица 2003',
+    name: /^Аниматрица 2003( |$)/,
   });
   expect(within(tmdb).getAllByRole('link')).toHaveLength(1);
   expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
@@ -172,7 +178,7 @@ it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тег
   await user.type(searchbox(), 'мат');
   const tmdb = region('В каталоге');
   await within(tmdb).findByRole('link', {
-    name: 'Аниматрица 2003',
+    name: /^Аниматрица 2003( |$)/,
   });
   expect(screen.getByRole('link', { name: 'Всё 3' })).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'пересмотреть 1' }));
@@ -205,7 +211,7 @@ it('fast typing shows results of the last query only', async () => {
   const tmdb = region('В каталоге');
   expect(
     await within(tmdb).findByRole('link', {
-      name: 'Форрест Гамп 1994',
+      name: /^Форрест Гамп 1994( |$)/,
     }),
   ).toBeVisible();
   expect(within(tmdb).getAllByRole('link')).toHaveLength(1);
@@ -232,7 +238,7 @@ it('replacing the query hides the results of the old one at once', async () => {
   );
   expect(
     await within(region('В каталоге')).findByRole('link', {
-      name: 'Форрест Гамп 1994',
+      name: /^Форрест Гамп 1994( |$)/,
     }),
   ).toBeVisible();
 });

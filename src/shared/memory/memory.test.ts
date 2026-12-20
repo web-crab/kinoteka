@@ -14,11 +14,14 @@ const entry = (tmdb: number, title: string) => ({
 const FILE: MemoryFile = {
   v: 2,
   date: '2026-12-01',
-  ratings: packRatings([
-    [133093, 87, 2_200_000],
-    [11126994, 90, 350_000],
-  ]),
-  oscars: { '133093': [4, 4], '137523': [0, 1] },
+  ratings: {
+    movie: packRatings([
+      [603, 87],
+      [550, 88],
+    ]),
+    tv: packRatings([[94605, 90]]),
+  },
+  oscars: { '603': [4, 4], '550': [0, 1] },
   tops: {
     film: [entry(278, 'Побег из Шоушенка')],
     series: [entry(1396, 'Во все тяжкие')],
@@ -27,37 +30,33 @@ const FILE: MemoryFile = {
   },
 };
 
-test('the IMDb score by the id TMDB gives', () => {
+const film = (tmdb: number) => ({ media: 'movie' as const, tmdb });
+const series = (tmdb: number) => ({ media: 'tv' as const, tmdb });
+
+test("IMDb's score by the TMDB id any list gives: films and series apart", () => {
   const memory = readMemory(structuredClone(FILE))!;
   expect(memory.date).toBe('2026-12-01');
-  expect(memory.rating('tt0133093')).toBe(8.7);
-  expect(memory.rating('tt11126994')).toBe(9);
-  expect(memory.rating('tt0000001')).toBeNull();
-  expect(memory.rating(undefined)).toBeNull();
+  expect(memory.rating(film(603))).toBe(8.7);
+  expect(memory.rating(series(94605))).toBe(9);
+  // TMDB numbers films and series apart: series 603 is another title.
+  expect(memory.rating(series(603))).toBeNull();
+  expect(memory.rating(film(1))).toBeNull();
 });
 
-test('how many voted on IMDb, near enough to sort by', () => {
+test('the Oscars of a film: the wins, else the nominations', () => {
   const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.votes('tt0133093')).toBeGreaterThan(2_000_000);
-  expect(memory.votes('tt11126994')).toBeLessThan(400_000);
-  expect(memory.votes('tt0000001')).toBeNull();
-  expect(memory.votes(undefined)).toBeNull();
-});
-
-test('the Oscars: the wins, else the nominations', () => {
-  const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.oscar('tt0133093')).toEqual({
+  expect(memory.oscar(film(603))).toEqual({
     name: 'oscar',
     won: true,
     count: 4,
   });
-  expect(memory.oscar('tt0137523')).toEqual({
+  expect(memory.oscar(film(550))).toEqual({
     name: 'oscar',
     won: false,
     count: 1,
   });
-  expect(memory.oscar('tt0111161')).toBeNull();
-  expect(memory.oscar(undefined)).toBeNull();
+  expect(memory.oscar(film(278))).toBeNull();
+  expect(memory.oscar(series(603))).toBeNull();
 });
 
 test('a top holds catalog records of its type', () => {
@@ -90,11 +89,14 @@ test('a top holds catalog records of its type', () => {
 test('a file of another shape is no memory', () => {
   expect(readMemory(null)).toBeNull();
   expect(readMemory({})).toBeNull();
-  // The first file, without the votes.
+  // The first file: the scores by IMDb id.
   expect(readMemory({ ...FILE, v: 1 })).toBeNull();
-  expect(readMemory({ ...FILE, ratings: { ids: 1 } })).toBeNull();
+  expect(readMemory({ ...FILE, ratings: { ids: '', scores: '' } })).toBeNull();
   expect(
-    readMemory({ ...FILE, ratings: { ids: '', scores: '' } }),
+    readMemory({
+      ...FILE,
+      ratings: { movie: { ids: 1 }, tv: FILE.ratings.tv },
+    }),
   ).toBeNull();
   expect(readMemory({ ...FILE, tops: { film: [] } })).toBeNull();
 });

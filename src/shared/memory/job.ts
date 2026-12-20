@@ -4,9 +4,9 @@
 import type { Kind, Media } from '../domain/types.ts';
 import { ratingRows, type Title } from './build.ts';
 import { packRatings } from './codec.ts';
+import { tmdbFind, type Links } from './links.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
-const TMDB = 'https://api.themoviedb.org/3';
 const WIKIDATA = 'https://query.wikidata.org/sparql';
 /** Wikidata asks a script to name itself. */
 const AGENT = 'kinoteka-memory/1 (personal film catalog; monthly)';
@@ -22,26 +22,14 @@ interface Found {
   poster_path?: string | null;
 }
 
-/**
- * A title by its IMDb id, as TMDB names it in Russian; null when TMDB does not know it.
- * A v4 token (starts with eyJ) goes as Bearer, a v3 key as api_key, as on the site.
- */
+/** A title by its IMDb id, as TMDB names it in Russian; null when TMDB does not know it. */
 export async function findOnTmdb(
   imdb: string,
   media: Media,
   key: string,
   send: typeof fetch,
 ): Promise<TopEntry | null> {
-  const url = new URL(`${TMDB}/find/${imdb}`);
-  url.searchParams.set('external_source', 'imdb_id');
-  url.searchParams.set('language', 'ru-RU');
-  const bearer = key.startsWith('eyJ');
-  if (!bearer) url.searchParams.set('api_key', key);
-  const r = await send(url.href, {
-    headers: bearer ? { Authorization: `Bearer ${key}` } : {},
-  });
-  if (!r.ok) throw new Error(`TMDB find ${imdb}: ${r.status}`);
-  const body = (await r.json()) as {
+  const body = (await tmdbFind(imdb, key, send, { language: 'ru-RU' })) as {
     movie_results?: Found[];
     tv_results?: Found[];
   };
@@ -110,18 +98,41 @@ export async function askWikidata(
   return r.text();
 }
 
-/** The memory file from what the script gathered. */
+/**
+ * The memory file from what the script gathered, by TMDB id: a title TMDB does not know
+ * has no place on the site. Two IMDb titles on one TMDB title (rare): the first stays.
+ */
 export function buildMemoryFile(parts: {
   date: string;
   titles: Iterable<Title>;
+  links: Links;
+  /** IMDb number → [won, nominated]. */
   oscars: Record<string, [number, number]>;
   tops: Record<Kind, TopEntry[]>;
 }): MemoryFile {
+  const rows: Record<Media, Map<number, number>> = {
+    movie: new Map(),
+    tv: new Map(),
+  };
+  for (const [imdb, score10] of ratingRows(parts.titles)) {
+    const link = parts.links.get(imdb);
+    if (link && !rows[link.media].has(link.tmdb)) {
+      rows[link.media].set(link.tmdb, score10);
+    }
+  }
+  const oscars: Record<string, [number, number]> = {};
+  for (const [imdb, counts] of Object.entries(parts.oscars)) {
+    const link = parts.links.get(Number(imdb));
+    if (link?.media === 'movie') oscars[link.tmdb] = counts;
+  }
   return {
     v: 2,
     date: parts.date,
-    ratings: packRatings(ratingRows(parts.titles)),
-    oscars: parts.oscars,
+    ratings: {
+      movie: packRatings([...rows.movie]),
+      tv: packRatings([...rows.tv]),
+    },
+    oscars,
     tops: parts.tops,
   };
 }

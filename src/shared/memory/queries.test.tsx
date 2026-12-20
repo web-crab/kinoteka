@@ -34,7 +34,9 @@ function setup(cfg: Partial<Cfg> = {}) {
 it('the memory of the data repo', async () => {
   const { result } = renderHook(() => useMemory(), { wrapper: setup() });
   await waitFor(() => expect(result.current.settled).toBe(true));
-  expect(result.current.memory?.rating('tt0133093')).toBe(8.7);
+  expect(result.current.memory?.rating({ media: 'movie', tmdb: 603 })).toBe(
+    8.7,
+  );
 });
 
 it('without a GitHub token there is no memory, and nothing to wait for', async () => {
@@ -66,7 +68,7 @@ it('asks GitHub once a day: a fresh copy on the disk is enough', async () => {
   await disk.write({ sha: 's1', checked: Date.now(), text: TEXT });
   const github = githubWith(async () => ({ sha: 's2', text: '{}' }));
   const memory = await fetchMemory(github, disk);
-  expect(memory?.rating('tt0133093')).toBe(8.7);
+  expect(memory?.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
   expect(github.imdb).not.toHaveBeenCalled();
 });
 
@@ -76,7 +78,7 @@ it('after a day only the sha is asked; the same sha keeps the copy', async () =>
   const github = githubWith(async (known) => ({ sha: known!, text: null }));
   const memory = await fetchMemory(github, disk);
   expect(github.imdb).toHaveBeenCalledWith('s1');
-  expect(memory?.rating('tt0133093')).toBe(8.7);
+  expect(memory?.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
   expect((await disk.read())?.checked).toBeGreaterThan(Date.now() - 1000);
 });
 
@@ -95,7 +97,9 @@ it('no network: the copy on the disk; nothing at all: no memory', async () => {
   });
   const disk = inMemoryDisk();
   await disk.write({ sha: 's1', checked: 0, text: TEXT });
-  expect((await fetchMemory(offline, disk))?.rating('tt0133093')).toBe(8.7);
+  expect(
+    (await fetchMemory(offline, disk))?.rating({ media: 'movie', tmdb: 603 }),
+  ).toBe(8.7);
   expect(await fetchMemory(offline)).toBeNull();
 });
 

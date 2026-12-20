@@ -99,7 +99,7 @@ describe('createServices', () => {
     queryClient.setQueryData(omdb('tt1'), { info: null, failed: true });
     queryClient.setQueryData(omdb('tt2'), { info: null });
     queryClient.setQueryData(omdb('tt3'), {
-      info: { imdb: 8.7, award: null },
+      info: { award: null },
     });
     queryClient.setQueryData(['card', 'movie', 1], { country: 'US' });
     const kept = (key: unknown[]) =>

@@ -10,7 +10,7 @@ import {
 } from '../../shared/domain/catalog';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
-import { useCard, useImdbOf } from '../../shared/card';
+import { useCard, useImdbScores } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
@@ -53,10 +53,10 @@ function Bars(props: { lines: number; testId?: string }) {
   );
 }
 
-/** «★ 8.7 IMDb»: the memory's score, else OMDb's. */
-function Score(props: { value: number | null }) {
+/** «★ 8.7 IMDb» from the memory; «— IMDb», muted, for a title it does not hold; nothing without a memory. */
+function Score(props: { value: number | null | undefined }) {
   const { value } = props;
-  if (value === null) return null;
+  if (value === undefined) return null;
   return (
     <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 tabular-nums">
       <Star
@@ -65,10 +65,19 @@ function Score(props: { value: number | null }) {
         aria-hidden="true"
         className={cx(
           'flex-none fill-current',
-          value < GOOD ? 'text-mauve-400' : 'text-accent',
+          value === null || value < GOOD ? 'text-mauve-400' : 'text-accent',
         )}
       />
-      <span>{value.toFixed(1)}</span>{' '}
+      {value === null ? (
+        <>
+          <span aria-hidden="true" className="text-mauve-400">
+            —
+          </span>
+          <span className="sr-only">без оценки</span>
+        </>
+      ) : (
+        <span>{value.toFixed(1)}</span>
+      )}{' '}
       <small className="text-xs font-bold text-mauve-400">IMDb</small>
     </span>
   );
@@ -78,7 +87,7 @@ function Facts(props: {
   base: Item;
   kind: string;
   data: TitleWindow;
-  score: number | null;
+  score: number | null | undefined;
   top: TopRef | null;
 }) {
   const { base, data } = props;
@@ -134,12 +143,15 @@ export function TitlePage(props: { media: Media; id: number }) {
     (nav.item?.id === itemId ? nav.item.kind : undefined) ??
     data?.item.kind;
   const card = useCard({ media, tmdb: id, kind }, true);
-  // «Похожее» waits for IMDb's scores of the whole pool: shown at once in its order.
-  const pool = data
-    ? similarPool(data.similar, [...data.parts, ...catalog.items])
-    : [];
-  const imdb = useImdbOf(pool);
-  const similar = imdb.ready ? similarOf(pool, imdb.rating) : [];
+  // «Похожее» waits for the memory to be read (it is quick): shown at once in its order.
+  const imdb = useImdbScores();
+  const similar =
+    data && imdb.ready
+      ? similarOf(
+          similarPool(data.similar, [...data.parts, ...catalog.items]),
+          imdb.rating,
+        )
+      : [];
 
   // The record as the catalog last had it: after the basket the window keeps it, and a
   // list puts the title back as it was.

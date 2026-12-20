@@ -124,11 +124,27 @@ test('Wikidata answers in CSV', async () => {
   expect(init?.headers).toMatchObject({ Accept: 'text/csv' });
 });
 
-test('the file the script writes is the memory the site reads', () => {
+test('the file the script writes is the memory the site reads, by TMDB id', () => {
   const file = buildMemoryFile({
     date: '2026-12-01',
-    titles: [{ ...title(133093), score10: 87 }],
-    oscars: { '133093': [4, 4] },
+    titles: [
+      { ...title(133093), score10: 87 },
+      { ...title(944947), type: 'tvSeries', score10: 92 },
+      // Two IMDb titles, one on TMDB: the first stays.
+      { ...title(5), score10: 50 },
+      { ...title(6), score10: 60 },
+      // Not on TMDB, or not asked: no score.
+      { ...title(7), score10: 70 },
+      { ...title(8), score10: 80 },
+    ],
+    links: new Map([
+      [133093, { media: 'movie', tmdb: 603 }],
+      [944947, { media: 'tv', tmdb: 1399 }],
+      [5, { media: 'movie', tmdb: 50 }],
+      [6, { media: 'movie', tmdb: 50 }],
+      [7, null],
+    ]),
+    oscars: { '133093': [4, 4], '944947': [1, 1], '7': [1, 1] },
     tops: {
       film: [entry('tt0000278')],
       series: [],
@@ -137,7 +153,13 @@ test('the file the script writes is the memory the site reads', () => {
     },
   });
   const memory = readMemory(JSON.parse(JSON.stringify(file)))!;
-  expect(memory.rating('tt0133093')).toBe(8.7);
-  expect(memory.oscar('tt0133093')).toMatchObject({ won: true, count: 4 });
+  expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
+  expect(memory.rating({ media: 'tv', tmdb: 1399 })).toBe(9.2);
+  expect(memory.rating({ media: 'movie', tmdb: 50 })).toBe(5);
+  expect(memory.oscar({ media: 'movie', tmdb: 603 })).toMatchObject({
+    won: true,
+    count: 4,
+  });
+  expect(Object.keys(file.oscars)).toEqual(['603']);
   expect(memory.tops.film[0]!.id).toBe('movie:278');
 });

@@ -1,7 +1,7 @@
 import { ArrowDownUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useCatalog } from '../../app/context';
-import { useImdbOf } from '../../shared/card';
+import { useImdbScores } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
 import {
   bornText,
@@ -57,16 +57,13 @@ function Awards(props: { person: PersonWindow }) {
 }
 
 /**
- * The works as list cards, in the chosen order. The most known first needs IMDb's votes of
- * them all: till they come, poster-shaped placeholders, so the cards do not jump about.
+ * The works as list cards, in the chosen order. The best first takes IMDb's scores from
+ * the memory: till it has been read, poster-shaped placeholders, so the cards do not jump.
  */
-function Filmography(props: {
-  works: readonly Work[];
-  order: 'popular' | 'new';
-}) {
+function Filmography(props: { works: readonly Work[]; order: 'best' | 'new' }) {
   const { works, order } = props;
-  const imdb = useImdbOf(order === 'popular' ? works.map((w) => w.item) : []);
-  if (!imdb.ready) {
+  const imdb = useImdbScores();
+  if (order === 'best' && !imdb.ready) {
     return (
       <div
         data-testid="filmography-skeleton"
@@ -84,7 +81,7 @@ function Filmography(props: {
   }
   return (
     <div className={cx(GRID, 'mt-4')}>
-      {sortWorks(works, order, imdb.votes).map((w) => (
+      {sortWorks(works, order, imdb.rating).map((w) => (
         <TitleCard
           key={w.item.id}
           item={w.item}
@@ -99,13 +96,13 @@ function Filmography(props: {
 /**
  * The window of a person: the name, the photo with the Latin name, the birth line and the
  * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
- * filmography in list cards, the most known on IMDb first or the newest first (the address
- * keeps the order).
+ * filmography in list cards, IMDb's best first or the newest first (the address keeps the
+ * order).
  */
 export function PersonPage(props: {
   id: number;
-  order: 'popular' | 'new';
-  onOrder(order: 'popular' | 'new'): void;
+  order: 'best' | 'new';
+  onOrder(order: 'best' | 'new'): void;
 }) {
   const { order } = props;
   const person = usePersonWindow(props.id);
@@ -225,11 +222,11 @@ export function PersonPage(props: {
                 aria-label="Порядок"
                 value={order}
                 onChange={(e) =>
-                  props.onOrder(e.target.value === 'new' ? 'new' : 'popular')
+                  props.onOrder(e.target.value === 'new' ? 'new' : 'best')
                 }
                 className="cursor-pointer bg-transparent text-sm font-semibold text-mauve-300"
               >
-                <option value="popular">Сначала популярные</option>
+                <option value="best">Сначала лучшие</option>
                 <option value="new">Сначала новые</option>
               </select>
             </label>

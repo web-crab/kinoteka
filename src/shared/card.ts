@@ -1,9 +1,4 @@
-import {
-  queryOptions,
-  skipToken,
-  useQueries,
-  useQuery,
-} from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import type { Item, Kind, Media } from './domain/types';
 import type { OmdbClient } from './omdb/client';
 import { omdbInfo, type Award, type OmdbInfo } from './omdb/map';
@@ -17,15 +12,16 @@ const WEEK = 7 * 24 * HOUR;
 const MONTH = 30 * 24 * HOUR;
 
 /**
- * TMDB's brief of a title: the IMDb id, the country, the genres, a series' years. A film
- * stays fresh a month, a series a week (its seasons grow). A card asks it once in sight, a
- * sort by IMDb for every title it sorts; both share it.
+ * TMDB's brief of a title: the country, the genres, a film's runtime, a series' years and
+ * seasons, and the IMDb id OMDb is asked by. A film stays fresh a month, a series a week
+ * (its seasons grow).
  */
 function briefOptions(tmdb: TmdbClient | null, media: Media, id: number) {
   return queryOptions({
     queryKey: ['card', media, id],
     queryFn: tmdb
-      ? async (): Promise<TitleBrief> => briefOf(await tmdb.brief(media, id), media)
+      ? async (): Promise<TitleBrief> =>
+          briefOf(await tmdb.brief(media, id), media)
       : skipToken,
     staleTime: media === 'tv' ? WEEK : MONTH,
   });
@@ -39,9 +35,8 @@ export interface OmdbAnswer {
 }
 
 /**
- * OMDb's IMDb score and award, asked only by a card in sight and only for what the memory
- * lacks: a series' Emmy, or a title too new or too little known to be remembered. A free
- * OMDb key gives 1000 requests a day.
+ * OMDb's answer for a series' Emmy: the one thing the memory does not hold. Asked only by
+ * a card in sight; a free OMDb key gives 1000 requests a day.
  */
 function omdbOptions(omdb: OmdbClient | null, media: Media, imdb: string) {
   return queryOptions({
@@ -61,13 +56,16 @@ function omdbOptions(omdb: OmdbClient | null, media: Media, imdb: string) {
 }
 
 export interface CardInfo {
-  /** IMDb's score: the memory's, else OMDb's; null until the card's data has come or without one. */
-  rating: number | null;
+  /**
+   * IMDb's score, from the memory. Null: the memory does not hold the title (too new or
+   * too little known), the card shows «—». Undefined: no memory (yet).
+   */
+  rating: number | null | undefined;
   /** ISO code of the country of origin; '' while unknown. */
   country: string;
   /** A series: the year it ended, null while it runs; undefined for a film or unknown. */
   ended: string | null | undefined;
-  /** The Oscar (the memory's, else OMDb's) or the Emmy (OMDb's); null without one. */
+  /** A film's Oscars (the memory's) or a series' Emmys (OMDb's); null without them. */
   award: Award | null;
   /** The place among the 250 best of the title's type; null outside them or while the type is unknown. */
   top: number | null;
@@ -83,12 +81,11 @@ export interface CardInfo {
 const NONE: readonly string[] = [];
 
 /**
- * What a title shows beyond its record, asked once its card is in sight (`seen`): TMDB's
- * brief for the country, genres, a series' years and seasons; the IMDb score, the Oscars
- * and the top place from the memory (a cartoon among cartoons); OMDb only for what the
- * memory lacks, once it has been read. The card shows it all at once: nothing until the
- * memory is read and OMDb, where asked, has answered, so a score never changes on screen.
- * The card and the title's window ask the same, so both show the same.
+ * What a title shows beyond its record. The IMDb score, the Oscars and the top place come
+ * from the memory by the TMDB id: at once, asking nobody, in sight or not. Once the card
+ * is in sight (`seen`), TMDB's brief brings the country, genres, a series' years and
+ * seasons, and OMDb, asked by the brief's IMDb id, a series' Emmys. The card and the
+ * title's window ask the same, so both show the same.
  */
 export function useCard(
   item: Pick<Item, 'media' | 'tmdb'> & { kind?: Kind },
@@ -96,77 +93,45 @@ export function useCard(
 ): CardInfo {
   const tmdb = useTmdb();
   const omdb = useOmdb();
-  const { memory, settled } = useMemory();
+  const { memory } = useMemory();
   const brief = useQuery(
     briefOptions(seen ? tmdb : null, item.media, item.tmdb),
   ).data;
   const imdb = brief?.imdb ?? '';
-  const wanted =
-    omdb !== null &&
-    settled &&
-    imdb !== '' &&
-    (item.media === 'tv' || memory?.rating(imdb) == null);
+  const emmy = seen && item.media === 'tv' && imdb !== '';
   const answer = useQuery(
-    omdbOptions(seen && wanted ? omdb : null, item.media, imdb),
+    omdbOptions(emmy ? omdb : null, item.media, imdb),
   ).data;
-  const ready = brief && settled && !(wanted && !answer) ? brief : undefined;
   const place =
-    seen && item.kind && memory
+    memory && item.kind
       ? memory.tops[item.kind].findIndex((i) => i.tmdb === item.tmdb) + 1
       : 0;
-  const oscar = item.media === 'movie' ? (memory?.oscar(imdb) ?? null) : null;
   return {
-    rating: ready
-      ? (memory?.rating(imdb) ?? answer?.info?.imdb ?? null)
-      : null,
-    country: ready?.country ?? '',
-    ended: ready?.ended,
-    award: ready ? (oscar ?? answer?.info?.award ?? null) : null,
+    rating: memory ? memory.rating(item) : undefined,
+    country: brief?.country ?? '',
+    ended: brief?.ended,
+    award: memory?.oscar(item) ?? answer?.info?.award ?? null,
     top: place || null,
-    genres: ready?.genres ?? NONE,
-    runtime: ready?.runtime ?? 0,
-    seasons: ready?.seasons ?? 0,
-    episodes: ready?.episodes ?? 0,
+    genres: brief?.genres ?? NONE,
+    runtime: brief?.runtime ?? 0,
+    seasons: brief?.seasons ?? 0,
+    episodes: brief?.episodes ?? 0,
   };
 }
 
-/** IMDb's score and votes of many titles, to sort them by. */
-export interface ImdbOf {
-  /** Every brief has come or failed, and the memory has been read: the order will hold. */
+/** IMDb's scores of any titles, to sort them by. */
+export interface ImdbScores {
+  /** The memory has been read, or there is none: the order will hold. */
   ready: boolean;
-  /** The memory's score; null for a title it does not hold. */
+  /** The memory's score; null for a title it does not hold, or without a memory. */
   rating(item: Pick<Item, 'media' | 'tmdb'>): number | null;
-  /** About how many voted on IMDb; null as for the score. */
-  votes(item: Pick<Item, 'media' | 'tmdb'>): number | null;
 }
 
-/**
- * IMDb's score and votes of every title, to sort by: TMDB's brief of each gives its IMDb
- * id (a request a title, kept a month like a card's), the memory the numbers. OMDb is
- * not asked: what the memory does not hold goes unsorted.
- */
-export function useImdbOf(
-  items: readonly Pick<Item, 'media' | 'tmdb'>[],
-): ImdbOf {
-  const tmdb = useTmdb();
+/** IMDb's scores from the memory, by the TMDB id any list gives: no request at all. */
+export function useImdbScores(): ImdbScores {
   const { memory, settled } = useMemory();
-  const briefs = useQueries({
-    queries: items.map((i) => briefOptions(tmdb, i.media, i.tmdb)),
-    combine: (results) => ({
-      pending: tmdb !== null && results.some((r) => r.isPending),
-      imdb: new Map(
-        results.map((r, n) => [
-          `${items[n]!.media}:${items[n]!.tmdb}`,
-          r.data?.imdb,
-        ]),
-      ),
-    }),
-  });
-  const imdbOf = (i: Pick<Item, 'media' | 'tmdb'>) =>
-    briefs.imdb.get(`${i.media}:${i.tmdb}`) ?? undefined;
   return {
-    ready: settled && !briefs.pending,
-    rating: (i) => memory?.rating(imdbOf(i)) ?? null,
-    votes: (i) => memory?.votes(imdbOf(i)) ?? null,
+    ready: settled,
+    rating: (item) => memory?.rating(item) ?? null,
   };
 }

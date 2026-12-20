@@ -161,7 +161,7 @@ const tvStillsRoute = createRoute({
   },
 });
 
-/** The filmography's order: the most known on IMDb first, or the newest first (`?sort=new`). */
+/** The filmography's order: IMDb's best first, or the newest first (`?sort=new`). */
 export interface PersonSearch {
   sort?: 'new';
 }
@@ -185,7 +185,7 @@ function PersonRouteWindow(): ReactNode {
     <>
       <PersonPage
         id={id}
-        order={sort === 'new' ? 'new' : 'popular'}
+        order={sort === 'new' ? 'new' : 'best'}
         // The order is no step of history, like a place of the catalog.
         onOrder={(order) =>
           void navigate({

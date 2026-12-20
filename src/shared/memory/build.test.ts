@@ -105,19 +105,19 @@ test('equal weighted scores: more votes first', () => {
   expect(topCandidates(titles, 'film', 10).map((x) => x.imdb)).toEqual([2, 1]);
 });
 
-test('the scores and votes kept: films and series with enough votes, no episodes', () => {
+test('the scores kept: films and series with enough votes, no episodes', () => {
   const titles = [
     t({ imdb: 1, votes: MIN_VOTES }),
     t({ imdb: 2, votes: MIN_VOTES - 1 }),
     t({ imdb: 3, type: 'tvEpisode' }),
-    t({ imdb: 4, type: 'tvMiniSeries', score10: 91, votes: 5_000 }),
-    t({ imdb: 5, type: 'tvMovie', score10: 70, votes: 300 }),
+    t({ imdb: 4, type: 'tvMiniSeries', score10: 91 }),
+    t({ imdb: 5, type: 'tvMovie', score10: 70 }),
     t({ imdb: 6, type: 'videoGame' }),
   ];
   expect(ratingRows(titles)).toEqual([
-    [1, 80, MIN_VOTES],
-    [4, 91, 5_000],
-    [5, 70, 300],
+    [1, 80],
+    [4, 91],
+    [5, 70],
   ]);
 });
 
