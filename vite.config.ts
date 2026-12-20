@@ -69,8 +69,28 @@ export default defineConfig({
   test: {
     // Vitest serves at '/'; tests see the site's real base path.
     env: { BASE_URL: '/kinoteka/' },
-    environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    // Next to other sessions' runs a test may take several times longer than alone.
+    testTimeout: 20_000,
+    projects: [
+      // Logic needs no page: a jsdom per file was 40% of the run. A .ts test that needs
+      // one says so in its first line: // @vitest-environment jsdom
+      {
+        extends: true,
+        test: {
+          name: 'logic',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'screens',
+          environment: 'jsdom',
+          include: ['src/**/*.test.tsx'],
+        },
+      },
+    ],
   },
 });
