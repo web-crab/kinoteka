@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { skipToken } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
 import type { WikidataClient } from './client';
@@ -17,9 +18,11 @@ it('awards are keyed by the IMDb id and wait without one', () => {
   expect(awardsOptions(null, 'tt0133093').queryFn).toBe(skipToken);
 });
 
-it('the cache time fits a timer: a longer one would fire at once', () => {
-  const { gcTime } = awardsOptions(wd, 'tt0133093');
+it('the cache and fresh times fit a timer: a longer one would fire at once', () => {
+  const { gcTime, staleTime } = awardsOptions(wd, 'tt0133093');
   expect(gcTime ?? 0).toBeLessThanOrEqual(2 ** 31 - 1);
+  // The timer of staleness waits a millisecond longer than staleTime.
+  expect((staleTime as number) + 1).toBeLessThanOrEqual(2 ** 31 - 1);
 });
 
 it('useAwards gives the parsed awards of an IMDb id, nothing without one', async () => {
