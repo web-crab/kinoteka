@@ -1,3 +1,4 @@
+import type { Card } from '../domain/card';
 import { plural } from '../domain/titleMeta';
 import type { Item } from '../domain/types';
 import { DEPARTMENTS, isActing, isMedia, toItem } from './map';
@@ -162,20 +163,19 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
 }
 
 /**
- * A copy in the chosen order. Best: IMDb's best score first (from the memory); what the
- * memory does not hold after, the newest first. New: the newest first, a year's works in
- * TMDB's order. The sort is stable.
+ * The works' cards (`useCards`), a copy in the chosen order. Best: IMDb's best score first
+ * (the card's, from the memory); what the memory does not hold after, the newest first.
+ * New: the newest first, a year's works in TMDB's order. The sort is stable.
  */
 export function sortWorks(
-  works: readonly Item[],
+  works: readonly Card[],
   order: 'best' | 'new',
-  rating: (item: Item) => number | null,
-): Item[] {
-  const byYear = (a: Item, b: Item) =>
-    (b.year || '0').localeCompare(a.year || '0');
+): Card[] {
+  const byYear = (a: Card, b: Card) =>
+    (b.item.year || '0').localeCompare(a.item.year || '0');
   return [...works].sort(
     order === 'best'
-      ? (a, b) => (rating(b) ?? -1) - (rating(a) ?? -1) || byYear(a, b)
+      ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byYear(a, b)
       : byYear,
   );
 }

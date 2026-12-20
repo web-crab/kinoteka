@@ -1,3 +1,4 @@
+import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 
 /** How many similar titles the window shows. */
@@ -17,14 +18,11 @@ export function similarPool(
 }
 
 /**
- * «Похожее»: the ten best of the pool by IMDb's score. The sort is stable: a tie keeps
- * TMDB's order; a title without a score goes last.
+ * «Похожее»: the ten best cards of the pool (`useCards`) by IMDb's score. The sort is
+ * stable: a tie keeps TMDB's order; a title without a score goes last.
  */
-export function similarOf(
-  pool: readonly Item[],
-  rating: (item: Item) => number | null,
-): Item[] {
+export function similarOf(pool: readonly Card[]): Card[] {
   return [...pool]
-    .sort((a, b) => (rating(b) ?? -1) - (rating(a) ?? -1))
+    .sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1))
     .slice(0, SHOWN);
 }

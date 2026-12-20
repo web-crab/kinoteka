@@ -1,5 +1,6 @@
 import { History, X } from 'lucide-react';
 import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
+import { useCards } from '../../shared/cards';
 import { kindMatches, tagsMatch } from '../../shared/domain/filters';
 import {
   addTitle,
@@ -24,9 +25,12 @@ export function SearchHome() {
   const [recent, setRecent] = useRecent();
   const { view } = useCatalogPlace();
   const empty = !recent.queries.length && !recent.titles.length;
-  const titles = recentTitles(catalog.items, recent.titles).filter(
-    (i) => kindMatches(i, view.kd) && tagsMatch(i, view),
-  );
+  const titles = useCards(
+    recentTitles(catalog.items, recent.titles).filter(
+      (i) => kindMatches(i, view.kd) && tagsMatch(i, view),
+    ),
+    { status: true },
+  ).cards;
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   return (
     <>
@@ -87,7 +91,7 @@ export function SearchHome() {
           aria-label="Недавно открытые"
           className={recent.queries.length ? 'mt-10' : undefined}
         >
-          <CatalogGrid items={titles} showStatus onOpen={opened} />
+          <CatalogGrid cards={titles} onOpen={opened} />
         </section>
       )}
     </>

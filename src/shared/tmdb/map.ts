@@ -91,12 +91,6 @@ export interface PersonRef {
   sub: string;
 }
 
-export function fmtRuntime(min: number | null | undefined): string {
-  if (!min) return '';
-  const hours = Math.floor(min / 60);
-  return `${hours ? `${hours} ч ` : ''}${min % 60} мин`;
-}
-
 // Talk shows (10767) and news (10763) are appearances, not roles.
 const SHOW_GENRES = [10763, 10767];
 // «Self», «Himself (voice)», «Сам себя»… but not «Саманта» or «Selfridge».

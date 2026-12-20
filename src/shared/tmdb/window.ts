@@ -1,9 +1,13 @@
-import { countryName, plural, yearsOf } from '../domain/titleMeta';
+import {
+  countryName,
+  plural,
+  runtimeText,
+  yearsOf,
+} from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
 import {
   ANIMATION,
   endedOf,
-  fmtRuntime,
   isMedia,
   toItem,
   type PersonRef,
@@ -90,7 +94,7 @@ const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
 });
 
 function lengthFacts(raw: TmdbDetails, media: Media): string[] {
-  if (media === 'movie') return [fmtRuntime(raw.runtime)];
+  if (media === 'movie') return [runtimeText(raw.runtime)];
   const seasons = raw.number_of_seasons ?? 0;
   const episodes = raw.number_of_episodes ?? 0;
   const parts = seasons
@@ -106,7 +110,7 @@ function lengthFacts(raw: TmdbDetails, media: Media): string[] {
     raw.next_episode_to_air?.runtime;
   return [
     parts,
-    episode ? `серия ≈ ${fmtRuntime(episode).replace(/ 0 мин$/, '')}` : '',
+    episode ? `серия ≈ ${runtimeText(episode).replace(/ 0 мин$/, '')}` : '',
   ];
 }
 

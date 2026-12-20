@@ -99,6 +99,13 @@ export function categoryText(category: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** A runtime: «2 ч 16 мин», under an hour «45 мин»; unknown ''. */
+export function runtimeText(min: number | null | undefined): string {
+  if (!min) return '';
+  const hours = Math.floor(min / 60);
+  return `${hours ? `${hours} ч ` : ''}${min % 60} мин`;
+}
+
 /** «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. */
 export function seasonsText(seasons: number, episodes: number): string {
   if (!seasons) return '';

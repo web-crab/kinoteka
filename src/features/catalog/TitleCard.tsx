@@ -1,19 +1,17 @@
 import { Eye } from 'lucide-react';
-import { itemOf } from '../../shared/domain/catalog';
 import { useRef } from 'react';
-import { useCatalog } from '../../app/context';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
+import { useEmmy } from '../../shared/cards';
+import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
-import { cardLine } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
+import { cx } from '../../shared/lib/cx';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { CardFrame, PICTURE } from './CardFrame';
 import { PosterInfo } from './PosterInfo';
-import { useCard } from '../../shared/card';
-import { cx } from '../../shared/lib/cx';
 
 /** Over the poster of the title open now, its plates too: a dark veil and «Вы здесь» in the middle. */
 function Here() {
@@ -34,32 +32,24 @@ function Here() {
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * The title takes one line; under it the years and the genres, «1999, боевик, фантастика»
- * (cut short where the card is narrow); the IMDb score on the poster. The country is in
- * the window: a card asks nobody for it.
+ * It draws the card `useCards` made: the title on one line; under it the years and the
+ * genres (cut short where the card is narrow); on the poster the score, the award, the top
+ * place, its list. Its one request: a series' Emmys, once the card is in sight (`useEmmy`).
  */
 export function TitleCard(props: {
-  item: Item;
+  card: Card;
   sizes: string;
-  showStatus?: boolean;
   /** The title of the window open now: dimmed, opens nothing. */
   current?: boolean;
   /** Opens in place of the window open now, on its step of history. */
   replace?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
-  /** Its place in the top it stands in, in place of its type's: «Всё» numbers its own. */
-  place?: number;
 }) {
-  const { item } = props;
-  const { catalog } = useCatalog();
-  const status = props.showStatus
-    ? itemOf(catalog, item.id)?.status
-    : undefined;
   const ref = useRef<HTMLAnchorElement>(null);
   const seen = useSeen(ref);
-  const info = useCard(item, seen);
-  const meta = cardLine(item.year, info.ended, info.genres);
+  const card = useEmmy(props.card, seen);
+  const { item, status } = card;
   return (
     <WindowLink
       to={titleTo(item)}
@@ -77,10 +67,10 @@ export function TitleCard(props: {
     >
       {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
       <span className="truncate text-sm leading-tight font-bold">
-        {item.title}
+        {card.title}
       </span>{' '}
       <span className="-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400">
-        {meta}
+        {card.line}
       </span>{' '}
       {/* First on screen, last for a screen reader: the title is heard before the score. */}
       <CardFrame className="-order-1">
@@ -96,7 +86,7 @@ export function TitleCard(props: {
           className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
         />
         {status && <StatusBadge status={status} />}
-        <PosterInfo info={props.place ? { ...info, top: props.place } : info} />
+        <PosterInfo card={card} />
         {props.current && <Here />}
       </CardFrame>
     </WindowLink>

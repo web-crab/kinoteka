@@ -10,6 +10,7 @@ import {
   searchCatalog,
   tagsMatch,
 } from '../../shared/domain/filters';
+import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
 import { CatalogGrid, GRID } from './CatalogGrid';
@@ -45,7 +46,10 @@ export function SearchResults(props: { found: SearchFound }) {
   const mine = searchCatalog(catalog.items, query, view.kd).filter((i) =>
     tagsMatch(i, view),
   );
-  const found = search.items.filter((i) => kindMatches(i, view.kd));
+  const found = useCards(
+    search.items.filter((i) => kindMatches(i, view.kd)),
+  ).cards;
+  const own = useCards(mine, { status: true }).cards;
   const { people } = search;
 
   let tmdb: ReactNode = null;
@@ -64,7 +68,7 @@ export function SearchResults(props: { found: SearchFound }) {
     tmdb = (
       <Block title="В каталоге" count={found.length}>
         {found.length ? (
-          <CatalogGrid items={found} onOpen={opened} />
+          <CatalogGrid cards={found} onOpen={opened} />
         ) : (
           <p className="m-0 text-base leading-tight text-mauve-400">
             {!current
@@ -80,9 +84,9 @@ export function SearchResults(props: { found: SearchFound }) {
 
   return (
     <>
-      {mine.length > 0 && (
-        <Block title="В кинотеке" count={mine.length}>
-          <CatalogGrid items={mine} showStatus onOpen={opened} />
+      {own.length > 0 && (
+        <Block title="В кинотеке" count={own.length}>
+          <CatalogGrid cards={own} onOpen={opened} />
         </Block>
       )}
       {people.length > 0 && (
