@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  listOf,
   pickList,
+  pickTop,
   readCatalogSearch,
   sameView,
   searchFor,
@@ -9,7 +11,7 @@ import {
   withCatalog,
   type CatalogPlace,
 } from './place';
-import type { View } from './types';
+import type { KindFilter, View } from './types';
 
 const LAST: View = { st: 'liked', kd: 'film', tg: ['x'], nt: false };
 
@@ -22,6 +24,13 @@ const search = (view: Partial<View>, q: string): CatalogPlace => ({
   view: { st: 'liked', kd: 'all', tg: [], nt: false, ...view },
   searching: true,
   q,
+});
+/** A top: its type is the catalog's. */
+const top = (kind: KindFilter, view: Partial<View> = {}): CatalogPlace => ({
+  view: { st: 'liked', tg: [], nt: false, ...view, kd: kind },
+  searching: false,
+  q: '',
+  top: kind,
 });
 
 describe('the address', () => {
@@ -41,6 +50,20 @@ describe('the address', () => {
     ).toEqual({});
     // A query of digits comes parsed as a number.
     expect(readCatalogSearch({ q: 42 })).toEqual({ q: '42' });
+  });
+
+  it('the top of a type, or of all («Всё»)', () => {
+    expect(readCatalogSearch({ top: 'film' })).toEqual({ top: 'film' });
+    expect(readCatalogSearch({ top: 'cartoon' })).toEqual({ top: 'cartoon' });
+    expect(readCatalogSearch({ top: 'animseries', kind: 'film' })).toEqual({
+      top: 'animseries',
+      kind: 'film',
+    });
+    expect(readCatalogSearch({ top: 'person' })).toEqual({});
+    expect(readCatalogSearch({ top: 'all' })).toEqual({ top: 'all' });
+    // A TMDB media is no type.
+    expect(readCatalogSearch({ top: 'movie' })).toEqual({});
+    expect(readCatalogSearch({ top: true })).toEqual({});
   });
 
   it('«Без тегов» only without tags', () => {
@@ -69,6 +92,33 @@ describe('the place of an address', () => {
       search({ kd: 'film', nt: true }, 'мат'),
     );
     expect(toPlace({ q: '' }, LAST)).toEqual(search({}, ''));
+  });
+
+  it("the top, whatever else the address says; under it the last list, the top's type its type", () => {
+    expect(toPlace({ top: 'series' }, LAST)).toEqual({
+      view: { ...LAST, kd: 'series' },
+      searching: false,
+      q: '',
+      top: 'series',
+    });
+    expect(toPlace({ top: 'all', st: 'meh', q: 'мат' }, LAST)).toEqual({
+      view: { ...LAST, kd: 'all' },
+      searching: false,
+      q: '',
+      top: 'all',
+    });
+  });
+
+  it('the top is written as the top alone', () => {
+    expect(toSearch(top('series', { tg: ['a'] }))).toEqual({
+      top: 'series',
+    });
+  });
+
+  it('the list on screen: none on the search and in the top', () => {
+    expect(listOf(list({ st: 'meh' }))).toBe('meh');
+    expect(listOf(search({}, 'мат'))).toBeNull();
+    expect(listOf(top('film'))).toBeNull();
   });
 
   it('writes a place out in full: a bare address gets the last list', () => {
@@ -100,6 +150,21 @@ describe('moves', () => {
     expect(pickList(here, 'later')).toBe(here);
     // From the search: the list, without the query.
     expect(pickList(search({ tg: ['a'] }, 'мат'), 'later')).toEqual(list({}));
+    // From the top: the list, even the one under it, of the top's type.
+    expect(pickList(top('film', { st: 'later' }), 'later')).toEqual(
+      list({ kd: 'film' }),
+    );
+  });
+
+  it("the type is one for the lists, the search and the top: a top's type is the catalog's", () => {
+    const here = list({ kd: 'film', tg: ['a'] });
+    expect(pickTop(here, 'series')).toEqual(
+      top('series', { st: 'later', tg: ['a'] }),
+    );
+    expect(pickTop(top('series'), 'cartoon')).toEqual(top('cartoon'));
+    expect(searchFor(top('series', { tg: ['a'] }), '')).toEqual(
+      search({ kd: 'series' }, ''),
+    );
   });
 
   it('a query opens the search; the tags go when the place changes', () => {
@@ -117,7 +182,7 @@ describe('moves', () => {
   it("the catalog's part of an address replaces its own, a window's part stays", () => {
     expect(
       withCatalog(
-        { sort: 'new', st: 'liked', tag: ['a'], q: 'x' },
+        { sort: 'new', st: 'liked', tag: ['a'], q: 'x', top: 'series' },
         { kind: 'film', q: 'мат' },
       ),
     ).toEqual({ sort: 'new', kind: 'film', q: 'мат' });

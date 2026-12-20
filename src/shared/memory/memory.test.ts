@@ -1,0 +1,157 @@
+import { expect, test } from 'vitest';
+import { packTitles } from './codec';
+import { readMemory, type MemoryFile } from './memory';
+
+const entry = (tmdb: number, title: string) => ({
+  imdb: `tt${tmdb}`,
+  tmdb,
+  title,
+  orig: `${title} (orig)`,
+  year: '1994',
+  poster: `/${tmdb}.jpg`,
+});
+
+const FILE: MemoryFile = {
+  v: 3,
+  date: '2026-12-01',
+  titles: {
+    movie: packTitles([
+      { id: 603, score10: 87, genres: ['Action', 'Sci-Fi'], runtime: 136 },
+      { id: 550, score10: 88, genres: ['Drama'], runtime: 139 },
+    ]),
+    tv: packTitles([
+      {
+        id: 94605,
+        score10: 90,
+        genres: ['Action', 'Adventure', 'Animation'],
+        imdb: 11126994,
+        ended: null,
+        seasons: 2,
+        episodes: 18,
+      },
+    ]),
+  },
+  oscars: { '603': [4, 4], '550': [0, 1] },
+  tops: {
+    film: [entry(278, 'Побег из Шоушенка')],
+    series: [entry(1396, 'Во все тяжкие')],
+    cartoon: [entry(129, 'Унесённые призраками')],
+    animseries: [entry(94605, 'Аркейн')],
+    all: [
+      ['animseries', 0],
+      ['film', 0],
+      ['series', 0],
+    ],
+  },
+};
+
+const film = (tmdb: number) => ({ media: 'movie' as const, tmdb });
+const series = (tmdb: number) => ({ media: 'tv' as const, tmdb });
+
+test("IMDb's score by the TMDB id any list gives: films and series apart", () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.date).toBe('2026-12-01');
+  expect(memory.rating(film(603))).toBe(8.7);
+  expect(memory.rating(series(94605))).toBe(9);
+  // TMDB numbers films and series apart: series 603 is another title.
+  expect(memory.rating(series(603))).toBeNull();
+  expect(memory.rating(film(1))).toBeNull();
+});
+
+test("what a card shows of a title, at once: genres, minutes; a series' years, seasons, IMDb id", () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.facts(film(603))).toEqual({
+    genres: ['Action', 'Sci-Fi'],
+    runtime: 136,
+    seasons: 0,
+    episodes: 0,
+  });
+  expect(memory.facts(series(94605))).toEqual({
+    genres: ['Action', 'Adventure', 'Animation'],
+    runtime: 0,
+    ended: null,
+    seasons: 2,
+    episodes: 18,
+    imdb: 'tt11126994',
+  });
+  expect(memory.facts(film(1))).toBeNull();
+});
+
+test('the Oscars of a film: the wins, else the nominations', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.oscar(film(603))).toEqual({
+    name: 'oscar',
+    won: true,
+    count: 4,
+  });
+  expect(memory.oscar(film(550))).toEqual({
+    name: 'oscar',
+    won: false,
+    count: 1,
+  });
+  expect(memory.oscar(film(278))).toBeNull();
+  expect(memory.oscar(series(603))).toBeNull();
+});
+
+test('a top holds catalog records of its type', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.tops.film[0]).toEqual({
+    id: 'movie:278',
+    tmdb: 278,
+    media: 'movie',
+    kind: 'film',
+    title: 'Побег из Шоушенка',
+    orig: 'Побег из Шоушенка (orig)',
+    year: '1994',
+    poster: '/278.jpg',
+    overview: '',
+  });
+  expect(memory.tops.series[0]).toMatchObject({
+    id: 'tv:1396',
+    kind: 'series',
+  });
+  expect(memory.tops.cartoon[0]).toMatchObject({
+    id: 'movie:129',
+    kind: 'cartoon',
+  });
+  expect(memory.tops.animseries[0]).toMatchObject({
+    id: 'tv:94605',
+    kind: 'animseries',
+  });
+});
+
+test('«Всё»: the places of the four tops, the best first, as their records', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.tops.all.map((i) => i.id)).toEqual([
+    'tv:94605',
+    'movie:278',
+    'tv:1396',
+  ]);
+  expect(memory.tops.all[1]).toBe(memory.tops.film[0]);
+  // A place the file does not hold is left out.
+  const odd = structuredClone(FILE);
+  odd.tops.all = [
+    ['film', 5],
+    ['film', 0],
+  ];
+  expect(readMemory(odd)!.tops.all.map((i) => i.id)).toEqual(['movie:278']);
+});
+
+test('a file of another shape is no memory', () => {
+  expect(readMemory(null)).toBeNull();
+  expect(readMemory({})).toBeNull();
+  // The files before: the scores by IMDb id (1), the scores alone by TMDB id (2).
+  expect(readMemory({ ...FILE, v: 1 })).toBeNull();
+  expect(readMemory({ ...FILE, v: 2 })).toBeNull();
+  expect(readMemory({ ...FILE, titles: { ids: '', scores: '' } })).toBeNull();
+  expect(
+    readMemory({
+      ...FILE,
+      titles: { movie: { ids: '', scores: '' }, tv: FILE.titles.tv },
+    }),
+  ).toBeNull();
+  expect(readMemory({ ...FILE, tops: { film: [] } })).toBeNull();
+  const four: Record<string, unknown> = { ...FILE.tops };
+  delete four.all;
+  expect(readMemory({ ...FILE, tops: four })).toBeNull();
+});

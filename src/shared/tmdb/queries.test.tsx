@@ -7,7 +7,7 @@ import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
-import { topOptions, useSearchItems } from './queries';
+import { useSearchItems } from './queries';
 import { usePersonWindow, useTitleWindow } from './windowQueries';
 
 function setup(cfg: Partial<Cfg> = {}) {
@@ -98,19 +98,6 @@ describe('TMDB queries', () => {
       ]),
     );
     expect(collection).toHaveBeenCalledTimes(2);
-  });
-
-  it('the top: the ids of the 250 best, in order, from 13 pages', async () => {
-    const { services } = setup();
-    const tmdb = services.backend.tmdb(services.config.get())!;
-    const ids = await services.queryClient.fetchQuery(
-      topOptions(tmdb, 'movie'),
-    );
-    expect(ids).toHaveLength(250);
-    expect(ids.indexOf(129) + 1).toBe(11);
-    expect(ids.indexOf(603) + 1).toBe(118);
-    const tv = await services.queryClient.fetchQuery(topOptions(tmdb, 'tv'));
-    expect(tv.indexOf(1399) + 1).toBe(29);
   });
 
   it('useSearchItems returns films and series, and people apart', async () => {

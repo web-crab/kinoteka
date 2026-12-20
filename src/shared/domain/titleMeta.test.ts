@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   awardText,
+  cardLine,
   categoryText,
   countryName,
+  genreNames,
   genresText,
   seasonsText,
   yearsOf,
@@ -28,6 +30,19 @@ describe('years on a card', () => {
   it('no first year: nothing', () => {
     expect(yearsOf('', '2019')).toBe('');
     expect(yearsOf('', null)).toBe('');
+  });
+
+  it('the line under the title: the years, then the genres', () => {
+    expect(cardLine('1999', undefined, ['боевик', 'фантастика'])).toBe(
+      '1999, боевик, фантастика',
+    );
+    expect(cardLine('2021', '2024', ['боевик', 'приключения'])).toBe(
+      '2021–2024, боевик, приключения',
+    );
+    expect(cardLine('1999', undefined, [])).toBe('1999');
+    // No year: the genres, the first capitalized.
+    expect(cardLine('', undefined, ['драма'])).toBe('Драма');
+    expect(cardLine('', undefined, [])).toBe('');
   });
 });
 
@@ -63,7 +78,10 @@ describe('an award category on screen', () => {
     ['Лучший  звук', 'Звук'],
     // Wikidata's English label when there is no Russian one.
     ['Best Film Editing', 'Film Editing'],
-    ['Outstanding Guest Actor in a Drama Series', 'Guest Actor in a Drama Series'],
+    [
+      'Outstanding Guest Actor in a Drama Series',
+      'Guest Actor in a Drama Series',
+    ],
   ];
   it.each(cases)('%s → %s', (category, text) => {
     expect(categoryText(category)).toBe(text);
@@ -107,6 +125,21 @@ describe('the panel of a card', () => {
     expect(seasonsText(2, 21)).toBe('2 сезона, 21 серия');
     expect(seasonsText(3, 0)).toBe('3 сезона');
     expect(seasonsText(0, 10)).toBe('');
+  });
+
+  it("IMDb's genres in Russian: two at most, a cartoon's «мультфильм» left out (the poster says it)", () => {
+    expect(genreNames(['Action', 'Sci-Fi'])).toEqual(['боевик', 'фантастика']);
+    expect(genreNames(['Adventure', 'Animation', 'Family'])).toEqual([
+      'приключения',
+      'семейный',
+    ]);
+    expect(genreNames(['Crime', 'Drama', 'Thriller'])).toEqual([
+      'криминал',
+      'драма',
+    ]);
+    // A genre the site has no name for yet is left out.
+    expect(genreNames(['Cyberpunk', 'Drama'])).toEqual(['драма']);
+    expect(genreNames([])).toEqual([]);
   });
 
   it('genres: the first one capitalized, comma between', () => {

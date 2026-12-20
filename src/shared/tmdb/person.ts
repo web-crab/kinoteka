@@ -3,20 +3,13 @@ import type { Item } from '../domain/types';
 import { DEPARTMENTS, isActing, isMedia, toItem } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
-/** A work in a profession tab: the card, the role under it, TMDB's popularity for sorting. */
-export interface Work {
-  item: Item;
-  /** The character, or the job in Russian. */
-  role: string;
-  popularity: number;
-}
-
 export interface PersonTab {
   /** TMDB's department: «Acting», «Directing»… */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
-  works: Work[];
+  /** The works as catalog records, in TMDB's order. */
+  works: Item[];
 }
 
 /** What the window of a person shows. */
@@ -37,21 +30,6 @@ export interface PersonWindow {
   /** 'movie:15765' → the work as the credits give it: an award card's poster and title. */
   known: Record<string, Item>;
 }
-
-/** Crew jobs in Russian, lower case: they stand after the year. */
-const JOBS: Record<string, string> = {
-  Director: 'режиссёр',
-  Writer: 'сценарист',
-  Screenplay: 'сценарист',
-  Teleplay: 'сценарист',
-  Novel: 'роман',
-  Book: 'книга',
-  'Comic Book': 'комикс',
-  Story: 'сюжет',
-  'Original Story': 'сюжет',
-  Characters: 'персонажи',
-  Author: 'автор',
-};
 
 /** Besides the roles, a person's window shows only the directing and the writing. */
 const isTabWork = (x: TmdbCredit) =>
@@ -124,7 +102,7 @@ function latinName(raw: TmdbPerson): string {
 // keeps each work once.
 function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   const tabs = new Map<string, PersonTab & { seen: Set<string> }>();
-  const add = (key: string, name: string, x: TmdbCredit, role: string) => {
+  const add = (key: string, name: string, x: TmdbCredit) => {
     if (!isMedia(x.media_type)) return;
     let tab = tabs.get(key);
     if (!tab) {
@@ -134,17 +112,17 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
     const item = known[`${x.media_type}:${x.id}`] ?? toItem(x);
     if (tab.seen.has(item.id)) return;
     tab.seen.add(item.id);
-    tab.works.push({ item, role, popularity: x.popularity ?? 0 });
+    tab.works.push(item);
   };
   const actor = raw.gender === 1 ? 'Актриса' : 'Актёр';
   for (const x of raw.combined_credits?.cast ?? []) {
-    if (isActing(x)) add('Acting', actor, x, x.character || '');
+    if (isActing(x)) add('Acting', actor, x);
   }
   for (const x of raw.combined_credits?.crew ?? []) {
     const dep = x.department ?? '';
     const name = DEPARTMENTS.get(dep);
     if (!name || !isTabWork(x)) continue;
-    add(dep, name, x, JOBS[x.job ?? ''] ?? x.job ?? '');
+    add(dep, name, x);
   }
   const list = [...tabs.values()]
     .map((tab): PersonTab => ({
@@ -183,17 +161,21 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
   };
 }
 
-/** A copy in the chosen order: the most popular first, or the newest first. */
+/**
+ * A copy in the chosen order. Best: IMDb's best score first (from the memory); what the
+ * memory does not hold after, the newest first. New: the newest first, a year's works in
+ * TMDB's order. The sort is stable.
+ */
 export function sortWorks(
-  works: readonly Work[],
-  order: 'popular' | 'new',
-): Work[] {
-  const byPopularity = (a: Work, b: Work) => b.popularity - a.popularity;
+  works: readonly Item[],
+  order: 'best' | 'new',
+  rating: (item: Item) => number | null,
+): Item[] {
+  const byYear = (a: Item, b: Item) =>
+    (b.year || '0').localeCompare(a.year || '0');
   return [...works].sort(
-    order === 'popular'
-      ? byPopularity
-      : (a, b) =>
-          (b.item.year || '0').localeCompare(a.item.year || '0') ||
-          byPopularity(a, b),
+    order === 'best'
+      ? (a, b) => (rating(b) ?? -1) - (rating(a) ?? -1) || byYear(a, b)
+      : byYear,
   );
 }

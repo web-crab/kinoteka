@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useCatalog, useCatalogPlace } from '../../app/context';
 import { countByStatus } from '../../shared/domain/filters';
 import { STATUSES } from '../../shared/domain/labels';
-import { pickList } from '../../shared/domain/place';
+import { listOf, pickList } from '../../shared/domain/place';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { PlaceLink } from './PlaceLink';
 
@@ -23,7 +23,7 @@ export function StatusTabs() {
         <PlaceLink
           key={s.key}
           to={pickList(place, s.key)}
-          current={!place.searching && place.view.st === s.key}
+          current={listOf(place) === s.key}
           style={{ '--status': s.color } as CSSProperties}
           className="group flex h-[58px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform lg:h-10 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-[15px] lg:text-mauve-300 lg:current:bg-mauve-800 lg:not-current:hover:bg-mauve-900"
         >

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { unseal } from '../shared/crypto/seal';
 import type { Cfg } from '../shared/domain/types';
+import { readMemory } from '../shared/memory/memory';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createFakeBackend, FAKE_PASSWORD, seedFakeRemote } from './fake';
 
@@ -85,18 +86,24 @@ describe('big catalog (dev server)', () => {
     expect(catalog.items.map((i) => i.id)).toContain('movie:603');
   });
 
-  it('every title has a brief and an OMDb answer with a rating', async () => {
+  it('every title but a video is in the memory: a score and the facts', async () => {
     const backend = big();
     const { catalog } = await backend.github(cfg)!.pull();
+    const memory = readMemory(
+      JSON.parse((await backend.github(cfg)!.imdb())!.text!),
+    )!;
     for (const item of catalog.items) {
-      const brief = await backend.tmdb(cfg)!.brief(item.media, item.tmdb);
-      const imdbId = brief.imdb_id ?? brief.external_ids?.imdb_id;
-      expect(imdbId, item.title).toMatch(/^tt\d+$/);
-      await expect(
-        backend.omdb(cfg)!.title(imdbId!),
-        item.title,
-      ).resolves.toMatchObject({ Response: 'True' });
+      if (item.id === 'movie:55931') continue; // «Аниматрица»: a video on IMDb
+      expect(memory.rating(item), item.title).toEqual(expect.any(Number));
+      expect(memory.facts(item)?.genres.length, item.title).toBeGreaterThan(0);
     }
+  });
+
+  it('the tests keep the small memory', async () => {
+    const memory = readMemory(
+      JSON.parse((await fresh().github(cfg)!.imdb())!.text!),
+    )!;
+    expect(memory.rating({ media: 'movie', tmdb: 278 })).toBeNull();
   });
 
   it('replaces a saved state of the small catalog, keeps its own edits', async () => {
@@ -115,6 +122,57 @@ describe('big catalog (dev server)', () => {
     const again = await big(storage).github(cfg)!.pull();
     expect(again.sha).toBe(sha);
     expect(again.catalog.tags).toContain('новый');
+  });
+});
+
+describe('fake memory', () => {
+  it('the data repo holds the memory: scores, Oscars, the four tops', async () => {
+    const gh = fresh().github(cfg)!;
+    const got = (await gh.imdb())!;
+    const memory = readMemory(JSON.parse(got.text!))!;
+    expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
+    expect(memory.rating({ media: 'movie', tmdb: 55931 })).toBeNull();
+    expect(memory.facts({ media: 'movie', tmdb: 603 })).toMatchObject({
+      genres: ['Action', 'Sci-Fi'],
+      runtime: 136,
+    });
+    expect(memory.facts({ media: 'tv', tmdb: 94605 })).toMatchObject({
+      ended: '2024',
+      seasons: 2,
+      episodes: 18,
+      imdb: 'tt11126994',
+    });
+    // «Аниматрица» is a video on IMDb: the memory keeps no films of video.
+    expect(memory.facts({ media: 'movie', tmdb: 55931 })).toBeNull();
+    expect(memory.oscar({ media: 'movie', tmdb: 13 })).toMatchObject({
+      won: true,
+      count: 6,
+    });
+    expect(memory.oscar({ media: 'tv', tmdb: 1399 })).toBeNull();
+    expect(memory.tops.film).toHaveLength(250);
+    expect(memory.tops.film[117]).toMatchObject({ id: 'movie:603' });
+    expect(memory.tops.cartoon[10]).toMatchObject({ id: 'movie:129' });
+    expect(memory.tops.series[28]).toMatchObject({ id: 'tv:1399' });
+    expect(memory.tops.animseries[2]).toMatchObject({ id: 'tv:94605' });
+    // «Всё» in the fake: the four in turn, a place of each.
+    expect(memory.tops.all).toHaveLength(250);
+    expect(memory.tops.all[11]).toMatchObject({ id: 'tv:94605' });
+    expect(memory.tops.all[42]).toMatchObject({ id: 'movie:129' });
+    expect(memory.tops.all.map((i) => i.id)).not.toContain('movie:603');
+    expect(memory.tops.animseries[0]).toMatchObject({
+      title: 'Мультсериал № 1',
+      poster: '',
+    });
+    await expect(gh.imdb(got.sha)).resolves.toEqual({
+      sha: got.sha,
+      text: null,
+    });
+  });
+
+  it('a test can take the memory away', async () => {
+    const backend = fresh();
+    backend.remote.setMemory(null);
+    await expect(backend.github(cfg)!.imdb()).resolves.toBeNull();
   });
 });
 
@@ -164,59 +222,6 @@ describe('fake backend', () => {
       external_ids: { imdb_id: 'nm0000401' },
     });
     await expect(tmdb.collection(1)).rejects.toMatchObject({ status: 404 });
-  });
-
-  it('brief gives country, series state and dates', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({
-      origin_country: ['JP'],
-    });
-    await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
-      origin_country: ['US'],
-      status: 'Ended',
-      first_air_date: '2011-04-17',
-      last_air_date: '2019-05-19',
-      number_of_seasons: 8,
-      number_of_episodes: 73,
-      genres: [
-        { id: 10765, name: 'НФ и фэнтези' },
-        { id: 18, name: 'драма' },
-      ],
-    });
-  });
-
-  it('brief gives the IMDb id: a film in imdb_id, a series in external_ids', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    await expect(tmdb.brief('movie', 129)).resolves.toMatchObject({
-      imdb_id: 'tt0245429',
-    });
-    await expect(tmdb.brief('tv', 1399)).resolves.toMatchObject({
-      external_ids: { imdb_id: 'tt0944947' },
-    });
-  });
-
-  it('topRated puts fixture titles at their places among filler, 20 a page', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    const first = await tmdb.topRated('movie', 1);
-    expect(first.results).toHaveLength(20);
-    expect(first.results[10]!.id).toBe(129);
-    const sixth = await tmdb.topRated('movie', 6);
-    expect(sixth.results[17]!.id).toBe(603);
-    const tv = await tmdb.topRated('tv', 1);
-    expect(tv.results[2]!.id).toBe(94605);
-    expect((await tmdb.topRated('tv', 14)).results).toEqual([]);
-  });
-
-  it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {
-    const tmdb = fresh().tmdb(cfg)!;
-    await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({
-      vote_average: 8.217,
-      vote_count: 26450,
-    });
-    await expect(tmdb.brief('tv', 94605)).resolves.toMatchObject({
-      vote_average: 8.7,
-    });
-    await expect(tmdb.brief('movie', 1)).rejects.toMatchObject({ status: 404 });
   });
 
   it('accessBox opens with FAKE_PASSWORD', async () => {

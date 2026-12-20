@@ -1,0 +1,315 @@
+{
+  "tt0068646": {
+    "tmdb": "m238",
+    "type": "movie",
+    "year": "1972",
+    "runtime": 175,
+    "genres": "Crime,Drama"
+  },
+  "tt0088763": {
+    "tmdb": "m105",
+    "type": "movie",
+    "year": "1985",
+    "runtime": 116,
+    "genres": "Adventure,Comedy,Sci-Fi"
+  },
+  "tt0096283": {
+    "tmdb": "m8392",
+    "type": "movie",
+    "year": "1988",
+    "runtime": 86,
+    "genres": "Animation,Family,Fantasy"
+  },
+  "tt0103064": {
+    "tmdb": "m280",
+    "type": "movie",
+    "year": "1991",
+    "runtime": 137,
+    "genres": "Action,Sci-Fi,Thriller"
+  },
+  "tt0108778": {
+    "tmdb": "t1668",
+    "type": "tvSeries",
+    "year": "1994",
+    "end": "2004",
+    "runtime": 22,
+    "genres": "Comedy,Drama",
+    "seasons": 10,
+    "episodes": 236
+  },
+  "tt0110357": {
+    "tmdb": "m8587",
+    "type": "movie",
+    "year": "1994",
+    "runtime": 89,
+    "genres": "Animation,Drama,Family"
+  },
+  "tt0110413": {
+    "tmdb": "m101",
+    "type": "movie",
+    "year": "1994",
+    "runtime": 110,
+    "genres": "Action,Crime,Drama"
+  },
+  "tt0111161": {
+    "tmdb": "m278",
+    "type": "movie",
+    "year": "1994",
+    "runtime": 142,
+    "genres": "Crime,Drama"
+  },
+  "tt0114369": {
+    "tmdb": "m807",
+    "type": "movie",
+    "year": "1995",
+    "runtime": 127,
+    "genres": "Crime,Mystery,Thriller"
+  },
+  "tt0119698": {
+    "tmdb": "m128",
+    "type": "movie",
+    "year": "1997",
+    "runtime": 134,
+    "genres": "Adventure,Animation,Fantasy"
+  },
+  "tt0120689": {
+    "tmdb": "m497",
+    "type": "movie",
+    "year": "1999",
+    "runtime": 189,
+    "genres": "Crime,Drama,Fantasy"
+  },
+  "tt0120737": {
+    "tmdb": "m120",
+    "type": "movie",
+    "year": "2001",
+    "runtime": 179,
+    "genres": "Action,Adventure,Fantasy"
+  },
+  "tt0211915": {
+    "tmdb": "m194",
+    "type": "movie",
+    "year": "2001",
+    "runtime": 122,
+    "genres": "Comedy,Romance"
+  },
+  "tt0213338": {
+    "tmdb": "t30991",
+    "type": "tvSeries",
+    "year": "1998",
+    "end": "1999",
+    "runtime": 24,
+    "genres": "Action,Adventure,Animation",
+    "seasons": 1,
+    "episodes": 26
+  },
+  "tt0468569": {
+    "tmdb": "m155",
+    "type": "movie",
+    "year": "2008",
+    "runtime": 152,
+    "genres": "Action,Crime,Drama"
+  },
+  "tt0482571": {
+    "tmdb": "m1124",
+    "type": "movie",
+    "year": "2006",
+    "runtime": 130,
+    "genres": "Drama,Mystery,Sci-Fi"
+  },
+  "tt0877057": {
+    "tmdb": "t13916",
+    "type": "tvSeries",
+    "year": "2006",
+    "end": "2007",
+    "runtime": 24,
+    "genres": "Animation,Mystery,Sci-Fi",
+    "seasons": 1,
+    "episodes": 37
+  },
+  "tt0910970": {
+    "tmdb": "m10681",
+    "type": "movie",
+    "year": "2008",
+    "runtime": 98,
+    "genres": "Animation,Family,Sci-Fi"
+  },
+  "tt1049413": {
+    "tmdb": "m14160",
+    "type": "movie",
+    "year": "2009",
+    "runtime": 96,
+    "genres": "Animation,Comedy,Family"
+  },
+  "tt1160419": {
+    "tmdb": "m438631",
+    "type": "movie",
+    "year": "2021",
+    "runtime": 155,
+    "genres": "Adventure,Sci-Fi"
+  },
+  "tt1375666": {
+    "tmdb": "m27205",
+    "type": "movie",
+    "year": "2010",
+    "runtime": 148,
+    "genres": "Action,Adventure,Sci-Fi"
+  },
+  "tt1392190": {
+    "tmdb": "m76341",
+    "type": "movie",
+    "year": "2015",
+    "runtime": 121,
+    "genres": "Action,Adventure,Sci-Fi"
+  },
+  "tt1475582": {
+    "tmdb": "t19885",
+    "type": "tvSeries",
+    "year": "2010",
+    "end": "2017",
+    "runtime": 88,
+    "genres": "Crime,Drama,Mystery",
+    "seasons": 4,
+    "episodes": 13
+  },
+  "tt15398776": {
+    "tmdb": "m872585",
+    "type": "movie",
+    "year": "2023",
+    "runtime": 181,
+    "genres": "Drama,History"
+  },
+  "tt1856101": {
+    "tmdb": "m335984",
+    "type": "movie",
+    "year": "2017",
+    "runtime": 164,
+    "genres": "Drama,Sci-Fi"
+  },
+  "tt2356777": {
+    "tmdb": "t46648",
+    "type": "tvSeries",
+    "year": "2014",
+    "runtime": 55,
+    "genres": "Crime,Drama,Mystery",
+    "seasons": 4,
+    "episodes": 30
+  },
+  "tt2380307": {
+    "tmdb": "m354912",
+    "type": "movie",
+    "year": "2017",
+    "runtime": 105,
+    "genres": "Animation,Family,Fantasy"
+  },
+  "tt2560140": {
+    "tmdb": "t1429",
+    "type": "tvSeries",
+    "year": "2013",
+    "end": "2023",
+    "runtime": 24,
+    "genres": "Animation,Fantasy,Sci-Fi",
+    "seasons": 4,
+    "episodes": 94
+  },
+  "tt2582802": {
+    "tmdb": "m244786",
+    "type": "movie",
+    "year": "2014",
+    "runtime": 106,
+    "genres": "Drama,Music"
+  },
+  "tt2861424": {
+    "tmdb": "t60625",
+    "type": "tvSeries",
+    "year": "2013",
+    "runtime": 23,
+    "genres": "Animation,Comedy,Sci-Fi",
+    "seasons": 8,
+    "episodes": 81
+  },
+  "tt3032476": {
+    "tmdb": "t60059",
+    "type": "tvSeries",
+    "year": "2015",
+    "end": "2022",
+    "runtime": 46,
+    "genres": "Crime,Drama",
+    "seasons": 6,
+    "episodes": 63
+  },
+  "tt3581920": {
+    "tmdb": "t100088",
+    "type": "tvSeries",
+    "year": "2023",
+    "runtime": 50,
+    "genres": "Drama",
+    "seasons": 2,
+    "episodes": 16
+  },
+  "tt3783958": {
+    "tmdb": "m313369",
+    "type": "movie",
+    "year": "2016",
+    "runtime": 128,
+    "genres": "Comedy,Drama,Romance"
+  },
+  "tt4574334": {
+    "tmdb": "t66732",
+    "type": "tvSeries",
+    "year": "2016",
+    "end": "2025",
+    "runtime": 51,
+    "genres": "Drama,Fantasy,Sci-Fi",
+    "seasons": 5,
+    "episodes": 42
+  },
+  "tt4633694": {
+    "tmdb": "m324857",
+    "type": "movie",
+    "year": "2018",
+    "runtime": 117,
+    "genres": "Action,Adventure,Animation"
+  },
+  "tt5753856": {
+    "tmdb": "t70523",
+    "type": "tvSeries",
+    "year": "2017",
+    "end": "2020",
+    "runtime": 60,
+    "genres": "Crime,Drama,Sci-Fi",
+    "seasons": 3,
+    "episodes": 26
+  },
+  "tt6710474": {
+    "tmdb": "m545611",
+    "type": "movie",
+    "year": "2022",
+    "runtime": 140,
+    "genres": "Action,Adventure,Sci-Fi"
+  },
+  "tt6751668": {
+    "tmdb": "m496243",
+    "type": "movie",
+    "year": "2019",
+    "runtime": 133,
+    "genres": "Comedy,Drama,Thriller"
+  },
+  "tt7286456": {
+    "tmdb": "m475557",
+    "type": "movie",
+    "year": "2019",
+    "runtime": 122,
+    "genres": "Crime,Drama,Thriller"
+  },
+  "tt7366338": {
+    "tmdb": "t87108",
+    "type": "tvMiniSeries",
+    "year": "2019",
+    "end": "2019",
+    "runtime": 330,
+    "genres": "Drama",
+    "seasons": 1,
+    "episodes": 5
+  }
+}

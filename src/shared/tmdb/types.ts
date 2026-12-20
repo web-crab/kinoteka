@@ -22,11 +22,7 @@ export interface TmdbListItem {
   overview?: string;
   genre_ids?: number[];
   genres?: TmdbGenre[];
-  vote_average?: number;
-  vote_count?: number;
   origin_country?: string[];
-  /** How much TMDB sees it watched now; for ordering a filmography. */
-  popularity?: number;
 }
 
 export interface TmdbSearchResponse {

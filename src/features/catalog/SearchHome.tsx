@@ -10,11 +10,12 @@ import {
 import type { Item } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
 import { PlaceTitle } from './PlaceTitle';
+import { TopTiles } from './TopTiles';
 import { useSearchFor } from './useSearchFor';
 
 /**
- * The search page before a query: the last queries, then the titles last opened from the
- * search, as ordinary cards with the status the catalog gives them now. The type and the
+ * The search page before a query: the ways into the IMDb tops, the last queries, then the
+ * titles last opened from the search, as ordinary cards with the status the catalog gives them now. The type and the
  * tags narrow those titles, as they narrow a list.
  */
 export function SearchHome() {
@@ -43,6 +44,7 @@ export function SearchHome() {
           </button>
         )}
       </div>
+      <TopTiles />
       {empty && (
         <p className="m-0 text-base leading-tight text-mauve-400">
           Здесь появятся недавние запросы и то, что вы открывали

@@ -9,73 +9,24 @@ import type {
 
 export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
-/** TMDB's user score to one decimal; none while fewer than 10 people voted. */
-export function ratingOf(raw: {
-  vote_average?: number;
-  vote_count?: number;
-}): number | null {
-  if (!raw.vote_average || (raw.vote_count ?? 0) < 10) return null;
-  return Math.round(raw.vote_average * 10) / 10;
-}
-
-/** What a card shows beyond the catalog record: a few bytes per title in the saved cache. */
-export interface TitleBrief {
-  rating: number | null;
-  /** ISO 3166-1 code of the country of origin; '' when TMDB names none. */
-  country: string;
-  /** A series: the year it ended, null while it runs; absent for a film or an unknown state. */
-  ended?: string | null;
-  /** IMDb id («tt0133093») for the IMDb score and awards; absent when TMDB has none. */
-  imdb?: string;
-  /** The first two genres as TMDB names them (lower case); absent without any. */
-  genres?: string[];
-  /** A film: minutes. */
-  runtime?: number;
-  /** A series: how many seasons and episodes. */
-  seasons?: number;
-  episodes?: number;
-}
-
 /** TMDB's genre «мультфильм»: plain from the poster, so it is left out of genre lines. */
 export const ANIMATION = 16;
 const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
 const ENDED = ['Ended', 'Canceled'];
 
-export function briefOf(raw: TmdbDetails, media: Media): TitleBrief {
-  const brief: TitleBrief = {
-    rating: ratingOf(raw),
-    country:
-      raw.origin_country?.[0] ||
-      raw.production_countries?.[0]?.iso_3166_1 ||
-      '',
-  };
-  const imdb = media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id;
-  if (imdb) brief.imdb = imdb;
-  // A cartoon is plain from its poster: «мультфильм» (16, films and series) is left out.
-  const genres = raw.genres
-    ?.filter((g) => g.id !== ANIMATION)
-    .slice(0, 2)
-    .map((g) => g.name);
-  if (genres?.length) brief.genres = genres;
-  if (media === 'movie' && raw.runtime) brief.runtime = raw.runtime;
-  if (media === 'tv' && raw.number_of_seasons) {
-    brief.seasons = raw.number_of_seasons;
-    if (raw.number_of_episodes) brief.episodes = raw.number_of_episodes;
+/** A series' window: the year it ended, null while it runs; undefined for an unknown state. */
+export function endedOf(raw: TmdbDetails): string | null | undefined {
+  if (RUNNING.includes(raw.status ?? '')) return null;
+  if (ENDED.includes(raw.status ?? '')) {
+    return (raw.last_air_date || raw.first_air_date || '').slice(0, 4);
   }
-  if (media === 'tv' && raw.status) {
-    if (RUNNING.includes(raw.status)) brief.ended = null;
-    if (ENDED.includes(raw.status)) {
-      brief.ended = (raw.last_air_date || raw.first_air_date || '').slice(0, 4);
-    }
-  }
-  return brief;
+  return undefined;
 }
 
 /** A TMDB film or series as a catalog item; the kind comes from genre_ids or genres. */
 export function toItem(raw: TmdbListItem, media?: Media): Item {
   const m = media ?? (raw.media_type === 'tv' ? 'tv' : 'movie');
   const genres = raw.genre_ids ?? raw.genres?.map((g) => g.id) ?? [];
-  const rating = ratingOf(raw);
   return {
     id: `${m}:${raw.id}`,
     tmdb: raw.id,
@@ -87,7 +38,6 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
     year: (raw.release_date || raw.first_air_date || '').slice(0, 4),
     poster: raw.poster_path || '',
     overview: raw.overview || '',
-    ...(rating !== null && { rating }),
   };
 }
 

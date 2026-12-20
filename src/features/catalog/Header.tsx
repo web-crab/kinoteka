@@ -1,11 +1,12 @@
 import { Settings } from 'lucide-react';
-import { useCatalog, useServices } from '../../app/context';
+import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
+import { TopLink } from './TopLink';
 import { TagFilter } from './TagFilter';
 import type { Place } from './usePlace';
 
@@ -25,11 +26,9 @@ function SyncLabel() {
  * Phone: logo, search and gear on top, type and tags under them, lists in a bar at the bottom.
  * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom.
  */
-export function Header(props: {
-  place: Place;
-  inert?: boolean;
-}) {
+export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
+  const { top } = useCatalogPlace();
   const router = useRouter();
   const open = useOpen();
   return (
@@ -77,9 +76,11 @@ export function Header(props: {
         </div>
       </div>
       <StatusTabs />
+      <TopLink />
+      {/* A top's type is chosen here too; its titles, from the memory, have no tags. */}
       <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
         <KindTabs place={props.place} />
-        <TagFilter place={props.place} />
+        {!top && <TagFilter place={props.place} />}
       </div>
     </header>
   );

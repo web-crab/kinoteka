@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { useCatalog, useCatalogPlace, useCfg, useRecent } from '../../app/context';
+import {
+  useCatalog,
+  useCatalogPlace,
+  useCfg,
+  useRecent,
+} from '../../app/context';
 import {
   kindMatches,
   searchCatalog,

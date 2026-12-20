@@ -9,11 +9,7 @@ import type {
 export interface TmdbClient {
   search(query: string): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
-  /** The title alone, without lists: enough for a card (score, country, years, IMDb id). */
-  brief(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
-  /** One page (20 titles) of TMDB's best rated films or series. */
-  topRated(media: Media, page: number): Promise<TmdbSearchResponse>;
   /** The films of one series («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
 }
@@ -78,18 +74,10 @@ export function createTmdbClient(opts: {
             : 'credits,recommendations,similar,content_ratings,external_ids,images',
         include_image_language: 'null',
       }),
-    // A film carries imdb_id itself; a series has it among its external ids.
-    brief: (media, id) =>
-      get(
-        `/${media}/${id}`,
-        media === 'tv' ? { append_to_response: 'external_ids' } : {},
-      ),
     person: (id) =>
       get(`/person/${id}`, {
         append_to_response: 'combined_credits,external_ids',
       }),
-    topRated: (media, page) =>
-      get(`/${media}/top_rated`, { page: String(page) }),
     collection: (id) => get(`/collection/${id}`, {}),
   };
 }

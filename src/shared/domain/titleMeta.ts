@@ -13,6 +13,15 @@ export function yearsOf(
   return `${year}–${ended ?? '…'}`;
 }
 
+/** The line under a card's title, where the country was: «1999, боевик, фантастика». */
+export function cardLine(
+  year: string,
+  ended: string | null | undefined,
+  genres: readonly string[],
+): string {
+  return genresText([yearsOf(year, ended), ...genres].filter(Boolean));
+}
+
 // Short names where the browser's are long, and countries that are gone (TMDB keeps them).
 const NAMES: Record<string, string> = {
   US: 'США',
@@ -97,7 +106,46 @@ export function seasonsText(seasons: number, episodes: number): string {
   return episodes ? `${s}, ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
 }
 
-/** TMDB names genres in lower case: «Фантастика, боевик». */
+// IMDb's genres (src/shared/memory/codec.ts) in Russian, lower case as TMDB names them.
+const GENRE_NAMES: Record<string, string> = {
+  Action: 'боевик',
+  Adult: 'для взрослых',
+  Adventure: 'приключения',
+  Biography: 'биография',
+  Comedy: 'комедия',
+  Crime: 'криминал',
+  Documentary: 'документальный',
+  Drama: 'драма',
+  Family: 'семейный',
+  Fantasy: 'фэнтези',
+  'Film-Noir': 'фильм-нуар',
+  'Game-Show': 'игровое шоу',
+  History: 'история',
+  Horror: 'ужасы',
+  Music: 'музыка',
+  Musical: 'мюзикл',
+  Mystery: 'детектив',
+  News: 'новости',
+  'Reality-TV': 'реалити-шоу',
+  Romance: 'мелодрама',
+  'Sci-Fi': 'фантастика',
+  Short: 'короткометражка',
+  Sport: 'спорт',
+  'Talk-Show': 'ток-шоу',
+  Thriller: 'триллер',
+  War: 'военный',
+  Western: 'вестерн',
+};
+
+/**
+ * The genres a card shows of IMDb's (alphabetical, up to three): two at most, in Russian.
+ * A cartoon is plain from its poster: «Animation» is left out.
+ */
+export function genreNames(imdb: readonly string[]): string[] {
+  return imdb.flatMap((g) => GENRE_NAMES[g] ?? []).slice(0, 2);
+}
+
+/** Genres in lower case: «Боевик, фантастика». */
 export function genresText(genres: readonly string[]): string {
   const text = genres.join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);

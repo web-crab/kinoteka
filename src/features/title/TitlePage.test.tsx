@@ -8,10 +8,12 @@ import {
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
+import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
+import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
-import type { OmdbTitle } from '../../shared/omdb/client';
+import { packTitles } from '../../shared/memory/codec';
 import { searchItems } from '../../shared/tmdb/map';
-import type { TmdbSearchResponse } from '../../shared/tmdb/types';
+import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
 import {
   createTestServices,
@@ -51,7 +53,7 @@ it('the Matrix window', async () => {
   );
   // Two plates: in the title row on a computer, first in the facts on a phone (CSS picks one).
   expect(
-    await within(w).findAllByText('118-е место в топ-250 TMDB'),
+    await within(w).findAllByText('118-е место в топ-250 IMDb'),
   ).toHaveLength(2);
   const lana = within(w).getByRole('link', {
     name: 'Режиссёр Лана Вачовски',
@@ -229,25 +231,64 @@ it('«Похожее» hides the parts of the collection and the titles of the c
   expect(within(win()).queryByRole('region', { name: 'Похожее' })).toBeNull();
 });
 
-it("the window's score shows once OMDb has answered: never TMDB's first", async () => {
-  const answers: ((raw: OmdbTitle) => void)[] = [];
-  const { services, backend } = createTestServices();
-  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
-    () => new Promise((resolve) => answers.push(resolve)),
-  );
+it("«Похожее»: IMDb's best score first, a title the memory does not know last", async () => {
+  const { services, backend } = createTestServices({
+    catalog: { items: [], tags: [] },
+  });
+  const raw = structuredClone(movie603) as TmdbDetails;
+  const t2 = raw.similar!.results!.find((r) => r.id === 280)!;
+  const like = (id: number, title: string) => ({ ...t2, id, title });
+  raw.recommendations = { results: [] };
+  raw.similar = {
+    results: [
+      t2,
+      like(157336, 'Интерстеллар'),
+      like(680, 'Криминальное чтиво'),
+      like(4935, 'Ходячий замок'),
+    ],
+  };
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockResolvedValue(raw);
   await renderAppWith(services, { path: '/movie/603' });
-  await within(win()).findByRole('group', { name: 'Список' });
-  await waitFor(() => expect(answers.length).toBeGreaterThan(0));
-  expect(within(win()).queryByText('8.2')).toBeNull();
-  expect(within(win()).queryByText('TMDB', { exact: true })).toBeNull();
-  act(() =>
-    answers.forEach((answer) =>
-      answer({ Response: 'True', imdbRating: '8.7', Awards: 'N/A' }),
-    ),
+  const similar = await within(win()).findByRole('region', {
+    name: 'Похожее',
+  });
+  // 8.8, 8.7, 8.2; «Терминатор 2» is not in the fake memory.
+  const links = within(similar).getAllByRole('link');
+  expect(links).toHaveLength(4);
+  [
+    'Криминальное чтиво',
+    'Интерстеллар',
+    'Ходячий замок',
+    'Терминатор 2',
+  ].forEach((name, i) =>
+    expect(links[i]).toHaveAccessibleName(new RegExp(`^${name}`)),
   );
+});
+
+it('a title the memory does not hold: «— IMDb», muted, and OMDb is not asked', async () => {
+  const { services, backend } = createTestServices();
+  const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
+  backend.remote.setMemory({
+    ...fakeMemoryFile(),
+    titles: { movie: packTitles([]), tv: packTitles([]) },
+  });
+  await renderAppWith(services, { path: '/movie/603' });
+  const score = (await within(win()).findByText('IMDb')).parentElement!;
+  // A screen reader hears «без оценки».
+  expect(score).toHaveTextContent(/^—без оценки IMDb$/);
+  expect(within(score).getByText('—')).toHaveClass('text-mauve-400');
+  expect(asked).not.toHaveBeenCalled();
+});
+
+it("the window's score is IMDb's from the memory, without asking OMDb", async () => {
+  const { services, backend } = createTestServices();
+  const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
+  await renderAppWith(services, { path: '/movie/603' });
   expect(
     (await within(win()).findByText('IMDb')).parentElement,
   ).toHaveTextContent(/^8\.7 IMDb$/);
+  expect(within(win()).queryByText('TMDB', { exact: true })).toBeNull();
+  expect(asked).not.toHaveBeenCalled();
 });
 
 it('status buttons', async () => {

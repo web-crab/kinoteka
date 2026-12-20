@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
 import lana from '../../backend/fixtures/tmdb/person-9340.json';
 import type { TmdbPerson } from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
@@ -65,9 +66,7 @@ it('award cards', async () => {
 it('an award card opens its work', async () => {
   const { user, router } = await renderApp({ path: '/person/2975' });
   const region = await awards();
-  await user.click(
-    within(region).getByRole('link', { name: /^«Эмми» 1997/ }),
-  );
+  await user.click(within(region).getByRole('link', { name: /^«Эмми» 1997/ }));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/movie/133958'),
   );
@@ -109,35 +108,65 @@ it('profession tabs', async () => {
     'true',
   );
   expect(
-    within(win()).getAllByRole('link', { name: /^(Топчик )?Матрица/ }),
+    await within(win()).findAllByRole('link', { name: /^(Топчик )?Матрица/ }),
   ).toHaveLength(2);
   await user.click(within(tabs).getByRole('tab', { name: 'В кинотеке 1' }));
   const panel = within(win()).getByRole('tabpanel');
   const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
-  expect(cards[0]).toHaveAccessibleName('Топчик Матрица 1999');
+  // The score is the memory's: the card shows it before it is in sight.
+  expect(cards[0]).toHaveAccessibleName(
+    /^Топчик Матрица 1999, боевик, фантастика рейтинг 8\.7/,
+  );
 });
 
-it('a filmography card in sight shows what a catalog card does: the years and the country, not the role; the IMDb score, and genres and runtime on hover', async () => {
+it('a filmography card shows what a catalog card does: the years and genres, not the role; the IMDb score, and runtime on hover', async () => {
   seeEverything();
   await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   const matrix = await within(panel).findByRole('link', {
-    name: /^Топчик Матрица 1999, США рейтинг 8\.7 /,
+    name: /^Топчик Матрица 1999, боевик, фантастика рейтинг 8\.7 /,
   });
-  expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(
+    within(matrix).getByText('1999, боевик, фантастика'),
+  ).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
 });
 
 it('sorting', async () => {
   const { user } = await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
+  // The best first waits for the memory to be read.
+  await within(panel).findAllByRole('link');
   const first = () => within(panel).getAllByRole('link')[0];
   expect(first()).toHaveAccessibleName(/^Топчик Матрица 1999/);
   const order = within(win()).getByRole('combobox', { name: 'Порядок' });
-  expect(order).toHaveDisplayValue('Сначала популярные');
+  expect(order).toHaveDisplayValue('Сначала лучшие');
   await user.selectOptions(order, 'Сначала новые');
   expect(first()).toHaveAccessibleName(/^#FreeRayshawn 2020/);
+});
+
+it("«Сначала лучшие» is IMDb's score, not TMDB's order or popularity", async () => {
+  const { services, backend } = createTestServices({
+    catalog: { items: [], tags: [] },
+  });
+  const raw = structuredClone(fishburne) as TmdbPerson;
+  const matrix = raw.combined_credits!.cast![0]!;
+  // TMDB puts «Ходячий замок» (8.2) first and finds it more watched now (popularity, in
+  // the raw answer); IMDb scores the Matrix higher (8.7).
+  raw.combined_credits!.cast!.unshift({
+    ...matrix,
+    id: 4935,
+    title: 'Ходячий замок',
+    release_date: '2004-11-19',
+    ...{ popularity: 500 },
+  });
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
+  await renderAppWith(services, { path: '/person/2975' });
+  const panel = await within(win()).findByRole('tabpanel');
+  const links = await within(panel).findAllByRole('link');
+  expect(links[0]).toHaveAccessibleName(/^Матрица 1999/);
+  expect(links[1]).toHaveAccessibleName(/^Ходячий замок 2004/);
 });
 
 it('one profession and nothing in the catalog: «Фильмография N», no tabs', async () => {
@@ -195,7 +224,7 @@ it('a card opens its title one window deeper', async () => {
   const { router } = await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
   await user.click(
-    within(panel).getByRole('link', { name: /^Матрица: Перезагрузка/ }),
+    await within(panel).findByRole('link', { name: /^Матрица: Перезагрузка/ }),
   );
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/movie/604'),

@@ -92,23 +92,29 @@ describe('createServices', () => {
     });
   });
 
-  it('a new OMDb key drops the cards without an IMDb answer, and only those: they are asked anew', () => {
+  it("a new OMDb key drops OMDb's answers without an IMDb answer, and only those: they are asked anew", () => {
     const { services } = fakeServices();
     const { queryClient } = services;
-    const brief = { rating: 8.2, country: 'US', imdb: 'tt1' };
-    const card = (id: number) => ['card', 'movie', id];
-    queryClient.setQueryData(card(1), { brief, omdb: null, failed: true });
-    queryClient.setQueryData(card(2), { brief, omdb: null });
-    queryClient.setQueryData(card(3), {
-      brief,
-      omdb: { imdb: 8.7, award: null },
+    const omdb = (imdb: string) => ['omdb', 'movie', imdb];
+    queryClient.setQueryData(omdb('tt1'), { info: null, failed: true });
+    queryClient.setQueryData(omdb('tt2'), { info: null });
+    queryClient.setQueryData(omdb('tt3'), {
+      info: { award: null },
     });
-    const kept = (id: number) =>
-      queryClient.getQueryData(card(id)) !== undefined;
+    const kept = (key: unknown[]) =>
+      queryClient.getQueryData(key) !== undefined;
     services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    expect([kept(1), kept(2), kept(3)]).toEqual([true, true, true]);
+    expect([omdb('tt1'), omdb('tt2'), omdb('tt3')].map(kept)).toEqual([
+      true,
+      true,
+      true,
+    ]);
     services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
-    expect([kept(1), kept(2), kept(3)]).toEqual([false, false, true]);
+    expect([omdb('tt1'), omdb('tt2'), omdb('tt3')].map(kept)).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('a new TMDB key drops what failed with the old one, and only that: it is asked anew', async () => {
@@ -116,7 +122,7 @@ describe('createServices', () => {
     const { queryClient } = services;
     const fail = () => Promise.reject(new Error('TMDB не принял ключ'));
     for (const key of [
-      ['card', 'movie', 1],
+      ['tmdb', 'person', 1],
       ['tmdb', 'title', 'movie', 1],
     ]) {
       await queryClient
@@ -124,15 +130,17 @@ describe('createServices', () => {
         .catch(() => {});
     }
     await queryClient.fetchQuery({
-      queryKey: ['card', 'movie', 2],
+      queryKey: ['tmdb', 'title', 'movie', 2],
       queryFn: () => Promise.resolve('ok'),
     });
     services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    expect(queryClient.getQueryState(['card', 'movie', 1])).toBeUndefined();
+    expect(queryClient.getQueryState(['tmdb', 'person', 1])).toBeUndefined();
     expect(
       queryClient.getQueryState(['tmdb', 'title', 'movie', 1]),
     ).toBeUndefined();
-    expect(queryClient.getQueryData(['card', 'movie', 2])).toBe('ok');
+    expect(queryClient.getQueryData(['tmdb', 'title', 'movie', 2])).toBe(
+      'ok',
+    );
   });
 
   it("a card's data stays in memory when the card is gone: the cache keeps it a week", async () => {

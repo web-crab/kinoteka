@@ -6,7 +6,9 @@ import {
   within,
 } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { toggleTag } from '../../shared/domain/catalog';
+import { packTitles } from '../../shared/memory/codec';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { OmdbError } from '../../shared/omdb/client';
 import {
@@ -21,10 +23,16 @@ const main = () => screen.getByRole('main');
 const cards = () => within(main()).getAllByRole('link');
 const tab = (name: string) => screen.getByRole('link', { name });
 
+const startsWith = (name: string) =>
+  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,| |$)`);
+
 function expectCards(names: string[]) {
   const list = cards();
   expect(list).toHaveLength(names.length);
-  names.forEach((name, i) => expect(list[i]).toHaveAccessibleName(name));
+  // The title and the year; what the memory adds (genres, the score, the place) may follow.
+  names.forEach((name, i) =>
+    expect(list[i]).toHaveAccessibleName(startsWith(name)),
+  );
 }
 
 it('shows status tabs with counts', async () => {
@@ -66,7 +74,7 @@ it('the section title names the current list and how many titles it shows', asyn
 it('lists the section newest first', async () => {
   const { user } = await renderApp();
   await user.click(tab('Топчик 3'));
-  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021']);
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
 });
 
 it('the tag filter is AND and «Сбросить» clears it', async () => {
@@ -275,7 +283,7 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.click(tab('Без тегов 1'));
   expect(tab('Без тегов 1')).toHaveAttribute('aria-current', 'page');
-  expectCards(['Аркейн 2021']);
+  expectCards(['Аркейн 2021–2024']);
   await user.click(tab('пересмотреть 2'));
   expect(tab('Без тегов 1')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(2);
@@ -286,62 +294,66 @@ it('«Без тегов» shows titles without tags; a tag and «Без тего
   expect(cards()).toHaveLength(3);
 });
 
-it("a card that comes into sight shows its IMDb score, country, a series' years, its TMDB top place and main award", async () => {
-  // jsdom has no IntersectionObserver: cards there never load their brief.
+it("a card shows the memory's IMDb score, a series' years, its top place and main award; no country", async () => {
+  // jsdom has no IntersectionObserver: a series' card would never ask OMDb for its Emmys.
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, США рейтинг 8.7 № 118 в топе TMDB 4 «Оскара»',
+      name: 'Матрица 1999, боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, США рейтинг 9.0 № 3 в топе TMDB 8 «Эмми»',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе 8 «Эмми»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Бойцовский клуб 1999, США рейтинг 8.8 № 26 в топе TMDB 1 номинация на «Оскар»',
+      name: 'Бойцовский клуб 1999, драма рейтинг 8.8 № 26 в топе 1 номинация на «Оскар»',
     }),
   ).toBeVisible();
 });
 
-it("the panel of a card: genres without «мультфильм», then a film's runtime or a series' seasons and episodes", async () => {
+it("under the title the years and IMDb's genres in Russian, no «мультфильм»; the panel: a film's runtime or a series' seasons and episodes", async () => {
   seeEverything();
   await renderApp({ view: { st: 'liked' } });
   const arcane = await within(main()).findByRole('link', {
     name: /^Аркейн .* 8 «Эмми»$/,
   });
-  expect(within(arcane).getByText('НФ и фэнтези')).toBeInTheDocument();
+  expect(
+    within(arcane).getByText('2021–2024, боевик, приключения'),
+  ).toBeInTheDocument();
   expect(within(arcane).getByText('2 сезона, 18 серий')).toBeInTheDocument();
   expect(
-    within(arcane).queryByText(/в топе TMDB/, { selector: '[aria-hidden] *' }),
+    within(arcane).queryByText(/в топе/, { selector: '[aria-hidden] *' }),
   ).toBeNull();
   const matrix = within(main()).getByRole('link', {
     name: /^Матрица 1999/,
   });
-  expect(within(matrix).getByText('Фантастика, боевик')).toBeInTheDocument();
+  expect(
+    within(matrix).getByText('1999, боевик, фантастика'),
+  ).toBeInTheDocument();
   expect(within(matrix).getByText('2 ч 16 мин')).toBeInTheDocument();
   expect(within(matrix).queryByText(/сезон/)).toBeNull();
 });
 
-it('without an OMDb key a card shows the TMDB score', async () => {
+it("without an OMDb key a card shows the memory's IMDb score and Oscars, a series no Emmy", async () => {
   seeEverything();
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, США рейтинг 8.2 № 118 в топе TMDB',
+      name: 'Матрица 1999, боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, США рейтинг 8.7 № 3 в топе TMDB',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });
 
-it("a card's score shows once, when OMDb has answered: never TMDB's first", async () => {
+it("a series' card: the score at once from the memory, the Emmy when OMDb has answered", async () => {
   seeEverything();
   const answers: ((raw: OmdbTitle) => void)[] = [];
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
@@ -349,24 +361,32 @@ it("a card's score shows once, when OMDb has answered: never TMDB's first", asyn
     () => new Promise((resolve) => answers.push(resolve)),
   );
   await renderAppWith(services);
-  // OMDb is asked once TMDB has given the IMDb id: TMDB's score is known by now.
-  await waitFor(() => expect(answers).toHaveLength(3));
-  await new Promise((r) => setTimeout(r, 20));
-  const matrix = within(main()).getByRole('link', { name: /^Матрица 1999/ });
-  expect(matrix).not.toHaveAccessibleName(/рейтинг/);
+  // The films are in the memory: only the series asks OMDb.
+  await waitFor(() => expect(answers).toHaveLength(1));
+  expect(
+    await within(main()).findByRole('link', {
+      name: /^Матрица 1999, боевик, фантастика рейтинг 8\.7 /,
+    }),
+  ).toBeVisible();
+  const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
+  expect(arcane).toHaveAccessibleName(
+    'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
+  );
   act(() =>
-    answers.forEach((answer) =>
-      answer({ Response: 'True', imdbRating: '7.7', Awards: 'N/A' }),
-    ),
+    answers[0]!({
+      Response: 'True',
+      imdbRating: '7.7',
+      Awards: 'Won 2 Primetime Emmys.',
+    }),
   );
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999, США рейтинг 7\.7 /,
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе 2 «Эмми»',
     }),
   ).toBeVisible();
 });
 
-it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () => {
+it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", async () => {
   seeEverything();
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
   vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockRejectedValue(
@@ -375,7 +395,7 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
   await renderAppWith(services);
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, США рейтинг 8.2 № 118 в топе TMDB',
+      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });
@@ -383,14 +403,19 @@ it('when OMDb fails (a wrong key, the daily limit), the TMDB score', async () =>
 it('a score below 7 is grey, 7 and above has the accent star', async () => {
   seeEverything();
   const { services, backend } = createTestServices({ view: { st: 'liked' } });
-  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockResolvedValue({
-    Response: 'True',
-    imdbRating: '6.9',
-    Awards: 'N/A',
+  backend.remote.setMemory({
+    ...fakeMemoryFile(),
+    titles: {
+      movie: packTitles([{ id: 603, score10: 69, genres: [] }]),
+      tv: packTitles([{ id: 94605, score10: 70, genres: [], ended: 2024 }]),
+    },
   });
   await renderAppWith(services);
   const matrix = await within(main()).findByRole('link', {
-    name: /^Матрица 1999, США рейтинг 6\.9 /,
+    name: /^Матрица 1999 рейтинг 6\.9 /,
+  });
+  const arcane = await within(main()).findByRole('link', {
+    name: /^Аркейн 2021–2024 рейтинг 7\.0 /,
   });
   const star = (card: HTMLElement) =>
     within(card)
@@ -398,7 +423,28 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
       .querySelector('svg')!;
   expect(star(matrix)).toHaveClass('text-mauve-400');
   expect(star(matrix)).not.toHaveClass('text-accent');
-  vi.mocked(backend.omdb(TEST_CFG)!.title).mockRestore();
+  expect(star(arcane)).toHaveClass('text-accent');
+});
+
+it('a title the memory does not hold: a muted «—» instead of the score', async () => {
+  seeEverything();
+  const { services, backend } = createTestServices({ view: { st: 'liked' } });
+  backend.remote.setMemory({
+    ...fakeMemoryFile(),
+    titles: {
+      movie: packTitles([]),
+      tv: packTitles([{ id: 94605, score10: 90, genres: [] }]),
+    },
+  });
+  await renderAppWith(services);
+  const matrix = await within(main()).findByRole('link', {
+    name: /^Матрица 1999 без оценки /,
+  });
+  const dash = within(matrix).getByText('—');
+  expect(dash).toHaveClass('text-mauve-400');
+  expect(dash.parentElement!.querySelector('svg')).toHaveClass(
+    'text-mauve-400',
+  );
 });
 
 it('shows the «Тестовые данные» badge in fake mode', async () => {
@@ -428,8 +474,7 @@ it("the chosen type's count is accent; other counts, a chosen tag's too, are not
   await user.click(tab('Фильмы 2'));
   expect(count('Фильмы 2', '2')).toHaveClass('text-accent');
   expect(count('Всё 3', '3')).not.toHaveClass('text-accent');
-  const again = () =>
-    screen.getByRole('link', { name: /^пересмотреть \d+$/ });
+  const again = () => screen.getByRole('link', { name: /^пересмотреть \d+$/ });
   await user.click(again());
   expect(again()).toHaveAttribute('aria-current', 'page');
   expect(again().lastElementChild).not.toHaveClass('text-accent');

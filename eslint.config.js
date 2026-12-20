@@ -29,6 +29,11 @@ export default defineConfig([
     },
   },
   {
+    // The memory's build script runs in Node, not in the browser.
+    files: ['scripts/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // Screens ask the data hooks (`useCard`, `useTitleWindow`, …), never a source.
     files: ['src/features/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],

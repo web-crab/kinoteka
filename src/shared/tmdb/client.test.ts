@@ -88,29 +88,6 @@ describe('TMDB client', () => {
     expect(url.searchParams.get('language')).toBe('ru-RU');
   });
 
-  it('brief asks for the title alone; a series adds its external ids (IMDb)', async () => {
-    const fetch = recorder();
-    const tmdb = createTmdbClient({ key: 'abc123', fetch });
-    await tmdb.brief('movie', 603);
-    await tmdb.brief('tv', 1399);
-    const movie = urlOf(fetch, 0);
-    expect(movie.pathname).toBe('/3/movie/603');
-    expect(movie.searchParams.get('append_to_response')).toBeNull();
-    expect(movie.searchParams.get('language')).toBe('ru-RU');
-    const tv = urlOf(fetch, 1);
-    expect(tv.pathname).toBe('/3/tv/1399');
-    expect(tv.searchParams.get('append_to_response')).toBe('external_ids');
-  });
-
-  it('topRated asks for one page of the best films or series', async () => {
-    const fetch = recorder();
-    await createTmdbClient({ key: 'abc123', fetch }).topRated('tv', 3);
-    const url = urlOf(fetch, 0);
-    expect(url.pathname).toBe('/3/tv/top_rated');
-    expect(url.searchParams.get('page')).toBe('3');
-    expect(url.searchParams.get('language')).toBe('ru-RU');
-  });
-
   it('maps 401 to «TMDB не принял ключ» and other statuses to «TMDB: ошибка N»', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

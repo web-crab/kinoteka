@@ -7,8 +7,19 @@ export interface Pulled {
   sha: string | null;
 }
 
+/** The memory file as GitHub gives it: `text` null when its sha is the one known. */
+export interface MemoryAnswer {
+  sha: string;
+  text: string | null;
+}
+
 export interface GithubClient {
   pull(): Promise<Pulled>;
+  /**
+   * imdb.json beside data.json, the memory the monthly build writes; null while there is
+   * none. With the sha already known, only the sha is asked, not the file.
+   */
+  imdb(known?: string): Promise<MemoryAnswer | null>;
   push(
     c: Catalog,
     sha: string | null,
@@ -32,7 +43,7 @@ interface ContentsFile {
   encoding?: string;
 }
 
-/** data.json in the data repo through the GitHub Contents API. */
+/** data.json and imdb.json in the data repo through the GitHub Contents API. */
 export function createGithubClient(opts: {
   token: string;
   repo: string;
@@ -52,7 +63,9 @@ export function createGithubClient(opts: {
     }
   };
   const path = opts.repo.split('/').map(encodeURIComponent).join('/');
-  const url = `https://api.github.com/repos/${path}/contents/data.json`;
+  const contents = `https://api.github.com/repos/${path}/contents/`;
+  const url = `${contents}data.json`;
+  const memoryUrl = `${contents}imdb.json`;
   const headers = (accept = 'application/vnd.github+json') => ({
     Authorization: `Bearer ${opts.token}`,
     Accept: accept,
@@ -86,6 +99,27 @@ export function createGithubClient(opts: {
         catalog: fix(JSON.parse(decodeBase64Utf8(file.content ?? ''))),
         sha: file.sha,
       };
+    },
+
+    async imdb(known) {
+      const r = await request(`${memoryUrl}?t=${Date.now()}`, {
+        headers: headers(),
+        cache: 'no-store',
+      });
+      if (r.status === 404) return null;
+      if (!r.ok) throw fail(r.status);
+      const file = (await r.json()) as ContentsFile;
+      if (file.sha === known) return { sha: file.sha, text: null };
+      if (file.encoding !== 'none') {
+        return { sha: file.sha, text: decodeBase64Utf8(file.content ?? '') };
+      }
+      // Files over 1 MB come without content: the memory mostly is one.
+      const raw = await request(`${memoryUrl}?t=${Date.now()}`, {
+        headers: headers('application/vnd.github.raw+json'),
+        cache: 'no-store',
+      });
+      if (!raw.ok) throw fail(raw.status);
+      return { sha: file.sha, text: await raw.text() };
     },
 
     async push(c, sha, message) {

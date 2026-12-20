@@ -10,6 +10,11 @@ import {
   createCatalogStore,
   type CatalogStore,
 } from '../shared/sync/catalogStore';
+import {
+  idbMemoryDisk,
+  inMemoryDisk,
+  type MemoryDisk,
+} from '../shared/memory/store';
 import { TmdbError } from '../shared/tmdb/client';
 import { diskCache } from './queryCache';
 
@@ -30,6 +35,8 @@ export interface Services {
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
   queryClient: QueryClient;
+  /** The IMDb memory on the device: IndexedDB, or the page's memory in dev and tests. */
+  memoryDisk: MemoryDisk;
   /**
    * Reads the copy of the cache from IndexedDB, then keeps it up to date; called once,
    * before the first render. Nothing in tests.
@@ -102,7 +109,7 @@ export function createServices(
     },
   });
   // A new TMDB key: what failed with the old one goes («Сохранить» refreshes the search
-  // too). A new OMDb key: the cards without OMDb's answer. They are dropped, not asked
+  // too). A new OMDb key: OMDb's answers without a score or an award. They are dropped, not asked
   // again here: a query on screen still holds the old client until React renders with
   // the new one, and then it asks anew, with the new key.
   const apiKeys = () => {
@@ -116,14 +123,14 @@ export function createServices(
       queryClient.removeQueries({
         predicate: (q) =>
           q.state.status === 'error' &&
-          (q.queryKey[0] === 'tmdb' || q.queryKey[0] === 'card'),
+          q.queryKey[0] === 'tmdb',
       });
     }
     if (next.omdb !== keys.omdb) {
       queryClient.removeQueries({
-        queryKey: ['card'],
+        queryKey: ['omdb'],
         predicate: (q) =>
-          !(q.state.data as { omdb?: unknown } | undefined)?.omdb,
+          !(q.state.data as { info?: unknown } | undefined)?.info,
       });
     }
     keys = next;
@@ -132,7 +139,8 @@ export function createServices(
   // shows what the code maps now, not a copy written by an older version or another branch.
   const persist =
     opts.persist ??
-    (import.meta.env.MODE !== 'development' && typeof indexedDB !== 'undefined');
+    (import.meta.env.MODE !== 'development' &&
+      typeof indexedDB !== 'undefined');
   const disk = persist ? diskCache(queryClient, backend.kvPrefix) : null;
 
   return {
@@ -145,6 +153,7 @@ export function createServices(
     toasts,
     notify,
     queryClient,
+    memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
     restoreCache: async () => disk?.restore(),
     async clearTmdbCache() {
       if (disk) await disk.clear();

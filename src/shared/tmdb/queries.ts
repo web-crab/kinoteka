@@ -4,13 +4,12 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { Item, Media } from '../domain/types';
+import type { Item } from '../domain/types';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { searchResults, type PersonRef } from './map';
 
 const HOUR = 60 * 60 * 1000;
-const WEEK = 7 * 24 * HOUR;
 
 export function searchOptions(tmdb: TmdbClient | null, q: string) {
   return queryOptions({
@@ -20,28 +19,6 @@ export function searchOptions(tmdb: TmdbClient | null, q: string) {
     // Old searches leave memory after an hour; they are never saved to the disk.
     gcTime: HOUR,
     select: searchResults,
-  });
-}
-
-const TOP = 250;
-const TOP_PAGES = Math.ceil(TOP / 20);
-
-/** The ids of TMDB's 250 best rated films or series, best first: 13 pages a week. */
-export function topOptions(tmdb: TmdbClient | null, media: Media) {
-  return queryOptions({
-    queryKey: ['tmdb', 'top', media],
-    queryFn: tmdb
-      ? async () => {
-          const pages = await Promise.all(
-            Array.from({ length: TOP_PAGES }, (_, i) =>
-              tmdb.topRated(media, i + 1),
-            ),
-          );
-          const ids = pages.flatMap((p) => p.results.map((r) => r.id));
-          return [...new Set(ids)].slice(0, TOP);
-        }
-      : skipToken,
-    staleTime: WEEK,
   });
 }
 

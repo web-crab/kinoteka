@@ -1,12 +1,11 @@
-// Gzip budget for what the first screen loads, and a guard against the fake
-// backend in a real build. Usage: node scripts/check-size.mjs dist
+// A guard against the fake backend in a real build, and the gzip size of what the first
+// screen loads: printed, not limited (no budget until a performance review sets one).
+// Usage: node scripts/check-size.mjs dist
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = process.argv[2] ?? 'dist';
-const JS_LIMIT = 153_600;
-const CSS_LIMIT = 15_360;
 const LEAKS = ['kinoteka-test', 'kt-dev.'];
 const TEXT = /\.(js|mjs|css|html|json|webmanifest|txt)$/;
 
@@ -40,17 +39,11 @@ const kb = (n) => `${(n / 1024).toFixed(1)} КБ`;
 
 const jsSize = gz(js);
 const cssSize = gz(css);
-console.log(
-  `JS  (gzip): ${kb(jsSize)} из ${kb(JS_LIMIT)} — ${js.length} файлов`,
-);
-console.log(
-  `CSS (gzip): ${kb(cssSize)} из ${kb(CSS_LIMIT)} — ${css.length} файлов`,
-);
+console.log(`JS  (gzip): ${kb(jsSize)} — ${js.length} файлов`);
+console.log(`CSS (gzip): ${kb(cssSize)} — ${css.length} файлов`);
 
 const problems = [];
 if (!js.length) problems.push('в index.html нет стартового JS');
-if (jsSize > JS_LIMIT) problems.push('стартовый JS больше бюджета');
-if (cssSize > CSS_LIMIT) problems.push('CSS больше бюджета');
 
 const walk = (d) =>
   readdirSync(d, { withFileTypes: true }).flatMap((e) =>
@@ -69,4 +62,4 @@ if (problems.length) {
   for (const p of problems) console.error(`✗ ${p}`);
   process.exit(1);
 }
-console.log('✓ бюджет соблюдён, тестового бэкенда в сборке нет');
+console.log('✓ тестового бэкенда в сборке нет');

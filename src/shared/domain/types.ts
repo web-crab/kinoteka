@@ -18,8 +18,6 @@ export interface Item {
   tags?: string[];
   added?: string;
   updated?: string;
-  /** The TMDB score a TMDB list result carries; never saved in the catalog. */
-  rating?: number;
   [extra: string]: unknown;
 }
 

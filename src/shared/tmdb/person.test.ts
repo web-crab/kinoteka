@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
-import { bornText, mapPersonWindow, sortWorks, type Work } from './person';
+import { bornText, mapPersonWindow, sortWorks } from './person';
 import type { TmdbPerson } from './types';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
@@ -53,10 +53,9 @@ describe('mapPersonWindow', () => {
       ['Режиссёр', 1],
     ]);
     expect(p.tabs[0]!.works[0]).toMatchObject({
-      role: 'Морфеус',
-      item: { id: 'movie:603', title: 'Матрица' },
+      id: 'movie:603',
+      title: 'Матрица',
     });
-    expect(p.tabs[1]!.works[0]!.role).toBe('режиссёр');
     expect(p.known['movie:15765']!.poster).toBe(
       '/ekCZaoknkwamSpXonOHitGQhHwa.jpg',
     );
@@ -110,7 +109,7 @@ describe('mapPersonWindow', () => {
     const p = mapPersonWindow(raw());
     const works = p.tabs.flatMap((t) => t.works);
     expect(works.length).toBeGreaterThan(0);
-    for (const w of works) expect(w.item).toBe(p.known[w.item.id]);
+    for (const w of works) expect(w).toBe(p.known[w.id]);
   });
 
   it('only the actor, the director and the writer: no other crew work', () => {
@@ -148,24 +147,26 @@ describe('mapPersonWindow', () => {
 
 describe('sortWorks', () => {
   const works = mapPersonWindow(raw()).tabs[0]!.works;
-  it('popular: by TMDB popularity, the most popular first', () => {
-    expect(sortWorks(works, 'popular').map((w) => w.item.tmdb)).toEqual([
-      603, 604, 28, 15765, 133958, 98624,
-    ]);
+  const scores: Record<number, number> = { 28: 8.4, 603: 8.7, 604: 7.2 };
+  const rating = (item: { tmdb: number }) => scores[item.tmdb] ?? null;
+  it("best: by IMDb's score, the best first; what the memory lacks after, the newest first", () => {
+    const sorted = sortWorks(works, 'best', rating);
+    expect(sorted.slice(0, 3).map((w) => w.tmdb)).toEqual([603, 28, 604]);
+    const rest = sorted.slice(3).map((w) => w.year);
+    expect(rest).toEqual([...rest].sort().reverse());
+    expect(rest[0]).toBe('2020');
   });
   it('new: by year, the newest first', () => {
-    expect(sortWorks(works, 'new').map((w: Work) => w.item.year)).toEqual([
-      '2020',
-      '2003',
-      '1999',
-      '1997',
-      '1993',
-      '1979',
-    ]);
+    expect(
+      sortWorks(works, 'new', rating).map((w) => w.year),
+    ).toEqual(['2020', '2003', '1999', '1997', '1993', '1979']);
   });
   it('leaves the list it was given alone', () => {
-    const before = works.map((w) => w.item.id);
-    sortWorks(works, 'new');
-    expect(works.map((w) => w.item.id)).toEqual(before);
+    const before = works.map((w) => w.id);
+    sortWorks(works, 'best', rating);
+    expect(works.map((w) => w.id)).toEqual(before);
+  });
+  it('a work carries no TMDB popularity', () => {
+    expect(works[0]).not.toHaveProperty('popularity');
   });
 });

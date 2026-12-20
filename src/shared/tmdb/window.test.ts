@@ -35,7 +35,7 @@ describe('mapTitleWindow', () => {
     expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
-    expect(w.rating).toBe(8.2);
+    expect(w).not.toHaveProperty('rating');
   });
 
   it('a series: years, seasons and episode time, creators', () => {

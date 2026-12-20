@@ -5,7 +5,7 @@ import { useCatalog } from '../../app/context';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import { statusInfo } from '../../shared/domain/labels';
-import { countryName, yearsOf } from '../../shared/domain/titleMeta';
+import { cardLine } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
@@ -34,8 +34,9 @@ function Here() {
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * The title takes one line; under it the years and the country, «1993, США», the IMDb
- * score (else TMDB's) at the end.
+ * The title takes one line; under it the years and the genres, «1999, боевик, фантастика»
+ * (cut short where the card is narrow); the IMDb score on the poster. The country is in
+ * the window: a card asks nobody for it.
  */
 export function TitleCard(props: {
   item: Item;
@@ -47,6 +48,8 @@ export function TitleCard(props: {
   replace?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
+  /** Its place in the top it stands in, in place of its type's: «Всё» numbers its own. */
+  place?: number;
 }) {
   const { item } = props;
   const { catalog } = useCatalog();
@@ -56,9 +59,7 @@ export function TitleCard(props: {
   const ref = useRef<HTMLAnchorElement>(null);
   const seen = useSeen(ref);
   const info = useCard(item, seen);
-  const meta = [yearsOf(item.year, info.ended), countryName(info.country)]
-    .filter(Boolean)
-    .join(', ');
+  const meta = cardLine(item.year, info.ended, info.genres);
   return (
     <WindowLink
       to={titleTo(item)}
@@ -95,7 +96,7 @@ export function TitleCard(props: {
           className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
         />
         {status && <StatusBadge status={status} />}
-        <PosterInfo info={info} />
+        <PosterInfo info={props.place ? { ...info, top: props.place } : info} />
         {props.current && <Here />}
       </CardFrame>
     </WindowLink>

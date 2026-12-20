@@ -4,6 +4,7 @@ import { normalize } from '../shared/domain/filters';
 import type { Catalog, Media } from '../shared/domain/types';
 import { GithubError, type GithubClient } from '../shared/github/client';
 import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
+import type { MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
 import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
@@ -17,7 +18,6 @@ import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
 import devCatalog from './fixtures/dev/catalog.json';
 import devOmdb from './fixtures/dev/omdb.json';
-import devVotes from './fixtures/dev/votes.json';
 import omdbFixture from './fixtures/omdb.json';
 import collection2344 from './fixtures/tmdb/collection-2344.json';
 import movie13 from './fixtures/tmdb/movie-13.json';
@@ -26,11 +26,10 @@ import person2975 from './fixtures/tmdb/person-2975.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
 import searchFixture from './fixtures/tmdb/search.json';
-import topFixture from './fixtures/tmdb/top.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
-import votes from './fixtures/tmdb/votes.json';
 import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
 import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
+import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
 
@@ -42,6 +41,8 @@ export interface FakeBackend extends Backend {
     log(): string[];
     catalog(): Catalog;
     failNext(status: number): void;
+    /** What imdb.json holds; null: the monthly build has not run yet. */
+    setMemory(file: MemoryFile | null): void;
   };
 }
 
@@ -106,19 +107,6 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-// The best rated: fixture titles at their places (top.json: place → id), filler elsewhere.
-const TOP_PAGES = 13;
-function topPage(media: Media, page: number): TmdbSearchResponse {
-  if (page < 1 || page > TOP_PAGES) return { results: [] };
-  const placed: Record<string, number> = topFixture[media];
-  const filler = media === 'movie' ? 900_000 : 800_000;
-  const results = Array.from({ length: 20 }, (_, i) => {
-    const place = (page - 1) * 20 + i + 1;
-    return { id: placed[place] ?? filler + place };
-  });
-  return { results };
-}
-
 /** Dev server and tests: data in localStorage, TMDB and OMDb from fixtures, no real network. */
 export function createFakeBackend(
   opts: {
@@ -135,10 +123,9 @@ export function createFakeBackend(
     (opts.catalog ??
       (import.meta.env.MODE === 'development' ? 'big' : 'small')) === 'big';
   const seed = big ? BIG_SEED : undefined;
-  const briefs: Record<string, object> = big
-    ? { ...votes, ...devVotes }
-    : votes;
   let failNext: number | null = null;
+  let memory: MemoryFile | null = fakeMemoryFile(big);
+  let memorySha = 1;
 
   const load = (): RemoteState => {
     const saved = kv.get<Partial<RemoteState> | null>('remote', null);
@@ -166,6 +153,11 @@ export function createFakeBackend(
       maybeFail();
       const { catalog, sha } = load();
       return { catalog, sha };
+    },
+    async imdb(known) {
+      if (!memory) return null;
+      const sha = `fake-imdb-${memorySha}`;
+      return { sha, text: sha === known ? null : JSON.stringify(memory) };
     },
     async push(c, sha, message) {
       maybeFail();
@@ -200,18 +192,10 @@ export function createFakeBackend(
       if (!found) throw notFound();
       return structuredClone(found);
     },
-    async brief(media: Media, id: number) {
-      const found = briefs[`${media}:${id}`];
-      if (!found) throw notFound();
-      return { id, ...found };
-    },
     async person(id) {
       const found = PEOPLE[id];
       if (!found) throw notFound();
       return structuredClone(found);
-    },
-    async topRated(media, page) {
-      return topPage(media, page);
     },
     async collection(id) {
       const found = COLLECTIONS[id];
@@ -256,6 +240,10 @@ export function createFakeBackend(
       catalog: () => load().catalog,
       failNext(status) {
         failNext = status;
+      },
+      setMemory(file) {
+        memory = file;
+        memorySha++;
       },
     },
   };

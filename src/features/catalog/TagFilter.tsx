@@ -34,7 +34,9 @@ export function TagFilter(props: { place: Place }) {
       <p className={GROUP_LABEL}>Теги</p>
       {(untagged > 0 || view.nt) && (
         <PlaceLink
-          to={to(view.nt ? { ...view, nt: false } : { ...view, nt: true, tg: [] })}
+          to={to(
+            view.nt ? { ...view, nt: false } : { ...view, nt: true, tg: [] },
+          )}
           current={view.nt}
           className={TAG_BUTTON}
         >

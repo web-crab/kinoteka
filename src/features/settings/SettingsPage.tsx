@@ -40,7 +40,7 @@ export default function SettingsPage() {
       />
       <Field
         label="Ключ OMDb"
-        hint="Бесплатный ключ с omdbapi.com/apikey.aspx: оценка IMDb и «Оскары» с «Эмми» на карточках. Без него — оценка TMDB"
+        hint="Бесплатный ключ с omdbapi.com/apikey.aspx: «Эмми» на карточках сериалов"
         autoComplete="off"
         spellCheck={false}
         value={omdb}
