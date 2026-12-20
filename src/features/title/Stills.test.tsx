@@ -24,6 +24,8 @@ it('the frames close the window, after «Похожее»: one row of four, the 
   await renderApp({ path: '/movie/603', images: 'cdn' });
   const section = await frames();
   const window = screen.getByRole('dialog', { name: 'Матрица' });
+  // «Похожее» comes once IMDb's scores of its titles are known.
+  await within(window).findByRole('region', { name: 'Похожее' });
   const parts = within(window)
     .getAllByRole('region')
     .map((r) => r.getAttribute('aria-label'));

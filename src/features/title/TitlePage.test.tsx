@@ -8,9 +8,13 @@ import {
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
+import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
 import { searchItems } from '../../shared/tmdb/map';
-import type { TmdbSearchResponse } from '../../shared/tmdb/types';
+import type {
+  TmdbDetails,
+  TmdbSearchResponse,
+} from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
 import {
   createTestServices,
@@ -226,6 +230,35 @@ it('«Похожее» hides the parts of the collection and the titles of the c
     ),
   );
   expect(within(win()).queryByRole('region', { name: 'Похожее' })).toBeNull();
+});
+
+it("«Похожее»: IMDb's best score first, a title the memory does not know last", async () => {
+  const { services, backend } = createTestServices({
+    catalog: { items: [], tags: [] },
+  });
+  const raw = structuredClone(movie603) as TmdbDetails;
+  const t2 = raw.similar!.results!.find((r) => r.id === 280)!;
+  const like = (id: number, title: string) => ({ ...t2, id, title });
+  raw.recommendations = { results: [] };
+  raw.similar = {
+    results: [
+      t2,
+      like(157336, 'Интерстеллар'),
+      like(680, 'Криминальное чтиво'),
+      like(4935, 'Ходячий замок'),
+    ],
+  };
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockResolvedValue(raw);
+  await renderAppWith(services, { path: '/movie/603' });
+  const similar = await within(win()).findByRole('region', {
+    name: 'Похожее',
+  });
+  // 8.8, 8.7, 8.2; «Терминатор 2» is not in the fake memory.
+  const links = within(similar).getAllByRole('link');
+  expect(links).toHaveLength(4);
+  ['Криминальное чтиво', 'Интерстеллар', 'Ходячий замок', 'Терминатор 2'].forEach(
+    (name, i) => expect(links[i]).toHaveAccessibleName(new RegExp(`^${name}`)),
+  );
 });
 
 it("the window's score is IMDb's from the memory, without asking OMDb", async () => {

@@ -148,24 +148,30 @@ describe('mapPersonWindow', () => {
 
 describe('sortWorks', () => {
   const works = mapPersonWindow(raw()).tabs[0]!.works;
-  it('popular: by TMDB popularity, the most popular first', () => {
-    expect(sortWorks(works, 'popular').map((w) => w.item.tmdb)).toEqual([
-      603, 604, 28, 15765, 133958, 98624,
-    ]);
+  const imdbVotes: Record<number, number> = {
+    603: 2_200_000,
+    28: 700_000,
+    604: 650_000,
+  };
+  const votes = (item: { tmdb: number }) => imdbVotes[item.tmdb] ?? null;
+  it('popular: by IMDb votes, the most known first; what the memory lacks after, the newest first', () => {
+    const sorted = sortWorks(works, 'popular', votes);
+    expect(sorted.slice(0, 3).map((w) => w.item.tmdb)).toEqual([603, 28, 604]);
+    const rest = sorted.slice(3).map((w) => w.item.year);
+    expect(rest).toEqual([...rest].sort().reverse());
+    expect(rest[0]).toBe('2020');
   });
   it('new: by year, the newest first', () => {
-    expect(sortWorks(works, 'new').map((w: Work) => w.item.year)).toEqual([
-      '2020',
-      '2003',
-      '1999',
-      '1997',
-      '1993',
-      '1979',
-    ]);
+    expect(
+      sortWorks(works, 'new', votes).map((w: Work) => w.item.year),
+    ).toEqual(['2020', '2003', '1999', '1997', '1993', '1979']);
   });
   it('leaves the list it was given alone', () => {
     const before = works.map((w) => w.item.id);
-    sortWorks(works, 'new');
+    sortWorks(works, 'popular', votes);
     expect(works.map((w) => w.item.id)).toEqual(before);
+  });
+  it('a work carries no TMDB popularity', () => {
+    expect(works[0]).not.toHaveProperty('popularity');
   });
 });

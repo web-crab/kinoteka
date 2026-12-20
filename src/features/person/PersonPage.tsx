@@ -1,6 +1,7 @@
 import { ArrowDownUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useCatalog } from '../../app/context';
+import { useImdbOf } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
 import {
   bornText,
@@ -55,10 +56,35 @@ function Awards(props: { person: PersonWindow }) {
   );
 }
 
-function Filmography(props: { works: readonly Work[] }) {
+/**
+ * The works as list cards, in the chosen order. The most known first needs IMDb's votes of
+ * them all: till they come, poster-shaped placeholders, so the cards do not jump about.
+ */
+function Filmography(props: {
+  works: readonly Work[];
+  order: 'popular' | 'new';
+}) {
+  const { works, order } = props;
+  const imdb = useImdbOf(order === 'popular' ? works.map((w) => w.item) : []);
+  if (!imdb.ready) {
+    return (
+      <div
+        data-testid="filmography-skeleton"
+        aria-hidden="true"
+        className={cx(GRID, 'mt-4')}
+      >
+        {works.slice(0, 8).map((w) => (
+          <span
+            key={w.item.id}
+            className="block aspect-[2/3] rounded-xl bg-mauve-800 motion-safe:animate-pulse"
+          />
+        ))}
+      </div>
+    );
+  }
   return (
     <div className={cx(GRID, 'mt-4')}>
-      {props.works.map((w) => (
+      {sortWorks(works, order, imdb.votes).map((w) => (
         <TitleCard
           key={w.item.id}
           item={w.item}
@@ -73,7 +99,8 @@ function Filmography(props: { works: readonly Work[] }) {
 /**
  * The window of a person: the name, the photo with the Latin name, the birth line and the
  * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
- * filmography in list cards, sorted by popularity or by year (the address keeps the order).
+ * filmography in list cards, the most known on IMDb first or the newest first (the address
+ * keeps the order).
  */
 export function PersonPage(props: {
   id: number;
@@ -141,7 +168,6 @@ export function PersonPage(props: {
       : []),
   ];
   const current = tabs.find((t) => t.key === chosen) ?? tabs[0];
-  const works = current ? sortWorks(current.works, order) : [];
   const born = bornText(p.birthday, p.deathday, new Date(), p.female);
 
   return (
@@ -214,10 +240,10 @@ export function PersonPage(props: {
               role="tabpanel"
               aria-labelledby={`${ids}-tab-${current.key}`}
             >
-              <Filmography works={works} />
+              <Filmography works={current.works} order={order} />
             </div>
           ) : (
-            <Filmography works={works} />
+            <Filmography works={current.works} order={order} />
           )}
         </section>
       )}

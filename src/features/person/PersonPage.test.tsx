@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
 import lana from '../../backend/fixtures/tmdb/person-9340.json';
 import type { TmdbPerson } from '../../shared/tmdb/types';
 import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
@@ -115,7 +116,8 @@ it('profession tabs', async () => {
   const panel = within(win()).getByRole('tabpanel');
   const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
-  expect(cards[0]).toHaveAccessibleName('Топчик Матрица 1999');
+  // The sort has asked TMDB's brief already: the card shows the score before it is in sight.
+  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999, США рейтинг 8\.7/);
 });
 
 it('a filmography card in sight shows what a catalog card does: the years and the country, not the role; the IMDb score, and genres and runtime on hover', async () => {
@@ -138,6 +140,29 @@ it('sorting', async () => {
   expect(order).toHaveDisplayValue('Сначала популярные');
   await user.selectOptions(order, 'Сначала новые');
   expect(first()).toHaveAccessibleName(/^#FreeRayshawn 2020/);
+});
+
+it("«Сначала популярные» is IMDb's votes, not TMDB's popularity", async () => {
+  const { services, backend } = createTestServices({
+    catalog: { items: [], tags: [] },
+  });
+  const raw = structuredClone(fishburne) as TmdbPerson;
+  const matrix = raw.combined_credits!.cast![0]!;
+  // TMDB puts «Ходячий замок» first and finds it more watched now (popularity, in the
+  // raw answer); IMDb knows the Matrix far better.
+  raw.combined_credits!.cast!.unshift({
+    ...matrix,
+    id: 4935,
+    title: 'Ходячий замок',
+    release_date: '2004-11-19',
+    ...{ popularity: 500 },
+  });
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
+  await renderAppWith(services, { path: '/person/2975' });
+  const panel = await within(win()).findByRole('tabpanel');
+  const links = await within(panel).findAllByRole('link');
+  expect(links[0]).toHaveAccessibleName(/^Матрица 1999/);
+  expect(links[1]).toHaveAccessibleName(/^Ходячий замок 2004/);
 });
 
 it('one profession and nothing in the catalog: «Фильмография N», no tabs', async () => {

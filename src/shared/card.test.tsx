@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createServices } from '../app/services';
 import { createFakeBackend } from '../backend/fake';
-import { useCard } from './card';
+import { useCard, useImdbOf } from './card';
 import type { Cfg } from './domain/types';
 import { MemoryStorage } from './storage/memory';
 
@@ -24,6 +24,8 @@ function setup(cfg: Partial<Cfg> = {}) {
   const services = createServices(backend, { storage, persist: false });
   const omdb = backend.omdb({ tmdb: '', gh: '', repo: '', omdb: 'k' })!;
   const asked = vi.spyOn(omdb, 'title');
+  const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;
+  const briefs = vi.spyOn(tmdb, 'brief');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
@@ -31,7 +33,7 @@ function setup(cfg: Partial<Cfg> = {}) {
       </QueryClientProvider>
     </ServicesProvider>
   );
-  return { wrapper, asked };
+  return { wrapper, asked, briefs };
 }
 
 const MATRIX = { media: 'movie', tmdb: 603, kind: 'film' } as const;
@@ -114,4 +116,40 @@ it('useCard asks nothing until the card is in sight', async () => {
   await new Promise((r) => setTimeout(r, 20));
   expect(result.current.rating).toBeNull();
   expect(result.current.top).toBeNull();
+});
+
+it('useImdbOf: the score and the votes of many titles at once, from the memory alone', async () => {
+  const { wrapper, asked } = setup({ omdb: 'fake-omdb-key' });
+  const arcane = { media: 'tv', tmdb: 94605 } as const;
+  const animatrix = { media: 'movie', tmdb: 55931 } as const;
+  const gone = { media: 'movie', tmdb: 404404 } as const;
+  const { result } = renderHook(
+    () => useImdbOf([MATRIX, arcane, animatrix, gone]),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(result.current.rating(MATRIX)).toBe(8.7);
+  expect(result.current.votes(MATRIX)).toBeGreaterThan(2_000_000);
+  expect(result.current.rating(arcane)).toBe(9);
+  expect(result.current.votes(arcane)).toBeLessThan(400_000);
+  // Not in the memory: no score to sort by. OMDb is asked only by a card in sight.
+  expect(result.current.rating(animatrix)).toBeNull();
+  expect(result.current.votes(gone)).toBeNull();
+  expect(asked).not.toHaveBeenCalled();
+});
+
+it('a card in sight takes the TMDB brief a sort has asked: no second request', async () => {
+  const { wrapper, briefs } = setup();
+  const sort = renderHook(() => useImdbOf([MATRIX]), { wrapper });
+  await waitFor(() => expect(sort.result.current.ready).toBe(true));
+  const card = renderHook(() => useCard(MATRIX, true), { wrapper });
+  await waitFor(() => expect(card.result.current.country).toBe('US'));
+  expect(briefs).toHaveBeenCalledTimes(1);
+});
+
+it('useImdbOf without a TMDB key: ready at once, nothing known', async () => {
+  const { wrapper } = setup({ tmdb: '' });
+  const { result } = renderHook(() => useImdbOf([MATRIX]), { wrapper });
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(result.current.votes(MATRIX)).toBeNull();
 });

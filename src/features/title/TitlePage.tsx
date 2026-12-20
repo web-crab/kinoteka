@@ -10,7 +10,7 @@ import {
 } from '../../shared/domain/catalog';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
-import { useCard } from '../../shared/card';
+import { useCard, useImdbOf } from '../../shared/card';
 import { cx } from '../../shared/lib/cx';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
@@ -29,7 +29,7 @@ import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PersonCard } from '../catalog/PersonCard';
 import { GOOD } from '../catalog/PosterInfo';
 import { AwardsPanel } from './AwardsPanel';
-import { similarOf } from './similar';
+import { similarOf, similarPool } from './similar';
 import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
@@ -134,9 +134,12 @@ export function TitlePage(props: { media: Media; id: number }) {
     (nav.item?.id === itemId ? nav.item.kind : undefined) ??
     data?.item.kind;
   const card = useCard({ media, tmdb: id, kind }, true);
-  const similar = data
-    ? similarOf(data.similar, [...data.parts, ...catalog.items])
+  // «Похожее» waits for IMDb's scores of the whole pool: shown at once in its order.
+  const pool = data
+    ? similarPool(data.similar, [...data.parts, ...catalog.items])
     : [];
+  const imdb = useImdbOf(pool);
+  const similar = imdb.ready ? similarOf(pool, imdb.rating) : [];
 
   // The record as the catalog last had it: after the basket the window keeps it, and a
   // list puts the title back as it was.

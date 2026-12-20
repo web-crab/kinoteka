@@ -15,8 +15,10 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  * copy shows old answers for up to a month, or breaks the screen; a test guards it.
  * 5: a window holds its stills.
  * 6: no TMDB scores: a card's brief, a window and a list record go without them; no TMDB tops.
+ * 7: a card holds TMDB's brief alone, OMDb's answer is a query of its own; a person's works
+ *    go without TMDB's popularity.
  */
-export const VERSION = 6;
+export const VERSION = 7;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */
@@ -41,11 +43,12 @@ interface Saved {
 const isWindow = (key: readonly unknown[]) =>
   key[0] === 'tmdb' && (key[1] === 'title' || key[1] === 'person');
 
-// What lasts: cards, awards and windows. A search changes with every letter and stays in
+// What lasts: cards, OMDb's answers, awards and windows. A search changes with every letter and stays in
 // memory, as does any new kind of query until it is named here. The IMDb memory has a
 // place of its own on the disk (src/shared/memory/store.ts).
 const isKept = (key: readonly unknown[]) =>
   key[0] === 'card' ||
+  key[0] === 'omdb' ||
   (key[0] === 'wikidata' && key[1] === 'awards') ||
   isWindow(key);
 

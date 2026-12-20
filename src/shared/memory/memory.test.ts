@@ -12,11 +12,11 @@ const entry = (tmdb: number, title: string) => ({
 });
 
 const FILE: MemoryFile = {
-  v: 1,
+  v: 2,
   date: '2026-12-01',
   ratings: packRatings([
-    [133093, 87],
-    [11126994, 90],
+    [133093, 87, 2_200_000],
+    [11126994, 90, 350_000],
   ]),
   oscars: { '133093': [4, 4], '137523': [0, 1] },
   tops: {
@@ -34,6 +34,14 @@ test('the IMDb score by the id TMDB gives', () => {
   expect(memory.rating('tt11126994')).toBe(9);
   expect(memory.rating('tt0000001')).toBeNull();
   expect(memory.rating(undefined)).toBeNull();
+});
+
+test('how many voted on IMDb, near enough to sort by', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.votes('tt0133093')).toBeGreaterThan(2_000_000);
+  expect(memory.votes('tt11126994')).toBeLessThan(400_000);
+  expect(memory.votes('tt0000001')).toBeNull();
+  expect(memory.votes(undefined)).toBeNull();
 });
 
 test('the Oscars: the wins, else the nominations', () => {
@@ -82,7 +90,11 @@ test('a top holds catalog records of its type', () => {
 test('a file of another shape is no memory', () => {
   expect(readMemory(null)).toBeNull();
   expect(readMemory({})).toBeNull();
-  expect(readMemory({ ...FILE, v: 2 })).toBeNull();
+  // The first file, without the votes.
+  expect(readMemory({ ...FILE, v: 1 })).toBeNull();
   expect(readMemory({ ...FILE, ratings: { ids: 1 } })).toBeNull();
+  expect(
+    readMemory({ ...FILE, ratings: { ids: '', scores: '' } }),
+  ).toBeNull();
   expect(readMemory({ ...FILE, tops: { film: [] } })).toBeNull();
 });

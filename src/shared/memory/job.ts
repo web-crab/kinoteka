@@ -118,7 +118,7 @@ export function buildMemoryFile(parts: {
   tops: Record<Kind, TopEntry[]>;
 }): MemoryFile {
   return {
-    v: 1,
+    v: 2,
     date: parts.date,
     ratings: packRatings(ratingRows(parts.titles)),
     oscars: parts.oscars,

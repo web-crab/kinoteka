@@ -121,11 +121,14 @@ describe('self appearances', () => {
   });
 });
 
+/** TMDB's own score, in its raw answers; the site never reads it. */
+const TMDB_SCORE = { vote_average: 7.06, vote_count: 11050, popularity: 92.5 };
+
 describe('no TMDB score', () => {
   it('a list result goes without its score', () => {
-    expect(
-      toItem({ id: 1, vote_average: 7.06, vote_count: 11050 }, 'movie'),
-    ).not.toHaveProperty('rating');
+    const item = toItem({ id: 1, ...TMDB_SCORE }, 'movie');
+    expect(item).not.toHaveProperty('rating');
+    expect(item).not.toHaveProperty('popularity');
   });
 });
 
@@ -135,8 +138,7 @@ describe('title brief for a card', () => {
       briefOf(
         {
           id: 157336,
-          vote_average: 8.46,
-          vote_count: 37200,
+          ...TMDB_SCORE,
           origin_country: ['GB', 'US'],
           production_countries: [{ iso_3166_1: 'US' }],
         },

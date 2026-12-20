@@ -254,6 +254,7 @@ it('the disk keeps cards, awards and opened windows; not searches, the memory, w
     JSON.stringify(['tmdb', 'person', 1]),
   ];
   expect(keepOnDisk(q(['card', 'movie', 1]), opened)).toBe(true);
+  expect(keepOnDisk(q(['omdb', 'movie', 'tt0133093']), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'top', 'movie']), opened)).toBe(false);
   expect(keepOnDisk(q(['memory', 'x/y']), opened)).toBe(false);
   expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']), opened)).toBe(true);
@@ -330,7 +331,11 @@ it('what a device keeps for a month is what VERSION says it is', () => {
   // Changed what a mapper returns, its fields or its values? Raise VERSION in
   // queryCache.ts, so a copy written by the older code is not read, and put the new
   // fingerprint under it.
-  const FINGERPRINTS: Record<number, string> = { 5: 'f28cc395', 6: 'aa83cc1a' };
+  const FINGERPRINTS: Record<number, string> = {
+    5: 'f28cc395',
+    6: 'aa83cc1a',
+    7: '97d1c2e7',
+  };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
 

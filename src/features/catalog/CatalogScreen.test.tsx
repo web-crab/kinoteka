@@ -394,8 +394,8 @@ it('a score below 7 is grey, 7 and above has the accent star', async () => {
   backend.remote.setMemory({
     ...fakeMemoryFile(),
     ratings: packRatings([
-      [133093, 69],
-      [11126994, 70],
+      [133093, 69, 2_205_000],
+      [11126994, 70, 350_000],
     ]),
   });
   await renderAppWith(services);

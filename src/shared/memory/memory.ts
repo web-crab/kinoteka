@@ -17,7 +17,8 @@ export interface TopEntry {
 
 /** `imdb.json` of the data repo, written once a month by the build script. */
 export interface MemoryFile {
-  v: 1;
+  /** 2: the votes beside the scores. */
+  v: 2;
   /** When it was built: «2026-12-01». */
   date: string;
   ratings: PackedRatings;
@@ -31,6 +32,8 @@ export interface Memory {
   date: string;
   /** IMDb's score out of 10; null when the memory does not hold the title. */
   rating(imdb: string | undefined): number | null;
+  /** About how many voted on IMDb (within some 6 %): enough to sort by; null as for the score. */
+  votes(imdb: string | undefined): number | null;
   /** The Oscars a card shows: the wins, else the nominations; null without any. */
   oscar(imdb: string | undefined): Award | null;
   /** The 250 best of each type, the best first, as catalog records. */
@@ -41,7 +44,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function isFile(raw: unknown): raw is MemoryFile {
-  if (!isRecord(raw) || raw.v !== 1 || typeof raw.date !== 'string') {
+  if (!isRecord(raw) || raw.v !== 2 || typeof raw.date !== 'string') {
     return false;
   }
   const { ratings, oscars, tops } = raw;
@@ -49,6 +52,7 @@ function isFile(raw: unknown): raw is MemoryFile {
     isRecord(ratings) &&
     typeof ratings.ids === 'string' &&
     typeof ratings.scores === 'string' &&
+    typeof ratings.votes === 'string' &&
     isRecord(oscars) &&
     isRecord(tops) &&
     KINDS.every((k) => Array.isArray(tops[k]))
@@ -82,8 +86,12 @@ export function readMemory(raw: unknown): Memory | null {
     date: raw.date,
     rating(imdb) {
       const n = imdbNumber(imdb);
-      const score = n === null ? undefined : ratings.get(n);
-      return score === undefined ? null : score / 10;
+      const rated = n === null ? undefined : ratings.get(n);
+      return rated ? rated.score10 / 10 : null;
+    },
+    votes(imdb) {
+      const n = imdbNumber(imdb);
+      return (n !== null && ratings.get(n)?.votes) || null;
     },
     oscar(imdb) {
       const n = imdbNumber(imdb);

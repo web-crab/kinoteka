@@ -3,12 +3,11 @@ import type { Item } from '../domain/types';
 import { DEPARTMENTS, isActing, isMedia, toItem } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
-/** A work in a profession tab: the card, the role under it, TMDB's popularity for sorting. */
+/** A work in a profession tab: the card and the role under it. */
 export interface Work {
   item: Item;
   /** The character, or the job in Russian. */
   role: string;
-  popularity: number;
 }
 
 export interface PersonTab {
@@ -134,7 +133,7 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
     const item = known[`${x.media_type}:${x.id}`] ?? toItem(x);
     if (tab.seen.has(item.id)) return;
     tab.seen.add(item.id);
-    tab.works.push({ item, role, popularity: x.popularity ?? 0 });
+    tab.works.push({ item, role });
   };
   const actor = raw.gender === 1 ? 'Актриса' : 'Актёр';
   for (const x of raw.combined_credits?.cast ?? []) {
@@ -183,17 +182,22 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
   };
 }
 
-/** A copy in the chosen order: the most popular first, or the newest first. */
+/**
+ * A copy in the chosen order. Popular: the most known on IMDb first (its votes, from the
+ * memory); what the memory does not hold after them, the newest first. New: the newest
+ * first, a year's works in TMDB's order. The sort is stable.
+ */
 export function sortWorks(
   works: readonly Work[],
   order: 'popular' | 'new',
+  votes: (item: Item) => number | null,
 ): Work[] {
-  const byPopularity = (a: Work, b: Work) => b.popularity - a.popularity;
+  const byYear = (a: Work, b: Work) =>
+    (b.item.year || '0').localeCompare(a.item.year || '0');
   return [...works].sort(
     order === 'popular'
-      ? byPopularity
-      : (a, b) =>
-          (b.item.year || '0').localeCompare(a.item.year || '0') ||
-          byPopularity(a, b),
+      ? (a, b) =>
+          (votes(b.item) ?? -1) - (votes(a.item) ?? -1) || byYear(a, b)
+      : byYear,
   );
 }

@@ -123,12 +123,14 @@ export function topCandidates(
 export const MIN_VOTES = 100;
 const RATED_TYPES = new Set(['movie', 'tvMovie', 'tvSeries', 'tvMiniSeries']);
 
-/** The scores the memory keeps: [number, score ×10]. */
-export function ratingRows(titles: Iterable<Title>): [number, number][] {
-  const rows: [number, number][] = [];
+/** The scores the memory keeps: [number, score ×10, votes]. */
+export function ratingRows(
+  titles: Iterable<Title>,
+): [number, number, number][] {
+  const rows: [number, number, number][] = [];
   for (const t of titles) {
     if (RATED_TYPES.has(t.type) && t.votes >= MIN_VOTES) {
-      rows.push([t.imdb, t.score10]);
+      rows.push([t.imdb, t.score10, t.votes]);
     }
   }
   return rows;

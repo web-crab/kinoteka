@@ -109,7 +109,7 @@ export function createServices(
     },
   });
   // A new TMDB key: what failed with the old one goes («Сохранить» refreshes the search
-  // too). A new OMDb key: the cards without OMDb's answer. They are dropped, not asked
+  // too). A new OMDb key: OMDb's answers without a score or an award. They are dropped, not asked
   // again here: a query on screen still holds the old client until React renders with
   // the new one, and then it asks anew, with the new key.
   const apiKeys = () => {
@@ -128,9 +128,9 @@ export function createServices(
     }
     if (next.omdb !== keys.omdb) {
       queryClient.removeQueries({
-        queryKey: ['card'],
+        queryKey: ['omdb'],
         predicate: (q) =>
-          !(q.state.data as { omdb?: unknown } | undefined)?.omdb,
+          !(q.state.data as { info?: unknown } | undefined)?.info,
       });
     }
     keys = next;

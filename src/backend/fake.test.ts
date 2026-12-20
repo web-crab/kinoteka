@@ -188,14 +188,13 @@ describe('fake backend', () => {
     }
   });
 
-  it('brief gives the score of every fixture title; an unknown id rejects with 404', async () => {
+  it('brief gives the IMDb id of every fixture title; an unknown id rejects with 404', async () => {
     const tmdb = fresh().tmdb(cfg)!;
     await expect(tmdb.brief('movie', 603)).resolves.toMatchObject({
-      vote_average: 8.217,
-      vote_count: 26450,
+      imdb_id: 'tt0133093',
     });
     await expect(tmdb.brief('tv', 94605)).resolves.toMatchObject({
-      vote_average: 8.7,
+      external_ids: { imdb_id: 'tt11126994' },
     });
     await expect(tmdb.brief('movie', 1)).rejects.toMatchObject({ status: 404 });
   });

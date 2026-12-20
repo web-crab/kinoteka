@@ -161,7 +161,7 @@ const tvStillsRoute = createRoute({
   },
 });
 
-/** The filmography's order: by popularity, or the newest first (`?sort=new`). */
+/** The filmography's order: the most known on IMDb first, or the newest first (`?sort=new`). */
 export interface PersonSearch {
   sort?: 'new';
 }

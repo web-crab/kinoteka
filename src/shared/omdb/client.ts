@@ -5,6 +5,8 @@ export interface OmdbTitle {
   Error?: string;
   /** «8.7» or «N/A» */
   imdbRating?: string;
+  /** «2,205,000» or «N/A»: only the fake memory reads it, as the monthly build reads IMDb's votes. */
+  imdbVotes?: string;
   /** «Won 4 Oscars. 42 wins & 52 nominations total» or «N/A» */
   Awards?: string;
 }

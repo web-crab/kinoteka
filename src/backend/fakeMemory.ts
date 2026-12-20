@@ -11,7 +11,7 @@ import topFixture from './fixtures/tmdb/top.json';
 import votes from './fixtures/tmdb/votes.json';
 
 // The memory the fake data repo holds, as the monthly build would write it from the
-// fixtures: IMDb's scores and Oscars of omdb.json, the tops of top.json.
+// fixtures: IMDb's scores, votes and Oscars of omdb.json, the tops of top.json.
 
 /** The first TMDB id of a top's fillers, and the word of their names: «Мультфильм № 5». */
 export const FILLER: Record<Kind, [number, string]> = {
@@ -69,8 +69,9 @@ export function fakeMemoryFile(): MemoryFile {
   const rated = titles.flatMap(([id, t]) => {
     const n = imdbNumber(id);
     const score = Number.parseFloat(t.imdbRating ?? '');
+    const votes = Number((t.imdbVotes ?? '').replaceAll(',', ''));
     return n !== null && id !== NOT_REMEMBERED && Number.isFinite(score)
-      ? [[n, Math.round(score * 10)] as [number, number]]
+      ? [[n, Math.round(score * 10), votes || 100] as const]
       : [];
   });
   const oscars: Record<string, [number, number]> = {};
@@ -82,7 +83,7 @@ export function fakeMemoryFile(): MemoryFile {
     }
   }
   return {
-    v: 1,
+    v: 2,
     date: '2026-12-01',
     ratings: packRatings(rated),
     oscars,
