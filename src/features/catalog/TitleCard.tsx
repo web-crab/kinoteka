@@ -67,7 +67,7 @@ export function TitleCard(props: {
     >
       {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
       <span className="truncate text-sm leading-tight font-bold">
-        {card.title}
+        {item.title}
       </span>{' '}
       <span className="-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400">
         {card.line}

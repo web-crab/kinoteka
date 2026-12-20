@@ -7,19 +7,18 @@ import { createTestServices } from '../test/renderApp';
 import { useCards, useEmmy, useTitleCard } from './cards';
 import type { Cfg, Item } from './domain/types';
 
+// What a card shows is `toCard`'s (domain/card.test.ts); here, where the hooks take it from.
 function setup(cfg: Partial<Cfg> = {}) {
-  // The fixture catalog: Матрица and Аркейн «Топчик», Унесённые призраками «Напотом».
+  // The fixture catalog: Матрица «Топчик», Унесённые призраками «Напотом».
   const { backend, services } = createTestServices({ cfg });
-  const omdb = backend.omdb({ tmdb: '', gh: '', repo: '', omdb: 'k' })!;
-  const asked = vi.spyOn(omdb, 'title');
-  // The cards ask TMDB nothing: any of its requests.
+  const omdb = vi.spyOn(
+    backend.omdb({ tmdb: '', gh: '', repo: '', omdb: 'k' })!,
+    'title',
+  );
   const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;
   const tmdbAsked = vi.fn();
   for (const name of Object.keys(tmdb) as (keyof typeof tmdb)[]) {
-    vi.spyOn(tmdb, name).mockImplementation(async () => {
-      tmdbAsked(name);
-      throw new Error('TMDB asked');
-    });
+    vi.spyOn(tmdb, name).mockImplementation(tmdbAsked);
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
@@ -28,13 +27,15 @@ function setup(cfg: Partial<Cfg> = {}) {
       </QueryClientProvider>
     </ServicesProvider>
   );
-  return { wrapper, asked, tmdbAsked };
+  return { wrapper, omdb, tmdbAsked };
 }
 
-const record = (over: Partial<Item> & Pick<Item, 'tmdb' | 'title'>): Item => ({
-  id: `${over.media ?? 'movie'}:${over.tmdb}`,
+const record = (tmdb: number, over: Partial<Item> = {}): Item => ({
+  id: `${over.media ?? 'movie'}:${tmdb}`,
+  tmdb,
   media: 'movie',
   kind: 'film',
+  title: '',
   orig: '',
   year: '1999',
   poster: '',
@@ -42,124 +43,56 @@ const record = (over: Partial<Item> & Pick<Item, 'tmdb' | 'title'>): Item => ({
   ...over,
 });
 
-const MATRIX = record({ tmdb: 603, title: 'Матрица' });
-const SPIRITED = record({
-  tmdb: 129,
-  title: 'Унесённые призраками',
-  kind: 'cartoon',
-  year: '2001',
-});
-const ARCANE = record({
-  tmdb: 94605,
-  title: 'Аркейн',
-  media: 'tv',
-  kind: 'animseries',
-  year: '2021',
-});
-const UNKNOWN = record({ tmdb: 55931, title: 'Немо', kind: 'cartoon' });
+const MATRIX = record(603);
+const SPIRITED = record(129, { kind: 'cartoon' });
+const ARCANE = record(94605, { media: 'tv', kind: 'animseries' });
 
-it('useCards: any list as cards from the memory alone, at once; TMDB and OMDb not asked', async () => {
-  const { wrapper, asked, tmdbAsked } = setup({ omdb: 'fake-omdb-key' });
-  const { result } = renderHook(() => useCards([MATRIX, ARCANE, UNKNOWN]), {
-    wrapper,
-  });
-  await waitFor(() => expect(result.current.ready).toBe(true));
-  const [matrix, arcane, unknown] = result.current.cards;
-  expect(matrix).toEqual({
-    item: MATRIX,
-    title: 'Матрица',
-    line: '1999, боевик, фантастика',
-    rating: 8.7,
-    top: 118,
-    award: { name: 'oscar', won: true, count: 4, text: '4 «Оскара»' },
-    more: '2 ч 16 мин',
-    status: undefined,
-    imdb: '',
-  });
-  expect(arcane).toMatchObject({
-    line: '2021–2024, боевик, приключения',
-    rating: 9,
-    top: 3,
-    award: null,
-    more: '2 сезона, 18 серий',
-    imdb: 'tt11126994',
-  });
-  expect(unknown).toMatchObject({ rating: null, line: '1999', more: '' });
-  expect(asked).not.toHaveBeenCalled();
-  expect(tmdbAsked).not.toHaveBeenCalled();
-});
-
-it("useCards: the catalog's lists where the list shows them; places in the top the list is", async () => {
-  const { wrapper } = setup();
+it("useCards: the memory's cards, the catalog's lists and the list's top; nobody asked", async () => {
+  const { wrapper, omdb, tmdbAsked } = setup();
   const { result } = renderHook(
-    () => useCards([MATRIX, SPIRITED, UNKNOWN], { status: true, top: 'all' }),
+    () =>
+      useCards([MATRIX, SPIRITED, record(55931)], { status: true, top: 'all' }),
     { wrapper },
   );
   await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(result.current.cards.map((c) => c.status)).toEqual([
-    'liked',
-    'later',
-    undefined,
-  ]);
-  // In «Всё» the fake memory takes the four in turn: the 11th cartoon is 43rd.
-  expect(result.current.cards[1]!.top).toBe(43);
+  const { cards } = result.current;
+  expect(cards.map((c) => c.rating)).toEqual([8.7, 8.6, null]);
+  expect(cards.map((c) => c.status)).toEqual(['liked', 'later', undefined]);
+  expect(cards[1]!.top).toBe(43);
+  expect(omdb).not.toHaveBeenCalled();
+  expect(tmdbAsked).not.toHaveBeenCalled();
 });
 
-it('useCards without a memory: ready, no score at all, not even «—»', async () => {
-  const { wrapper } = setup({ gh: '', omdb: '' });
+it('useCards without a memory: ready, no score at all', async () => {
+  const { wrapper } = setup({ gh: '' });
   const { result } = renderHook(() => useCards([MATRIX]), { wrapper });
   await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(result.current.cards[0]).toMatchObject({
-    rating: undefined,
-    award: null,
-    top: null,
-    line: '1999',
-    more: '',
-  });
+  expect(result.current.cards[0]!.rating).toBeUndefined();
 });
 
-it("useEmmy: a series' Emmys from OMDb by the memory's IMDb id, once it is in sight", async () => {
-  const { wrapper, asked, tmdbAsked } = setup({ omdb: 'fake-omdb-key' });
+it("useEmmy: a series' Emmys once it is in sight; a film asks nothing", async () => {
+  const { wrapper, omdb } = setup();
   const { result, rerender } = renderHook(
-    ({ seen }) => useEmmy(useCards([ARCANE]).cards[0]!, seen),
+    ({ seen }) => [
+      useEmmy(useCards([ARCANE]).cards[0]!, seen),
+      useEmmy(useCards([MATRIX]).cards[0]!, seen),
+    ],
     { wrapper, initialProps: { seen: false } },
   );
-  await waitFor(() => expect(result.current.rating).toBe(9));
+  await waitFor(() => expect(result.current[0]!.rating).toBe(9));
   await new Promise((r) => setTimeout(r, 20));
-  expect(result.current.award).toBeNull();
-  expect(asked).not.toHaveBeenCalled();
+  expect(omdb).not.toHaveBeenCalled();
   rerender({ seen: true });
-  await waitFor(() =>
-    expect(result.current.award).toMatchObject({
-      name: 'emmy',
-      count: 8,
-      text: '8 «Эмми»',
-    }),
-  );
-  expect(asked).toHaveBeenCalledWith('tt11126994');
-  expect(tmdbAsked).not.toHaveBeenCalled();
+  await waitFor(() => expect(result.current[0]!.award?.text).toBe('8 «Эмми»'));
+  expect(omdb.mock.calls).toEqual([['tt11126994']]);
 });
 
-it('useEmmy asks nothing for a film', async () => {
-  const { wrapper, asked } = setup({ omdb: 'fake-omdb-key' });
-  const { result } = renderHook(
-    () => useEmmy(useCards([MATRIX]).cards[0]!, true),
-    { wrapper },
-  );
-  await waitFor(() => expect(result.current.rating).toBe(8.7));
-  await new Promise((r) => setTimeout(r, 20));
-  expect(asked).not.toHaveBeenCalled();
-  expect(result.current.award).toMatchObject({ name: 'oscar' });
-});
-
-it("useTitleCard: the window's card, its Emmys asked at once; none without a record yet", async () => {
-  const { wrapper, asked } = setup({ omdb: 'fake-omdb-key' });
-  const none = renderHook(() => useTitleCard(undefined), { wrapper });
-  expect(none.result.current).toBeNull();
+it("useTitleCard: the window's card, its Emmys at once; none without a record", async () => {
+  const { wrapper } = setup();
+  expect(
+    renderHook(() => useTitleCard(undefined), { wrapper }).result.current,
+  ).toBeNull();
   const { result } = renderHook(() => useTitleCard(ARCANE), { wrapper });
-  await waitFor(() =>
-    expect(result.current?.award).toMatchObject({ name: 'emmy', count: 8 }),
-  );
-  expect(result.current).toMatchObject({ rating: 9, top: 3 });
-  expect(asked).toHaveBeenCalledWith('tt11126994');
+  await waitFor(() => expect(result.current?.award?.text).toBe('8 «Эмми»'));
+  expect(result.current?.top).toBe(3);
 });

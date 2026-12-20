@@ -10,10 +10,10 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
 
 /**
  * The 250 best of a type or of all as cards, the best first, own titles with their list;
- * the type is chosen in «Тип», as a list's. A card's number is its place in this top: in
- * «Всё» a film may be 12th and 40th among films. Each card stands in a block named by its
- * id: the window's «№ 118 в топ-250» scrolls there. The tops come with the IMDb memory;
- * before its first monthly build, there are none.
+ * the type is chosen in «Тип», as a list's. A card's number is its place here: in «Всё» a
+ * film may be 12th and 40th among films. Each card stands in a block named by its id: the
+ * window's «№ 118 в топ-250» scrolls there. The tops come with the IMDb memory; before its
+ * first monthly build, there are none.
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTopItems(props.kind);

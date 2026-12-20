@@ -38,7 +38,6 @@ function omdbOptions(omdb: OmdbClient | null, media: Media, imdb: string) {
   });
 }
 
-/** A series' Emmys by the IMDb id the memory keeps; nothing asked for '' or out of sight. */
 function useEmmyOf(media: Media, imdb: string, seen: boolean): Award | null {
   const omdb = useOmdb();
   const answer = useQuery(
@@ -48,17 +47,14 @@ function useEmmyOf(media: Media, imdb: string, seen: boolean): Award | null {
 }
 
 export interface Cards {
-  /** The cards in the order of the list. */
   cards: readonly Card[];
   /** The memory has been read, or there is none: an order by score will hold. */
   ready: boolean;
 }
 
 /**
- * Any list of titles (a list of the catalog, the search, a top, similar titles, a
- * filmography) as cards ready to show, all from the memory at once, asking nobody
- * (`toCard`). `status`: each card carries its list in the catalog; `top`: places in that
- * top, not in each title's type. A series' Emmys come apart, for a card in sight (`useEmmy`).
+ * Any list of titles as cards (`toCard`), at once. `status`: each card carries its list in
+ * the catalog; `top`: places in that top, not in each title's type.
  */
 export function useCards(
   items: readonly Item[],
@@ -75,19 +71,12 @@ export function useCards(
   return { cards, ready: settled };
 }
 
-/**
- * A card with its series' Emmys: the one request of a card, to OMDb, only once it is in
- * sight (`seen`): a free key gives 1000 requests a day. A film's card asks nothing.
- */
+/** The card with its series' Emmys: a card's one request, only in sight (`seen`). */
 export function useEmmy(card: Card, seen: boolean): Card {
   return withEmmy(card, useEmmyOf(card.item.media, card.imdb, seen));
 }
 
-/**
- * The card of the title a window shows, the same as its card in a list: the score, the
- * award, the place in the top of its type; a series' Emmys asked at once. Null till the
- * window has a record.
- */
+/** The card of the title a window shows, its Emmys asked at once; null without a record. */
 export function useTitleCard(item: Item | undefined): Card | null {
   const { memory } = useMemory();
   const card = item ? toCard(item, memory) : null;
