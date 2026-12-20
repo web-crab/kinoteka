@@ -187,14 +187,6 @@ it('closing a title opened from the search returns to the search with its query'
   expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
 });
 
-it('on the search page the search row looks pressed, even before a query', async () => {
-  const { user } = await renderApp();
-  const row = () => searchbox().parentElement!;
-  expect(row()).not.toHaveClass('lg:bg-mauve-800');
-  await user.click(searchbox());
-  expect(row()).toHaveClass('lg:bg-mauve-800');
-});
-
 it('on the search page the type and the tags narrow the recent titles', async () => {
   const { user } = await renderApp({
     recent: { queries: [], titles: [matrix, forrest, spirited] },

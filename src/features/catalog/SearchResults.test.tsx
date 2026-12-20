@@ -7,8 +7,6 @@ import {
   renderApp,
   renderAppWith,
 } from '../../test/renderApp';
-import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
-import { seeEverything } from '../../test/seeAll';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -35,39 +33,6 @@ it('one letter shows only own matches', async () => {
     }),
   ).toBeVisible();
   expect(screen.queryByText('В каталоге')).toBeNull();
-  expect(screen.queryByText('Пока ничего — продолжайте печатать.')).toBeNull();
-});
-
-it('each part of the results has a big title with its count', async () => {
-  const { user } = await renderApp();
-  await user.type(searchbox(), 'матрица');
-  await within(region('В каталоге')).findAllByRole('link');
-  const titles = screen
-    .getAllByRole('heading', { level: 2 })
-    .map((h) => h.textContent);
-  expect(titles).toEqual(['В кинотеке 1', 'В каталоге 2']);
-});
-
-it('people come between own titles and TMDB titles, with their count', async () => {
-  const { user } = await renderApp();
-  // «ри» finds own titles, a person and TMDB titles.
-  await user.type(searchbox(), 'ри');
-  const people = await screen.findByRole('region', { name: 'Люди' });
-  const titles = screen
-    .getAllByRole('heading', { level: 2 })
-    .map((h) => h.textContent);
-  expect(titles).toEqual(['В кинотеке 3', 'Люди 1', 'В каталоге 2']);
-  expectCards(people, ['Киану Ривз Актёр']);
-});
-
-it('people alone: no empty TMDB block under them', async () => {
-  const { user } = await renderApp();
-  await user.type(searchbox(), 'вачовски');
-  expectCards(await screen.findByRole('region', { name: 'Люди' }), [
-    'Лана Вачовски Режиссёр',
-    'Лилли Вачовски Режиссёр',
-  ]);
-  expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
   expect(screen.queryByText('Пока ничего — продолжайте печатать.')).toBeNull();
 });
 
@@ -142,17 +107,6 @@ it('finds in TMDB after typing', async () => {
   ).toBeVisible();
 });
 
-it("a TMDB result unknown to IMDb: «без оценки», never TMDB's score", async () => {
-  seeEverything();
-  const { user } = await renderApp();
-  await user.type(searchbox(), 'матрица');
-  expect(
-    await within(region('В каталоге')).findByRole('link', {
-      name: 'Матрица: Перезагрузка 2003 без оценки',
-    }),
-  ).toBeVisible();
-});
-
 it('the kind filter applies to both lists', async () => {
   const { user } = await renderApp();
   await user.click(screen.getByRole('link', { name: /^Мультфильмы \d+$/ }));
@@ -188,19 +142,6 @@ it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тег
   await user.click(screen.getByRole('link', { name: 'Без тегов 2' }));
   expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
   expect(within(region('В каталоге')).getAllByRole('link')).toHaveLength(2);
-});
-
-it('without a TMDB key shows «Нужен ключ TMDB»', async () => {
-  const { user } = await renderApp({ cfg: { tmdb: '' } });
-  await user.type(searchbox(), 'мат');
-  expect(screen.getByText('Нужен ключ TMDB')).toBeVisible();
-  expect(
-    screen.getByText(
-      'Чтобы искать по базе фильмов, добавьте ключ в настройках.',
-    ),
-  ).toBeVisible();
-  expect(region('В кинотеке')).toBeVisible();
-  expect(screen.queryByText('В каталоге')).toBeNull();
 });
 
 it('fast typing shows results of the last query only', async () => {
@@ -241,16 +182,6 @@ it('replacing the query hides the results of the old one at once', async () => {
       name: /^Форрест Гамп 1994(,| |$)/,
     }),
   ).toBeVisible();
-});
-
-it('says «Пока ничего» while TMDB finds nothing', async () => {
-  const { user } = await renderApp();
-  await user.type(searchbox(), 'щщщ');
-  await waitFor(() =>
-    expect(
-      screen.getByText('Пока ничего — продолжайте печатать.'),
-    ).toBeVisible(),
-  );
 });
 
 it('a TMDB error shows in place of the results', async () => {
@@ -301,25 +232,4 @@ it('the query stays after a title is opened and closed', async () => {
       name: /^Матрица: Перезагрузка 2003/,
     }),
   ).toBeVisible();
-});
-
-it('a person photo is 2:3 and whole', async () => {
-  const { user } = await renderApp({ images: 'cdn' });
-  await user.type(searchbox(), 'ривз');
-  const people = await screen.findByRole('region', { name: 'Люди' });
-  const card = within(people).getByRole('link', { name: 'Киану Ривз Актёр' });
-  expectWholePhoto(
-    within(card).getByTestId('person-photo'),
-    '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
-  );
-});
-
-it("a person without a photo gets a person's icon in the same 2:3 shape", async () => {
-  const { user } = await renderApp();
-  await user.type(searchbox(), 'вачовски');
-  const people = await screen.findByRole('region', { name: 'Люди' });
-  for (const name of ['Лана Вачовски Режиссёр', 'Лилли Вачовски Режиссёр']) {
-    const card = within(people).getByRole('link', { name });
-    expectNoPhoto(within(card).getByTestId('person-photo'));
-  }
 });

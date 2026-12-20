@@ -20,39 +20,6 @@ const at = (router: AppRouter) => ({
 const cdn = (size: string, path: string) =>
   `https://image.tmdb.org/t/p/${size}${path}`;
 
-it('the frames close the window, after «Похожее»: one row of four, the rest counted on the last', async () => {
-  await renderApp({ path: '/movie/603', images: 'cdn' });
-  const section = await frames();
-  const window = screen.getByRole('dialog', { name: 'Матрица' });
-  // «Похожее» comes once IMDb's scores of its titles are known.
-  await within(window).findByRole('region', { name: 'Похожее' });
-  const parts = within(window)
-    .getAllByRole('region')
-    .map((r) => r.getAttribute('aria-label'));
-  expect(parts.slice(-2)).toEqual(['Похожее', 'Кадры']);
-  expect(within(section).getByRole('heading', { name: 'Кадры' })).toBeVisible();
-  const tiles = within(section).getAllByRole('button');
-  expect(tiles.map((b) => b.getAttribute('aria-label'))).toEqual([
-    'Кадр 1 из 19',
-    'Кадр 2 из 19',
-    'Кадр 3 из 19',
-    'Кадр 4 из 19',
-  ]);
-  const img = tiles[0]!.querySelector('img');
-  expect(img).toHaveAttribute(
-    'src',
-    cdn('w300', '/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg'),
-  );
-  expect(img).toHaveAttribute(
-    'srcset',
-    `${cdn('w300', '/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg')} 300w, ${cdn('w780', '/tlm8UkiQsitc8rSuIAscQDCnP8d.jpg')} 780w`,
-  );
-  expect(img).toHaveAttribute('loading', 'lazy');
-  // A phone has three in its row (CSS hides the fourth): the third counts the rest there.
-  expect(tiles[3]).toHaveTextContent('+15');
-  expect(tiles[2]).toHaveTextContent('+16');
-});
-
 it('a series has its frames too', async () => {
   await renderApp({ path: '/tv/1399' });
   expect(

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryObserver, type Query } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import omdbTitles from '../backend/fixtures/omdb.json';
