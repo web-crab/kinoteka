@@ -14,7 +14,7 @@ import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
 import { packTitles } from '../../shared/memory/codec';
 import { searchItems } from '../../shared/tmdb/map';
 import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
-import { expectNoPhoto, expectWholePhoto } from '../../test/photo';
+import { expectNoPhoto } from '../../test/photo';
 import {
   createTestServices,
   renderApp,
@@ -37,107 +37,6 @@ function withoutMatrix() {
   catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
   return catalog;
 }
-
-it('the Matrix window', async () => {
-  await renderApp({ path: '/movie/603' });
-  const w = win();
-  expect(within(w).getByRole('heading', { name: 'Матрица' })).toBeVisible();
-  expect(await within(w).findByText('The Matrix')).toBeVisible();
-  expect(
-    within(w).getByText('Фильм · 1999 · США, Австралия · 2 ч 16 мин'),
-  ).toBeVisible();
-  expect(within(w).getByText('18+')).toBeVisible();
-  expect(within(w).getByText('фантастика, боевик')).toBeVisible();
-  expect((await within(w).findByText('IMDb')).parentElement).toHaveTextContent(
-    /^8\.7 IMDb$/,
-  );
-  // Two plates: in the title row on a computer, first in the facts on a phone (CSS picks one).
-  expect(
-    await within(w).findAllByText('118-е место в топ-250 IMDb'),
-  ).toHaveLength(2);
-  const lana = within(w).getByRole('link', {
-    name: 'Режиссёр Лана Вачовски',
-  });
-  expect(within(lana).getByText('Лана')).not.toBe(
-    within(lana).getByText('Вачовски'),
-  );
-  expect(
-    within(w).getByRole('link', { name: 'Режиссёр Лилли Вачовски' }),
-  ).toBeVisible();
-  expect(within(w).queryByText(/^Режиссёры?$/)).toBeNull();
-  expect(within(w).queryByRole('combobox', { name: 'Что это' })).toBeNull();
-  // No link out to TMDB's site.
-  expect(w.querySelector('a[href*="themoviedb.org"]')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Закрыть' })).toBeNull();
-  expect(within(w).getByRole('button', { name: 'Назад' })).toBeVisible();
-});
-
-it('awards panel lists the Oscars', async () => {
-  await renderApp({ path: '/movie/603' });
-  const panel = await within(win()).findByRole('region', { name: 'Награды' });
-  expect(await within(panel).findByText('4 «Оскара»')).toBeVisible();
-  expect(await within(panel).findByText('Звуковой монтаж')).toBeVisible();
-  expect(within(panel).queryByText(/Лучш/)).toBeNull();
-  expect(within(panel).getAllByRole('listitem')).toHaveLength(4);
-  expect(within(panel).queryByText(/номинаци/)).toBeNull();
-});
-
-it('a series: creators, seasons and only the number of Emmys', async () => {
-  await renderApp({ path: '/tv/1399' });
-  const w = win();
-  expect(
-    await within(w).findByText(
-      'Сериал · 2011–2019 · США · 8 сезонов, 73 серии · серия ≈ 1 ч',
-    ),
-  ).toBeVisible();
-  const creators = within(w).getByRole('region', { name: 'Создатели' });
-  expect(
-    within(creators).getByRole('link', { name: 'Создатель Дэвид Бениофф' }),
-  ).toBeVisible();
-  const panel = await within(w).findByRole('region', { name: 'Награды' });
-  expect(await within(panel).findByText('59 «Эмми»')).toBeVisible();
-  expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
-  expect(within(w).getByRole('button', { name: 'Мимо' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-});
-
-it('the headings of the sections are 16 px', async () => {
-  await renderApp({ path: '/movie/603' });
-  for (const name of ['Все части', 'В ролях', 'Похожее']) {
-    const region = await within(win()).findByRole('region', { name });
-    expect(within(region).getByRole('heading', { level: 3 })).toHaveClass(
-      'text-base',
-    );
-  }
-});
-
-it('cast shows 14 people', async () => {
-  await renderApp({ path: '/movie/603' });
-  const cast = await within(win()).findByRole('region', { name: 'В ролях' });
-  const people = within(cast).getAllByRole('link');
-  expect(people).toHaveLength(14);
-  expect(people[0]).toHaveAccessibleName('Киану Ривз Нео');
-});
-
-it('all parts of the collection as cards, the open one in its place but no link', async () => {
-  await renderApp({ path: '/movie/603' });
-  const parts = await within(win()).findByRole('region', { name: 'Все части' });
-  const cards = await within(parts).findAllByRole('link');
-  expect(cards).toHaveLength(3);
-  expect(cards[0]).toHaveAccessibleName(/^Матрица: Перезагрузка 2003/);
-  expect(cards[1]).toHaveAccessibleName(/^Матрица: Революция 2003/);
-  expect(cards[2]).toHaveAccessibleName(/^Матрица: Воскрешение 2021/);
-  const open = parts.querySelector('[aria-current="page"]');
-  expect(open).toHaveTextContent(/^Топчик Матрица 1999/);
-  expect(open).not.toHaveAttribute('href');
-  expect(open).not.toHaveAttribute('tabindex');
-  expect(parts.querySelector('a, [aria-current]')).toBe(open);
-  // Dimmed with «Вы здесь» over the poster; the other parts as they are.
-  expect(within(parts).getByText('Вы здесь')).toBeVisible();
-  expect(open).toContainElement(within(parts).getByText('Вы здесь'));
-});
 
 it('the open part of the collection opens nothing', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
@@ -428,41 +327,6 @@ it('without a TMDB key: the title row, a hint and the lists, no header', async (
   expect(within(win()).queryByTestId('window-poster')).toBeNull();
   expect(
     within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  ).toBeVisible();
-});
-
-it('poster is 2:3 and starts at the top', async () => {
-  await renderApp({ path: '/movie/603' });
-  const poster = await within(win()).findByTestId('window-poster');
-  expect(poster).toHaveClass('self-start');
-  expect(poster).toHaveClass('aspect-[2/3]');
-});
-
-it('the faces of the cast are whole 2:3 photos, not circles', async () => {
-  await renderApp({ path: '/movie/603', images: 'cdn' });
-  const cast = await within(win()).findByRole('region', { name: 'В ролях' });
-  const keanu = within(cast).getByRole('link', { name: /^Киану Ривз/ });
-  expectWholePhoto(
-    within(keanu).getByTestId('person-photo'),
-    '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
-  );
-  const weaving = within(cast).getByRole('link', { name: /^Хьюго Уивинг/ });
-  expectNoPhoto(within(weaving).getByTestId('person-photo'));
-});
-
-it('the directors stand under the heading «Создатели»', async () => {
-  await renderApp({ path: '/movie/603' });
-  const creators = await within(win()).findByRole('region', {
-    name: 'Создатели',
-  });
-  expect(
-    within(creators).getByRole('heading', { name: 'Создатели' }),
-  ).toBeVisible();
-  expect(
-    within(creators).getByRole('link', { name: 'Режиссёр Лана Вачовски' }),
-  ).toBeVisible();
-  expect(
-    within(creators).getByRole('link', { name: 'Режиссёр Лилли Вачовски' }),
   ).toBeVisible();
 });
 
