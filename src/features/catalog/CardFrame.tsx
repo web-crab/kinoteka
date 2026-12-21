@@ -20,9 +20,9 @@ export const CARD_LINK =
 
 /**
  * The picture of a card, a poster or a photo, in its link (the `group`, without an outline of
- * its own). Under the pointer it lifts 2.5 px with a ring around it, the picture grows inside its
- * frame (`PICTURE` on the image); pressed, it gives a little, on a layer made beforehand
- * (`index.css`) in a link that clips (`CARD_LINK`); focused from a remote, the ring is the accent.
+ * its own). Under the pointer it lifts 2.5 px, no ring, the picture grows inside its frame
+ * (`PICTURE` on the image); pressed, it gives a little, on a layer made beforehand
+ * (`index.css`) in a link that clips (`CARD_LINK`); focused from a remote, a ring in the accent.
  */
 export function CardFrame(props: { className?: string; children: ReactNode }) {
   return (
@@ -35,7 +35,7 @@ export function CardFrame(props: { className?: string; children: ReactNode }) {
       {props.children}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-mauve-600 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-accent/80"
+        className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-accent/80 transition-opacity duration-[175ms] ease-in-out group-focus-visible:opacity-100"
       />
     </span>
   );
