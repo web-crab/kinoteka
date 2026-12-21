@@ -35,6 +35,9 @@ import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
 
+/** The heading over two directors or creators. */
+const MANY = { Режиссёр: 'Режиссёры', Создатель: 'Создатели' } as const;
+
 function Bars(props: { lines: number; testId?: string }) {
   return (
     <div
@@ -160,6 +163,8 @@ export function TitlePage(props: { media: Media; id: number }) {
     ? { place: card.top, kind: card.item.kind, id }
     : null;
   const score = card?.rating;
+  const crewHead =
+    data && (data.crew.length > 1 ? MANY[data.crewRole] : data.crewRole);
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
   const lists = base && (
@@ -233,10 +238,10 @@ export function TitlePage(props: { media: Media; id: number }) {
                 />
                 {data.crew.length > 0 && (
                   <section
-                    aria-label="Создатели"
+                    aria-label={crewHead}
                     className="col-span-full mt-1 lg:mt-1.5"
                   >
-                    <h3 className={HEAD}>Создатели</h3>
+                    <h3 className={HEAD}>{crewHead}</h3>
                     <div className="flex flex-wrap gap-x-4 gap-y-2">
                       {data.crew.map((p) => (
                         <PersonRow key={p.id} person={p} role={data.crewRole} />
