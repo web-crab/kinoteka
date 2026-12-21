@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { toCard, type Card } from '../../shared/domain/card';
-import type { Item } from '../../shared/domain/types';
+import { toCard, type Card } from './card';
+import type { Item } from './types';
 import { similarOf, similarPool } from './similar';
 
 const film = (id: number): Item => ({
@@ -32,7 +32,12 @@ describe('similarPool', () => {
     const parts = [film(603), film(604)];
     const catalog = [
       film(550),
-      { ...film(13), id: 'tv:13', media: 'tv' as const, kind: 'series' as const },
+      {
+        ...film(13),
+        id: 'tv:13',
+        media: 'tv' as const,
+        kind: 'series' as const,
+      },
     ];
     expect(ids(similarPool(similar, [...parts, ...catalog]))).toEqual([
       280, 13,

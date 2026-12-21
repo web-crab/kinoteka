@@ -14,7 +14,7 @@ import type { CatalogSearch } from '../../shared/domain/place';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
-import { useTitleWindow } from '../../shared/tmdb/windowQueries';
+import { useStills } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { sheetStack } from '../../shared/ui/layers';
@@ -38,7 +38,11 @@ const WIDE = { aspectRatio: '16 / 9' };
  * it has columns, the rest counted on its last frame. A frame opens them all over the window,
  * the whole screen, at that frame.
  */
-export function Stills(props: { media: Media; id: number; stills: string[] }) {
+export function Stills(props: {
+  media: Media;
+  id: number;
+  stills: readonly string[];
+}) {
   const { media, id, stills } = props;
   const { backend } = useServices();
   const navigate = useNavigate();
@@ -161,7 +165,7 @@ function Side(props: { next?: boolean; onClick(): void }) {
 export function StillViewer(props: { media: Media; id: number; n: number }) {
   const { backend } = useServices();
   const router = useRouter();
-  const stills = useTitleWindow(props.media, props.id).data?.stills ?? [];
+  const stills = useStills(props.media, props.id);
   const of = stills.length;
   const key = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);

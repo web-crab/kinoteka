@@ -1,5 +1,5 @@
-import type { Card } from '../../shared/domain/card';
-import type { Item } from '../../shared/domain/types';
+import type { Card } from './card';
+import type { Item } from './types';
 
 /** How many similar titles the window shows. */
 const SHOWN = 10;

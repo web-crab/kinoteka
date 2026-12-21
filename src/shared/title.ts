@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { useCatalog, useCfg } from '../app/context';
+import { useCards, useTitleCard } from './cards';
+import type { Card } from './domain/card';
+import { itemOf } from './domain/catalog';
+import { similarOf, similarPool } from './domain/similar';
+import type { Item, Media } from './domain/types';
+import type { TitleWindow } from './tmdb/window';
+import { useTitleWindow } from './tmdb/windowQueries';
+
+const NO_STILLS: readonly string[] = [];
+
+/** All a title's window shows, ready to draw. */
+export interface Title {
+  /** The catalog's record, with its list and tags; none for a title not saved. */
+  mine: Item | undefined;
+  /**
+   * The record the window shows: the catalog's; after the basket, the one it last had (a
+   * list puts the title back as it was); the card's the window was opened from; TMDB's.
+   */
+  base: Item | undefined;
+  /** What the title's card shows: score, award, top place, years, length, genres. */
+  card: Card | null;
+  /** TMDB's answer: none until it comes, without a key or after an error. */
+  data: TitleWindow | undefined;
+  noKey: boolean;
+  /** TMDB's error text. */
+  error: string | null;
+  /** «Все части», own titles with their lists. */
+  parts: readonly Card[];
+  /** «Похожее»: once the memory is read, at once in its order. */
+  similar: readonly Card[];
+}
+
+/**
+ * The window of a film or a series: the record, its card, TMDB's answer and the cards of
+ * its blocks. `passed`: the record the card that opened the window gave.
+ */
+export function useTitle(media: Media, id: number, passed?: Item): Title {
+  const itemId = `${media}:${id}`;
+  const { catalog } = useCatalog();
+  const noKey = !useCfg().tmdb;
+  const details = useTitleWindow(media, id);
+  const data = details.data;
+  const mine = itemOf(catalog, itemId);
+  const [kept, setKept] = useState(mine);
+  if (mine && mine !== kept) setKept(mine);
+  const base =
+    mine ?? kept ?? (passed?.id === itemId ? passed : undefined) ?? data?.item;
+  const card = useTitleCard(base);
+  const parts = useCards(data?.parts ?? [], { status: true }).cards;
+  const pool = useCards(
+    data ? similarPool(data.similar, [...data.parts, ...catalog.items]) : [],
+    { status: true },
+  );
+  return {
+    mine,
+    base,
+    card,
+    data,
+    noKey,
+    error: details.isError ? details.error.message : null,
+    parts,
+    similar: pool.ready ? similarOf(pool.cards) : [],
+  };
+}
+
+/** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
+export function useStills(media: Media, id: number): readonly string[] {
+  return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+}

@@ -1,20 +1,17 @@
 import { Star } from 'lucide-react';
-import { useState } from 'react';
-import { useCatalog, useCfg, useServices } from '../../app/context';
+import { useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
   commitMessage,
-  itemOf,
   removeItem,
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
-import { useCards, useTitleCard } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
-import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import type { TitleWindow } from '../../shared/tmdb/window';
+import { useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
@@ -30,7 +27,6 @@ import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PeopleGrid } from '../catalog/PeopleGrid';
 import { GOOD } from '../catalog/PosterInfo';
 import { AwardsPanel } from './AwardsPanel';
-import { similarOf, similarPool } from './similar';
 import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
@@ -136,39 +132,19 @@ export function TitlePage(props: { media: Media; id: number }) {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
-  const { catalog } = useCatalog();
   const nav = useOverlay();
-  const details = useTitleWindow(media, id);
-  const noKey = !useCfg().tmdb;
-  const data = details.data;
-  const mine = itemOf(catalog, itemId);
-  const parts = useCards(data?.parts ?? [], { status: true }).cards;
-  // «Похожее» waits for the memory to be read (it is quick): shown at once in its order.
-  const pool = useCards(
-    data ? similarPool(data.similar, [...data.parts, ...catalog.items]) : [],
-    { status: true },
+  const { mine, base, card, data, noKey, error, parts, similar } = useTitle(
+    media,
+    id,
+    nav.item,
   );
-  const similar = pool.ready ? similarOf(pool.cards) : [];
-
-  // The record as the catalog last had it: after the basket the window keeps it, and a
-  // list puts the title back as it was.
-  const [kept, setKept] = useState(mine);
-  if (mine && mine !== kept) setKept(mine);
-  const base =
-    mine ??
-    kept ??
-    (nav.item?.id === itemId ? nav.item : undefined) ??
-    data?.item;
-  // The score, the award, the top place, the years, length and genres: what the title's
-  // card shows. The top is the one of its type: as the catalog, the card it came from or
-  // TMDB's answer says.
-  const card = useTitleCard(base);
+  // The top is the one of its type: as the catalog, the card it came from or TMDB's
+  // answer says.
   const place = card?.top
     ? { place: card.top, kind: card.item.kind, id }
     : null;
   const crewHead =
     data && (data.crew.length > 1 ? MANY[data.crewRole] : data.crewRole);
-  const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
   const lists = base && (
     <>
