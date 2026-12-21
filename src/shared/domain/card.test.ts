@@ -39,6 +39,7 @@ describe('toCard', () => {
       more: '2 ч 16 мин',
       status: undefined,
       imdb: '',
+      imdbKind: false,
     });
   });
 
@@ -56,15 +57,17 @@ describe('toCard', () => {
     });
   });
 
-  it('the top of the list in place of its type: «Всё» numbers its own', () => {
+  it("the top of the list in place of its type: «Всё» numbers its own; a top's record has IMDb's type", () => {
     const spirited = item(129, { kind: 'cartoon' });
     expect(toCard(spirited, memory)).toMatchObject({
       top: 11,
       topKind: 'cartoon',
+      imdbKind: false,
     });
     expect(toCard(spirited, memory, { top: 'all' })).toMatchObject({
       top: 43,
       topKind: 'all',
+      imdbKind: true,
     });
   });
 

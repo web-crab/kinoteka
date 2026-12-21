@@ -43,6 +43,11 @@ export interface Card {
   status: Status | null | undefined;
   /** A series' IMDb id, for its Emmys (`withEmmy`); '' otherwise. */
   imdb: string;
+  /**
+   * The record's type is its top's, from IMDb's genres (a top's card), not TMDB's: a title
+   * saved from the card asks TMDB's (`useSavedKind`).
+   */
+  imdbKind: boolean;
 }
 
 /**
@@ -98,6 +103,7 @@ export function toCard(
     more: more(),
     status: options.status,
     imdb: row?.imdb ? imdbId(row.imdb) : '',
+    imdbKind: options.top !== undefined,
   };
 }
 

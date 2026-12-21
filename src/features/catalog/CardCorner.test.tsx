@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
-import { renderApp } from '../../test/renderApp';
+import { screen, waitFor, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const region = (name: string) => screen.getByRole('region', { name });
@@ -42,3 +42,44 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   expect(itemOf(services, 'movie:604')).toBeUndefined();
   expect(pressed).toHaveAttribute('aria-pressed', 'false');
 });
+
+/** A test that opens a top draws 250 cards: it may wait longer than the usual 20 s. */
+const TOP = 30_000;
+
+it(
+  "«Напотом» on a top's card: the record takes TMDB's type, not its top's; without TMDB's answer, the card's",
+  async () => {
+    const { user, backend, services } = await renderApp({ path: '/?top=film' });
+    // TMDB counts «Форрест Гамп» among cartoons here; IMDb's genres put it among films.
+    const tmdb = backend.tmdb(TEST_CFG)!;
+    const real = tmdb.details.bind(tmdb);
+    vi.spyOn(tmdb, 'details').mockImplementation(async (media, id) => {
+      const answer = await real(media, id);
+      return {
+        ...answer,
+        genres: [...(answer.genres ?? []), { id: 16, name: 'мультфильм' }],
+      };
+    });
+    const top = await screen.findByRole('main');
+    await user.click(
+      await within(top).findByRole('button', { name: later('Форрест Гамп') }),
+    );
+    await waitFor(() =>
+      expect(itemOf(services, 'movie:13')).toMatchObject({
+        status: 'later',
+        kind: 'cartoon',
+      }),
+    );
+    // TMDB knows nothing of «Фильм № 1»: saved with its top's type all the same.
+    await user.click(
+      within(top).getByRole('button', { name: later('Фильм № 1') }),
+    );
+    await waitFor(() =>
+      expect(itemOf(services, 'movie:9000001')).toMatchObject({
+        status: 'later',
+        kind: 'film',
+      }),
+    );
+  },
+  TOP,
+);

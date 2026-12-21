@@ -1,13 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCatalog, useCfg } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { similarOf, similarPool } from './domain/similar';
-import type { Item, Media } from './domain/types';
+import type { Item, Kind, Media } from './domain/types';
 import { useOwnedAt } from './owned';
+import { useTmdb } from './sources';
 import type { TitleWindow } from './tmdb/window';
-import { useTitleWindow } from './tmdb/windowQueries';
+import { titleOptions, useTitleWindow } from './tmdb/windowQueries';
 
 const NO_STILLS: readonly string[] = [];
 
@@ -86,4 +88,26 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 /** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
 export function useStills(media: Media, id: number): readonly string[] {
   return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+}
+
+/**
+ * The type a card saves its title with: TMDB's, wherever it is saved from (21.12). A top's
+ * card has IMDb's (`imdbKind`): the title's window is asked, from the cache when a hover or
+ * a focus has loaded it (the window then opens at once). Without TMDB or on its error, the
+ * card's.
+ */
+export function useSavedKind(): (card: Card) => Promise<Kind> {
+  const client = useQueryClient();
+  const tmdb = useTmdb();
+  return async ({ item, imdbKind }) => {
+    if (!imdbKind || !tmdb) return item.kind;
+    try {
+      const answer = await client.fetchQuery(
+        titleOptions(tmdb, item.media, item.tmdb),
+      );
+      return answer.item.kind;
+    } catch {
+      return item.kind;
+    }
+  };
 }

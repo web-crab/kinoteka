@@ -1,4 +1,5 @@
 import { BookmarkPlus } from 'lucide-react';
+import { useState } from 'react';
 import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
+import { useSavedKind } from '../../shared/title';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /** The shadow of what lies on a poster: the plates and the corner. */
@@ -34,23 +36,30 @@ const LATER = statusInfo('later');
  */
 export function CardCorner(props: { card: Card }) {
   const services = useServices();
+  const kindToSave = useSavedKind();
+  // Pressed at once while a top's card asks TMDB for the type; more presses wait for it.
+  const [saving, setSaving] = useState(false);
   const { item, status } = props.card;
   if (status === undefined) return null;
-  const saved = status === 'later';
-  const toggle = () => {
-    if (saved) {
+  const saved = status === 'later' || saving;
+  const toggle = async () => {
+    if (saving) return;
+    if (status === 'later') {
       services.catalog.change(
         removeItem(item.id),
         commitMessage.remove(item.title),
       );
       services.notify(`«${item.title}» убрано из «${LATER.name}»`);
-    } else {
-      services.catalog.change(
-        setStatus(item, LATER.key, item.kind, new Date().toISOString()),
-        commitMessage.status(LATER.name, item.title),
-      );
-      services.notify(`«${item.title}» → ${LATER.name}`);
+      return;
     }
+    setSaving(true);
+    const kind = await kindToSave(props.card);
+    services.catalog.change(
+      setStatus(item, LATER.key, kind, new Date().toISOString()),
+      commitMessage.status(LATER.name, item.title),
+    );
+    services.notify(`«${item.title}» → ${LATER.name}`);
+    setSaving(false);
   };
   return (
     <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[translate,scale] duration-[175ms] ease-in-out group-hover:-translate-y-[2.5px] group-active:scale-[0.99]">
