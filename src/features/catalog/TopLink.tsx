@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react';
+import { Hash } from 'lucide-react';
 import { useCatalogPlace } from '../../app/context';
 import { pickTop } from '../../shared/domain/place';
 import { PlaceLink } from './PlaceLink';
@@ -17,7 +17,7 @@ export function TopLink() {
         current={Boolean(place.top)}
         className="flex h-10 min-w-0 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-mauve-300 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-900 motion-safe:transition-transform"
       >
-        <Trophy
+        <Hash
           aria-hidden="true"
           size={18}
           strokeWidth={2.2}

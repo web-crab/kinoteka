@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { back } from '../../app/overlay';
@@ -20,8 +20,8 @@ export interface TopRef {
 }
 
 /**
- * «№ 21 в топ-250»: a round plate, no accent; a screen reader hears the place. A link: the
- * top a step of history above the window, scrolled to the title.
+ * «# 21 в топ-250»: a round plate, the «#» in the accent; a screen reader hears the place.
+ * A link: the top a step of history above the window, scrolled to the title.
  */
 export function TopPlate(props: { top: TopRef; className?: string }) {
   const { place, kind, id } = props.top;
@@ -33,8 +33,9 @@ export function TopPlate(props: { top: TopRef; className?: string }) {
       hashScrollIntoView={{ block: 'center' }}
       className={`h-8 flex-none items-center gap-1.5 rounded-full border border-mauve-800 bg-mauve-950/85 px-3 text-sm font-bold whitespace-nowrap text-mauve-50 tabular-nums hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform ${props.className ?? 'inline-flex'}`}
     >
-      <span aria-hidden="true">
-        №&nbsp;{place}{' '}
+      <span aria-hidden="true" className="inline-flex items-center gap-1">
+        <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
+        {place}{' '}
         <small className="text-xs font-bold text-mauve-400">в топ-250</small>
       </span>
       <span className="sr-only">{place}-е место в топ-250 IMDb</span>

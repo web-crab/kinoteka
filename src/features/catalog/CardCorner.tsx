@@ -15,14 +15,19 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 /** The shadow of what lies on a poster: the plates and the corner. */
 export const ON_POSTER_SHADOW = 'shadow-[0_2px_8px_rgb(0_0_0/0.45)]';
 
+/** A light edge, barely seen, inside a dark plate: it stands out on a dark poster. */
+export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/5 ring-inset';
+
 /**
  * A square in the poster's upper right corner, its lower left corner rounded as a plate:
- * 34 px, so its icon stands on the line of the score's digits, as far from the corner.
+ * 34 px, so its icon stands on the line of the score's digits, as far from the corner. Its
+ * edge, as the plates', only on the sides inside the poster (a dark corner's, `DARK_EDGE`).
  */
 const CORNER = cx(
-  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-bl-[11px]',
+  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-bl-[11px] border-b border-l border-transparent',
   ON_POSTER_SHADOW,
 );
+const DARK_EDGE = 'border-mauve-50/5';
 
 const LATER = statusInfo('later');
 
@@ -77,7 +82,9 @@ export function CardCorner(props: { card: Card }) {
           className={cx(
             CORNER,
             'pointer-events-auto origin-top-right outline-none focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-transform active:scale-95 *:motion-safe:transition-transform hover:*:scale-110',
-            saved ? 'text-mauve-950' : 'bg-mauve-950/85 text-mauve-50',
+            saved
+              ? 'text-mauve-950'
+              : cx('bg-mauve-950/85 text-mauve-50', DARK_EDGE),
           )}
           style={saved ? { background: LATER.color } : undefined}
         >

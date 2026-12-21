@@ -63,7 +63,7 @@ test('a card shows the years and genres, not the type or the country', async ({
   );
 });
 
-test('on the poster: the score and the award at the upper left, the top place at the lower left, «Напотом» at the upper right; the length under the title', async ({
+test('on the poster: the score and the top place at the upper left, the award at the lower left, «Напотом» at the upper right; the length under the title', async ({
   page,
 }) => {
   await page.goto('');
@@ -77,14 +77,16 @@ test('on the poster: the score and the award at the upper left, the top place at
   const poster = (await card.locator('img').first().boundingBox())!;
   const score = (await box(/^8\.7$/))!;
   const award = (await box(/^4$/))!;
-  const top = (await box(/^№ 118$/))!;
+  const top = (await box(/^118$/))!;
   const near = 12;
   expect(score.x - poster.x).toBeLessThan(near);
   expect(score.y - poster.y).toBeLessThan(near);
-  expect(award.x).toBeGreaterThan(score.x + score.width - 1);
-  expect(Math.abs(award.y - score.y)).toBeLessThan(2);
-  expect(top.x - poster.x).toBeLessThan(near);
-  expect(poster.y + poster.height - (top.y + top.height)).toBeLessThan(near);
+  expect(top.x).toBeGreaterThan(score.x + score.width - 1);
+  expect(Math.abs(top.y - score.y)).toBeLessThan(2);
+  expect(award.x - poster.x).toBeLessThan(near);
+  expect(poster.y + poster.height - (award.y + award.height)).toBeLessThan(
+    near,
+  );
   // No pointer needed: the length is under the title.
   await expect(card.getByText('1999, 2 ч 16 мин')).toBeVisible();
 

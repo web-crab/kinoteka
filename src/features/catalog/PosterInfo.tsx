@@ -1,8 +1,8 @@
-import { Star } from 'lucide-react';
+import { Hash, Star } from 'lucide-react';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { Statuette } from '../../shared/ui/Statuette';
-import { ON_POSTER_SHADOW } from './CardCorner';
+import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 
 /** From this score up the star is in the accent colour; below it is grey. */
 export const GOOD = 7;
@@ -11,12 +11,13 @@ export const GOOD = 7;
 const CHIP = cx(
   'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums',
   ON_POSTER_SHADOW,
+  ON_POSTER_EDGE,
 );
 
 /**
  * What sits on a card's poster: at the upper left the score (a muted «—» for a title the
- * memory does not hold) and a won award, at the lower left the place among 250 best of its
- * type (IMDb); the upper right is the corner's (`CardCorner`). A screen reader hears the
+ * memory does not hold) and the place among 250 best of its type (IMDb), at the lower left
+ * a won award; the upper right is the corner's (`CardCorner`). A screen reader hears the
  * score, the place and the award.
  */
 export function PosterInfo(props: { card: Card }) {
@@ -33,7 +34,7 @@ export function PosterInfo(props: { card: Card }) {
   return (
     <>
       {heard}
-      {(rating !== undefined || won) && (
+      {(rating !== undefined || top) && (
         <span
           aria-hidden="true"
           className="absolute top-1.5 left-1.5 z-[1] flex gap-1"
@@ -57,20 +58,25 @@ export function PosterInfo(props: { card: Card }) {
               )}
             </span>
           )}
-          {won && (
+          {top && (
             <span className={CHIP}>
-              <Statuette award={won.name} size="1.1em" />
-              {won.count}
+              <Hash
+                size="0.9em"
+                strokeWidth={3}
+                className="flex-none text-accent"
+              />
+              {top}
             </span>
           )}
         </span>
       )}
-      {top && (
+      {won && (
         <span
           aria-hidden="true"
           className={cx('absolute bottom-1.5 left-1.5 z-[1]', CHIP)}
         >
-          № {top}
+          <Statuette award={won.name} size="1.1em" />
+          {won.count}
         </span>
       )}
     </>

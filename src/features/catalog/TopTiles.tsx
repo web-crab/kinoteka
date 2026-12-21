@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react';
+import { Hash } from 'lucide-react';
 import { useCatalogPlace } from '../../app/context';
 import { pickTop } from '../../shared/domain/place';
 import { PlaceLink } from './PlaceLink';
@@ -15,7 +15,7 @@ export function TopTiles() {
         to={pickTop(place, place.view.kd)}
         className="flex h-[54px] min-w-0 items-center gap-3 rounded-xl bg-mauve-900 px-3 text-left hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform sm:max-w-[300px]"
       >
-        <Trophy
+        <Hash
           aria-hidden="true"
           size={20}
           strokeWidth={2.2}
