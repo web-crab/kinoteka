@@ -16,9 +16,82 @@
     <meta name="apple-mobile-web-app-title" content="Кинотека" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
+    <!-- Лоадер (#loader в body). Анимации — только transform и opacity HTML-элементов (каждая буква —
+         свой svg): их ведёт видеокарта, и они не встают, пока грузятся скрипты. Без inset и gap — их нет
+         в браузере телевизора. -->
+    <style>
+      #loader{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease .1s}
+      #loader::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:#0c090c;transition:opacity .4s ease .22s}
+      .ld-logo{position:relative;width:380px;max-width:64vw;transform-origin:0 0}
+      .ld-logo::before{content:'';display:block;padding-top:12.354%}
+      .ld-l,.ld-glow{position:absolute;top:0;height:100%}
+      .ld-l{transform-origin:50% 100%}
+      .ld-glow{left:0;width:100%;overflow:visible}
+      .ld-kino{fill:#f3f1f3}
+      .ld-teka{fill:#ff5a4e}
+      .ld-glow,.ld-strip{display:none}
+      /* Волна: буквы поднимаются по одной, потом по слову пробегает волна. */
+      .ld-wave .ld-l{animation:ld-rise .7s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 60ms) both,ld-wave 1.9s ease-in-out calc(1.1s + var(--i) * 75ms) infinite}
+      @keyframes ld-rise{from{opacity:0;transform:translateY(45%) scaleY(1.08)}to{opacity:1;transform:none}}
+      @keyframes ld-wave{0%,36%,100%{transform:none}16%{transform:translateY(-22%)}}
+      /* Неон: буквы зажигаются вразнобой, слово светится, «н» иногда подмигивает. */
+      .ld-neon .ld-l{animation:ld-flick .9s linear calc(var(--n) * 110ms) both}
+      .ld-neon .ld-buzz{animation:ld-flick .9s linear calc(var(--n) * 110ms) both,ld-buzz 3.4s linear 2.2s infinite}
+      .ld-neon .ld-glow{display:block;opacity:.8;animation:ld-glow-in .5s ease 1s both,ld-breathe 2.6s ease-in-out 1.5s infinite alternate}
+      @keyframes ld-flick{0%{opacity:.07}8%{opacity:1}12%{opacity:.12}20%{opacity:.9}24%{opacity:.25}34%,100%{opacity:1}}
+      @keyframes ld-buzz{0%,86%,90%,96%,100%{opacity:1}88%{opacity:.2}93%{opacity:.35}}
+      @keyframes ld-glow-in{from{opacity:0}to{opacity:.8}}
+      @keyframes ld-breathe{from{opacity:.8}to{opacity:1}}
+      /* Плёнка: буквы въезжают кадрами, над и под словом бежит перфорация, слово мерцает. */
+      .ld-film .ld-strip{display:block;width:430px;max-width:72vw;height:10px;overflow:hidden;animation:ld-in .4s ease .15s both;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 22%,#000 78%,transparent)}
+      .ld-strip i{display:block;width:200%;height:100%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='10'%3E%3Crect width='12' height='10' rx='2.5' fill='%23463947'/%3E%3C/svg%3E") 0 0/21px 10px repeat-x}
+      .ld-film .ld-strip i{animation:ld-run .42s linear infinite}
+      .ld-film .ld-logo{margin:26px 0}
+      .ld-film .ld-l{animation:ld-frame .55s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 45ms) both,ld-projector 1.7s linear .9s infinite}
+      @keyframes ld-run{to{transform:translateX(-21px)}}
+      @keyframes ld-frame{from{opacity:0;transform:translateX(60%)}to{opacity:1;transform:none}}
+      @keyframes ld-projector{0%,22%,64%,100%{opacity:1}18%{opacity:.9}61%{opacity:.93}}
+      @keyframes ld-in{from{opacity:0}to{opacity:1}}
+      /* Уход. Растворение: слово чуть растёт и гаснет вместе с фоном. */
+      #loader.out{pointer-events:none}
+      #loader.ld-fade.out{opacity:0}
+      #loader.ld-fade.out .ld-logo,#loader.ld-fade.out .ld-strip{transform:scale(1.06);transform-origin:50% 50%;opacity:0;transition:transform .5s cubic-bezier(.3,0,.2,1),opacity .35s ease}
+      /* На место логотипа: слово летит в шапку (transform ставит loader.ts), фон гаснет под ним. */
+      #loader.ld-fly.out::before{opacity:0}
+      #loader.ld-fly.out .ld-logo{opacity:0;transition:transform .62s cubic-bezier(.65,0,.25,1),opacity .15s ease .62s}
+      #loader.ld-fly.out .ld-strip,#loader.ld-fly.out .ld-glow{animation:none;opacity:0;transition:opacity .2s ease}
+      @media (prefers-reduced-motion:reduce){#loader *{animation:none!important}}
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Лоадер: логотип до скриптов; уходит, когда первый экран готов (src/app/loader.ts). -->
+    <div id="loader" class="ld-wave ld-fly" aria-hidden="true">
+      <div class="ld-strip"><i></i></div>
+      <div class="ld-logo">
+        <svg class="ld-glow" viewBox="70 245 6071 750"><filter id="ld-blur" x="-30%" y="-150%" width="160%" height="400%"><feGaussianBlur stdDeviation="90" result="a"/><feGaussianBlur stdDeviation="300" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter><g filter="url(#ld-blur)"><g class="ld-kino" opacity=".45"><path d="M257 995L70 995L70 245L276 245L276 717L646 245L865 245L610 560L875 995L640 995L478 722L257 995Z"/><path d="M1171 995L916 995L916 424L1118 424L1118 804L1373 424L1635 424L1635 995L1434 995L1434 603L1171 995Z"/><path d="M1738 995L1738 424L1942 424L1942 627L2212 627L2212 424L2416 424L2416 995L2212 995L2212 779L1942 779L1942 995L1738 995Z"/><path d="M2858 1011L2858 1011Q2748 1011 2666 973.5Q2584 936 2538 867.5Q2492 799 2492 710L2492 710Q2492 619 2538 551Q2584 483 2666 445Q2748 407 2858 407L2858 407Q2967 407 3049.5 445Q3132 483 3178 551Q3224 619 3224 710L3224 710Q3224 799 3178 867.5Q3132 936 3049.5 973.5Q2967 1011 2858 1011ZM2858 860L2858 860Q2908 860 2943.5 842Q2979 824 2998 790Q3017 756 3017 710L3017 710Q3017 662 2998 628.5Q2979 595 2943.5 577Q2908 559 2858 559L2858 559Q2808 559 2772 577Q2736 595 2717 628.5Q2698 662 2698 709L2698 709Q2698 756 2717 790Q2736 824 2772 842Q2808 860 2858 860Z"/></g><g class="ld-teka"><path d="M3258 578L3258 424L3897 424L3897 578L3680 578L3680 995L3475 995L3475 578L3258 578Z"/><path d="M4292 1011L4292 1011Q4188 1011 4106.5 973Q4025 935 3978 866.5Q3931 798 3931 707L3931 707Q3931 618 3976 550.5Q4021 483 4099.5 445Q4178 407 4277 407L4277 407Q4380 407 4452.5 451.5Q4525 496 4564.5 577Q4604 658 4604 768L4604 768L4153 768Q4157 776 4162 783L4162 783Q4186 821 4233.5 841Q4281 861 4350 861L4350 861Q4413 861 4475.5 844.5Q4538 828 4589 798L4589 798L4589 928Q4530 968 4454.5 989.5Q4379 1011 4292 1011ZM4144 645L4144 645L4414 645Q4408 628 4400 613L4400 613Q4382 583 4352.5 567Q4323 551 4282 551L4282 551Q4237 551 4205 569Q4173 587 4155 618L4155 618Q4148 631 4144 645Z"/><path d="M4863 995L4681 995L4681 424L4886 424L4886 741L5144 424L5360 424L5163 650L5376 995L5146 995L5032 800L4863 995Z"/><path d="M6141 995L5929 995L5914 879Q5875 939 5817 973L5817 973Q5753 1011 5672 1011L5672 1011Q5588 1011 5524.5 973.5Q5461 936 5425 867.5Q5389 799 5389 710L5389 710Q5389 619 5425 551Q5461 483 5524.5 445Q5588 407 5672 407L5672 407Q5753 407 5817 444L5817 444Q5875 479 5915 538L5915 538L5929 424L6141 424L6105 709L6141 995ZM5596 710L5596 710Q5596 752 5613.5 785Q5631 818 5662 836.5Q5693 855 5733 855L5733 855Q5775 855 5812 836.5Q5849 818 5877 785Q5905 752 5919 710L5919 710Q5905 667 5877 634Q5849 601 5812 582Q5775 563 5733 563L5733 563Q5693 563 5662 582Q5631 601 5613.5 634Q5596 667 5596 710Z"/></g></g></svg>
+        <svg class="ld-l ld-kino" style="--i:0;--n:0;left:0%;width:13.26%" viewBox="70 245 805 750"><path d="M257 995L70 995L70 245L276 245L276 717L646 245L865 245L610 560L875 995L640 995L478 722L257 995Z"/></svg>
+        <svg class="ld-l ld-kino" style="--i:1;--n:5;left:13.935%;width:11.843%" viewBox="916 245 719 750"><path d="M1171 995L916 995L916 424L1118 424L1118 804L1373 424L1635 424L1635 995L1434 995L1434 603L1171 995Z"/></svg>
+        <svg class="ld-l ld-kino ld-buzz" style="--i:2;--n:2;left:27.475%;width:11.168%" viewBox="1738 245 678 750"><path d="M1738 995L1738 424L1942 424L1942 627L2212 627L2212 424L2416 424L2416 995L2212 995L2212 779L1942 779L1942 995L1738 995Z"/></svg>
+        <svg class="ld-l ld-kino" style="--i:3;--n:7;left:39.895%;width:12.057%" viewBox="2492 245 732 750"><path d="M2858 1011L2858 1011Q2748 1011 2666 973.5Q2584 936 2538 867.5Q2492 799 2492 710L2492 710Q2492 619 2538 551Q2584 483 2666 445Q2748 407 2858 407L2858 407Q2967 407 3049.5 445Q3132 483 3178 551Q3224 619 3224 710L3224 710Q3224 799 3178 867.5Q3132 936 3049.5 973.5Q2967 1011 2858 1011ZM2858 860L2858 860Q2908 860 2943.5 842Q2979 824 2998 790Q3017 756 3017 710L3017 710Q3017 662 2998 628.5Q2979 595 2943.5 577Q2908 559 2858 559L2858 559Q2808 559 2772 577Q2736 595 2717 628.5Q2698 662 2698 709L2698 709Q2698 756 2717 790Q2736 824 2772 842Q2808 860 2858 860Z"/></svg>
+        <svg class="ld-l ld-teka" style="--i:4;--n:1;left:52.512%;width:10.525%" viewBox="3258 245 639 750"><path d="M3258 578L3258 424L3897 424L3897 578L3680 578L3680 995L3475 995L3475 578L3258 578Z"/></svg>
+        <svg class="ld-l ld-teka" style="--i:5;--n:4;left:63.597%;width:11.085%" viewBox="3931 245 673 750"><path d="M4292 1011L4292 1011Q4188 1011 4106.5 973Q4025 935 3978 866.5Q3931 798 3931 707L3931 707Q3931 618 3976 550.5Q4021 483 4099.5 445Q4178 407 4277 407L4277 407Q4380 407 4452.5 451.5Q4525 496 4564.5 577Q4604 658 4604 768L4604 768L4153 768Q4157 776 4162 783L4162 783Q4186 821 4233.5 841Q4281 861 4350 861L4350 861Q4413 861 4475.5 844.5Q4538 828 4589 798L4589 798L4589 928Q4530 968 4454.5 989.5Q4379 1011 4292 1011ZM4144 645L4144 645L4414 645Q4408 628 4400 613L4400 613Q4382 583 4352.5 567Q4323 551 4282 551L4282 551Q4237 551 4205 569Q4173 587 4155 618L4155 618Q4148 631 4144 645Z"/></svg>
+        <svg class="ld-l ld-teka" style="--i:6;--n:6;left:75.951%;width:11.448%" viewBox="4681 245 695 750"><path d="M4863 995L4681 995L4681 424L4886 424L4886 741L5144 424L5360 424L5163 650L5376 995L5146 995L5032 800L4863 995Z"/></svg>
+        <svg class="ld-l ld-teka" style="--i:7;--n:3;left:87.613%;width:12.387%" viewBox="5389 245 752 750"><path d="M6141 995L5929 995L5914 879Q5875 939 5817 973L5817 973Q5753 1011 5672 1011L5672 1011Q5588 1011 5524.5 973.5Q5461 936 5425 867.5Q5389 799 5389 710L5389 710Q5389 619 5425 551Q5461 483 5524.5 445Q5588 407 5672 407L5672 407Q5753 407 5817 444L5817 444Q5875 479 5915 538L5915 538L5929 424L6141 424L6105 709L6141 995ZM5596 710L5596 710Q5596 752 5613.5 785Q5631 818 5662 836.5Q5693 855 5733 855L5733 855Q5775 855 5812 836.5Q5849 818 5877 785Q5905 752 5919 710L5919 710Q5905 667 5877 634Q5849 601 5812 582Q5775 563 5733 563L5733 563Q5693 563 5662 582Q5631 601 5613.5 634Q5596 667 5596 710Z"/></svg>
+      </div>
+      <div class="ld-strip"><i></i></div>
+    </div>
+    <script>
+      // Какой лоадер выбран в настройках (временно, пока выбираем): анимация и уход.
+      // Ключ loader под префиксом хранилища (у тестовых данных он свой).
+      try {
+        var key = Object.keys(localStorage).filter(function (k) {
+          return /^kt(-dev)?\.loader$/.test(k);
+        })[0];
+        var ld = key && JSON.parse(localStorage.getItem(key));
+        if (ld) document.getElementById('loader').className = 'ld-' + ld.anim + ' ld-' + ld.exit;
+      } catch (e) {}
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

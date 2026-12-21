@@ -7,6 +7,7 @@ import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
 import { Field } from '../../shared/ui/Field';
 import { NavRow } from '../../shared/ui/NavRow';
+import { LoaderPicker } from './LoaderPicker';
 import { PasswordFileForm } from './PasswordFileForm';
 
 /** Keys of this device, export, tags, the login file and logout. */
@@ -93,6 +94,7 @@ export default function SettingsPage() {
         </Button>
       </div>
       {signedIn && <PasswordFileForm />}
+      <LoaderPicker />
       <NavRow
         extra={
           signedIn && (
