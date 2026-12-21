@@ -28,7 +28,6 @@ describe('toCard', () => {
     expect(toCard(MATRIX, memory)).toEqual({
       item: MATRIX,
       line: '1999, 2 ч 16 мин',
-      short: '1999, 2 ч 16 мин',
       genreLine: 'Боевик, фантастика',
       years: '1999',
       genres: 'боевик, фантастика',
@@ -43,10 +42,9 @@ describe('toCard', () => {
     });
   });
 
-  it('a series: its years, seasons and episodes, short on a narrow card; its IMDb id for the Emmys', () => {
+  it('a series: its years, seasons and episodes short on the card, in words for the window; its IMDb id for the Emmys', () => {
     expect(toCard(ARCANE, memory)).toMatchObject({
-      line: '2021–2024, 2 сезона, 18 серий',
-      short: '2021–2024, 2 сез., 18 сер.',
+      line: '2021–2024, 2 сез., 18 сер.',
       genreLine: 'Боевик, приключения',
       years: '2021–2024',
       genres: 'боевик, приключения',
@@ -90,7 +88,6 @@ describe('toCard', () => {
   it('a title the memory does not hold: «—» (null); no memory: no score at all', () => {
     const none = {
       line: '1999',
-      short: '1999',
       genreLine: '',
       years: '1999',
       genres: '',

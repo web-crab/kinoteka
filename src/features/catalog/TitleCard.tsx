@@ -79,17 +79,7 @@ export function TitleCard(props: {
         <span className="truncate text-sm leading-tight font-bold">
           {item.title}
         </span>{' '}
-        <span className={cx('-mt-0.5', LINE)}>
-          {/* On screen «2 сез., 18 сер.»; a screen reader hears the words. */}
-          {card.short === card.line ? (
-            card.line
-          ) : (
-            <>
-              <span className="sr-only">{card.line}</span>
-              <span aria-hidden="true">{card.short}</span>
-            </>
-          )}
-        </span>{' '}
+        <span className={cx('-mt-0.5', LINE)}>{card.line}</span>{' '}
         <span className={cx('-mt-1', LINE)}>{card.genreLine}</span>{' '}
         {/* First on screen, last for a screen reader: the title is heard before the score. */}
         <CardFrame className="-order-1">

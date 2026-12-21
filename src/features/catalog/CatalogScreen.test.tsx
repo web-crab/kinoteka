@@ -17,6 +17,9 @@ import {
 import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
+/** Arcane's card, as a screen reader hears it. */
+const ARCANE =
+  'Аркейн 2021–2024, 2 сез., 18 сер. Боевик, приключения рейтинг 9.0 № 3 в топе';
 const cards = () => within(main()).getAllByRole('link');
 const tab = (name: string) => screen.getByRole('link', { name });
 
@@ -235,7 +238,7 @@ it("without an OMDb key a card shows the memory's IMDb score and Oscars, a serie
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
+      name: ARCANE,
     }),
   ).toBeVisible();
 });
@@ -256,9 +259,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
     }),
   ).toBeVisible();
   const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
-  expect(arcane).toHaveAccessibleName(
-    'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
-  );
+  expect(arcane).toHaveAccessibleName(ARCANE);
   act(() =>
     answers[0]!({
       Response: 'True',
@@ -267,7 +268,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   );
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе 2 «Эмми»',
+      name: `${ARCANE} 2 «Эмми»`,
     }),
   ).toBeVisible();
 });
@@ -281,7 +282,7 @@ it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", a
   await renderAppWith(services);
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
+      name: ARCANE,
     }),
   ).toBeVisible();
 });

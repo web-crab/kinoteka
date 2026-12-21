@@ -7,6 +7,10 @@ import { TmdbError, type TmdbClient } from '../../shared/tmdb/client';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
 import { seeEverything } from '../../test/seeAll';
 
+/** Arcane's card, as a screen reader hears it. */
+const ARCANE =
+  'Аркейн 2021–2024, 2 сез., 18 сер. Боевик, приключения рейтинг 9.0 № 3 в топе';
+
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
 
 beforeEach(() => vi.mocked(downloadText).mockClear());
@@ -65,7 +69,7 @@ it("saving an OMDb key: a series' card on screen gets its Emmy at once", async (
   const main = () => screen.getByRole('main');
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
+      name: ARCANE,
     }),
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Настройки' }));
@@ -74,7 +78,7 @@ it("saving an OMDb key: a series' card on screen gets its Emmy at once", async (
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе 8 «Эмми»',
+      name: `${ARCANE} 8 «Эмми»`,
     }),
   ).toBeVisible();
 });

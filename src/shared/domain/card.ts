@@ -15,12 +15,10 @@ import type { Item, KindFilter, Status } from './types';
 export interface Card {
   item: Item;
   /**
-   * Under the title: the years, a film's length or a series' seasons and episodes: «1999,
-   * 2 ч 16 мин», «2021–2024, 2 сезона, 18 серий»; the years alone without them.
+   * Under the title: the years, a film's length or a series' seasons and episodes, short:
+   * «1999, 2 ч 16 мин», «2021–2024, 2 сез., 18 сер.»; the years alone without them.
    */
   line: string;
-  /** The line on a card's screen: «2021–2024, 2 сез., 18 сер.»; a film's is the line. */
-  short: string;
   /** The line under it: «Боевик, фантастика»; '' none. */
   genreLine: string;
   /** The line's years, for the window: «1999», «2021–2024». */
@@ -87,12 +85,10 @@ export function toCard(
     row?.seasons
       ? seasonsText(row.seasons, row.episodes ?? 0, short)
       : runtimeText(row?.runtime);
-  const line = (text: string) => [years, text].filter(Boolean).join(', ');
   const [top, topKind] = placeOf(item, memory, options.top);
   return {
     item,
-    line: line(more()),
-    short: line(more(true)),
+    line: [years, more(true)].filter(Boolean).join(', '),
     genreLine: genresText(genres),
     years,
     genres: genres.join(', '),
