@@ -14,11 +14,10 @@ import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
-import { PersonCard } from './PersonCard';
+import { PeopleGrid } from './PeopleGrid';
 import { PlaceTitle } from './PlaceTitle';
 import type { SearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { PEOPLE } from '../../shared/ui/grid';
 
 /** A part of the results; the region is named without the count, which changes as you type. */
 function Block(props: { title: string; count?: number; children: ReactNode }) {
@@ -92,11 +91,7 @@ export function SearchResults(props: { found: SearchFound }) {
       )}
       {people.length > 0 && (
         <Block title="Люди" count={people.length}>
-          <div className={PEOPLE}>
-            {people.map((p) => (
-              <PersonCard key={p.id} person={p} />
-            ))}
-          </div>
+          <PeopleGrid people={people} />
         </Block>
       )}
       {tmdb}

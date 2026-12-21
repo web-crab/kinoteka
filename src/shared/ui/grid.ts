@@ -22,12 +22,30 @@ export const GRID =
 
 /**
  * The grid of people (the cast, the people a search found): a card 120 px at least, up to
- * seven in a row, the gaps of `GRID`. Two rows show, three of two on a phone; the rest is
- * hidden (`.people` in index.css, at the same steps):
+ * seven in a row, the gaps of `GRID`:
  *   width < 380 2 columns · 380 3 · 516 4 · 664 5 · 800 6 · 960 7
  */
 export const PEOPLE =
-  'people grid grid-cols-2 gap-2.5 @min-[380px]:grid-cols-3 @min-[444px]:gap-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[904px]:gap-5 @min-[960px]:grid-cols-7 @min-[984px]:gap-6';
+  'grid grid-cols-2 gap-2.5 @min-[380px]:grid-cols-3 @min-[444px]:gap-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[904px]:gap-5 @min-[960px]:grid-cols-7 @min-[984px]:gap-6';
+
+/**
+ * With `PEOPLE`, two rows of them, three of two on a phone; the rest hidden (`.people` in
+ * index.css): 6 people below 516 px, 8 from it, 10 from 664, 12 from 800, 14 from 960.
+ */
+export const PEOPLE_FOLD = 'people';
+
+/**
+ * Where a button that shows all `count` people of a folded grid has nothing to show: from
+ * the width whose two rows hold them all. Null: they always fit.
+ */
+export function peopleMore(count: number): string | null {
+  if (count <= 6) return null;
+  if (count <= 8) return '@min-[516px]:hidden';
+  if (count <= 10) return '@min-[664px]:hidden';
+  if (count <= 12) return '@min-[800px]:hidden';
+  if (count <= 14) return '@min-[960px]:hidden';
+  return '';
+}
 
 /**
  * A card's width for picking a picture, for browsers that cannot measure it (`auto`): the

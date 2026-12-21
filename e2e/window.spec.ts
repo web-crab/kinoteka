@@ -111,7 +111,7 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
 
-test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of two on a phone)', async ({
+test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of two on a phone), «Все» shows the rest', async ({
   page,
 }) => {
   test.skip(!wide(page), 'the test sets the widths itself');
@@ -137,6 +137,15 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
     expect(new Set(boxes.map((b) => b.top)).size, `${width} px`).toBe(rows);
     for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(120);
   }
+  // At 1280 px all 14 fit: no button. On a phone «Все 14» shows the rest and «Свернуть»
+  // folds them again.
+  const all = win.getByRole('button', { name: 'Все 14' });
+  await expect(all).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await all.click();
+  await expect(faces).toHaveCount(14);
+  await win.getByRole('button', { name: 'Свернуть' }).click();
+  await expect(faces).toHaveCount(6);
 });
 
 test('on a computer the window stands right of the left column, which still works', async ({

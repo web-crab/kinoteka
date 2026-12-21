@@ -18,7 +18,7 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
-import { GRID_SIZES, PAGE, PEOPLE } from '../../shared/ui/grid';
+import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import {
   TopPlate,
   type TopRef,
@@ -26,7 +26,7 @@ import {
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { PersonCard } from '../catalog/PersonCard';
+import { PeopleGrid } from '../catalog/PeopleGrid';
 import { GOOD } from '../catalog/PosterInfo';
 import { AwardsPanel } from './AwardsPanel';
 import { similarOf, similarPool } from './similar';
@@ -293,11 +293,7 @@ export function TitlePage(props: { media: Media; id: number }) {
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
               <h3 className={HEAD}>В ролях</h3>
-              <div className={PEOPLE}>
-                {data.cast.map((p) => (
-                  <PersonCard key={p.id} person={p} />
-                ))}
-              </div>
+              <PeopleGrid people={data.cast} />
             </section>
           )}
           <CatalogGrid name="Похожее" cards={similar} />

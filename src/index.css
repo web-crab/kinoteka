@@ -155,8 +155,8 @@
   }
 }
 
-/* The grid of people (`PEOPLE`): two rows, three of two on a phone; the rest stays
-   hidden. The steps are its columns'. Outside the layers: a card's own display (`flex`,
+/* A folded grid of people (`PEOPLE_FOLD`): two rows, three of two on a phone; the rest
+   stays hidden till «Все». The steps are the columns' of `PEOPLE`. Outside the layers: a card's own display (`flex`,
    a utility) would win over a component. */
 @container (width < 516px) {
   .people > :nth-child(n + 7) {
