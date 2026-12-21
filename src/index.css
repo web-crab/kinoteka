@@ -154,32 +154,3 @@
     }
   }
 }
-
-/* A folded grid of people (`PEOPLE_FOLD`): two rows, three of two on a phone; the rest
-   stays hidden till «Все». The steps are the columns' of `PEOPLE`. Outside the layers: a card's own display (`flex`,
-   a utility) would win over a component. */
-@container (width < 516px) {
-  .people > :nth-child(n + 7) {
-    display: none;
-  }
-}
-@container (516px <= width < 664px) {
-  .people > :nth-child(n + 9) {
-    display: none;
-  }
-}
-@container (664px <= width < 800px) {
-  .people > :nth-child(n + 11) {
-    display: none;
-  }
-}
-@container (800px <= width < 960px) {
-  .people > :nth-child(n + 13) {
-    display: none;
-  }
-}
-@container (width >= 960px) {
-  .people > :nth-child(n + 15) {
-    display: none;
-  }
-}

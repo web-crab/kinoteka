@@ -14,38 +14,19 @@ export const PAGE = '@container mx-auto w-full max-w-(--page) px-4 lg:px-6';
  *   width < 444   2 columns, 10 px apart
  *   444 – 607     3, 12 px
  *   608 – 903     4, 16 px
- *   904 – 983     5, 20 px
- *   984 and more  5, 24 px (a card 390 px at most, `--page`)
+ *   904 – 1143    5, 20 px
+ *   1144 and more 5, 24 px: a screen of 1440 px and wider (a card 390 px at most, `--page`)
  */
 export const GRID =
-  'grid grid-cols-2 gap-2.5 @min-[444px]:grid-cols-3 @min-[444px]:gap-3 @min-[608px]:grid-cols-4 @min-[608px]:gap-4 @min-[904px]:grid-cols-5 @min-[904px]:gap-5 @min-[984px]:gap-6';
+  'grid grid-cols-2 gap-2.5 @min-[444px]:grid-cols-3 @min-[444px]:gap-3 @min-[608px]:grid-cols-4 @min-[608px]:gap-4 @min-[904px]:grid-cols-5 @min-[904px]:gap-5 @min-[1144px]:gap-6';
 
 /**
  * The grid of people (the cast, the people a search found): a card 120 px at least, up to
- * seven in a row, the gaps of `GRID`:
- *   width < 380 2 columns · 380 3 · 516 4 · 664 5 · 800 6 · 960 7
+ * seven in a row, the gaps of `GRID` up to 16 px:
+ *   width < 380 2 columns · 380 3 · 516 4 · 664 5 · 800 6 · 936 7
  */
 export const PEOPLE =
-  'grid grid-cols-2 gap-2.5 @min-[380px]:grid-cols-3 @min-[444px]:gap-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[904px]:gap-5 @min-[960px]:grid-cols-7 @min-[984px]:gap-6';
-
-/**
- * With `PEOPLE`, two rows of them, three of two on a phone; the rest hidden (`.people` in
- * index.css): 6 people below 516 px, 8 from it, 10 from 664, 12 from 800, 14 from 960.
- */
-export const PEOPLE_FOLD = 'people';
-
-/**
- * Where a button that shows all `count` people of a folded grid has nothing to show: from
- * the width whose two rows hold them all. Null: they always fit.
- */
-export function peopleMore(count: number): string | null {
-  if (count <= 6) return null;
-  if (count <= 8) return '@min-[516px]:hidden';
-  if (count <= 10) return '@min-[664px]:hidden';
-  if (count <= 12) return '@min-[800px]:hidden';
-  if (count <= 14) return '@min-[960px]:hidden';
-  return '';
-}
+  'grid grid-cols-2 gap-2.5 @min-[380px]:grid-cols-3 @min-[444px]:gap-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
 
 /**
  * A card's width for picking a picture, for browsers that cannot measure it (`auto`): the
@@ -56,9 +37,9 @@ const CARD_WIDTH = [
   '(max-width: 475px) calc(50vw - 21px)',
   '(max-width: 639px) calc(33.3vw - 19px)',
   '(max-width: 935px) calc(25vw - 20px)',
-  '(max-width: 1023px) calc(20vw - 23px)',
+  '(max-width: 1023px) calc(20vw - 22px)',
   '(max-width: 1199px) calc(25vw - 86px)',
-  '(max-width: 1279px) calc(20vw - 75px)',
+  '(max-width: 1439px) calc(20vw - 75px)',
   '(min-width: 2342px) 390px',
   'calc(20vw - 78px)',
 ].join(', ');
@@ -69,12 +50,12 @@ const PERSON_WIDTH = [
   '(max-width: 547px) calc(33.3vw - 19px)',
   '(max-width: 695px) calc(25vw - 20px)',
   '(max-width: 831px) calc(20vw - 19px)',
-  '(max-width: 991px) calc(16.7vw - 19px)',
-  '(max-width: 1023px) calc(14.3vw - 22px)',
+  '(max-width: 967px) calc(16.7vw - 19px)',
+  '(max-width: 1023px) calc(14.3vw - 18px)',
   '(max-width: 1095px) calc(20vw - 72px)',
-  '(max-width: 1255px) calc(16.7vw - 64px)',
-  '(min-width: 2342px) 272px',
-  'calc(14.3vw - 63px)',
+  '(max-width: 1231px) calc(16.7vw - 63px)',
+  '(min-width: 2342px) 279px',
+  'calc(14.3vw - 56px)',
 ].join(', ');
 
 /** `sizes` of a picture in `GRID`: `auto` lets the browser measure the card itself. */
