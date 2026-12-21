@@ -3,6 +3,7 @@ import type { Award } from '../omdb/map';
 import { KINDS, mediaOf, type TopRef } from './build';
 import {
   readRow,
+  rowOf,
   unpackTitles,
   type PackedTitles,
   type TitleTable,
@@ -133,8 +134,9 @@ export function readMemory(raw: unknown): Memory | null {
   return {
     date: raw.date,
     rating(title) {
-      const row = tables[title.media].at.get(title.tmdb);
-      return row === undefined ? null : tables[title.media].scores[row]! / 10;
+      const table = tables[title.media];
+      const row = rowOf(table, title.tmdb);
+      return row < 0 ? null : table.scores[row]! / 10;
     },
     facts(title) {
       const row = readRow(tables[title.media], title.tmdb);
