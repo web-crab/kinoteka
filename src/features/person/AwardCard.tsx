@@ -2,7 +2,7 @@ import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import { categoryText } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
-import { Medal } from '../../shared/ui/Medal';
+import { Statuette } from '../../shared/ui/Statuette';
 import { Poster } from '../../shared/ui/Poster';
 import type { AwardEntry } from '../../shared/wikidata/map';
 
@@ -29,7 +29,7 @@ export function AwardCard(props: {
         <span
           className={`flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
         >
-          <Medal className="size-3.5" hollow={!award.won} />
+          <Statuette award={award.award} size={16} nomination={!award.won} />
           {award.won
             ? NAMES[award.award]
             : `номинация на ${NAMES[award.award]}`}{' '}
