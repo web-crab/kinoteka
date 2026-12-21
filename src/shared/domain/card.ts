@@ -6,6 +6,7 @@ import {
   genreNames,
   runtimeText,
   seasonsText,
+  yearsOf,
 } from './titleMeta';
 import type { Item, KindFilter, Status } from './types';
 
@@ -19,6 +20,10 @@ export interface Card {
   item: Item;
   /** «1999, боевик, фантастика», «2021–2024, боевик»; '' without them. */
   line: string;
+  /** The line's years, for the window: «1999», «2021–2024». */
+  years: string;
+  /** The line's genres, for the window: «боевик, фантастика»; '' none. */
+  genres: string;
   /** IMDb's score, the lists sort by it. Null: not in the memory («—»); undefined: no memory. */
   rating: number | null | undefined;
   /** The place in the top of its type, or of the list's top; null outside it. */
@@ -45,9 +50,12 @@ export function toCard(
 ): Card {
   const facts = memory?.facts(item) ?? null;
   const oscar = memory?.oscar(item) ?? null;
+  const genres = genreNames(facts?.genres ?? []);
   return {
     item,
-    line: cardLine(item.year, facts?.ended, genreNames(facts?.genres ?? [])),
+    line: cardLine(item.year, facts?.ended, genres),
+    years: yearsOf(item.year, facts?.ended),
+    genres: genres.join(', '),
     rating: memory ? memory.rating(item) : undefined,
     top: memory?.place(options.top ?? item.kind, item) ?? null,
     award: oscar && withText(oscar),
