@@ -2,10 +2,14 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AppRouter } from '../../app/router';
 import fixture from '../../backend/fixtures/catalog.json';
-import { fix } from '../../shared/domain/catalog';
+import { allTags, fix } from '../../shared/domain/catalog';
 import { renderApp } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
+
+const NEW = 'Новый тег';
+const FIELD = 'Название тега';
+const ADD = 'Добавить';
 
 const win = () => screen.getByRole('dialog');
 const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
@@ -13,6 +17,12 @@ const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
     ?.tags ?? [];
 const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
 const plus = () => within(win()).getByRole('button', { name: 'Тег' });
+/** A tag of the title: its chip under the lists, not the menu's of the same name. */
+const filmChip = (name: string) =>
+  within(win())
+    .queryAllByRole('button', { name })
+    .find((b) => !menu()?.contains(b)) ?? null;
+const pressed = (el: HTMLElement) => el.getAttribute('aria-pressed');
 
 /** The header with the tags comes with TMDB's answer. */
 const loaded = () => within(win()).findByRole('button', { name: 'Тег' });
@@ -28,91 +38,128 @@ const at = (router: AppRouter) => ({
   step: router.state.location.state.__TSR_index,
 });
 
+/** Матрица with two tags, the second not the first of the catalog. */
+function twoTags() {
+  const catalog = fix(structuredClone(fixture));
+  const matrix = catalog.items.find((i) => i.id === 'movie:603')!;
+  matrix.tags = ['пересмотреть', 'однажды'];
+  return catalog;
+}
+
 it("chips show only this title's tags", async () => {
   await renderApp({ path: '/movie/603' });
   await loaded();
-  expect(
-    within(win()).getByRole('button', { name: 'пересмотреть' }),
-  ).toBeVisible();
-  expect(
-    within(win()).queryByRole('button', { name: 'с друзьями' }),
-  ).toBeNull();
+  expect(filmChip('пересмотреть')).toBeVisible();
+  expect(filmChip('с друзьями')).toBeNull();
   expect(menu()).toBeNull();
 });
 
-it('«+ Тег» opens a menu with all tags checked as on the title', async () => {
+it('«+ Тег» opens every tag of the catalog, pressed as on the title; the focus on the first, no field', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  expect(m.getByRole('checkbox', { name: 'пересмотреть' })).toBeChecked();
-  expect(m.getByRole('checkbox', { name: 'с друзьями' })).not.toBeChecked();
-  expect(m.getByRole('checkbox', { name: 'однажды' })).not.toBeChecked();
-  expect(m.getByRole('textbox', { name: 'Найти или создать' })).toHaveFocus();
+  expect(pressed(m.getByRole('button', { name: 'пересмотреть' }))).toBe('true');
+  expect(pressed(m.getByRole('button', { name: 'с друзьями' }))).toBe('false');
+  expect(pressed(m.getByRole('button', { name: 'однажды' }))).toBe('false');
+  expect(m.getByRole('button', { name: 'пересмотреть' })).toHaveFocus();
+  // The TV's keyboard comes up for a field with the focus: there is none to take it.
+  expect(within(win()).queryByRole('textbox')).toBeNull();
   await waitFor(() =>
     expect(at(router)).toEqual({ path: '/movie/603', step: 0 }),
   );
 });
 
-it('a checkbox toggles at once and the menu stays', async () => {
+it("a title's chip opens the same menu, the focus on that tag", async () => {
+  const { user } = await renderApp({ path: '/movie/603', catalog: twoTags() });
+  await loaded();
+  await user.click(filmChip('однажды')!);
+  const m = within(menu()!);
+  expect(m.getByRole('button', { name: 'однажды' })).toHaveFocus();
+  expect(within(win()).queryByRole('textbox')).toBeNull();
+});
+
+it('a chip toggles at once and the menu stays', async () => {
   const { user, services, backend } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  await user.click(m.getByRole('checkbox', { name: 'с друзьями' }));
+  await user.click(m.getByRole('button', { name: 'с друзьями' }));
   expect(tagsOf(services)).toContain('с друзьями');
-  expect(
-    within(win()).getByRole('button', { name: 'с друзьями' }),
-  ).toBeVisible();
+  expect(filmChip('с друзьями')).toBeVisible();
   expect(menu()).not.toBeNull();
-  expect(m.getByRole('checkbox', { name: 'с друзьями' })).toBeChecked();
+  expect(pressed(m.getByRole('button', { name: 'с друзьями' }))).toBe('true');
   await waitFor(() =>
     expect(backend.remote.log()).toContain('+#с друзьями: Матрица'),
   );
+  await user.click(m.getByRole('button', { name: 'пересмотреть' }));
+  expect(tagsOf(services)).not.toContain('пересмотреть');
+  expect(filmChip('пересмотреть')).toBeNull();
 });
 
-it('typing filters and Enter creates a new tag', async () => {
-  const { user, services } = await renderApp({ path: '/movie/603' });
+it('«Новый тег» shows the field; Enter creates the tag and puts it on the title', async () => {
+  const { user, services, backend } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  const field = m.getByRole('textbox', { name: 'Найти или создать' });
-  await user.type(field, 'с др');
-  expect(m.getAllByRole('checkbox')).toHaveLength(1);
-  await user.clear(field);
-  await user.type(field, 'нов');
-  expect(m.queryAllByRole('checkbox')).toHaveLength(0);
-  expect(m.getByRole('button', { name: 'Создать «нов»' })).toBeVisible();
-  await user.keyboard('{Enter}');
+  await user.click(m.getByRole('button', { name: NEW }));
+  const field = m.getByRole('textbox', { name: FIELD });
+  expect(field).toHaveFocus();
+  expect(m.getByRole('button', { name: ADD })).toBeDisabled();
+  await user.type(field, '  нов  {Enter}');
   expect(tagsOf(services)).toContain('нов');
-  expect(field).toHaveValue('');
-  expect(m.getByRole('checkbox', { name: 'нов' })).toBeChecked();
+  expect(m.queryByRole('textbox')).toBeNull();
+  expect(pressed(m.getByRole('button', { name: 'нов' }))).toBe('true');
+  expect(m.getByRole('button', { name: 'нов' })).toHaveFocus();
+  await waitFor(() => expect(backend.remote.log()).toContain('+#нов: Матрица'));
 });
 
-it('Enter on an existing name toggles it', async () => {
+it('a name that exists, in any case, puts that tag on and makes no new one', async () => {
   const { user, services } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  await user.type(
-    m.getByRole('textbox', { name: 'Найти или создать' }),
-    'одна{Enter}',
-  );
+  await user.click(m.getByRole('button', { name: NEW }));
+  await user.type(m.getByRole('textbox', { name: FIELD }), 'Однажды');
+  await user.click(m.getByRole('button', { name: ADD }));
   expect(tagsOf(services)).toContain('однажды');
-  expect(services.catalog.get().catalog.tags).not.toContain('одна');
+  // One on the title already stays on.
+  await user.click(m.getByRole('button', { name: NEW }));
+  await user.type(m.getByRole('textbox', { name: FIELD }), 'пересмотреть');
+  await user.click(m.getByRole('button', { name: ADD }));
+  expect(tagsOf(services)).toContain('пересмотреть');
+  expect(allTags(services.catalog.get().catalog)).toEqual([
+    'пересмотреть',
+    'с друзьями',
+    'однажды',
+  ]);
 });
 
-it('Enter prefers the exact name to an earlier partial match', async () => {
-  const catalog = fix(structuredClone(fixture));
-  catalog.tags = ['аниме-кино', 'кино', ...(catalog.tags ?? [])];
-  const { user, services } = await renderApp({ path: '/movie/603', catalog });
+it('Esc in the field takes away only the field; the next Esc closes the menu', async () => {
+  const { user, services, router } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  await user.type(
-    m.getByRole('textbox', { name: 'Найти или создать' }),
-    'кино{Enter}',
-  );
-  expect(tagsOf(services)).toContain('кино');
-  expect(tagsOf(services)).not.toContain('аниме-кино');
+  await user.click(m.getByRole('button', { name: NEW }));
+  await user.type(m.getByRole('textbox', { name: FIELD }), 'черн');
+  await user.keyboard('{Escape}');
+  expect(m.queryByRole('textbox')).toBeNull();
+  expect(menu()).not.toBeNull();
+  expect(m.getByRole('button', { name: NEW })).toHaveFocus();
+  expect(allTags(services.catalog.get().catalog)).not.toContain('черн');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(menu()).toBeNull());
+  expect(win()).toBeInTheDocument();
+  expect(at(router)).toEqual({ path: '/movie/603', step: 0 });
+  expect(plus()).toHaveFocus();
+});
+
+it('each opening starts without the field', async () => {
+  const { user } = await renderApp({ path: '/movie/603' });
+  let m = await openMenu(user);
+  await user.click(m.getByRole('button', { name: NEW }));
+  await user.type(m.getByRole('textbox', { name: FIELD }), 'черн');
+  await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));
+  await waitFor(() => expect(menu()).toBeNull());
+  m = await openMenu(user);
+  expect(m.queryByRole('textbox')).toBeNull();
+  expect(m.getByRole('button', { name: NEW })).toBeVisible();
 });
 
 it('Esc with focus outside the menu still closes only the menu', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
-  const m = await openMenu(user);
-  await user.type(m.getByRole('textbox', { name: 'Найти или создать' }), 'нов');
-  // «Создать» goes away once clicked: the focus falls to the page.
-  await user.click(m.getByRole('button', { name: 'Создать «нов»' }));
+  await openMenu(user);
+  act(() => (document.activeElement as HTMLElement).blur());
   expect(document.activeElement).toBe(document.body);
   await user.keyboard('{Escape}');
   await waitFor(() => expect(menu()).toBeNull());
@@ -188,16 +235,6 @@ it('a left-column click with the menu open lands on the catalog', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   // A step of the catalog over the window's.
   await waitFor(() => expect(at(router)).toEqual({ path: '/', step: 2 }));
-});
-
-it('a chip opens the same menu', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
-  await user.click(
-    await within(win()).findByRole('button', { name: 'пересмотреть' }),
-  );
-  expect(
-    within(menu()!).getByRole('checkbox', { name: 'пересмотреть' }),
-  ).toBeChecked();
 });
 
 it('a click elsewhere in the window closes the menu', async () => {
