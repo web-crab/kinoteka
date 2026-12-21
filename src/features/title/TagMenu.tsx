@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useOpen } from '../../app/overlay';
 import {
@@ -11,18 +11,10 @@ import {
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { nearest, type Direction } from '../../shared/lib/nearest';
 
 /** A tag's chip: the title's under the lists and the menu's, one size. */
 const CHIP =
   'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
-
-const ARROWS: Partial<Record<string, Direction>> = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-};
 
 /**
  * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with
@@ -43,7 +35,6 @@ export function TagMenu(props: { item: Item }) {
   // Where the focus goes once the menu is drawn: a tag's chip, or «Новый тег» (null).
   const [aim, setAim] = useState<{ tag: string | null } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const chips = useRef(new Map<string, HTMLButtonElement>());
@@ -119,31 +110,6 @@ export function TagMenu(props: { item: Item }) {
     };
   });
 
-  // Arrows go to the nearest chip or button that way, as a remote does; with none that
-  // way the browser has the key. In the field, left and right move the caret.
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const dir = ARROWS[e.key];
-    const from = document.activeElement;
-    if (!dir || !(from instanceof HTMLElement) || !menuRef.current) return;
-    if (from instanceof HTMLInputElement && (dir === 'left' || dir === 'right'))
-      return;
-    const items = [
-      ...menuRef.current.querySelectorAll<HTMLElement>('button:enabled, input'),
-    ].filter((el) => el !== from);
-    // -1, none that way: no element.
-    const to =
-      items[
-        nearest(
-          from.getBoundingClientRect(),
-          items.map((el) => el.getBoundingClientRect()),
-          dir,
-        )
-      ];
-    if (!to) return;
-    e.preventDefault();
-    to.focus();
-  };
-
   // A menu closed with the focus lost (it was in the menu, or on the page): back to «+ Тег».
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -204,11 +170,9 @@ export function TagMenu(props: { item: Item }) {
       </button>
       {open && (
         <div
-          ref={menuRef}
           data-menu
           role="group"
           aria-label="Теги фильма"
-          onKeyDown={onKeyDown}
           className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-xl border border-mauve-800 bg-mauve-950 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-lg shadow-black/50 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-xl lg:pb-3"
         >
           {tags.length > 0 && (

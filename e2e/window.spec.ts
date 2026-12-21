@@ -82,8 +82,8 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
     menu.getByRole('button', { name: 'пересмотреть' }),
   ).toBeFocused();
   await expect(win.getByRole('textbox')).toHaveCount(0);
-  // The remote's arrow goes to the next chip; OK puts the tag on.
-  await page.keyboard.press('ArrowRight');
+  // Tab goes to the next chip (the TV's browser moves it by arrows); Enter puts the tag on.
+  await page.keyboard.press('Tab');
   const friends = menu.getByRole('button', { name: 'с друзьями' });
   await expect(friends).toBeFocused();
   await page.keyboard.press('Enter');
