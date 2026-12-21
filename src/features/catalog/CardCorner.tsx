@@ -1,4 +1,4 @@
-import { BookmarkPlus } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import { useState } from 'react';
 import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
@@ -16,18 +16,16 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 export const ON_POSTER_SHADOW = 'shadow-[0_2px_8px_rgb(0_0_0/0.45)]';
 
 /** A light edge, barely seen, inside a dark plate: it stands out on a dark poster. */
-export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/5 ring-inset';
+export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/8 ring-inset';
 
 /**
  * A square in the poster's upper right corner, its lower left corner rounded as a plate:
- * 34 px, so its icon stands on the line of the score's digits, as far from the corner. Its
- * edge, as the plates', only on the sides inside the poster (a dark corner's, `DARK_EDGE`).
+ * 34 px, so its icon stands on the line of the score's digits, as far from the corner.
  */
 const CORNER = cx(
-  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-bl-[11px] border-b border-l border-transparent',
+  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-bl-[11px]',
   ON_POSTER_SHADOW,
 );
-const DARK_EDGE = 'border-mauve-50/5';
 
 const LATER = statusInfo('later');
 
@@ -37,7 +35,7 @@ const LATER = statusInfo('later');
  * one in «Напотом» shows it pressed, a second press takes it away; another list is a mark
  * alone (a press opens the window, as anywhere on the poster). Not inside the card's link:
  * a button in a link is no button for a screen reader. It lies over the poster in a box of
- * its size that lifts with it under the pointer.
+ * its size that gives with it under a press.
  */
 export function CardCorner(props: { card: Card }) {
   const services = useServices();
@@ -67,7 +65,7 @@ export function CardCorner(props: { card: Card }) {
     setSaving(false);
   };
   return (
-    <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[translate,scale] duration-[175ms] ease-in-out group-hover:-translate-y-[2.5px] group-active:scale-[0.99]">
+    <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]">
       {status === null || saved ? (
         <button
           type="button"
@@ -84,14 +82,14 @@ export function CardCorner(props: { card: Card }) {
             'pointer-events-auto origin-top-right outline-none focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-transform active:scale-95 *:motion-safe:transition-transform hover:*:scale-110',
             saved
               ? 'text-mauve-950'
-              : cx('bg-mauve-950/85 text-mauve-50', DARK_EDGE),
+              : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
           )}
           style={saved ? { background: LATER.color } : undefined}
         >
           {saved ? (
             <StatusIcon status="later" size={18} solid />
           ) : (
-            <BookmarkPlus
+            <Bookmark
               aria-hidden="true"
               size={18}
               strokeWidth={2.2}

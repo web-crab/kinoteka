@@ -20,7 +20,7 @@ import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { sheetStack } from '../../shared/ui/layers';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
-import { CARD_LINK } from '../catalog/CardFrame';
+import { CardFrame, PICTURE } from '../catalog/CardFrame';
 
 /** The most columns of `GRID`: the row before it is measured. */
 const ROW = 5;
@@ -67,11 +67,10 @@ export function Stills(props: {
             type="button"
             aria-label={`Кадр ${i + 1} из ${of}`}
             onClick={() => open(i + 1)}
-            className={cx('group relative block outline-none', CARD_LINK)}
+            className="group relative block outline-none"
           >
-            {/* As a title card: under the pointer the frame lifts in a ring and the picture
-                grows inside it; pressed, it gives a little; from a remote, the ring is the accent. */}
-            <span className="relative block rounded-xl transition-[translate,scale] duration-[175ms] ease-in-out group-hover:-translate-y-[2.5px] group-active:scale-[0.99]">
+            {/* As a title card. */}
+            <CardFrame className="block">
               <span
                 style={WIDE}
                 className="relative isolate grid place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400"
@@ -81,7 +80,10 @@ export function Stills(props: {
                   srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w780')} 780w`}
                   sizes={GRID_SIZES}
                   fallback={noPicture}
-                  className="absolute inset-0 size-full object-cover transition-[scale] duration-[175ms] ease-in-out group-hover:scale-105"
+                  className={cx(
+                    'absolute inset-0 size-full object-cover',
+                    PICTURE,
+                  )}
                 />
                 {/* «+15» over the last one: the frames that did not fit. */}
                 {i === row - 1 && of > row && (
@@ -93,16 +95,7 @@ export function Stills(props: {
                   </span>
                 )}
               </span>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-xl opacity-0 ring-[2.5px] ring-mauve-600 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:ring-accent/80"
-              />
-              {/* A hairline inside the edge keeps a dark frame apart from the page. */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
-              />
-            </span>
+            </CardFrame>
           </button>
         ))}
       </div>

@@ -2,7 +2,7 @@ import { personTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
-import { CARD_LINK, CardFrame, PICTURE } from './CardFrame';
+import { CardFrame, PICTURE } from './CardFrame';
 import { PEOPLE_SIZES } from '../../shared/ui/grid';
 
 /**
@@ -14,7 +14,7 @@ export function PersonCard(props: { person: PersonRef }) {
   return (
     <WindowLink
       to={personTo(person.id)}
-      className={`group flex min-w-0 flex-col gap-1.5 p-0 text-left outline-none ${CARD_LINK}`}
+      className="group flex min-w-0 flex-col gap-1.5 text-left outline-none"
     >
       <CardFrame>
         <PersonPhoto

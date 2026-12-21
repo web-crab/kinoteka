@@ -95,7 +95,7 @@ test('on the poster: the score and the top place at the upper left, the award at
   const later = found.getByRole('button', {
     name: 'Напотом: Матрица: Перезагрузка',
   });
-  // Away from the cards: under the pointer a poster lifts and its picture grows.
+  // Away from the cards: under the pointer a poster's picture grows.
   await page.mouse.move(0, 0);
   const corner = (await later.boundingBox())!;
   const its = (await found

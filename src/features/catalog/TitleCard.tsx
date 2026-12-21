@@ -9,7 +9,7 @@ import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
-import { CARD_LINK, CardFrame, PICTURE } from './CardFrame';
+import { CardFrame, PICTURE } from './CardFrame';
 import { CardCorner } from './CardCorner';
 import { PosterInfo } from './PosterInfo';
 
@@ -59,11 +59,7 @@ export function TitleCard(props: {
     // The pointer over the corner keeps the card under it: both are in the `group`. The open
     // title: no hover.
     <div
-      className={cx(
-        'group relative',
-        CARD_LINK,
-        props.current && 'pointer-events-none',
-      )}
+      className={cx('group relative', props.current && 'pointer-events-none')}
     >
       <WindowLink
         to={titleTo(item)}
@@ -72,8 +68,7 @@ export function TitleCard(props: {
         current={props.current}
         replace={props.replace}
         className={cx(
-          'group relative @container flex flex-col gap-1.5 p-0 text-left outline-none',
-          CARD_LINK,
+          'group relative @container flex flex-col gap-1.5 text-left outline-none',
           // The open title: the title and the lines under it dimmed (the poster's frame is
           // the last child and carries «Вы здесь»).
           props.current && '*:not-last:opacity-60',
@@ -104,11 +99,6 @@ export function TitleCard(props: {
             sizes={props.sizes}
             className="isolate w-full"
             imgClassName={PICTURE}
-          />
-          {/* A hairline inside the edge keeps a dark poster apart from the page. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
           />
           <PosterInfo card={card} />
           {props.current && <Here />}
