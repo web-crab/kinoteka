@@ -51,7 +51,7 @@ export function Header(props: { place: Place; inert?: boolean }) {
           target.click();
         });
       }}
-      className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden"
+      className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden"
     >
       <div className="flex h-16 items-center gap-3 lg:contents">
         <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:px-3">

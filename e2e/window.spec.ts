@@ -77,13 +77,19 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
 
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Теги фильма' });
-  // The box is drawn; a person clicks the row's text.
-  await menu.getByText('с друзьями', { exact: true }).click();
+  // The focus on the first chip, in no field: a TV brings up no keyboard.
   await expect(
-    menu.getByRole('checkbox', { name: 'с друзьями' }),
-  ).toBeChecked();
+    menu.getByRole('button', { name: 'пересмотреть' }),
+  ).toBeFocused();
+  await expect(win.getByRole('textbox')).toHaveCount(0);
+  // Tab goes to the next chip (the TV's browser moves it by arrows); Enter puts the tag on.
+  await page.keyboard.press('Tab');
+  const friends = menu.getByRole('button', { name: 'с друзьями' });
+  await expect(friends).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(friends).toHaveAttribute('aria-pressed', 'true');
   await expect(
-    win.getByRole('button', { name: 'с друзьями', exact: true }),
+    win.locator('button[aria-haspopup]', { hasText: 'с друзьями' }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -146,6 +152,20 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
   await expect(faces).toHaveCount(14);
   await win.getByRole('button', { name: 'Свернуть' }).click();
   await expect(faces).toHaveCount(6);
+});
+
+test('the tags sheet from the menu opens with no field in focus', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  await win.getByRole('button', { name: 'Тег', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Теги фильма' })
+    .getByRole('button', { name: 'Изменить теги…' })
+    .click();
+  const sheet = page.getByRole('dialog', { name: 'Теги' });
+  // The dialog focuses its first field, and a TV brings up the keyboard for it.
+  await expect(sheet.getByRole('heading', { name: 'Теги' })).toBeFocused();
 });
 
 test('on a computer the window stands right of the left column, which still works', async ({

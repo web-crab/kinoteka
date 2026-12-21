@@ -8,6 +8,7 @@ import {
   removeItem,
   setStatus,
 } from '../../shared/domain/catalog';
+import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import type { Item, Media } from '../../shared/domain/types';
 import { useCards, useTitleCard } from '../../shared/cards';
@@ -34,6 +35,9 @@ import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { TagMenu } from './TagMenu';
 import { TrashButton } from './TrashButton';
+
+/** The heading over two directors or creators. */
+const MANY = { Режиссёр: 'Режиссёры', Создатель: 'Создатели' } as const;
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -87,10 +91,10 @@ function Facts(props: {
   base: Item;
   kind: string;
   data: TitleWindow;
-  score: number | null | undefined;
+  card: Card;
   top: TopRef | null;
 }) {
-  const { base, data } = props;
+  const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
   return (
     <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
@@ -103,7 +107,9 @@ function Facts(props: {
         </div>
       )}
       <div>
-        {[props.kind, ...data.facts].join(' · ')}
+        {[props.kind, card.years, data.countries, card.more, data.episode]
+          .filter(Boolean)
+          .join(' · ')}
         {data.age && (
           <>
             <span aria-hidden="true"> · </span>
@@ -113,8 +119,8 @@ function Facts(props: {
           </>
         )}
       </div>
-      {data.genres && <div>{data.genres}</div>}
-      <Score value={props.score} />
+      {card.genres && <div>{card.genres}</div>}
+      <Score value={card.rating} />
     </div>
   );
 }
@@ -153,13 +159,15 @@ export function TitlePage(props: { media: Media; id: number }) {
     kept ??
     (nav.item?.id === itemId ? nav.item : undefined) ??
     data?.item;
-  // The score, the award and the top place: what the title's card shows. The top is the
-  // one of its type: as the catalog, the card it came from or TMDB's answer says.
+  // The score, the award, the top place, the years, length and genres: what the title's
+  // card shows. The top is the one of its type: as the catalog, the card it came from or
+  // TMDB's answer says.
   const card = useTitleCard(base);
   const place = card?.top
     ? { place: card.top, kind: card.item.kind, id }
     : null;
-  const score = card?.rating;
+  const crewHead =
+    data && (data.crew.length > 1 ? MANY[data.crewRole] : data.crewRole);
   const error = details.isError ? details.error.message : null;
   const now = () => new Date().toISOString();
   const lists = base && (
@@ -216,7 +224,7 @@ export function TitlePage(props: { media: Media; id: number }) {
               )
             }
           />
-          {data && base ? (
+          {data && base && card ? (
             <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
               <Poster
                 item={base}
@@ -230,15 +238,15 @@ export function TitlePage(props: { media: Media; id: number }) {
                     base={base}
                     kind={KIND_NAMES[mine?.kind ?? base.kind]}
                     data={data}
-                    score={score}
+                    card={card}
                     top={place}
                   />
                   {data.crew.length > 0 && (
                     <section
-                      aria-label="Создатели"
+                      aria-label={crewHead}
                       className="col-span-full mt-1 lg:mt-1.5"
                     >
-                      <h3 className={HEAD}>Создатели</h3>
+                      <h3 className={HEAD}>{crewHead}</h3>
                       <div className="flex flex-wrap gap-x-4 gap-y-2">
                         {data.crew.map((p) => (
                           <PersonRow

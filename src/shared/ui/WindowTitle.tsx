@@ -7,9 +7,10 @@ import { GRID } from './grid';
 
 /**
  * The header's columns: the grid of cards under it, the poster in its first column as
- * wide as a card, the rest beside it.
+ * wide as a card, the rest beside it. Over the cards below it: the tag menu hangs over
+ * them, and the «Вы здесь» veil is z-3.
  */
-export const WINDOW_HEADER = `relative z-[3] ${GRID}`;
+export const WINDOW_HEADER = `relative z-[4] ${GRID}`;
 
 /** A title's place among the 250 best of its type. */
 export interface TopRef {

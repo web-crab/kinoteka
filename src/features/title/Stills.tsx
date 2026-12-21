@@ -20,6 +20,7 @@ import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { sheetStack } from '../../shared/ui/layers';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
+import { CARD_LINK } from '../catalog/CardFrame';
 
 /** The most columns of `GRID`: the row before it is measured. */
 const ROW = 5;
@@ -62,7 +63,7 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
             type="button"
             aria-label={`Кадр ${i + 1} из ${of}`}
             onClick={() => open(i + 1)}
-            className="group relative block outline-none"
+            className={cx('group relative block outline-none', CARD_LINK)}
           >
             {/* As a title card: under the pointer the frame lifts in a ring and the picture
                 grows inside it; pressed, it gives a little; from a remote, the ring is the accent. */}
