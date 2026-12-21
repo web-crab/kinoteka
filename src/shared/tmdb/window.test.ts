@@ -9,12 +9,12 @@ const movie = (): TmdbDetails => structuredClone(movieFixture);
 const tv = (): TmdbDetails => structuredClone(tvFixture);
 
 describe('mapTitleWindow', () => {
-  it('a film: facts, age, genres, crew and collection', () => {
+  it('a film: countries, age, crew and collection', () => {
     const w = mapTitleWindow(movie(), 'movie');
     expect(w.item).toMatchObject({ id: 'movie:603', title: 'Матрица' });
-    expect(w.facts).toEqual(['1999', 'США, Австралия', '2 ч 16 мин']);
+    expect(w.countries).toBe('США, Австралия');
+    expect(w.episode).toBe('');
     expect(w.age).toBe('18+');
-    expect(w.genres).toBe('фантастика, боевик');
     expect(w.imdb).toBe('tt0133093');
     expect(w.backdrop).toBe('/icmmSD4vTTDKOq2vvdulafOGw93.jpg');
     expect(w.crew).toEqual([
@@ -35,17 +35,16 @@ describe('mapTitleWindow', () => {
     expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
-    expect(w).not.toHaveProperty('rating');
+    // Years, length, genres and the score are the card's, from the IMDb memory.
+    for (const key of ['rating', 'facts', 'genres', 'runtime', 'seasons']) {
+      expect(w).not.toHaveProperty(key);
+    }
   });
 
-  it('a series: years, seasons and episode time, creators', () => {
+  it('a series: countries, episode time, creators', () => {
     const w = mapTitleWindow(tv(), 'tv');
-    expect(w.facts).toEqual([
-      '2011–2019',
-      'США',
-      '8 сезонов, 73 серии',
-      'серия ≈ 1 ч',
-    ]);
+    expect(w.countries).toBe('США');
+    expect(w.episode).toBe('серия ≈ 1 ч');
     expect(w.age).toBe('18+');
     expect(w.crewRole).toBe('Создатель');
     expect(w.crew.map((p) => p.name)).toEqual(['Дэвид Бениофф', 'Д. Б. Уайсс']);
@@ -59,18 +58,9 @@ describe('mapTitleWindow', () => {
     raw.production_countries = ['US', 'AU', 'GB', 'DE'].map((c) => ({
       iso_3166_1: c,
     }));
-    expect(mapTitleWindow(raw, 'movie').facts[1]).toBe(
+    expect(mapTitleWindow(raw, 'movie').countries).toBe(
       'США, Австралия, Британия',
     );
-  });
-
-  it('a cartoon is plain from its poster: «мультфильм» is left out of the genres', () => {
-    const raw = movie();
-    raw.genres = [
-      { id: 16, name: 'мультфильм' },
-      { id: 35, name: 'Комедия' },
-    ];
-    expect(mapTitleWindow(raw, 'movie').genres).toBe('комедия');
   });
 
   it('similar keeps every title once, recommendations first', () => {
@@ -91,9 +81,9 @@ describe('mapTitleWindow', () => {
   it('episode time under or over an hour', () => {
     const raw = tv();
     raw.episode_run_time = [50];
-    expect(mapTitleWindow(raw, 'tv').facts).toContain('серия ≈ 50 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 50 мин');
     raw.episode_run_time = [70];
-    expect(mapTitleWindow(raw, 'tv').facts).toContain('серия ≈ 1 ч 10 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 1 ч 10 мин');
   });
 
   it('without the usual episode time: the length of the last episode, else of the next', () => {
@@ -101,19 +91,19 @@ describe('mapTitleWindow', () => {
     raw.episode_run_time = [];
     raw.last_episode_to_air = { runtime: 52 };
     raw.next_episode_to_air = { runtime: 58 };
-    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 52 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 52 мин');
     raw.last_episode_to_air = { runtime: null };
-    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 58 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 58 мин');
     raw.last_episode_to_air = null;
     raw.next_episode_to_air = null;
-    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('8 сезонов, 73 серии');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('');
   });
 
   it('the usual episode time wins over the last episode', () => {
     const raw = tv();
     raw.episode_run_time = [45];
     raw.last_episode_to_air = { runtime: 80 };
-    expect(mapTitleWindow(raw, 'tv').facts.at(-1)).toBe('серия ≈ 45 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 45 мин');
   });
 
   it('stills: the frames without a language, in TMDB order, not the one behind the header', () => {
@@ -146,17 +136,6 @@ describe('mapTitleWindow', () => {
     );
     delete raw.images;
     expect(mapTitleWindow(raw, 'movie').stills).toEqual([]);
-  });
-
-  it('a running series and seasons without episodes', () => {
-    const raw = tv();
-    raw.status = 'Returning Series';
-    delete raw.number_of_episodes;
-    expect(mapTitleWindow(raw, 'tv').facts.slice(0, 3)).toEqual([
-      '2011–…',
-      'США',
-      '8 сезонов',
-    ]);
   });
 });
 

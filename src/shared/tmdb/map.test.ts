@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import search from '../../backend/fixtures/tmdb/search.json';
-import { endedOf, isActing, searchItems, searchPeople, toItem } from './map';
+import { isActing, searchItems, searchPeople, toItem } from './map';
 
 describe('search', () => {
   it('keeps films and series only, in TMDB order', () => {
@@ -112,30 +112,5 @@ describe('no TMDB score', () => {
     const item = toItem({ id: 1, ...TMDB_SCORE }, 'movie');
     expect(item).not.toHaveProperty('rating');
     expect(item).not.toHaveProperty('popularity');
-  });
-});
-
-describe("a series' state for its window", () => {
-  it('an ended or cancelled series: the year of its last episode', () => {
-    const ended = {
-      id: 1399,
-      origin_country: ['US'],
-      first_air_date: '2011-04-17',
-      last_air_date: '2019-05-19',
-    };
-    expect(endedOf({ ...ended, status: 'Ended' })).toBe('2019');
-    expect(endedOf({ ...ended, status: 'Canceled' })).toBe('2019');
-  });
-
-  it('a running series: ended is null; an unknown state leaves it out', () => {
-    for (const status of [
-      'Returning Series',
-      'In Production',
-      'Planned',
-      'Pilot',
-    ]) {
-      expect(endedOf({ id: 1, status })).toBeNull();
-    }
-    expect(endedOf({ id: 1 })).toBeUndefined();
   });
 });
