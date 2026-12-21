@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { createAppRouter } from './app/router';
 import { createServices } from './app/services';
+import { firstScreen } from './app/firstScreen';
+import { hideLoader } from './app/loader';
 import { loadBackend } from './backend';
 
 // No top-level await: the fake backend (test builds) is a chunk that imports from this
@@ -13,11 +15,14 @@ import { loadBackend } from './backend';
 async function start() {
   const services = createServices(await loadBackend());
   const router = createAppRouter(services);
+  // The loader of index.html stays until the cards have their genres and the catalog has come.
+  const ready = firstScreen(services);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App services={services} router={router} />
     </StrictMode>,
   );
+  hideLoader(ready);
 }
 
 void start();

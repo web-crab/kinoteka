@@ -19,8 +19,10 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  *    go without TMDB's popularity.
  * 8: OMDb's answer goes without the IMDb id and score: the memory holds them.
  * 9: no cards: the memory gives what a card shows; a person's works are plain records.
+ * 10: a window holds TMDB's countries and episode time alone: years, length and genres
+ *     are its card's, from the memory.
  */
-export const VERSION = 9;
+export const VERSION = 10;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */

@@ -2,26 +2,11 @@ import { kindOf } from '../domain/catalog';
 import type { Item, Media } from '../domain/types';
 import type {
   TmdbCredit,
-  TmdbDetails,
   TmdbListItem,
   TmdbSearchResponse,
 } from './types';
 
 export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
-
-/** TMDB's genre «мультфильм»: plain from the poster, so it is left out of genre lines. */
-export const ANIMATION = 16;
-const RUNNING = ['Returning Series', 'In Production', 'Planned', 'Pilot'];
-const ENDED = ['Ended', 'Canceled'];
-
-/** A series' window: the year it ended, null while it runs; undefined for an unknown state. */
-export function endedOf(raw: TmdbDetails): string | null | undefined {
-  if (RUNNING.includes(raw.status ?? '')) return null;
-  if (ENDED.includes(raw.status ?? '')) {
-    return (raw.last_air_date || raw.first_air_date || '').slice(0, 4);
-  }
-  return undefined;
-}
 
 /** A TMDB film or series as a catalog item; the kind comes from genre_ids or genres. */
 export function toItem(raw: TmdbListItem, media?: Media): Item {

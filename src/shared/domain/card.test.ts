@@ -28,6 +28,8 @@ describe('toCard', () => {
     expect(toCard(MATRIX, memory)).toEqual({
       item: MATRIX,
       line: '1999, боевик, фантастика',
+      years: '1999',
+      genres: 'боевик, фантастика',
       rating: 8.7,
       top: 118,
       award: { name: 'oscar', won: true, count: 4, text: '4 «Оскара»' },
@@ -40,6 +42,8 @@ describe('toCard', () => {
   it('a series: its years and seasons, its IMDb id for the Emmys', () => {
     expect(toCard(ARCANE, memory)).toMatchObject({
       line: '2021–2024, боевик, приключения',
+      years: '2021–2024',
+      genres: 'боевик, приключения',
       top: 3,
       award: null,
       more: '2 сезона, 18 серий',
@@ -56,7 +60,14 @@ describe('toCard', () => {
   });
 
   it('a title the memory does not hold: «—» (null); no memory: no score at all', () => {
-    const none = { line: '1999', top: null, award: null, more: '' };
+    const none = {
+      line: '1999',
+      years: '1999',
+      genres: '',
+      top: null,
+      award: null,
+      more: '',
+    };
     expect(toCard(item(55931), memory)).toMatchObject({
       rating: null,
       ...none,

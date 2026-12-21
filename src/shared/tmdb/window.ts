@@ -1,17 +1,6 @@
-import {
-  countryName,
-  plural,
-  runtimeText,
-  yearsOf,
-} from '../domain/titleMeta';
+import { countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
-import {
-  ANIMATION,
-  endedOf,
-  isMedia,
-  toItem,
-  type PersonRef,
-} from './map';
+import { isMedia, toItem, type PersonRef } from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -19,19 +8,22 @@ import type {
   TmdbPersonRef,
 } from './types';
 
-/** What the window of a film or a series shows beyond its catalog record. */
+/**
+ * What the window of a film or a series shows beyond its catalog record. Years, length,
+ * genres and the score are the title's card's, from the IMDb memory (`useTitleCard`).
+ */
 export interface TitleWindow {
   item: Item;
   /** The frame behind the header; '' without one. */
   backdrop: string;
   /** Frames of the title without words on them, up to 20, the header's one left out. */
   stills: string[];
-  /** Years, countries, length (or seasons and episodes, the episode time). */
-  facts: string[];
+  /** «США, Австралия»: up to three; '' none. */
+  countries: string;
+  /** A series' episode: «серия ≈ 45 мин»; '' unknown or a film. */
+  episode: string;
   /** «18+»; '' when TMDB knows no mark. */
   age: string;
-  /** «фантастика, боевик», without «мультфильм». */
-  genres: string;
   imdb: string | null;
   /** Directors of a film, creators of a series. */
   crew: PersonRef[];
@@ -93,25 +85,16 @@ const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   sub,
 });
 
-function lengthFacts(raw: TmdbDetails, media: Media): string[] {
-  if (media === 'movie') return [runtimeText(raw.runtime)];
-  const seasons = raw.number_of_seasons ?? 0;
-  const episodes = raw.number_of_episodes ?? 0;
-  const parts = seasons
-    ? [
-        plural(seasons, 'сезон', 'сезона', 'сезонов'),
-        ...(episodes ? [plural(episodes, 'серия', 'серии', 'серий')] : []),
-      ].join(', ')
-    : '';
+function episodeOf(raw: TmdbDetails, media: Media): string {
+  if (media === 'movie') return '';
   // TMDB often leaves the usual length empty: then the last episode's, else the next one's.
   const episode =
     raw.episode_run_time?.[0] ||
     raw.last_episode_to_air?.runtime ||
     raw.next_episode_to_air?.runtime;
-  return [
-    parts,
-    episode ? `серия ≈ ${runtimeText(episode).replace(/ 0 мин$/, '')}` : '',
-  ];
+  return episode
+    ? `серия ≈ ${runtimeText(episode).replace(/ 0 мин$/, '')}`
+    : '';
 }
 
 function countriesOf(raw: TmdbDetails, media: Media): string {
@@ -124,8 +107,6 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
 
 export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
   const item = toItem(raw, media);
-  const years =
-    media === 'tv' ? yearsOf(item.year, endedOf(raw)) : item.year;
   const crew =
     media === 'movie'
       ? (raw.credits?.crew ?? []).filter((c) => c.job === 'Director')
@@ -148,14 +129,9 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
       .filter((b) => !b.iso_639_1 && b.file_path !== backdrop)
       .slice(0, STILLS)
       .map((b) => b.file_path),
-    facts: [years, countriesOf(raw, media), ...lengthFacts(raw, media)].filter(
-      Boolean,
-    ),
+    countries: countriesOf(raw, media),
+    episode: episodeOf(raw, media),
     age: ageOf(raw, media),
-    genres: (raw.genres ?? [])
-      .filter((g) => g.id !== ANIMATION)
-      .map((g) => g.name.toLowerCase())
-      .join(', '),
     imdb,
     crew: crew.map((p) => ref(p)),
     crewRole: media === 'movie' ? 'Режиссёр' : 'Создатель',

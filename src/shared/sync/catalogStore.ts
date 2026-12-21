@@ -25,6 +25,8 @@ export interface CatalogStore {
   busy(): boolean;
   /** Resolves when the queue is empty. */
   idle(): Promise<void>;
+  /** Resolves once the first pull has ended, with the catalog or without. */
+  firstPull(): Promise<void>;
 }
 
 interface Pending {
@@ -64,6 +66,8 @@ export function createCatalogStore(opts: {
   // Bumped by reset() and setRemote(): results of older requests are dropped.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
+  let pulledOnce!: () => void;
+  const firstPull = new Promise<void>((resolve) => (pulledOnce = resolve));
 
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
@@ -86,6 +90,14 @@ export function createCatalogStore(opts: {
   };
 
   async function pullNow() {
+    try {
+      await pull();
+    } finally {
+      pulledOnce();
+    }
+  }
+
+  async function pull() {
     const client = remote;
     if (!client) {
       settle('');
@@ -184,6 +196,8 @@ export function createCatalogStore(opts: {
     },
 
     busy: () => saving > 0,
+
+    firstPull: () => firstPull,
 
     async idle() {
       let current: Promise<void>;
