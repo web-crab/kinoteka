@@ -109,8 +109,8 @@ describe('firstScreen', () => {
     expect(
       services.queryClient
         .getQueryData(cards.queryKey)
-        ?.rating({ media: 'movie', tmdb: 603 }),
-    ).toBe(8.7);
+        ?.title({ media: 'movie', tmdb: 603 })?.score10,
+    ).toBe(87);
   });
 
   it('without the network shows what there is', async () => {

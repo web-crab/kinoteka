@@ -25,12 +25,3 @@ export function Block(props: {
     </section>
   );
 }
-
-/** A row that scrolls sideways: faces and posters. */
-export function Strip(props: { children: ReactNode }) {
-  return (
-    <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 pl-1 *:flex-[0_0_92px] *:snap-start">
-      {props.children}
-    </div>
-  );
-}

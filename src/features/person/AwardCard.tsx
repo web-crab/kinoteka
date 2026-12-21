@@ -1,12 +1,10 @@
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
-import { categoryText } from '../../shared/domain/titleMeta';
+import { AWARD_NAMES } from '../../shared/domain/awards';
 import type { Item } from '../../shared/domain/types';
 import { Statuette } from '../../shared/ui/Statuette';
 import { Poster } from '../../shared/ui/Poster';
 import type { AwardEntry } from '../../shared/wikidata/map';
-
-const NAMES = { oscar: '«Оскар»', emmy: '«Эмми»' } as const;
 
 /**
  * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or a
@@ -29,14 +27,14 @@ export function AwardCard(props: {
         <span
           className={`flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
         >
-          <Statuette award={award.award} size={16} nomination={!award.won} />
+          <Statuette award={award.name} size={16} nomination={!award.won} />
           {award.won
-            ? NAMES[award.award]
-            : `номинация на ${NAMES[award.award]}`}{' '}
+            ? AWARD_NAMES[award.name]
+            : `номинация на ${AWARD_NAMES[award.name]}`}{' '}
           <span className="font-semibold text-mauve-400">{award.year}</span>
         </span>{' '}
         <span className="line-clamp-2 text-sm leading-snug font-bold text-mauve-100 lg:line-clamp-4">
-          {categoryText(award.category)}
+          {award.category}
         </span>{' '}
         {/* The poster shows the work; a screen reader hears its title. */}
         {work && <span className="sr-only">«{work.title}»</span>}

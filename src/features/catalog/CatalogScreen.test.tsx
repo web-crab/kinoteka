@@ -262,7 +262,6 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   act(() =>
     answers[0]!({
       Response: 'True',
-      imdbRating: '7.7',
       Awards: 'Won 2 Primetime Emmys.',
     }),
   );

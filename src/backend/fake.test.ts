@@ -94,8 +94,10 @@ describe('big catalog (dev server)', () => {
     )!;
     for (const item of catalog.items) {
       if (item.id === 'movie:55931') continue; // «Аниматрица»: a video on IMDb
-      expect(memory.rating(item), item.title).toEqual(expect.any(Number));
-      expect(memory.facts(item)?.genres.length, item.title).toBeGreaterThan(0);
+      expect(memory.title(item)?.score10, item.title).toEqual(
+        expect.any(Number),
+      );
+      expect(memory.title(item)?.genres.length, item.title).toBeGreaterThan(0);
     }
   });
 
@@ -103,7 +105,7 @@ describe('big catalog (dev server)', () => {
     const memory = readMemory(
       JSON.parse((await fresh().github(cfg)!.imdb())!.text!),
     )!;
-    expect(memory.rating({ media: 'movie', tmdb: 278 })).toBeNull();
+    expect(memory.title({ media: 'movie', tmdb: 278 })).toBeNull();
   });
 
   it('replaces a saved state of the small catalog, keeps its own edits', async () => {
@@ -130,20 +132,19 @@ describe('fake memory', () => {
     const gh = fresh().github(cfg)!;
     const got = (await gh.imdb())!;
     const memory = readMemory(JSON.parse(got.text!))!;
-    expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
-    expect(memory.rating({ media: 'movie', tmdb: 55931 })).toBeNull();
-    expect(memory.facts({ media: 'movie', tmdb: 603 })).toMatchObject({
+    expect(memory.title({ media: 'movie', tmdb: 603 })).toMatchObject({
+      score10: 87,
       genres: ['Action', 'Sci-Fi'],
       runtime: 136,
     });
-    expect(memory.facts({ media: 'tv', tmdb: 94605 })).toMatchObject({
-      ended: '2024',
+    expect(memory.title({ media: 'tv', tmdb: 94605 })).toMatchObject({
+      ended: 2024,
       seasons: 2,
       episodes: 18,
-      imdb: 'tt11126994',
+      imdb: 11126994,
     });
     // «Аниматрица» is a video on IMDb: the memory keeps no films of video.
-    expect(memory.facts({ media: 'movie', tmdb: 55931 })).toBeNull();
+    expect(memory.title({ media: 'movie', tmdb: 55931 })).toBeNull();
     expect(memory.oscar({ media: 'movie', tmdb: 13 })).toMatchObject({
       won: true,
       count: 6,

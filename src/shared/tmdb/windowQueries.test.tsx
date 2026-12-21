@@ -7,7 +7,6 @@ import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
-import { useSearchItems } from './queries';
 import { usePersonWindow, useTitleWindow } from './windowQueries';
 
 function setup(cfg: Partial<Cfg> = {}) {
@@ -98,48 +97,6 @@ describe('TMDB queries', () => {
       ]),
     );
     expect(collection).toHaveBeenCalledTimes(2);
-  });
-
-  it('useSearchItems returns films and series, and people apart', async () => {
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useSearchItems('ри'), { wrapper });
-    await waitFor(() =>
-      expect(result.current.items.map((i) => i.id)).toEqual([
-        'movie:603',
-        'movie:604',
-        'movie:55931',
-      ]),
-    );
-    expect(result.current.people.map((p) => p.name)).toEqual(['Киану Ривз']);
-    expect(result.current).toMatchObject({ pending: false, error: null });
-  });
-
-  it('useSearchItems is idle without a TMDB key and for one letter', () => {
-    const noKey = setup({ tmdb: '' });
-    const a = renderHook(() => useSearchItems('матрица'), {
-      wrapper: noKey.wrapper,
-    });
-    expect(a.result.current).toEqual({
-      items: [],
-      people: [],
-      pending: false,
-      error: null,
-    });
-    const oneLetter = setup();
-    const b = renderHook(() => useSearchItems('м'), {
-      wrapper: oneLetter.wrapper,
-    });
-    expect(b.result.current).toEqual({
-      items: [],
-      people: [],
-      pending: false,
-      error: null,
-    });
-    for (const { services } of [noKey, oneLetter]) {
-      const queries = services.queryClient.getQueryCache().getAll();
-      expect(queries.map((q) => q.state.fetchStatus)).not.toContain('fetching');
-      expect(queries.filter((q) => q.state.data !== undefined)).toEqual([]);
-    }
   });
 
   it('a person window is kept mapped', async () => {

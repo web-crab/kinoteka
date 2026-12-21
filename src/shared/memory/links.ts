@@ -3,6 +3,7 @@
 // once per title (`/find`), and the answers are kept in the data repo (imdb-tmdb.json):
 // a month later only the new titles are asked. Node runs this file as it is.
 import type { Media } from '../domain/types.ts';
+import { imdbId } from './codec.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 
@@ -118,11 +119,10 @@ export async function findLink(
   key: string,
   send: typeof fetch,
 ): Promise<Link | null> {
-  const body = (await tmdbFind(
-    `tt${String(imdb).padStart(7, '0')}`,
-    key,
-    send,
-  )) as { movie_results?: { id: number }[]; tv_results?: { id: number }[] };
+  const body = (await tmdbFind(imdbId(imdb), key, send)) as {
+    movie_results?: { id: number }[];
+    tv_results?: { id: number }[];
+  };
   const movie = body.movie_results?.[0];
   const tv = body.tv_results?.[0];
   const series = SERIES.has(type);

@@ -9,37 +9,37 @@ describe('categoryName', () => {
     [
       'премия «Оскар» за лучший звуковой монтаж',
       'Academy Award for Best Sound Editing',
-      'Лучший звуковой монтаж',
+      'Звуковой монтаж',
     ],
     [
       'Премия «Оскар» за лучшие визуальные эффекты',
       'Academy Award for Best Visual Effects',
-      'Лучшие визуальные эффекты',
+      'Визуальные эффекты',
     ],
     [
       'Премия «Эмми» за лучшую мужскую роль в короткометражном комедийном или драматическом сериале',
       'Primetime Emmy Award for Outstanding Actor in a Short Form Comedy or Drama Series',
-      'Лучшая мужская роль в короткометражном комедийном или драматическом сериале',
+      'Мужская роль в короткометражном комедийном или драматическом сериале',
     ],
     [
       'Премия «Эмми» в категории «Лучший приглашённый актёр в драматическом телесериале»',
       'Primetime Emmy Award for Outstanding Guest Actor in a Drama Series',
-      'Лучший приглашённый актёр в драматическом телесериале',
+      'Приглашённый актёр в драматическом телесериале',
     ],
     [
       'Прайм-таймовая премия «Эмми» за лучший телефильм',
       'Primetime Emmy Award for Outstanding Television Movie',
-      'Лучший телефильм',
+      'Телефильм',
     ],
     [
       'премия «Оскар» за лучшую режиссуру',
       'Academy Award for Best Director',
-      'Лучшая режиссура',
+      'Режиссура',
     ],
     [
       'премия «Оскар» за лучшую песню',
       'Academy Award for Best Original Song',
-      'Лучшая песня',
+      'Песня',
     ],
     [
       'премия «Оскар» за лучшего актёра',
@@ -49,7 +49,34 @@ describe('categoryName', () => {
     [
       'Academy Award for Best Film Editing',
       'Academy Award for Best Film Editing',
-      'Best Film Editing',
+      'Film Editing',
+    ],
+    // Every one is the best of something: without the word, in any case.
+    [
+      'премия «Оскар» за лучшую мужскую роль второго плана',
+      'Academy Award for Best Supporting Actor',
+      'Мужская роль второго плана',
+    ],
+    [
+      'премия «Оскар» в категории «лучший  звук»',
+      'Academy Award for Best Sound',
+      'Звук',
+    ],
+    [
+      '',
+      'Primetime Emmy Award for Outstanding Guest Actor in a Drama Series',
+      'Guest Actor in a Drama Series',
+    ],
+    // Only a whole word goes, and not the whole name.
+    [
+      'премия «Оскар» в категории «Лучшийфильм»',
+      'Academy Award for Best Picture',
+      'Лучшийфильм',
+    ],
+    [
+      'премия «Оскар» в категории «Лучший»',
+      'Academy Award for Best Picture',
+      'Лучший',
     ],
   ];
   it.each(cases)('%s → %s', (label, en, name) => {
@@ -63,7 +90,7 @@ describe('awardsOf', () => {
     expect(entries).toHaveLength(4);
     for (const e of entries) {
       expect(e).toMatchObject({
-        award: 'oscar',
+        name: 'oscar',
         won: true,
         year: '2000',
         work: null,
@@ -74,7 +101,7 @@ describe('awardsOf', () => {
   it('orders wins, then nominations; the Oscar before the Emmy; newer first', () => {
     const entries = awardsOf(fishburne as WikidataAnswer);
     expect(
-      entries.map((e) => [e.award, e.won, e.year, e.work?.title ?? '']),
+      entries.map((e) => [e.name, e.won, e.year, e.work?.title ?? '']),
     ).toEqual([
       ['emmy', true, '2020', 'FreeRayshawn'],
       ['emmy', true, '1997', 'Дети Мисс Эверс'],
@@ -93,7 +120,7 @@ describe('awardsOf', () => {
       media: null,
       tmdb: null,
     });
-    expect(entries[3]!.category).toBe('Лучшая мужская роль');
+    expect(entries[3]!.category).toBe('Мужская роль');
   });
 });
 

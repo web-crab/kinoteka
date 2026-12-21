@@ -46,7 +46,7 @@ function Awards(props: { person: PersonWindow }) {
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
         {list.map((a) => (
           <AwardCard
-            key={`${a.award}-${a.won}-${a.year}-${a.category}-${a.work?.title ?? ''}`}
+            key={`${a.name}-${a.won}-${a.year}-${a.category}-${a.work?.title ?? ''}`}
             award={a}
             known={props.person.known}
           />

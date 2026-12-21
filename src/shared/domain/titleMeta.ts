@@ -1,5 +1,3 @@
-import type { Award } from '../omdb/map';
-
 /**
  * A card's years: a film's year; an ended series «2011–2019», a running one «2022–…».
  * A series that ended the year it began is «2012–2012»: a range says it is a series.
@@ -7,7 +5,7 @@ import type { Award } from '../omdb/map';
  */
 export function yearsOf(
   year: string,
-  ended: string | null | undefined,
+  ended: number | null | undefined,
 ): string {
   if (!year || ended === undefined) return year;
   return `${year}–${ended ?? '…'}`;
@@ -16,7 +14,7 @@ export function yearsOf(
 /** The line under a card's title, where the country was: «1999, боевик, фантастика». */
 export function cardLine(
   year: string,
-  ended: string | null | undefined,
+  ended: number | null | undefined,
   genres: readonly string[],
 ): string {
   return genresText([yearsOf(year, ended), ...genres].filter(Boolean));
@@ -66,37 +64,6 @@ export function plural(
 ): string {
   const form = pluralRules.select(n);
   return `${n} ${form === 'one' ? one : form === 'few' ? few : many}`;
-}
-
-const AWARDS = {
-  oscar: ['«Оскар»', '«Оскара»', '«Оскаров»'],
-  emmy: ['«Эмми»', '«Эмми»', '«Эмми»'],
-} as const;
-
-/** «4 «Оскара»», «59 «Эмми»»; without a win «3 номинации на «Оскар»». */
-export function awardText(award: Award): string {
-  const [one, few, many] = AWARDS[award.name];
-  if (award.won) return plural(award.count, one, few, many);
-  const nominations = plural(
-    award.count,
-    'номинация',
-    'номинации',
-    'номинаций',
-  );
-  return `${nominations} на ${one}`;
-}
-
-// «Лучший», «лучшая», «Лучшее», «Лучшие»; Wikidata's English «Best», «Outstanding».
-const BEST = /^(?:лучш(?:ий|ая|ее|ие)|best|outstanding)\s+(?=\S)/i;
-
-/**
- * A category as the window shows it: every one is the best of something, so without the word.
- * «Лучший оригинальный сценарий» → «Оригинальный сценарий». At display, not in the mapper:
- * the disk cache keeps Wikidata's names as they were.
- */
-export function categoryText(category: string): string {
-  const text = category.replace(BEST, '');
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** A runtime: «2 ч 16 мин», under an hour «45 мин»; unknown ''. */

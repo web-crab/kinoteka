@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { useCards, useEmmy, useTitleCard } from './cards';
+import { useCards, useEmmy, useTitleCard, useTop } from './cards';
 import type { Cfg, Item } from './domain/types';
 
 // What a card shows is `toCard`'s (domain/card.test.ts); here, where the hooks take it from.
@@ -39,7 +39,6 @@ const record = (tmdb: number, over: Partial<Item> = {}): Item => ({
   orig: '',
   year: '1999',
   poster: '',
-  overview: '',
   ...over,
 });
 
@@ -68,6 +67,27 @@ it('useCards without a memory: ready, no score at all', async () => {
   const { result } = renderHook(() => useCards([MATRIX]), { wrapper });
   await waitFor(() => expect(result.current.ready).toBe(true));
   expect(result.current.cards[0]!.rating).toBeUndefined();
+});
+
+it('useTop: the top as cards, numbered in it, own titles with their lists; nobody asked', async () => {
+  const { wrapper, omdb, tmdbAsked } = setup();
+  const { result } = renderHook(() => useTop('cartoon'), { wrapper });
+  expect(result.current).toMatchObject({ pending: true, missing: false });
+  await waitFor(() => expect(result.current.pending).toBe(false));
+  const { cards } = result.current;
+  expect(cards).toHaveLength(250);
+  expect(cards[10]).toMatchObject({ top: 11, status: 'later' });
+  expect(cards[10]!.item.id).toBe('movie:129');
+  expect(result.current.missing).toBe(false);
+  expect(omdb).not.toHaveBeenCalled();
+  expect(tmdbAsked).not.toHaveBeenCalled();
+});
+
+it('useTop without a memory: no cards, missing', async () => {
+  const { wrapper } = setup({ gh: '' });
+  const { result } = renderHook(() => useTop('all'), { wrapper });
+  await waitFor(() => expect(result.current.pending).toBe(false));
+  expect(result.current).toMatchObject({ cards: [], missing: true });
 });
 
 it("useEmmy: a series' Emmys once it is in sight; a film asks nothing", async () => {

@@ -1,22 +1,12 @@
 import type { ReactNode } from 'react';
-import {
-  useCatalog,
-  useCatalogPlace,
-  useCfg,
-  useRecent,
-} from '../../app/context';
-import {
-  kindMatches,
-  searchCatalog,
-  tagsMatch,
-} from '../../shared/domain/filters';
+import { useCatalogPlace, useCfg, useRecent } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
+import type { Search } from '../../shared/search';
 import { CatalogGrid, GRID } from './CatalogGrid';
 import { PersonCard } from './PersonCard';
 import { PlaceTitle } from './PlaceTitle';
-import type { SearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
 
 /** A part of the results; the region is named without the count, which changes as you type. */
@@ -35,22 +25,15 @@ function Block(props: { title: string; count?: number; children: ReactNode }) {
  * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
  * the tags.
  */
-export function SearchResults(props: { found: SearchFound }) {
-  const { catalog } = useCatalog();
+export function SearchResults(props: { search: Search }) {
   const { view } = useCatalogPlace();
   const hasKey = useCfg().tmdb !== '';
   const [, setRecent] = useRecent();
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
-  const search = props.found;
-  const { query, current } = search;
-  const mine = searchCatalog(catalog.items, query, view.kd).filter((i) =>
-    tagsMatch(i, view),
-  );
-  const found = useCards(
-    search.items.filter((i) => kindMatches(i, view.kd)),
-  ).cards;
-  const own = useCards(mine, { status: true }).cards;
-  const { people } = search;
+  const { search } = props;
+  const { query, current, people } = search;
+  const own = useCards(search.own, { status: true }).cards;
+  const found = useCards(search.found).cards;
 
   let tmdb: ReactNode = null;
   if (view.tg.length) {

@@ -1,10 +1,11 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
-import type { Award } from '../omdb/map';
+import { toAward, type Award } from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
 import {
   readRow,
   unpackTitles,
   type PackedTitles,
+  type TitleRow,
   type TitleTable,
 } from './codec';
 
@@ -39,29 +40,18 @@ export interface MemoryFile {
 
 type Title = Pick<Item, 'media' | 'tmdb'>;
 
-/** What a card shows of a title beyond its record, from IMDb's datasets. */
-export interface TitleFacts {
-  /** IMDb's genres, up to three, alphabetical (English, as `GENRES`). */
-  genres: readonly string[];
-  /** A film: minutes; 0 unknown or a series. */
-  runtime: number;
-  /** A series: the year it ended, null while it runs; absent for a film. */
-  ended?: string | null;
-  /** A series: seasons and episodes aired; 0 for a film or unknown. */
-  seasons: number;
-  episodes: number;
-  /** A series: its IMDb id, for OMDb's Emmys. */
-  imdb?: string;
-}
-
 /** What the site reads from the memory: at once, by the TMDB id any list or record gives. */
 export interface Memory {
-  date: string;
-  /** IMDb's score out of 10; null when the memory does not hold the title. */
-  rating(title: Title): number | null;
-  /** Genres, minutes, a series' years and seasons; null when the memory does not hold it. */
-  facts(title: Title): TitleFacts | null;
-  /** A film's Oscars as a card shows them: the wins, else the nominations; null without any. */
+  /**
+   * What IMDb's datasets say of a title, as the file keeps it: the score, genres, a film's
+   * minutes, a series' end, seasons and IMDb number (`toCard` makes them text); null when
+   * the memory does not hold it.
+   */
+  title(title: Title): TitleRow | null;
+  /**
+   * A film's Oscars as a card shows them: the wins, else the nominations; null without
+   * any. Apart from `title`: a short film has its Oscars, but no row.
+   */
   oscar(title: Title): Award | null;
   /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
   tops: Record<KindFilter, Item[]>;
@@ -104,7 +94,6 @@ const toRecord = (e: TopEntry, kind: Kind): Item => {
     orig: e.orig,
     year: e.year,
     poster: e.poster,
-    overview: '',
   };
 };
 
@@ -131,31 +120,12 @@ export function readMemory(raw: unknown): Memory | null {
   // A top's places by id, made when a card first asks.
   const places = new Map<KindFilter, Map<string, number>>();
   return {
-    date: raw.date,
-    rating(title) {
-      const row = tables[title.media].at.get(title.tmdb);
-      return row === undefined ? null : tables[title.media].scores[row]! / 10;
-    },
-    facts(title) {
-      const row = readRow(tables[title.media], title.tmdb);
-      if (!row) return null;
-      const facts: TitleFacts = {
-        genres: row.genres,
-        runtime: row.runtime ?? 0,
-        seasons: row.seasons ?? 0,
-        episodes: row.episodes ?? 0,
-      };
-      if (title.media === 'tv') {
-        facts.ended = row.ended ? String(row.ended) : null;
-        if (row.imdb) facts.imdb = `tt${String(row.imdb).padStart(7, '0')}`;
-      }
-      return facts;
-    },
+    title: (title) => readRow(tables[title.media], title.tmdb),
     oscar(title) {
       const [won, nominated] = (title.media === 'movie' &&
         oscars[title.tmdb]) || [0, 0];
-      if (won) return { name: 'oscar', won: true, count: won };
-      if (nominated) return { name: 'oscar', won: false, count: nominated };
+      if (won) return toAward('oscar', true, won);
+      if (nominated) return toAward('oscar', false, nominated);
       return null;
     },
     tops,

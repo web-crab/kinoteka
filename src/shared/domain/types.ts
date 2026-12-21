@@ -13,7 +13,6 @@ export interface Item {
   orig: string;
   year: string;
   poster: string;
-  overview: string;
   status?: Status;
   tags?: string[];
   added?: string;
@@ -39,7 +38,7 @@ export interface Cfg {
   tmdb: string;
   gh: string;
   repo: string;
-  /** OMDb key: the IMDb score and the Oscar or Emmy on cards; optional. */
+  /** OMDb key: a series' Emmys on cards; optional. */
   omdb?: string;
 }
 

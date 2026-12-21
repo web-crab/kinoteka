@@ -72,10 +72,7 @@ export function setStatus(
       x.kind = kind;
       x.updated = now;
     } else {
-      const saved: Item = { ...base, kind, status, added: now, updated: now };
-      // A search result's TMDB score changes over time; the catalog keeps none.
-      delete saved.rating;
-      c.items.push(saved);
+      c.items.push({ ...base, kind, status, added: now, updated: now });
     }
   };
 }

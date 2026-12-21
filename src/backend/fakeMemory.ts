@@ -11,7 +11,7 @@ import { imdbNumber } from '../shared/memory/codec';
 import { buildMemoryFile } from '../shared/memory/job';
 import type { Link } from '../shared/memory/links';
 import type { MemoryFile, TopEntry } from '../shared/memory/memory';
-import { awardOf } from '../shared/omdb/map';
+import { omdbAward } from '../shared/omdb/map';
 import type { OmdbTitle } from '../shared/omdb/client';
 import type { TmdbListItem } from '../shared/tmdb/types';
 import devImdb from './fixtures/dev/imdb.json';
@@ -25,6 +25,9 @@ import topFixture from './fixtures/tmdb/top.json';
 // the TMDB id the build learns from TMDB's /find), their scores and Oscars as OMDb gives
 // them (omdb.json), the tops of top.json. «Аниматрица» is a video on IMDb: not remembered.
 // The dev server's big catalog adds its 41 titles (fixtures/dev); the tops stay the same.
+
+/** OMDb's answers of the fixtures; the site reads only the awards, the fake memory the score too. */
+type OmdbFixture = OmdbTitle & { imdbRating?: string };
 
 interface ImdbFixture {
   /** «m603» a film, «t1399» a series. */
@@ -40,11 +43,11 @@ interface ImdbFixture {
 
 const SMALL = {
   imdb: imdbFixture as Record<string, ImdbFixture>,
-  omdb: omdbFixture as Record<string, OmdbTitle>,
+  omdb: omdbFixture as Record<string, OmdbFixture>,
 };
 const BIG = {
   imdb: { ...SMALL.imdb, ...(devImdb as Record<string, ImdbFixture>) },
-  omdb: { ...SMALL.omdb, ...(devOmdb as Record<string, OmdbTitle>) },
+  omdb: { ...SMALL.omdb, ...(devOmdb as Record<string, OmdbFixture>) },
 };
 
 const linkOf = (f: ImdbFixture): Link => ({
@@ -117,7 +120,7 @@ export function fakeMemoryFile(big = false): MemoryFile {
       score10: Math.round(score * 10),
       votes: MIN_VOTES,
     });
-    const award = awardOf(omdb?.Awards);
+    const award = omdb ? omdbAward(omdb) : null;
     if (award?.name === 'oscar') {
       oscars[imdb] = award.won ? [award.count, 0] : [0, award.count];
     }

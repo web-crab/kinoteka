@@ -35,7 +35,6 @@ const arcane: Item = {
   orig: 'Arcane',
   year: '2021',
   poster: '',
-  overview: '',
 };
 const now = '2026-12-16T10:00:00.000Z';
 
@@ -105,12 +104,6 @@ describe('recipes', () => {
     expect(c.items).toEqual([
       { ...matrix, kind: 'cartoon', status: 'liked', added: now, updated: now },
     ]);
-  });
-
-  it('setStatus does not save the TMDB rating a search result carries', () => {
-    const c: Catalog = { items: [], tags: [] };
-    setStatus({ ...matrix, rating: 8.2 }, 'liked', 'film', now)(c);
-    expect(c.items[0]).not.toHaveProperty('rating');
   });
 
   it('setStatus changes status, kind and updated of a saved title and keeps added', () => {

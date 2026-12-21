@@ -19,7 +19,6 @@ const matrix: Item = {
   orig: 'The Matrix',
   year: '1999',
   poster: '',
-  overview: '',
 };
 const spirited: Item = {
   id: 'movie:129',
@@ -30,7 +29,6 @@ const spirited: Item = {
   orig: '',
   year: '2001',
   poster: '',
-  overview: '',
 };
 const forrest: Item = {
   id: 'movie:13',
@@ -41,7 +39,6 @@ const forrest: Item = {
   orig: 'Forrest Gump',
   year: '1994',
   poster: '',
-  overview: '',
 };
 
 function stored(storage: Storage) {

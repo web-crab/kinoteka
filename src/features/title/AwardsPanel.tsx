@@ -1,7 +1,10 @@
-import { awardText, plural } from '../../shared/domain/titleMeta';
+import {
+  nominationsText,
+  toAward,
+  type Award,
+} from '../../shared/domain/awards';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import type { Award } from '../../shared/omdb/map';
 import { Statuette } from '../../shared/ui/Statuette';
 import { filmAwards } from '../../shared/wikidata/map';
 import { useAwards } from '../../shared/wikidata/queries';
@@ -24,27 +27,28 @@ function Lines(props: { names: readonly string[] }) {
 
 /**
  * The Oscars of a film (the Emmys of a series) at the right of the header: the number from
- * OMDb (it comes fast), the categories from Wikidata (first time 3–8 s; grey bars until).
- * A series shows the number alone. No number and no entries: no panel.
+ * the title's card (the memory's Oscars, OMDb's Emmys: at once), the categories from
+ * Wikidata (first time 3–8 s; grey bars until). A series shows the number alone. No number
+ * and no entries: no panel.
  */
 export function AwardsPanel(props: {
   media: Media;
   imdb: string | null;
-  /** OMDb's main award, from the title's card data. */
+  /** The title's card's award. */
   award: Award | null;
 }) {
   const { media, imdb } = props;
   const name = media === 'movie' ? 'oscar' : 'emmy';
   // A series' Emmys are dozens, and Wikidata knows only some: the number alone.
   const wd = useAwards(media === 'movie' ? imdb : null);
-  const fromOmdb = props.award?.name === name ? props.award : null;
+  const fromCard = props.award?.name === name ? props.award : null;
   const list = wd.data ? filmAwards(wd.data, 'oscar') : NO_LIST;
   const head =
-    fromOmdb ??
+    fromCard ??
     (list.wins.length
-      ? { name, won: true, count: list.wins.length }
+      ? toAward(name, true, list.wins.length)
       : list.noms.length
-        ? { name, won: false, count: list.noms.length }
+        ? toAward(name, false, list.noms.length)
         : null);
   if (!head) return null;
   const solo = media === 'tv';
@@ -61,7 +65,7 @@ export function AwardsPanel(props: {
     >
       <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
         {head.won && <Statuette award={head.name} size={20} />}
-        {awardText(head)}
+        {head.text}
       </div>
       {loading ? (
         <div aria-hidden="true" className="mt-2.5 flex flex-col gap-2.5">
@@ -79,12 +83,7 @@ export function AwardsPanel(props: {
             {head.won && list.wins.length > 0 && <Lines names={list.wins} />}
             {head.won && list.noms.length > 0 && (
               <div className="mt-2.5 text-sm font-bold text-mauve-300">
-                {plural(
-                  list.noms.length,
-                  'номинация',
-                  'номинации',
-                  'номинаций',
-                )}
+                {nominationsText(list.noms.length)}
               </div>
             )}
             {list.noms.length > 0 && <Lines names={list.noms} />}

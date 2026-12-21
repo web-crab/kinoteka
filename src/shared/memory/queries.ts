@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
-import type { Item, KindFilter } from '../domain/types';
+import type { KindFilter } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
 import { readMemory, type Memory } from './memory';
@@ -72,17 +72,6 @@ export function useMemory(): MemoryState {
   return { memory: result.data ?? null, settled: !result.isPending };
 }
 
-export interface TopState {
-  /** The titles at their places, the first at 0; empty while there is no memory. */
-  items: readonly Item[];
-  /** The memory is still being read. */
-  pending: boolean;
-  /** No memory: the monthly build has not run, or there is no GitHub token. */
-  missing: boolean;
-}
-
-const NO_ITEMS: readonly Item[] = [];
-
 /** How many titles each top holds; none while there is no memory. */
 export function useTopCounts(): Record<KindFilter, number> | null {
   const { memory } = useMemory();
@@ -94,15 +83,5 @@ export function useTopCounts(): Record<KindFilter, number> | null {
     series: tops.series.length,
     cartoon: tops.cartoon.length,
     animseries: tops.animseries.length,
-  };
-}
-
-/** The 250 best of a type or of all, from the memory: no request of its own. */
-export function useTopItems(kind: KindFilter): TopState {
-  const { memory, settled } = useMemory();
-  return {
-    items: memory?.tops[kind] ?? NO_ITEMS,
-    pending: !settled,
-    missing: settled && !memory,
   };
 }
