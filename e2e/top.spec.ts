@@ -1,7 +1,19 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, login, statusTab, test } from './fixtures';
 
 const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
+
+/**
+ * Scrolls the page down as a person does till the card is drawn, then brings it in sight:
+ * a long list draws only the rows near the screen.
+ */
+async function scrollToCard(page: Page, card: Locator) {
+  for (let i = 0; i < 40 && !(await card.count()); i++) {
+    await page.evaluate(() => scrollBy(0, 300));
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  }
+  await card.scrollIntoViewIfNeeded();
+}
 
 test('the top: from the left column on a computer, the search page on a phone; its type in «Тип»; a film opens, «Назад» brings the top back', async ({
   page,
@@ -43,7 +55,7 @@ test('the top: from the left column on a computer, the search page on a phone; i
   // Scrolled down to the card, as a person scrolls: the router learns of it from the
   // scroll event, a frame later, and remembers the place for «Назад». In sight, the card
   // shows its place.
-  await forrest.scrollIntoViewIfNeeded();
+  await scrollToCard(page, forrest);
   await expect(forrest).toHaveAccessibleName(/№ 17 в топе/);
   const scrolled = await pageScroll(page);
   expect(scrolled).toBeGreaterThan(0);
@@ -63,6 +75,8 @@ test('the top: from the left column on a computer, the search page on a phone; i
   await expect(page).toHaveURL(/\?top=film$/);
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
   await expect(forrest).toBeInViewport();
+  // The card that opened the window has the focus back: the remote goes on from it.
+  await expect(forrest).toBeFocused();
 
   await type('Мультсериалы').click();
   await expect(page).toHaveURL(/\?top=animseries$/);

@@ -48,6 +48,42 @@ test('series survive packing: the IMDb id, the year it ended or none, seasons an
   for (const row of SERIES) expect(readRow(table, row.id)).toEqual(row);
 });
 
+/** Thousands of titles: ids a step of one to tens of thousands apart, every field varied. */
+function many(series: boolean): TitleRow[] {
+  const rows: TitleRow[] = [];
+  let id = 0;
+  for (let i = 0; i < 5000; i++) {
+    id += i % 13 === 0 ? 40_000 + i : 1 + (i % 40);
+    const row: TitleRow = {
+      id,
+      score10: 10 + (i % 91),
+      genres: GENRES.filter((_, g) => ((i * 2654435761) >>> g) & 1).slice(0, 3),
+    };
+    if (series) {
+      row.imdb = 100_000 + i * 2311;
+      row.ended = i % 3 ? 1990 + (i % 36) : null;
+      row.seasons = i % 7;
+      row.episodes = (i * 17) % 400;
+    } else {
+      row.runtime = i % 5 ? 60 + (i % 200) : 0;
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+test('thousands of titles: each found by its id, none before, between or after them', () => {
+  for (const rows of [many(false), many(true)]) {
+    const table = unpackTitles(packTitles(rows));
+    for (const row of rows) expect(readRow(table, row.id)).toEqual(row);
+    const ids = new Set(rows.map((r) => r.id));
+    const absent = [0, rows.at(-1)!.id + 1, 2 ** 31, ...rows.map((r) => r.id + 1)];
+    for (const id of absent.filter((a) => !ids.has(a))) {
+      expect(readRow(table, id)).toBeNull();
+    }
+  }
+});
+
 test('small: a sign of score a title, a letter a genre; nothing JSON has to escape', () => {
   const packed = packTitles(FILMS);
   expect(packed.scores).toHaveLength(FILMS.length);

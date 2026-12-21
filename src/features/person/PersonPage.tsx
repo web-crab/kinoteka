@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
+import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 import {
   bornText,
@@ -20,8 +21,11 @@ import {
 import { useAwards } from '../../shared/wikidata/queries';
 import { GRID, GRID_SIZES } from '../catalog/CatalogGrid';
 import { TitleCard } from '../catalog/TitleCard';
+import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
 import { PersonTabs, type TabInfo } from './PersonTabs';
+
+const cardKey = (card: Card) => card.item.id;
 
 const IN_CATALOG = 'catalog';
 
@@ -80,11 +84,16 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
       </div>
     );
   }
+  // Only the rows near the screen: a well-known actor has a hundred works and more.
   return (
-    <div className={cx(GRID, 'mt-4')}>
-      {sortWorks(cards, order).map((card) => (
-        <TitleCard key={card.item.id} card={card} sizes={GRID_SIZES} />
-      ))}
+    <div className="mt-4">
+      <VirtualGrid
+        inWindow
+        items={sortWorks(cards, order)}
+        keyOf={cardKey}
+        className={GRID}
+        render={(card) => <TitleCard card={card} sizes={GRID_SIZES} />}
+      />
     </div>
   );
 }

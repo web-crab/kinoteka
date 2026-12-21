@@ -70,6 +70,12 @@ interface WindowLoad {
 /** A failed load is the window's to show (its own query); the loader stays quiet. */
 const ignore = () => {};
 
+/** After the disk's copy of the cache (`restored`): a window kept there is not asked again. */
+function afterDisk(services: Services, load: () => void) {
+  if (services.restored) void services.restored.then(load);
+  else load();
+}
+
 /**
  * A window's loader starts loading it and never waits: the window opens at once, with the
  * card's title and its own skeleton. Loaded ahead (a hover, a focus), it stays in memory:
@@ -80,15 +86,19 @@ const titleLoader =
   ({ context: { services }, params }: WindowLoad) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
-    services.queryClient
-      .query(titleOptions(tmdb, media, params.id))
-      .catch(ignore);
+    afterDisk(services, () => {
+      services.queryClient
+        .query(titleOptions(tmdb, media, params.id))
+        .catch(ignore);
+    });
   };
 
 function personLoader({ context: { services }, params }: WindowLoad) {
   const tmdb = tmdbOf(services);
   if (!tmdb) return;
-  services.queryClient.query(personOptions(tmdb, params.id)).catch(ignore);
+  afterDisk(services, () => {
+    services.queryClient.query(personOptions(tmdb, params.id)).catch(ignore);
+  });
 }
 
 const movieRoute = createRoute({

@@ -26,6 +26,8 @@ interface Seed {
   recent?: unknown;
   /** 'cdn' for tests that read picture addresses; jsdom loads no pictures. */
   images?: 'cdn' | 'local';
+  /** The query cache and the memory on the disk (idb-keyval, mocked by the test). */
+  persist?: boolean;
 }
 
 /** Services on the fake backend over MemoryStorage: logged in, fixture catalog locally and remotely. */
@@ -55,7 +57,10 @@ export function createTestServices(seed: Seed = {}) {
     storage,
     images: seed.images ?? 'local',
   });
-  const services = createServices(backend, { storage, persist: false });
+  const services = createServices(backend, {
+    storage,
+    persist: seed.persist ?? false,
+  });
   return { storage, backend, services };
 }
 

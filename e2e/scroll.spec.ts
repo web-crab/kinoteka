@@ -88,3 +88,31 @@ test('a window keeps its own scroll: a film from the filmography, «Назад»
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
   await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(scrolled);
 });
+
+test("a film's window keeps its scroll: a title from «Похожее» at its bottom, «Назад», the film where it was", async ({
+  page,
+}) => {
+  // Short enough for «Похожее» to be far below the header.
+  const width = page.viewportSize()!.width;
+  await page.setViewportSize({ width, height: 400 });
+  await page.goto('');
+  await login(page);
+  await statusTab(page, 'Топчик').click();
+  await cards(page).first().click();
+  const win = page.getByRole('dialog');
+  const title = win.getByRole('heading', { name: 'Матрица', exact: true });
+  const similar = win
+    .getByRole('region', { name: 'Похожее' })
+    .getByRole('link')
+    .last();
+  await similar.scrollIntoViewIfNeeded();
+  const scrolled = await win.evaluate((el) => el.scrollTop);
+  expect(scrolled).toBeGreaterThan(300);
+  // A click where the card is: Playwright's own would scroll again a card taller than this
+  // screen, and the window would be left elsewhere than measured.
+  await similar.dispatchEvent('click');
+  await expect(title).toBeHidden();
+  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(title).toBeVisible();
+  await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(scrolled);
+});

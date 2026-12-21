@@ -1,11 +1,20 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
-/** Only the preview server answers: any other address is cut off. */
+/**
+ * Only the preview server answers: any other address is cut off. The loader of index.html
+ * (src/app/loader.ts) is not drawn: it holds the page for its first seconds, and a click
+ * under it waits, or is retried with the page scrolled elsewhere.
+ */
 export const test = base.extend({
   context: async ({ context }, provide) => {
     await context.route(
       (url) => url.origin !== 'http://localhost:4173',
       (route) => route.abort(),
+    );
+    await context.addInitScript(() =>
+      document.addEventListener('DOMContentLoaded', () =>
+        document.getElementById('loader')?.remove(),
+      ),
     );
     await provide(context);
   },

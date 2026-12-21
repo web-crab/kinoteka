@@ -1,6 +1,9 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  IsRestoringProvider,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { Outlet, RouterProvider } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { sameView } from '../shared/domain/place';
@@ -32,11 +35,33 @@ export function Shell() {
 }
 
 export function App(props: { services: Services; router: AppRouter }) {
+  const restoring = useRestoring(props.services.restored);
   return (
     <ServicesProvider services={props.services}>
       <QueryClientProvider client={props.services.queryClient}>
-        <RouterProvider router={props.router} />
+        <IsRestoringProvider value={restoring}>
+          <RouterProvider router={props.router} />
+        </IsRestoringProvider>
       </QueryClientProvider>
     </ServicesProvider>
   );
+}
+
+/**
+ * The cards do not wait for the disk's copy of the cache, the queries do: TanStack's own
+ * pause, as its persister has it. A query asked before the copy came would go to the network
+ * for what the disk has; on a TV the copy takes a fifth of a second.
+ */
+function useRestoring(restored: Promise<void> | null): boolean {
+  const [restoring, setRestoring] = useState(restored !== null);
+  useEffect(() => {
+    let live = true;
+    void restored?.then(() => {
+      if (live) setRestoring(false);
+    });
+    return () => {
+      live = false;
+    };
+  }, [restored]);
+  return restoring;
 }

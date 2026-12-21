@@ -124,8 +124,8 @@ export function packTitles(rows: readonly TitleRow[]): PackedTitles {
 
 /** The titles as the site reads them: a row a title, a typed array a field. */
 export interface TitleTable {
-  /** TMDB id → row. */
-  at: Map<number, number>;
+  /** TMDB ids, ascending: a title's row is its place here. */
+  ids: Uint32Array;
   scores: Uint8Array;
   /** Bit i: GENRES[i]. */
   genres: Uint32Array;
@@ -133,40 +133,77 @@ export interface TitleTable {
   numbers: Record<NumberField, Uint32Array | null>;
 }
 
+const COMMA = ','.charCodeAt(0);
+// A sign's score and a letter's genre bit, by the sign's code.
+const SCORE_OF = new Uint8Array(128);
+for (let i = 0; i < SIGNS.length; i++) SCORE_OF[SIGNS.charCodeAt(i)] = i + LOWEST;
+const GENRE_BIT = new Uint32Array(128);
+for (let i = 0; i < LETTERS.length; i++) GENRE_BIT[LETTERS.charCodeAt(i)] = 1 << i;
+
+/** Base 36 numbers by commas, an empty place 0: read sign by sign, no string made. */
+function readColumn(column: string, n: number): Uint32Array {
+  const out = new Uint32Array(n);
+  let i = 0;
+  let v = 0;
+  for (let k = 0; k < column.length; k++) {
+    const c = column.charCodeAt(k);
+    if (c === COMMA) {
+      out[i++] = v;
+      v = 0;
+    } else {
+      // 0–9, a–z.
+      v = v * 36 + (c <= 57 ? c - 48 : c - 87);
+    }
+  }
+  if (i < n) out[i] = v;
+  return out;
+}
+
+/**
+ * The file's titles into typed arrays, sign by sign: a Map and a string a title (of some
+ * 200 thousand) were a third of a second at the start on a TV.
+ */
 export function unpackTitles(p: PackedTitles): TitleTable {
-  const steps = p.ids ? p.ids.split(',') : [];
-  const at = new Map<number, number>();
-  const scores = new Uint8Array(steps.length);
-  let id = 0;
-  steps.forEach((step, i) => {
-    id += Number.parseInt(step, 36);
-    at.set(id, i);
-    scores[i] = SIGNS.indexOf(p.scores[i] ?? '') + LOWEST;
-  });
-  const genres = new Uint32Array(steps.length);
-  if (steps.length) {
-    p.genres.split(',').forEach((letters, i) => {
-      for (const c of letters) genres[i]! |= 1 << LETTERS.indexOf(c);
-    });
+  let n = p.ids ? 1 : 0;
+  for (let k = 0; k < p.ids.length; k++) if (p.ids.charCodeAt(k) === COMMA) n++;
+  const ids = readColumn(p.ids, n);
+  for (let i = 1; i < n; i++) ids[i]! += ids[i - 1]!;
+  const scores = new Uint8Array(n);
+  for (let i = 0; i < n; i++) scores[i] = SCORE_OF[p.scores.charCodeAt(i)] ?? 0;
+  const genres = new Uint32Array(n);
+  let row = 0;
+  for (let k = 0; k < p.genres.length; k++) {
+    const c = p.genres.charCodeAt(k);
+    if (c === COMMA) row++;
+    else if (row < n) genres[row]! |= GENRE_BIT[c] ?? 0;
   }
   const numbers = {} as TitleTable['numbers'];
   for (const field of NUMBERS) {
     const column = p[field];
-    numbers[field] =
-      column === undefined ? null : new Uint32Array(steps.length);
-    if (column && steps.length) {
-      column.split(',').forEach((v, i) => {
-        numbers[field]![i] = v ? Number.parseInt(v, 36) : 0;
-      });
-    }
+    numbers[field] = column === undefined ? null : readColumn(column, n);
   }
-  return { at, scores, genres, numbers };
+  return { ids, scores, genres, numbers };
+}
+
+/** A title's row in the table by its TMDB id, halving the ids; -1 when it is not there. */
+export function rowOf(table: TitleTable, id: number): number {
+  const { ids } = table;
+  let lo = 0;
+  let hi = ids.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const at = ids[mid]!;
+    if (at === id) return mid;
+    if (at < id) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
 }
 
 /** A title of the table by its TMDB id; null when the memory does not hold it. */
 export function readRow(table: TitleTable, id: number): TitleRow | null {
-  const i = table.at.get(id);
-  if (i === undefined) return null;
+  const i = rowOf(table, id);
+  if (i < 0) return null;
   const bits = table.genres[i]!;
   const row: TitleRow = {
     id,

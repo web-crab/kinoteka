@@ -2,6 +2,9 @@ import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { TitleCard } from './TitleCard';
+import { VirtualGrid } from './VirtualGrid';
+
+const cardKey = (card: Card) => card.item.id;
 
 /**
  * A card's width for picking a picture. `auto` lets the browser measure the
@@ -18,7 +21,9 @@ export const GRID =
 
 /**
  * Titles as cards in the grid of the list, as `useCards` made them. With a name: a section
- * under a small heading, nothing without titles (the blocks of a window).
+ * under a small heading, nothing without titles (the blocks of a window). `long`: a list of
+ * the page that may hold hundreds (a list, the search in the catalog): only the rows near
+ * the screen are drawn.
  */
 export function CatalogGrid(props: {
   cards: readonly Card[];
@@ -28,7 +33,28 @@ export function CatalogGrid(props: {
   /** A card opens its title in place of the window open now: «Назад» skips them all. */
   replace?: boolean;
   onOpen?(item: Item): void;
+  long?: boolean;
 }) {
+  const card = (c: Card) => (
+    <TitleCard
+      key={c.item.id}
+      card={c}
+      sizes={GRID_SIZES}
+      current={c.item.id === props.current}
+      replace={props.replace}
+      onOpen={props.onOpen}
+    />
+  );
+  if (props.long) {
+    return (
+      <VirtualGrid
+        items={props.cards}
+        keyOf={cardKey}
+        className={GRID}
+        render={card}
+      />
+    );
+  }
   if (props.name) {
     if (!props.cards.length) return null;
     return (
@@ -43,18 +69,5 @@ export function CatalogGrid(props: {
       </section>
     );
   }
-  return (
-    <div className={GRID}>
-      {props.cards.map((card) => (
-        <TitleCard
-          key={card.item.id}
-          card={card}
-          sizes={GRID_SIZES}
-          current={card.item.id === props.current}
-          replace={props.replace}
-          onOpen={props.onOpen}
-        />
-      ))}
-    </div>
-  );
+  return <div className={GRID}>{props.cards.map(card)}</div>;
 }
