@@ -1,5 +1,3 @@
-import type { Card } from '../domain/card';
-import { plural } from '../domain/titleMeta';
 import type { Item } from '../domain/types';
 import { DEPARTMENTS, isActing, isMedia, toItem } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
@@ -37,60 +35,8 @@ const isTabWork = (x: TmdbCredit) =>
   x.department === 'Writing' ||
   (x.department === 'Directing' && x.job === 'Director');
 
-const MONTHS = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
-  'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
-];
-
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
 const words = (s: string) => s.trim().split(/\s+/).length;
-
-const DATE = /^(\d{4})-(\d{2})-(\d{2})/;
-
-const dateOf = (s: string) => {
-  const m = DATE.exec(s);
-  return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) } : null;
-};
-
-/**
- * «30 июля 1961, 65 лет»; a person who died: «8 февраля 1931 — 5 марта 2020, умер в 89
- * лет», «умер 5 марта 2020» without the birthday; '' with neither. The age counts whole
- * years by `today`, or by the day of death.
- */
-export function bornText(
-  birthday: string,
-  deathday: string,
-  today: Date,
-  female = false,
-): string {
-  const born = dateOf(birthday);
-  const died = dateOf(deathday);
-  const text = (x: { y: number; mo: number; d: number }) =>
-    `${x.d} ${MONTHS[x.mo - 1]} ${x.y}`;
-  const verb = female ? 'умерла' : 'умер';
-  if (!born) return died ? `${verb} ${text(died)}` : '';
-  const end = died ?? {
-    y: today.getFullYear(),
-    mo: today.getMonth() + 1,
-    d: today.getDate(),
-  };
-  const before = end.mo < born.mo || (end.mo === born.mo && end.d < born.d);
-  const age = end.y - born.y - (before ? 1 : 0);
-  const years = plural(age, 'год', 'года', 'лет');
-  return died
-    ? `${text(born)} — ${text(died)}, ${verb} в ${years}`
-    : `${text(born)}, ${years}`;
-}
 
 function latinName(raw: TmdbPerson): string {
   const latin = (raw.also_known_as ?? []).filter(
@@ -160,22 +106,4 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     tabs: tabsOf(raw, known),
     known,
   };
-}
-
-/**
- * The works' cards (`useCards`), a copy in the chosen order. Best: IMDb's best score first
- * (the card's, from the memory); what the memory does not hold after, the newest first.
- * New: the newest first, a year's works in TMDB's order. The sort is stable.
- */
-export function sortWorks(
-  works: readonly Card[],
-  order: 'best' | 'new',
-): Card[] {
-  const byYear = (a: Card, b: Card) =>
-    (b.item.year || '0').localeCompare(a.item.year || '0');
-  return [...works].sort(
-    order === 'best'
-      ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byYear(a, b)
-      : byYear,
-  );
 }

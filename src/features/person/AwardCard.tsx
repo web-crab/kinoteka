@@ -15,12 +15,11 @@ import type { AwardEntry } from '../../shared/wikidata/map';
  */
 export function AwardCard(props: {
   award: AwardEntry;
-  known: Record<string, Item>;
+  /** The work's record from the person's credits (`usePersonAwards`). */
+  item: Item | undefined;
 }) {
-  const { award } = props;
+  const { award, item } = props;
   const work = award.work;
-  const key = work?.media && work.tmdb ? `${work.media}:${work.tmdb}` : '';
-  const item = key ? props.known[key] : undefined;
   const body = (
     <>
       <span className="flex min-w-0 flex-col gap-1 lg:w-48 lg:flex-none">

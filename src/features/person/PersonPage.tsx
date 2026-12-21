@@ -1,29 +1,22 @@
 import { ArrowDownUp } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
+import { sortWorks } from '../../shared/domain/person';
 import type { Item } from '../../shared/domain/types';
-import {
-  bornText,
-  sortWorks,
-  type PersonWindow,
-} from '../../shared/tmdb/person';
-import { usePersonWindow } from '../../shared/tmdb/windowQueries';
+import { usePerson, usePersonAwards } from '../../shared/person';
+import type { PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { WINDOW_HEADER, WindowTitle } from '../../shared/ui/WindowTitle';
-import { useAwards } from '../../shared/wikidata/queries';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
-import { PersonTabs, type TabInfo } from './PersonTabs';
+import { PersonTabs } from './PersonTabs';
 
 const cardKey = (card: Card) => card.item.id;
-
-const IN_CATALOG = 'catalog';
 
 /**
  * The Oscars and Emmys of a person, cards in a strip; nothing without them. On a computer the
@@ -32,8 +25,7 @@ const IN_CATALOG = 'catalog';
  * padding for the scrollbar and the focus ring hangs below.
  */
 function Awards(props: { person: PersonWindow }) {
-  const wd = useAwards(props.person.imdb);
-  const list = wd.data ?? [];
+  const list = usePersonAwards(props.person);
   if (!list.length) return null;
   return (
     <section
@@ -44,11 +36,11 @@ function Awards(props: { person: PersonWindow }) {
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
-        {list.map((a) => (
+        {list.map(({ award: a, item }) => (
           <AwardCard
             key={`${a.name}-${a.won}-${a.year}-${a.category}-${a.work?.title ?? ''}`}
             award={a}
-            known={props.person.known}
+            item={item}
           />
         ))}
       </ul>
@@ -106,20 +98,17 @@ export function PersonPage(props: {
   onOrder(order: 'best' | 'new'): void;
 }) {
   const { order } = props;
-  const person = usePersonWindow(props.id);
-  const { catalog } = useCatalog();
+  const { person: p, error, tabs, born } = usePerson(props.id);
   const [chosen, setChosen] = useState<string | null>(null);
   const ids = useId();
 
-  if (!person.data) {
+  if (!p) {
     return (
       <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
         <WindowTitle id="window-title" title="Человек" />
         <div className="mt-[18px]">
-          {person.isError ? (
-            <p className="m-0 text-[13px] text-mauve-400">
-              {person.error.message}
-            </p>
+          {error ? (
+            <p className="m-0 text-[13px] text-mauve-400">{error}</p>
           ) : (
             <div
               data-testid="person-skeleton"
@@ -140,33 +129,7 @@ export function PersonPage(props: {
     );
   }
 
-  const p = person.data;
-  const owned = new Set(catalog.items.map((i) => i.id));
-  const mine: Item[] = [];
-  const seen = new Set<string>();
-  for (const tab of p.tabs) {
-    for (const w of tab.works) {
-      if (owned.has(w.id) && !seen.has(w.id)) {
-        seen.add(w.id);
-        mine.push(w);
-      }
-    }
-  }
-  const tabs: (TabInfo & { works: readonly Item[] })[] = [
-    ...p.tabs.map((t) => ({ ...t, count: t.works.length })),
-    ...(mine.length
-      ? [
-          {
-            key: IN_CATALOG,
-            name: 'В кинотеке',
-            count: mine.length,
-            works: mine,
-          },
-        ]
-      : []),
-  ];
   const current = tabs.find((t) => t.key === chosen) ?? tabs[0];
-  const born = bornText(p.birthday, p.deathday, new Date(), p.female);
 
   return (
     <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
