@@ -3,7 +3,7 @@ import { WindowLink } from '../../app/WindowLink';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { CardFrame, PICTURE } from './CardFrame';
-import { GRID_SIZES } from './CatalogGrid';
+import { GRID_SIZES } from '../../shared/ui/grid';
 
 /**
  * A person in the search: a photo the shape of a poster and as wide as a title card, the name and

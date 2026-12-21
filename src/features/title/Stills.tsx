@@ -15,13 +15,31 @@ import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { sheetStack } from '../../shared/ui/layers';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 
-/** A row of frames: four, three on a phone. */
-const ROW = 4;
-const PHONE_ROW = 3;
+/**
+ * A row of frames in the grid of cards: as many as it has columns at the screen's width.
+ * A frame past the second shows from the width with a column for it; the last one shown
+ * counts the frames that did not fit.
+ */
+const ROW = 5;
+const SHOWN = [
+  '',
+  '',
+  'max-[425px]:hidden',
+  'max-[640px]:hidden',
+  'max-[1200px]:hidden',
+];
+const LAST = [
+  '',
+  'grid min-[425px]:hidden',
+  'hidden min-[425px]:grid min-[640px]:hidden',
+  'hidden min-[640px]:grid min-[1200px]:hidden',
+  'hidden min-[1200px]:grid',
+];
 
 /** Sliding, unless the system asks for less motion. */
 const slide = (): ScrollBehavior =>
@@ -66,17 +84,14 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
   return (
     <section aria-label="Кадры" className="relative mt-8">
       <h3 className={HEAD}>Кадры</h3>
-      <div className="grid grid-cols-4 gap-3 lg:gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5">
+      <div className={GRID}>
         {stills.slice(0, ROW).map((path, i) => (
           <button
             key={path}
             type="button"
             aria-label={`Кадр ${i + 1} из ${of}`}
             onClick={() => open(i + 1)}
-            className={cx(
-              'group relative block outline-none',
-              i === PHONE_ROW && 'max-[480px]:hidden',
-            )}
+            className={cx('group relative block outline-none', SHOWN[i])}
           >
             {/* As a title card: under the pointer the frame lifts in a ring and the picture
                 grows inside it; pressed, it gives a little; from a remote, the ring is the accent. */}
@@ -88,18 +103,12 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
                 <TmdbImage
                   src={backend.imageUrl(path, 'w300')}
                   srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w780')} 780w`}
-                  sizes="auto, (max-width: 480px) 33vw, 25vw"
+                  sizes={GRID_SIZES}
                   fallback={noPicture}
                   className="absolute inset-0 size-full object-cover transition-[scale] duration-[175ms] ease-in-out group-hover:scale-105"
                 />
-                {i === PHONE_ROW - 1 && of > PHONE_ROW && (
-                  <More
-                    n={of - PHONE_ROW}
-                    className="hidden max-[480px]:grid"
-                  />
-                )}
-                {i === ROW - 1 && of > ROW && (
-                  <More n={of - ROW} className="grid" />
+                {i > 0 && of > i + 1 && (
+                  <More n={of - i - 1} className={LAST[i] ?? ''} />
                 )}
               </span>
               <span

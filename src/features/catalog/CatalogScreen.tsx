@@ -7,6 +7,8 @@ import { visibleItems } from '../../shared/domain/filters';
 import { statusInfo } from '../../shared/domain/labels';
 import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { PAGE } from '../../shared/ui/grid';
+import { cx } from '../../shared/lib/cx';
 import { Header } from './Header';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
@@ -71,7 +73,7 @@ export function CatalogScreen() {
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
       <Header place={place} inert={covered && !wide} />
       <main
-        className="min-w-0 px-6 pt-4 pb-28 lg:pt-5 lg:pb-20"
+        className={cx(PAGE, 'pt-4 pb-28 lg:pt-5 lg:pb-20')}
         onClick={remember}
         inert={covered}
       >

@@ -14,6 +14,11 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* The widest card: half the widest poster TMDB gives (w780). */
+    --card-max: 390px;
+    /* The page of cards (`PAGE`): five of the widest in a row, their four gaps and the
+       padding at the sides, 1.5rem each from 1280 px. */
+    --page: calc(5 * var(--card-max) + 6 * 1.5rem);
   }
   * {
     box-sizing: border-box;
@@ -67,13 +72,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     background: var(--color-mauve-950);
-    /* The narrowest card of the list: the header's poster is as wide, five at least in a row. */
-    --card: 200px;
-  }
-  @media (min-width: 1440px) {
-    .window {
-      --card: 240px;
-    }
   }
   @media (min-width: 1024px) {
     .window {

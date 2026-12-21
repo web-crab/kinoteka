@@ -2,7 +2,7 @@ import { useCards } from '../../shared/cards';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTopItems } from '../../shared/memory/queries';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { GRID, GRID_SIZES } from './CatalogGrid';
+import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 

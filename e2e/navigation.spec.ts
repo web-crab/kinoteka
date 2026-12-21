@@ -53,10 +53,16 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   const sheet = page.getByRole('dialog');
   const title = sheet.getByRole('heading', { name: 'Матрица', exact: true });
   await expect(title).toBeVisible();
-  // The header poster is as wide as a card when five stand in a row; three on a phone.
-  const poster = await sheet.getByTestId('window-poster').boundingBox();
-  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
-  expect(poster?.width).toBeCloseTo(wide ? 181 : 113, -0.5);
+  // The header's poster is a card of the grid under it: in the column of the first face
+  // of the cast, as wide.
+  const poster = (await sheet.getByTestId('window-poster').boundingBox())!;
+  const face = (await sheet
+    .getByRole('region', { name: 'В ролях' })
+    .getByRole('link')
+    .first()
+    .boundingBox())!;
+  expect(poster.x).toBeCloseTo(face.x, 0);
+  expect(poster.width).toBeCloseTo(face.width, 0);
   await page.reload();
   await expect(title).toBeVisible();
   await page.keyboard.press('Escape');
@@ -148,7 +154,8 @@ test('search shows people between own and TMDB titles; a person closes back to t
     .getByRole('link')
     .first()
     .boundingBox();
-  const face = await keanu.locator('img').boundingBox();
+  // The photo's frame: the picture in it grows under the pointer.
+  const face = await keanu.getByTestId('person-photo').boundingBox();
   expect(Math.round(face?.width ?? 0)).toBe(Math.round(card?.width ?? -1));
   expect(face?.height).toBeCloseTo((face?.width ?? 0) * 1.5, 0);
   await expect(keanu.getByText('Киану Ривз')).toHaveCSS('font-size', '14px');

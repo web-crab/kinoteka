@@ -13,11 +13,12 @@ import {
 import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
-import { CatalogGrid, GRID } from './CatalogGrid';
+import { CatalogGrid } from './CatalogGrid';
 import { PersonCard } from './PersonCard';
 import { PlaceTitle } from './PlaceTitle';
 import type { SearchFound } from './useSearchFound';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { GRID } from '../../shared/ui/grid';
 
 /** A part of the results; the region is named without the count, which changes as you type. */
 function Block(props: { title: string; count?: number; children: ReactNode }) {
