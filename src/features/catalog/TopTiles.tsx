@@ -52,7 +52,7 @@ export function TopTiles() {
   };
   return (
     <nav
-      aria-label="Топы IMDb"
+      aria-label="Быстрые входы"
       className="mb-5 grid grid-cols-2 gap-2 lg:grid-cols-5"
     >
       <PlaceLink
