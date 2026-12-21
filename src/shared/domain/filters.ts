@@ -35,17 +35,22 @@ export function tagsMatch(item: Item, view: View): boolean {
 }
 
 /**
- * The own titles of the place, any kind: the matches of a query, none on the empty search
- * page (its recent titles come as `extra`), else the current list.
+ * The titles of the place, any kind: the own ones (the matches of a query, none on the empty
+ * search page, else the current list), then `extra` without them: a title saved from TMDB's
+ * stays among those until the next query, and counts once, as the catalog's record.
  */
 function placeOf(
   c: Catalog,
   view: View,
   q: string,
+  extra: readonly Item[],
   searching: boolean,
 ): Item[] {
-  if (q.trim()) return searchCatalog(c.items, q, 'all');
-  return searching ? [] : c.items.filter((i) => i.status === view.st);
+  let own: Item[] = [];
+  if (q.trim()) own = searchCatalog(c.items, q, 'all');
+  else if (!searching) own = c.items.filter((i) => i.status === view.st);
+  const ids = new Set(own.map((i) => i.id));
+  return [...own, ...extra.filter((i) => !ids.has(i.id))];
 }
 
 /**
@@ -59,7 +64,7 @@ export function kindCounts(
   extra: readonly Item[] = [],
   searching = false,
 ): Record<KindFilter, number> {
-  const place = [...placeOf(c, view, q, searching), ...extra];
+  const place = placeOf(c, view, q, extra, searching);
   return Object.fromEntries(
     KIND_FILTERS.map(([kd]) => [
       kd,
@@ -76,7 +81,7 @@ export function untaggedCount(
   extra: readonly Item[] = [],
   searching = false,
 ): number {
-  return [...placeOf(c, view, q, searching), ...extra].filter(
+  return placeOf(c, view, q, extra, searching).filter(
     (i) => kindMatches(i, view.kd) && !i.tags?.length,
   ).length;
 }
@@ -99,7 +104,7 @@ export function tagFacets(
   extra: readonly Item[] = [],
   searching = false,
 ): TagFacet[] {
-  const section = [...placeOf(c, view, q, searching), ...extra].filter((i) =>
+  const section = placeOf(c, view, q, extra, searching).filter((i) =>
     kindMatches(i, view.kd),
   );
   return allTags(c)
