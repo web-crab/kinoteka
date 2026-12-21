@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { back } from '../../app/overlay';
-import type { Kind } from '../domain/types';
+import type { KindFilter } from '../domain/types';
 import { GRID } from './grid';
 
 /**
@@ -12,10 +12,10 @@ import { GRID } from './grid';
  */
 export const WINDOW_HEADER = `relative z-[4] ${GRID}`;
 
-/** A title's place among the 250 best of its type. */
+/** A title's place among the 250 best: of its type, or the other of its kind on TMDB. */
 export interface TopRef {
   place: number;
-  kind: Kind;
+  kind: KindFilter;
   id: number;
 }
 

@@ -138,11 +138,12 @@ export function TitlePage(props: { media: Media; id: number }) {
     id,
     nav.item,
   );
-  // The top is the one of its type: as the catalog, the card it came from or TMDB's
-  // answer says.
-  const place = card?.top
-    ? { place: card.top, kind: card.item.kind, id }
-    : null;
+  // The top the card found the title in: of its type, or of the other type of its kind
+  // on TMDB when IMDb counts it otherwise (a cartoon or not).
+  const place =
+    card?.top && card.topKind
+      ? { place: card.top, kind: card.topKind, id }
+      : null;
   const crewHead =
     data && (data.crew.length > 1 ? MANY[data.crewRole] : data.crewRole);
   const now = () => new Date().toISOString();

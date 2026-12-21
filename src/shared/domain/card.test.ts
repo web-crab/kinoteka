@@ -32,6 +32,7 @@ describe('toCard', () => {
       genres: 'боевик, фантастика',
       rating: 8.7,
       top: 118,
+      topKind: 'film',
       award: { name: 'oscar', won: true, count: 4, text: '4 «Оскара»' },
       more: '2 ч 16 мин',
       status: undefined,
@@ -53,10 +54,30 @@ describe('toCard', () => {
 
   it('the top of the list in place of its type: «Всё» numbers its own', () => {
     const spirited = item(129, { kind: 'cartoon' });
-    expect(toCard(spirited, memory).top).toBe(11);
-    expect(toCard(spirited, memory, { top: 'all' }).top).toBe(43);
-    // As a film, a cartoon is in no top of films.
-    expect(toCard({ ...spirited, kind: 'film' }, memory).top).toBeNull();
+    expect(toCard(spirited, memory)).toMatchObject({
+      top: 11,
+      topKind: 'cartoon',
+    });
+    expect(toCard(spirited, memory, { top: 'all' })).toMatchObject({
+      top: 43,
+      topKind: 'all',
+    });
+  });
+
+  it("a type TMDB's genres gave other than IMDb's: the place in the other top of the same kind on TMDB", () => {
+    // The record's type is TMDB's (genre 16), the tops' IMDb's (Animation): they may differ.
+    expect(toCard(item(129, { kind: 'film' }), memory)).toMatchObject({
+      top: 11,
+      topKind: 'cartoon',
+    });
+    expect(toCard({ ...MATRIX, kind: 'cartoon' }, memory)).toMatchObject({
+      top: 118,
+      topKind: 'film',
+    });
+    expect(toCard({ ...ARCANE, kind: 'series' }, memory)).toMatchObject({
+      top: 3,
+      topKind: 'animseries',
+    });
   });
 
   it('a title the memory does not hold: «—» (null); no memory: no score at all', () => {
@@ -65,6 +86,7 @@ describe('toCard', () => {
       years: '1999',
       genres: '',
       top: null,
+      topKind: null,
       award: null,
       more: '',
     };
