@@ -66,7 +66,7 @@ export function runtimeText(min: number | null | undefined): string {
 
 /**
  * «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. `short`,
- * for a narrow card: «8 сез., 73 сер.».
+ * on a card: «8 сез., 73 сер.».
  */
 export function seasonsText(
   seasons: number,

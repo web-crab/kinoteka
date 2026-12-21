@@ -36,7 +36,7 @@ function Here() {
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
  * It draws the card `useCards` made, all of it without a pointer (a TV, a phone): the title;
- * under it the years and a film's length or a series' seasons (short on a narrow card), then
+ * under it the years and a film's length or a series' seasons («2 сез., 18 сер.»), then
  * the genres; on the poster the score and the award, the top place, and where the list shows
  * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). Its
  * one request: a series' Emmys, once the card is in sight (`useEmmy`).
@@ -68,7 +68,7 @@ export function TitleCard(props: {
         current={props.current}
         replace={props.replace}
         className={cx(
-          'group relative @container flex flex-col gap-1.5 text-left outline-none',
+          'group relative flex flex-col gap-1.5 text-left outline-none',
           // The open title: the title and the lines under it dimmed (the poster's frame is
           // the last child and carries «Вы здесь»).
           props.current && '*:not-last:opacity-60',
@@ -80,14 +80,13 @@ export function TitleCard(props: {
           {item.title}
         </span>{' '}
         <span className={cx('-mt-0.5', LINE)}>
+          {/* On screen «2 сез., 18 сер.»; a screen reader hears the words. */}
           {card.short === card.line ? (
             card.line
           ) : (
             <>
-              <span className="@max-[240px]:sr-only">{card.line}</span>
-              <span aria-hidden="true" className="hidden @max-[240px]:inline">
-                {card.short}
-              </span>
+              <span className="sr-only">{card.line}</span>
+              <span aria-hidden="true">{card.short}</span>
             </>
           )}
         </span>{' '}

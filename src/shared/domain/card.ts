@@ -19,7 +19,7 @@ export interface Card {
    * 2 ч 16 мин», «2021–2024, 2 сезона, 18 серий»; the years alone without them.
    */
   line: string;
-  /** The line on a narrow card: «2021–2024, 2 сез., 18 сер.»; a film's is the line. */
+  /** The line on a card's screen: «2021–2024, 2 сез., 18 сер.»; a film's is the line. */
   short: string;
   /** The line under it: «Боевик, фантастика»; '' none. */
   genreLine: string;
