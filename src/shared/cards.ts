@@ -3,8 +3,9 @@ import { useCatalog } from '../app/context';
 import { toCard, withEmmy, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import type { Item, KindFilter, Media } from './domain/types';
+import type { Award } from './domain/awards';
 import type { OmdbClient } from './omdb/client';
-import { omdbInfo, type Award, type OmdbInfo } from './omdb/map';
+import { omdbAward } from './omdb/map';
 import { useMemory } from './memory/queries';
 import { useOmdb } from './sources';
 
@@ -12,9 +13,9 @@ const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
 
 /** OMDb's answer for a card; `failed` (a wrong key, the daily limit): asked again in an hour. */
-export interface OmdbAnswer {
-  /** Null when OMDb does not know the title. */
-  info: OmdbInfo | null;
+interface OmdbAnswer {
+  /** A series' Emmys; null without them or when OMDb does not know the title. */
+  award: Award | null;
   failed?: true;
 }
 
@@ -28,9 +29,9 @@ function omdbOptions(omdb: OmdbClient | null, media: Media, imdb: string) {
     queryFn: omdb
       ? async (): Promise<OmdbAnswer> => {
           try {
-            return { info: omdbInfo(await omdb.title(imdb)) };
+            return { award: omdbAward(await omdb.title(imdb)) };
           } catch {
-            return { info: null, failed: true };
+            return { award: null, failed: true };
           }
         }
       : skipToken,
@@ -43,7 +44,7 @@ function useEmmyOf(media: Media, imdb: string, seen: boolean): Award | null {
   const answer = useQuery(
     omdbOptions(seen && imdb ? omdb : null, media, imdb),
   ).data;
-  return answer?.info?.award ?? null;
+  return answer?.award ?? null;
 }
 
 export interface Cards {

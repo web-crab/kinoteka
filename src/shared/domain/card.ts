@@ -1,7 +1,6 @@
 import type { Memory } from '../memory/memory';
-import type { Award } from '../omdb/map';
+import type { Award } from './awards';
 import {
-  awardText,
   cardLine,
   genreNames,
   runtimeText,
@@ -9,11 +8,6 @@ import {
   yearsOf,
 } from './titleMeta';
 import type { Item, KindFilter, Status } from './types';
-
-/** An award with what a screen reader hears: «4 «Оскара»», «3 номинации на «Оскар»». */
-export interface CardAward extends Award {
-  text: string;
-}
 
 /** What a title's card shows, ready to draw. */
 export interface Card {
@@ -28,7 +22,7 @@ export interface Card {
   rating: number | null | undefined;
   /** The place in the top of its type, or of the list's top; null outside it. */
   top: number | null;
-  award: CardAward | null;
+  award: Award | null;
   /** The plate under the pointer: «2 ч 16 мин», «8 сезонов, 73 серии»; '' none. */
   more: string;
   /** Its list in the catalog, where the list shows it. */
@@ -37,11 +31,6 @@ export interface Card {
   imdb: string;
 }
 
-const withText = (award: Award): CardAward => ({
-  ...award,
-  text: awardText(award),
-});
-
 /** A title's card, all from the memory by the TMDB id, at once and asking nobody. */
 export function toCard(
   item: Item,
@@ -49,7 +38,6 @@ export function toCard(
   options: { top?: KindFilter; status?: Status } = {},
 ): Card {
   const facts = memory?.facts(item) ?? null;
-  const oscar = memory?.oscar(item) ?? null;
   const genres = genreNames(facts?.genres ?? []);
   return {
     item,
@@ -58,7 +46,7 @@ export function toCard(
     genres: genres.join(', '),
     rating: memory ? memory.rating(item) : undefined,
     top: memory?.place(options.top ?? item.kind, item) ?? null,
-    award: oscar && withText(oscar),
+    award: memory?.oscar(item) ?? null,
     more: facts?.seasons
       ? seasonsText(facts.seasons, facts.episodes)
       : runtimeText(facts?.runtime),
@@ -70,5 +58,5 @@ export function toCard(
 /** The card with a series' Emmys from OMDb; the memory's Oscars stay. */
 export function withEmmy(card: Card, emmy: Award | null): Card {
   if (!emmy || card.award) return card;
-  return { ...card, award: withText(emmy) };
+  return { ...card, award: emmy };
 }

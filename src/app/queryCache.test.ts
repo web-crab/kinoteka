@@ -8,7 +8,7 @@ import person2975 from '../backend/fixtures/tmdb/person-2975.json';
 import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
 import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
 import type { OmdbTitle } from '../shared/omdb/client';
-import { omdbInfo } from '../shared/omdb/map';
+import { omdbAward } from '../shared/omdb/map';
 import { mapPersonWindow } from '../shared/tmdb/person';
 import type {
   TmdbCollection,
@@ -27,7 +27,7 @@ import {
 } from './queryCache';
 
 const DAY = 24 * 60 * 60 * 1000;
-const answer = { info: { award: null } };
+const answer = { award: null };
 
 function memoryStore() {
   const data = new Map<string, unknown>();
@@ -319,7 +319,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
   const film = movie603 as TmdbDetails;
   const series = tv1399 as TmdbDetails;
   const kept = [
-    omdbInfo((omdbTitles as Record<string, OmdbTitle>).tt0133093!),
+    { award: omdbAward((omdbTitles as Record<string, OmdbTitle>).tt0133093!) },
     mapTitleWindow(film, 'movie'),
     mapTitleWindow(series, 'tv'),
     mapCollection(collection2344 as TmdbCollection),
@@ -336,7 +336,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     8: '46ebcde2',
     9: 'b1435d9e',
     10: 'a84f1d63',
-    11: 'c7444af4',
+    11: '84c8b7c4',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });

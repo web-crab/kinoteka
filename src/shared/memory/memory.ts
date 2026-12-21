@@ -1,5 +1,5 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
-import type { Award } from '../omdb/map';
+import { toAward, type Award } from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
 import {
   readRow,
@@ -151,8 +151,8 @@ export function readMemory(raw: unknown): Memory | null {
     oscar(title) {
       const [won, nominated] = (title.media === 'movie' &&
         oscars[title.tmdb]) || [0, 0];
-      if (won) return { name: 'oscar', won: true, count: won };
-      if (nominated) return { name: 'oscar', won: false, count: nominated };
+      if (won) return toAward('oscar', true, won);
+      if (nominated) return toAward('oscar', false, nominated);
       return null;
     },
     tops,

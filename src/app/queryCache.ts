@@ -21,7 +21,8 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  * 9: no cards: the memory gives what a card shows; a person's works are plain records.
  * 10: a window holds TMDB's countries and episode time alone: years, length and genres
  *     are its card's, from the memory.
- * 11: records go without the description, which nothing shows.
+ * 11: records go without the description, which nothing shows; an award holds its text,
+ *     OMDb's answer is the award alone, a Wikidata category comes as shown.
  */
 export const VERSION = 11;
 /** Of the windows (films, people) the disk keeps the ones opened last. */

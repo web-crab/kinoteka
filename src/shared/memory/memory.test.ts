@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { packTitles } from './codec';
+import { toAward } from '../domain/awards';
 import { readMemory, type MemoryFile } from './memory';
 
 const entry = (tmdb: number, title: string) => ({
@@ -78,16 +79,8 @@ test("what a card shows of a title, at once: genres, minutes; a series' years, s
 
 test('the Oscars of a film: the wins, else the nominations', () => {
   const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.oscar(film(603))).toEqual({
-    name: 'oscar',
-    won: true,
-    count: 4,
-  });
-  expect(memory.oscar(film(550))).toEqual({
-    name: 'oscar',
-    won: false,
-    count: 1,
-  });
+  expect(memory.oscar(film(603))).toEqual(toAward('oscar', true, 4));
+  expect(memory.oscar(film(550))).toEqual(toAward('oscar', false, 1));
   expect(memory.oscar(film(278))).toBeNull();
   expect(memory.oscar(series(603))).toBeNull();
 });

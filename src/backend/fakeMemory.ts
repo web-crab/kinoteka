@@ -11,7 +11,7 @@ import { imdbNumber } from '../shared/memory/codec';
 import { buildMemoryFile } from '../shared/memory/job';
 import type { Link } from '../shared/memory/links';
 import type { MemoryFile, TopEntry } from '../shared/memory/memory';
-import { awardOf } from '../shared/omdb/map';
+import { omdbAward } from '../shared/omdb/map';
 import type { OmdbTitle } from '../shared/omdb/client';
 import type { TmdbListItem } from '../shared/tmdb/types';
 import devImdb from './fixtures/dev/imdb.json';
@@ -120,7 +120,7 @@ export function fakeMemoryFile(big = false): MemoryFile {
       score10: Math.round(score * 10),
       votes: MIN_VOTES,
     });
-    const award = awardOf(omdb?.Awards);
+    const award = omdb ? omdbAward(omdb) : null;
     if (award?.name === 'oscar') {
       oscars[imdb] = award.won ? [award.count, 0] : [0, award.count];
     }

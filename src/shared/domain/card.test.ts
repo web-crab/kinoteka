@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { readMemory } from '../memory/memory';
+import { toAward } from './awards';
 import { toCard, withEmmy } from './card';
 import type { Item } from './types';
 
@@ -75,10 +76,10 @@ describe('toCard', () => {
   });
 });
 
-it("withEmmy: a series' Emmys with their text; the memory's Oscars stay; no answer, the same card", () => {
-  const emmy = { name: 'emmy', won: true, count: 8 } as const;
+it("withEmmy: a series' Emmys; the memory's Oscars stay; no answer, the same card", () => {
+  const emmy = toAward('emmy', true, 8);
   const arcane = toCard(ARCANE, memory);
-  expect(withEmmy(arcane, emmy).award).toEqual({ ...emmy, text: '8 «Эмми»' });
+  expect(withEmmy(arcane, emmy).award).toBe(emmy);
   expect(withEmmy(arcane, null)).toBe(arcane);
   expect(withEmmy(toCard(MATRIX, memory), emmy).award?.name).toBe('oscar');
 });
