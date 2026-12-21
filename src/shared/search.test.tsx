@@ -1,0 +1,80 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { expect, it } from 'vitest';
+import { ServicesProvider } from '../app/context';
+import { createTestServices } from '../test/renderApp';
+import { DEFAULT_VIEW } from './domain/filters';
+import type { Cfg, View } from './domain/types';
+import { useSearch } from './search';
+
+// The fixture catalog holds «Матрица» (603, «Топчик»), not its sequels.
+function setup(cfg: Partial<Cfg> = {}) {
+  const { services } = createTestServices({ cfg });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ServicesProvider services={services}>
+      <QueryClientProvider client={services.queryClient}>
+        {children}
+      </QueryClientProvider>
+    </ServicesProvider>
+  );
+  return { services, wrapper };
+}
+
+const search = (q: string, view: View = DEFAULT_VIEW) =>
+  renderHook(() => useSearch(q, view), { wrapper: setup().wrapper });
+
+it("TMDB's titles not in the catalog and its people, once the answer comes; own titles at once", async () => {
+  const { result } = search('ри');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.items.map((i) => i.id)).toEqual([
+    'movie:604',
+    'movie:55931',
+  ]);
+  expect(result.current.found).toEqual(result.current.items);
+  expect(result.current.people.map((p) => p.name)).toEqual(['Киану Ривз']);
+  expect(result.current.error).toBeNull();
+  expect(result.current.own.map((i) => i.id)).toContain('movie:603');
+});
+
+it('the type narrows own and found titles alike; the filters still count all of TMDB', async () => {
+  const { result } = search('ри', { ...DEFAULT_VIEW, kd: 'cartoon' });
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.items).toHaveLength(2);
+  expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']);
+  expect(result.current.own.map((i) => i.id)).toEqual(['movie:129']);
+});
+
+it('without a TMDB key and for one letter TMDB is not asked: own titles alone', () => {
+  for (const [cfg, q] of [
+    [{ tmdb: '' }, 'матрица'],
+    [{}, 'м'],
+  ] as const) {
+    const { services, wrapper } = setup(cfg);
+    const { result } = renderHook(() => useSearch(q, DEFAULT_VIEW), {
+      wrapper,
+    });
+    expect(result.current).toMatchObject({
+      current: true,
+      items: [],
+      found: [],
+      people: [],
+      error: null,
+    });
+    expect(result.current.own.map((i) => i.id)).toContain('movie:603');
+    const asked = services.queryClient
+      .getQueryCache()
+      .findAll({ queryKey: ['tmdb', 'search'] });
+    expect(asked.map((x) => x.state.fetchStatus)).not.toContain('fetching');
+  }
+});
+
+it('an empty query is no search', () => {
+  const { result } = search('  ');
+  expect(result.current).toMatchObject({
+    query: '',
+    current: true,
+    own: [],
+    items: [],
+  });
+});

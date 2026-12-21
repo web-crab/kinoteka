@@ -47,6 +47,8 @@ function useEmmyOf(media: Media, imdb: string, seen: boolean): Award | null {
   return answer?.award ?? null;
 }
 
+const NO_ITEMS: readonly Item[] = [];
+
 export interface Cards {
   cards: readonly Card[];
   /** The memory has been read, or there is none: an order by score will hold. */
@@ -83,4 +85,22 @@ export function useTitleCard(item: Item | undefined): Card | null {
   const card = item ? toCard(item, memory) : null;
   const emmy = useEmmyOf(item?.media ?? 'movie', card?.imdb ?? '', true);
   return card && withEmmy(card, emmy);
+}
+
+/**
+ * The 250 best of a type or of all, from the memory, as cards numbered in this top, own
+ * titles with their lists. `pending`: the memory is still being read; `missing`: there is
+ * none (the monthly build has not run, or there is no GitHub token).
+ */
+export function useTop(kind: KindFilter): {
+  cards: readonly Card[];
+  pending: boolean;
+  missing: boolean;
+} {
+  const { memory, settled } = useMemory();
+  const { cards } = useCards(memory?.tops[kind] ?? NO_ITEMS, {
+    top: kind,
+    status: true,
+  });
+  return { cards, pending: !settled, missing: settled && !memory };
 }

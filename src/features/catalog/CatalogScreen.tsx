@@ -79,7 +79,7 @@ export function CatalogScreen() {
           <TopList kind={top} />
         ) : searching ? (
           typed ? (
-            <SearchResults found={place.found} />
+            <SearchResults search={place.search} />
           ) : (
             <SearchHome />
           )

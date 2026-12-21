@@ -1,6 +1,5 @@
-import { useCards } from '../../shared/cards';
+import { useTop } from '../../shared/cards';
 import type { KindFilter } from '../../shared/domain/types';
-import { useTopItems } from '../../shared/memory/queries';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from './CatalogGrid';
 import { PlaceTitle } from './PlaceTitle';
@@ -16,8 +15,8 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
  * first monthly build, there are none.
  */
 export function TopList(props: { kind: KindFilter }) {
-  const top = useTopItems(props.kind);
-  const { cards } = useCards(top.items, { top: props.kind, status: true });
+  const top = useTop(props.kind);
+  const { cards } = top;
   let body;
   if (cards.length) {
     body = (
