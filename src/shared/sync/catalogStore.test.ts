@@ -91,6 +91,9 @@ function setup(
 
 const tagsOf = (c: Catalog, id: string) =>
   c.items.find((i) => i.id === id)?.tags;
+const matrix = () => catalog().items[0]!;
+const statusOf = (c: Catalog, id: string) =>
+  c.items.find((i) => i.id === id)?.status;
 const catalog = () => fix(structuredClone(fixture));
 
 describe('change', () => {
@@ -138,6 +141,7 @@ describe('change', () => {
       catalog: remote.catalog,
       sha: 's2',
       sync: '',
+      unsaved: 0,
     });
   });
 
@@ -167,34 +171,139 @@ describe('change', () => {
     await store.idle();
     expect(remote.pushes).toHaveLength(4);
     expect(notes).toEqual(['Не удалось сохранить, попробуйте ещё раз']);
-    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
-    expect(labels).toEqual(['Сохраняю…', 'Не сохранено', 'Загружаю…', '']);
-  });
-
-  it('without network a failed change leaves the screen and storage at once, even when the pull after it fails too', async () => {
-    const remote = new FakeRemote(catalog(), 's1');
-    const offline = () => new GithubError(0, 'Нет связи с GitHub');
-    remote.pullErrors = [offline(), offline()];
-    const hold = deferred();
-    remote.pushHolds = [hold.promise];
-    const { store, kv, labels } = setup({ saved: catalog(), remote });
-    store.change(addTag('movie:603', 'офлайн'), '+#офлайн: Матрица');
-    store.change(addTag('movie:550', 'следом'), '+#следом: Бойцовский клуб');
-    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
-    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
-    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
-      'пересмотреть',
-    ]);
-    expect(tagsOf(store.get().catalog, 'movie:550')).toContain('следом');
-    expect(labels.slice(0, 3)).toEqual([
+    expect(store.get().unsaved).toBe(1);
+    expect(labels).toEqual([
       'Сохраняю…',
       'Не сохранено',
       'Загружаю…',
+      'Не сохранено',
     ]);
-    hold.resolve();
+  });
+
+  it('a failed change stays on screen as unsaved and leaves the storage', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pushErrors = [new GithubError(500, 'GitHub: ошибка 500')];
+    const { store, kv, notes, labels } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
-    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
-    expect(tagsOf(remote.catalog, 'movie:550')).toContain('следом');
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('новый');
+    expect(store.get().unsaved).toBe(1);
+    expect(store.get().sync).toBe('Не сохранено');
+    expect(store.busy()).toBe(false);
+    // A reload would not have the recipe to save: the disk keeps what GitHub has.
+    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
+      'пересмотреть',
+    ]);
+    expect(notes).toEqual(['GitHub: ошибка 500']);
+    expect(labels).toEqual([
+      'Сохраняю…',
+      'Не сохранено',
+      'Загружаю…',
+      'Не сохранено',
+    ]);
+  });
+
+  it('without network the changes queued behind a failed one wait with it, unasked', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store, labels } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'офлайн'), '+#офлайн: Матрица');
+    store.change(addTag('movie:550', 'следом'), '+#следом: Бойцовский клуб');
+    await store.idle();
+    expect(remote.pulls).toBe(1);
+    expect(remote.pushes).toHaveLength(0);
+    expect(store.get().unsaved).toBe(2);
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('офлайн');
+    expect(tagsOf(store.get().catalog, 'movie:550')).toContain('следом');
+    expect(labels).toEqual(['Сохраняю…', 'Нет связи']);
+  });
+
+  it('retry saves the unsaved changes in their order', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store, kv } = setup({ saved: catalog(), remote });
+    store.change(setStatus(matrix(), 'later', 'film', now), 'первая');
+    store.change(setStatus(matrix(), 'dropped', 'film', now), 'вторая');
+    await store.idle();
+    store.retry();
+    expect(store.get().unsaved).toBe(0);
+    expect(store.busy()).toBe(true);
+    await store.idle();
+    expect(remote.pushes.map((p) => p.message)).toEqual(['первая', 'вторая']);
+    expect(statusOf(remote.catalog, 'movie:603')).toBe('dropped');
+    expect(store.get().sync).toBe('');
+    expect(store.get().catalog).toEqual(remote.catalog);
+    expect(kv.get('data', null)).toEqual(remote.catalog);
+  });
+
+  it('a retry that fails again keeps the changes; a second retry while saving does not send them twice', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const offline = () => new GithubError(0, 'Нет связи с GitHub');
+    remote.pullErrors = [offline(), offline()];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'a'), 'm1');
+    await store.idle();
+    store.retry();
+    await store.idle();
+    expect(store.get().unsaved).toBe(1);
+    store.retry();
+    store.retry();
+    await store.idle();
+    expect(remote.pushes).toHaveLength(1);
+    expect(store.get().unsaved).toBe(0);
+  });
+
+  it('a new change after a failure goes behind the unsaved ones and takes them along', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(setStatus(matrix(), 'later', 'film', now), 'первая');
+    await store.idle();
+    store.change(setStatus(matrix(), 'dropped', 'film', now), 'вторая');
+    await store.idle();
+    expect(remote.pushes.map((p) => p.message)).toEqual(['первая', 'вторая']);
+    expect(statusOf(remote.catalog, 'movie:603')).toBe('dropped');
+    expect(store.get().unsaved).toBe(0);
+  });
+
+  it('an unsaved change survives a refresh: it lies over the fresh copy', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'мой'), 'm1');
+    await store.idle();
+    remote.writeElsewhere(addTag('movie:550', 'чужой'));
+    await store.refresh();
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
+    expect(tagsOf(store.get().catalog, 'movie:550')).toContain('чужой');
+    expect(store.get().unsaved).toBe(1);
+    expect(store.get().sync).toBe('Не сохранено');
+  });
+
+  it('a retry meets a change made elsewhere meanwhile and keeps both', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'мой'), 'm1');
+    await store.idle();
+    remote.writeElsewhere(addTag('movie:550', 'чужой'));
+    store.retry();
+    await store.idle();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('мой');
+    expect(tagsOf(remote.catalog, 'movie:550')).toContain('чужой');
+  });
+
+  it('a reset forgets the unsaved changes', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'a'), 'm1');
+    await store.idle();
+    store.reset();
+    expect(store.get().unsaved).toBe(0);
+    store.retry();
+    await store.idle();
+    expect(remote.pushes).toHaveLength(0);
   });
 
   it('stops on other errors, notifies and refreshes', async () => {
@@ -207,7 +316,9 @@ describe('change', () => {
     await store.idle();
     expect(notes).toEqual(['GitHub не принял токен']);
     expect(remote.pushes).toHaveLength(0);
-    expect(store.get()).toEqual({ catalog: elsewhere, sha: 's1', sync: '' });
+    expect(store.get().catalog.items).toHaveLength(2);
+    expect(store.get().sha).toBe('s1');
+    expect(store.get().unsaved).toBe(1);
   });
 
   it('serializes changes: the second push is based on the result of the first', async () => {
@@ -294,7 +405,7 @@ describe('refresh', () => {
       remote,
     });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: elsewhere, sha: 's7', sync: '' });
+    expect(store.get()).toEqual({ catalog: elsewhere, sha: 's7', sync: '', unsaved: 0 });
     expect(kv.get('data', null)).toEqual(elsewhere);
     expect(kv.get('sha', null)).toBe('s7');
     expect(labels).toEqual(['Загружаю…', '']);
@@ -314,6 +425,7 @@ describe('refresh', () => {
       catalog: catalog(),
       sha: 's0',
       sync: 'Нет связи',
+      unsaved: 0,
     });
     expect(notes).toEqual(['Нет связи с GitHub']);
   });
@@ -321,7 +433,7 @@ describe('refresh', () => {
   it('does nothing without a remote', async () => {
     const { store, notes } = setup({ saved: catalog(), savedSha: 's0' });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', sync: '' });
+    expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', sync: '', unsaved: 0 });
     expect(notes).toEqual([]);
   });
 });

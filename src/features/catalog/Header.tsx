@@ -3,6 +3,13 @@ import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
+import { cx } from '../../shared/lib/cx';
+import { useOnline } from '../../shared/lib/useOnline';
+import {
+  SYNC_NAMES,
+  syncStatus,
+  type SyncStatus,
+} from '../../shared/sync/status';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -10,14 +17,27 @@ import { TopLink } from './TopLink';
 import { TagFilter } from './TagFilter';
 import type { Place } from './usePlace';
 
-/** «Сохраняю…» and the like: a pill under the header on a phone, a line by the gear on a computer. */
-function SyncLabel() {
-  const { sync } = useCatalog();
-  if (!sync) return null;
+const DOT: Record<SyncStatus, string> = {
+  saved: 'bg-emerald-500',
+  busy: 'bg-amber-400 motion-safe:animate-pulse',
+  error: 'bg-accent',
+  offline: 'bg-mauve-500',
+};
+
+/** The state of the sync, always there: a dot on the gear's corner. */
+function SyncDot() {
+  const status = syncStatus(useCatalog(), useOnline());
   return (
-    <span className="absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-full bg-mauve-800 px-3 py-1 text-[13px] whitespace-nowrap text-mauve-300 shadow-lg shadow-black/40 lg:static lg:mt-0 lg:min-w-0 lg:flex-1 lg:translate-x-0 lg:truncate lg:rounded-none lg:bg-transparent lg:p-0 lg:text-sm lg:text-mauve-400 lg:shadow-none">
-      {sync}
-    </span>
+    <span
+      // Not a status: its changes are not read aloud, the toast and the notice speak.
+      role="img"
+      aria-label={`Синхронизация: ${SYNC_NAMES[status].toLowerCase()}`}
+      title={SYNC_NAMES[status]}
+      className={cx(
+        'pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2 ring-mauve-950',
+        DOT[status],
+      )}
+    />
   );
 }
 
@@ -63,16 +83,19 @@ export function Header(props: { place: Place; inert?: boolean }) {
           )}
         </div>
         <SearchBox />
-        <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
-          <SyncLabel />
-          <button
-            type="button"
-            aria-label="Настройки"
-            className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto"
-            onClick={() => open({ to: '/settings' })}
-          >
-            <Settings aria-hidden="true" size={20} />
-          </button>
+        {/* The gear and the sync's dot stay in sight under a long list of tags. */}
+        <div className="flex flex-none items-center gap-2 lg:sticky lg:-bottom-5 lg:order-last lg:mt-auto lg:-mb-5 lg:bg-mauve-950 lg:pt-3 lg:pb-5 lg:pl-3">
+          <div className="relative flex-none lg:ml-auto">
+            <button
+              type="button"
+              aria-label="Настройки"
+              className="grid size-10 place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
+              onClick={() => open({ to: '/settings' })}
+            >
+              <Settings aria-hidden="true" size={20} />
+            </button>
+            <SyncDot />
+          </div>
         </div>
       </div>
       <StatusTabs />
