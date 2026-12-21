@@ -1,5 +1,8 @@
-/** How long the logo takes to come together, ms from the page's start (index.html, #loader). */
-const INTRO = 1000;
+/**
+ * How long the logo takes to come together, ms from the page's start (index.html, #loader):
+ * the last letter starts at 7 × 55 ms and rises for 950 ms, a little after the first paint.
+ */
+const INTRO = 1500;
 /** The fonts of the first screen are not waited for longer. */
 const FONTS = 2000;
 /** The exit's length (CSS of index.html, `.out`), after which the loader leaves the page. */
