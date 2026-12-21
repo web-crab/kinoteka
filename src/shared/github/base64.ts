@@ -8,10 +8,14 @@ export function encodeBase64Utf8(text: string): string {
   return btoa(binary);
 }
 
-/** base64 → UTF-8 text; whitespace (GitHub breaks content into lines) is ignored. */
+/**
+ * base64 → UTF-8 text; whitespace (GitHub breaks content into lines) is ignored. The bytes
+ * by a plain loop: `Uint8Array.from` with a function a byte was a fifth of a second for the
+ * catalog at the start on a TV.
+ */
 export function decodeBase64Utf8(b64: string): string {
   const binary = atob(b64.replace(/\s/g, ''));
-  return new TextDecoder().decode(
-    Uint8Array.from(binary, (ch) => ch.charCodeAt(0)),
-  );
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
 }
