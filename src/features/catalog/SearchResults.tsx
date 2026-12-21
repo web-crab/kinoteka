@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCatalogPlace, useCfg, useRecent } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -7,6 +8,8 @@ import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
 import { PlaceTitle } from './PlaceTitle';
+import { cx } from '../../shared/lib/cx';
+import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
 
 /** A part of the results; the region is named without the count, which changes as you type. */
@@ -20,7 +23,8 @@ function Block(props: { title: string; count?: number; children: ReactNode }) {
 }
 
 /**
- * Own titles first, then the people TMDB found, then TMDB titles without the own ones. The
+ * The people TMDB found first, one row of them; then own titles; then TMDB titles without
+ * the own ones, twenty at a time: «Ещё» asks for the next page. The
  * type applies to both kinds of titles; the tag choice to own titles, and TMDB titles have no
  * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
  * the tags.
@@ -53,13 +57,30 @@ export function SearchResults(props: { search: Search }) {
         {found.length ? (
           <CatalogGrid cards={found} onOpen={opened} />
         ) : (
-          <p className="m-0 text-base leading-tight text-mauve-400">
-            {!current
-              ? 'Ищу…'
-              : search.error
-                ? search.error.message
-                : 'Пока ничего — продолжайте печатать.'}
-          </p>
+          // A first page of own titles only says nothing: «Ещё» is under it.
+          !search.more && (
+            <p className="m-0 text-base leading-tight text-mauve-400">
+              {!current
+                ? 'Ищу…'
+                : search.error
+                  ? search.error.message
+                  : 'Пока ничего — продолжайте печатать.'}
+            </p>
+          )
+        )}
+        {search.more && (
+          <button
+            type="button"
+            disabled={search.loadingMore}
+            onClick={search.more}
+            className={buttonClass(
+              'ghost',
+              cx('h-10 px-4 text-sm hover:bg-mauve-900', found.length && 'mt-4'),
+            )}
+          >
+            {search.loadingMore ? 'Загружаю…' : 'Ещё'}
+            <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
+          </button>
         )}
       </Block>
     );
@@ -67,14 +88,14 @@ export function SearchResults(props: { search: Search }) {
 
   return (
     <>
+      {people.length > 0 && (
+        <Block title="Люди" count={people.length}>
+          <PeopleGrid people={people} row />
+        </Block>
+      )}
       {own.length > 0 && (
         <Block title="В кинотеке" count={own.length}>
           <CatalogGrid cards={own} onOpen={opened} long />
-        </Block>
-      )}
-      {people.length > 0 && (
-        <Block title="Люди" count={people.length}>
-          <PeopleGrid people={people} />
         </Block>
       )}
       {tmdb}

@@ -22,10 +22,15 @@ export interface TmdbListItem {
   genre_ids?: number[];
   genres?: TmdbGenre[];
   origin_country?: string[];
+  /** How much it is watched now: the order of a search by year, merged of two answers. */
+  popularity?: number;
 }
 
 export interface TmdbSearchResponse {
   results: TmdbListItem[];
+  /** The page of the answer, from 1, and how many there are; one without them. */
+  page?: number;
+  total_pages?: number;
 }
 
 export interface TmdbPersonRef {

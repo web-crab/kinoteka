@@ -7,7 +7,14 @@ import type {
 } from './types';
 
 export interface TmdbClient {
-  search(query: string): Promise<TmdbSearchResponse>;
+  /**
+   * Films, series and people of a query, a page of twenty. With a year: the films released
+   * and the series first aired that year, no people.
+   */
+  search(
+    query: string,
+    opts?: { page?: number; year?: number },
+  ): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
   /** The films of one series («Матрица»). */
@@ -61,8 +68,34 @@ export function createTmdbClient(opts: {
   }
 
   return {
-    search: (query) =>
-      get('/search/multi', { query: query.trim(), include_adult: 'false' }),
+    async search(query, { page = 1, year } = {}) {
+      const params = {
+        query: query.trim(),
+        include_adult: 'false',
+        ...(page > 1 ? { page: String(page) } : {}),
+      };
+      if (!year) return get<TmdbSearchResponse>('/search/multi', params);
+      // The search of all has no year: films and series are asked apart, each by its own
+      // year, and go together as TMDB orders a search, the most watched first.
+      const [films, series] = await Promise.all([
+        get<TmdbSearchResponse>('/search/movie', {
+          ...params,
+          year: String(year),
+        }),
+        get<TmdbSearchResponse>('/search/tv', {
+          ...params,
+          first_air_date_year: String(year),
+        }),
+      ]);
+      return {
+        page,
+        total_pages: Math.max(films.total_pages ?? 1, series.total_pages ?? 1),
+        results: [
+          ...films.results.map((r) => ({ ...r, media_type: 'movie' })),
+          ...series.results.map((r) => ({ ...r, media_type: 'tv' })),
+        ].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)),
+      };
+    },
     // The age mark of a film is among its release dates; a series has its own ratings and
     // keeps the IMDb id among the external ids. The frames come without a language: a
     // frame with one has the title written on it.

@@ -134,3 +134,57 @@ it('an empty query is no search', () => {
     items: [],
   });
 });
+
+it('a year at the end of the query goes to TMDB apart from the text and finds own titles of that year', async () => {
+  const { result } = search('дюна 1984');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.found.map((i) => i.id)).toEqual(['movie:841']);
+  // An own title of the year; the sequels of 2003 by their year.
+  const own = search('матрица 1999');
+  await waitFor(() => expect(own.result.current.current).toBe(true));
+  expect(own.result.current.own.map((i) => i.id)).toEqual(['movie:603']);
+  expect(own.result.current.found).toEqual([]);
+  const sequels = search('матрица 2003');
+  await waitFor(() => expect(sequels.result.current.current).toBe(true));
+  expect(sequels.result.current.own).toEqual([]);
+  expect(sequels.result.current.found.map((i) => i.id)).toEqual([
+    'movie:604',
+    'movie:55931',
+  ]);
+});
+
+it('a year that finds nothing was a part of the title: the whole query is asked', async () => {
+  const { result } = search('чудо-женщина 1984');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.found.map((i) => i.id)).toEqual(['movie:464052']);
+});
+
+it('«Ещё»: the next page of TMDB joins the first; none after the last', async () => {
+  const { result } = search('дюн');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.found).toHaveLength(5);
+  expect(result.current.more).not.toBeNull();
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.found).toHaveLength(7));
+  expect(result.current.current).toBe(true);
+  expect(result.current.more).toBeNull();
+  expect(result.current.loadingMore).toBe(false);
+});
+
+it('a title saved from the results stays among them when the next page comes', async () => {
+  const { services, wrapper } = setup();
+  const { result } = renderHook(() => useSearch('дюн', DEFAULT_VIEW), {
+    wrapper,
+  });
+  await waitFor(() => expect(result.current.current).toBe(true));
+  const dune = result.current.found[0]!;
+  act(() =>
+    services.catalog.change(
+      setStatus(dune, 'later', dune.kind, '2026-12-22T10:00:00.000Z'),
+      'Напотом: Дюна',
+    ),
+  );
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.found).toHaveLength(7));
+  expect(result.current.found[0]!.id).toBe(dune.id);
+});

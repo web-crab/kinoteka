@@ -197,6 +197,18 @@ describe('fake backend', () => {
     expect(await ids('matrix')).toEqual([603, 604, 55931]);
   });
 
+  it('search by a year: the films and series of that year only; pages of five', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    const dune = await tmdb.search('дюна', { year: 1984 });
+    expect(dune.results.map((r) => r.id)).toEqual([841]);
+    expect((await tmdb.search('ри', { year: 2003 })).results).toHaveLength(2);
+    const first = await tmdb.search('дюн');
+    const second = await tmdb.search('дюн', { page: 2 });
+    expect(first).toMatchObject({ page: 1, total_pages: 2 });
+    expect(first.results).toHaveLength(5);
+    expect(second.results.map((r) => r.id)).toEqual([2581, 2582]);
+  });
+
   it('details and person come from fixtures; an unknown id rejects «TMDB: ошибка 404»', async () => {
     const tmdb = fresh().tmdb(cfg)!;
     await expect(tmdb.details('movie', 603)).resolves.toMatchObject({

@@ -130,7 +130,7 @@ test('search page: history, a title closes back to the search, the field keeps i
   ).toBeVisible();
 });
 
-test('search shows people between own and TMDB titles; a person closes back to the query', async ({
+test('search shows people first, then own and TMDB titles; a person closes back to the query', async ({
   page,
 }) => {
   await page.goto('');
@@ -144,8 +144,8 @@ test('search shows people between own and TMDB titles; a person closes back to t
     .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-    /^В кинотеке/,
     /^Люди/,
+    /^В кинотеке/,
     /^В каталоге/,
   ]);
   // A person's photo is 2:3, at least 120 px wide; name and job 14 px. The photo's
