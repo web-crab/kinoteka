@@ -5,9 +5,16 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { AppRouter } from '../../app/router';
-import { renderApp } from '../../test/renderApp';
+import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
+import type { TmdbDetails } from '../../shared/tmdb/types';
+import {
+  createTestServices,
+  renderApp,
+  renderAppWith,
+  TEST_CFG,
+} from '../../test/renderApp';
 
 const frames = () => screen.findByRole('region', { name: 'Кадры' });
 const viewer = () => screen.findByRole('dialog', { name: 'Кадры' });
@@ -79,9 +86,6 @@ it('← and → go between the frames, keys and the wide zones at the sides, not
   const { user } = await renderApp({ path: '/movie/603/stills?n=1' });
   const v = await viewer();
   expect(within(v).getByText('1 / 19')).toBeVisible();
-  expect(
-    within(v).queryByRole('button', { name: 'Предыдущий кадр' }),
-  ).toBeNull();
   const next = within(v).getByRole('button', { name: 'Следующий кадр' });
   // 30 % of the width from the edge.
   expect(next).toHaveStyle({ width: '30%' });
@@ -92,8 +96,66 @@ it('← and → go between the frames, keys and the wide zones at the sides, not
   await user.keyboard('{ArrowLeft}');
   await user.click(within(v).getByRole('button', { name: 'Предыдущий кадр' }));
   expect(within(v).getByText('1 / 19')).toBeVisible();
+  // Before the first frame, the trailer: the first of all.
   await user.keyboard('{ArrowLeft}');
+  expect(within(v).queryByText('1 / 19')).toBeNull();
+  expect(
+    within(v).queryByRole('button', { name: 'Предыдущий кадр' }),
+  ).toBeNull();
+  await user.keyboard('{ArrowLeft}');
+  await user.keyboard('{ArrowRight}');
   expect(within(v).getByText('1 / 19')).toBeVisible();
+});
+
+const player = (v: HTMLElement) => v.querySelector('iframe');
+
+it('«Трейлер» opens the viewer of the frames at the trailer, a step of history; the player is there only while the trailer is open', async () => {
+  const { user, router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
+  await user.click(await screen.findByRole('button', { name: 'Трейлер' }));
+  const v = await viewer();
+  expect(at(router)).toMatchObject({
+    path: '/movie/603/stills',
+    search: { n: 0 },
+    step: 2,
+  });
+  expect(player(v)).toHaveAttribute(
+    'src',
+    expect.stringMatching(
+      /^https:\/\/www\.youtube-nocookie\.com\/embed\/vKQi3bBA1y8\?/,
+    ),
+  );
+  const strip = within(v).getByRole('group', { name: 'Все кадры' });
+  expect(
+    within(strip).getByRole('button', { name: 'Трейлер' }),
+  ).toHaveAttribute('aria-current', 'true');
+  // The next slide is the first frame: the player goes, and its sound with it.
+  await user.keyboard('{ArrowRight}');
+  expect(within(v).getByText('1 / 19')).toBeVisible();
+  expect(player(v)).toBeNull();
+  await user.click(within(strip).getByRole('button', { name: 'Трейлер' }));
+  expect(player(v)).not.toBeNull();
+  await user.click(within(v).getByRole('button', { name: 'Закрыть' }));
+  await waitFor(() =>
+    expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 }),
+  );
+});
+
+it('a title without a trailer has no «Трейлер», and its viewer starts at the first frame', async () => {
+  const { services, backend } = createTestServices();
+  const raw = structuredClone(movie603) as TmdbDetails;
+  raw.videos = { results: [] };
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockResolvedValue(raw);
+  await renderAppWith(services, { path: '/movie/603/stills?n=0' });
+  const v = await viewer();
+  expect(await within(v).findByText('1 / 19')).toBeVisible();
+  expect(player(v)).toBeNull();
+  expect(
+    within(v).queryByRole('button', { name: 'Предыдущий кадр' }),
+  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Трейлер' })).toBeNull();
 });
 
 it('the last frame has no next one; a number past the end shows the last', async () => {
@@ -148,7 +210,7 @@ it('under the open frame a strip of all the frames, as in Telegram: the open one
   });
   const v = await viewer();
   const strip = within(v).getByRole('group', { name: 'Все кадры' });
-  const thumbs = within(strip).getAllByRole('button');
+  const thumbs = within(strip).getAllByRole('button', { name: /^Кадр/ });
   expect(thumbs).toHaveLength(19);
   const marked = () =>
     thumbs

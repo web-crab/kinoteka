@@ -40,6 +40,8 @@ export interface Cfg {
   repo: string;
   /** OMDb key: a series' Emmys on cards; optional. */
   omdb?: string;
+  /** The HDRezka mirror a title's window links to (its search); optional, this device's. */
+  rezka?: string;
 }
 
 /** A change of the catalog; it mutates the copy it is given. */

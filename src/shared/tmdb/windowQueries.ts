@@ -8,16 +8,36 @@ import type { Media } from '../domain/types';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
-import { mapCollection, mapTitleWindow, type TitleWindow } from './window';
+import {
+  mapCollection,
+  mapSeason,
+  mapTitleWindow,
+  type TitleWindow,
+} from './window';
 
 // The windows' queries, apart from the catalog's: their code comes with the windows.
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const WEEK = 7 * DAY;
+
+/** The season a running series airs: its dated episodes; the details' two when it fails. */
+async function withSeason(
+  tmdb: TmdbClient,
+  id: number,
+  window: TitleWindow,
+): Promise<TitleWindow> {
+  if (window.season === null) return window;
+  const episodes = await tmdb
+    .season(id, window.season)
+    .then(mapSeason, () => null);
+  return episodes?.length ? { ...window, episodes } : window;
+}
 
 /**
  * A title's window in one query: the details, mapped, with the films of its collection by
- * date. A collection that fails leaves «Все части» out, not the window, and only until
- * the next open.
+ * date, and the episodes of the season a running series airs. A collection that fails
+ * leaves «Все части» out, not the window, and only until the next open. A series with
+ * episodes ahead is asked again in a day: their days move.
  */
 export function titleOptions(
   tmdb: TmdbClient | null,
@@ -28,7 +48,11 @@ export function titleOptions(
     queryKey: ['tmdb', 'title', media, id],
     queryFn: tmdb
       ? async (): Promise<TitleWindow> => {
-          const window = mapTitleWindow(await tmdb.details(media, id), media);
+          const window = await withSeason(
+            tmdb,
+            id,
+            mapTitleWindow(await tmdb.details(media, id), media),
+          );
           if (!window.collection) return window;
           const parts = await tmdb
             .collection(window.collection.id)
@@ -38,7 +62,12 @@ export function titleOptions(
             : { ...window, partsFailed: true };
         }
       : skipToken,
-    staleTime: (query) => (query.state.data?.partsFailed ? 0 : WEEK),
+    staleTime: (query) =>
+      query.state.data?.partsFailed
+        ? 0
+        : query.state.data?.season != null
+          ? DAY
+          : WEEK,
   });
 }
 

@@ -380,5 +380,17 @@
     ],
     "logos": [],
     "posters": []
+  },
+  "videos": {
+    "results": [
+      {
+        "key": "vKQi3bBA1y8",
+        "site": "YouTube",
+        "type": "Trailer",
+        "official": true,
+        "iso_639_1": "en",
+        "name": "The Matrix (1999) Official Trailer"
+      }
+    ]
   }
 }

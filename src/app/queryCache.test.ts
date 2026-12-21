@@ -337,6 +337,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     9: 'b1435d9e',
     10: 'a84f1d63',
     11: '84c8b7c4',
+    12: 'ebb6a9d1',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });

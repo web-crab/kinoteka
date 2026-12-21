@@ -1,12 +1,17 @@
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { readCatalogSearch } from '../shared/domain/place';
-import type { Item } from '../shared/domain/types';
+import type { Item, Media } from '../shared/domain/types';
 import type { AppRouter } from './router';
 
 declare module '@tanstack/history' {
   interface HistoryState {
     /** The record behind a title, from its card: the window has the name at once. */
     item?: Item;
+    /**
+     * The whole ids of the list a title's card was in, in its order: the window's arrows
+     * go to its neighbours.
+     */
+    list?: readonly string[];
   }
 }
 
@@ -54,13 +59,19 @@ function windowAt(pathname: string): WindowTo | undefined {
   };
 }
 
+/** What a step over a window keeps of the window's: its record and its list. */
+const carried = (state: { item?: Item; list?: readonly string[] }) => ({
+  ...(state.item ? { item: state.item } : {}),
+  ...(state.list ? { list: state.list } : {}),
+});
+
 /** Where a sheet opens: over the window on screen, which keeps its search and record. */
 function sheetNext(router: AppRouter, to: SheetTo) {
   const { pathname, state } = router.state.location;
   const under = windowAt(pathname);
   const kept = {
     search: true as const,
-    state: under && state.item ? { item: state.item } : {},
+    state: under ? carried(state) : {},
   };
   return under
     ? { to: `${under.to}${to.to}` as const, params: under.params, ...kept }
@@ -74,13 +85,17 @@ function sheetNext(router: AppRouter, to: SheetTo) {
  */
 export function useOpen() {
   const router = useRouter();
-  return (to: Overlay, item?: Item, opts: { replace?: boolean } = {}) => {
+  return (
+    to: Overlay,
+    item?: Item,
+    opts: { replace?: boolean; list?: readonly string[] } = {},
+  ) => {
     const next = isSheet(to)
       ? sheetNext(router, to)
       : {
           ...to,
           search: readCatalogSearch(router.state.location.search),
-          state: item ? { item } : {},
+          state: carried({ item, list: opts.list }),
           replace: opts.replace,
         };
     // publicHref: a built location's href has the base, the current one's has not.
@@ -119,9 +134,70 @@ export function back(router: AppRouter): void {
   void router.navigate({
     ...under,
     search: true,
-    state: state.item ? { item: state.item } : {},
+    state: carried(state),
     replace: true,
   });
+}
+
+/** The neighbours of a title in the list its window was opened from. */
+export interface Neighbours {
+  /** The title's place in the list, from 1, and the list's length. */
+  at: number;
+  of: number;
+  /** The whole ids of the titles before and after it; none at the list's ends. */
+  prev?: string;
+  next?: string;
+}
+
+/** A title's neighbours in a list of whole ids; null when the list does not hold it. */
+export function neighboursOf(
+  list: readonly string[] | undefined,
+  id: string,
+): Neighbours | null {
+  const i = list ? list.indexOf(id) : -1;
+  if (!list || i < 0 || list.length < 2) return null;
+  return { at: i + 1, of: list.length, prev: list[i - 1], next: list[i + 1] };
+}
+
+/** `movie:603` as a window. */
+function windowOf(id: string): WindowTo | undefined {
+  const found = /^(movie|tv):(\d+)$/.exec(id);
+  return found
+    ? { to: `/${found[1] as Media}/$id`, params: { id: Number(found[2]) } }
+    : undefined;
+}
+
+/**
+ * The arrows of a title's window: its neighbours in the list its card was in (none for a
+ * window a link from outside opened), and the way to one — in place of this window, on
+ * its step of history, the list going along: «Назад» and Esc still close the window.
+ * `ahead` loads a neighbour before the arrow is pressed.
+ */
+export function useNeighbours(id: string) {
+  const router = useRouter();
+  const list = useLocation({ select: (l) => l.state.list });
+  const found = neighboursOf(list, id);
+  const target = (to: string) => {
+    const window = windowOf(to);
+    return (
+      window && {
+        ...window,
+        search: readCatalogSearch(router.state.location.search),
+      }
+    );
+  };
+  return {
+    neighbours: found,
+    go(to: string) {
+      const next = target(to);
+      if (next)
+        void router.navigate({ ...next, state: { list }, replace: true });
+    },
+    ahead(to: string) {
+      const next = target(to);
+      if (next) router.preloadRoute(next).catch(() => {});
+    },
+  };
 }
 
 /** The step of history on screen: the record its card passed, and the way back. */

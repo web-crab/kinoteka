@@ -13,6 +13,11 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 export function StatusRow(props: {
   value: Status | undefined;
   onPick(s: StatusInfo): void;
+  /**
+   * In the sticky bar: the icons alone, in a row as wide as they are; a computer names the
+   * chosen list.
+   */
+  compact?: boolean;
 }) {
   return (
     <div
@@ -20,7 +25,9 @@ export function StatusRow(props: {
       aria-label="Список"
       className={cx(
         SEGMENTS,
-        'grid w-full grid-cols-5 lg:inline-flex lg:w-auto lg:self-start',
+        props.compact
+          ? 'inline-flex flex-none'
+          : 'grid w-full grid-cols-5 lg:inline-flex lg:w-auto lg:self-start',
       )}
     >
       {STATUSES.map((s) => {
@@ -42,9 +49,15 @@ export function StatusRow(props: {
                   : undefined,
               } as CSSProperties
             }
+            title={props.compact ? s.name : undefined}
             className={segmentClass(
               on,
-              'group justify-center gap-1.5 max-lg:h-[54px] max-lg:flex-col max-lg:gap-0.5 max-lg:px-0 max-lg:text-xs',
+              props.compact
+                ? cx(
+                    'group justify-center gap-1.5',
+                    on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
+                  )
+                : 'group justify-center gap-1.5 max-lg:h-[54px] max-lg:flex-col max-lg:gap-0.5 max-lg:px-0 max-lg:text-xs',
             )}
           >
             <StatusIcon
@@ -57,7 +70,13 @@ export function StatusRow(props: {
                   : 'text-mauve-400 group-hover:text-mauve-200',
               )}
             />
-            {s.name}
+            {props.compact ? (
+              <span className={on ? 'max-lg:sr-only' : 'sr-only'}>
+                {s.name}
+              </span>
+            ) : (
+              s.name
+            )}
           </button>
         );
       })}

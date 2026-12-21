@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { rezkaHost, rezkaSearch } from './rezka';
+
+describe('rezkaHost', () => {
+  it('keeps the host of whatever was pasted', () => {
+    expect(rezkaHost(' https://Rezka.ag/films/best/?x=1 ')).toBe('rezka.ag');
+    expect(rezkaHost('my-mirror.example.org')).toBe('my-mirror.example.org');
+  });
+  it('nothing for what is not a host', () => {
+    for (const bad of [
+      '',
+      'rezka',
+      'javascript:alert(1)',
+      'a b.com',
+      'x@y.z',
+    ]) {
+      expect(rezkaHost(bad)).toBe('');
+    }
+  });
+});
+
+describe('rezkaSearch', () => {
+  it("the mirror's search by the title", () => {
+    expect(rezkaSearch('rezka.ag', 'Одни из нас')).toBe(
+      'https://rezka.ag/search/?do=search&subaction=search&q=%D0%9E%D0%B4%D0%BD%D0%B8%20%D0%B8%D0%B7%20%D0%BD%D0%B0%D1%81',
+    );
+  });
+  it('no link without a mirror or a title', () => {
+    expect(rezkaSearch('', 'Матрица')).toBe('');
+    expect(rezkaSearch('rezka.ag', ' ')).toBe('');
+  });
+});

@@ -4,9 +4,24 @@ import { isMedia, toItem, type PersonRef } from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
+  TmdbEpisode,
   TmdbListItem,
   TmdbPersonRef,
+  TmdbSeason,
+  TmdbVideo,
 } from './types';
+
+/** An episode of a running series with its day. */
+export interface Episode {
+  season: number;
+  episode: number;
+  /** '' when TMDB only numbers it («Эпизод 6»). */
+  name: string;
+  /** «2026-12-28»: the day of the first showing, where the series is made. */
+  date: string;
+  /** The last one of its season. */
+  finale?: true;
+}
 
 /**
  * What the window of a film or a series shows beyond its catalog record. Years, length,
@@ -37,6 +52,58 @@ export interface TitleWindow {
   parts: Item[];
   /** The collection did not come: the window is asked again on the next open. */
   partsFailed?: true;
+  /** The plot in Russian; '' when TMDB has none. */
+  overview: string;
+  /** YouTube's id of the trailer; '' without one. */
+  trailer: string;
+  /** A series that still airs: the season of its next episode; null otherwise. */
+  season: number | null;
+  /**
+   * That season's dated episodes, aired and coming, in order (`comingEpisodes` reads what
+   * is ahead today); the last and the next one alone when the season did not come; []
+   * for a film or a series with nothing ahead.
+   */
+  episodes: Episode[];
+}
+
+/** «Эпизод 6», «Episode 6», «Серия 6»: a number, not a name. */
+const NUMBERED = /^(эпизод|серия|episode)\s*\d+$/i;
+
+function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
+  if (!e?.air_date || !e.season_number || !e.episode_number) return null;
+  const name = (e.name ?? '').trim();
+  return {
+    season: e.season_number,
+    episode: e.episode_number,
+    name: NUMBERED.test(name) ? '' : name,
+    date: e.air_date.slice(0, 10),
+    ...(e.episode_type === 'finale' ? { finale: true as const } : {}),
+  };
+}
+
+/** A season's episodes that have a day, in order. */
+export function mapSeason(raw: TmdbSeason): Episode[] {
+  return (raw.episodes ?? []).flatMap((e) => episodeRef(e) ?? []);
+}
+
+/**
+ * The trailer: YouTube's alone (the viewer embeds its player); a trailer before a teaser,
+ * then Russian before any other language, then the studio's own.
+ */
+function trailerOf(videos: readonly TmdbVideo[]): string {
+  const rank = (v: TmdbVideo) =>
+    (v.type === 'Trailer' ? 4 : 0) +
+    (v.iso_639_1 === 'ru' ? 2 : 0) +
+    (v.official ? 1 : 0);
+  const found = videos
+    .filter(
+      (v) =>
+        v.site === 'YouTube' &&
+        v.key &&
+        (v.type === 'Trailer' || v.type === 'Teaser'),
+    )
+    .sort((a, b) => rank(b) - rank(a));
+  return found[0]?.key ?? '';
 }
 
 // American marks in Russian terms (films, then series).
@@ -122,6 +189,8 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     (media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id) || null;
   const collection = raw.belongs_to_collection;
   const backdrop = raw.backdrop_path || '';
+  const next = media === 'tv' ? episodeRef(raw.next_episode_to_air) : null;
+  const last = next ? episodeRef(raw.last_episode_to_air) : null;
   return {
     item,
     backdrop,
@@ -143,6 +212,10 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
       ? { id: collection.id, name: collection.name }
       : null,
     parts: [],
+    overview: (raw.overview ?? '').trim(),
+    trailer: trailerOf(raw.videos?.results ?? []),
+    season: next ? next.season : null,
+    episodes: [...(last ? [last] : []), ...(next ? [next] : [])],
   };
 }
 

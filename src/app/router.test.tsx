@@ -346,3 +346,115 @@ describe('cards are links', () => {
     ).toHaveAttribute('href', '/kinoteka/movie/133958');
   });
 });
+
+describe('the arrows to the neighbours of the list', () => {
+  const cards = () =>
+    within(screen.getByRole('main'))
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href') ?? '')
+      .filter((href) => /\/(movie|tv)\/\d+/.test(href))
+      .map((href) => /\/(?:movie|tv)\/\d+/.exec(href)![0]);
+  /** The cards of the list on screen, in its order. */
+  const cardLinks = () =>
+    within(screen.getByRole('main'))
+      .getAllByRole('link')
+      .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
+  const next = () =>
+    screen.findByRole('button', { name: 'Следующая в списке' });
+  const prev = () =>
+    screen.queryByRole('button', { name: 'Предыдущая в списке' });
+
+  it('go to the next and the previous title of the list in place of the window: no step of history', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const list = cards();
+    expect(list.length).toBeGreaterThan(2);
+    await user.click(cardLinks()[0]!);
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: list[0],
+        search: { st: 'liked' },
+        step: 1,
+      }),
+    );
+    // The first of the list has nothing before it.
+    expect(prev()).toBeNull();
+    await user.click(await next());
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: list[1],
+        search: { st: 'liked' },
+        step: 1,
+      }),
+    );
+    await user.click(await next());
+    await waitFor(() => expect(at(router).path).toBe(list[2]));
+    await user.click(prev()!);
+    await waitFor(() => expect(at(router).path).toBe(list[1]));
+    expect(at(router).step).toBe(1);
+    expect(router.history.length).toBe(2);
+  });
+
+  it('Esc and «Назад» still close the window, whatever title the arrows brought', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const list = cards();
+    await user.click(cardLinks()[0]!);
+    await user.click(await next());
+    await waitFor(() => expect(at(router).path).toBe(list[1]));
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: '/',
+        search: { st: 'liked' },
+        step: 0,
+      }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('the last title of the list has nothing after it', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const list = cards();
+    await user.click(cardLinks().at(-1)!);
+    await waitFor(() => expect(at(router).path).toBe(list.at(-1)));
+    await screen.findByRole('button', { name: 'Предыдущая в списке' });
+    expect(
+      screen.queryByRole('button', { name: 'Следующая в списке' }),
+    ).toBeNull();
+  });
+
+  it('a window opened by a link from outside has no list and no arrows', async () => {
+    await renderApp({ path: '/movie/603?st=liked' });
+    await win('Матрица');
+    expect(prev()).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Следующая в списке' }),
+    ).toBeNull();
+  });
+});
+
+it('the person window keeps its tab in the address, without a step of history', async () => {
+  const { user, router } = await renderApp({ path: '/person/6384' });
+  await win('Киану Ривз');
+  await user.click(await screen.findByRole('tab', { name: /^Режиссёр/ }));
+  await waitFor(() =>
+    expect(at(router)).toEqual({
+      path: '/person/6384',
+      search: { tab: 'Directing' },
+      step: 0,
+    }),
+  );
+  expect(router.history.length).toBe(1);
+  expect(screen.getByRole('tab', { name: /^Режиссёр/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+it('an address with a tab opens the person window on it; an unknown tab opens the first', async () => {
+  await renderApp({ path: '/person/6384?tab=Directing' });
+  await win('Киану Ривз');
+  expect(await screen.findByRole('tab', { name: /^Режиссёр/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});

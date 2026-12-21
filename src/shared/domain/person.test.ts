@@ -3,7 +3,8 @@ import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
 import { mapPersonWindow } from '../tmdb/person';
 import type { TmdbPerson } from '../tmdb/types';
 import { toCard } from './card';
-import { bornText, sortWorks } from './person';
+import type { Item, Status } from './types';
+import { bornText, knownFor, sortWorks, unseenWorks } from './person';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
 const today = new Date('2026-12-18T12:00:00');
@@ -70,5 +71,54 @@ describe('sortWorks', () => {
   });
   it('a work carries no TMDB popularity', () => {
     expect(works[0]).not.toHaveProperty('popularity');
+  });
+});
+
+const work = (id: number, rating: number | null, status?: Status | null) => ({
+  ...toCard(
+    {
+      id: `movie:${id}`,
+      tmdb: id,
+      media: 'movie',
+      kind: 'film',
+      title: `Film ${id}`,
+      orig: '',
+      year: '2000',
+      poster: '',
+    } satisfies Item,
+    null,
+  ),
+  rating,
+  status,
+});
+const tmdbIds = (cards: readonly { item: Item }[]) =>
+  cards.map((c) => c.item.tmdb);
+
+describe('knownFor', () => {
+  it("the three works IMDb scores best, TMDB's order on a tie; a work without a score is not named", () => {
+    const works = [
+      work(1, 7),
+      work(2, null),
+      work(3, 8.5),
+      work(4, 8.5),
+      work(5, 9),
+    ];
+    expect(tmdbIds(knownFor(works))).toEqual([5, 3, 4]);
+    expect(knownFor([work(2, null)])).toEqual([]);
+  });
+});
+
+describe('unseenWorks', () => {
+  it('not in the catalog or kept for later, the best first, without the open title', () => {
+    const works = [
+      work(1, 9.5, null),
+      work(2, 9, 'liked'),
+      work(3, 8, 'later'),
+      work(4, 8.5, null),
+      work(5, 7, 'dropped'),
+      work(6, null, null),
+    ];
+    expect(tmdbIds(unseenWorks(works, 'movie:1'))).toEqual([4, 3, 6]);
+    expect(tmdbIds(unseenWorks(works, 'movie:1', 2))).toEqual([4, 3]);
   });
 });

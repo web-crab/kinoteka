@@ -4,6 +4,7 @@ import type {
   TmdbDetails,
   TmdbPerson,
   TmdbSearchResponse,
+  TmdbSeason,
 } from './types';
 
 export interface TmdbClient {
@@ -12,6 +13,8 @@ export interface TmdbClient {
   person(id: number): Promise<TmdbPerson>;
   /** The films of one series («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
+  /** A season's episodes with their dates: a running series' schedule. */
+  season(id: number, season: number): Promise<TmdbSeason>;
 }
 
 export class TmdbError extends Error {
@@ -65,19 +68,22 @@ export function createTmdbClient(opts: {
       get('/search/multi', { query: query.trim(), include_adult: 'false' }),
     // The age mark of a film is among its release dates; a series has its own ratings and
     // keeps the IMDb id among the external ids. The frames come without a language: a
-    // frame with one has the title written on it.
+    // frame with one has the title written on it. The videos in Russian and in English:
+    // asked in Russian alone, most titles have no trailer.
     details: (media, id) =>
       get(`/${media}/${id}`, {
         append_to_response:
           media === 'movie'
-            ? 'credits,recommendations,similar,release_dates,images'
-            : 'credits,recommendations,similar,content_ratings,external_ids,images',
+            ? 'credits,recommendations,similar,release_dates,images,videos'
+            : 'credits,recommendations,similar,content_ratings,external_ids,images,videos',
         include_image_language: 'null',
+        include_video_language: 'ru,en',
       }),
     person: (id) =>
       get(`/person/${id}`, {
         append_to_response: 'combined_credits,external_ids',
       }),
     collection: (id) => get(`/collection/${id}`, {}),
+    season: (id, season) => get(`/tv/${id}/season/${season}`, {}),
   };
 }

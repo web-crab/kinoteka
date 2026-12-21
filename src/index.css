@@ -85,6 +85,21 @@
       left: 248px;
     }
   }
+  /* The bar that stays at a window's top once its header is scrolled away: it slides in. */
+  .window-bar {
+    animation: window-bar-in 160ms ease-out;
+  }
+  @keyframes window-bar-in {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .window-bar {
+      animation: none;
+    }
+  }
   /* The frame behind a window's header: a phone has it over the top, fading down; a computer
      at the right, from 60 % of the width, fading left and down. No text lies on it. */
   .window-backdrop {

@@ -41,7 +41,9 @@ it('profession tabs', async () => {
     'true',
   );
   expect(
-    await within(win()).findAllByRole('link', { name: /^(Топчик )?Матрица/ }),
+    await within(within(win()).getByRole('tabpanel')).findAllByRole('link', {
+      name: /^(Топчик )?Матрица/,
+    }),
   ).toHaveLength(2);
   await user.click(within(tabs).getByRole('tab', { name: 'В кинотеке 1' }));
   const panel = within(win()).getByRole('tabpanel');
@@ -137,4 +139,17 @@ it('the skeleton while loading, the error text on failure', async () => {
   expect(screen.queryByTestId('person-skeleton')).toBeNull();
   await user.keyboard('{Escape}');
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+});
+
+it('«Известен по»: the three works IMDb scores best, links to their windows', async () => {
+  const { user, router } = await renderApp({ path: '/person/2975' });
+  const known = (await within(win()).findByText('Известен по:')).parentElement!;
+  const links = within(known).getAllByRole('link');
+  expect(links.length).toBeGreaterThan(0);
+  expect(links.length).toBeLessThanOrEqual(3);
+  expect(links[0]).toHaveTextContent('Матрица');
+  await user.click(links[0]!);
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/movie/603'),
+  );
 });

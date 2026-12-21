@@ -1,0 +1,91 @@
+{
+  "id": 100088,
+  "name": "Одни из нас",
+  "original_name": "The Last of Us",
+  "first_air_date": "2023-01-15",
+  "poster_path": "/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",
+  "backdrop_path": null,
+  "overview": "Спустя двадцать лет после гибели цивилизации контрабандист Джоэл берётся вывести из карантинной зоны четырнадцатилетнюю Элли. Короткое поручение оборачивается дорогой через всю разорённую Америку, где выжить можно только вместе.",
+  "number_of_seasons": 3,
+  "number_of_episodes": 20,
+  "genres": [
+    {
+      "id": 18,
+      "name": "драма"
+    },
+    {
+      "id": 10765,
+      "name": "НФ и фэнтези"
+    }
+  ],
+  "created_by": [
+    {
+      "id": 55934,
+      "name": "Крэйг Мейзин",
+      "profile_path": null
+    },
+    {
+      "id": 1295692,
+      "name": "Нил Дракманн",
+      "profile_path": null
+    }
+  ],
+  "credits": {
+    "cast": [
+      {
+        "id": 1253360,
+        "name": "Педро Паскаль",
+        "character": "Джоэл Миллер",
+        "profile_path": null
+      },
+      {
+        "id": 1223192,
+        "name": "Белла Рамзи",
+        "character": "Элли Уильямс",
+        "profile_path": null
+      }
+    ],
+    "crew": []
+  },
+  "recommendations": {
+    "results": []
+  },
+  "similar": {
+    "results": []
+  },
+  "origin_country": ["US"],
+  "episode_run_time": [],
+  "last_episode_to_air": {
+    "air_date": "2026-12-20",
+    "season_number": 3,
+    "episode_number": 4,
+    "name": "Эпизод 4",
+    "runtime": 55
+  },
+  "next_episode_to_air": {
+    "air_date": "2026-12-27",
+    "season_number": 3,
+    "episode_number": 5,
+    "name": "Эпизод 5",
+    "runtime": null
+  },
+  "status": "Returning Series",
+  "last_air_date": "2026-12-20",
+  "content_ratings": {
+    "results": [
+      {
+        "iso_3166_1": "US",
+        "rating": "TV-MA"
+      }
+    ]
+  },
+  "external_ids": {
+    "imdb_id": "tt3581920"
+  },
+  "images": {
+    "backdrops": []
+  },
+  "videos": {
+    "results": []
+  }
+}

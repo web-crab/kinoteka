@@ -11,6 +11,7 @@ import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
 import type {
   TmdbCollection,
   TmdbDetails,
+  TmdbEpisode,
   TmdbPerson,
   TmdbSearchResponse,
 } from '../shared/tmdb/types';
@@ -26,6 +27,7 @@ import person2975 from './fixtures/tmdb/person-2975.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
 import searchFixture from './fixtures/tmdb/search.json';
+import tv100088 from './fixtures/tmdb/tv-100088.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
 import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
@@ -80,8 +82,34 @@ export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
 const DETAILS: Record<string, TmdbDetails> = {
   'movie:13': movie13,
   'movie:603': movie603,
+  'tv:100088': tv100088,
   'tv:1399': tv1399,
 };
+
+/** The series of the fixtures that still airs (written by hand, not TMDB's answer). */
+const AIRING = { id: 100088, season: 3, episodes: 7, aired: 4 };
+
+const isoDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Its season around today, an episode a week: the fourth came two days ago, the fifth
+ * comes in five days, the seventh is the finale. The first three have names.
+ */
+function airingSeason(now: Date): TmdbEpisode[] {
+  const names = ['Дорога на запад', 'Сиэтл', 'Долгая зима'];
+  return Array.from({ length: AIRING.episodes }, (_, i) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() + (i - AIRING.aired) * 7 + 5);
+    return {
+      air_date: isoDay(day),
+      season_number: AIRING.season,
+      episode_number: i + 1,
+      name: names[i] ?? `Эпизод ${i + 1}`,
+      episode_type: i + 1 === AIRING.episodes ? 'finale' : 'standard',
+    };
+  });
+}
 const PEOPLE: Record<number, TmdbPerson> = {
   2975: person2975,
   6384: person6384,
@@ -190,7 +218,17 @@ export function createFakeBackend(
     async details(media: Media, id: number) {
       const found = DETAILS[`${media}:${id}`];
       if (!found) throw notFound();
-      return structuredClone(found);
+      if (media !== 'tv' || id !== AIRING.id) return structuredClone(found);
+      const season = airingSeason(new Date());
+      return {
+        ...structuredClone(found),
+        last_episode_to_air: season[AIRING.aired - 1],
+        next_episode_to_air: season[AIRING.aired],
+      };
+    },
+    async season(id, n) {
+      if (id !== AIRING.id || n !== AIRING.season) throw notFound();
+      return { episodes: airingSeason(new Date()) };
     },
     async person(id) {
       const found = PEOPLE[id];

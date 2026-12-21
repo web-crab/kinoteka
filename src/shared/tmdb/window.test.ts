@@ -3,7 +3,7 @@ import collectionFixture from '../../backend/fixtures/tmdb/collection-2344.json'
 import movieFixture from '../../backend/fixtures/tmdb/movie-603.json';
 import tvFixture from '../../backend/fixtures/tmdb/tv-1399.json';
 import type { TmdbCollection, TmdbDetails } from './types';
-import { ageOf, mapCollection, mapTitleWindow } from './window';
+import { ageOf, mapCollection, mapSeason, mapTitleWindow } from './window';
 
 const movie = (): TmdbDetails => structuredClone(movieFixture);
 const tv = (): TmdbDetails => structuredClone(tvFixture);
@@ -207,4 +207,119 @@ it('mapCollection sorts the parts by date', () => {
     'movie:605',
     'movie:624860',
   ]);
+});
+
+describe('the plot, the trailer and the schedule', () => {
+  it('the plot as TMDB gives it; none without it', () => {
+    expect(mapTitleWindow(movie(), 'movie').overview).toMatch(/^Хакер Нео/);
+    expect(
+      mapTitleWindow({ ...movie(), overview: undefined }, 'movie').overview,
+    ).toBe('');
+  });
+
+  it('the trailer: on YouTube, a trailer before a teaser, in Russian before English, official first', () => {
+    const video = (key: string, more: object = {}) => ({
+      key,
+      site: 'YouTube',
+      type: 'Trailer',
+      iso_639_1: 'en',
+      official: true,
+      ...more,
+    });
+    const of = (results: object[]) =>
+      mapTitleWindow(
+        { ...movie(), videos: { results } } as TmdbDetails,
+        'movie',
+      ).trailer;
+    expect(of([])).toBe('');
+    expect(of([video('clip', { type: 'Clip' })])).toBe('');
+    expect(of([video('vimeo', { site: 'Vimeo' })])).toBe('');
+    expect(of([video('teaser', { type: 'Teaser' }), video('en')])).toBe('en');
+    expect(of([video('en'), video('ru', { iso_639_1: 'ru' })])).toBe('ru');
+    expect(
+      of([
+        video('ru-teaser', { type: 'Teaser', iso_639_1: 'ru' }),
+        video('en'),
+      ]),
+    ).toBe('en');
+    expect(of([video('fan', { official: false }), video('own')])).toBe('own');
+    expect(mapTitleWindow(movie(), 'movie').trailer).toBe('vKQi3bBA1y8');
+  });
+
+  it('a series that still airs: the season of its next episode, the last and the next one dated', () => {
+    const w = mapTitleWindow(
+      {
+        ...tv(),
+        last_episode_to_air: {
+          air_date: '2026-12-20',
+          season_number: 3,
+          episode_number: 4,
+          name: 'Четвёртая',
+        },
+        next_episode_to_air: {
+          air_date: '2026-12-27',
+          season_number: 3,
+          episode_number: 5,
+          name: 'Пятая',
+          episode_type: 'finale',
+        },
+      },
+      'tv',
+    );
+    expect(w.season).toBe(3);
+    expect(w.episodes).toEqual([
+      { season: 3, episode: 4, name: 'Четвёртая', date: '2026-12-20' },
+      {
+        season: 3,
+        episode: 5,
+        name: 'Пятая',
+        date: '2026-12-27',
+        finale: true,
+      },
+    ]);
+  });
+
+  it('an ended series and a film have no schedule', () => {
+    expect(mapTitleWindow(tv(), 'tv')).toMatchObject({
+      season: null,
+      episodes: [],
+    });
+    expect(mapTitleWindow(movie(), 'movie')).toMatchObject({
+      season: null,
+      episodes: [],
+    });
+  });
+
+  it("a season's episodes: the dated ones, a name that only numbers the episode left out", () => {
+    expect(
+      mapSeason({
+        episodes: [
+          {
+            season_number: 3,
+            episode_number: 5,
+            name: 'Пятая',
+            air_date: '2026-12-27',
+          },
+          {
+            season_number: 3,
+            episode_number: 6,
+            name: 'Эпизод 6',
+            air_date: '2027-01-03',
+          },
+          {
+            season_number: 3,
+            episode_number: 7,
+            name: 'Episode 7',
+            air_date: '2027-01-10',
+            episode_type: 'finale',
+          },
+          { season_number: 3, episode_number: 8, name: '', air_date: null },
+        ],
+      }),
+    ).toEqual([
+      { season: 3, episode: 5, name: 'Пятая', date: '2026-12-27' },
+      { season: 3, episode: 6, name: '', date: '2027-01-03' },
+      { season: 3, episode: 7, name: '', date: '2027-01-10', finale: true },
+    ]);
+  });
 });

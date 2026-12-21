@@ -1,9 +1,11 @@
 import { ArrowDownUp } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
+import { titleTo } from '../../app/overlay';
+import { WindowLink, WindowList } from '../../app/WindowLink';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
-import { sortWorks } from '../../shared/domain/person';
+import { knownFor, sortWorks } from '../../shared/domain/person';
 import type { Item } from '../../shared/domain/types';
 import { usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonWindow } from '../../shared/tmdb/person';
@@ -49,6 +51,32 @@ function Awards(props: { person: PersonWindow }) {
 }
 
 /**
+ * «Известен по»: the three works of the person's own profession IMDb scores best, links to
+ * their windows. Nothing till the memory is read, or when it holds none of them.
+ */
+function KnownFor(props: { works: readonly Item[] }) {
+  const best = knownFor(useCards(props.works).cards);
+  if (!best.length) return null;
+  return (
+    <div>
+      <span className="text-mauve-400">Известен по: </span>
+      {best.map((card, i) => (
+        <span key={card.item.id}>
+          {i > 0 && <span aria-hidden="true">{'\u00a0· '}</span>}
+          <WindowLink
+            to={titleTo(card.item)}
+            item={card.item}
+            className="font-bold text-mauve-100 underline decoration-mauve-600 underline-offset-4 hover:text-mauve-50"
+          >
+            {card.item.title}
+          </WindowLink>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The works as list cards, in the chosen order. The best first sorts by the cards' IMDb
  * scores, from the memory: till it has been read, poster-shaped placeholders, so the cards
  * do not jump.
@@ -72,16 +100,19 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
       </div>
     );
   }
+  const sorted = sortWorks(cards, order);
   // Only the rows near the screen: a well-known actor has a hundred works and more.
   return (
     <div className="mt-4">
-      <VirtualGrid
-        inWindow
-        items={sortWorks(cards, order)}
-        keyOf={cardKey}
-        className={GRID}
-        render={(card) => <TitleCard card={card} sizes={GRID_SIZES} />}
-      />
+      <WindowList ids={sorted.map(cardKey)}>
+        <VirtualGrid
+          inWindow
+          items={sorted}
+          keyOf={cardKey}
+          className={GRID}
+          render={(card) => <TitleCard card={card} sizes={GRID_SIZES} />}
+        />
+      </WindowList>
     </div>
   );
 }
@@ -90,16 +121,19 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
  * The window of a person: the name, the photo with the Latin name, the birth line and the
  * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
  * filmography in list cards, IMDb's best first or the newest first (the address keeps the
- * order).
+ * order and the tab).
  */
 export function PersonPage(props: {
   id: number;
   order: 'best' | 'new';
   onOrder(order: 'best' | 'new'): void;
+  /** The tab of the address; the first one without it or when the person has no such. */
+  tab?: string;
+  /** `first`: the tab chosen is the first one, which the address does not name. */
+  onTab?(key: string, first: boolean): void;
 }) {
   const { order } = props;
   const { person: p, error, tabs, born } = usePerson(props.id);
-  const [chosen, setChosen] = useState<string | null>(null);
   const ids = useId();
 
   if (!p) {
@@ -129,7 +163,7 @@ export function PersonPage(props: {
     );
   }
 
-  const current = tabs.find((t) => t.key === chosen) ?? tabs[0];
+  const current = tabs.find((t) => t.key === props.tab) ?? tabs[0];
 
   return (
     <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
@@ -158,6 +192,7 @@ export function PersonPage(props: {
                 {p.place && <span className="block lg:inline">{p.place}</span>}
               </div>
             )}
+            {p.tabs[0] && <KnownFor works={p.tabs[0].works} />}
           </div>
           <Awards person={p} />
         </div>
@@ -171,7 +206,7 @@ export function PersonPage(props: {
                   idPrefix={ids}
                   tabs={tabs}
                   value={current.key}
-                  onChange={setChosen}
+                  onChange={(key) => props.onTab?.(key, key === tabs[0]?.key)}
                 />
               </div>
             ) : (

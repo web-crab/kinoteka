@@ -138,14 +138,16 @@ function TvWindow(): ReactNode {
   );
 }
 
-/** The frame the frames open at, from 1: `/movie/603/stills?n=3`. */
+/** The frame the frames open at, from 1: `/movie/603/stills?n=3`; 0 is the trailer. */
 export interface StillsSearch {
   n?: number;
 }
 
 const readStills = (raw: Record<string, unknown>): StillsSearch => {
   const n = Number(raw.n);
-  return Number.isInteger(n) && n > 0 ? { n } : {};
+  return raw.n !== undefined && raw.n !== '' && Number.isInteger(n) && n >= 0
+    ? { n }
+    : {};
 };
 
 /** A title's frames over its window, the whole screen: a step of history. */
@@ -171,17 +173,23 @@ const tvStillsRoute = createRoute({
   },
 });
 
-/** The filmography's order: IMDb's best first, or the newest first (`?sort=new`). */
+/**
+ * The filmography's order: IMDb's best first, or the newest first (`?sort=new`); and its
+ * tab, a profession or «В кинотеке» (`?tab=Directing`), the first one without it.
+ */
 export interface PersonSearch {
   sort?: 'new';
+  tab?: string;
 }
 
 const personRoute = createRoute({
   getParentRoute: () => windowRoute,
   path: 'person/$id',
   params: tmdbId,
-  validateSearch: (raw: Record<string, unknown>): PersonSearch =>
-    raw.sort === 'new' ? { sort: 'new' } : {},
+  validateSearch: (raw: Record<string, unknown>): PersonSearch => ({
+    ...(raw.sort === 'new' ? { sort: 'new' as const } : {}),
+    ...(typeof raw.tab === 'string' && raw.tab ? { tab: raw.tab } : {}),
+  }),
   remountDeps,
   loader: personLoader,
   component: PersonRouteWindow,
@@ -189,25 +197,24 @@ const personRoute = createRoute({
 
 function PersonRouteWindow(): ReactNode {
   const { id } = personRoute.useParams();
-  const { sort } = personRoute.useSearch();
+  const { sort, tab } = personRoute.useSearch();
   const navigate = personRoute.useNavigate();
+  // The order and the tab are no steps of history, like a place of the catalog.
+  const set = (change: PersonSearch) =>
+    void navigate({
+      to: '.',
+      search: (s: PersonSearch) => ({ ...s, ...change }),
+      replace: true,
+      state: true,
+    });
   return (
     <>
       <PersonPage
         id={id}
         order={sort === 'new' ? 'new' : 'best'}
-        // The order is no step of history, like a place of the catalog.
-        onOrder={(order) =>
-          void navigate({
-            to: '.',
-            search: (s: PersonSearch) => ({
-              ...s,
-              sort: order === 'new' ? 'new' : undefined,
-            }),
-            replace: true,
-            state: true,
-          })
-        }
+        onOrder={(order) => set({ sort: order === 'new' ? 'new' : undefined })}
+        tab={tab}
+        onTab={(key, first) => set({ tab: first ? undefined : key })}
       />
       <Outlet />
     </>

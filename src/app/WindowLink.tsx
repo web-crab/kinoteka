@@ -30,8 +30,24 @@ export function WindowLinkScope(props: { children: ReactNode }) {
     select: readCatalogSearch,
     structuralSharing: true,
   });
-  const scope: Scope = { search, query: router.options.stringifySearch(search) };
+  const scope: Scope = {
+    search,
+    query: router.options.stringifySearch(search),
+  };
   return <ScopeContext value={scope}>{props.children}</ScopeContext>;
+}
+
+const ListContext = createContext<readonly string[] | undefined>(undefined);
+
+/**
+ * The titles of a list, by their whole ids in its order, for the links inside it: a window
+ * opened from one of its cards has arrows to the neighbours.
+ */
+export function WindowList(props: {
+  ids: readonly string[];
+  children: ReactNode;
+}) {
+  return <ListContext value={props.ids}>{props.children}</ListContext>;
 }
 
 /** As the router's links wait: a pointer passing over a row of cards loads nothing. */
@@ -71,6 +87,7 @@ export function WindowLink({
 }) {
   const router = useRouter();
   const { search, query } = use(ScopeContext);
+  const list = use(ListContext);
   const open = useOpen();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const preload = () => {
@@ -98,7 +115,11 @@ export function WindowLink({
         e.preventDefault();
         cancel();
         props.onOpen?.();
-        open(props.to, props.item, { replace: props.replace });
+        // A title opened in place of the window (a part of its collection) keeps no list.
+        open(props.to, props.item, {
+          replace: props.replace,
+          list: props.replace ? undefined : list,
+        });
       }}
       onMouseEnter={later}
       onMouseLeave={cancel}

@@ -53,10 +53,10 @@ describe('TMDB client', () => {
     await tmdb.details('movie', 603);
     await tmdb.details('tv', 1399);
     expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar,release_dates,images',
+      'credits,recommendations,similar,release_dates,images,videos',
     );
     expect(urlOf(fetch, 1).searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar,content_ratings,external_ids,images',
+      'credits,recommendations,similar,content_ratings,external_ids,images,videos',
     );
   });
 
@@ -70,6 +70,22 @@ describe('TMDB client', () => {
         'null',
       );
     }
+  });
+
+  it('details asks for the videos in Russian and English: a trailer is rarely in Russian', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).details('movie', 603);
+    expect(urlOf(fetch, 0).searchParams.get('include_video_language')).toBe(
+      'ru,en',
+    );
+  });
+
+  it('season asks /tv/:id/season/:n in Russian', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).season(100088, 3);
+    const url = urlOf(fetch, 0);
+    expect(url.pathname).toBe('/3/tv/100088/season/3');
+    expect(url.searchParams.get('language')).toBe('ru-RU');
   });
 
   it('person asks for combined credits and external ids', async () => {

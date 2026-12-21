@@ -93,10 +93,16 @@ it('save trims the values and falls back to the default repo', async () => {
   await user.clear(omdb);
   await user.type(omdb, ' new-omdb ');
   await user.clear(within(dialog).getByLabelText('Репозиторий с данными'));
+  // The mirror is kept as its host, whatever was pasted.
+  await user.type(
+    within(dialog).getByLabelText('Зеркало HDRezka'),
+    ' https://Rezka.ag/films/ ',
+  );
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(services.config.get()).toEqual({
     tmdb: 'new-tmdb',
     gh: TEST_CFG.gh,
+    rezka: 'rezka.ag',
     repo: DEFAULT_REPO,
     omdb: 'new-omdb',
   });
@@ -189,6 +195,7 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
   expect(services.config.get()).toEqual({
     tmdb: '',
     gh: '',
+    rezka: '',
     repo: TEST_CFG.repo,
     omdb: '',
   });

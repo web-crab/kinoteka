@@ -325,3 +325,60 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; a
   await expect(current).toHaveAccessibleName('Кадр 17 из 19');
   await expect(current).toBeInViewport({ ratio: 1 });
 });
+
+test('the header scrolled away leaves a thin bar at the top: the title and the lists, which still work', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  const bar = win.getByRole('toolbar', { name: 'Шапка окна' });
+  await expect(bar).toHaveCount(0);
+  await win.getByRole('region', { name: 'Кадры' }).scrollIntoViewIfNeeded();
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText('Матрица');
+  const panel = (await win.boundingBox())!;
+  // Once it has slid in.
+  await expect(async () => {
+    const box = (await bar.boundingBox())!;
+    expect(box.y).toBeCloseTo(panel.y, 0);
+    expect(box.width).toBeCloseTo(panel.width, 0);
+    expect(box.height).toBeLessThan(70);
+  }).toPass();
+  await bar.getByRole('button', { name: 'Пойдет' }).click();
+  await expect(bar.getByRole('button', { name: 'Пойдет' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // Back at the header, the bar goes.
+  await win
+    .getByRole('heading', { name: 'Матрица', exact: true })
+    .scrollIntoViewIfNeeded();
+  await expect(bar).toHaveCount(0);
+});
+
+test('the arrows walk the list the window was opened from; «←» still closes the window', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  const hrefs = await page
+    .getByRole('main')
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links
+        .map((a) => a.getAttribute('href') ?? '')
+        .filter((href) => /\/(movie|tv)\/\d+/.test(href))
+        .map((href) => /\/(?:movie|tv)\/\d+/.exec(href)![0]),
+    );
+  const at = hrefs.findIndex((href) => href === '/movie/603');
+  expect(at).toBeGreaterThanOrEqual(0);
+  const next = hrefs[at + 1] ?? null;
+  const arrow = win.getByRole('button', {
+    name: next ? 'Следующая в списке' : 'Предыдущая в списке',
+  });
+  await arrow.click();
+  await expect(page).toHaveURL(
+    new RegExp(`${next ?? hrefs[at - 1]}\\?st=liked$`),
+  );
+  await win.getByRole('button', { name: 'Назад' }).click();
+  await expect(win).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+});

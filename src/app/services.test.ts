@@ -63,6 +63,7 @@ describe('createServices', () => {
       gh: 't',
       repo: 'web-crab/kinoteka-data',
       omdb: '',
+      rezka: '',
     });
     expect(services.view.get()).toEqual({
       st: 'liked',
@@ -84,6 +85,7 @@ describe('createServices', () => {
       gh: '',
       repo: 'web-crab/kinoteka-data',
       omdb: '',
+      rezka: '',
     });
     expect(services.view.get()).toEqual({
       st: 'later',
@@ -139,9 +141,7 @@ describe('createServices', () => {
     expect(
       queryClient.getQueryState(['tmdb', 'title', 'movie', 1]),
     ).toBeUndefined();
-    expect(queryClient.getQueryData(['tmdb', 'title', 'movie', 2])).toBe(
-      'ok',
-    );
+    expect(queryClient.getQueryData(['tmdb', 'title', 'movie', 2])).toBe('ok');
   });
 
   it("a card's data stays in memory when the card is gone: the cache keeps it a week", async () => {

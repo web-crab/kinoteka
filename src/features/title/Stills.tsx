@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Clapperboard, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clapperboard, Play, X } from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
@@ -14,7 +14,7 @@ import type { CatalogSearch } from '../../shared/domain/place';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
-import { useStills } from '../../shared/title';
+import { useViewer } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { sheetStack } from '../../shared/ui/layers';
@@ -33,6 +33,39 @@ const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
 /** A frame's shape, in the style attribute: one class less keeps the CSS in its budget. */
 const WIDE = { aspectRatio: '16 / 9' };
 
+/** The viewer over a title's window at frame `n` (from 1), or at the trailer (0). */
+const viewerAt = (media: Media, id: number, n: number) => ({
+  to:
+    media === 'tv'
+      ? ('/tv/$id/stills' as const)
+      : ('/movie/$id/stills' as const),
+  params: { id },
+  search: (s: CatalogSearch) => ({ ...s, n }),
+  state: true as const,
+});
+
+/**
+ * «Трейлер» beside the score: the viewer of the frames, a step of history, at the trailer.
+ */
+export function TrailerButton(props: { media: Media; id: number }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => void navigate(viewerAt(props.media, props.id, 0))}
+      className="inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform"
+    >
+      <Play
+        size={13}
+        strokeWidth={2.2}
+        aria-hidden="true"
+        className="flex-none fill-current text-accent"
+      />
+      Трейлер
+    </button>
+  );
+}
+
 /**
  * The frames of a title at the bottom of its window: one row in the grid of cards, as many as
  * it has columns, the rest counted on its last frame. A frame opens them all over the window,
@@ -50,13 +83,7 @@ export function Stills(props: {
   const row = columns || ROW;
   if (!stills.length) return null;
   const of = stills.length;
-  const open = (n: number) =>
-    void navigate({
-      to: media === 'tv' ? '/tv/$id/stills' : '/movie/$id/stills',
-      params: { id },
-      search: (s: CatalogSearch) => ({ ...s, n }),
-      state: true,
-    });
+  const open = (n: number) => void navigate(viewerAt(media, id, n));
   return (
     <section aria-label="Кадры" className="relative mt-8">
       <h3 className={HEAD}>Кадры</h3>
@@ -108,18 +135,30 @@ export function Stills(props: {
  * instead: a touch on a side would not move the frames. The width is a style of its own, as the
  * shade and the dark halo of the arrow: the stylesheet has no room left for them.
  */
-function Side(props: { next?: boolean; onClick(): void }) {
+function Side(props: {
+  next?: boolean;
+  /** Over the trailer: a short zone at mid-height, the player's own controls stay free. */
+  short?: boolean;
+  onClick(): void;
+}) {
   const Icon = props.next ? ChevronRight : ChevronLeft;
   return (
     <button
       type="button"
       aria-label={props.next ? 'Следующий кадр' : 'Предыдущий кадр'}
       onClick={props.onClick}
-      style={{ width: '30%' }}
+      style={
+        props.short
+          ? { width: 72, height: '30%', top: '35%' }
+          : { width: '30%' }
+      }
       className={cx(
-        'group absolute flex items-center px-3 max-[480px]:hidden',
+        'group absolute flex items-center px-3',
+        // A phone swipes the frames; the trailer's player takes the swipe, so its arrows stay.
+        !props.short && 'max-[480px]:hidden',
         // inset-0 with a width stands at the left.
         props.next ? 'top-0 right-0 bottom-0' : 'inset-0',
+        props.short && 'bottom-auto',
       )}
     >
       {/* Under the pointer the side darkens and its arrow, half seen till then, comes whole and
@@ -150,21 +189,32 @@ function Side(props: { next?: boolean; onClick(): void }) {
   );
 }
 
+/** YouTube's player without its cookies; it starts at once and stops when it is taken away. */
+const playerUrl = (key: string) =>
+  `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&hl=ru`;
+
 /**
  * A title's frames over its window, the whole screen, from frame `n` (from 1): a step of
  * history, so Esc, «Закрыть», the browser's and the remote's «Назад» close it. ← and → (keys,
- * and 30 % of the screen at each side) go between frames; a phone swipes them.
+ * and 30 % of the screen at each side) go between frames; a phone swipes them. A title with
+ * a trailer has it before the first frame (`n` 0): YouTube's player, there only while the
+ * trailer is the open one.
  */
 export function StillViewer(props: { media: Media; id: number; n: number }) {
   const { backend } = useServices();
   const router = useRouter();
-  const stills = useStills(props.media, props.id);
-  const of = stills.length;
+  const { stills, trailer } = useViewer(props.media, props.id);
+  /** The slides before the frames: the trailer, when there is one. */
+  const lead = trailer ? 1 : 0;
+  const of = stills.length + lead;
   const key = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const [want, setWant] = useState(props.n - 1);
+  // Counted in frames, so the trailer coming with TMDB's answer moves nothing: -1 is it.
+  const [wantFrame, setWantFrame] = useState(props.n - 1);
+  const want = wantFrame + lead;
+  const setWant = (slide: number) => setWantFrame(slide - lead);
   const at = Math.max(0, Math.min(want, of - 1));
 
   // Open before the frame is scrolled to: a closed dialog has no width.
@@ -257,6 +307,23 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
             }}
             className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
           >
+            {trailer && (
+              // Under the top row: the player's own title and buttons stay free.
+              <div className="grid size-full flex-none place-items-center pt-16 text-mauve-400">
+                {at === 0 ? (
+                  <iframe
+                    title="Трейлер"
+                    src={playerUrl(trailer)}
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="size-full border-0"
+                  />
+                ) : (
+                  <Play strokeWidth={2.2} className={NO_PICTURE} />
+                )}
+              </div>
+            )}
             {stills.map((path) => (
               <div
                 key={path}
@@ -276,7 +343,7 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
           <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">
             {of > 0 && (
               <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-bold text-mauve-100 tabular-nums">
-                {at + 1} / {of}
+                {at < lead ? 'Трейлер' : `${at - lead + 1} / ${stills.length}`}
               </span>
             )}
             <button
@@ -289,7 +356,9 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
             </button>
           </div>
           {at > 0 && <Side onClick={() => go(at - 1)} />}
-          {at < of - 1 && <Side next onClick={() => go(at + 1)} />}
+          {at < of - 1 && (
+            <Side next short={at < lead} onClick={() => go(at + 1)} />
+          )}
         </div>
         {/* A flex child with auto margins: in the middle while the strip fits, from its start
             when it scrolls. */}
@@ -300,35 +369,58 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
           className="relative flex flex-none overflow-x-auto px-4 py-2.5 [scrollbar-width:none]"
         >
           <div className="mx-auto flex gap-1">
-            {stills.map((path, i) => (
+            {trailer && (
               <button
-                key={path}
                 type="button"
-                aria-label={`Кадр ${i + 1} из ${of}`}
-                aria-current={i === at || undefined}
-                // Only the open one is in the Tab order: the arrows go along the strip.
-                tabIndex={i === at ? 0 : -1}
-                onClick={() => go(i)}
-                // As in Telegram: the open one whole and bright, the others narrow and dim until
-                // the pointer comes; pressed, one gives.
-                style={i === at ? WIDE : undefined}
+                aria-label="Трейлер"
+                aria-current={at === 0 || undefined}
+                tabIndex={at === 0 ? 0 : -1}
+                onClick={() => go(0)}
+                style={WIDE}
                 className={cx(
-                  'group relative grid h-11 flex-none place-items-center overflow-hidden rounded-md text-mauve-400 active:scale-[0.97] motion-safe:transition-transform',
-                  i !== at && 'w-10',
+                  'grid h-11 flex-none place-items-center rounded-md bg-mauve-800 text-mauve-50 active:scale-[0.97] motion-safe:transition-transform',
+                  at !== 0 && 'opacity-60 hover:opacity-100',
                 )}
               >
-                <TmdbImage
-                  src={backend.imageUrl(path, 'w300')}
-                  srcSet={`${backend.imageUrl(path, 'w300')} 300w`}
-                  sizes="78px"
-                  fallback={noPicture}
-                  className={cx(
-                    'absolute inset-0 size-full object-cover transition-opacity duration-[175ms] ease-in-out',
-                    i !== at && 'opacity-60 group-hover:opacity-100',
-                  )}
+                <Play
+                  size={16}
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                  className="fill-current"
                 />
               </button>
-            ))}
+            )}
+            {stills
+              .map((path, n) => [path, n + lead] as const)
+              .map(([path, i]) => (
+                <button
+                  key={path}
+                  type="button"
+                  aria-label={`Кадр ${i - lead + 1} из ${stills.length}`}
+                  aria-current={i === at || undefined}
+                  // Only the open one is in the Tab order: the arrows go along the strip.
+                  tabIndex={i === at ? 0 : -1}
+                  onClick={() => go(i)}
+                  // As in Telegram: the open one whole and bright, the others narrow and dim until
+                  // the pointer comes; pressed, one gives.
+                  style={i === at ? WIDE : undefined}
+                  className={cx(
+                    'group relative grid h-11 flex-none place-items-center overflow-hidden rounded-md text-mauve-400 active:scale-[0.97] motion-safe:transition-transform',
+                    i !== at && 'w-10',
+                  )}
+                >
+                  <TmdbImage
+                    src={backend.imageUrl(path, 'w300')}
+                    srcSet={`${backend.imageUrl(path, 'w300')} 300w`}
+                    sizes="78px"
+                    fallback={noPicture}
+                    className={cx(
+                      'absolute inset-0 size-full object-cover transition-opacity duration-[175ms] ease-in-out',
+                      i !== at && 'opacity-60 group-hover:opacity-100',
+                    )}
+                  />
+                </button>
+              ))}
           </div>
         </div>
       </div>

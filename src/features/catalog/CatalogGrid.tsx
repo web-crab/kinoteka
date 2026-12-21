@@ -1,3 +1,4 @@
+import { WindowList } from '../../app/WindowLink';
 import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 import { SECTION_HEAD } from '../../shared/ui/Block';
@@ -33,14 +34,18 @@ export function CatalogGrid(props: {
       onOpen={props.onOpen}
     />
   );
+  // The cards' windows get arrows to the other titles of this grid.
+  const ids = props.cards.map(cardKey);
   if (props.long) {
     return (
-      <VirtualGrid
-        items={props.cards}
-        keyOf={cardKey}
-        className={GRID}
-        render={card}
-      />
+      <WindowList ids={ids}>
+        <VirtualGrid
+          items={props.cards}
+          keyOf={cardKey}
+          className={GRID}
+          render={card}
+        />
+      </WindowList>
     );
   }
   if (props.name) {
@@ -57,5 +62,9 @@ export function CatalogGrid(props: {
       </section>
     );
   }
-  return <div className={GRID}>{props.cards.map(card)}</div>;
+  return (
+    <WindowList ids={ids}>
+      <div className={GRID}>{props.cards.map(card)}</div>
+    </WindowList>
+  );
 }

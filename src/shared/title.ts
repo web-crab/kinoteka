@@ -1,17 +1,25 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCatalog, useCfg } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
-import { similarOf, similarPool } from './domain/similar';
+import { unseenWorks } from './domain/person';
+import { comingEpisodes, dayOf } from './domain/schedule';
+import { similarOf, similarOwned, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
-import type { TitleWindow } from './tmdb/window';
-import { titleOptions, useTitleWindow } from './tmdb/windowQueries';
+import type { Episode, TitleWindow } from './tmdb/window';
+import {
+  personOptions,
+  titleOptions,
+  useTitleWindow,
+} from './tmdb/windowQueries';
 
 const NO_STILLS: readonly string[] = [];
+const NO_ITEMS: readonly Item[] = [];
+const NO_EPISODES: readonly Episode[] = [];
 
 /** All a title's window shows, ready to draw. */
 export interface Title {
@@ -33,10 +41,15 @@ export interface Title {
   /** «Все части», own titles with their lists. */
   parts: readonly Card[];
   /**
-   * «Похожее»: once the memory is read, at once in its order; without the catalog's titles
-   * of when TMDB answered.
+   * «Похожее»: once the memory is read, at once in its order, the best first — all of
+   * them, the window shows ten at a time; without the catalog's titles of when TMDB
+   * answered.
    */
   similar: readonly Card[];
+  /** «Уже в кинотеке»: the similar titles the catalog had then, with their lists. */
+  similarMine: readonly Card[];
+  /** A running series: the episodes ahead today, the nearest first; [] otherwise. */
+  coming: readonly Episode[];
 }
 
 /**
@@ -73,6 +86,10 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
       : [],
     { status: true },
   );
+  const similarMine = useCards(
+    data ? similarOwned(data.similar, data.parts, owned) : NO_ITEMS,
+    { status: true },
+  ).cards;
   return {
     mine,
     base,
@@ -82,12 +99,52 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     error: details.isError ? details.error.message : null,
     parts,
     similar: pool.ready ? similarOf(pool.cards) : [],
+    similarMine,
+    coming: data?.episodes.length
+      ? comingEpisodes(data.episodes, dayOf(new Date()))
+      : NO_EPISODES,
   };
 }
 
-/** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
-export function useStills(media: Media, id: number): readonly string[] {
-  return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+/** «Того же режиссёра»: the director and the cards of the works not seen. */
+export interface After {
+  director: string;
+  works: readonly Card[];
+}
+
+/**
+ * «Что после», for a film of «Топчик»: its first director's other films the user has not
+ * seen, from the director's filmography (not TMDB's advice), IMDb's best first, up to `max`.
+ * The director's window is asked only then; null for any other title, and till it comes.
+ */
+export function useAfter(
+  mine: Item | undefined,
+  data: TitleWindow | undefined,
+  max: number,
+): After | null {
+  const tmdb = useTmdb();
+  const director =
+    mine?.status === 'liked' && data?.crewRole === 'Режиссёр'
+      ? data.crew[0]
+      : undefined;
+  const person = useQuery(
+    personOptions(director ? tmdb : null, director?.id ?? 0),
+  ).data;
+  const works =
+    person?.tabs.find((t) => t.key === 'Directing')?.works ?? NO_ITEMS;
+  const { cards, ready } = useCards(works, { status: true });
+  if (!director || !mine || !ready) return null;
+  const unseen = unseenWorks(cards, mine.id, max);
+  return unseen.length ? { director: director.name, works: unseen } : null;
+}
+
+/** What the frame viewer shows of a title: TMDB's answer alone, no cards. */
+export function useViewer(
+  media: Media,
+  id: number,
+): { stills: readonly string[]; trailer: string } {
+  const data = useTitleWindow(media, id).data;
+  return { stills: data?.stills ?? NO_STILLS, trailer: data?.trailer ?? '' };
 }
 
 /**
