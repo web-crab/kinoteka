@@ -108,7 +108,9 @@ test("a film's window keeps its scroll: a title from «Похожее» at its b
   await similar.scrollIntoViewIfNeeded();
   const scrolled = await win.evaluate((el) => el.scrollTop);
   expect(scrolled).toBeGreaterThan(300);
-  await similar.click();
+  // A click where the card is: Playwright's own would scroll again a card taller than this
+  // screen, and the window would be left elsewhere than measured.
+  await similar.dispatchEvent('click');
   await expect(title).toBeHidden();
   await win.getByRole('button', { name: 'Назад', exact: true }).click();
   await expect(title).toBeVisible();
