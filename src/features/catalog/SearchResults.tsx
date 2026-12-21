@@ -86,7 +86,7 @@ export function SearchResults(props: { found: SearchFound }) {
     <>
       {own.length > 0 && (
         <Block title="В кинотеке" count={own.length}>
-          <CatalogGrid cards={own} onOpen={opened} />
+          <CatalogGrid cards={own} onOpen={opened} long />
         </Block>
       )}
       {people.length > 0 && (

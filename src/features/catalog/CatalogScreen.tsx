@@ -18,7 +18,7 @@ function CatalogSection() {
   const { catalog } = useCatalog();
   const { view } = useCatalogPlace();
   const { cards } = useCards(visibleItems(catalog, view));
-  if (cards.length) return <CatalogGrid cards={cards} />;
+  if (cards.length) return <CatalogGrid cards={cards} long />;
   // An empty list, or tags that match nothing, say nothing: the list's title counts 0.
   // Only an empty catalog has a message.
   if (catalog.items.length) return null;
