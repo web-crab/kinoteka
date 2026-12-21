@@ -222,7 +222,7 @@ describe('the copy of the query cache on the disk', () => {
     vi.stubEnv('MODE', mode);
     const storage = new MemoryStorage();
     const backend = createFakeBackend({ storage, images: 'local' });
-    await createServices(backend, { storage }).restoreCache();
+    await createServices(backend, { storage }).restored;
   }
 
   afterEach(() => {

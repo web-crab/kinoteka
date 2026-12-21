@@ -38,10 +38,11 @@ export interface Services {
   /** The IMDb memory on the device: IndexedDB, or the page's memory in dev and tests. */
   memoryDisk: MemoryDisk;
   /**
-   * Reads the copy of the cache from IndexedDB, then keeps it up to date; called once,
-   * before the first render. Nothing in tests.
+   * The copy of the query cache read from IndexedDB, kept up to date from then on; null
+   * without a disk (dev, tests). The first frame does not wait for it, the queries and the
+   * windows' loaders do (App, router.tsx): a slow disk no longer than a second.
    */
-  restoreCache(): Promise<void>;
+  restored: Promise<void> | null;
   clearTmdbCache(): Promise<void>;
 }
 
@@ -142,6 +143,12 @@ export function createServices(
     (import.meta.env.MODE !== 'development' &&
       typeof indexedDB !== 'undefined');
   const disk = persist ? diskCache(queryClient, backend.kvPrefix) : null;
+  const restored = disk
+    ? Promise.race([
+        disk.restore(),
+        new Promise<void>((done) => setTimeout(done, 1000)),
+      ])
+    : null;
 
   return {
     backend,
@@ -154,7 +161,7 @@ export function createServices(
     notify,
     queryClient,
     memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
-    restoreCache: async () => disk?.restore(),
+    restored,
     async clearTmdbCache() {
       if (disk) await disk.clear();
       else queryClient.clear();

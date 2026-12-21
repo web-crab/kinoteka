@@ -13,11 +13,6 @@ import { loadBackend } from './backend';
 async function start() {
   const services = createServices(await loadBackend());
   const router = createAppRouter(services);
-  // Cards show their scores from the first frame; a slow disk waits no longer than a second.
-  await Promise.race([
-    services.restoreCache(),
-    new Promise((resolve) => setTimeout(resolve, 1000)),
-  ]);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App services={services} router={router} />

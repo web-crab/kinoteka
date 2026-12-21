@@ -92,10 +92,11 @@ export function forDisk(
 }
 
 /**
- * The query cache on the disk, under `${prefix}cache`. `restore` reads it before the first
- * render, so windows and awards show at once, and from then on saves a change a second
- * after it, when the browser is idle: never inside a hover or a render. When the page goes
- * to the background (another tab, the phone locked), what waits is written at once.
+ * The query cache on the disk, under `${prefix}cache`. `restore` reads it before any query
+ * runs (services.restored), so windows and awards come from it; from then on it saves a
+ * change a second after it, when the browser is idle: never inside a hover or a render.
+ * When the page goes to the background (another tab, the phone locked), what waits is
+ * written at once.
  */
 export function diskCache(
   client: QueryClient,
