@@ -49,7 +49,7 @@ it('profession tabs', async () => {
   expect(cards).toHaveLength(1);
   // The score is the memory's: the card shows it before it is in sight.
   expect(cards[0]).toHaveAccessibleName(
-    /^Топчик Матрица 1999, боевик, фантастика рейтинг 8\.7/,
+    /^Топчик Матрица 1999, 2 ч 16 мин Боевик, фантастика рейтинг 8\.7/,
   );
 });
 

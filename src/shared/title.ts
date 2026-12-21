@@ -5,6 +5,7 @@ import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { similarOf, similarPool } from './domain/similar';
 import type { Item, Media } from './domain/types';
+import { useOwnedAt } from './owned';
 import type { TitleWindow } from './tmdb/window';
 import { useTitleWindow } from './tmdb/windowQueries';
 
@@ -28,7 +29,10 @@ export interface Title {
   error: string | null;
   /** «Все части», own titles with their lists. */
   parts: readonly Card[];
-  /** «Похожее»: once the memory is read, at once in its order. */
+  /**
+   * «Похожее»: once the memory is read, at once in its order; without the catalog's titles
+   * of when TMDB answered.
+   */
   similar: readonly Card[];
 }
 
@@ -49,8 +53,15 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     mine ?? kept ?? (passed?.id === itemId ? passed : undefined) ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
+  // The catalog's titles as they were when TMDB answered: one saved from «Похожее» stays.
+  const owned = useOwnedAt(data);
   const pool = useCards(
-    data ? similarPool(data.similar, [...data.parts, ...catalog.items]) : [],
+    data
+      ? similarPool(data.similar, [
+          ...data.parts,
+          ...[...owned].map((ownId) => ({ id: ownId })),
+        ])
+      : [],
     { status: true },
   );
   return {

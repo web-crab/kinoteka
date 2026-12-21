@@ -1,9 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
+import { setStatus } from './domain/catalog';
 import { DEFAULT_VIEW } from './domain/filters';
 import type { Cfg, View } from './domain/types';
 import { useSearch } from './search';
@@ -35,6 +36,38 @@ it("TMDB's titles not in the catalog and its people, once the answer comes; own 
   expect(result.current.people.map((p) => p.name)).toEqual(['Киану Ривз']);
   expect(result.current.error).toBeNull();
   expect(result.current.own.map((i) => i.id)).toContain('movie:603');
+});
+
+it("a title saved from TMDB's results stays among them, not in own titles, until the next query", async () => {
+  const { services, wrapper } = setup();
+  const { result, rerender } = renderHook(
+    ({ q }) => useSearch(q, DEFAULT_VIEW),
+    {
+      wrapper,
+      initialProps: { q: 'ри' },
+    },
+  );
+  await waitFor(() => expect(result.current.current).toBe(true));
+  const reloaded = result.current.found[0]!;
+  act(() =>
+    services.catalog.change(
+      setStatus(reloaded, 'later', reloaded.kind, '2026-12-21T10:00:00.000Z'),
+      'Напотом: Матрица: Перезагрузка',
+    ),
+  );
+  expect(result.current.found.map((i) => i.id)).toEqual([
+    'movie:604',
+    'movie:55931',
+  ]);
+  expect(result.current.own.map((i) => i.id)).not.toContain('movie:604');
+  // The next query: TMDB's titles without the catalog's, the saved one among own titles.
+  rerender({ q: 'рил' });
+  await waitFor(() => expect(result.current.current).toBe(true));
+  rerender({ q: 'ри' });
+  await waitFor(() =>
+    expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']),
+  );
+  expect(result.current.own.map((i) => i.id)).toContain('movie:604');
 });
 
 it('the type narrows own and found titles alike; the filters still count all of TMDB', async () => {

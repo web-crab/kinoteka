@@ -65,7 +65,7 @@ it("saving an OMDb key: a series' card on screen gets its Emmy at once", async (
   const main = () => screen.getByRole('main');
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Настройки' }));
@@ -74,7 +74,7 @@ it("saving an OMDb key: a series' card on screen gets its Emmy at once", async (
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе 8 «Эмми»',
+      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе 8 «Эмми»',
     }),
   ).toBeVisible();
 });

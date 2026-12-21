@@ -9,9 +9,12 @@ import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { CARD_LINK, CardFrame, PICTURE } from './CardFrame';
+import { CardCorner } from './CardCorner';
 import { PosterInfo } from './PosterInfo';
+
+/** A line under the title: as tall when empty, so the cards of a row are as tall. */
+const LINE = 'min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400';
 
 /** Over the poster of the title open now, its plates too: a dark veil and «Вы здесь» in the middle. */
 function Here() {
@@ -32,9 +35,11 @@ function Here() {
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * It draws the card `useCards` made: the title on one line; under it the years and the
- * genres (cut short where the card is narrow); on the poster the score, the award, the top
- * place, its list. Its one request: a series' Emmys, once the card is in sight (`useEmmy`).
+ * It draws the card `useCards` made, all of it without a pointer (a TV, a phone): the title;
+ * under it the years and a film's length or a series' seasons (short on a narrow card), then
+ * the genres; on the poster the score and the award, the top place, and where the list shows
+ * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). Its
+ * one request: a series' Emmys, once the card is in sight (`useEmmy`).
  */
 export function TitleCard(props: {
   card: Card;
@@ -51,45 +56,65 @@ export function TitleCard(props: {
   const card = useEmmy(props.card, seen);
   const { item, status } = card;
   return (
-    <WindowLink
-      to={titleTo(item)}
-      item={item}
-      ref={ref}
-      current={props.current}
-      replace={props.replace}
+    // The pointer over the corner keeps the card under it: both are in the `group`. The open
+    // title: no hover.
+    <div
       className={cx(
-        'group relative flex flex-col gap-1.5 p-0 text-left outline-none',
+        'group relative',
         CARD_LINK,
-        // The open title: no hover; the title and the line under it dimmed (the poster's
-        // frame is the last child and carries «Вы здесь»).
-        props.current && 'pointer-events-none *:not-last:opacity-60',
+        props.current && 'pointer-events-none',
       )}
-      onOpen={() => props.onOpen?.(item)}
     >
-      {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-      <span className="truncate text-sm leading-tight font-bold">
-        {item.title}
-      </span>{' '}
-      <span className="-mt-0.5 min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400">
-        {card.line}
-      </span>{' '}
-      {/* First on screen, last for a screen reader: the title is heard before the score. */}
-      <CardFrame className="-order-1">
-        <Poster
-          item={item}
-          sizes={props.sizes}
-          className="isolate w-full"
-          imgClassName={PICTURE}
-        />
-        {/* A hairline inside the edge keeps a dark poster apart from the page. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
-        />
-        {status && <StatusBadge status={status} />}
-        <PosterInfo card={card} />
-        {props.current && <Here />}
-      </CardFrame>
-    </WindowLink>
+      <WindowLink
+        to={titleTo(item)}
+        item={item}
+        ref={ref}
+        current={props.current}
+        replace={props.replace}
+        className={cx(
+          'group relative @container flex flex-col gap-1.5 p-0 text-left outline-none',
+          CARD_LINK,
+          // The open title: the title and the lines under it dimmed (the poster's frame is
+          // the last child and carries «Вы здесь»).
+          props.current && '*:not-last:opacity-60',
+        )}
+        onOpen={() => props.onOpen?.(item)}
+      >
+        {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
+        <span className="truncate text-sm leading-tight font-bold">
+          {item.title}
+        </span>{' '}
+        <span className={cx('-mt-0.5', LINE)}>
+          {card.short === card.line ? (
+            card.line
+          ) : (
+            <>
+              <span className="@max-[240px]:sr-only">{card.line}</span>
+              <span aria-hidden="true" className="hidden @max-[240px]:inline">
+                {card.short}
+              </span>
+            </>
+          )}
+        </span>{' '}
+        <span className={cx('-mt-1', LINE)}>{card.genreLine}</span>{' '}
+        {/* First on screen, last for a screen reader: the title is heard before the score. */}
+        <CardFrame className="-order-1">
+          <Poster
+            item={item}
+            sizes={props.sizes}
+            className="isolate w-full"
+            imgClassName={PICTURE}
+          />
+          {/* A hairline inside the edge keeps a dark poster apart from the page. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
+          />
+          <PosterInfo card={card} />
+          {props.current && <Here />}
+        </CardFrame>
+      </WindowLink>
+      {!props.current && <CardCorner card={card} />}
+    </div>
   );
 }

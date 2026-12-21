@@ -53,11 +53,14 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
   const main = page.getByRole('main');
   const card = main.getByRole('link').first();
   const columns = () =>
-    card.evaluate(
-      (c) =>
-        getComputedStyle(c.parentElement!).gridTemplateColumns.split(' ')
-          .length,
-    );
+    card.evaluate((c) => {
+      // The grid around the card: its corner shares a box with the link.
+      let grid = c.parentElement!;
+      while (getComputedStyle(grid).display !== 'grid') {
+        grid = grid.parentElement!;
+      }
+      return getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    });
   // The left column at 1024 px takes a column away: the cards keep their width.
   for (const [width, n] of [
     [390, 2],

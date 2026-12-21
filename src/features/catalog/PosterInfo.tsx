@@ -2,20 +2,22 @@ import { Star } from 'lucide-react';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { Statuette } from '../../shared/ui/Statuette';
+import { ON_POSTER_SHADOW } from './CardCorner';
 
 /** From this score up the star is in the accent colour; below it is grey. */
 export const GOOD = 7;
 
-const CHIP =
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums max-[480px]:px-1.5 max-[480px]:py-0.5 max-[480px]:text-[11px]';
+/** A plate, 22 px high, its middle 17 px from the poster's top: the corner's icon is on its line. */
+const CHIP = cx(
+  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums',
+  ON_POSTER_SHADOW,
+);
 
 /**
  * What sits on a card's poster: at the upper left the score (a muted «—» for a title the
- * memory does not hold) and a won award, at the
- * upper right (on a phone, where the row is too narrow, the lower right) the place among
- * 250 best of its type (IMDb); on hover or remote focus a panel with a film's runtime or
- * a series' seasons and episodes (the genres are under the title). A screen reader hears
- * the score, the place and the award.
+ * memory does not hold) and a won award, at the lower left the place among 250 best of its
+ * type (IMDb); the upper right is the corner's (`CardCorner`). A screen reader hears the
+ * score, the place and the award.
  */
 export function PosterInfo(props: { card: Card }) {
   const { rating, top, award } = props.card;
@@ -66,25 +68,11 @@ export function PosterInfo(props: { card: Card }) {
       {top && (
         <span
           aria-hidden="true"
-          className={`absolute top-1.5 right-1.5 z-[1] max-[480px]:top-auto max-[480px]:bottom-1.5 ${CHIP}`}
+          className={cx('absolute bottom-1.5 left-1.5 z-[1]', CHIP)}
         >
           № {top}
         </span>
       )}
-      <Panel more={props.card.more} />
     </>
-  );
-}
-
-function Panel(props: { more: string }) {
-  const { more } = props;
-  if (!more) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex translate-y-1 flex-col gap-0.5 rounded-b-xl bg-gradient-to-t from-mauve-950/95 via-mauve-950/70 to-transparent px-2.5 pt-10 pb-2.5 text-[12.5px] leading-snug text-mauve-300 opacity-0 transition-[opacity,translate] duration-[175ms] ease-in-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
-    >
-      <span className="font-bold text-mauve-100">{more}</span>
-    </span>
   );
 }

@@ -51,7 +51,9 @@ test('a card shows the years and genres, not the type or the country', async ({
   await login(page);
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),
-  ).toHaveAccessibleName(/^Интерстеллар 2014, приключения, драма рейтинг/);
+  ).toHaveAccessibleName(
+    /^Интерстеллар 2014, 2 ч 49 мин Приключения, драма рейтинг/,
+  );
   await statusTab(page, 'Топчик').click();
   await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
     /^Аркейн 2021–2024/,
@@ -61,13 +63,12 @@ test('a card shows the years and genres, not the type or the country', async ({
   );
 });
 
-test('on the poster: the score and the award at the upper left, the top place at the upper right, the status at the lower left', async ({
+test('on the poster: the score and the award at the upper left, the top place at the lower left, «Напотом» at the upper right; the length under the title', async ({
   page,
-}, info) => {
-  const phone = info.project.name === 'mobile';
+}) => {
   await page.goto('');
   await login(page);
-  await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
+  await page.getByRole('searchbox', { name: 'Поиск' }).fill('матрица');
   const card = page
     .getByRole('region', { name: 'В кинотеке' })
     .getByRole('link', { name: /^Топчик Матрица 1999/ });
@@ -77,37 +78,33 @@ test('on the poster: the score and the award at the upper left, the top place at
   const score = (await box(/^8\.7$/))!;
   const award = (await box(/^4$/))!;
   const top = (await box(/^№ 118$/))!;
-  const status = (await card
-    .locator('[aria-hidden="true"]', { hasText: /^Топчик$/ })
-    .first()
-    .boundingBox())!;
   const near = 12;
   expect(score.x - poster.x).toBeLessThan(near);
   expect(score.y - poster.y).toBeLessThan(near);
   expect(award.x).toBeGreaterThan(score.x + score.width - 1);
   expect(Math.abs(award.y - score.y)).toBeLessThan(2);
-  expect(poster.x + poster.width - (top.x + top.width)).toBeLessThan(near);
-  // A phone's card is too narrow for three in a row: the place goes to the lower right.
-  if (phone) {
-    expect(poster.y + poster.height - (top.y + top.height)).toBeLessThan(near);
-    expect(status.x + status.width).toBeLessThan(top.x);
-  } else {
-    expect(top.y - poster.y).toBeLessThan(near);
-    expect(award.x + award.width).toBeLessThan(top.x);
-  }
-  expect(status.x - poster.x).toBeLessThan(near);
-  expect(poster.y + poster.height - (status.y + status.height)).toBeLessThan(
-    near,
-  );
-  // On a phone the status is its icon alone.
-  if (phone) expect(status.width).toBeLessThan(30);
+  expect(top.x - poster.x).toBeLessThan(near);
+  expect(poster.y + poster.height - (top.y + top.height)).toBeLessThan(near);
+  // No pointer needed: the length is under the title.
+  await expect(card.getByText('1999, 2 ч 16 мин')).toBeVisible();
 
-  if (phone) return;
-  const panel = card.locator('[aria-hidden="true"]', {
-    hasText: '2 ч 16 мин',
+  // A title not in the catalog: «Напотом» in its poster's upper right corner.
+  const found = page.getByRole('region', { name: 'В каталоге' });
+  const later = found.getByRole('button', {
+    name: 'Напотом: Матрица: Перезагрузка',
   });
-  await expect(panel).toHaveCSS('opacity', '0');
-  await card.hover();
-  await expect(panel).toHaveCSS('opacity', '1');
-  await expect(panel).not.toContainText('в топе');
+  // Away from the cards: under the pointer a poster lifts and its picture grows.
+  await page.mouse.move(0, 0);
+  const corner = (await later.boundingBox())!;
+  const its = (await found
+    .getByRole('link', { name: /^Матрица: Перезагрузка/ })
+    .boundingBox())!;
+  expect(Math.abs(its.x + its.width - (corner.x + corner.width))).toBeLessThan(
+    1,
+  );
+  expect(Math.abs(corner.y - its.y)).toBeLessThan(1);
+  // A press saves the title and opens no window.
+  await later.click();
+  await expect(later).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

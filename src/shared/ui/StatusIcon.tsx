@@ -21,13 +21,20 @@ export function StatusIcon(props: {
   color?: string;
   className?: string;
   size?: number;
+  /**
+   * Filled, its line thinner, as the star of a score; the face of «Такое» stays a line:
+   * filled, its eyes and mouth would be gone.
+   */
+  solid?: boolean;
 }) {
   const Icon = ICONS[props.status];
+  const fill = props.solid && props.status !== 'disliked';
   return (
     <Icon
       aria-hidden="true"
       size={props.size ?? 18}
-      strokeWidth={2.2}
+      strokeWidth={fill ? 1.6 : 2.2}
+      fill={fill ? 'currentColor' : 'none'}
       color={props.color ?? 'currentColor'}
       className={props.className ?? 'flex-none'}
     />

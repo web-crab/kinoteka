@@ -33,7 +33,7 @@ export function SearchResults(props: { search: Search }) {
   const { search } = props;
   const { query, current, people } = search;
   const own = useCards(search.own, { status: true }).cards;
-  const found = useCards(search.found).cards;
+  const found = useCards(search.found, { status: true }).cards;
 
   let tmdb: ReactNode = null;
   if (view.tg.length) {

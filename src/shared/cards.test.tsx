@@ -56,7 +56,8 @@ it("useCards: the memory's cards, the catalog's lists and the list's top; nobody
   await waitFor(() => expect(result.current.ready).toBe(true));
   const { cards } = result.current;
   expect(cards.map((c) => c.rating)).toEqual([8.7, 8.6, null]);
-  expect(cards.map((c) => c.status)).toEqual(['liked', 'later', undefined]);
+  // Null: not in the catalog, the card offers «Напотом».
+  expect(cards.map((c) => c.status)).toEqual(['liked', 'later', null]);
   expect(cards[1]!.top).toBe(43);
   expect(omdb).not.toHaveBeenCalled();
   expect(tmdbAsked).not.toHaveBeenCalled();

@@ -1,11 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { fix } from './domain/catalog';
+import { fix, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
 import { useTitle } from './title';
 
@@ -47,12 +47,38 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
   expect(result.current.card).toMatchObject({ rating: 8.7, top: 118 });
   expect(result.current.parts.map((c) => [c.item.tmdb, c.status])).toEqual([
     [603, 'liked'],
-    [604, undefined],
-    [605, undefined],
-    [624860, undefined],
+    [604, null],
+    [605, null],
+    [624860, null],
   ]);
   expect(result.current.similar.length).toBeGreaterThan(0);
   expect(result.current.error).toBeNull();
+});
+
+it('a title saved from «Похожее» stays there with its list until the next answer', async () => {
+  const { services, wrapper } = setup();
+  const { result, rerender } = renderHook(({ id }) => useTitle('movie', id), {
+    wrapper,
+    initialProps: { id: 603 },
+  });
+  await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
+  const t2 = result.current.similar.find((c) => c.item.tmdb === 280)!;
+  expect(t2.status).toBeNull();
+  act(() =>
+    services.catalog.change(
+      setStatus(t2.item, 'later', t2.item.kind, '2026-12-21T10:00:00.000Z'),
+      'Напотом: Терминатор 2',
+    ),
+  );
+  expect(
+    result.current.similar.map((c) => [c.item.tmdb, c.status]),
+  ).toContainEqual([280, 'later']);
+  // Another window and back: the catalog's titles are hidden again.
+  rerender({ id: 13 });
+  await waitFor(() => expect(result.current.data?.item.tmdb).toBe(13));
+  rerender({ id: 603 });
+  await waitFor(() => expect(result.current.data?.item.tmdb).toBe(603));
+  expect(result.current.similar.map((c) => c.item.tmdb)).not.toContain(280);
 });
 
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {

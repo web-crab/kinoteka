@@ -11,15 +11,6 @@ export function yearsOf(
   return `${year}–${ended ?? '…'}`;
 }
 
-/** The line under a card's title, where the country was: «1999, боевик, фантастика». */
-export function cardLine(
-  year: string,
-  ended: number | null | undefined,
-  genres: readonly string[],
-): string {
-  return genresText([yearsOf(year, ended), ...genres].filter(Boolean));
-}
-
 // Short names where the browser's are long, and countries that are gone (TMDB keeps them).
 const NAMES: Record<string, string> = {
   US: 'США',
@@ -73,11 +64,21 @@ export function runtimeText(min: number | null | undefined): string {
   return `${hours ? `${hours} ч ` : ''}${min % 60} мин`;
 }
 
-/** «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. */
-export function seasonsText(seasons: number, episodes: number): string {
+/**
+ * «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. `short`,
+ * for a narrow card: «8 сез., 73 сер.».
+ */
+export function seasonsText(
+  seasons: number,
+  episodes: number,
+  short = false,
+): string {
   if (!seasons) return '';
-  const s = plural(seasons, 'сезон', 'сезона', 'сезонов');
-  return episodes ? `${s}, ${plural(episodes, 'серия', 'серии', 'серий')}` : s;
+  const s = short
+    ? `${seasons} сез.`
+    : plural(seasons, 'сезон', 'сезона', 'сезонов');
+  if (!episodes) return s;
+  return `${s}, ${short ? `${episodes} сер.` : plural(episodes, 'серия', 'серии', 'серий')}`;
 }
 
 // IMDb's genres (src/shared/memory/codec.ts) in Russian, lower case as TMDB names them.

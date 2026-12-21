@@ -57,7 +57,7 @@ export interface Cards {
 
 /**
  * Any list of titles as cards (`toCard`), at once. `status`: each card carries its list in
- * the catalog; `top`: places in that top, not in each title's type.
+ * the catalog, null for a title not in it; `top`: places in that top, not in each title's type.
  */
 export function useCards(
   items: readonly Item[],
@@ -68,7 +68,7 @@ export function useCards(
   const cards = items.map((item) =>
     toCard(item, memory, {
       top,
-      status: status ? itemOf(catalog, item.id)?.status : undefined,
+      status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
     }),
   );
   return { cards, ready: settled };

@@ -230,12 +230,12 @@ it("without an OMDb key a card shows the memory's IMDb score and Oscars, a serie
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
+      name: 'Матрица 1999, 2 ч 16 мин Боевик, фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
     }),
   ).toBeVisible();
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });
@@ -252,12 +252,12 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   await waitFor(() => expect(answers).toHaveLength(1));
   expect(
     await within(main()).findByRole('link', {
-      name: /^Матрица 1999, боевик, фантастика рейтинг 8\.7 /,
+      name: /^Матрица 1999, 2 ч 16 мин Боевик, фантастика рейтинг 8\.7 /,
     }),
   ).toBeVisible();
   const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
   expect(arcane).toHaveAccessibleName(
-    'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
+    'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
   );
   act(() =>
     answers[0]!({
@@ -267,7 +267,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   );
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе 2 «Эмми»',
+      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе 2 «Эмми»',
     }),
   ).toBeVisible();
 });
@@ -281,7 +281,7 @@ it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", a
   await renderAppWith(services);
   expect(
     await within(main()).findByRole('link', {
-      name: 'Аркейн 2021–2024, боевик, приключения рейтинг 9.0 № 3 в топе',
+      name: 'Аркейн 2021–2024, 2 сезона, 18 серий Боевик, приключения рейтинг 9.0 № 3 в топе',
     }),
   ).toBeVisible();
 });

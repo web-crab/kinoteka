@@ -2,8 +2,8 @@ import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
 import type { Award } from './awards';
 import {
-  cardLine,
   genreNames,
+  genresText,
   runtimeText,
   seasonsText,
   yearsOf,
@@ -13,8 +13,15 @@ import type { Item, KindFilter, Status } from './types';
 /** What a title's card shows, ready to draw. */
 export interface Card {
   item: Item;
-  /** «1999, боевик, фантастика», «2021–2024, боевик»; '' without them. */
+  /**
+   * Under the title: the years, a film's length or a series' seasons and episodes: «1999,
+   * 2 ч 16 мин», «2021–2024, 2 сезона, 18 серий»; the years alone without them.
+   */
   line: string;
+  /** The line on a narrow card: «2021–2024, 2 сез., 18 сер.»; a film's is the line. */
+  short: string;
+  /** The line under it: «Боевик, фантастика»; '' none. */
+  genreLine: string;
   /** The line's years, for the window: «1999», «2021–2024». */
   years: string;
   /** The line's genres, for the window: «боевик, фантастика»; '' none. */
@@ -24,10 +31,13 @@ export interface Card {
   /** The place in the top of its type, or of the list's top; null outside it. */
   top: number | null;
   award: Award | null;
-  /** The plate under the pointer: «2 ч 16 мин», «8 сезонов, 73 серии»; '' none. */
+  /** A film's length or a series' seasons, for the window: «2 ч 16 мин», «8 сезонов, 73 серии»; '' none. */
   more: string;
-  /** Its list in the catalog, where the list shows it. */
-  status: Status | undefined;
+  /**
+   * Its list in the catalog, where the list shows lists: null, not in the catalog (the card
+   * offers «Напотом»); undefined, the list does not show them.
+   */
+  status: Status | null | undefined;
   /** A series' IMDb id, for its Emmys (`withEmmy`); '' otherwise. */
   imdb: string;
 }
@@ -36,21 +46,27 @@ export interface Card {
 export function toCard(
   item: Item,
   memory: Memory | null,
-  options: { top?: KindFilter; status?: Status } = {},
+  options: { top?: KindFilter; status?: Status | null } = {},
 ): Card {
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);
+  const years = yearsOf(item.year, row?.ended);
+  const more = (short?: boolean) =>
+    row?.seasons
+      ? seasonsText(row.seasons, row.episodes ?? 0, short)
+      : runtimeText(row?.runtime);
+  const line = (text: string) => [years, text].filter(Boolean).join(', ');
   return {
     item,
-    line: cardLine(item.year, row?.ended, genres),
-    years: yearsOf(item.year, row?.ended),
+    line: line(more()),
+    short: line(more(true)),
+    genreLine: genresText(genres),
+    years,
     genres: genres.join(', '),
     rating: memory ? (row ? row.score10 / 10 : null) : undefined,
     top: memory?.place(options.top ?? item.kind, item) ?? null,
     award: memory?.oscar(item) ?? null,
-    more: row?.seasons
-      ? seasonsText(row.seasons, row.episodes ?? 0)
-      : runtimeText(row?.runtime),
+    more: more(),
     status: options.status,
     imdb: row?.imdb ? imdbId(row.imdb) : '',
   };

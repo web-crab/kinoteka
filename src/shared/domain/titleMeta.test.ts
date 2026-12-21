@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cardLine,
   countryName,
   genreNames,
   genresText,
@@ -31,18 +30,6 @@ describe('years on a card', () => {
     expect(yearsOf('', null)).toBe('');
   });
 
-  it('the line under the title: the years, then the genres', () => {
-    expect(cardLine('1999', undefined, ['боевик', 'фантастика'])).toBe(
-      '1999, боевик, фантастика',
-    );
-    expect(cardLine('2021', 2024, ['боевик', 'приключения'])).toBe(
-      '2021–2024, боевик, приключения',
-    );
-    expect(cardLine('1999', undefined, [])).toBe('1999');
-    // No year: the genres, the first capitalized.
-    expect(cardLine('', undefined, ['драма'])).toBe('Драма');
-    expect(cardLine('', undefined, [])).toBe('');
-  });
 });
 
 describe('country on a card', () => {
@@ -81,6 +68,10 @@ describe('the panel of a card', () => {
     expect(seasonsText(2, 21)).toBe('2 сезона, 21 серия');
     expect(seasonsText(3, 0)).toBe('3 сезона');
     expect(seasonsText(0, 10)).toBe('');
+    // A narrow card: «сез.» and «сер.», whatever the number.
+    expect(seasonsText(8, 73, true)).toBe('8 сез., 73 сер.');
+    expect(seasonsText(1, 1, true)).toBe('1 сез., 1 сер.');
+    expect(seasonsText(3, 0, true)).toBe('3 сез.');
   });
 
   it("IMDb's genres in Russian: two at most, a cartoon's «мультфильм» left out (the poster says it)", () => {

@@ -1,16 +1,10 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
-import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
+import { fix, toggleTag } from '../../shared/domain/catalog';
 import { packTitles } from '../../shared/memory/codec';
 import { searchResults } from '../../shared/tmdb/map';
 import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
@@ -106,8 +100,8 @@ it('«Похожее» opens its title a step of history above the window', asyn
   expect(router.history.length).toBe(2);
 });
 
-it('«Похожее» hides the parts of the collection and the titles of the catalog, and follows the catalog', async () => {
-  const { services } = await renderApp({ path: '/movie/603' });
+it('«Похожее» hides the parts of the collection and the titles of the catalog', async () => {
+  await renderApp({ path: '/movie/603' });
   // TMDB's similar titles: «Перезагрузка» and «Революция» (the collection), «Терминатор 2».
   const similar = await within(win()).findByRole('region', {
     name: 'Похожее',
@@ -115,19 +109,6 @@ it('«Похожее» hides the parts of the collection and the titles of the c
   const cards = within(similar).getAllByRole('link');
   expect(cards).toHaveLength(1);
   expect(cards[0]).toHaveAccessibleName(/^Терминатор 2/);
-  const t2 = searchResults(response).items.find((i) => i.tmdb === 280) ?? {
-    ...reloaded,
-    id: 'movie:280',
-    tmdb: 280,
-    title: 'Терминатор 2',
-  };
-  act(() =>
-    services.catalog.change(
-      setStatus(t2, 'later', t2.kind, new Date().toISOString()),
-      '+ Терминатор 2',
-    ),
-  );
-  expect(within(win()).queryByRole('region', { name: 'Похожее' })).toBeNull();
 });
 
 it("«Похожее»: IMDb's best score first, a title the memory does not know last", async () => {
