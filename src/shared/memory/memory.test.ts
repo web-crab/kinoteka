@@ -49,32 +49,30 @@ const FILE: MemoryFile = {
 const film = (tmdb: number) => ({ media: 'movie' as const, tmdb });
 const series = (tmdb: number) => ({ media: 'tv' as const, tmdb });
 
-test("IMDb's score by the TMDB id any list gives: films and series apart", () => {
+test("a title by the TMDB id any list gives, at once: a film's score, genres, minutes", () => {
   const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.rating(film(603))).toBe(8.7);
-  expect(memory.rating(series(94605))).toBe(9);
-  // TMDB numbers films and series apart: series 603 is another title.
-  expect(memory.rating(series(603))).toBeNull();
-  expect(memory.rating(film(1))).toBeNull();
-});
-
-test("what a card shows of a title, at once: genres, minutes; a series' years, seasons, IMDb id", () => {
-  const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.facts(film(603))).toEqual({
+  expect(memory.title(film(603))).toEqual({
+    id: 603,
+    score10: 87,
     genres: ['Action', 'Sci-Fi'],
     runtime: 136,
-    seasons: 0,
-    episodes: 0,
   });
-  expect(memory.facts(series(94605))).toEqual({
+  expect(memory.title(film(1))).toBeNull();
+});
+
+test('a series: its score and genres, the year it ended (null running), seasons, IMDb number', () => {
+  const memory = readMemory(structuredClone(FILE))!;
+  expect(memory.title(series(94605))).toEqual({
+    id: 94605,
+    score10: 90,
     genres: ['Action', 'Adventure', 'Animation'],
-    runtime: 0,
+    imdb: 11126994,
     ended: null,
     seasons: 2,
     episodes: 18,
-    imdb: 'tt11126994',
   });
-  expect(memory.facts(film(1))).toBeNull();
+  // TMDB numbers films and series apart: series 603 is another title.
+  expect(memory.title(series(603))).toBeNull();
 });
 
 test('the Oscars of a film: the wins, else the nominations', () => {

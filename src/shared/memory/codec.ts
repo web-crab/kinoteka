@@ -183,6 +183,9 @@ export function readRow(table: TitleTable, id: number): TitleRow | null {
   return row;
 }
 
+/** 68646 → «tt0068646». */
+export const imdbId = (n: number): string => `tt${String(n).padStart(7, '0')}`;
+
 /** «tt0068646» → 68646; null for a person's id or anything else. */
 export function imdbNumber(id: string | undefined): number | null {
   const m = /^tt(\d+)$/.exec(id ?? '');

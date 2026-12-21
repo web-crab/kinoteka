@@ -3,7 +3,7 @@
 // from the site.
 import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
-import { packTitles, type TitleRow } from './codec.ts';
+import { imdbId, packTitles, type TitleRow } from './codec.ts';
 import { tmdbFind, type Links } from './links.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
@@ -61,7 +61,7 @@ export async function fillTop(
   for (let i = 0; i < candidates.length && top.length < want; i += AT_ONCE) {
     const batch = candidates
       .slice(i, i + AT_ONCE)
-      .map((t) => find(`tt${String(t.imdb).padStart(7, '0')}`));
+      .map((t) => find(imdbId(t.imdb)));
     for (const e of await Promise.all(batch)) {
       if (e && top.length < want) top.push(e);
     }

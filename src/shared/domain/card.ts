@@ -1,3 +1,4 @@
+import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
 import type { Award } from './awards';
 import {
@@ -37,21 +38,21 @@ export function toCard(
   memory: Memory | null,
   options: { top?: KindFilter; status?: Status } = {},
 ): Card {
-  const facts = memory?.facts(item) ?? null;
-  const genres = genreNames(facts?.genres ?? []);
+  const row = memory?.title(item) ?? null;
+  const genres = genreNames(row?.genres ?? []);
   return {
     item,
-    line: cardLine(item.year, facts?.ended, genres),
-    years: yearsOf(item.year, facts?.ended),
+    line: cardLine(item.year, row?.ended, genres),
+    years: yearsOf(item.year, row?.ended),
     genres: genres.join(', '),
-    rating: memory ? memory.rating(item) : undefined,
+    rating: memory ? (row ? row.score10 / 10 : null) : undefined,
     top: memory?.place(options.top ?? item.kind, item) ?? null,
     award: memory?.oscar(item) ?? null,
-    more: facts?.seasons
-      ? seasonsText(facts.seasons, facts.episodes)
-      : runtimeText(facts?.runtime),
+    more: row?.seasons
+      ? seasonsText(row.seasons, row.episodes ?? 0)
+      : runtimeText(row?.runtime),
     status: options.status,
-    imdb: facts?.imdb ?? '',
+    imdb: row?.imdb ? imdbId(row.imdb) : '',
   };
 }
 

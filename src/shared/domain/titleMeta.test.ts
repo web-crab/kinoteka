@@ -15,11 +15,11 @@ describe('years on a card', () => {
   });
 
   it('an ended series: first and last year', () => {
-    expect(yearsOf('2011', '2019')).toBe('2011–2019');
+    expect(yearsOf('2011', 2019)).toBe('2011–2019');
   });
 
   it('a series that ended the year it began: the year twice, so it reads as a series', () => {
-    expect(yearsOf('2012', '2012')).toBe('2012–2012');
+    expect(yearsOf('2012', 2012)).toBe('2012–2012');
   });
 
   it('a running series: «с» and the first year', () => {
@@ -27,7 +27,7 @@ describe('years on a card', () => {
   });
 
   it('no first year: nothing', () => {
-    expect(yearsOf('', '2019')).toBe('');
+    expect(yearsOf('', 2019)).toBe('');
     expect(yearsOf('', null)).toBe('');
   });
 
@@ -35,7 +35,7 @@ describe('years on a card', () => {
     expect(cardLine('1999', undefined, ['боевик', 'фантастика'])).toBe(
       '1999, боевик, фантастика',
     );
-    expect(cardLine('2021', '2024', ['боевик', 'приключения'])).toBe(
+    expect(cardLine('2021', 2024, ['боевик', 'приключения'])).toBe(
       '2021–2024, боевик, приключения',
     );
     expect(cardLine('1999', undefined, [])).toBe('1999');

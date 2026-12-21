@@ -40,6 +40,7 @@ import {
   OSCAR_CATEGORIES,
   oscarQueries,
 } from '../src/shared/memory/job.ts';
+import { imdbId } from '../src/shared/memory/codec.ts';
 import {
   findLink,
   linkAll,
@@ -124,7 +125,7 @@ rated.clear();
 console.log(`title.episode: серии ${episodes.size} сериалов, ${took()}`);
 
 const asIs = (t: Title): TopEntry => ({
-  imdb: `tt${String(t.imdb).padStart(7, '0')}`,
+  imdb: imdbId(t.imdb),
   tmdb: 0,
   title: t.title,
   orig: t.title,

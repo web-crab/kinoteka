@@ -5,7 +5,7 @@
  */
 export function yearsOf(
   year: string,
-  ended: string | null | undefined,
+  ended: number | null | undefined,
 ): string {
   if (!year || ended === undefined) return year;
   return `${year}–${ended ?? '…'}`;
@@ -14,7 +14,7 @@ export function yearsOf(
 /** The line under a card's title, where the country was: «1999, боевик, фантастика». */
 export function cardLine(
   year: string,
-  ended: string | null | undefined,
+  ended: number | null | undefined,
   genres: readonly string[],
 ): string {
   return genresText([yearsOf(year, ended), ...genres].filter(Boolean));

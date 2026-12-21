@@ -170,25 +170,24 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
     },
   });
   const memory = readMemory(JSON.parse(JSON.stringify(file)))!;
-  expect(memory.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
-  expect(memory.rating({ media: 'tv', tmdb: 1399 })).toBe(9.2);
-  expect(memory.rating({ media: 'movie', tmdb: 50 })).toBe(5);
-  expect(memory.facts({ media: 'movie', tmdb: 603 })).toEqual({
+  expect(memory.title({ media: 'movie', tmdb: 50 })?.score10).toBe(50);
+  expect(memory.title({ media: 'movie', tmdb: 603 })).toEqual({
+    id: 603,
+    score10: 87,
     genres: ['Action', 'Sci-Fi'],
     runtime: 136,
-    seasons: 0,
-    episodes: 0,
   });
-  // A series: no minutes (IMDb's are an episode's), the years, seasons, and its IMDb id.
-  expect(memory.facts({ media: 'tv', tmdb: 1399 })).toEqual({
+  // A series: no minutes (IMDb's are an episode's), the years, seasons, and its IMDb number.
+  expect(memory.title({ media: 'tv', tmdb: 1399 })).toEqual({
+    id: 1399,
+    score10: 92,
     genres: ['Action', 'Adventure', 'Drama'],
-    runtime: 0,
-    ended: '2019',
+    imdb: 944947,
+    ended: 2019,
     seasons: 8,
     episodes: 73,
-    imdb: 'tt0944947',
   });
-  expect(memory.facts({ media: 'movie', tmdb: 1399 })).toBeNull();
+  expect(memory.title({ media: 'movie', tmdb: 1399 })).toBeNull();
   expect(memory.oscar({ media: 'movie', tmdb: 603 })).toMatchObject({
     won: true,
     count: 4,
