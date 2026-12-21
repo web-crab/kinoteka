@@ -38,11 +38,10 @@ describe('main award', () => {
 });
 
 describe('OMDb answer for a card', () => {
-  it("takes the main award; the score is the memory's, not OMDb's", () => {
+  it('takes the main award', () => {
     expect(
       omdbInfo({
         Response: 'True',
-        imdbRating: '8.7',
         Awards: 'Won 4 Oscars. 42 wins & 52 nominations total',
       }),
     ).toEqual({ award: { name: 'oscar', won: true, count: 4 } });
@@ -50,7 +49,7 @@ describe('OMDb answer for a card', () => {
 
   it('without an award or for an unknown title gives null', () => {
     expect(
-      omdbInfo({ Response: 'True', imdbRating: 'N/A', Awards: 'N/A' }),
+      omdbInfo({ Response: 'True', Awards: 'N/A' }),
     ).toEqual({ award: null });
     expect(
       omdbInfo({ Response: 'False', Error: 'Incorrect IMDb ID.' }),

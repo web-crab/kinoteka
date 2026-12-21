@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import search from '../../backend/fixtures/tmdb/search.json';
-import { isActing, searchItems, searchPeople, toItem } from './map';
+import { isActing, searchResults, toItem } from './map';
+
+const searchItems = (r: Parameters<typeof searchResults>[0]) =>
+  searchResults(r).items;
+const searchPeople = (r: Parameters<typeof searchResults>[0]) =>
+  searchResults(r).people;
 
 describe('search', () => {
   it('keeps films and series only, in TMDB order', () => {
@@ -62,8 +67,6 @@ describe('search', () => {
       orig: 'The Matrix',
       year: '1999',
       poster: '/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg',
-      overview:
-        'Хакер Нео узнаёт, что привычный мир — симуляция, созданная машинами.',
     });
     expect(toItem(search.results[2]!)).toMatchObject({
       kind: 'cartoon',

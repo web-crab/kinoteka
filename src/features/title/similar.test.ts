@@ -12,7 +12,6 @@ const film = (id: number): Item => ({
   orig: '',
   year: '2000',
   poster: '',
-  overview: '',
 });
 
 const ids = (items: readonly Item[]) => items.map((i) => i.tmdb);

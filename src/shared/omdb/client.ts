@@ -3,8 +3,6 @@ export interface OmdbTitle {
   Response: 'True' | 'False';
   /** With Response False: «Incorrect IMDb ID.», «Movie not found!»… */
   Error?: string;
-  /** «8.7» or «N/A» */
-  imdbRating?: string;
   /** «Won 4 Oscars. 42 wins & 52 nominations total» or «N/A» */
   Awards?: string;
 }

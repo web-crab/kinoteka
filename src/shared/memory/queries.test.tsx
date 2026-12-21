@@ -87,7 +87,7 @@ it('a new month: the new file replaces the copy', async () => {
   await disk.write({ sha: 's1', checked: 0, text: '{"v":1}' });
   const github = githubWith(async () => ({ sha: 's2', text: TEXT }));
   const memory = await fetchMemory(github, disk);
-  expect(memory?.date).toBe('2026-12-01');
+  expect(memory?.rating({ media: 'movie', tmdb: 603 })).toBe(8.7);
   expect((await disk.read())?.sha).toBe('s2');
 });
 

@@ -56,7 +56,6 @@ export interface TitleFacts {
 
 /** What the site reads from the memory: at once, by the TMDB id any list or record gives. */
 export interface Memory {
-  date: string;
   /** IMDb's score out of 10; null when the memory does not hold the title. */
   rating(title: Title): number | null;
   /** Genres, minutes, a series' years and seasons; null when the memory does not hold it. */
@@ -104,7 +103,6 @@ const toRecord = (e: TopEntry, kind: Kind): Item => {
     orig: e.orig,
     year: e.year,
     poster: e.poster,
-    overview: '',
   };
 };
 
@@ -131,7 +129,6 @@ export function readMemory(raw: unknown): Memory | null {
   // A top's places by id, made when a card first asks.
   const places = new Map<KindFilter, Map<string, number>>();
   return {
-    date: raw.date,
     rating(title) {
       const row = tables[title.media].at.get(title.tmdb);
       return row === undefined ? null : tables[title.media].scores[row]! / 10;

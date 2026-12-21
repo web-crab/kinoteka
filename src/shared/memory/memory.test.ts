@@ -50,7 +50,6 @@ const series = (tmdb: number) => ({ media: 'tv' as const, tmdb });
 
 test("IMDb's score by the TMDB id any list gives: films and series apart", () => {
   const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.date).toBe('2026-12-01');
   expect(memory.rating(film(603))).toBe(8.7);
   expect(memory.rating(series(94605))).toBe(9);
   // TMDB numbers films and series apart: series 603 is another title.
@@ -104,7 +103,6 @@ test('a top holds catalog records of its type', () => {
     orig: 'Побег из Шоушенка (orig)',
     year: '1994',
     poster: '/278.jpg',
-    overview: '',
   });
   expect(memory.tops.series[0]).toMatchObject({
     id: 'tv:1396',

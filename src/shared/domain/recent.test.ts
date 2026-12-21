@@ -34,7 +34,6 @@ const snapshotOfMatrix: Item = {
   orig: 'The Matrix',
   year: '1999',
   poster: '/m.jpg',
-  overview: '',
 };
 
 it('addQuery trims, puts the newest first and keeps six', () => {

@@ -22,14 +22,7 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
     orig: raw.original_title || raw.original_name || '',
     year: (raw.release_date || raw.first_air_date || '').slice(0, 4),
     poster: raw.poster_path || '',
-    overview: raw.overview || '',
   };
-}
-
-export function searchItems(resp: TmdbSearchResponse): Item[] {
-  return resp.results
-    .filter((r) => isMedia(r.media_type))
-    .map((r) => toItem(r));
 }
 
 /** What a person is known for, as a line under the face; nothing for the rarer crafts. */
@@ -49,24 +42,25 @@ function departmentOf(r: TmdbListItem): string {
   return DEPARTMENTS.get(dep) ?? '';
 }
 
-/** The people of a search, in TMDB order. */
-export function searchPeople(resp: TmdbSearchResponse): PersonRef[] {
-  return resp.results
-    .filter((r) => r.media_type === 'person')
-    .map((r) => ({
-      id: r.id,
-      name: r.name || '',
-      photo: r.profile_path || '',
-      sub: departmentOf(r),
-    }));
-}
-
-/** A search split in two: films and series, then people. */
+/** A search split in two: films and series, then people, each in TMDB order. */
 export function searchResults(resp: TmdbSearchResponse): {
   items: Item[];
   people: PersonRef[];
 } {
-  return { items: searchItems(resp), people: searchPeople(resp) };
+  const items: Item[] = [];
+  const people: PersonRef[] = [];
+  for (const r of resp.results) {
+    if (isMedia(r.media_type)) items.push(toItem(r));
+    else if (r.media_type === 'person') {
+      people.push({
+        id: r.id,
+        name: r.name || '',
+        photo: r.profile_path || '',
+        sub: departmentOf(r),
+      });
+    }
+  }
+  return { items, people };
 }
 
 export interface PersonRef {

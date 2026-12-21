@@ -31,10 +31,10 @@ export function removeQuery(r: Recent, q: string): Recent {
   return { ...r, queries: r.queries.filter((x) => x !== q) };
 }
 
-/** What a card needs; the status comes from the catalog and the score from TMDB. */
+/** What a card needs; the status comes from the catalog and the score from the memory. */
 function snapshot(item: Item): Item {
   const { id, tmdb, media, kind, title, orig, year, poster } = item;
-  return { id, tmdb, media, kind, title, orig, year, poster, overview: '' };
+  return { id, tmdb, media, kind, title, orig, year, poster };
 }
 
 /** The recent titles as the catalog has them now (status, tags, kind), else as opened. */
@@ -75,7 +75,6 @@ function readTitle(raw: unknown): Item | null {
     orig: text(o.orig),
     year: text(o.year),
     poster: text(o.poster),
-    overview: '',
   });
 }
 

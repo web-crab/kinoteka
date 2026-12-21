@@ -19,7 +19,6 @@ export interface TmdbListItem {
   release_date?: string;
   first_air_date?: string;
   poster_path?: string | null;
-  overview?: string;
   genre_ids?: number[];
   genres?: TmdbGenre[];
   origin_country?: string[];

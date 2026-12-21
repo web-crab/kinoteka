@@ -12,7 +12,7 @@ import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { fix, setStatus, toggleTag } from '../../shared/domain/catalog';
 import { packTitles } from '../../shared/memory/codec';
-import { searchItems } from '../../shared/tmdb/map';
+import { searchResults } from '../../shared/tmdb/map';
 import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectNoPhoto } from '../../test/photo';
 import {
@@ -23,7 +23,7 @@ import {
 } from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
-const reloaded = searchItems(response).find((i) => i.tmdb === 604)!;
+const reloaded = searchResults(response).items.find((i) => i.tmdb === 604)!;
 const win = () => screen.getByRole('dialog');
 const itemOf = (
   services: Awaited<ReturnType<typeof renderApp>>['services'],
@@ -115,7 +115,7 @@ it('«Похожее» hides the parts of the collection and the titles of the c
   const cards = within(similar).getAllByRole('link');
   expect(cards).toHaveLength(1);
   expect(cards[0]).toHaveAccessibleName(/^Терминатор 2/);
-  const t2 = searchItems(response).find((i) => i.tmdb === 280) ?? {
+  const t2 = searchResults(response).items.find((i) => i.tmdb === 280) ?? {
     ...reloaded,
     id: 'movie:280',
     tmdb: 280,

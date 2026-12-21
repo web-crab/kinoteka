@@ -39,7 +39,6 @@ const record = (tmdb: number, over: Partial<Item> = {}): Item => ({
   orig: '',
   year: '1999',
   poster: '',
-  overview: '',
   ...over,
 });
 

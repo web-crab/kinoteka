@@ -26,6 +26,9 @@ import topFixture from './fixtures/tmdb/top.json';
 // them (omdb.json), the tops of top.json. «Аниматрица» is a video on IMDb: not remembered.
 // The dev server's big catalog adds its 41 titles (fixtures/dev); the tops stay the same.
 
+/** OMDb's answers of the fixtures; the site reads only the awards, the fake memory the score too. */
+type OmdbFixture = OmdbTitle & { imdbRating?: string };
+
 interface ImdbFixture {
   /** «m603» a film, «t1399» a series. */
   tmdb: string;
@@ -40,11 +43,11 @@ interface ImdbFixture {
 
 const SMALL = {
   imdb: imdbFixture as Record<string, ImdbFixture>,
-  omdb: omdbFixture as Record<string, OmdbTitle>,
+  omdb: omdbFixture as Record<string, OmdbFixture>,
 };
 const BIG = {
   imdb: { ...SMALL.imdb, ...(devImdb as Record<string, ImdbFixture>) },
-  omdb: { ...SMALL.omdb, ...(devOmdb as Record<string, OmdbTitle>) },
+  omdb: { ...SMALL.omdb, ...(devOmdb as Record<string, OmdbFixture>) },
 };
 
 const linkOf = (f: ImdbFixture): Link => ({
