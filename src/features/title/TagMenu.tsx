@@ -1,5 +1,5 @@
-import { Check, Plus, Search } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useOpen } from '../../app/overlay';
 import {
@@ -10,17 +10,19 @@ import {
   toggleTag,
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
+import { cx } from '../../shared/lib/cx';
 
-// No size or colour here: a row adds its own (two text colours would fight in the CSS).
-const ROW =
-  'flex h-10 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-left font-semibold whitespace-nowrap hover:bg-mauve-800';
+/** A tag's chip: the title's under the lists and the menu's, one size. */
+const CHIP =
+  'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with a
- * field «Найти или создать» and every tag of the catalog, checked as on the title. The menu
- * is no step of history: Esc, a click or Tab elsewhere in the window close it alone; «Назад»
- * leaves the window, menu and all.
- * A computer: under the button, 250 px; a phone: a panel at the bottom of the screen.
+ * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with
+ * every tag of the catalog as a chip, lit when on the title, and «+ Новый тег», which
+ * turns into a field. No field takes the focus by itself: on a TV it brings up the
+ * keyboard. The menu is no step of history: Esc, a click or Tab elsewhere in the window
+ * close it alone; «Назад» leaves the window, menu and all.
+ * A computer: under the button, 380 px; a phone: a panel at the bottom of the screen.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
@@ -28,17 +30,17 @@ export function TagMenu(props: { item: Item }) {
   const { catalog } = useCatalog();
   const openSheet = useOpen();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState('');
+  // Where the focus goes once the menu is drawn: a tag's chip, or «Новый тег» (null).
+  const [aim, setAim] = useState<{ tag: string | null } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const chips = useRef(new Map<string, HTMLButtonElement>());
   const mine = item.tags ?? [];
   const tags = allTags(catalog);
-  const typed = cleanTag(query);
-  const found = tags.filter((t) =>
-    t.toLowerCase().includes(typed.toLowerCase()),
-  );
-  const same = tags.find((t) => t.toLowerCase() === typed.toLowerCase());
-  const exists = same !== undefined;
+  const name = cleanTag(draft);
 
   const toggle = (tag: string) => {
     const on = !mine.includes(tag);
@@ -47,17 +49,35 @@ export function TagMenu(props: { item: Item }) {
       commitMessage.tag(on, tag, item.title),
     );
   };
-  const create = (tag: string) => {
-    services.catalog.change(
-      addTag(item.id, tag),
-      commitMessage.tag(true, tag, item.title),
-    );
-    setQuery('');
+  // A name the catalog has, in any case, puts that tag on; a new one is made first.
+  const submit = () => {
+    if (!name) return;
+    const same = tags.find((t) => t.toLowerCase() === name.toLowerCase());
+    if (!same) {
+      services.catalog.change(
+        addTag(item.id, name),
+        commitMessage.tag(true, name, item.title),
+      );
+    } else if (!mine.includes(same)) toggle(same);
+    setAdding(false);
+    setDraft('');
+    setAim({ tag: same ?? name });
+  };
+  const stopAdding = () => {
+    setAdding(false);
+    setDraft('');
+    setAim({ tag: null });
   };
   const close = () => {
     setOpen(false);
-    setQuery('');
+    setAdding(false);
+    setDraft('');
   };
+
+  useEffect(() => {
+    if (!aim) return;
+    (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
+  }, [aim]);
 
   // A click or Tab elsewhere in the window closes the menu. Not the left column: its click
   // closes the window, menu included, by itself.
@@ -70,10 +90,15 @@ export function TagMenu(props: { item: Item }) {
     const onDown = (e: PointerEvent) => {
       if (outside(e.target)) close();
     };
-    // Esc, wherever the focus is (it may fall to the page): the menu, not the window.
+    // Esc, wherever the focus is (it may fall to the page): the field first, then the
+    // menu, never the window.
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
+      if (adding) {
+        stopAdding();
+        return;
+      }
       close();
       plusRef.current?.focus();
     };
@@ -85,21 +110,6 @@ export function TagMenu(props: { item: Item }) {
     };
   });
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const items = [
-      ...(rootRef.current?.querySelectorAll<HTMLElement>(
-        '[data-menu] input, [data-menu] button',
-      ) ?? []),
-    ];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    const next = items[at + (e.key === 'ArrowDown' ? 1 : -1)];
-    if (next) {
-      e.preventDefault();
-      next.focus();
-    }
-  };
-
   // A menu closed with the focus lost (it was in the menu, or on the page): back to «+ Тег».
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -110,18 +120,19 @@ export function TagMenu(props: { item: Item }) {
     wasOpen.current = open;
   }, [open]);
 
-  // Each opening starts with an empty field, however the last one was closed.
-  const openMenu = () => {
+  // Each opening starts on the chip it came from (the first for «+ Тег»), with no field.
+  const openMenu = (tag?: string) => {
     if (open) return;
-    setQuery('');
+    setAdding(false);
+    setDraft('');
     setOpen(true);
+    setAim({ tag: tag ?? tags[0] ?? null });
   };
 
   return (
     <div
       ref={rootRef}
       className="relative flex flex-wrap gap-1.5"
-      onKeyDown={onKeyDown}
       onBlur={(e) => {
         const to = e.relatedTarget;
         if (
@@ -140,8 +151,8 @@ export function TagMenu(props: { item: Item }) {
           type="button"
           aria-haspopup="true"
           aria-expanded={open}
-          onClick={openMenu}
-          className="inline-flex h-8 items-center rounded-full bg-mauve-800 px-3 text-sm font-semibold text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+          onClick={() => openMenu(tag)}
+          className={cx(CHIP, 'bg-mauve-800 text-mauve-100')}
         >
           {tag}
         </button>
@@ -151,8 +162,8 @@ export function TagMenu(props: { item: Item }) {
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={openMenu}
-        className="inline-flex h-8 items-center gap-1 rounded-full bg-mauve-900 px-3 text-sm font-semibold text-mauve-300 active:scale-[0.97] motion-safe:transition-transform"
+        onClick={() => openMenu()}
+        className={cx(CHIP, 'bg-mauve-900 text-mauve-300')}
       >
         <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
         Тег
@@ -162,75 +173,96 @@ export function TagMenu(props: { item: Item }) {
           data-menu
           role="group"
           aria-label="Теги фильма"
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-xl border border-mauve-800 bg-mauve-900 p-1.5 pb-[env(safe-area-inset-bottom)] shadow-lg shadow-black/40 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[250px] lg:rounded-xl lg:pb-1.5"
+          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-xl border border-mauve-800 bg-mauve-950 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-lg shadow-black/50 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-xl lg:pb-3"
         >
-          <label className="mb-1.5 flex h-10 items-center gap-2 rounded-[9px] border border-mauve-800 px-2.5 text-mauve-500 focus-within:border-mauve-400">
-            <Search size={15} strokeWidth={2.2} aria-hidden="true" />
-            <input
-              autoFocus
-              aria-label="Найти или создать"
-              placeholder="Найти или создать"
-              autoComplete="off"
-              enterKeyHint="done"
-              maxLength={30}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                e.preventDefault();
-                if (!typed) return;
-                const hit = same ?? found[0];
-                if (hit) {
-                  toggle(hit);
-                  setQuery('');
-                } else create(typed);
-              }}
-              className="min-w-0 flex-1 bg-transparent text-base text-mauve-100 placeholder:text-mauve-400 focus:outline-none lg:text-sm"
-            />
-          </label>
-          {found.map((tag) => {
-            const on = mine.includes(tag);
-            return (
-              <label
-                key={tag}
-                className={`${ROW} cursor-pointer text-[15px] text-mauve-100 has-[:focus-visible]:bg-mauve-800`}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => {
+                const on = mine.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    ref={(el) => {
+                      if (el) chips.current.set(tag, el);
+                      else chips.current.delete(tag);
+                    }}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle(tag)}
+                    className={cx(
+                      CHIP,
+                      'border',
+                      on
+                        ? 'border-mauve-100 bg-mauve-100 text-mauve-950'
+                        : 'border-mauve-800 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
+                    )}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div
+            className={cx(
+              'flex items-center justify-between gap-2',
+              tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
+            )}
+          >
+            {adding ? (
+              <form
+                className="flex flex-1 gap-1.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
               >
                 <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() => toggle(tag)}
-                  className="peer sr-only"
+                  autoFocus
+                  aria-label="Название тега"
+                  placeholder="Название тега"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  maxLength={30}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-mauve-700 bg-mauve-950 px-2.5 text-base text-mauve-100 placeholder:text-mauve-500 focus:border-mauve-300 focus:outline-none lg:text-sm"
                 />
-                <span
-                  aria-hidden="true"
-                  className="grid size-[18px] flex-none place-items-center rounded border-[1.5px] border-mauve-400 text-mauve-950 peer-checked:border-mauve-100 peer-checked:bg-mauve-100"
+                <button
+                  type="submit"
+                  disabled={!name}
+                  className="h-8 rounded-lg bg-accent px-3 text-sm font-bold text-mauve-950 active:scale-[0.97] disabled:opacity-50 motion-safe:transition-transform"
                 >
-                  {on && <Check size={13} strokeWidth={3} />}
-                </span>
-                <span className="truncate">{tag}</span>
-              </label>
-            );
-          })}
-          {typed && !exists && (
-            <button
-              type="button"
-              onClick={() => create(typed)}
-              className={`${ROW} text-sm text-accent`}
-            >
-              Создать «{typed}»
-            </button>
-          )}
-          <div aria-hidden="true" className="mt-1.5 mb-1.5 h-px bg-mauve-800" />
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              openSheet({ to: '/tags' });
-            }}
-            className={`${ROW} text-sm text-accent`}
-          >
-            Изменить теги…
-          </button>
+                  Добавить
+                </button>
+              </form>
+            ) : (
+              <>
+                <button
+                  ref={addRef}
+                  type="button"
+                  onClick={() => setAdding(true)}
+                  className={cx(
+                    CHIP,
+                    'border border-dashed border-accent/50 text-accent hover:bg-mauve-900',
+                  )}
+                >
+                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                  Новый тег
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    openSheet({ to: '/tags' });
+                  }}
+                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-bold whitespace-nowrap text-accent hover:bg-mauve-900"
+                >
+                  Изменить теги…
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
     </div>

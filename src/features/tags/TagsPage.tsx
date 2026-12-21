@@ -60,6 +60,13 @@ function TagRow(props: { tag: string; count: number }) {
   );
 }
 
+/**
+ * The dialog puts the focus on its first field as it opens, and a TV brings up its
+ * keyboard for it: the heading takes the focus. The attribute, not React's autoFocus: that
+ * one focuses on mount, before the dialog opens.
+ */
+const takeFocus = (el: HTMLElement | null) => el?.setAttribute('autofocus', '');
+
 /** Rename (merging into an existing name) and delete tags. */
 export default function TagsPage() {
   const { catalog } = useCatalog();
@@ -67,8 +74,10 @@ export default function TagsPage() {
   return (
     <>
       <h2
+        ref={takeFocus}
         id="sheet-title"
-        className="m-0 font-display text-xl leading-[1.15] font-bold"
+        tabIndex={-1}
+        className="m-0 font-display text-xl leading-[1.15] font-bold outline-none"
       >
         Теги
       </h2>
