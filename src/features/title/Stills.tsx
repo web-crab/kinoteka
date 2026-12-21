@@ -18,6 +18,7 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { sheetStack } from '../../shared/ui/layers';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
+import { CARD_LINK } from '../catalog/CardFrame';
 
 /** A row of frames: four, three on a phone. */
 const ROW = 4;
@@ -75,6 +76,7 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
             onClick={() => open(i + 1)}
             className={cx(
               'group relative block outline-none',
+              CARD_LINK,
               i === PHONE_ROW && 'max-[480px]:hidden',
             )}
           >

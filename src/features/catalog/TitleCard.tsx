@@ -10,7 +10,7 @@ import { cx } from '../../shared/lib/cx';
 import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { CardFrame, PICTURE } from './CardFrame';
+import { CARD_LINK, CardFrame, PICTURE } from './CardFrame';
 import { PosterInfo } from './PosterInfo';
 
 /** Over the poster of the title open now, its plates too: a dark veil and «Вы здесь» in the middle. */
@@ -59,6 +59,7 @@ export function TitleCard(props: {
       replace={props.replace}
       className={cx(
         'group relative flex flex-col gap-1.5 p-0 text-left outline-none',
+        CARD_LINK,
         // The open title: no hover; the title and the line under it dimmed (the poster's
         // frame is the last child and carries «Вы здесь»).
         props.current && 'pointer-events-none *:not-last:opacity-60',

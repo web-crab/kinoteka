@@ -56,6 +56,12 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+  /* What gives under a press (active:scale-…, group-active:scale-…) has its layer before the
+     press. Made at the press and dropped after it, the layer cost a TV's weak graphics the
+     first frames of the move and a redraw at its end: the press stuttered there. */
+  [class*='active:scale-'] {
+    will-change: transform;
+  }
 }
 
 @layer components {
