@@ -85,13 +85,16 @@ test('a list of the left column over a window, then «Назад» twice: the to
   await openTop(page);
   // Deep enough that the first rows are no longer drawn; the first card wholly in sight.
   await page.evaluate(() => scrollTo(0, 2500));
-  const href = await page.evaluate(
-    () =>
-      [...document.querySelectorAll('main a[href]')]
-        .find((a) => a.getBoundingClientRect().top >= 0)
-        ?.getAttribute('href') ?? '',
-  );
-  expect(href).not.toBe('');
+  const firstInSight = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('main a[href]')]
+          .find((a) => a.getBoundingClientRect().top >= 0)
+          ?.getAttribute('href') ?? '',
+    );
+  // The rows there are drawn a frame after the scroll.
+  await expect.poll(firstInSight).not.toBe('');
+  const href = await firstInSight();
   const deep = page.locator(`main a[href="${href}"]`);
   await expect(deep).toBeInViewport();
   await page.evaluate(
