@@ -73,11 +73,11 @@ export function CardCorner(props: { card: Card }) {
           style={saved ? { background: LATER.color } : undefined}
         >
           {saved ? (
-            <StatusIcon status="later" size={16} solid />
+            <StatusIcon status="later" size={18} solid />
           ) : (
             <BookmarkPlus
               aria-hidden="true"
-              size={16}
+              size={18}
               strokeWidth={2.2}
               className="flex-none"
             />
@@ -90,7 +90,7 @@ export function CardCorner(props: { card: Card }) {
           className={cx(CORNER, 'text-mauve-950')}
           style={{ background: statusInfo(status).color }}
         >
-          <StatusIcon status={status} size={16} solid />
+          <StatusIcon status={status} size={18} solid />
         </span>
       )}
     </span>
