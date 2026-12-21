@@ -81,7 +81,7 @@ export function TitleCard(props: {
           props.current && '*:not-last:opacity-60',
           // The corner, beside the link, keeps its light: it names the list.
           dimmed &&
-            'opacity-45 group-hover:opacity-100 focus-visible:opacity-100 motion-safe:transition-opacity',
+            'opacity-50 group-hover:opacity-100 focus-visible:opacity-100 motion-safe:transition-opacity',
         )}
         onOpen={() => props.onOpen?.(item)}
       >
