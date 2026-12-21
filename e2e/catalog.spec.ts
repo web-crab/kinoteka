@@ -47,7 +47,7 @@ test('the tag filter shows only tagged titles; switching status resets it', asyn
 test('a card shows the years and genres, not the type or the country', async ({
   page,
 }) => {
-  await page.goto('');
+  await page.goto('?st=later');
   await login(page);
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),

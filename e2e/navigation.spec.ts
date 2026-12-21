@@ -167,3 +167,42 @@ test('search shows people between own and TMDB titles; a person closes back to t
   await expect(field).toHaveValue('ри');
   await expect(keanu).toBeVisible();
 });
+
+test('the site opens on the home page: shelves in rows; a card’s window and «Назад» return to them, a shelf’s name leads to its list', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await expect(page.getByRole('link', { name: 'Главная' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const best = page.getByRole('region', { name: 'Лучшее в Напотом' });
+  // The fixture's three titles of «Напотом», and the shelf's name.
+  await expect(best.getByRole('link')).toHaveCount(4);
+  // A long shelf is one row that scrolls sideways: its cards stand on one line.
+  const top = page.getByRole('region', { name: /^Топ-250/ });
+  const row = await top.getByRole('link').evaluateAll((links) => {
+    const posters = links.slice(1).map((l) => l.getBoundingClientRect());
+    const scroller = links[1]!.closest('.overflow-x-auto')!;
+    return {
+      tops: new Set(posters.map((r) => Math.round(r.top))).size,
+      wider: scroller.scrollWidth > scroller.clientWidth,
+    };
+  });
+  expect(row).toEqual({ tops: 1, wider: true });
+  await best.getByRole('link', { name: /^Интерстеллар/ }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Интерстеллар' }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(best).toBeVisible();
+  await best.getByRole('link', { name: /^Лучшее в Напотом/ }).click();
+  await expect(statusTab(page, 'Напотом')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(cards(page)).toHaveCount(3);
+});

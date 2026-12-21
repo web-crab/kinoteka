@@ -48,7 +48,7 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the test sets the widths itself');
-  await page.goto('');
+  await page.goto('?st=later');
   await login(page);
   const main = page.getByRole('main');
   const card = main.getByRole('link').first();
