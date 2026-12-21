@@ -29,7 +29,6 @@ describe('years on a card', () => {
     expect(yearsOf('', 2019)).toBe('');
     expect(yearsOf('', null)).toBe('');
   });
-
 });
 
 describe('country on a card', () => {

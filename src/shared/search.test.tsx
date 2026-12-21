@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, it } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { setStatus } from './domain/catalog';
+import { removeItem, setStatus } from './domain/catalog';
 import { DEFAULT_VIEW } from './domain/filters';
 import type { Cfg, View } from './domain/types';
 import { useSearch } from './search';
@@ -68,6 +68,29 @@ it("a title saved from TMDB's results stays among them, not in own titles, until
     expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']),
   );
   expect(result.current.own.map((i) => i.id)).toContain('movie:604');
+});
+
+it("an own title taken out of the catalog goes over to TMDB's at once, not out of the search", async () => {
+  const { services, wrapper } = setup();
+  const { result } = renderHook(() => useSearch('матрица', DEFAULT_VIEW), {
+    wrapper,
+  });
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.own.map((i) => i.id)).toContain('movie:603');
+  expect(result.current.found.map((i) => i.id)).not.toContain('movie:603');
+  act(() => services.catalog.change(removeItem('movie:603'), '- Матрица'));
+  expect(result.current.own.map((i) => i.id)).not.toContain('movie:603');
+  const matrix = result.current.found.find((i) => i.id === 'movie:603')!;
+  expect(matrix).toBeDefined();
+  // Saved again from there, it stays there, as any title of TMDB's.
+  act(() =>
+    services.catalog.change(
+      setStatus(matrix, 'later', matrix.kind, '2026-12-21T10:00:00.000Z'),
+      'Напотом: Матрица',
+    ),
+  );
+  expect(result.current.found.map((i) => i.id)).toContain('movie:603');
+  expect(result.current.own.map((i) => i.id)).not.toContain('movie:603');
 });
 
 it('the type narrows own and found titles alike; the filters still count all of TMDB', async () => {
