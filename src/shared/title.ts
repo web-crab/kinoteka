@@ -17,7 +17,8 @@ export interface Title {
   mine: Item | undefined;
   /**
    * The record the window shows: the catalog's; after the basket, the one it last had (a
-   * list puts the title back as it was); the card's the window was opened from; TMDB's.
+   * list puts the title back as it was); the card's the window was opened from, with
+   * TMDB's type once it answers; TMDB's.
    */
   base: Item | undefined;
   /** What the title's card shows: score, award, top place, years, length, genres. */
@@ -49,8 +50,14 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const mine = itemOf(catalog, itemId);
   const [kept, setKept] = useState(mine);
   if (mine && mine !== kept) setKept(mine);
-  const base =
-    mine ?? kept ?? (passed?.id === itemId ? passed : undefined) ?? data?.item;
+  const fromCard = passed?.id === itemId ? passed : undefined;
+  // A new record takes TMDB's type wherever it was opened from: a top's card gives its
+  // top's, from IMDb's genres (21.12). Until TMDB answers, or without it, the card's.
+  const typed =
+    fromCard && data && fromCard.kind !== data.item.kind
+      ? { ...fromCard, kind: data.item.kind }
+      : fromCard;
+  const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
   // The catalog's titles as they were when TMDB answered: one saved from «Похожее» stays.

@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { back } from '../../app/overlay';
-import type { Kind } from '../domain/types';
+import type { KindFilter } from '../domain/types';
 import { GRID } from './grid';
 
 /**
@@ -12,10 +12,10 @@ import { GRID } from './grid';
  */
 export const WINDOW_HEADER = `relative z-[4] ${GRID}`;
 
-/** A title's place among the 250 best of its type. */
+/** A title's place among the 250 best: of its type, or the other of its kind on TMDB. */
 export interface TopRef {
   place: number;
-  kind: Kind;
+  kind: KindFilter;
   id: number;
 }
 
@@ -44,7 +44,8 @@ export function TopPlate(props: { top: TopRef; className?: string }) {
 
 /**
  * The top row of a window: «←» one step back, the title in the size of the logo (on its
- * line on a computer), the place in the 250 best of its type (IMDb) on a computer, `end` at the right.
+ * line on a computer), the place in the 250 best (IMDb) on a computer — of its type, or the other
+ * of its kind on TMDB — `end` at the right.
  */
 export function WindowTitle(props: {
   id: string;

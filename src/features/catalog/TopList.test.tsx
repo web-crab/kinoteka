@@ -6,6 +6,8 @@ import {
   renderAppWith,
 } from '../../test/renderApp';
 import { seeEverything } from '../../test/seeAll';
+import fixture from '../../backend/fixtures/catalog.json';
+import { fix } from '../../shared/domain/catalog';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const main = () => screen.getByRole('main');
@@ -130,6 +132,27 @@ it(
       expect(router.state.location.search).toEqual({ top: 'series' }),
     );
     expect(router.state.location.hash).toBe('tmdb-1396');
+  },
+  TOP,
+);
+
+it(
+  "a window of a title TMDB types otherwise than IMDb's top: its place there, the plate leads to that top",
+  async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    // TMDB's genres made «Унесённые призраками» a film; IMDb counts it among cartoons.
+    const catalog = fix(structuredClone(fixture));
+    catalog.items.find((i) => i.id === 'movie:129')!.kind = 'film';
+    const { user, router } = await renderApp({ catalog, path: '/movie/129' });
+    const window = await screen.findByRole('dialog');
+    const [plate] = await within(window).findAllByRole('link', {
+      name: '11-е место в топ-250 IMDb',
+    });
+    await user.click(plate!);
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ top: 'cartoon' }),
+    );
+    expect(router.state.location.hash).toBe('tmdb-129');
   },
   TOP,
 );

@@ -94,6 +94,19 @@ it("a title not saved: the card's record at once, and it stays when TMDB's answe
   expect(result.current.card?.rating).toBe(8.7);
 });
 
+it("a top's card gives IMDb's type: once TMDB answers, the record takes TMDB's, to be saved with it", async () => {
+  const { wrapper } = setup({}, false);
+  // A top's record carries its top's type, from IMDb's genres; TMDB's make the Matrix a film.
+  const fromTop: Item = { ...PASSED, kind: 'cartoon' };
+  const { result } = renderHook(() => useTitle('movie', 603, fromTop), {
+    wrapper,
+  });
+  expect(result.current.base).toBe(fromTop);
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  expect(result.current.base).toEqual({ ...fromTop, kind: 'film' });
+  expect(result.current.card?.item).toBe(result.current.base);
+});
+
 it("without a record from the card: nothing until TMDB's answer, then its record", async () => {
   const { wrapper } = setup({}, false);
   const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
