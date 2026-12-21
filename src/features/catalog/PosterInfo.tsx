@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
-import { Medal } from '../../shared/ui/Medal';
+import { Statuette } from '../../shared/ui/Statuette';
 
 /** From this score up the star is in the accent colour; below it is grey. */
 export const GOOD = 7;
@@ -57,7 +57,7 @@ export function PosterInfo(props: { card: Card }) {
           )}
           {won && (
             <span className={CHIP}>
-              <Medal className="size-[0.95em]" />
+              <Statuette award={won.name} size="1.1em" />
               {won.count}
             </span>
           )}

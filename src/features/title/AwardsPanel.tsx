@@ -2,7 +2,7 @@ import { awardText, plural } from '../../shared/domain/titleMeta';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import type { Award } from '../../shared/omdb/map';
-import { Medal } from '../../shared/ui/Medal';
+import { Statuette } from '../../shared/ui/Statuette';
 import { filmAwards } from '../../shared/wikidata/map';
 import { useAwards } from '../../shared/wikidata/queries';
 
@@ -60,7 +60,7 @@ export function AwardsPanel(props: {
       )}
     >
       <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
-        {head.won && <Medal className="size-[18px]" />}
+        {head.won && <Statuette award={head.name} size={20} />}
         {awardText(head)}
       </div>
       {loading ? (
