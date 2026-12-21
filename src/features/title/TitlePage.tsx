@@ -18,7 +18,7 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
-import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { GRID_SIZES, PAGE, PEOPLE } from '../../shared/ui/grid';
 import {
   TopPlate,
   type TopRef,
@@ -293,7 +293,7 @@ export function TitlePage(props: { media: Media; id: number }) {
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
               <h3 className={HEAD}>В ролях</h3>
-              <div className={GRID}>
+              <div className={PEOPLE}>
                 {data.cast.map((p) => (
                   <PersonCard key={p.id} person={p} />
                 ))}

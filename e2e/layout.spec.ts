@@ -44,7 +44,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   }
 });
 
-test("cards stand in 2, 3, 4 and 5 columns by the screen's width, no wider than 390 px; on a wider screen the page stands in the middle", async ({
+test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide; on a wider screen the page stands in the middle', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the test sets the widths itself');
@@ -58,13 +58,16 @@ test("cards stand in 2, 3, 4 and 5 columns by the screen's width, no wider than 
         getComputedStyle(c.parentElement!).gridTemplateColumns.split(' ')
           .length,
     );
+  // The left column at 1024 px takes a column away: the cards keep their width.
   for (const [width, n] of [
     [390, 2],
-    [424, 2],
-    [425, 3],
+    [475, 2],
+    [476, 3],
     [639, 3],
     [640, 4],
-    [1023, 4],
+    [935, 4],
+    [936, 5],
+    [1023, 5],
     [1024, 4],
     [1199, 4],
     [1200, 5],
@@ -73,6 +76,7 @@ test("cards stand in 2, 3, 4 and 5 columns by the screen's width, no wider than 
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     expect(await columns(), `${width} px`).toBe(n);
+    expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(140);
   }
   // 1920 px: the page fills the space right of the left column.
   await page.setViewportSize({ width: 1920, height: 900 });

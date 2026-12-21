@@ -3,11 +3,11 @@ import { WindowLink } from '../../app/WindowLink';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { CardFrame, PICTURE } from './CardFrame';
-import { GRID_SIZES } from '../../shared/ui/grid';
+import { PEOPLE_SIZES } from '../../shared/ui/grid';
 
 /**
- * A person in the search: a photo the shape of a poster and as wide as a title card, the name and
- * what they are known for; opens the person one sheet deeper. Under the pointer, as a title card.
+ * A person in the cast or the search, in the grid of people: a photo the shape of a poster, the
+ * name and the role or what they are known for; opens the person one sheet deeper. Under the pointer, as a title card.
  */
 export function PersonCard(props: { person: PersonRef }) {
   const { person } = props;
@@ -19,7 +19,7 @@ export function PersonCard(props: { person: PersonRef }) {
       <CardFrame>
         <PersonPhoto
           person={person}
-          sizes={GRID_SIZES}
+          sizes={PEOPLE_SIZES}
           className="isolate w-full"
           imgClassName={PICTURE}
         />

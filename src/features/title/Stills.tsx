@@ -21,24 +21,24 @@ import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 
 /**
- * A row of frames in the grid of cards: as many as it has columns at the screen's width.
- * A frame past the second shows from the width with a column for it; the last one shown
- * counts the frames that did not fit.
+ * A row of frames in the grid of cards: as many as it has columns (`GRID`, by the page's
+ * width). A frame past the second shows from the width with a column for it; the last one
+ * shown counts the frames that did not fit.
  */
 const ROW = 5;
 const SHOWN = [
   '',
   '',
-  'max-[425px]:hidden',
-  'max-[640px]:hidden',
-  'max-[1200px]:hidden',
+  '@max-[444px]:hidden',
+  '@max-[608px]:hidden',
+  '@max-[904px]:hidden',
 ];
 const LAST = [
   '',
-  'grid min-[425px]:hidden',
-  'hidden min-[425px]:grid min-[640px]:hidden',
-  'hidden min-[640px]:grid min-[1200px]:hidden',
-  'hidden min-[1200px]:grid',
+  'grid @min-[444px]:hidden',
+  'hidden @min-[444px]:grid @min-[608px]:hidden',
+  'hidden @min-[608px]:grid @min-[904px]:hidden',
+  'hidden @min-[904px]:grid',
 ];
 
 /** Sliding, unless the system asks for less motion. */

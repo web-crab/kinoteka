@@ -111,6 +111,34 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
 
+test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of two on a phone)', async ({
+  page,
+}) => {
+  test.skip(!wide(page), 'the test sets the widths itself');
+  const win = await openMatrix(page);
+  const faces = win.getByRole('region', { name: 'В ролях' }).getByRole('link');
+  await expect(faces).not.toHaveCount(0);
+  // Screen width, faces in a row, rows.
+  for (const [width, row, rows] of [
+    [390, 2, 3],
+    [600, 4, 2],
+    [1024, 5, 2],
+    [1150, 6, 2],
+    [1280, 7, 2],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(faces, `${width} px`).toHaveCount(row * rows);
+    const boxes = await faces.evaluateAll((all) =>
+      all.map((f) => {
+        const { top, width } = f.getBoundingClientRect();
+        return { top: Math.round(top), width };
+      }),
+    );
+    expect(new Set(boxes.map((b) => b.top)).size, `${width} px`).toBe(rows);
+    for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(120);
+  }
+});
+
 test('on a computer the window stands right of the left column, which still works', async ({
   page,
 }) => {
