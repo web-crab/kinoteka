@@ -31,6 +31,8 @@ export interface CatalogPlace {
   q: string;
   /** The 250 best of a type or of all by IMDb's score; absent elsewhere. */
   top?: KindFilter;
+  /** The home page, the shelves: the bare address. `view` is the last list, which it does not show. */
+  home?: true;
 }
 
 /** The catalog's part of a parsed address: what it knows, nothing else. */
@@ -51,7 +53,7 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   return s;
 }
 
-/** The place an address shows; a bare address shows the last list. */
+/** The place an address shows; a bare address shows the home page. */
 export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   if (s.top) {
     return {
@@ -71,7 +73,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
     };
   }
   if (s.st === undefined && s.kind === undefined && !tg.length && !nt) {
-    return { view: last, searching: false, q: '' };
+    return { view: last, searching: false, q: '', home: true };
   }
   return {
     view: { st: s.st ?? DEFAULT_VIEW.st, kd: s.kind ?? 'all', tg, nt },
@@ -83,6 +85,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
 /** The address of a place, written out in full. */
 export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.top) return { top: p.top };
+  if (p.home) return {};
   const s: CatalogSearch = {};
   if (!p.searching) s.st = p.view.st;
   if (p.view.kd !== 'all') s.kind = p.view.kd;
@@ -113,15 +116,20 @@ export function sameView(a: View, b: View): boolean {
   );
 }
 
-/** The list on screen; none on the search and in the top. */
+/** The list on screen; none on the home page, on the search and in the top. */
 export function listOf(p: CatalogPlace): Status | null {
-  return p.searching || p.top ? null : p.view.st;
+  return p.searching || p.top || p.home ? null : p.view.st;
 }
 
 /** Another list starts without the tag choice; the type stays. */
 export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
   if (listOf(p) === st) return p;
   return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
+}
+
+/** The home page; the list under it stays, for the search and the tops. */
+export function pickHome(p: CatalogPlace): CatalogPlace {
+  return { view: p.view, searching: false, q: '', home: true };
 }
 
 /** The top of a type or of all, the catalog's type from then on; the list under it stays. */

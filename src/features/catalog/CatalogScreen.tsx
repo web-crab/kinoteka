@@ -9,7 +9,9 @@ import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PAGE } from '../../shared/ui/grid';
 import { cx } from '../../shared/lib/cx';
+import { ListDice } from './Dice';
 import { Header } from './Header';
+import { Home } from './Home';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
@@ -34,18 +36,22 @@ function CatalogSection() {
 
 /**
  * On a computer, the list's title over the grid. On a phone the bottom bar names the list,
- * so the title shows only at 0: an empty page needs it to say why.
+ * so the title shows only at 0: an empty page needs it to say why. Beside it the dice of
+ * the list; a phone has it in the header, before the types.
  */
 function SectionTitle() {
   const { catalog } = useCatalog();
   const { view } = useCatalogPlace();
   const count = visibleItems(catalog, view).length;
   return (
-    <PlaceTitle
-      name={statusInfo(view.st).name}
-      count={count}
-      className={count ? 'hidden lg:block' : undefined}
-    />
+    <div className={cx('flex items-start gap-3', count > 0 && 'max-lg:hidden')}>
+      <PlaceTitle
+        name={statusInfo(view.st).name}
+        count={count}
+        className="min-w-0 flex-1"
+      />
+      <ListDice className="-my-2 inline-flex" />
+    </div>
   );
 }
 
@@ -56,7 +62,7 @@ function SectionTitle() {
 export function CatalogScreen() {
   const place = usePlace();
   const { searching, q } = place;
-  const { top } = useCatalogPlace();
+  const { top, home } = useCatalogPlace();
   const [, setRecent] = useRecent();
   const typed = q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
@@ -77,7 +83,9 @@ export function CatalogScreen() {
         onClick={remember}
         inert={covered}
       >
-        {top ? (
+        {home ? (
+          <Home />
+        ) : top ? (
           <TopList kind={top} />
         ) : searching ? (
           typed ? (

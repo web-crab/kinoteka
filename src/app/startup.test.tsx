@@ -52,7 +52,8 @@ it('the app renders before the disk answers; a window kept there opens from it, 
   idb.data.set('kt-dev.cache', await copyWithMatrix());
   const { services, backend } = createTestServices({ persist: true });
   const details = vi.spyOn(backend.tmdb(TEST_CFG)!, 'details');
-  await renderAppWith(services, { path: '/movie/603' });
+  // Over a list: the home page's shelves wait for the memory, a list's cards for nothing.
+  await renderAppWith(services, { path: '/movie/603?st=liked' });
   expect(
     within(screen.getByRole('main')).getAllByRole('link').length,
   ).toBeGreaterThan(0);

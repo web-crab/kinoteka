@@ -33,10 +33,10 @@ function wide() {
 }
 
 it('the router shows the catalog at the root of the site', async () => {
-  const { router } = await renderApp();
+  const { router } = await renderApp({ path: '/' });
   expect(router.state.location.publicHref).toBe('/kinoteka/');
   expect(
-    within(screen.getByRole('main')).getAllByRole('link').length,
+    (await within(screen.getByRole('main')).findAllByRole('link')).length,
   ).toBeGreaterThan(0);
 });
 
@@ -344,5 +344,72 @@ describe('cards are links', () => {
     expect(
       await within(awards).findByRole('link', { name: /^«Эмми» 1997/ }),
     ).toHaveAttribute('href', '/kinoteka/movie/133958');
+  });
+});
+
+describe('the home page', () => {
+  const home = () => link(/^Главная$/);
+  const shelf = (name: string) => screen.findByRole('region', { name });
+
+  it('is the bare address: no list is current, and the last list stays the last', async () => {
+    const { services } = await renderApp({
+      path: '/',
+      view: { st: 'liked' },
+    });
+    expect(home()).toHaveAttribute('aria-current', 'page');
+    expect(link(/^Топчик \d+$/)).not.toHaveAttribute('aria-current');
+    expect(await shelf('Лучшее в Напотом')).toBeVisible();
+    expect(services.view.get().st).toBe('liked');
+  });
+
+  it('«Главная» from a list replaces the address: no step of history', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked&kind=film' });
+    expect(home()).toHaveAttribute('href', '/kinoteka/');
+    await user.click(home());
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(router.history.length).toBe(1);
+    expect(home()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('a shelf’s name leads to its list, in place of the home page', async () => {
+    const { user, router } = await renderApp({ path: '/' });
+    const best = await shelf('Лучшее в Напотом');
+    await user.click(within(best).getByRole('link', { name: /^Лучшее/ }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ st: 'later' }),
+    );
+    expect(router.history.length).toBe(1);
+  });
+
+  it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
+    const { user, router, services } = await renderApp({ path: '/' });
+    await shelf('Лучшее в Напотом');
+    await user.click(screen.getByRole('button', { name: /^Случайное/ }));
+    await waitFor(() => expect(at(router).step).toBe(1));
+    const [, media, id] = at(router).path.split('/');
+    const rolled = services.catalog
+      .get()
+      .catalog.items.find((i) => i.media === media && i.tmdb === Number(id));
+    expect(rolled?.status).toBe('later');
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
+    );
+    expect(home()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('a list’s dice rolls what the list shows: its type', async () => {
+    wide();
+    const { user, router } = await renderApp({
+      path: '/?st=liked&kind=animseries',
+    });
+    await user.click(
+      within(screen.getByRole('main')).getByRole('button', {
+        name: 'Случайная запись',
+      }),
+    );
+    // The one animated series of «Топчик» in the fixture: Аркейн.
+    await waitFor(() => expect(at(router).path).toBe('/tv/94605'));
+    expect(at(router).search).toEqual({ st: 'liked', kind: 'animseries' });
   });
 });
