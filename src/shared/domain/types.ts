@@ -23,6 +23,8 @@ export interface Item {
 export interface Catalog {
   items: Item[];
   tags: string[];
+  /** The last queries of the search, newest first (`queriesOf`); files written before have none. */
+  searches?: unknown;
   [extra: string]: unknown;
 }
 

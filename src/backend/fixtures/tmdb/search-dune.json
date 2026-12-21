@@ -7,7 +7,7 @@
       "title": "Дюна",
       "original_title": "Dune",
       "release_date": "2021-09-15",
-      "poster_path": "/dune-2021.jpg",
+      "poster_path": null,
       "genre_ids": [878, 12],
       "popularity": 90
     },
@@ -17,7 +17,7 @@
       "title": "Дюна: Часть вторая",
       "original_title": "Dune: Part Two",
       "release_date": "2024-02-27",
-      "poster_path": "/dune-2024.jpg",
+      "poster_path": null,
       "genre_ids": [878, 12],
       "popularity": 85
     },
@@ -27,7 +27,7 @@
       "title": "Дюна",
       "original_title": "Dune",
       "release_date": "1984-12-14",
-      "poster_path": "/dune-1984.jpg",
+      "poster_path": null,
       "genre_ids": [28, 878, 12],
       "popularity": 30
     },
@@ -37,7 +37,7 @@
       "name": "Дюна: Пророчество",
       "original_name": "Dune: Prophecy",
       "first_air_date": "2024-11-17",
-      "poster_path": "/dune-prophecy.jpg",
+      "poster_path": null,
       "genre_ids": [10765, 18],
       "popularity": 40
     },
@@ -47,7 +47,7 @@
       "title": "«Дюна» Ходоровски",
       "original_title": "Jodorowsky's Dune",
       "release_date": "2013-08-30",
-      "poster_path": "/dune-jodorowsky.jpg",
+      "poster_path": null,
       "genre_ids": [99],
       "popularity": 8
     },
@@ -57,7 +57,7 @@
       "name": "Дюна",
       "original_name": "Frank Herbert's Dune",
       "first_air_date": "2000-12-03",
-      "poster_path": "/dune-2000.jpg",
+      "poster_path": null,
       "genre_ids": [10765, 18],
       "popularity": 12
     },
@@ -67,7 +67,7 @@
       "name": "Дети Дюны",
       "original_name": "Frank Herbert's Children of Dune",
       "first_air_date": "2003-03-16",
-      "poster_path": "/dune-2003.jpg",
+      "poster_path": null,
       "genre_ids": [10765, 18],
       "popularity": 10
     },
@@ -77,7 +77,7 @@
       "title": "Чудо-женщина 1984",
       "original_title": "Wonder Woman 1984",
       "release_date": "2020-12-16",
-      "poster_path": "/ww84.jpg",
+      "poster_path": null,
       "genre_ids": [14, 28, 12],
       "popularity": 20
     }

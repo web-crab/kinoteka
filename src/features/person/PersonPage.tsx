@@ -80,7 +80,9 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
         items={sortWorks(cards, order)}
         keyOf={cardKey}
         className={GRID}
-        render={(card) => <TitleCard card={card} sizes={GRID_SIZES} />}
+        render={(card) => (
+          <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
+        )}
       />
     </div>
   );

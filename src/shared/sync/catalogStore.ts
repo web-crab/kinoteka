@@ -16,7 +16,11 @@ export interface CatalogState {
 export interface CatalogStore {
   get(): CatalogState;
   subscribe(listener: () => void): () => void;
-  change(recipe: Recipe, message: string): void;
+  /**
+   * `quiet`: a change the user did not ask to save (a query of the search) says nothing
+   * where there is no GitHub to save it to.
+   */
+  change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
   setRemote(remote: GithubClient | null): void;
   /** Empty catalog, sha = null, persisted. */
@@ -149,13 +153,13 @@ export function createCatalogStore(opts: {
     get: store.get,
     subscribe: store.subscribe,
 
-    change(recipe, message) {
+    change(recipe, message, { quiet = false } = {}) {
       const catalog = structuredClone(store.get().catalog);
       recipe(catalog);
       commit(catalog, store.get().sha);
       const client = remote;
       if (!client) {
-        notify(LOCAL_ONLY);
+        if (!quiet) notify(LOCAL_ONLY);
         return;
       }
       const entry: Pending = { recipe, message };

@@ -1,35 +1,65 @@
 import { normalize } from './filters';
 import { KIND_NAMES } from './labels';
-import type { Item } from './types';
+import type { Catalog, Item, Recipe } from './types';
 
 /**
- * What the search remembers on this device: the last queries and the titles opened from
- * it, newest first. It lives in the browser only.
+ * What the search remembers on this device: the titles opened from it, newest first. It
+ * lives in the browser only; the queries are in the data file, the same on every device.
  */
 export interface Recent {
-  queries: string[];
   titles: Item[];
 }
 
-export const MAX_QUERIES = 6;
-export const MAX_TITLES = 5;
+export const MAX_QUERIES = 8;
+export const MAX_TITLES = 10;
 
-export const EMPTY_RECENT: Recent = { queries: [], titles: [] };
+export const EMPTY_RECENT: Recent = { titles: [] };
 
 const sameQuery = (a: string, b: string) =>
   normalize(a.trim()) === normalize(b.trim());
 
-/** Puts the query first; a repeat (any case, ё or е) moves up in its newest spelling. */
-export function addQuery(r: Recent, q: string): Recent {
-  const text = q.trim();
-  if (!text) return r;
-  const queries = [text, ...r.queries.filter((x) => !sameQuery(x, text))];
-  return { ...r, queries: queries.slice(0, MAX_QUERIES) };
+/**
+ * The last queries of the search, newest first: `searches` of the data file. A file
+ * without the field (written before it was there) or with anything else in it has none.
+ */
+export function queriesOf(c: Catalog): string[] {
+  const raw: unknown = c.searches;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((q): q is string => typeof q === 'string' && q.trim() !== '')
+    .slice(0, MAX_QUERIES);
 }
 
-export function removeQuery(r: Recent, q: string): Recent {
-  return { ...r, queries: r.queries.filter((x) => x !== q) };
+/** Puts the query first; a repeat (any case, ё or е) moves up in its newest spelling. */
+export function rememberQuery(q: string): Recipe {
+  return (c) => {
+    const text = q.trim();
+    if (!text) return;
+    c.searches = [
+      text,
+      ...queriesOf(c).filter((x) => !sameQuery(x, text)),
+    ].slice(0, MAX_QUERIES);
+  };
 }
+
+export function forgetQuery(q: string): Recipe {
+  return (c) => {
+    c.searches = queriesOf(c).filter((x) => x !== q);
+  };
+}
+
+export function forgetQueries(): Recipe {
+  return (c) => {
+    c.searches = [];
+  };
+}
+
+/** The commit of a change of the queries, in the data repository. */
+export const queryMessage = {
+  remember: (q: string) => `search: ${q.trim()}`,
+  forget: (q: string) => `-search: ${q}`,
+  clear: () => 'clear searches',
+};
 
 /** What a card needs; the status comes from the catalog and the score from the memory. */
 function snapshot(item: Item): Item {
@@ -48,7 +78,7 @@ export function recentTitles(
 /** Puts the title first; a repeat by id moves up. */
 export function addTitle(r: Recent, item: Item): Recent {
   const titles = [snapshot(item), ...r.titles.filter((t) => t.id !== item.id)];
-  return { ...r, titles: titles.slice(0, MAX_TITLES) };
+  return { titles: titles.slice(0, MAX_TITLES) };
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -84,16 +114,8 @@ export function readRecent(raw: unknown): Recent {
     return EMPTY_RECENT;
   }
   const o = raw as Record<string, unknown>;
-  const queries = Array.isArray(o.queries)
-    ? o.queries.filter(
-        (q): q is string => typeof q === 'string' && q.trim() !== '',
-      )
-    : [];
   const titles = Array.isArray(o.titles)
     ? o.titles.map(readTitle).filter((t): t is Item => t !== null)
     : [];
-  return {
-    queries: queries.slice(0, MAX_QUERIES),
-    titles: titles.slice(0, MAX_TITLES),
-  };
+  return { titles: titles.slice(0, MAX_TITLES) };
 }

@@ -48,6 +48,11 @@ export function TitleCard(props: {
   current?: boolean;
   /** Opens in place of the window open now, on its step of history. */
   replace?: boolean;
+  /**
+   * A title already seen (in a list other than «Напотом») is dimmed: a top, a filmography
+   * and «Похожее» are read for what is still to watch. The pointer or the focus lights it.
+   */
+  dimSeen?: boolean;
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
 }) {
@@ -55,6 +60,8 @@ export function TitleCard(props: {
   const seen = useSeen(ref);
   const card = useEmmy(props.card, seen);
   const { item, status } = card;
+  const dimmed =
+    props.dimSeen && !props.current && status != null && status !== 'later';
   return (
     // The pointer over the corner keeps the card under it: both are in the `group`. The open
     // title: no hover.
@@ -72,6 +79,9 @@ export function TitleCard(props: {
           // The open title: the title and the lines under it dimmed (the poster's frame is
           // the last child and carries «Вы здесь»).
           props.current && '*:not-last:opacity-60',
+          // The corner, beside the link, keeps its light: it names the list.
+          dimmed &&
+            'opacity-45 group-hover:opacity-100 focus-visible:opacity-100 motion-safe:transition-opacity',
         )}
         onOpen={() => props.onOpen?.(item)}
       >

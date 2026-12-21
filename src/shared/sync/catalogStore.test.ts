@@ -119,6 +119,13 @@ describe('change', () => {
     expect(store.get().sync).toBe('');
   });
 
+  it('a quiet change without a remote is kept on the device and says nothing', () => {
+    const { store, notes, kv } = setup({ saved: catalog() });
+    store.change(addTag('movie:603', 'x'), '+#x: Матрица', { quiet: true });
+    expect(notes).toEqual([]);
+    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toContain('x');
+  });
+
   it('re-applies the recipe on the fresh copy and pushes with its sha and message', async () => {
     const elsewhere = catalog();
     elsewhere.items = elsewhere.items.filter((i) => i.id !== 'tv:1399');

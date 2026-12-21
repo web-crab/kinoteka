@@ -22,6 +22,8 @@ export function CatalogGrid(props: {
   replace?: boolean;
   onOpen?(item: Item): void;
   long?: boolean;
+  /** Titles already seen are dimmed (`TitleCard`). */
+  dimSeen?: boolean;
 }) {
   const card = (c: Card) => (
     <TitleCard
@@ -31,6 +33,7 @@ export function CatalogGrid(props: {
       current={c.item.id === props.current}
       replace={props.replace}
       onOpen={props.onOpen}
+      dimSeen={props.dimSeen}
     />
   );
   if (props.long) {
@@ -53,6 +56,7 @@ export function CatalogGrid(props: {
           current={props.current}
           replace={props.replace}
           onOpen={props.onOpen}
+          dimSeen={props.dimSeen}
         />
       </section>
     );
