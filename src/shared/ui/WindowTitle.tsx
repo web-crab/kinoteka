@@ -3,18 +3,14 @@ import type { ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { back } from '../../app/overlay';
 import type { Kind } from '../domain/types';
+import { GRID } from './grid';
 
 /**
- * (Tailwind puts min-[1440px] before lg in the CSS: the lg rule stops at 1439 px.)
- * The header's columns: the poster as wide as a card when five stand in a row (as in the
- * list if more fit); on a tablet the list's grid, on a phone its three columns. Over the
- * cards below it: the tag menu hangs over them, and the «Вы здесь» veil is z-3.
+ * The header's columns: the grid of cards under it, the poster in its first column as
+ * wide as a card, the rest beside it. Over the cards below it: the tag menu hangs over
+ * them, and the «Вы здесь» veil is z-3.
  */
-export const WINDOW_HEADER =
-  'relative z-[4] grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5 lg:grid-cols-[repeat(auto-fill,minmax(min(var(--card),calc((100%_-_80px)/5)),1fr))] lg:gap-5';
-
-export const WINDOW_POSTER_SIZES =
-  '(min-width: 1440px) 254px, (min-width: 1024px) 212px, (min-width: 481px) 240px, 33vw';
+export const WINDOW_HEADER = `relative z-[4] ${GRID}`;
 
 /** A title's place among the 250 best of its type. */
 export interface TopRef {

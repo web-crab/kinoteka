@@ -19,15 +19,15 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
+import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import {
   TopPlate,
   type TopRef,
   WINDOW_HEADER,
-  WINDOW_POSTER_SIZES,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { PersonCard } from '../catalog/PersonCard';
+import { PeopleGrid } from '../catalog/PeopleGrid';
 import { GOOD } from '../catalog/PosterInfo';
 import { AwardsPanel } from './AwardsPanel';
 import { similarOf, similarPool } from './similar';
@@ -187,9 +187,10 @@ export function TitlePage(props: { media: Media; id: number }) {
   );
 
   return (
-    <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
-      {/* The frame starts at the window's top edge, behind the title row and the header. */}
-      <div className="relative -mx-4 -mt-3 px-4 pt-3 lg:-mx-6 lg:-mt-5 lg:px-6 lg:pt-5">
+    <div className="relative pb-10">
+      {/* The frame starts at the window's top edge, behind the title row and the header,
+          and spans the window: on a very wide screen the page stands in its middle. */}
+      <div className="relative">
         {data?.backdrop && (
           <div aria-hidden="true" className="window-backdrop">
             <img
@@ -200,91 +201,97 @@ export function TitlePage(props: { media: Media; id: number }) {
             />
           </div>
         )}
-        <WindowTitle
-          id="window-title"
-          title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
-          top={place}
-          end={
-            mine && (
-              <TrashButton
-                onConfirm={() => {
-                  services.catalog.change(
-                    removeItem(mine.id),
-                    commitMessage.remove(mine.title),
-                  );
-                  services.notify('Удалено');
-                  // The window stays; the basket goes away with the record.
-                  document
-                    .getElementById('window-title')
-                    ?.focus({ preventScroll: true });
-                }}
-              />
-            )
-          }
-        />
-        {data && base && card ? (
-          <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
-            <Poster
-              item={base}
-              sizes={WINDOW_POSTER_SIZES}
-              testId="window-poster"
-              className="col-start-1 self-start"
-            />
-            <div className="contents lg:col-[2/-1] lg:flex lg:gap-5">
-              <div className="contents lg:flex lg:max-w-[520px] lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-[9px] lg:pt-1">
-                <Facts
-                  base={base}
-                  kind={KIND_NAMES[mine?.kind ?? base.kind]}
-                  data={data}
-                  card={card}
-                  top={place}
+        <div className={cx(PAGE, 'pt-3 lg:pt-5')}>
+          <WindowTitle
+            id="window-title"
+            title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
+            top={place}
+            end={
+              mine && (
+                <TrashButton
+                  onConfirm={() => {
+                    services.catalog.change(
+                      removeItem(mine.id),
+                      commitMessage.remove(mine.title),
+                    );
+                    services.notify('Удалено');
+                    // The window stays; the basket goes away with the record.
+                    document
+                      .getElementById('window-title')
+                      ?.focus({ preventScroll: true });
+                  }}
                 />
-                {data.crew.length > 0 && (
-                  <section
-                    aria-label={crewHead}
-                    className="col-span-full mt-1 lg:mt-1.5"
-                  >
-                    <h3 className={HEAD}>{crewHead}</h3>
-                    <div className="flex flex-wrap gap-x-4 gap-y-2">
-                      {data.crew.map((p) => (
-                        <PersonRow key={p.id} person={p} role={data.crewRole} />
-                      ))}
-                    </div>
-                  </section>
-                )}
-                <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
+              )
+            }
+          />
+          {data && base && card ? (
+            <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
+              <Poster
+                item={base}
+                sizes={GRID_SIZES}
+                testId="window-poster"
+                className="col-start-1 self-start"
+              />
+              <div className="contents lg:col-[2/-1] lg:flex lg:gap-5">
+                <div className="contents lg:flex lg:max-w-[520px] lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-[9px] lg:pt-1">
+                  <Facts
+                    base={base}
+                    kind={KIND_NAMES[mine?.kind ?? base.kind]}
+                    data={data}
+                    card={card}
+                    top={place}
+                  />
+                  {data.crew.length > 0 && (
+                    <section
+                      aria-label={crewHead}
+                      className="col-span-full mt-1 lg:mt-1.5"
+                    >
+                      <h3 className={HEAD}>{crewHead}</h3>
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {data.crew.map((p) => (
+                          <PersonRow
+                            key={p.id}
+                            person={p}
+                            role={data.crewRole}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                  <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
+                    {lists}
+                  </div>
+                </div>
+                <AwardsPanel
+                  media={media}
+                  imdb={data.imdb}
+                  award={card?.award ?? null}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="lg:mt-[18px]">
+              {noKey ? (
+                <EmptyState title="Нужен ключ TMDB">
+                  Чтобы увидеть сведения, добавьте ключ в настройках.
+                </EmptyState>
+              ) : error ? (
+                <p className="m-0 text-[13px] text-mauve-400">{error}</p>
+              ) : (
+                <Bars lines={4} testId="credits-skeleton" />
+              )}
+              {(noKey || error) && lists && (
+                <div className="mt-4 flex flex-col items-start gap-2.5">
                   {lists}
                 </div>
-              </div>
-              <AwardsPanel
-                media={media}
-                imdb={data.imdb}
-                award={card?.award ?? null}
-              />
+              )}
             </div>
-          </div>
-        ) : (
-          <div className="lg:mt-[18px]">
-            {noKey ? (
-              <EmptyState title="Нужен ключ TMDB">
-                Чтобы увидеть сведения, добавьте ключ в настройках.
-              </EmptyState>
-            ) : error ? (
-              <p className="m-0 text-[13px] text-mauve-400">{error}</p>
-            ) : (
-              <Bars lines={4} testId="credits-skeleton" />
-            )}
-            {(noKey || error) && lists && (
-              <div className="mt-4 flex flex-col items-start gap-2.5">
-                {lists}
-              </div>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {data && (
-        <>
+        <div className={PAGE}>
           <CatalogGrid
             name="Все части"
             cards={parts}
@@ -294,16 +301,12 @@ export function TitlePage(props: { media: Media; id: number }) {
           {data.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
               <h3 className={HEAD}>В ролях</h3>
-              <div className="grid grid-cols-7 gap-3 lg:gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5">
-                {data.cast.map((p) => (
-                  <PersonCard key={p.id} person={p} />
-                ))}
-              </div>
+              <PeopleGrid people={data.cast} />
             </section>
           )}
           <CatalogGrid name="Похожее" cards={similar} />
           <Stills media={media} id={id} stills={data.stills} />
-        </>
+        </div>
       )}
     </div>
   );

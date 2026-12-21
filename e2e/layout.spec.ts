@@ -17,16 +17,6 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   } else {
     expect(lists.x + lists.width).toBeLessThanOrEqual(260);
     expect(main.x).toBeGreaterThanOrEqual(248);
-    const cards = page.getByRole('main').getByRole('link');
-    const card = await cards.first().boundingBox();
-    const next = await cards.nth(1).boundingBox();
-    // At least 200 px; the row's columns share the leftover (4 of them at 1280 px).
-    expect(card?.width).toBeGreaterThanOrEqual(200);
-    expect(card?.width).toBeLessThan(240);
-    // 24 px between the cards of a row.
-    if (!card || !next) throw new Error('no cards');
-    expect(next.y).toBe(card.y);
-    expect(Math.round(next.x - (card.x + card.width))).toBe(24);
     // The list title stands on one line with the logo: same top, same size.
     const logo = await page.getByRole('heading', { level: 1 }).boundingBox();
     const title = await page
@@ -54,21 +44,52 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   }
 });
 
-test('cards are at least 200 px wide on any computer screen, the row shares the rest', async ({
+test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide; on a wider screen the page stands in the middle', async ({
   page,
 }, info) => {
-  test.skip(info.project.name === 'mobile', 'computer screens only');
+  test.skip(info.project.name === 'mobile', 'the test sets the widths itself');
   await page.goto('');
   await login(page);
-  const card = page.getByRole('main').getByRole('link').first();
-  const widthAt = async (width: number) => {
+  const main = page.getByRole('main');
+  const card = main.getByRole('link').first();
+  const columns = () =>
+    card.evaluate(
+      (c) =>
+        getComputedStyle(c.parentElement!).gridTemplateColumns.split(' ')
+          .length,
+    );
+  // The left column at 1024 px takes a column away: the cards keep their width.
+  for (const [width, n] of [
+    [390, 2],
+    [475, 2],
+    [476, 3],
+    [639, 3],
+    [640, 4],
+    [935, 4],
+    [936, 5],
+    [1023, 5],
+    [1024, 4],
+    [1199, 4],
+    [1200, 5],
+    [1920, 5],
+    [2560, 5],
+  ] as const) {
     await page.setViewportSize({ width, height: 900 });
-    return (await card.boundingBox())?.width ?? 0;
-  };
-  for (const width of [1024, 1439, 1440, 1920, 2560]) {
-    const w = await widthAt(width);
-    expect(w, `${width} px`).toBeGreaterThanOrEqual(200);
-    // One more column would not fit: what is left is shared, less than a card and a gap.
-    expect(w, `${width} px`).toBeLessThan(260);
+    expect(await columns(), `${width} px`).toBe(n);
+    expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(140);
   }
+  // 1920 px: the page fills the space right of the left column.
+  await page.setViewportSize({ width: 1920, height: 900 });
+  let box = (await main.boundingBox())!;
+  expect(box.x).toBe(248);
+  expect(box.x + box.width).toBe(1920);
+  expect((await card.boundingBox())!.width).toBeLessThan(390);
+  // 2560 px: the cards stop at 390 px, half TMDB's widest poster; the rest is shared
+  // on both sides of the page.
+  await page.setViewportSize({ width: 2560, height: 900 });
+  expect((await card.boundingBox())!.width).toBeCloseTo(390, 0);
+  box = (await main.boundingBox())!;
+  const left = box.x - 248;
+  expect(left).toBeGreaterThan(0);
+  expect(2560 - (box.x + box.width)).toBeCloseTo(left, 0);
 });

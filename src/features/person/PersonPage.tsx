@@ -12,14 +12,10 @@ import {
 } from '../../shared/tmdb/person';
 import { usePersonWindow } from '../../shared/tmdb/windowQueries';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
-import {
-  WINDOW_HEADER,
-  WINDOW_POSTER_SIZES,
-  WindowTitle,
-} from '../../shared/ui/WindowTitle';
+import { WINDOW_HEADER, WindowTitle } from '../../shared/ui/WindowTitle';
 import { useAwards } from '../../shared/wikidata/queries';
-import { GRID, GRID_SIZES } from '../catalog/CatalogGrid';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
@@ -117,7 +113,7 @@ export function PersonPage(props: {
 
   if (!person.data) {
     return (
-      <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
+      <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
         <WindowTitle id="window-title" title="Человек" />
         <div className="mt-[18px]">
           {person.isError ? (
@@ -173,12 +169,12 @@ export function PersonPage(props: {
   const born = bornText(p.birthday, p.deathday, new Date(), p.female);
 
   return (
-    <div className="relative px-4 pt-3 pb-10 lg:px-6 lg:pt-5">
+    <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
       <WindowTitle id="window-title" title={p.name} />
       <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
         <PersonPhoto
           person={p}
-          sizes={WINDOW_POSTER_SIZES}
+          sizes={GRID_SIZES}
           className="col-start-1 self-start"
         />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">

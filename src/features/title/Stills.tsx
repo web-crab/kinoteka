@@ -13,16 +13,17 @@ import { back } from '../../app/overlay';
 import type { CatalogSearch } from '../../shared/domain/place';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { useColumns } from '../../shared/lib/useColumns';
 import { useTitleWindow } from '../../shared/tmdb/windowQueries';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { sheetStack } from '../../shared/ui/layers';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { CARD_LINK } from '../catalog/CardFrame';
 
-/** A row of frames: four, three on a phone. */
-const ROW = 4;
-const PHONE_ROW = 3;
+/** The most columns of `GRID`: the row before it is measured. */
+const ROW = 5;
 
 /** Sliding, unless the system asks for less motion. */
 const slide = (): ScrollBehavior =>
@@ -32,29 +33,17 @@ const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
 /** A frame's shape, in the style attribute: one class less keeps the CSS in its budget. */
 const WIDE = { aspectRatio: '16 / 9' };
 
-/** «+15» over the last frame of the row: the frames that did not fit. */
-function More(props: { n: number; className: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        'absolute inset-0 place-items-center bg-mauve-950/70 text-xl font-bold text-mauve-50',
-        props.className,
-      )}
-    >
-      +{props.n}
-    </span>
-  );
-}
-
 /**
- * The frames of a title at the bottom of its window: one row, the rest counted on its last
- * frame. A frame opens them all over the window, the whole screen, at that frame.
+ * The frames of a title at the bottom of its window: one row in the grid of cards, as many as
+ * it has columns, the rest counted on its last frame. A frame opens them all over the window,
+ * the whole screen, at that frame.
  */
 export function Stills(props: { media: Media; id: number; stills: string[] }) {
   const { media, id, stills } = props;
   const { backend } = useServices();
   const navigate = useNavigate();
+  const [columns, grid] = useColumns();
+  const row = columns || ROW;
   if (!stills.length) return null;
   const of = stills.length;
   const open = (n: number) =>
@@ -67,18 +56,14 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
   return (
     <section aria-label="Кадры" className="relative mt-8">
       <h3 className={HEAD}>Кадры</h3>
-      <div className="grid grid-cols-4 gap-3 lg:gap-4 max-[480px]:grid-cols-3 max-[480px]:gap-2.5">
-        {stills.slice(0, ROW).map((path, i) => (
+      <div ref={grid} className={GRID}>
+        {stills.slice(0, row).map((path, i) => (
           <button
             key={path}
             type="button"
             aria-label={`Кадр ${i + 1} из ${of}`}
             onClick={() => open(i + 1)}
-            className={cx(
-              'group relative block outline-none',
-              CARD_LINK,
-              i === PHONE_ROW && 'max-[480px]:hidden',
-            )}
+            className={cx('group relative block outline-none', CARD_LINK)}
           >
             {/* As a title card: under the pointer the frame lifts in a ring and the picture
                 grows inside it; pressed, it gives a little; from a remote, the ring is the accent. */}
@@ -90,18 +75,18 @@ export function Stills(props: { media: Media; id: number; stills: string[] }) {
                 <TmdbImage
                   src={backend.imageUrl(path, 'w300')}
                   srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w780')} 780w`}
-                  sizes="auto, (max-width: 480px) 33vw, 25vw"
+                  sizes={GRID_SIZES}
                   fallback={noPicture}
                   className="absolute inset-0 size-full object-cover transition-[scale] duration-[175ms] ease-in-out group-hover:scale-105"
                 />
-                {i === PHONE_ROW - 1 && of > PHONE_ROW && (
-                  <More
-                    n={of - PHONE_ROW}
-                    className="hidden max-[480px]:grid"
-                  />
-                )}
-                {i === ROW - 1 && of > ROW && (
-                  <More n={of - ROW} className="grid" />
+                {/* «+15» over the last one: the frames that did not fit. */}
+                {i === row - 1 && of > row && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 grid place-items-center bg-mauve-950/70 text-xl font-bold text-mauve-50"
+                  >
+                    +{of - row}
+                  </span>
                 )}
               </span>
               <span

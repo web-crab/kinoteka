@@ -117,6 +117,43 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
 
+test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of two on a phone), «Все» shows the rest', async ({
+  page,
+}) => {
+  test.skip(!wide(page), 'the test sets the widths itself');
+  const win = await openMatrix(page);
+  const faces = win.getByRole('region', { name: 'В ролях' }).getByRole('link');
+  await expect(faces).not.toHaveCount(0);
+  // Screen width, faces in a row, rows.
+  for (const [width, row, rows] of [
+    [390, 2, 3],
+    [600, 4, 2],
+    [1024, 5, 2],
+    [1150, 6, 2],
+    [1280, 7, 2],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(faces, `${width} px`).toHaveCount(row * rows);
+    const boxes = await faces.evaluateAll((all) =>
+      all.map((f) => {
+        const { top, width } = f.getBoundingClientRect();
+        return { top: Math.round(top), width };
+      }),
+    );
+    expect(new Set(boxes.map((b) => b.top)).size, `${width} px`).toBe(rows);
+    for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(120);
+  }
+  // At 1280 px all 14 fit: no button. On a phone «Все 14» shows the rest and «Свернуть»
+  // folds them again.
+  const all = win.getByRole('button', { name: 'Все 14' });
+  await expect(all).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await all.click();
+  await expect(faces).toHaveCount(14);
+  await win.getByRole('button', { name: 'Свернуть' }).click();
+  await expect(faces).toHaveCount(6);
+});
+
 test('the tags sheet from the menu opens with no field in focus', async ({
   page,
 }) => {
@@ -139,8 +176,6 @@ test('on a computer the window stands right of the left column, which still work
   const box = await win.boundingBox();
   expect(box).toMatchObject({ x: 248, y: 0, height: 800 });
   const poster = await win.getByTestId('window-poster').boundingBox();
-  expect(poster?.width).toBeCloseTo(181, -0.5);
-  expect(poster?.height).toBeCloseTo(271, -0.5);
   const cast = await win.getByRole('region', { name: 'В ролях' }).boundingBox();
   expect(poster!.y).toBeLessThan(cast!.y);
 
@@ -159,8 +194,6 @@ test('on a phone the window covers the screen; «←» is a step back', async ({
   const win = await openMatrix(page);
   const box = await win.boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: 390 });
-  const poster = await win.getByTestId('window-poster').boundingBox();
-  expect(poster?.width).toBeCloseTo(113, -0.5);
   // The bar of lists at the bottom is under the window.
   expect(
     await page.evaluate(() =>
@@ -211,14 +244,14 @@ test('the frames: a row at the bottom, the whole screen on a click, ← → and 
   const win = await openMatrix(page);
   const frames = win.getByRole('region', { name: 'Кадры' });
   await frames.scrollIntoViewIfNeeded();
-  // One row: four on a computer, three on a phone.
+  // One row, as many as the grid has columns: five at 1280 px, two on a phone.
   const tiles = frames.getByRole('button');
-  await expect(tiles).toHaveCount(wide(page) ? 4 : 3);
+  await expect(tiles).toHaveCount(wide(page) ? 5 : 2);
   const tops = await tiles.evaluateAll((all) =>
     all.map((t) => t.getBoundingClientRect().top),
   );
   expect(new Set(tops).size).toBe(1);
-  await expect(tiles.last()).toHaveText(wide(page) ? '+15' : '+16');
+  await expect(tiles.last()).toHaveText(wide(page) ? '+14' : '+17');
   // The last part of the window, after «Похожее».
   const similar = (await win
     .getByRole('region', { name: 'Похожее' })

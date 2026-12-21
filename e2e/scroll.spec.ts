@@ -18,7 +18,9 @@ test('the catalog stays where it was scrolled: a window opens over it and «На
   expect(half).toBeGreaterThan(40);
   await page.evaluate((y) => scrollTo(0, y), half);
   await expect.poll(() => pageScroll(page)).toBe(half);
-  await cards(page).last().click();
+  // A click where the card is: Playwright's own first scrolls the whole card into view,
+  // and a card can be taller than this screen.
+  await cards(page).last().dispatchEvent('click');
   const win = page.getByRole('dialog');
   await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
   expect(await pageScroll(page)).toBe(half);

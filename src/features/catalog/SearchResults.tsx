@@ -4,8 +4,8 @@ import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Item } from '../../shared/domain/types';
 import type { Search } from '../../shared/search';
-import { CatalogGrid, GRID } from './CatalogGrid';
-import { PersonCard } from './PersonCard';
+import { CatalogGrid } from './CatalogGrid';
+import { PeopleGrid } from './PeopleGrid';
 import { PlaceTitle } from './PlaceTitle';
 import { EmptyState } from '../../shared/ui/EmptyState';
 
@@ -74,11 +74,7 @@ export function SearchResults(props: { search: Search }) {
       )}
       {people.length > 0 && (
         <Block title="Люди" count={people.length}>
-          <div className={GRID}>
-            {people.map((p) => (
-              <PersonCard key={p.id} person={p} />
-            ))}
-          </div>
+          <PeopleGrid people={people} />
         </Block>
       )}
       {tmdb}

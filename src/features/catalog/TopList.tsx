@@ -3,7 +3,7 @@ import { useTop } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import type { KindFilter } from '../../shared/domain/types';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { GRID, GRID_SIZES } from './CatalogGrid';
+import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
