@@ -44,7 +44,8 @@ export function TopPlate(props: { top: TopRef; className?: string }) {
 
 /**
  * The top row of a window: «←» one step back, the title in the size of the logo (on its
- * line on a computer), the place in the 250 best of its type (IMDb) on a computer, `end` at the right.
+ * line on a computer), the place in the 250 best (IMDb) on a computer — of its type, or the other
+ * of its kind on TMDB — `end` at the right.
  */
 export function WindowTitle(props: {
   id: string;
