@@ -5,7 +5,7 @@ import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient, type Pulled } from '../github/client';
 import { createKv } from '../storage/kv';
 import { MemoryStorage } from '../storage/memory';
-import { createCatalogStore, type SyncLabel } from './catalogStore';
+import { createCatalogStore } from './catalogStore';
 
 const LOCAL_ONLY =
   'Сохранено только на этом устройстве — добавьте токен GitHub в настройках';
@@ -80,13 +80,7 @@ function setup(
   const notes: string[] = [];
   const store = createCatalogStore({ kv, notify: (t) => notes.push(t) });
   if (opts.remote) store.setRemote(opts.remote);
-  const labels: SyncLabel[] = [];
-  let last = store.get().sync;
-  store.subscribe(() => {
-    const { sync } = store.get();
-    if (sync !== last) labels.push((last = sync));
-  });
-  return { store, kv, notes, labels };
+  return { store, kv, notes };
 }
 
 const tagsOf = (c: Catalog, id: string) =>
@@ -119,7 +113,6 @@ describe('change', () => {
     expect(notes).toEqual([LOCAL_ONLY]);
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('x');
     expect(store.busy()).toBe(false);
-    expect(store.get().sync).toBe('');
   });
 
   it('re-applies the recipe on the fresh copy and pushes with its sha and message', async () => {
@@ -140,7 +133,7 @@ describe('change', () => {
     expect(store.get()).toEqual({
       catalog: remote.catalog,
       sha: 's2',
-      sync: '',
+
       unsaved: 0,
     });
   });
@@ -166,47 +159,34 @@ describe('change', () => {
     remote.pushErrors = [409, 422, 409, 422].map(
       (s) => new GithubError(s, `GitHub: ошибка ${s}`),
     );
-    const { store, notes, labels } = setup({ saved: catalog(), remote });
+    const { store, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
     expect(remote.pushes).toHaveLength(4);
     expect(notes).toEqual(['Не удалось сохранить, попробуйте ещё раз']);
     expect(store.get().unsaved).toBe(1);
-    expect(labels).toEqual([
-      'Сохраняю…',
-      'Не сохранено',
-      'Загружаю…',
-      'Не сохранено',
-    ]);
   });
 
   it('a failed change stays on screen as unsaved and leaves the storage', async () => {
     const remote = new FakeRemote(catalog(), 's1');
     remote.pushErrors = [new GithubError(500, 'GitHub: ошибка 500')];
-    const { store, kv, notes, labels } = setup({ saved: catalog(), remote });
+    const { store, kv, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('новый');
     expect(store.get().unsaved).toBe(1);
-    expect(store.get().sync).toBe('Не сохранено');
     expect(store.busy()).toBe(false);
     // A reload would not have the recipe to save: the disk keeps what GitHub has.
     expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
       'пересмотреть',
     ]);
     expect(notes).toEqual(['GitHub: ошибка 500']);
-    expect(labels).toEqual([
-      'Сохраняю…',
-      'Не сохранено',
-      'Загружаю…',
-      'Не сохранено',
-    ]);
   });
 
   it('without network the changes queued behind a failed one wait with it, unasked', async () => {
     const remote = new FakeRemote(catalog(), 's1');
     remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
-    const { store, labels } = setup({ saved: catalog(), remote });
+    const { store } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'офлайн'), '+#офлайн: Матрица');
     store.change(addTag('movie:550', 'следом'), '+#следом: Бойцовский клуб');
     await store.idle();
@@ -215,7 +195,6 @@ describe('change', () => {
     expect(store.get().unsaved).toBe(2);
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('офлайн');
     expect(tagsOf(store.get().catalog, 'movie:550')).toContain('следом');
-    expect(labels).toEqual(['Сохраняю…', 'Нет связи']);
   });
 
   it('retry saves the unsaved changes in their order', async () => {
@@ -231,7 +210,6 @@ describe('change', () => {
     await store.idle();
     expect(remote.pushes.map((p) => p.message)).toEqual(['первая', 'вторая']);
     expect(statusOf(remote.catalog, 'movie:603')).toBe('dropped');
-    expect(store.get().sync).toBe('');
     expect(store.get().catalog).toEqual(remote.catalog);
     expect(kv.get('data', null)).toEqual(remote.catalog);
   });
@@ -277,7 +255,6 @@ describe('change', () => {
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
     expect(tagsOf(store.get().catalog, 'movie:550')).toContain('чужой');
     expect(store.get().unsaved).toBe(1);
-    expect(store.get().sync).toBe('Не сохранено');
   });
 
   it('a retry meets a change made elsewhere meanwhile and keeps both', async () => {
@@ -365,18 +342,16 @@ describe('change', () => {
     ).toMatchObject({ status: 'meh', from: 'rezka:топчики', updated: now });
   });
 
-  it('busy() is true while saving; sync is «Сохраняю…» and then empty', async () => {
+  it('busy() is true while saving, and not after', async () => {
     const remote = new FakeRemote(catalog(), 's1');
     const hold = deferred();
     remote.pushHolds = [hold.promise];
     const { store } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'a'), 'm1');
     expect(store.busy()).toBe(true);
-    expect(store.get().sync).toBe('Сохраняю…');
     hold.resolve();
     await store.idle();
     expect(store.busy()).toBe(false);
-    expect(store.get().sync).toBe('');
   });
 
   it('a save that ends after a reset does not bring the old catalog back', async () => {
@@ -399,19 +374,18 @@ describe('refresh', () => {
   it('replaces catalog and sha and persists them', async () => {
     const elsewhere: Catalog = { items: catalog().items.slice(0, 1), tags: [] };
     const remote = new FakeRemote(elsewhere, 's7');
-    const { store, kv, labels } = setup({
+    const { store, kv } = setup({
       saved: catalog(),
       savedSha: 's0',
       remote,
     });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: elsewhere, sha: 's7', sync: '', unsaved: 0 });
+    expect(store.get()).toEqual({ catalog: elsewhere, sha: 's7', unsaved: 0 });
     expect(kv.get('data', null)).toEqual(elsewhere);
     expect(kv.get('sha', null)).toBe('s7');
-    expect(labels).toEqual(['Загружаю…', '']);
   });
 
-  it('failure keeps the saved catalog, sets «Нет связи» and notifies the error', async () => {
+  it('failure keeps the saved catalog and notifies the error', async () => {
     const remote = new FakeRemote(catalog(), 's1');
     remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
     const { store, notes } = setup({
@@ -424,7 +398,6 @@ describe('refresh', () => {
     expect(store.get()).toEqual({
       catalog: catalog(),
       sha: 's0',
-      sync: 'Нет связи',
       unsaved: 0,
     });
     expect(notes).toEqual(['Нет связи с GitHub']);
@@ -433,7 +406,7 @@ describe('refresh', () => {
   it('does nothing without a remote', async () => {
     const { store, notes } = setup({ saved: catalog(), savedSha: 's0' });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', sync: '', unsaved: 0 });
+    expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', unsaved: 0 });
     expect(notes).toEqual([]);
   });
 });

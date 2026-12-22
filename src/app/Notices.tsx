@@ -1,7 +1,7 @@
 import { CloudAlert, Sparkles } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useCatalog, useServices } from './context';
-import { watchUpdates } from './updates';
+import { useUpdateReady } from './updates';
 
 const ACTION =
   'flex-none rounded-lg bg-mauve-100 px-3 py-1.5 font-bold text-mauve-950 hover:bg-white active:scale-[0.97] motion-safe:transition-transform';
@@ -13,13 +13,6 @@ function Notice(props: { icon: ReactNode; children: ReactNode }) {
       {props.children}
     </div>
   );
-}
-
-/** True once a new version of the site has come under the open page. */
-function useUpdateReady(): boolean {
-  const [ready, setReady] = useState(false);
-  useEffect(() => watchUpdates(() => setReady(true)), []);
-  return ready;
 }
 
 const reload = () => location.reload();

@@ -4,13 +4,9 @@ import { GithubError, type GithubClient } from '../github/client';
 import type { Kv } from '../storage/kv';
 import { createStore } from '../store/store';
 
-export type SyncLabel =
-  '' | 'Загружаю…' | 'Сохраняю…' | 'Нет связи' | 'Не сохранено';
-
 export interface CatalogState {
   catalog: Catalog;
   sha: string | null;
-  sync: SyncLabel;
   /** Changes a save has failed for: on screen, not on GitHub, until `retry` sends them. */
   unsaved: number;
 }
@@ -66,7 +62,6 @@ export function createCatalogStore(opts: {
   const store = createStore<CatalogState>({
     catalog: fix(kv.get<unknown>('data', {})),
     sha: typeof savedSha === 'string' ? savedSha : null,
-    sync: '',
     unsaved: 0,
   });
   // The latest copy known to be on GitHub: what the unsaved changes lie over.
@@ -82,12 +77,11 @@ export function createCatalogStore(opts: {
   let pulledOnce!: () => void;
   const firstPull = new Promise<void>((resolve) => (pulledOnce = resolve));
 
-  const apply = (from: Catalog, entries: Pending[]) => {
+  const withPending = (from: Catalog) => {
     const c = structuredClone(from);
-    for (const p of entries) p.recipe(c);
+    for (const p of pending) p.recipe(c);
     return c;
   };
-  const withPending = (from: Catalog) => apply(from, pending);
   const stalled = () => pending.filter((p) => p.stalled);
   const saving = () => pending.some((p) => !p.stalled);
   const commit = (catalog: Catalog, sha: string | null) => {
@@ -98,16 +92,6 @@ export function createCatalogStore(opts: {
     kv.set('sha', sha);
     store.set((s) => ({ ...s, catalog, sha, unsaved }));
   };
-  const setSync = (sync: SyncLabel) =>
-    store.set((s) => (s.sync === sync ? s : { ...s, sync }));
-  const settle = (result: SyncLabel) =>
-    setSync(
-      saving()
-        ? 'Сохраняю…'
-        : stalled().length && result === ''
-          ? 'Не сохранено'
-          : result,
-    );
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);
     queue = run.catch(() => {});
@@ -124,22 +108,16 @@ export function createCatalogStore(opts: {
 
   async function pull() {
     const client = remote;
-    if (!client) {
-      settle('');
-      return;
-    }
+    if (!client) return;
     const started = epoch;
-    setSync('Загружаю…');
     try {
       const { catalog, sha } = await client.pull();
-      if (started !== epoch) return settle('');
+      if (started !== epoch) return;
       base = catalog;
       baseSha = sha;
       commit(withPending(catalog), sha);
-      settle('');
     } catch (e) {
       notify(errorText(e));
-      settle('Нет связи');
     }
   }
 
@@ -185,21 +163,17 @@ export function createCatalogStore(opts: {
         draining = false;
         if (entry.started === epoch) commit(withPending(base), baseSha);
         else store.set((s) => ({ ...s, unsaved: stalled().length }));
-        if (!kept) return settle('');
+        if (!kept) return;
         notify(errorText(e));
-        const offline = e instanceof GithubError && e.status === 0;
-        setSync(offline ? 'Нет связи' : 'Не сохранено');
         // What GitHub has now, under the unsaved changes; without the network, no use asking.
-        if (!offline) await pullNow();
+        if (!(e instanceof GithubError && e.status === 0)) await pullNow();
         return;
       }
     }
     draining = false;
-    settle('');
   }
 
   const send = () => {
-    setSync('Сохраняю…');
     if (draining) return;
     draining = true;
     void enqueue(drain);
@@ -255,7 +229,6 @@ export function createCatalogStore(opts: {
       if (!next && stalled().length) {
         pending = pending.filter((p) => !p.stalled);
         commit(store.get().catalog, store.get().sha);
-        settle('');
       }
     },
 
@@ -265,7 +238,6 @@ export function createCatalogStore(opts: {
       base = fix({});
       baseSha = null;
       commit(fix({}), null);
-      settle('');
     },
 
     busy: saving,

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 /** What `watchUpdates` needs of `navigator.serviceWorker`. */
 interface Workers extends EventTarget {
   controller: unknown;
@@ -42,3 +44,24 @@ export function watchUpdates(
     page.removeEventListener('visibilitychange', check);
   };
 }
+
+let ready = false;
+const listeners = new Set<() => void>();
+let watching = false;
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  // One watch for the page, started by the first to ask and never stopped.
+  if (!watching) {
+    watching = true;
+    watchUpdates(() => {
+      ready = true;
+      for (const l of listeners) l();
+    });
+  }
+  return () => void listeners.delete(listener);
+}
+
+/** True once a new version of the site has come under the open page. */
+export const useUpdateReady = (): boolean =>
+  useSyncExternalStore(subscribe, () => ready);
