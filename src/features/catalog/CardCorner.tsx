@@ -19,11 +19,12 @@ export const ON_POSTER_SHADOW = 'shadow-[0_2px_8px_rgb(0_0_0/0.45)]';
 export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/8 ring-inset';
 
 /**
- * A square in the poster's upper right corner, its lower left corner rounded as a plate:
+ * A square in the poster's upper right corner, its lower left corner rounded as a plate
+ * and its upper right one as the poster (the light edge inside follows the poster's curve):
  * 34 px, so its icon stands on the line of the score's digits, as far from the corner.
  */
 const CORNER = cx(
-  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-bl-[11px]',
+  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-tr-xl rounded-bl-[11px]',
   ON_POSTER_SHADOW,
 );
 
