@@ -1,5 +1,6 @@
 import { Settings } from 'lucide-react';
-import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
+import { useCatalogPlace, useServices } from '../../app/context';
+import { UpdateCard } from '../../app/Notices';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
@@ -13,21 +14,11 @@ import { TopLink } from './TopLink';
 import { TagFilter } from './TagFilter';
 import type { Place } from './usePlace';
 
-/** «Сохраняю…» and the like: a pill under the header on a phone, a line by the gear on a computer. */
-function SyncLabel() {
-  const { sync } = useCatalog();
-  if (!sync) return null;
-  return (
-    <span className="absolute top-full left-1/2 mt-2 -translate-x-1/2 rounded-full bg-mauve-800 px-3 py-1 text-[13px] whitespace-nowrap text-mauve-300 shadow-lg shadow-black/40 lg:static lg:mt-0 lg:min-w-0 lg:flex-1 lg:translate-x-0 lg:truncate lg:rounded-none lg:bg-transparent lg:p-0 lg:text-sm lg:text-mauve-400 lg:shadow-none">
-      {sync}
-    </span>
-  );
-}
-
 /**
  * The catalog's navigation, one set of controls laid out twice by CSS.
  * Phone: logo, search and gear on top, type and tags under them, lists in a bar at the bottom.
- * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom.
+ * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom;
+ * under it, held at the bottom while the rest scrolls, the new version's card.
  */
 export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
@@ -78,7 +69,6 @@ export function Header(props: { place: Place; inert?: boolean }) {
         </div>
         <SearchBox />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
-          <SyncLabel />
           <button
             type="button"
             aria-label="Настройки"
@@ -98,6 +88,7 @@ export function Header(props: { place: Place; inert?: boolean }) {
           {!top && <TagFilter place={props.place} />}
         </div>
       )}
+      <UpdateCard />
     </header>
   );
 }

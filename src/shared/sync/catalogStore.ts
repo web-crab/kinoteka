@@ -4,13 +4,11 @@ import { GithubError, type GithubClient } from '../github/client';
 import type { Kv } from '../storage/kv';
 import { createStore } from '../store/store';
 
-export type SyncLabel =
-  '' | 'Загружаю…' | 'Сохраняю…' | 'Нет связи' | 'Не сохранено';
-
 export interface CatalogState {
   catalog: Catalog;
   sha: string | null;
-  sync: SyncLabel;
+  /** Changes a save has failed for: on screen, not on GitHub, until `retry` sends them. */
+  unsaved: number;
 }
 
 export interface CatalogStore {
@@ -22,6 +20,8 @@ export interface CatalogStore {
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
+  /** Sends the unsaved changes again, in their order. */
+  retry(): void;
   setRemote(remote: GithubClient | null): void;
   /** Empty catalog, sha = null, persisted. */
   reset(): void;
@@ -36,6 +36,13 @@ export interface CatalogStore {
 interface Pending {
   recipe: Recipe;
   message: string;
+  /** Not asked for by the user: a failed save drops it, and says nothing. */
+  quiet: boolean;
+  /** Where it goes, and the epoch it was sent in: a retry takes today's. */
+  client: GithubClient;
+  started: number;
+  /** Its save, or the save of one before it, has failed: it waits for `retry`. */
+  stalled: boolean;
 }
 
 const LOCAL_ONLY =
@@ -47,8 +54,10 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * The catalog on screen = the latest copy from GitHub with the changes that
- * are not saved yet applied on top. Saves run one at a time: each pulls the
- * fresh copy, re-applies its recipe and pushes with that sha.
+ * are not saved yet applied on top. Saves run one at a time, in the order of the changes:
+ * each pulls the fresh copy, re-applies its recipe and pushes with that sha. A change whose
+ * save fails stays on screen, and the ones behind it wait with it (`unsaved`): sent before
+ * it, a later change would be overwritten by the earlier one's retry.
  */
 export function createCatalogStore(opts: {
   kv: Kv;
@@ -59,14 +68,15 @@ export function createCatalogStore(opts: {
   const store = createStore<CatalogState>({
     catalog: fix(kv.get<unknown>('data', {})),
     sha: typeof savedSha === 'string' ? savedSha : null,
-    sync: '',
+    unsaved: 0,
   });
-  // The latest copy known to be on GitHub: what the screen falls back to when a save fails.
+  // The latest copy known to be on GitHub: what the unsaved changes lie over.
   let base: Catalog = store.get().catalog;
   let baseSha = store.get().sha;
   let remote: GithubClient | null = null;
+  // In the order they were made; the stalled ones, if any, are all of them.
   let pending: Pending[] = [];
-  let saving = 0;
+  let draining = false;
   // Bumped by reset() and setRemote(): results of older requests are dropped.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
@@ -78,15 +88,16 @@ export function createCatalogStore(opts: {
     for (const p of pending) p.recipe(c);
     return c;
   };
+  const stalled = () => pending.filter((p) => p.stalled);
+  const saving = () => pending.some((p) => !p.stalled);
   const commit = (catalog: Catalog, sha: string | null) => {
-    kv.set('data', catalog);
+    const unsaved = stalled().length;
+    // The disk does not keep a change that may never be saved: a reload has no recipe to
+    // send it with, and would show it as saved.
+    kv.set('data', unsaved ? base : catalog);
     kv.set('sha', sha);
-    store.set((s) => ({ ...s, catalog, sha }));
+    store.set((s) => ({ ...s, catalog, sha, unsaved }));
   };
-  const setSync = (sync: SyncLabel) =>
-    store.set((s) => (s.sync === sync ? s : { ...s, sync }));
-  const settle = (result: SyncLabel) =>
-    setSync(saving > 0 ? 'Сохраняю…' : result);
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);
     queue = run.catch(() => {});
@@ -103,26 +114,21 @@ export function createCatalogStore(opts: {
 
   async function pull() {
     const client = remote;
-    if (!client) {
-      settle('');
-      return;
-    }
+    if (!client) return;
     const started = epoch;
-    setSync('Загружаю…');
     try {
       const { catalog, sha } = await client.pull();
-      if (started !== epoch) return settle('');
+      if (started !== epoch) return;
       base = catalog;
       baseSha = sha;
       commit(withPending(catalog), sha);
-      settle('');
     } catch (e) {
       notify(errorText(e));
-      settle('Нет связи');
     }
   }
 
-  async function save(entry: Pending, client: GithubClient, started: number) {
+  async function save(entry: Pending) {
+    const { client, started } = entry;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const pulled = await client.pull();
       if (started === epoch) {
@@ -149,6 +155,51 @@ export function createCatalogStore(opts: {
     throw new Error(GAVE_UP);
   }
 
+  /** Saves the changes one by one, the oldest first, until none is left or one fails. */
+  async function drain() {
+    for (;;) {
+      const entry = pending[0];
+      if (!entry || entry.stalled) break;
+      try {
+        await save(entry);
+      } catch (e) {
+        if (entry.quiet) {
+          pending = pending.filter((p) => p !== entry);
+          if (entry.started === epoch) commit(withPending(base), baseSha);
+          continue;
+        }
+        // Dropped by a reset meanwhile: nothing to keep.
+        const kept = pending.includes(entry);
+        for (const p of pending) p.stalled = true;
+        draining = false;
+        if (entry.started === epoch) commit(withPending(base), baseSha);
+        else store.set((s) => ({ ...s, unsaved: stalled().length }));
+        if (!kept) return;
+        notify(errorText(e));
+        // What GitHub has now, under the unsaved changes; without the network, no use asking.
+        if (!(e instanceof GithubError && e.status === 0)) await pullNow();
+        return;
+      }
+    }
+    draining = false;
+  }
+
+  const send = () => {
+    if (draining) return;
+    draining = true;
+    void enqueue(drain);
+  };
+
+  /** The stalled changes go again, to the remote of now. */
+  const revive = (client: GithubClient) => {
+    for (const p of pending) {
+      if (!p.stalled) continue;
+      p.stalled = false;
+      p.client = client;
+      p.started = epoch;
+    }
+  };
+
   return {
     get: store.get,
     subscribe: store.subscribe,
@@ -156,40 +207,40 @@ export function createCatalogStore(opts: {
     change(recipe, message, { quiet = false } = {}) {
       const catalog = structuredClone(store.get().catalog);
       recipe(catalog);
-      commit(catalog, store.get().sha);
       const client = remote;
       if (!client) {
+        commit(catalog, store.get().sha);
         if (!quiet) notify(LOCAL_ONLY);
         return;
       }
-      const entry: Pending = { recipe, message };
-      const started = epoch;
-      pending = [...pending, entry];
-      saving++;
-      setSync('Сохраняю…');
-      void enqueue(async () => {
-        try {
-          await save(entry, client, started);
-          saving--;
-          settle('');
-        } catch (e) {
-          pending = pending.filter((p) => p !== entry);
-          // Show the last copy from GitHub at once: the pull below may fail too (no network).
-          if (started === epoch) commit(withPending(base), baseSha);
-          saving--;
-          if (quiet) return settle('');
-          notify(errorText(e));
-          setSync('Не сохранено');
-          await pullNow();
-        }
-      });
+      // A new change takes the unsaved ones along, before itself.
+      revive(client);
+      pending = [
+        ...pending,
+        { recipe, message, quiet, client, started: epoch, stalled: false },
+      ];
+      commit(catalog, store.get().sha);
+      send();
     },
 
     refresh: () => enqueue(pullNow),
 
+    retry() {
+      const client = remote;
+      if (!client || !stalled().length) return;
+      revive(client);
+      commit(store.get().catalog, store.get().sha);
+      send();
+    },
+
     setRemote(next) {
       remote = next;
       epoch++;
+      // Without a remote the unsaved changes are the device's own, as any change then.
+      if (!next && stalled().length) {
+        pending = pending.filter((p) => !p.stalled);
+        commit(store.get().catalog, store.get().sha);
+      }
     },
 
     reset() {
@@ -200,7 +251,7 @@ export function createCatalogStore(opts: {
       commit(fix({}), null);
     },
 
-    busy: () => saving > 0,
+    busy: saving,
 
     firstPull: () => firstPull,
 
