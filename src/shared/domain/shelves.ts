@@ -38,7 +38,7 @@ const LATEST = 5;
 /** A list of fewer titles is not shown: neither a shelf nor the carousel. */
 const SHELF_MIN = 3;
 /** A short film, in minutes: «до 1 ч 45». */
-export const SHORT = 105;
+const SHORT = 105;
 
 /** By IMDb's score, a title without one last; equal ones stay as they came. */
 const byScore = (cards: readonly Card[]): Card[] =>

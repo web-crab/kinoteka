@@ -41,7 +41,6 @@ it('useHome: «Напотом» with the memory’s scores and the top without o
   expect(result.current.carousel).toHaveLength(5);
   // The memory's scores are on the cards.
   expect(latest.some((c) => typeof c.rating === 'number')).toBe(true);
-  expect(result.current.later).toHaveLength(3);
   const unseen = shelf(result.current, 'top')!;
   expect(unseen.cards.length).toBeGreaterThan(0);
   // Not in the catalog: each card offers «Напотом».

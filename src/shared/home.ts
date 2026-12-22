@@ -24,9 +24,7 @@ export interface Home {
   carousel: readonly Card[];
   /** The shelves of the page, in its order; none until the memory has been read. */
   shelves: Shelf[];
-  /** All of «Напотом», any type: what the home page's dice rolls. */
-  later: readonly Item[];
-  /** The memory has been read, or there is none: the shelves' order by score holds. */
+  /** The memory has been read, or there is none: the page is what it will be. */
   ready: boolean;
 }
 
@@ -40,11 +38,10 @@ export interface Home {
 export function useHome(): Home {
   const { catalog } = useCatalog();
   const { memory, settled } = useMemory();
-  const later = visibleItems(catalog, LATER);
-  const { cards } = useCards(later);
+  const { cards } = useCards(visibleItems(catalog, LATER));
   const top = useTop('all');
   const owned = useOwnedAt(memory);
-  if (!settled) return { carousel: [], shelves: [], later, ready: false };
+  if (!settled) return { carousel: [], shelves: [], ready: false };
   return {
     ...shelves({
       later: cards.filter((c) => owned.has(c.item.id)),
@@ -52,7 +49,6 @@ export function useHome(): Home {
       minutes: (c) => memory?.title(c.item)?.runtime ?? 0,
       chance: (id) => chance(SEED, id),
     }),
-    later,
     ready: true,
   };
 }

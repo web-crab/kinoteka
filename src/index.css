@@ -172,6 +172,9 @@
 .carousel-bar {
   transform: scaleX(0);
 }
+[inert] .carousel-bar {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: no-preference) {
   .carousel-bar {
     transform: none;

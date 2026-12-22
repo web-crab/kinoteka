@@ -16,6 +16,7 @@ function Slide(props: {
   card: Card;
   frame: Frame | undefined;
   shown: boolean;
+  first: boolean;
 }) {
   const { backend } = useServices();
   const { card, frame } = props;
@@ -32,6 +33,10 @@ function Slide(props: {
         <img
           alt=""
           aria-hidden="true"
+          // The first frame is the page's biggest picture; the others wait for their turn.
+          loading={props.first ? 'eager' : 'lazy'}
+          fetchPriority={props.first ? 'high' : 'auto'}
+          decoding="async"
           src={backend.imageUrl(frame.backdrop, 'w1280')}
           // The frame as TMDB holds it (1920 px wide or more) for a wide or a dense screen:
           // w1280 stretched over a computer's carousel is soft.
@@ -51,6 +56,7 @@ function Slide(props: {
         {logo ? (
           <img
             alt={item.title}
+            loading={props.first ? 'eager' : 'lazy'}
             src={backend.imageUrl(logo, 'w500')}
             // Drawn 420 px wide at most: w500 is sharp on a plain screen, a dense one
             // takes the logo as TMDB holds it.
@@ -90,30 +96,26 @@ function Slide(props: {
  * logo over it (`useFrames`; the title in words until TMDB answers) and a link to its
  * window. The slides are a row that scrolls by one: a finger swipes it, the arrows move it,
  * and it moves by itself when the bar of the title on show has filled. The bar stands still
- * under the pointer and with the focus inside, and does not run for those who asked for
- * less motion. A remote and Tab reach the title on show, not the arrows.
+ * under the pointer and with the focus inside, does not run for those who asked for less
+ * motion, and waits while a window covers the page. A remote and Tab reach the title on show, not the arrows.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
-  const frames = useFrames(props.cards.map((c) => c.item));
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const now = Math.min(at, count - 1);
+  // TMDB is asked for the title on show and the one after it, not for all five at once.
+  const frames = useFrames(props.cards.slice(0, now + 2).map((c) => c.item));
   if (!count) return null;
   const go = (to: number) => {
     const el = row.current;
     if (!el) return;
-    const next = (to + count) % count;
-    const calm = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-    el.scrollTo?.({
-      left: next * el.clientWidth,
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({
+      left: ((to + count) % count) * el.clientWidth,
       behavior: calm ? 'auto' : 'smooth',
     });
-    // Where nothing scrolls (a test's page), the slide still changes.
-    if (!el.clientWidth) setAt(next);
   };
   return (
     <section
@@ -138,6 +140,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
             card={card}
             frame={frames.get(card.item.id)}
             shown={i === now}
+            first={i === 0}
           />
         ))}
       </div>
@@ -159,8 +162,10 @@ export function Carousel(props: { cards: readonly Card[] }) {
               >
                 {i === now && (
                   <span
-                    className="carousel-bar block h-full origin-left bg-mauve-50"
-                    style={{ animationPlayState: held ? 'paused' : 'running' }}
+                    className={cx(
+                      'carousel-bar block h-full origin-left bg-mauve-50',
+                      held && '[animation-play-state:paused]',
+                    )}
                     onAnimationEnd={() => go(now + 1)}
                   />
                 )}

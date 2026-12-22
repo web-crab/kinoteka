@@ -20,7 +20,7 @@ export function Home() {
         </EmptyState>
       ) : (
         home.ready &&
-        !home.later.length && (
+        !home.shelves.length && (
           <p className="m-0 mb-8 text-mauve-400">
             В «Напотом» пусто: полки собираются из него. Положите туда то, что
             хотите посмотреть.
