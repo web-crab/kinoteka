@@ -76,12 +76,10 @@ export interface TmdbDetails extends TmdbListItem {
   content_ratings?: { results?: { iso_3166_1: string; rating?: string }[] };
   /**
    * With append_to_response=images: the frames of the title. A frame with a language has
-   * the title written on it. The logos: the title as its poster writes it, on nothing; a
-   * `.png`, or a `.svg` drawing, which comes in one size alone.
+   * the title written on it.
    */
   images?: {
     backdrops?: { file_path: string; iso_639_1?: string | null }[];
-    logos?: { file_path: string; iso_639_1?: string | null }[];
   };
 }
 

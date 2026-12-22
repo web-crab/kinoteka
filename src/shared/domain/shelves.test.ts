@@ -216,6 +216,20 @@ describe('the shelves of the home page', () => {
     );
   });
 
+  it('three shelves of tags at most: the fullest', () => {
+    const later = [
+      ...many(3, { tags: ['a'] }),
+      ...many(6, { tags: ['b'] }),
+      ...many(4, { tags: ['c'] }),
+      ...many(5, { tags: ['d'] }),
+    ];
+    expect(
+      build(later)
+        .shelves.filter((s) => s.tag)
+        .map((s) => s.tag),
+    ).toEqual(['b', 'd', 'c']);
+  });
+
   it('the top 250 not in the catalog: in the order of the top; no count, no link', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
     const shelf = find(build([], unseen), 'top')!;

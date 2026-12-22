@@ -37,6 +37,8 @@ const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
 const LATEST = 5;
 /** A list of fewer titles is not shown: neither a shelf nor the carousel. */
 const SHELF_MIN = 3;
+/** The shelves of tags at most: the fullest ones. */
+const TAG_SHELVES = 3;
 /** A short film, in minutes: «до 1 ч 45». */
 const SHORT = 105;
 
@@ -138,7 +140,9 @@ export function shelves(from: {
     ),
     ...shelf('waiting', 'Давно ждут', dated),
     ...[...tags]
+      .filter(([, of]) => of.length >= SHELF_MIN)
       .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, TAG_SHELVES)
       .flatMap(([tag, of]) =>
         shelf(`tag:${tag}`, tag, of, { tag, to: later({ tg: [tag] }) }),
       ),

@@ -255,18 +255,7 @@
         "width": 1920
       }
     ],
-    "logos": [
-      {
-        "file_path": "/logo-1399-en.svg",
-        "iso_639_1": "en",
-        "aspect_ratio": 3.1
-      },
-      {
-        "file_path": "/logo-1399-en.png",
-        "iso_639_1": "en",
-        "aspect_ratio": 3.1
-      }
-    ],
+    "logos": [],
     "posters": []
   }
 }

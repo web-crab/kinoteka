@@ -122,42 +122,6 @@ describe('mapTitleWindow', () => {
     expect(series.stills[0]).toBe('/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg');
   });
 
-  it('logo: the Russian one, else the English, else one without a language; a picture, not a drawing; none without', () => {
-    const logos = (
-      list: { file_path: string; iso_639_1?: string | null }[],
-    ) => {
-      const raw = movie();
-      raw.images = { ...raw.images, logos: list };
-      return mapTitleWindow(raw, 'movie').logo;
-    };
-    expect(
-      logos([
-        { file_path: '/en.png', iso_639_1: 'en' },
-        { file_path: '/ru.svg', iso_639_1: 'ru' },
-        { file_path: '/ru.png', iso_639_1: 'ru' },
-        { file_path: '/ru2.png', iso_639_1: 'ru' },
-      ]),
-    ).toBe('/ru.png');
-    expect(
-      logos([
-        { file_path: '/none.png', iso_639_1: null },
-        { file_path: '/de.png', iso_639_1: 'de' },
-        { file_path: '/en.png', iso_639_1: 'en' },
-      ]),
-    ).toBe('/en.png');
-    expect(
-      logos([
-        { file_path: '/de.png', iso_639_1: 'de' },
-        { file_path: '/none.png' },
-      ]),
-    ).toBe('/none.png');
-    expect(logos([{ file_path: '/de.png', iso_639_1: 'de' }])).toBe('');
-    expect(logos([])).toBe('');
-    // The fixtures: a film with a Russian logo, a series with an English one alone.
-    expect(mapTitleWindow(movie(), 'movie').logo).toBe('/logo-603-ru.png');
-    expect(mapTitleWindow(tv(), 'tv').logo).toBe('/logo-1399-en.png');
-  });
-
   it('stills: no more than 20; none without images', () => {
     const raw = movie();
     raw.backdrop_path = null;

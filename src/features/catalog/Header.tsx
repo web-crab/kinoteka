@@ -64,7 +64,7 @@ export function Header(props: { place: Place; inert?: boolean }) {
             <PlaceLink
               to={pickHome(place)}
               current={home}
-              className="rounded-md text-mauve-50 no-underline"
+              className="inline-flex rounded-md text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
             >
               <Logo />
             </PlaceLink>

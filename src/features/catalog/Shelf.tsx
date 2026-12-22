@@ -52,7 +52,7 @@ export function ShelfRow(props: { shelf: Shelf }) {
             to={shelf.to}
             className={cx(
               head,
-              'group rounded-md no-underline hover:text-mauve-50',
+              'group rounded-md no-underline hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform',
             )}
           >
             {name}

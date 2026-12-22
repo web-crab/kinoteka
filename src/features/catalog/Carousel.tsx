@@ -4,32 +4,38 @@ import { useServices } from '../../app/context';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import type { Card } from '../../shared/domain/card';
-import { useFrames, type Frame } from '../../shared/home';
+import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { GOOD } from './PosterInfo';
 
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
-/** A slide: the title's frame all over, and over it, at the lower left, its logo, score and years. */
+/** The title's size by its length: a short one is big, a long one keeps to two lines. */
+const titleSize = (title: string) =>
+  title.length <= 14
+    ? 'text-2xl lg:text-[32px]'
+    : title.length <= 28
+      ? 'text-[22px] lg:text-[26px]'
+      : 'text-lg lg:text-[22px]';
+
+/** A slide: the title's frame all over, and over it, at the lower left, its name, score and years. */
 function Slide(props: {
   card: Card;
-  frame: Frame | undefined;
+  /** The frame's path; none until TMDB answers. */
+  frame: string | undefined;
   shown: boolean;
   first: boolean;
 }) {
   const { backend } = useServices();
   const { card, frame } = props;
   const { item, rating } = card;
-  // A logo that does not load gives way to the title in words.
-  const [noLogo, setNoLogo] = useState(false);
-  const logo = frame?.logo && !noLogo ? frame.logo : '';
   return (
     <div
       inert={!props.shown}
       className="relative h-full w-full flex-none snap-center overflow-hidden"
     >
-      {frame?.backdrop && (
+      {frame && (
         <img
           alt=""
           aria-hidden="true"
@@ -37,10 +43,10 @@ function Slide(props: {
           loading={props.first ? 'eager' : 'lazy'}
           fetchPriority={props.first ? 'high' : 'auto'}
           decoding="async"
-          src={backend.imageUrl(frame.backdrop, 'w1280')}
+          src={backend.imageUrl(frame, 'w1280')}
           // The frame as TMDB holds it (1920 px wide or more) for a wide or a dense screen:
           // w1280 stretched over a computer's carousel is soft.
-          srcSet={`${backend.imageUrl(frame.backdrop, 'w780')} 780w, ${backend.imageUrl(frame.backdrop, 'w1280')} 1280w, ${backend.imageUrl(frame.backdrop, 'original')} 1920w`}
+          srcSet={`${backend.imageUrl(frame, 'w780')} 780w, ${backend.imageUrl(frame, 'w1280')} 1280w, ${backend.imageUrl(frame, 'original')} 1920w`}
           sizes="(max-width: 1023px) 100vw, calc(100vw - 300px)"
           className="absolute inset-0 size-full object-cover"
         />
@@ -53,22 +59,14 @@ function Slide(props: {
         item={item}
         className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
-        {logo ? (
-          <img
-            alt={item.title}
-            loading={props.first ? 'eager' : 'lazy'}
-            src={backend.imageUrl(logo, 'w500')}
-            // Drawn 420 px wide at most: w500 is sharp on a plain screen, a dense one
-            // takes the logo as TMDB holds it.
-            srcSet={`${backend.imageUrl(logo, 'w500')} 1x, ${backend.imageUrl(logo, 'original')} 2x`}
-            className="max-h-16 max-w-[70%] self-start object-contain object-left drop-shadow-lg lg:max-h-24 lg:max-w-[420px]"
-            onError={() => setNoLogo(true)}
-          />
-        ) : (
-          <span className="line-clamp-2 font-display text-2xl leading-[1.05] font-bold text-mauve-50 lg:text-4xl">
-            {item.title}
-          </span>
-        )}
+        <span
+          className={cx(
+            'line-clamp-2 font-display leading-[1.1] font-bold text-mauve-50',
+            titleSize(item.title),
+          )}
+        >
+          {item.title}
+        </span>
         <span className="flex min-w-0 items-center gap-2.5 text-sm text-mauve-100">
           {typeof rating === 'number' && (
             <span className="inline-flex flex-none items-center gap-1 font-bold tabular-nums">
@@ -92,8 +90,7 @@ function Slide(props: {
 }
 
 /**
- * The carousel over the home page: titles at random, one at a time, each its frame with its
- * logo over it (`useFrames`; the title in words until TMDB answers) and a link to its
+ * The carousel over the home page: titles at random, one at a time, each its frame (`useFrames`; a plain field until TMDB answers) with its name over it, and a link to its
  * window. The slides are a row that scrolls by one: a finger swipes it, the arrows move it,
  * and it moves by itself when the bar of the title on show has filled. The bar stands still
  * under the pointer and with the focus inside, does not run for those who asked for less
@@ -144,8 +141,8 @@ export function Carousel(props: { cards: readonly Card[] }) {
           />
         ))}
       </div>
-      {/* A hairline over the frame's edge: a dark frame does not melt into the page. */}
-      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/12 ring-inset" />
+      {/* The hairline of a card (`CardFrame`): a dark frame does not melt into the page. */}
+      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />
       {count > 1 && (
         <>
           <span

@@ -23,9 +23,8 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  *     are its card's, from the memory.
  * 11: records go without the description, which nothing shows; an award holds its text,
  *     OMDb's answer is the award alone, a Wikidata category comes as shown.
- * 12: a window holds its logo.
  */
-export const VERSION = 12;
+export const VERSION = 11;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */

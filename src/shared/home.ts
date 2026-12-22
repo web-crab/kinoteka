@@ -53,29 +53,21 @@ export function useHome(): Home {
   };
 }
 
-/** What the carousel draws a title on: its frame and its logo, either '' when TMDB has none. */
-export interface Frame {
-  backdrop: string;
-  logo: string;
-}
-
 /**
- * The frames and logos of the carousel's titles, by id: each from its window's answer, the
- * window's own query, so a title asked here opens at once and the disk keeps the answer as
- * a window's. None for a title until TMDB answers, without a key or on an error: the
- * carousel then shows the title in words.
+ * The frames of the carousel's titles, by id: each from its window's answer, the window's
+ * own query, so a title asked here opens at once and the disk keeps the answer as a
+ * window's. None for a title until TMDB answers, without a key, on an error or when TMDB
+ * has no frame: the carousel then shows the title on a plain field.
  */
-export function useFrames(items: readonly Item[]): ReadonlyMap<string, Frame> {
+export function useFrames(items: readonly Item[]): ReadonlyMap<string, string> {
   const tmdb = useTmdb();
   const answers = useQueries({
     queries: items.map((item) => titleOptions(tmdb, item.media, item.tmdb)),
   });
-  const frames = new Map<string, Frame>();
+  const frames = new Map<string, string>();
   items.forEach((item, i) => {
-    const data = answers[i]?.data;
-    if (data) {
-      frames.set(item.id, { backdrop: data.backdrop, logo: data.logo });
-    }
+    const backdrop = answers[i]?.data?.backdrop;
+    if (backdrop) frames.set(item.id, backdrop);
   });
   return frames;
 }

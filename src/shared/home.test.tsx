@@ -67,19 +67,18 @@ it('useHome: a title saved from the top’s shelf stays on it, with its list, an
   expect(page()).toEqual(before);
 });
 
-it('useFrames: each title’s frame and logo from its window’s answer, asked once; none for a title TMDB does not answer', async () => {
+it('useFrames: each title’s frame from its window’s answer, asked once; none for a title without one', async () => {
   const { wrapper, tmdb, services } = setup(false);
   const title = (media: Item['media'], id: number) =>
     ({ id: `${media}:${id}`, media, tmdb: id }) as Item;
   const items = [title('movie', 603), title('tv', 1399), title('movie', 1)];
   const { result, rerender } = renderHook(() => useFrames(items), { wrapper });
   expect(result.current.size).toBe(0);
-  await waitFor(() => expect(result.current.size).toBe(2));
-  expect(result.current.get('movie:603')).toEqual({
-    backdrop: '/icmmSD4vTTDKOq2vvdulafOGw93.jpg',
-    logo: '/logo-603-ru.png',
-  });
-  expect(result.current.get('tv:1399')?.logo).toBe('/logo-1399-en.png');
+  // The fixture's series has no frame, the third title no answer.
+  await waitFor(() => expect(result.current.size).toBe(1));
+  expect(result.current.get('movie:603')).toBe(
+    '/icmmSD4vTTDKOq2vvdulafOGw93.jpg',
+  );
   rerender();
   expect(tmdb.details).toHaveBeenCalledTimes(3);
   // The window's own query: the window opens with the answer.
