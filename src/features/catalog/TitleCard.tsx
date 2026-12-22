@@ -81,7 +81,7 @@ export function TitleCard(props: {
           props.current && '*:not-last:opacity-60',
           // The corner, beside the link, keeps its light: it names the list.
           dimmed &&
-            'opacity-50 group-hover:opacity-100 focus-visible:opacity-100 motion-safe:transition-opacity',
+            'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]',
         )}
         onOpen={() => props.onOpen?.(item)}
       >
@@ -97,13 +97,7 @@ export function TitleCard(props: {
             item={item}
             sizes={props.sizes}
             className="isolate w-full"
-            imgClassName={cx(
-              PICTURE,
-              // Grey too, the picture alone (a filter over the whole card slows a long
-              // list under the remote); the colour comes back with the light, as softly.
-              dimmed &&
-                'grayscale group-hover:grayscale-0 group-focus-visible:grayscale-0 motion-safe:transition-[filter]',
-            )}
+            imgClassName={PICTURE}
           />
           <PosterInfo card={card} />
           {props.current && <Here />}
