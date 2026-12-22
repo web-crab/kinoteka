@@ -1,4 +1,5 @@
 import { useMatch } from '@tanstack/react-router';
+import type { MouseEvent } from 'react';
 import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { useWide } from '../../shared/lib/useWide';
@@ -69,10 +70,12 @@ export function CatalogScreen() {
     useMatch({ from: '/_window', shouldThrow: false, select: () => true }) ===
     true;
   const wide = useWide();
-  // Any click among the results means the query was worth it: the search remembers it, in
-  // the data file, for every device. The newest query again is no change to save.
-  const remember = () => {
+  // A card opened from the results (a title, a person) means the query was worth it: the
+  // search remembers it, in the data file, for every device. Not a button («Ещё», a corner):
+  // each change of the data file is a save. The newest query again is no change to save.
+  const remember = (e: MouseEvent) => {
     if (!searching || !typed) return;
+    if (!(e.target as Element).closest('a[href]')) return;
     if (queriesOf(store.get().catalog)[0] === q.trim()) return;
     store.change(rememberQuery(q), queryMessage.remember(q), { quiet: true });
   };

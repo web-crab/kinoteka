@@ -18,7 +18,7 @@ export interface CatalogStore {
   subscribe(listener: () => void): () => void;
   /**
    * `quiet`: a change the user did not ask to save (a query of the search) says nothing
-   * where there is no GitHub to save it to.
+   * where there is no GitHub to save it to, nor when the save fails: it is dropped.
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
@@ -177,6 +177,7 @@ export function createCatalogStore(opts: {
           // Show the last copy from GitHub at once: the pull below may fail too (no network).
           if (started === epoch) commit(withPending(base), baseSha);
           saving--;
+          if (quiet) return settle('');
           notify(errorText(e));
           setSync('Не сохранено');
           await pullNow();

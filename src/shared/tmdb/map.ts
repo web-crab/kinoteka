@@ -1,10 +1,6 @@
 import { kindOf } from '../domain/catalog';
 import type { Item, Media } from '../domain/types';
-import type {
-  TmdbCredit,
-  TmdbListItem,
-  TmdbSearchResponse,
-} from './types';
+import type { TmdbCredit, TmdbListItem, TmdbSearchResponse } from './types';
 
 export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 

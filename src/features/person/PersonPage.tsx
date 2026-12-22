@@ -5,7 +5,7 @@ import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
 import { sortWorks } from '../../shared/domain/person';
 import type { Item } from '../../shared/domain/types';
-import { usePerson, usePersonAwards } from '../../shared/person';
+import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
@@ -53,7 +53,12 @@ function Awards(props: { person: PersonWindow }) {
  * scores, from the memory: till it has been read, poster-shaped placeholders, so the cards
  * do not jump.
  */
-function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
+function Filmography(props: {
+  works: readonly Item[];
+  order: 'best' | 'new';
+  /** Titles already seen are dimmed; not in the tab of own titles, where most are. */
+  dimSeen: boolean;
+}) {
   const { works, order } = props;
   const { cards, ready } = useCards(works, { status: true });
   if (order === 'best' && !ready) {
@@ -80,7 +85,9 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
         items={sortWorks(cards, order)}
         keyOf={cardKey}
         className={GRID}
-        render={(card) => <TitleCard card={card} sizes={GRID_SIZES} dimSeen />}
+        render={(card) => (
+          <TitleCard card={card} sizes={GRID_SIZES} dimSeen={props.dimSeen} />
+        )}
       />
     </div>
   );
@@ -201,10 +208,18 @@ export function PersonPage(props: {
               role="tabpanel"
               aria-labelledby={`${ids}-tab-${current.key}`}
             >
-              <Filmography works={current.works} order={order} />
+              <Filmography
+                works={current.works}
+                order={order}
+                dimSeen={current.key !== IN_CATALOG}
+              />
             </div>
           ) : (
-            <Filmography works={current.works} order={order} />
+            <Filmography
+              works={current.works}
+              order={order}
+              dimSeen={current.key !== IN_CATALOG}
+            />
           )}
         </section>
       )}

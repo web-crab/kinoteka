@@ -8,8 +8,7 @@
       "original_title": "Dune",
       "release_date": "2021-09-15",
       "poster_path": null,
-      "genre_ids": [878, 12],
-      "popularity": 90
+      "genre_ids": [878, 12]
     },
     {
       "id": 693134,
@@ -18,8 +17,7 @@
       "original_title": "Dune: Part Two",
       "release_date": "2024-02-27",
       "poster_path": null,
-      "genre_ids": [878, 12],
-      "popularity": 85
+      "genre_ids": [878, 12]
     },
     {
       "id": 841,
@@ -28,8 +26,7 @@
       "original_title": "Dune",
       "release_date": "1984-12-14",
       "poster_path": null,
-      "genre_ids": [28, 878, 12],
-      "popularity": 30
+      "genre_ids": [28, 878, 12]
     },
     {
       "id": 90228,
@@ -38,8 +35,7 @@
       "original_name": "Dune: Prophecy",
       "first_air_date": "2024-11-17",
       "poster_path": null,
-      "genre_ids": [10765, 18],
-      "popularity": 40
+      "genre_ids": [10765, 18]
     },
     {
       "id": 191720,
@@ -48,8 +44,7 @@
       "original_title": "Jodorowsky's Dune",
       "release_date": "2013-08-30",
       "poster_path": null,
-      "genre_ids": [99],
-      "popularity": 8
+      "genre_ids": [99]
     },
     {
       "id": 2581,
@@ -58,8 +53,7 @@
       "original_name": "Frank Herbert's Dune",
       "first_air_date": "2000-12-03",
       "poster_path": null,
-      "genre_ids": [10765, 18],
-      "popularity": 12
+      "genre_ids": [10765, 18]
     },
     {
       "id": 2582,
@@ -68,8 +62,7 @@
       "original_name": "Frank Herbert's Children of Dune",
       "first_air_date": "2003-03-16",
       "poster_path": null,
-      "genre_ids": [10765, 18],
-      "popularity": 10
+      "genre_ids": [10765, 18]
     },
     {
       "id": 464052,
@@ -78,8 +71,7 @@
       "original_title": "Wonder Woman 1984",
       "release_date": "2020-12-16",
       "poster_path": null,
-      "genre_ids": [14, 28, 12],
-      "popularity": 20
+      "genre_ids": [14, 28, 12]
     }
   ]
 }

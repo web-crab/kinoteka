@@ -136,9 +136,11 @@ export interface TitleTable {
 const COMMA = ','.charCodeAt(0);
 // A sign's score and a letter's genre bit, by the sign's code.
 const SCORE_OF = new Uint8Array(128);
-for (let i = 0; i < SIGNS.length; i++) SCORE_OF[SIGNS.charCodeAt(i)] = i + LOWEST;
+for (let i = 0; i < SIGNS.length; i++)
+  SCORE_OF[SIGNS.charCodeAt(i)] = i + LOWEST;
 const GENRE_BIT = new Uint32Array(128);
-for (let i = 0; i < LETTERS.length; i++) GENRE_BIT[LETTERS.charCodeAt(i)] = 1 << i;
+for (let i = 0; i < LETTERS.length; i++)
+  GENRE_BIT[LETTERS.charCodeAt(i)] = 1 << i;
 
 /** Base 36 numbers by commas, an empty place 0: read sign by sign, no string made. */
 function readColumn(column: string, n: number): Uint32Array {

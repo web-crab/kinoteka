@@ -126,6 +126,18 @@ describe('change', () => {
     expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toContain('x');
   });
 
+  it('a quiet change that cannot be saved says nothing and is dropped: no word, no «Не сохранено»', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store, notes, labels } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'x'), '+#x: Матрица', { quiet: true });
+    await store.idle();
+    expect(notes).toEqual([]);
+    expect(labels).toEqual(['Сохраняю…', '']);
+    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
+    expect(store.busy()).toBe(false);
+  });
+
   it('re-applies the recipe on the fresh copy and pushes with its sha and message', async () => {
     const elsewhere = catalog();
     elsewhere.items = elsewhere.items.filter((i) => i.id !== 'tv:1399');

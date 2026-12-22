@@ -24,6 +24,9 @@ it('no year: a number alone, in the middle, glued to a word, or no year of a fil
 });
 
 it('a film announced a few years ahead still has a year', () => {
-  expect(splitYear('аватар 2029', 2026)).toEqual({ text: 'аватар', year: 2029 });
+  expect(splitYear('аватар 2029', 2026)).toEqual({
+    text: 'аватар',
+    year: 2029,
+  });
   expect(splitYear('аватар 2032', 2026)).toBeNull();
 });

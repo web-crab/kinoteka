@@ -84,13 +84,20 @@ it('focus alone does not open the search', async () => {
   expect(heading('Поиск')).toBeNull();
 });
 
-it('a click in the results saves the query to the data file, once; a click on the page without a query does not', async () => {
+const matrixCard = () =>
+  within(screen.getByRole('region', { name: 'Добавлено' })).getByRole('link', {
+    name: /^Топчик Матрица 1999(,| |$)/,
+  });
+
+it('a card opened from the results saves the query to the data file, once; a click beside the cards does not', async () => {
   const { user, services, backend } = await renderApp();
-  await user.click(searchbox());
-  await user.click(main());
   await user.type(searchbox(), 'мат');
   await user.click(main());
-  await user.click(main());
+  expect(services.catalog.get().catalog.searches).toBeUndefined();
+  await user.click(matrixCard());
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(matrixCard());
   expect(services.catalog.get().catalog.searches).toEqual(['мат']);
   await services.catalog.idle();
   expect(backend.remote.catalog().searches).toEqual(['мат']);
@@ -100,7 +107,7 @@ it('a click in the results saves the query to the data file, once; a click on th
 it('without a GitHub token the query stays on the device, with no word about it', async () => {
   const { user, services } = await renderApp({ cfg: { gh: '' } });
   await user.type(searchbox(), 'мат');
-  await user.click(main());
+  await user.click(matrixCard());
   expect(services.catalog.get().catalog.searches).toEqual(['мат']);
   expect(services.toasts.get()).toBeNull();
 });

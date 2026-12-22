@@ -29,27 +29,16 @@ describe('TMDB client', () => {
     expect(urlOf(fetch, 0).searchParams.get('page')).toBe('3');
   });
 
-  it('search with a year: films and series asked apart, each by its year, merged the most watched first', async () => {
+  it('search with a year: films and series asked apart, each by its year; the films first', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockImplementation(async (input) =>
         new URL(String(input)).pathname.endsWith('/movie')
-          ? answer({
-              page: 1,
-              total_pages: 1,
-              results: [
-                { id: 841, title: 'Дюна', popularity: 30 },
-                { id: 1, title: 'Дюна: фильм о фильме', popularity: 2 },
-              ],
-            })
-          : answer({
-              page: 1,
-              total_pages: 3,
-              results: [{ id: 7, name: 'Дюна: сериал', popularity: 9 }],
-            }),
+          ? answer({ results: [{ id: 841, title: 'Дюна' }] })
+          : answer({ results: [{ id: 7, name: 'Дюна: сериал' }] }),
       );
     const tmdb = createTmdbClient({ key: 'abc123', fetch });
-    const found = await tmdb.search(' дюна ', { year: 1984, page: 2 });
+    const found = await tmdb.search(' дюна ', { year: 1984 });
     const asked = [0, 1].map((n) => urlOf(fetch, n));
     expect(asked.map((u) => u.pathname)).toEqual([
       '/3/search/movie',
@@ -59,7 +48,6 @@ describe('TMDB client', () => {
       language: 'ru-RU',
       query: 'дюна',
       include_adult: 'false',
-      page: '2',
       year: '1984',
       api_key: 'abc123',
     });
@@ -68,9 +56,7 @@ describe('TMDB client', () => {
     expect(found.results.map((r) => [r.media_type, r.id])).toEqual([
       ['movie', 841],
       ['tv', 7],
-      ['movie', 1],
     ]);
-    expect(found).toMatchObject({ page: 2, total_pages: 3 });
   });
 
   it('uses Bearer for v4 tokens and api_key for v3 keys', async () => {

@@ -9,7 +9,7 @@ import type {
 export interface TmdbClient {
   /**
    * Films, series and people of a query, a page of twenty. With a year: the films released
-   * and the series first aired that year, no people.
+   * and the series first aired that year, the first twenty of each, no people.
    */
   search(
     query: string,
@@ -69,14 +69,15 @@ export function createTmdbClient(opts: {
 
   return {
     async search(query, { page = 1, year } = {}) {
-      const params = {
-        query: query.trim(),
-        include_adult: 'false',
-        ...(page > 1 ? { page: String(page) } : {}),
-      };
-      if (!year) return get<TmdbSearchResponse>('/search/multi', params);
+      const params = { query: query.trim(), include_adult: 'false' };
+      if (!year) {
+        return get<TmdbSearchResponse>('/search/multi', {
+          ...params,
+          ...(page > 1 ? { page: String(page) } : {}),
+        });
+      }
       // The search of all has no year: films and series are asked apart, each by its own
-      // year, and go together as TMDB orders a search, the most watched first.
+      // year; the films first.
       const [films, series] = await Promise.all([
         get<TmdbSearchResponse>('/search/movie', {
           ...params,
@@ -88,12 +89,10 @@ export function createTmdbClient(opts: {
         }),
       ]);
       return {
-        page,
-        total_pages: Math.max(films.total_pages ?? 1, series.total_pages ?? 1),
         results: [
           ...films.results.map((r) => ({ ...r, media_type: 'movie' })),
           ...series.results.map((r) => ({ ...r, media_type: 'tv' })),
-        ].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)),
+        ],
       };
     },
     // The age mark of a film is among its release dates; a series has its own ratings and

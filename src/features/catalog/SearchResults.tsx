@@ -29,6 +29,8 @@ function Block(props: { title: string; children: ReactNode }) {
   );
 }
 
+/** The most columns the grid of titles has. */
+const WIDEST = 5;
 const FOLD = 'mt-4 h-10 px-4 text-sm hover:bg-mauve-900';
 
 /**
@@ -39,8 +41,9 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
   const { cards } = props;
   const [columns, grid] = useColumns();
   const [all, setAll] = useState(false);
-  // All of them till the grid is measured.
-  const row = columns || cards.length;
+  // Till the grid is measured (before the first paint), no more than its widest row: own
+  // titles of one letter are hundreds.
+  const row = columns || Math.min(cards.length, WIDEST);
   const Icon = all ? ChevronUp : ChevronDown;
   return (
     <>

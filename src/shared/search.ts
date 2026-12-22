@@ -17,16 +17,8 @@ import type { TmdbSearchResponse } from './tmdb/types';
 
 const HOUR = 60 * 60 * 1000;
 
-/** The page asked, and whether the query's year goes apart (`splitYear`). */
-interface PageParam {
-  page: number;
-  byYear: boolean;
-}
-
-type Answer = TmdbSearchResponse & { byYear: boolean };
-
-/** The pages read so far as one answer; a title or a person TMDB repeats on a next page, once. */
-function found(data: InfiniteData<Answer>) {
+/** The pages read so far as one answer; a title or a person TMDB repeats, once. */
+function found(data: InfiniteData<TmdbSearchResponse>) {
   const { items, people } = searchResults({
     results: data.pages.flatMap((p) => p.results),
   });
@@ -41,44 +33,28 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'search', q],
     queryFn: tmdb
-      ? async ({ pageParam: { page, byYear } }): Promise<Answer> => {
-          if (split && byYear) {
-            const answer = await tmdb.search(split.text, {
-              year: split.year,
-              page,
-            });
-            // The year found nothing: it was a part of the title («Чудо-женщина 1984»).
-            if (page > 1 || answer.results.length) {
-              return { ...answer, byYear: true };
-            }
-          }
-          return { ...(await tmdb.search(q, { page })), byYear: false };
+      ? async ({ pageParam: page }): Promise<TmdbSearchResponse> => {
+          // A year at the end: the titles of that year first, then the whole query — the
+          // year may be a part of the title («Чудо-женщина 1984»).
+          const [whole, ofYear] = await Promise.all([
+            tmdb.search(q, { page }),
+            split && page === 1
+              ? tmdb.search(split.text, { year: split.year })
+              : null,
+          ]);
+          return ofYear
+            ? { ...whole, results: [...ofYear.results, ...whole.results] }
+            : whole;
         }
       : skipToken,
-    initialPageParam: { page: 1, byYear: true } as PageParam,
-    getNextPageParam: (last, _all, asked) =>
-      asked.page < (last.total_pages ?? 1)
-        ? { page: asked.page + 1, byYear: last.byYear }
-        : undefined,
+    initialPageParam: 1,
+    getNextPageParam: (last, _all, page) =>
+      page < (last.total_pages ?? 1) ? page + 1 : undefined,
     staleTime: HOUR,
     // Old searches leave memory after an hour; they are never saved to the disk.
     gcTime: HOUR,
     select: found,
   });
-}
-
-/** Own titles of a query; one that ends in a year also finds the titles of that year. */
-function ownTitles(items: readonly Item[], query: string, view: View): Item[] {
-  const whole = searchCatalog(items, query, view.kd);
-  const split = splitYear(query);
-  if (!split) return whole;
-  const ids = new Set(whole.map((i) => i.id));
-  return [
-    ...whole,
-    ...searchCatalog(items, split.text, view.kd).filter(
-      (i) => !ids.has(i.id) && i.year.startsWith(String(split.year)),
-    ),
-  ];
 }
 
 /**
@@ -96,8 +72,8 @@ export interface Search {
   /** Own titles of the query, the type and the tags. */
   own: readonly Item[];
   /**
-   * TMDB's titles of the query not in the catalog, of any type: what the filters count
-   * beyond the own ones.
+   * All of TMDB's titles of the query, of any type, an own one as the catalog has it: what
+   * the filters count with the own titles, each once.
    */
   items: readonly Item[];
   /**
@@ -116,7 +92,7 @@ export interface Search {
 /**
  * The search of a query: own titles at once; TMDB from two letters, after a pause for
  * typing (a query asked before, back from a list, shows at once). A year at the end of the
- * query («дюна 1984») goes to TMDB apart from the text, and finds own titles of that year.
+ * query («дюна 1984») also goes to TMDB apart from the text: the titles of that year first.
  */
 export function useSearch(q: string, view: View): Search {
   const { catalog } = useCatalog();
@@ -131,21 +107,21 @@ export function useSearch(q: string, view: View): Search {
   const answer = useInfiniteQuery(searchOptions(enabled ? tmdb : null, asked));
   const current = asked === query && !(enabled && answer.isPending);
   const mine = new Map(catalog.items.map((i) => [i.id, i]));
-  const all = current && enabled ? (answer.data?.items ?? []) : [];
+  const items =
+    current && enabled
+      ? (answer.data?.items ?? []).map((i) => mine.get(i.id) ?? i)
+      : [];
   return {
     query,
     current,
-    own: ownTitles(catalog.items, query, view).filter((i) =>
+    own: searchCatalog(catalog.items, query, view.kd).filter((i) =>
       tagsMatch(i, view),
     ),
-    items: all.filter((i) => !mine.has(i.id)),
-    found: all
-      .map((i) => mine.get(i.id) ?? i)
-      // «Без тегов» keeps TMDB's titles, which have no tags, not an own one with tags.
-      .filter(
-        (i) =>
-          kindMatches(i, view.kd) && (!mine.has(i.id) || tagsMatch(i, view)),
-      ),
+    items,
+    // «Без тегов» keeps TMDB's titles, which have no tags, not an own one with tags.
+    found: items.filter(
+      (i) => kindMatches(i, view.kd) && (!mine.has(i.id) || tagsMatch(i, view)),
+    ),
     people: current && enabled ? (answer.data?.people ?? []) : [],
     more:
       current && enabled && answer.hasNextPage

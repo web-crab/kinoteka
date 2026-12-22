@@ -82,13 +82,20 @@ test('search page: history, a title closes back to the search, the field keeps i
     name: 'Очистить',
     exact: true,
   });
-  // Any click among the results remembers the query; not the centre of main, a card may be there.
-  await field.fill('очень длинный запрос про матрицу и всё остальное');
-  await main.getByRole('heading', { level: 2 }).first().click();
+  // A card opened from the results remembers the query.
+  await field.fill('матрица');
+  await main
+    .getByRole('region', { name: 'Добавлено' })
+    .getByRole('link')
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
   await clearField.click();
   const row = main
     .getByRole('list', { name: 'Недавние запросы' })
-    .getByRole('button', { name: /^очень длинный запрос/ });
+    .getByRole('button', { name: 'матрица', exact: true });
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(40);
   // The search is in the address, but no step of the browser history.

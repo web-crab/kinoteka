@@ -22,8 +22,6 @@ export interface TmdbListItem {
   genre_ids?: number[];
   genres?: TmdbGenre[];
   origin_country?: string[];
-  /** How much it is watched now: the order of a search by year, merged of two answers. */
-  popularity?: number;
 }
 
 export interface TmdbSearchResponse {
