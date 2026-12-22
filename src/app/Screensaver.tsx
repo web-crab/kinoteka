@@ -83,7 +83,7 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   return frame;
 }
 
-/** One frame with its title, score, years and length: it comes over the one before by opacity, and drifts by scale. */
+/** One frame with its poster, title, score, years, length and genres: it comes over the one before by opacity, and drifts by scale. */
 function Layer(props: { frame: Frame }) {
   const { backend } = useServices();
   const { item, path } = props.frame;
@@ -113,28 +113,42 @@ function Layer(props: { frame: Frame }) {
       <div
         style={{
           backgroundImage:
-            'linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 38%)',
+            'linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 48%)',
         }}
         className="absolute inset-0"
       />
-      <div className="absolute right-[5vw] bottom-[6vh] left-[5vw]">
-        <p className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
-          {item.title}
-        </p>
-        <p className="mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
-          {typeof card.rating === 'number' && (
-            <span className="flex items-center gap-[0.35em]">
-              <Star
-                aria-hidden="true"
-                size="0.9em"
-                strokeWidth={1}
-                className="fill-current text-accent"
-              />
-              {card.rating.toFixed(1)}
-            </span>
+      <div className="absolute right-[5vw] bottom-[6vh] left-[5vw] flex items-end gap-[2vw]">
+        {item.poster && (
+          <img
+            alt=""
+            src={backend.imageUrl(item.poster, 'w342')}
+            className="aspect-2/3 h-[26vh] flex-none rounded-[0.9vw] object-cover shadow-2xl shadow-black/60"
+          />
+        )}
+        <div className="min-w-0">
+          <p className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
+            {item.title}
+          </p>
+          <p className="mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
+            {typeof card.rating === 'number' && (
+              <span className="flex items-center gap-[0.35em]">
+                <Star
+                  aria-hidden="true"
+                  size="0.9em"
+                  strokeWidth={1}
+                  className="fill-current text-accent"
+                />
+                {card.rating.toFixed(1)}
+              </span>
+            )}
+            <span>{card.line}</span>
+          </p>
+          {card.genreLine && (
+            <p className="mt-[0.35em] text-[clamp(14px,1.25vw,22px)] font-semibold text-mauve-400">
+              {card.genreLine}
+            </p>
           )}
-          <span>{card.line}</span>
-        </p>
+        </div>
       </div>
     </div>
   );
