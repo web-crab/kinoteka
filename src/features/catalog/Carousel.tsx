@@ -82,7 +82,10 @@ function Slide(props: {
               {rating.toFixed(1)}
             </span>
           )}
-          <span className="truncate">{card.line}</span>
+          {/* In full, as the window has it: «2 сезона, 18 серий». */}
+          <span className="truncate">
+            {[card.years, card.more].filter(Boolean).join(', ')}
+          </span>
         </span>
       </WindowLink>
     </div>
