@@ -1,4 +1,4 @@
-import { expect, login, test } from './fixtures';
+import { cards, expect, login, test } from './fixtures';
 
 test('the lists sit in a bar at the bottom of a phone and in a column on the left of a computer', async ({
   page,
@@ -51,7 +51,7 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
   await page.goto('');
   await login(page);
   const main = page.getByRole('main');
-  const card = main.getByRole('link').first();
+  const card = cards(page).first();
   const columns = () =>
     card.evaluate((c) => {
       // The grid around the card: its corner shares a box with the link.

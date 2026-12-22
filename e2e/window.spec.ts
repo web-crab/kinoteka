@@ -88,8 +88,9 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(friends).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(friends).toHaveAttribute('aria-pressed', 'true');
+  // The title's own chip is a link to every title with the tag.
   await expect(
-    win.locator('button[aria-haspopup]', { hasText: 'с друзьями' }),
+    win.getByRole('link', { name: 'с друзьями', exact: true }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();

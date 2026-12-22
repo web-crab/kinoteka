@@ -208,7 +208,7 @@ export function ListHead(props: {
     listOf(here) !== null && nameOf(here) === statusInfo(here.view.st).name;
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 lg:mb-4">
         <PlaceTitle
           name={nameOf(here)}
           count={props.count}
@@ -217,7 +217,9 @@ export function ListHead(props: {
             plain && props.count > 0 && 'hidden lg:block',
           )}
         />
-        <div className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:overflow-visible lg:px-0">
+        {/* The segment is taller than the title: on a computer it takes no more room, so
+            the title stays on the logo's line. */}
+        <div className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:-my-1.5 lg:overflow-visible lg:px-0">
           <KindSegment counts={props.kinds} />
         </div>
       </div>

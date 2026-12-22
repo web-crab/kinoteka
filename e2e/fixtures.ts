@@ -33,4 +33,6 @@ export async function login(page: Page) {
 export const statusTab = (page: Page, name: string) =>
   page.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
 
-export const cards = (page: Page) => page.getByRole('main').getByRole('link');
+/** The titles' cards of the page: not the type, the filters and the order over a list. */
+export const cards = (page: Page) =>
+  page.getByRole('main').locator('a[href*="/movie/"], a[href*="/tv/"]');

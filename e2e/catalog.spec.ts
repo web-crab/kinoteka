@@ -23,7 +23,7 @@ test('search → add to Топчик → visible in the tab', async ({ page }) =
   await expect(cards(page).first()).toHaveAccessibleName(/^Форрест Гамп/);
 });
 
-test('the tag filter shows only tagged titles; switching status resets it', async ({
+test('a tag shows its titles of every list; a list narrows it and keeps it', async ({
   page,
 }) => {
   await page.goto('');
@@ -31,17 +31,43 @@ test('the tag filter shows only tagged titles; switching status resets it', asyn
   await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(3);
   const friends = page.getByRole('link', {
-    name: 'с друзьями 1',
+    name: 'с друзьями 2',
     exact: true,
   });
   await friends.click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page).toHaveURL(/[?&]st=all&/);
+  await statusTab(page, 'Напотом').click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).first()).toHaveAccessibleName(
+    /^Унесённые призраками/,
+  );
+  await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
-  await statusTab(page, 'Напотом').click();
-  await expect(cards(page)).toHaveCount(3);
+  await expect(friends).toHaveAttribute('aria-current', 'page');
+});
+
+test('filters and the order of a list live in the address and survive a reload', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
   await statusTab(page, 'Топчик').click();
+  await page.getByRole('button', { name: 'Годы', exact: true }).click();
+  await page.getByRole('link', { name: '90-е 2', exact: true }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('group', { name: 'Годы' })).toBeHidden();
+  await page.getByRole('button', { name: 'Недавние' }).click();
+  await page.getByRole('link', { name: 'По названию' }).click();
+  await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
+  await page.reload();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
+  await expect(page.getByRole('button', { name: 'Годы: 90-е' })).toBeVisible();
+  await page.getByRole('link', { name: 'Сбросить' }).click();
   await expect(cards(page)).toHaveCount(3);
-  await expect(friends).not.toHaveAttribute('aria-current');
 });
 
 test('a card shows the years and genres, not the type or the country', async ({
