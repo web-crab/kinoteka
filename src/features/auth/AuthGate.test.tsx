@@ -82,8 +82,11 @@ it('the test password logs in and refreshes', async () => {
   await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
   expect(await screen.findByText('Вход выполнен')).toBeVisible();
   await waitFor(() =>
+    // The cards of the list: the type and the filters over them are links too.
     expect(
-      within(screen.getByRole('main')).getAllByRole('link'),
+      within(screen.getByRole('main'))
+        .getAllByRole('link')
+        .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? '')),
     ).toHaveLength(3),
   );
   expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();

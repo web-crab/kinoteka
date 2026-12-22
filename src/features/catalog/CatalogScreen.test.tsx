@@ -20,8 +20,12 @@ const main = () => screen.getByRole('main');
 /** Arcane's card, as a screen reader hears it. */
 const ARCANE =
   'Аркейн 2021–2024, 2 сез., 18 сер. Боевик, приключения рейтинг 9.0 № 3 в топе';
-const cards = () => within(main()).getAllByRole('link');
-const tab = (name: string) => screen.getByRole('link', { name });
+/** The titles' cards: the links of the grid, not the type and the filters over it. */
+const cards = () =>
+  within(main())
+    .queryAllByRole('link')
+    .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
+const tab = (name: string | RegExp) => screen.getByRole('link', { name });
 
 const startsWith = (name: string) =>
   new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,| |$)`);
@@ -66,35 +70,87 @@ it('lists the section newest first', async () => {
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
 });
 
-it('the tag filter is AND and «Сбросить» clears it', async () => {
+it('a tag is a list of its own: its titles of every list; more tags narrow it, «Сбросить» brings the list back', async () => {
   const { user } = await renderApp();
   await user.click(tab('Топчик 3'));
+  // Tags count the whole catalog, whatever the list.
+  await user.click(tab('с друзьями 2'));
+  // Each card says which list it is in.
+  expectCards([
+    'Топчик Бойцовский клуб 1999',
+    'Напотом Унесённые призраками 2001',
+  ]);
+  expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   await user.click(tab('пересмотреть 2'));
-  expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
-  await user.click(tab('с друзьями 1'));
-  expectCards(['Бойцовский клуб 1999']);
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
+  expectCards(['Топчик Бойцовский клуб 1999']);
+  expect(tab('с друзьями 2')).toHaveAttribute('aria-current', 'page');
   await user.click(tab('Сбросить'));
+  expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(cards()).toHaveLength(3);
   expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   expect(screen.queryByRole('link', { name: 'Сбросить' })).toBeNull();
 });
 
-it('switching to another status resets selected tags; the same status keeps them', async () => {
+it('a list narrows a tag and keeps it; the same list once more widens it back', async () => {
   const { user, services } = await renderApp();
-  await user.click(tab('Топчик 3'));
-  await user.click(tab('пересмотреть 2'));
-  await user.click(tab('Топчик 3'));
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
+  await user.click(tab('с друзьями 2'));
   await user.click(tab('Напотом 3'));
+  expectCards(['Унесённые призраками 2001']);
+  await user.click(tab('Топчик 3'));
+  expectCards(['Бойцовский клуб 1999']);
+  expect(tab('с друзьями 2')).toHaveAttribute('aria-current', 'page');
   expect(services.view.get()).toEqual({
-    st: 'later',
+    st: 'liked',
     kd: 'all',
-    tg: [],
+    tg: ['с друзьями'],
     nt: false,
   });
   await user.click(tab('Топчик 3'));
-  expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
+  expect(cards()).toHaveLength(2);
+  expect(services.view.get()).toMatchObject({ st: 'liked', all: true });
+});
+
+it('the order is in the address: by name, then back to the last changed first', async () => {
+  const { user, router } = await renderApp({ view: { st: 'liked' } });
+  await user.click(screen.getByRole('button', { name: 'Недавние' }));
+  await user.click(tab('По названию'));
+  expectCards(['Аркейн 2021–2024', 'Бойцовский клуб 1999', 'Матрица 1999']);
+  expect(router.state.location.search).toEqual({ st: 'liked', by: 'name' });
+  // One choice: the menu is gone.
+  expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'По названию' }));
+  await user.click(tab('Недавние'));
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
+  expect(router.state.location.search).toEqual({ st: 'liked' });
+});
+
+it('filters narrow the list and the counts of its types; «Сбросить» clears them all at once', async () => {
+  const { user, router } = await renderApp({ view: { st: 'liked' } });
+  await user.click(screen.getByRole('button', { name: 'Годы' }));
+  await user.click(tab('90-е 2'));
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
+  expect(tab('Всё 2')).toBeVisible();
+  expect(tab('Мультсериалы 0')).toBeVisible();
+  // The button names what is chosen; the menu of several choices stays open.
+  expect(screen.getByRole('button', { name: 'Годы: 90-е' })).toBeVisible();
+  expect(screen.getByRole('group', { name: 'Годы' })).toBeVisible();
+  await user.click(tab(/^С «Оскаром» /));
+  expectCards(['Матрица 1999']);
+  expect(router.state.location.search).toEqual({
+    st: 'liked',
+    dec: [1990],
+    oscar: true,
+  });
+  // Another list keeps them.
+  await user.click(tab('Напотом 3'));
+  expect(router.state.location.search).toMatchObject({
+    st: 'later',
+    oscar: true,
+  });
+  await user.click(tab('Топчик 3'));
+  await user.click(tab('Сбросить'));
+  expect(cards()).toHaveLength(3);
+  expect(router.state.location.search).toEqual({ st: 'liked' });
 });
 
 it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {
@@ -195,7 +251,7 @@ it('on a list «Очистить» empties the field and stays on the list', asy
   expect(router.state.location.search).toEqual({ st: 'liked' });
 });
 
-it('types count what the list holds; tags do not change them', async () => {
+it('types count what the place holds: a list, or a tag in every list', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   for (const name of [
     'Всё 3',
@@ -206,25 +262,28 @@ it('types count what the list holds; tags do not change them', async () => {
   ]) {
     expect(tab(name)).toBeVisible();
   }
-  await user.click(tab('пересмотреть 2'));
-  expect(cards()).toHaveLength(2);
-  expect(tab('Всё 3')).toBeVisible();
-  expect(tab('Мультсериалы 1')).toBeVisible();
+  await user.click(tab('с друзьями 2'));
+  expect(tab('Всё 2')).toBeVisible();
+  expect(tab('Фильмы 1')).toBeVisible();
+  await user.click(tab('Мультфильмы 1'));
+  expectCards(['Напотом Унесённые призраками 2001']);
+  // The lists and the tags count all they hold, whatever the type.
   expect(tab('Топчик 3')).toBeVisible();
+  expect(tab('с друзьями 2')).toBeVisible();
 });
 
-it('«Без тегов» shows titles without tags; a tag and «Без тегов» exclude each other', async () => {
+it('«Без тегов» shows the titles of every list without tags; a tag and «Без тегов» exclude each other', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
-  await user.click(tab('Без тегов 1'));
-  expect(tab('Без тегов 1')).toHaveAttribute('aria-current', 'page');
-  expectCards(['Аркейн 2021–2024']);
+  await user.click(tab('Без тегов 6'));
+  expect(tab('Без тегов 6')).toHaveAttribute('aria-current', 'page');
+  expect(cards()).toHaveLength(6);
   await user.click(tab('пересмотреть 2'));
-  expect(tab('Без тегов 1')).not.toHaveAttribute('aria-current');
+  expect(tab('Без тегов 6')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(2);
-  await user.click(tab('Без тегов 1'));
+  await user.click(tab('Без тегов 6'));
   expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   await user.click(tab('Сбросить'));
-  expect(tab('Без тегов 1')).not.toHaveAttribute('aria-current');
+  expect(tab('Без тегов 6')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(3);
 });
 

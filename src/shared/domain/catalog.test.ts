@@ -126,6 +126,19 @@ describe('recipes', () => {
     ]);
   });
 
+  it('a change of tags leaves «updated» alone: the list keeps its order', () => {
+    const c: Catalog = {
+      items: [{ ...matrix, status: 'later', updated: 'U', tags: ['a'] }],
+      tags: ['a', 'b'],
+    };
+    toggleTag('movie:603', 'b', true)(c);
+    toggleTag('movie:603', 'a', false)(c);
+    addTag('movie:603', 'new')(c);
+    renameTag('new', 'b')(c);
+    deleteTag('b')(c);
+    expect(c.items[0]).toMatchObject({ updated: 'U', tags: [] });
+  });
+
   it('toggleTag adds the tag to the end and removes it', () => {
     const c: Catalog = { items: [{ ...matrix, tags: ['b', 'a'] }], tags: [] };
     toggleTag('movie:603', 'b', true)(c);

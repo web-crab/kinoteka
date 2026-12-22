@@ -112,6 +112,10 @@ const GENRE_NAMES: Record<string, string> = {
   Western: 'вестерн',
 };
 
+/** An IMDb genre in Russian; undefined for one a card never names («Animation»). */
+export const genreName = (imdb: string): string | undefined =>
+  Object.hasOwn(GENRE_NAMES, imdb) ? GENRE_NAMES[imdb] : undefined;
+
 /**
  * The genres a card shows of IMDb's (alphabetical, up to three): two at most, in Russian.
  * A cartoon is plain from its poster: «Animation» is left out.

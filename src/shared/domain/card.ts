@@ -11,6 +11,21 @@ import {
 } from './titleMeta';
 import type { Item, KindFilter, Status } from './types';
 
+/** What the filters and the orders of a list read (`refine.ts`): numbers, not text. */
+export interface Facts {
+  /** The year it came out; null unknown. */
+  year: number | null;
+  /** IMDb's genres, all of them, as IMDb names them. */
+  genres: readonly string[];
+  /** A film's minutes; 0 unknown. */
+  runtime: number;
+  /** A series' seasons and episodes; 0 unknown. */
+  seasons: number;
+  episodes: number;
+  /** The last year of an ended series, null while it runs, undefined when unknown. */
+  ended: number | null | undefined;
+}
+
 /** What a title's card shows, ready to draw. */
 export interface Card {
   item: Item;
@@ -46,6 +61,7 @@ export interface Card {
    * saved from the card asks TMDB's (`useSavedKind`).
    */
   imdbKind: boolean;
+  facts: Facts;
 }
 
 /**
@@ -100,6 +116,14 @@ export function toCard(
     status: options.status,
     imdb: row?.imdb ? imdbId(row.imdb) : '',
     imdbKind: options.top !== undefined,
+    facts: {
+      year: Number.parseInt(item.year, 10) || null,
+      genres: row?.genres ?? [],
+      runtime: row?.runtime ?? 0,
+      seasons: row?.seasons ?? 0,
+      episodes: row?.episodes ?? 0,
+      ended: row?.ended,
+    },
   };
 }
 

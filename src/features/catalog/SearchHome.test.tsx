@@ -159,14 +159,15 @@ it('the field keeps its text under a list; the search shows it again, the tags c
   expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
 });
 
-it('clearing the field on a list keeps the list and its tags', async () => {
+it("clearing the field on a tag's list keeps the place and its tags", async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
   await user.click(tab('Топчик 3'));
   await user.click(tab('пересмотреть 2'));
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(searchbox()).toHaveValue('');
-  expect(heading('Топчик 2')).toBeVisible();
+  // A tag is a list of its own: its titles of every list.
+  expect(heading('пересмотреть 2')).toBeVisible();
   expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
 });
 

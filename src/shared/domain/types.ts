@@ -32,6 +32,11 @@ export interface View {
   tg: string[];
   /** «Без тегов»: only titles without tags; never together with tg. */
   nt: boolean;
+  /**
+   * Every list at once: a tag is a list of its own, its titles come from all of them.
+   * `st` is then the last list, which nothing shows.
+   */
+  all?: boolean;
 }
 
 export interface Cfg {

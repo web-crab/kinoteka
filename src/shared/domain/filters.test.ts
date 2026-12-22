@@ -10,6 +10,7 @@ import {
   renameInView,
   searchCatalog,
   tagFacets,
+  tagLists,
   untaggedCount,
   visibleItems,
 } from './filters';
@@ -53,6 +54,39 @@ describe('sections', () => {
         (i) => i.id,
       ),
     ).toEqual(['movie:603', 'movie:550', 'tv:94605']);
+  });
+
+  it('a tag is a list of its own: its titles of every list, newest first', () => {
+    const all = { st: 'liked', kd: 'all', nt: false, all: true } as const;
+    expect(
+      visibleItems(c, { ...all, tg: ['с друзьями'] }).map((i) => i.id),
+    ).toEqual(['movie:550', 'movie:129']);
+    // A list narrows it, the type too.
+    expect(
+      visibleItems(c, { ...all, all: false, tg: ['с друзьями'] }).map(
+        (i) => i.id,
+      ),
+    ).toEqual(['movie:550']);
+    expect(
+      visibleItems(c, { ...all, kd: 'cartoon', tg: ['с друзьями'] }).map(
+        (i) => i.id,
+      ),
+    ).toEqual(['movie:129']);
+    // «Без тегов» of every list; no tags at all: the whole catalog.
+    expect(visibleItems(c, { ...all, tg: [], nt: true })).toHaveLength(6);
+    expect(visibleItems(c, { ...all, tg: [] })).toHaveLength(9);
+  });
+
+  it('tags as lists: every tag in use with its titles of the whole catalog, whatever the list and the type', () => {
+    expect(
+      tagLists(c, { st: 'meh', kd: 'series', tg: ['с друзьями'], nt: false }),
+    ).toEqual({
+      tags: [
+        { tag: 'пересмотреть', count: 2, selected: false },
+        { tag: 'с друзьями', count: 2, selected: true },
+      ],
+      untagged: 6,
+    });
   });
 
   it('puts a title without updated last', () => {
@@ -109,6 +143,8 @@ describe('view', () => {
       nt: false,
     });
     expect(normalizeView({ nt: true }).nt).toBe(true);
+    expect(normalizeView({ tg: ['a'], all: true }).all).toBe(true);
+    expect(normalizeView({ all: 'yes' })).not.toHaveProperty('all');
     // «Без тегов» and a tag exclude each other: a tag wins.
     expect(normalizeView({ tg: ['a'], nt: true })).toMatchObject({
       tg: ['a'],

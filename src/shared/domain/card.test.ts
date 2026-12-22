@@ -39,6 +39,14 @@ describe('toCard', () => {
       status: undefined,
       imdb: '',
       imdbKind: false,
+      facts: {
+        year: 1999,
+        genres: ['Action', 'Sci-Fi'],
+        runtime: 136,
+        seasons: 0,
+        episodes: 0,
+        ended: undefined,
+      },
     });
   });
 

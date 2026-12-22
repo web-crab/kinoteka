@@ -17,11 +17,8 @@ const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
     ?.tags ?? [];
 const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
 const plus = () => within(win()).getByRole('button', { name: 'Тег' });
-/** A tag of the title: its chip under the lists, not the menu's of the same name. */
-const filmChip = (name: string) =>
-  within(win())
-    .queryAllByRole('button', { name })
-    .find((b) => !menu()?.contains(b)) ?? null;
+/** A tag of the title: its chip under the lists, a link; the menu's of the same name is a button. */
+const filmChip = (name: string) => within(win()).queryByRole('link', { name });
 const pressed = (el: HTMLElement) => el.getAttribute('aria-pressed');
 
 /** The header with the tags comes with TMDB's answer. */
@@ -68,13 +65,20 @@ it('«+ Тег» opens every tag of the catalog, pressed as on the title; the fo
   );
 });
 
-it("a title's chip opens the same menu, the focus on that tag", async () => {
-  const { user } = await renderApp({ path: '/movie/603', catalog: twoTags() });
+it("a title's chip leads to every title with the tag, of all lists and types: a step of the catalog", async () => {
+  const { user, router } = await renderApp({
+    path: '/movie/603?st=liked&kind=film&by=year',
+    catalog: twoTags(),
+  });
   await loaded();
   await user.click(filmChip('однажды')!);
-  const m = within(menu()!);
-  expect(m.getByRole('button', { name: 'однажды' })).toHaveFocus();
-  expect(within(win()).queryByRole('textbox')).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(at(router)).toEqual({ path: '/', step: 1 });
+  expect(router.state.location.search).toEqual({ st: 'all', tag: ['однажды'] });
+  // «Назад» brings the window back, over the list it was opened from.
+  act(() => router.history.back());
+  await waitFor(() => expect(at(router).path).toBe('/movie/603'));
+  expect(router.state.location.search).toMatchObject({ st: 'liked' });
 });
 
 it('a chip toggles at once and the menu stays', async () => {

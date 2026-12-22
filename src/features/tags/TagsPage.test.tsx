@@ -25,13 +25,22 @@ it('says so when there are no tags', async () => {
   expect(await screen.findByText('Тегов пока нет.')).toBeVisible();
 });
 
-it('rename merges into an existing tag', async () => {
+it('a rename into an existing tag asks before it merges them', async () => {
   const { user, services, backend } = await renderApp({ path: '/tags' });
   const form = await row('с друзьями');
   const input = within(form).getByRole('textbox', { name: 'Название тега' });
   await user.clear(input);
-  await user.type(input, ' #пересмотреть ');
+  // The catalog's tag in any case is that tag.
+  await user.type(input, ' #Пересмотреть ');
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }));
+  // Nothing is saved yet: the button asks, with how many titles the other tag has.
+  expect(services.catalog.busy()).toBe(false);
+  expect(services.catalog.get().catalog.tags).toContain('с друзьями');
+  await user.click(
+    within(form).getByRole('button', {
+      name: 'Объединить с «пересмотреть», 2 записи?',
+    }),
+  );
   const fight = services.catalog
     .get()
     .catalog.items.find((i) => i.id === 'movie:550');
@@ -46,6 +55,22 @@ it('rename merges into an existing tag', async () => {
       'rename #с друзьями → #пересмотреть',
     ),
   );
+});
+
+it('another name forgets the question: a new name saves at once', async () => {
+  const { user, services } = await renderApp({ path: '/tags' });
+  const form = await row('с друзьями');
+  const input = within(form).getByRole('textbox', { name: 'Название тега' });
+  await user.clear(input);
+  await user.type(input, 'однажды');
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }));
+  await user.type(input, ' вечером');
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }));
+  expect(services.catalog.get().catalog.tags).toEqual([
+    'пересмотреть',
+    'однажды вечером',
+    'однажды',
+  ]);
 });
 
 it('an unchanged or empty name saves nothing', async () => {

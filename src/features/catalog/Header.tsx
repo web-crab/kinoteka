@@ -23,12 +23,14 @@ function SyncLabel() {
 
 /**
  * The catalog's navigation, one set of controls laid out twice by CSS.
- * Phone: logo, search and gear on top, type and tags under them, lists in a bar at the bottom.
- * Computer (lg): a column on the left — logo, search, lists, type, tags, the gear at the bottom.
+ * Phone: logo, search and gear on top, tags under them, lists in a bar at the bottom.
+ * Computer (lg): a column on the left — logo, search, lists, tags, the gear at the bottom.
+ * The search and a top have their type here too, before the tags.
  */
 export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
   const { top } = useCatalogPlace();
+  const typed = Boolean(top) || props.place.searching;
   const router = useRouter();
   const open = useOpen();
   return (
@@ -77,10 +79,11 @@ export function Header(props: { place: Place; inert?: boolean }) {
       </div>
       <StatusTabs />
       <TopLink />
-      {/* A top's type is chosen here too; its titles, from the memory, have no tags. */}
-      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-        <KindTabs place={props.place} />
-        {!top && <TagFilter place={props.place} />}
+      {/* A list has its type over its grid; the search and a top still choose it here.
+          A top's titles, from the memory, have no tags. */}
+      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] empty:hidden lg:contents">
+        {typed && <KindTabs place={props.place} />}
+        {!top && <TagFilter place={props.place} alone={!typed} />}
       </div>
     </header>
   );

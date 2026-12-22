@@ -1,13 +1,24 @@
-import { DEFAULT_VIEW, withoutTags } from './filters';
+import { DEFAULT_VIEW, isTagged, withoutTags } from './filters';
 import { isKindFilter, isStatus } from './labels';
+import {
+  isRefined,
+  NO_REFINE,
+  readRefine,
+  REFINE_KEYS,
+  writeRefine,
+  type Order,
+  type Refine,
+  type RefineSearch,
+} from './refine';
 import type { Kind, KindFilter, Status, View } from './types';
 
 /**
  * The catalog in the address: the list or the search, the type, the tags and the query;
  * or the 250 best by IMDb's score, of a type or of all.
  */
-export interface CatalogSearch {
-  st?: Status;
+export interface CatalogSearch extends RefineSearch {
+  /** A list, or every list at once (`all`): the titles of a tag. */
+  st?: Status | 'all';
   /** Absent for «Всё». */
   kind?: Kind;
   tag?: string[];
@@ -31,12 +42,35 @@ export interface CatalogPlace {
   q: string;
   /** The 250 best of a type or of all by IMDb's score; absent elsewhere. */
   top?: KindFilter;
+  /** What narrows a list beyond its type and tags; absent: nothing. Lists only. */
+  refine?: Refine;
+  /** The order of a list; absent: the last changed first. Lists only. */
+  order?: Order;
+}
+
+export const refineOf = (p: CatalogPlace): Refine => p.refine ?? NO_REFINE;
+export const orderOf = (p: CatalogPlace): Order => p.order ?? 'recent';
+
+/** A place with other filters and order: absent when nothing is chosen. */
+export function withRefine(
+  p: CatalogPlace,
+  refine: Refine,
+  order: Order = orderOf(p),
+): CatalogPlace {
+  return {
+    view: p.view,
+    searching: p.searching,
+    q: p.q,
+    ...(p.top && { top: p.top }),
+    ...(isRefined(refine) && { refine }),
+    ...(order !== 'recent' && { order }),
+  };
 }
 
 /** The catalog's part of a parsed address: what it knows, nothing else. */
 export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   const s: CatalogSearch = {};
-  if (isStatus(raw.st)) s.st = raw.st;
+  if (isStatus(raw.st) || raw.st === 'all') s.st = raw.st;
   if (isKindFilter(raw.kind) && raw.kind !== 'all') s.kind = raw.kind;
   const tags = Array.isArray(raw.tag)
     ? [...new Set(raw.tag.filter((t): t is string => typeof t === 'string'))]
@@ -48,7 +82,8 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
     s.q = String(raw.q as string | number | boolean);
   }
   if (isKindFilter(raw.top)) s.top = raw.top;
-  return s;
+  const { refine, order } = readRefine(raw);
+  return { ...s, ...writeRefine(refine, order) };
 }
 
 /** The place an address shows; a bare address shows the last list. */
@@ -70,26 +105,28 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
       q: s.q,
     };
   }
+  const { refine, order } = readRefine({ ...s });
+  const list = (view: View) =>
+    withRefine({ view, searching: false, q: '' }, refine, order);
   if (s.st === undefined && s.kind === undefined && !tg.length && !nt) {
-    return { view: last, searching: false, q: '' };
+    return list(last);
   }
-  return {
-    view: { st: s.st ?? DEFAULT_VIEW.st, kd: s.kind ?? 'all', tg, nt },
-    searching: false,
-    q: '',
-  };
+  const kd = s.kind ?? 'all';
+  if (s.st === 'all') return list({ st: last.st, kd, tg, nt, all: true });
+  return list({ st: s.st ?? DEFAULT_VIEW.st, kd, tg, nt });
 }
 
 /** The address of a place, written out in full. */
 export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.top) return { top: p.top };
   const s: CatalogSearch = {};
-  if (!p.searching) s.st = p.view.st;
+  if (!p.searching) s.st = p.view.all ? 'all' : p.view.st;
   if (p.view.kd !== 'all') s.kind = p.view.kd;
   if (p.view.tg.length) s.tag = p.view.tg;
   else if (p.view.nt) s.notag = true;
   // An empty query is the search's first page.
   if (p.searching) s.q = p.q;
+  else Object.assign(s, writeRefine(refineOf(p), orderOf(p)));
   return s;
 }
 
@@ -100,6 +137,7 @@ export function withCatalog(
 ): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the catalog's part goes
   const { st, kind, tag, notag, q, top, ...own } = prev;
+  for (const key of REFINE_KEYS) delete own[key];
   return { ...own, ...next };
 }
 
@@ -108,6 +146,7 @@ export function sameView(a: View, b: View): boolean {
     a.st === b.st &&
     a.kd === b.kd &&
     a.nt === b.nt &&
+    Boolean(a.all) === Boolean(b.all) &&
     a.tg.length === b.tg.length &&
     a.tg.every((t, i) => t === b.tg[i])
   );
@@ -115,13 +154,59 @@ export function sameView(a: View, b: View): boolean {
 
 /** The list on screen; none on the search and in the top. */
 export function listOf(p: CatalogPlace): Status | null {
-  return p.searching || p.top ? null : p.view.st;
+  return p.searching || p.top || p.view.all ? null : p.view.st;
 }
 
-/** Another list starts without the tag choice; the type stays. */
+/** The view on its one list, not on every list. */
+const oneList = (v: View): View => ({ st: v.st, kd: v.kd, tg: v.tg, nt: v.nt });
+
+/**
+ * A list. The tags, the type, the filters and the order stay: a tag is a list of its own,
+ * and a list narrows it; the list on screen once more widens the tag back to every list.
+ * From the search or a top it is the list alone, of their type.
+ */
 export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
-  if (listOf(p) === st) return p;
-  return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
+  if (p.searching || p.top) {
+    return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
+  }
+  const view = oneList(p.view);
+  if (listOf(p) === st && isTagged(view)) {
+    return { ...p, view: { ...view, all: true } };
+  }
+  return { ...p, view: { ...view, st } };
+}
+
+/**
+ * A tag, on or off. In the search it narrows the results. Elsewhere a tag is a list of its
+ * own: the first one shows its titles of every list, one more narrows where it is, and
+ * without the last one the list is back.
+ */
+export function pickTag(p: CatalogPlace, tag: string): CatalogPlace {
+  const { view } = p;
+  const on = !view.tg.includes(tag);
+  const tg = on ? [...view.tg, tag] : view.tg.filter((t) => t !== tag);
+  if (p.searching) return { ...p, view: { ...view, tg, nt: false } };
+  if (!tg.length) return { ...p, view: withoutTags(view) };
+  const all = view.tg.length ? view.all : true;
+  return {
+    ...p,
+    view: { ...oneList(view), tg, nt: false, ...(all && { all }) },
+  };
+}
+
+/** «Без тегов», on or off: the titles of every list that carry no tag. */
+export function pickUntagged(p: CatalogPlace): CatalogPlace {
+  const { view } = p;
+  if (view.nt) return { ...p, view: withoutTags(view) };
+  return {
+    ...p,
+    view: {
+      ...oneList(view),
+      tg: [],
+      nt: true,
+      ...(!p.searching && { all: true }),
+    },
+  };
 }
 
 /** The top of a type or of all, the catalog's type from then on; the list under it stays. */

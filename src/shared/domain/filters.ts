@@ -25,8 +25,12 @@ export function countByStatus(items: readonly Item[]): Record<Status, number> {
   return counts;
 }
 
+/** In the list of the view, or in any list when it shows them all. */
+const inList = (item: Item, view: View): boolean =>
+  view.all ? Boolean(item.status) : item.status === view.st;
+
 const sectionOf = (c: Catalog, view: View) =>
-  c.items.filter((i) => i.status === view.st && kindMatches(i, view.kd));
+  c.items.filter((i) => inList(i, view) && kindMatches(i, view.kd));
 
 /** The selected tags (all of them), or «Без тегов». */
 export function tagsMatch(item: Item, view: View): boolean {
@@ -48,7 +52,7 @@ function placeOf(
 ): Item[] {
   let own: Item[] = [];
   if (q.trim()) own = searchCatalog(c.items, q, 'all');
-  else if (!searching) own = c.items.filter((i) => i.status === view.st);
+  else if (!searching) own = c.items.filter((i) => inList(i, view));
   const ids = new Set(own.map((i) => i.id));
   return [...own, ...extra.filter((i) => !ids.has(i.id))];
 }
@@ -86,9 +90,12 @@ export function untaggedCount(
   ).length;
 }
 
-/** Clears the tag choice: a new place (another list, the search) starts without it. */
+/** Whether tags, or «Без тегов», narrow the view. */
+export const isTagged = (v: View): boolean => v.tg.length > 0 || v.nt;
+
+/** Clears the tag choice, and with it the tag's own list: the view is its last list again. */
 export const withoutTags = (v: View): View =>
-  v.tg.length || v.nt ? { ...v, tg: [], nt: false } : v;
+  isTagged(v) ? { st: v.st, kd: v.kd, tg: [], nt: false } : v;
 
 export interface TagFacet {
   tag: string;
@@ -116,6 +123,34 @@ export function tagFacets(
     .filter((f) => f.count > 0 || f.selected);
 }
 
+/**
+ * Tags as lists of their own: every tag in use with how many titles of the whole catalog
+ * carry it, and how many carry none. Like a list's count, neither the list on screen nor
+ * the type changes them.
+ */
+export function tagLists(
+  c: Catalog,
+  view: View,
+): { tags: TagFacet[]; untagged: number } {
+  const counts = new Map<string, number>();
+  let untagged = 0;
+  for (const i of c.items) {
+    if (!i.status) continue;
+    if (!i.tags?.length) untagged++;
+    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  return {
+    tags: allTags(c)
+      .map((tag) => ({
+        tag,
+        count: counts.get(tag) ?? 0,
+        selected: view.tg.includes(tag),
+      }))
+      .filter((f) => f.count > 0 || f.selected),
+    untagged,
+  };
+}
+
 export const DEFAULT_VIEW: View = { st: 'later', kd: 'all', tg: [], nt: false };
 
 export function normalizeView(raw: unknown): View {
@@ -131,6 +166,7 @@ export function normalizeView(raw: unknown): View {
     kd: isKindFilter(obj.kd) ? obj.kd : DEFAULT_VIEW.kd,
     tg,
     nt: obj.nt === true && tg.length === 0,
+    ...(obj.all === true && { all: true }),
   };
 }
 
@@ -148,7 +184,7 @@ export function renameInView(view: View, from: string, to: string): View {
   };
 }
 
-/** The current section narrowed by the tag choice, newest first. */
+/** The list of the view, or every list, of its type and under its tags; newest first. */
 export function visibleItems(c: Catalog, view: View): Item[] {
   return sectionOf(c, view)
     .filter((i) => tagsMatch(i, view))

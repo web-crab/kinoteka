@@ -4,7 +4,13 @@ import { useCards } from '../../shared/cards';
 import { useWide } from '../../shared/lib/useWide';
 import { addQuery } from '../../shared/domain/recent';
 import { visibleItems } from '../../shared/domain/filters';
-import { statusInfo } from '../../shared/domain/labels';
+import { orderOf, refineOf } from '../../shared/domain/place';
+import {
+  chipGroups,
+  countKinds,
+  refineCards,
+  sortCards,
+} from '../../shared/domain/refine';
 import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PAGE } from '../../shared/ui/grid';
@@ -13,39 +19,47 @@ import { Header } from './Header';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
-import { PlaceTitle } from './PlaceTitle';
+import { ListHead } from './ListHead';
 import { usePlace } from './usePlace';
 
-function CatalogSection() {
-  const { catalog } = useCatalog();
-  const { view } = useCatalogPlace();
-  const { cards } = useCards(visibleItems(catalog, view));
-  if (cards.length) return <CatalogGrid cards={cards} long />;
-  // An empty list, or tags that match nothing, say nothing: the list's title counts 0.
-  // Only an empty catalog has a message.
-  if (catalog.items.length) return null;
-  return (
-    <EmptyState title="Кинотека пуста">
-      Начните печатать название в поиске сверху, выберите фильм и список, в
-      который его положить.
-    </EmptyState>
-  );
-}
-
 /**
- * On a computer, the list's title over the grid. On a phone the bottom bar names the list,
- * so the title shows only at 0: an empty page needs it to say why.
+ * A list: its head (the title, the type, the order, the filters) and its cards. The cards
+ * of the place of every type are narrowed by the filters (the types count those), then by
+ * the type (the filters count those), and put in order: all of it over cards, in memory.
  */
-function SectionTitle() {
+function CatalogList() {
   const { catalog } = useCatalog();
-  const { view } = useCatalogPlace();
-  const count = visibleItems(catalog, view).length;
+  const place = useCatalogPlace();
+  const { view } = place;
+  const refine = refineOf(place);
+  // A tag's own list holds titles of every list: each card says which.
+  const { cards: all } = useCards(
+    visibleItems(catalog, { ...view, kd: 'all' }),
+    { status: view.all === true },
+  );
+  const typed =
+    view.kd === 'all' ? all : all.filter((c) => c.item.kind === view.kd);
+  const cards = sortCards(refineCards(typed, refine), orderOf(place));
   return (
-    <PlaceTitle
-      name={statusInfo(view.st).name}
-      count={count}
-      className={count ? 'hidden lg:block' : undefined}
-    />
+    <>
+      <ListHead
+        count={cards.length}
+        kinds={countKinds(refineCards(all, refine))}
+        groups={chipGroups(typed, refine)}
+      />
+      {cards.length ? (
+        <CatalogGrid cards={cards} long />
+      ) : (
+        // An empty list, or a choice that matches nothing, says nothing: the list's title
+        // counts 0. Only an empty catalog has a message.
+        !catalog.items.length && (
+          <EmptyState title="Кинотека пуста">
+            Начните печатать название в поиске сверху, выберите фильм и список,
+            в который его положить.
+          </EmptyState>
+        )
+      )}
+    </>
   );
 }
 
@@ -86,10 +100,7 @@ export function CatalogScreen() {
             <SearchHome />
           )
         ) : (
-          <>
-            <SectionTitle />
-            <CatalogSection />
-          </>
+          <CatalogList />
         )}
       </main>
     </div>

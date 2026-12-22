@@ -7,7 +7,8 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { PlaceLink } from './PlaceLink';
 
 /**
- * Status sections with how many titles each holds; another status drops the tag choice.
+ * Status sections with how many titles each holds. A list keeps the tags chosen and narrows
+ * them; the list on screen, pressed again under a tag, gives way to the tag's every list.
  * Phone: a tab bar at the bottom. Computer: rows in the left column.
  */
 export function StatusTabs() {

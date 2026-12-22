@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useOpen } from '../../app/overlay';
@@ -17,9 +18,10 @@ const CHIP =
   'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with
- * every tag of the catalog as a chip, lit when on the title, and «+ Новый тег», which
- * turns into a field. No field takes the focus by itself: on a TV it brings up the
+ * The tags of a saved title: its chips and «+ Тег». A chip is a link to the tag's own list:
+ * every title of the catalog with it, a step of the catalog over the window. «+ Тег» opens
+ * a menu with every tag of the catalog as a chip, lit when on the title, and «+ Новый тег»,
+ * which turns into a field. No field takes the focus by itself: on a TV it brings up the
  * keyboard. The menu is no step of history: Esc, a click or Tab elsewhere in the window
  * close it alone; «Назад» leaves the window, menu and all.
  * A computer: under the button, 380 px; a phone: a panel at the bottom of the screen.
@@ -120,13 +122,13 @@ export function TagMenu(props: { item: Item }) {
     wasOpen.current = open;
   }, [open]);
 
-  // Each opening starts on the chip it came from (the first for «+ Тег»), with no field.
-  const openMenu = (tag?: string) => {
+  // Each opening starts on the first chip, with no field.
+  const openMenu = () => {
     if (open) return;
     setAdding(false);
     setDraft('');
     setOpen(true);
-    setAim({ tag: tag ?? tags[0] ?? null });
+    setAim({ tag: tags[0] ?? null });
   };
 
   return (
@@ -146,16 +148,14 @@ export function TagMenu(props: { item: Item }) {
       }}
     >
       {mine.map((tag) => (
-        <button
+        <Link
           key={tag}
-          type="button"
-          aria-haspopup="true"
-          aria-expanded={open}
-          onClick={() => openMenu(tag)}
-          className={cx(CHIP, 'bg-mauve-800 text-mauve-100')}
+          to="/"
+          search={{ st: 'all', tag: [tag] }}
+          className={cx(CHIP, 'bg-mauve-800 text-mauve-100 hover:bg-mauve-700')}
         >
           {tag}
-        </button>
+        </Link>
       ))}
       <button
         ref={plusRef}
