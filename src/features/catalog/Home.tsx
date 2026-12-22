@@ -2,14 +2,13 @@ import { useCatalog } from '../../app/context';
 import { useHome } from '../../shared/home';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Dice } from './Dice';
-import { Latest } from './Latest';
+import { Carousel } from './Carousel';
 import { PlaceTitle } from './PlaceTitle';
 import { ShelfRow } from './Shelf';
 
 /**
- * The home page, «Что смотреть»: the titles added to «Напотом» last in a carousel, under
- * it «Напотом» as shelves, ready answers to «what to watch», and the top 250 not in the
- * catalog; over them the dice of «Напотом». It shows every type and tag.
+ * The home page, «Что смотреть»: titles at random in a carousel, under it «Напотом» as
+ * shelves, ready answers to «what to watch», and the top 250 not in the catalog; over them the dice of «Напотом». It shows every type and tag.
  */
 export function Home() {
   const { catalog } = useCatalog();
@@ -38,7 +37,7 @@ export function Home() {
           </p>
         )
       )}
-      <Latest cards={home.latest} />
+      <Carousel cards={home.carousel} />
       <div className="flex flex-col gap-8">
         {home.shelves.map((shelf) => (
           <ShelfRow key={shelf.key} shelf={shelf} />

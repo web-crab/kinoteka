@@ -17,9 +17,9 @@ export interface Shelf {
   to?: CatalogPlace;
 }
 
-/** The home page: the carousel of the titles added last, and the shelves under it. */
+/** The home page: the carousel of titles at random, and the shelves under it. */
 export interface HomePage {
-  latest: readonly Card[];
+  carousel: readonly Card[];
   shelves: Shelf[];
 }
 
@@ -33,7 +33,7 @@ const ROW: readonly Kind[] = [
 ];
 /** Whose title takes the place of a type the list has not, the first that has one. */
 const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
-/** The carousel's titles at most. */
+/** The titles of «Последнее». */
 const LATEST = 5;
 /** A list of fewer titles is not shown: neither a shelf nor the carousel. */
 const SHELF_MIN = 3;
@@ -51,11 +51,12 @@ const later = (view: Partial<View> = {}): CatalogPlace => ({
 });
 
 /**
- * The home page, in its order: the titles added to «Напотом» last, then ready answers to
- * «what to watch» from «Напотом» (`later`, its cards as the list has them) and the top 250
- * of all without the catalog's titles (`unseen`, in the top's order). Each row is `ROW` by
- * type, the first of each in the list's order; a title stands on the page once while its
- * list has others. `minutes` is a film's length, 0 unknown; `chance` a title's place in the
+ * The home page, in its order: the carousel, titles of «Напотом» at random (the top 250
+ * where it lacks a type), then ready answers to «what to watch» from «Напотом» (`later`,
+ * its cards as the list has them) and the top 250 of all without the catalog's titles
+ * (`unseen`, in the top's order). The carousel and each row are `ROW` by type, the first
+ * of each in the list's order; a title stands on the page once while its list has others.
+ * «Последнее» alone is its list as it is: the five added last. `minutes` is a film's length, 0 unknown; `chance` a title's place in the
  * order of chance, by its id, the same while the page is open.
  */
 export function shelves(from: {
@@ -70,9 +71,6 @@ export function shelves(from: {
   const dated = from.later
     .filter((c) => added(c))
     .sort((a, b) => added(a).localeCompare(added(b)));
-
-  const latest = dated.length < SHELF_MIN ? [] : dated.slice(-LATEST).reverse();
-  for (const c of latest) shown.add(c.item.id);
 
   /** A row of the list: the titles not on the page yet, then, where they end, the others. */
   const row = (all: readonly Card[]): Card[] => {
@@ -107,8 +105,6 @@ export function shelves(from: {
     ];
   };
 
-  const byChance = (cards: readonly Card[]) =>
-    [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
   const best = byScore(from.later);
   const tags = new Map<string, Card[]>();
   for (const c of best) {
@@ -119,12 +115,18 @@ export function shelves(from: {
     }
   }
 
-  // In the page's order: each shelf takes its titles before the ones under it.
+  const byChance = (cards: readonly Card[]) =>
+    [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
+  // In the page's order: each takes its titles before the ones under it.
+  const pool = [...byChance(from.later), ...byChance(from.unseen)];
+  const carousel = pool.length < SHELF_MIN ? [] : row(pool);
+  for (const c of carousel) shown.add(c.item.id);
+  const latest = dated.length < SHELF_MIN ? [] : dated.slice(-LATEST).reverse();
+  for (const c of latest) shown.add(c.item.id);
   const list = [
-    ...shelf('random', 'Наугад', [
-      ...byChance(from.later),
-      ...byChance(from.unseen),
-    ]),
+    ...(latest.length
+      ? [{ key: 'latest', name: 'Последнее', cards: latest }]
+      : []),
     ...shelf(
       'short',
       'Короткие: до 1 ч 45',
@@ -142,5 +144,5 @@ export function shelves(from: {
       ),
     ...shelf('top', 'Из топ-250', from.unseen),
   ];
-  return { latest, shelves: list };
+  return { carousel, shelves: list };
 }

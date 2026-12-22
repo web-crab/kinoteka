@@ -60,19 +60,24 @@ const day = (d: number) =>
 
 describe('the shelves of the home page', () => {
   it('nothing in «Напотом» and no top: nothing', () => {
-    expect(build([])).toEqual({ latest: [], shelves: [] });
+    expect(build([])).toEqual({ carousel: [], shelves: [] });
   });
 
-  it('the latest: the five added last, the newest first', () => {
-    const later = [1, 7, 3, 6, 2, 5, 4].map((d) => card({ added: day(d) }));
-    expect(ids(build(later).latest)).toEqual(
+  it('the latest: the five added last, the newest first, whatever the type and the carousel; no count, no link', () => {
+    const later = [1, 7, 3, 6, 2, 5, 4].map((d) =>
+      card({ added: day(d), kind: 'cartoon' }),
+    );
+    const shelf = find(build(later), 'latest')!;
+    expect(ids(shelf.cards)).toEqual(
       [1, 3, 5, 6, 2].map((i) => later[i]!.item.id),
     );
-    // Fewer than three: no carousel.
-    expect(build(later.slice(0, 2)).latest).toEqual([]);
+    expect(shelf.count).toBeUndefined();
+    expect(shelf.to).toBeUndefined();
+    // Fewer than three: no shelf.
+    expect(find(build(later.slice(0, 2)), 'latest')).toBeUndefined();
   });
 
-  it('a row is two films, a series, a cartoon and an animated series, in that order', () => {
+  it('the carousel and a row are two films, a series, a cartoon and an animated series, in that order', () => {
     const top = [
       card({ kind: 'animseries' }),
       card({ kind: 'cartoon' }),
@@ -80,7 +85,7 @@ describe('the shelves of the home page', () => {
       card({ kind: 'series' }),
       ...many(3),
     ];
-    const row = find(build([], top), 'random')!.cards;
+    const row = build([], top).carousel;
     expect(kinds(row)).toEqual([
       'film',
       'film',
@@ -100,7 +105,7 @@ describe('the shelves of the home page', () => {
       card({ kind: 'series' }),
       card({ kind: 'cartoon' }),
     ];
-    expect(kinds(find(build([], noAnim), 'random')!.cards)).toEqual([
+    expect(kinds(build([], noAnim).carousel)).toEqual([
       'film',
       'film',
       'series',
@@ -112,7 +117,7 @@ describe('the shelves of the home page', () => {
       ...many(2, { kind: 'series' }),
       ...many(2, { kind: 'animseries' }),
     ];
-    expect(kinds(find(build([], twoFilms), 'random')!.cards)).toEqual([
+    expect(kinds(build([], twoFilms).carousel)).toEqual([
       'film',
       'film',
       'series',
@@ -128,26 +133,24 @@ describe('the shelves of the home page', () => {
     expect(build([], many(2)).shelves).toEqual([]);
   });
 
-  it('at random: «Напотом» in the order of chance, the top where it lacks a type; no count, no link', () => {
+  it('the carousel: «Напотом» in the order of chance, the top where it lacks a type; none under three titles', () => {
     const later = many(4);
     const top = [card({ kind: 'series' }), ...many(2)];
-    const shelf = find(build(later, top), 'random')!;
-    expect(ids(shelf.cards)).toEqual(
+    expect(ids(build(later, top).carousel)).toEqual(
       [later[0]!, later[1]!, top[0]!, later[2]!, later[3]!].map(
         (c) => c.item.id,
       ),
     );
-    expect(shelf.count).toBeUndefined();
-    expect(shelf.to).toBeUndefined();
     const reversed = shelves({
       later,
       unseen: [],
       minutes,
       chance: (id) => -Number(id.split(':')[1]),
     });
-    expect(ids(find(reversed, 'random')!.cards)).toEqual(
+    expect(ids(reversed.carousel)).toEqual(
       [...later].reverse().map((c) => c.item.id),
     );
+    expect(build(many(2)).carousel).toEqual([]);
   });
 
   it('short films: up to 1 h 45, no series, the best first; counted and linked to «Напотом»', () => {
@@ -178,12 +181,19 @@ describe('the shelves of the home page', () => {
     expect(shelf.cards.every((c) => c.item.added)).toBe(true);
     expect(shelf.count).toBeUndefined();
     expect(shelf.to).toBeUndefined();
-    // Eight titles: the five newest are the carousel's, the three oldest wait.
-    const eight = [8, 1, 7, 2, 6, 3, 5, 4].map((d) => card({ added: day(d) }));
-    expect(ids(find(build(eight), 'waiting')!.cards)).toEqual(
-      [eight[1]!, eight[3]!, eight[5]!, eight[7]!, eight[6]!].map(
-        (c) => c.item.id,
-      ),
+    // The oldest first; a title the page shows above gives way to one it does not.
+    const twelve = [12, 1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((d) =>
+      card({ added: day(d) }),
+    );
+    const page = shelves({
+      later: twelve,
+      unseen: [],
+      minutes,
+      // The carousel takes the newest five too: days 12 to 8.
+      chance: (id) => twelve.findIndex((c) => c.item.id === id) % 2,
+    });
+    expect(find(page, 'waiting')!.cards.map((c) => c.item.added)).toEqual(
+      [1, 2, 3, 4, 5].map(day),
     );
   });
 
@@ -220,9 +230,9 @@ describe('the shelves of the home page', () => {
       item: { ...c.item, added: day(i + 1), minutes: 90, tags: ['a'] },
     }));
     const page = build(later, many(10));
-    const all = [...page.latest, ...page.shelves.flatMap((s) => s.cards)];
+    const all = [...page.carousel, ...page.shelves.flatMap((s) => s.cards)];
     expect(page.shelves.map((s) => s.key)).toEqual([
-      'random',
+      'latest',
       'short',
       'waiting',
       'tag:a',
@@ -238,7 +248,8 @@ describe('the shelves of the home page', () => {
       item: { ...c.item, added: day(i + 1) },
     }));
     const page = build(later);
-    expect(page.latest).toHaveLength(3);
+    expect(page.carousel).toHaveLength(3);
+    expect(find(page, 'latest')!.cards).toHaveLength(3);
     expect(find(page, 'waiting')!.cards).toHaveLength(3);
   });
 });

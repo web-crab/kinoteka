@@ -161,3 +161,20 @@
     }
   }
 }
+
+/* The bar of the carousel's title on show: it fills while the title stays, and its end
+   brings the next one. Not for those who asked for less motion: the carousel then stands. */
+@keyframes carousel-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.carousel-bar {
+  transform: scaleX(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carousel-bar {
+    transform: none;
+    animation: carousel-bar 6s linear both;
+  }
+}

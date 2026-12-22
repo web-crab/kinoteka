@@ -35,15 +35,12 @@ it('useHome: «Напотом» with the memory’s scores and the top without o
   const { result } = renderHook(() => useHome(), { wrapper });
   expect(result.current.shelves).toEqual([]);
   await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(result.current.latest.map((c) => c.item.status)).toEqual([
-    'later',
-    'later',
-    'later',
-  ]);
+  const latest = shelf(result.current, 'latest')!.cards;
+  expect(latest.map((c) => c.item.status)).toEqual(['later', 'later', 'later']);
+  // The carousel: «Напотом», the top where it lacks a type.
+  expect(result.current.carousel).toHaveLength(5);
   // The memory's scores are on the cards.
-  expect(result.current.latest.some((c) => typeof c.rating === 'number')).toBe(
-    true,
-  );
+  expect(latest.some((c) => typeof c.rating === 'number')).toBe(true);
   expect(result.current.later).toHaveLength(3);
   const unseen = shelf(result.current, 'top')!;
   expect(unseen.cards.length).toBeGreaterThan(0);

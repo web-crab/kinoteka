@@ -15,8 +15,8 @@ import { titleOptions } from './tmdb/windowQueries';
 const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
 
 export interface Home {
-  /** The carousel: the titles added to «Напотом» last; none until the memory has been read. */
-  latest: readonly Card[];
+  /** The carousel: titles at random; none until the memory has been read. */
+  carousel: readonly Card[];
   /** The shelves of the page, in its order; none until the memory has been read. */
   shelves: Shelf[];
   /** All of «Напотом», any type: what the home page's dice rolls. */
@@ -40,7 +40,7 @@ export function useHome(): Home {
   const top = useTop('all');
   const owned = useOwnedAt(memory);
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
-  if (!settled) return { latest: [], shelves: [], later, ready: false };
+  if (!settled) return { carousel: [], shelves: [], later, ready: false };
   return {
     ...shelves({
       later: cards.filter((c) => owned.has(c.item.id)),
