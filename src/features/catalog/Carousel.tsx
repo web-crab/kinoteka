@@ -39,8 +39,8 @@ function Slide(props: {
         <img
           alt=""
           aria-hidden="true"
-          // The first frame is the page's biggest picture; the others wait for their turn.
-          loading={props.first ? 'eager' : 'lazy'}
+          // Not lazy: the next title's frame is loaded and decoded while this one is on
+          // show, not as it slides in. The first is the page's biggest picture.
           fetchPriority={props.first ? 'high' : 'auto'}
           decoding="async"
           src={backend.imageUrl(frame, 'w1280')}
@@ -130,8 +130,14 @@ export function Carousel(props: { cards: readonly Card[] }) {
         ref={row}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={(e) => {
+          // The title on show changes when the row has come to it, not halfway: nothing
+          // is drawn anew and nobody is asked while the slides move.
           const el = e.currentTarget;
-          if (el.clientWidth) setAt(Math.round(el.scrollLeft / el.clientWidth));
+          if (!el.clientWidth) return;
+          const place = el.scrollLeft / el.clientWidth;
+          if (Math.abs(place - Math.round(place)) < 0.01) {
+            setAt(Math.round(place));
+          }
         }}
       >
         {props.cards.map((card, i) => (
