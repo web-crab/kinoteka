@@ -96,7 +96,7 @@ test('search page: history, a title closes back to the search, the field keeps i
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(0);
 
   await field.fill('форрест');
-  const found = page.getByRole('region', { name: 'В каталоге' });
+  const found = page.getByRole('region', { name: 'Все результаты' });
   const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('dialog');
@@ -145,8 +145,8 @@ test('search shows people first, then own and TMDB titles; a person closes back 
   await expect(keanu).toBeVisible();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
     /^Люди/,
-    /^В кинотеке/,
-    /^В каталоге/,
+    /^Добавлено/,
+    /^Все результаты/,
   ]);
   // A person's photo is 2:3, at least 120 px wide; name and job 14 px. The photo's
   // frame: the picture in it grows under the pointer.

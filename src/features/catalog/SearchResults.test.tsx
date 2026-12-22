@@ -28,11 +28,11 @@ it('one letter shows only own matches', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'м');
   expect(
-    within(region('В кинотеке')).getByRole('link', {
+    within(region('Добавлено')).getByRole('link', {
       name: /^Топчик Матрица 1999(,| |$)/,
     }),
   ).toBeVisible();
-  expect(screen.queryByText('В каталоге')).toBeNull();
+  expect(screen.queryByText('Все результаты')).toBeNull();
   expect(screen.queryByText('Пока ничего — продолжайте печатать.')).toBeNull();
 });
 
@@ -74,7 +74,7 @@ it('people stay whatever the type or the tags', async () => {
   expectCards(region('Люди'), ['Киану Ривз Актёр']);
   await user.click(screen.getByRole('link', { name: /^Фильмы \d+$/ }));
   await user.click(screen.getByRole('link', { name: /^пересмотреть \d+$/ }));
-  expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Все результаты' })).toBeNull();
   expectCards(region('Люди'), ['Киану Ривз Актёр']);
   await user.click(screen.getByRole('link', { name: /^Без тегов \d+$/ }));
   expectCards(region('Люди'), ['Киану Ривз Актёр']);
@@ -90,7 +90,7 @@ it('people are not counted in the types', async () => {
 it('finds in TMDB after typing', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const tmdb = region('В каталоге');
+  const tmdb = region('Все результаты');
   expect(
     await within(tmdb).findByRole('link', {
       name: /^Матрица: Перезагрузка 2003/,
@@ -99,8 +99,9 @@ it('finds in TMDB after typing', async () => {
   expect(
     within(tmdb).getByRole('link', { name: /^Аниматрица 2003(,| |$)/ }),
   ).toBeVisible();
-  expect(within(tmdb).getAllByRole('link')).toHaveLength(2);
-  const own = region('В кинотеке');
+  // The own one too, in its place among TMDB's.
+  expect(within(tmdb).getAllByRole('link')).toHaveLength(3);
+  const own = region('Добавлено');
   expect(within(own).getAllByRole('link')).toHaveLength(1);
   expect(
     within(own).getByRole('link', { name: /^Топчик Матрица 1999(,| |$)/ }),
@@ -111,37 +112,37 @@ it('the kind filter applies to both lists', async () => {
   const { user } = await renderApp();
   await user.click(screen.getByRole('link', { name: /^Мультфильмы \d+$/ }));
   await user.type(searchbox(), 'мат');
-  const tmdb = region('В каталоге');
+  const tmdb = region('Все результаты');
   await within(tmdb).findByRole('link', {
     name: /^Аниматрица 2003(,| |$)/,
   });
   expect(within(tmdb).getAllByRole('link')).toHaveLength(1);
-  expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
   await user.click(screen.getByRole('link', { name: /^Фильмы \d+$/ }));
   expect(
     await within(tmdb).findByRole('link', {
       name: /^Матрица: Перезагрузка 2003/,
     }),
   ).toBeVisible();
-  expect(within(tmdb).getAllByRole('link')).toHaveLength(1);
-  expectCards(region('В кинотеке'), ['Топчик Матрица 1999']);
+  expect(within(tmdb).getAllByRole('link')).toHaveLength(2);
+  expectCards(region('Добавлено'), ['Топчик Матрица 1999']);
 });
 
 it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тегов» keeps TMDB', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
-  const tmdb = region('В каталоге');
+  const tmdb = region('Все результаты');
   await within(tmdb).findByRole('link', {
     name: /^Аниматрица 2003(,| |$)/,
   });
   expect(screen.getByRole('link', { name: 'Всё 3' })).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'пересмотреть 1' }));
-  expectCards(region('В кинотеке'), ['Топчик Матрица 1999']);
-  expect(screen.queryByRole('region', { name: 'В каталоге' })).toBeNull();
+  expectCards(region('Добавлено'), ['Топчик Матрица 1999']);
+  expect(screen.queryByRole('region', { name: 'Все результаты' })).toBeNull();
   expect(screen.getByRole('link', { name: 'Всё 3' })).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'Без тегов 2' }));
-  expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
-  expect(within(region('В каталоге')).getAllByRole('link')).toHaveLength(2);
+  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
+  expect(within(region('Все результаты')).getAllByRole('link')).toHaveLength(2);
 });
 
 it('fast typing shows results of the last query only', async () => {
@@ -149,7 +150,7 @@ it('fast typing shows results of the last query only', async () => {
   await user.type(searchbox(), 'мат');
   await user.clear(searchbox());
   await user.type(searchbox(), 'форрест');
-  const tmdb = region('В каталоге');
+  const tmdb = region('Все результаты');
   expect(
     await within(tmdb).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,
@@ -163,7 +164,7 @@ it('replacing the query hides the results of the old one at once', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   expect(
-    await within(region('В каталоге')).findByRole('link', {
+    await within(region('Все результаты')).findByRole('link', {
       name: /^Матрица: Перезагрузка/,
     }),
   ).toBeVisible();
@@ -173,12 +174,12 @@ it('replacing the query hides the results of the old one at once', async () => {
   });
   expect(searchbox()).toHaveValue('форрест');
   expect(screen.queryByText(/Перезагрузка/)).toBeNull();
-  expect(within(region('В каталоге')).getByText('Ищу…')).toBeVisible();
-  expect(within(region('В каталоге')).getByText('Ищу…')).toHaveClass(
+  expect(within(region('Все результаты')).getByText('Ищу…')).toBeVisible();
+  expect(within(region('Все результаты')).getByText('Ищу…')).toHaveClass(
     'text-base',
   );
   expect(
-    await within(region('В каталоге')).findByRole('link', {
+    await within(region('Все результаты')).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,
     }),
   ).toBeVisible();
@@ -200,7 +201,7 @@ it('a TMDB error shows in place of the results', async () => {
   await renderAppWith(services, { path: '/' });
   await user.type(searchbox(), 'мат');
   expect(
-    await within(region('В каталоге')).findByText('TMDB не принял ключ'),
+    await within(region('Все результаты')).findByText('TMDB не принял ключ'),
   ).toBeVisible();
 });
 
@@ -208,7 +209,7 @@ it('the clear button empties the query and returns to the search page', async ()
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
-  expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
   expect(
     screen.getByRole('heading', { level: 2, name: 'Поиск' }),
   ).toBeVisible();
@@ -218,7 +219,7 @@ it('the query stays after a title is opened and closed', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
-    await within(region('В каталоге')).findByRole('link', {
+    await within(region('Все результаты')).findByRole('link', {
       name: /^Матрица: Перезагрузка 2003/,
     }),
   );
@@ -228,7 +229,7 @@ it('the query stays after a title is opened and closed', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
   expect(
-    within(region('В каталоге')).getByRole('link', {
+    within(region('Все результаты')).getByRole('link', {
       name: /^Матрица: Перезагрузка 2003/,
     }),
   ).toBeVisible();

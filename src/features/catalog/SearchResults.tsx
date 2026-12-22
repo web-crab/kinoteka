@@ -77,8 +77,8 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
 }
 
 /**
- * The people TMDB found first, one row of them; then own titles, one row too; then TMDB titles without
- * the own ones, twenty at a time: «Ещё» asks for the next page. The
+ * The people TMDB found first, one row of them; then own titles, one row too; then all of
+ * TMDB's titles, the own ones among them, twenty at a time: «Ещё» asks for the next page. The
  * type applies to both kinds of titles; the tag choice to own titles, and TMDB titles have no
  * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
  * the tags.
@@ -107,7 +107,7 @@ export function SearchResults(props: { search: Search }) {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <Block title="В каталоге" count={found.length}>
+      <Block title="Все результаты" count={found.length}>
         {found.length ? (
           <CatalogGrid cards={found} onOpen={opened} />
         ) : (
@@ -151,7 +151,7 @@ export function SearchResults(props: { search: Search }) {
         </Block>
       )}
       {own.length > 0 && (
-        <Block title="В кинотеке" count={own.length}>
+        <Block title="Добавлено" count={own.length}>
           <OwnRow cards={own} onOpen={opened} />
         </Block>
       )}

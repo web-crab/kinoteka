@@ -80,9 +80,7 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
         items={sortWorks(cards, order)}
         keyOf={cardKey}
         className={GRID}
-        render={(card) => (
-          <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
-        )}
+        render={(card) => <TitleCard card={card} sizes={GRID_SIZES} dimSeen />}
       />
     </div>
   );
@@ -90,7 +88,7 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
 
 /**
  * The window of a person: the name, the photo with the Latin name, the birth line and the
- * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
+ * awards; the professions as tabs (and «Добавлено», the works in the catalog), the
  * filmography in list cards, IMDb's best first or the newest first (the address keeps the
  * order).
  */

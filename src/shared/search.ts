@@ -10,7 +10,6 @@ import { kindMatches, searchCatalog, tagsMatch } from './domain/filters';
 import { splitYear } from './domain/query';
 import type { Item, View } from './domain/types';
 import { useDebounced } from './lib/useDebounced';
-import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import type { TmdbClient } from './tmdb/client';
 import { searchResults, type PersonRef } from './tmdb/map';
@@ -34,7 +33,7 @@ function found(data: InfiniteData<Answer>) {
   const once = <T extends { id: unknown }>(list: T[]) => [
     ...new Map(list.map((x) => [x.id, x])).values(),
   ];
-  return { first: data.pages[0], items: once(items), people: once(people) };
+  return { items: once(items), people: once(people) };
 }
 
 function searchOptions(tmdb: TmdbClient | null, q: string) {
@@ -94,14 +93,17 @@ export interface Search {
    * would belong to another query, so they stay empty until then.
    */
   current: boolean;
-  /** Own titles of the query, the type and the tags; not those saved from TMDB's below. */
+  /** Own titles of the query, the type and the tags. */
   own: readonly Item[];
   /**
-   * TMDB's titles of the query not in the catalog when they came, of any type: what the
-   * filters count. One saved from them stays here until the next query (`useOwnedAt`).
+   * TMDB's titles of the query not in the catalog, of any type: what the filters count
+   * beyond the own ones.
    */
   items: readonly Item[];
-  /** Those of the type. */
+  /**
+   * All of TMDB's titles of the type, in its order: an own one among them is the catalog's
+   * record, in its place, so saving a title from here moves nothing.
+   */
   found: readonly Item[];
   people: readonly PersonRef[];
   /** Asks TMDB for the next page of the query; null when it has no more. */
@@ -128,21 +130,22 @@ export function useSearch(q: string, view: View): Search {
   const enabled = tmdb !== null && asked.length >= 2;
   const answer = useInfiniteQuery(searchOptions(enabled ? tmdb : null, asked));
   const current = asked === query && !(enabled && answer.isPending);
-  // A next page is no new answer: a title saved from the results stays where it is.
-  const owned = useOwnedAt(answer.data?.first);
-  const items =
-    current && enabled
-      ? (answer.data?.items ?? []).filter((i) => !owned.has(i.id))
-      : [];
-  const shown = new Set(items.map((i) => i.id));
+  const mine = new Map(catalog.items.map((i) => [i.id, i]));
+  const all = current && enabled ? (answer.data?.items ?? []) : [];
   return {
     query,
     current,
-    own: ownTitles(catalog.items, query, view).filter(
-      (i) => tagsMatch(i, view) && !shown.has(i.id),
+    own: ownTitles(catalog.items, query, view).filter((i) =>
+      tagsMatch(i, view),
     ),
-    items,
-    found: items.filter((i) => kindMatches(i, view.kd)),
+    items: all.filter((i) => !mine.has(i.id)),
+    found: all
+      .map((i) => mine.get(i.id) ?? i)
+      // «Без тегов» keeps TMDB's titles, which have no tags, not an own one with tags.
+      .filter(
+        (i) =>
+          kindMatches(i, view.kd) && (!mine.has(i.id) || tagsMatch(i, view)),
+      ),
     people: current && enabled ? (answer.data?.people ?? []) : [],
     more:
       current && enabled && answer.hasNextPage

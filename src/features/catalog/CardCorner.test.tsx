@@ -14,13 +14,13 @@ const itemOf = (
 it('«Напотом» on a card: saves the title and opens nothing; pressed again, takes it away', async () => {
   const { user, router, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const button = await within(region('В каталоге')).findByRole('button', {
+  const button = await within(region('Все результаты')).findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   expect(button).toHaveAttribute('aria-pressed', 'false');
   // A title of another list shows its list: no button to change it.
   expect(
-    within(region('В кинотеке')).queryByRole('button', {
+    within(region('Добавлено')).queryByRole('button', {
       name: later('Матрица'),
     }),
   ).toBeNull();
@@ -33,7 +33,7 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   expect(router.state.location.pathname).toBe('/');
   expect(screen.queryByRole('dialog')).toBeNull();
   // The card stays where it was, pressed.
-  const pressed = within(region('В каталоге')).getByRole('button', {
+  const pressed = within(region('Все результаты')).getByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   expect(pressed).toHaveAttribute('aria-pressed', 'true');

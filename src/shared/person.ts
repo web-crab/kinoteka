@@ -6,7 +6,7 @@ import { usePersonWindow } from './tmdb/windowQueries';
 import type { AwardEntry } from './wikidata/map';
 import { useAwards } from './wikidata/queries';
 
-/** A tab of a person's window: a profession, or «В кинотеке». */
+/** A tab of a person's window: a profession, or «Добавлено». */
 export interface PersonTabView {
   key: string;
   name: string;
@@ -21,7 +21,7 @@ export interface Person {
   person: PersonWindow | undefined;
   /** TMDB's error text. */
   error: string | null;
-  /** The professions by the number of works, then «В кинотеке» when the catalog has any. */
+  /** The professions by the number of works, then «Добавлено» when the catalog has any. */
   tabs: readonly PersonTabView[];
   /** «30 июля 1961, 65 лет»; '' without a date. */
   born: string;
@@ -56,7 +56,7 @@ export function usePerson(id: number): Person {
   if (mine.size) {
     tabs.push({
       key: IN_CATALOG,
-      name: 'В кинотеке',
+      name: 'Добавлено',
       count: mine.size,
       works: [...mine.values()],
     });

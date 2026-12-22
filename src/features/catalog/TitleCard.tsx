@@ -100,9 +100,9 @@ export function TitleCard(props: {
             imgClassName={cx(
               PICTURE,
               // Grey too, the picture alone (a filter over the whole card slows a long
-              // list under the remote); the colour is back with the light.
+              // list under the remote); the colour comes back with the light, as softly.
               dimmed &&
-                'grayscale group-hover:grayscale-0 group-focus-visible:grayscale-0',
+                'grayscale group-hover:grayscale-0 group-focus-visible:grayscale-0 motion-safe:transition-[filter]',
             )}
           />
           <PosterInfo card={card} />

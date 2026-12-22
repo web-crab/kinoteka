@@ -29,7 +29,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
     await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
     const found = await page
       .getByRole('main')
-      .getByRole('heading', { level: 2, name: /^В кинотеке/ })
+      .getByRole('heading', { level: 2, name: /^Добавлено/ })
       .boundingBox();
     expect(found?.y).toBe(logo?.y);
     expect(found?.height).toBe(logo?.height);

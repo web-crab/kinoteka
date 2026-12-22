@@ -30,7 +30,7 @@ function setup(matrix = true) {
 const tabsOf = (tabs: readonly { name: string; count: number }[]) =>
   tabs.map((t) => `${t.name} ${t.count}`);
 
-it("the professions as TMDB gives them, then «В кинотеке»: the catalog's works, each once", async () => {
+it("the professions as TMDB gives them, then «Добавлено»: the catalog's works, each once", async () => {
   const { wrapper } = setup();
   const { result } = renderHook(() => usePerson(2975), { wrapper });
   expect(result.current).toMatchObject({ person: undefined, tabs: [] });
@@ -38,7 +38,7 @@ it("the professions as TMDB gives them, then «В кинотеке»: the catalo
   expect(tabsOf(result.current.tabs)).toEqual([
     'Актёр 6',
     'Режиссёр 1',
-    'В кинотеке 1',
+    'Добавлено 1',
   ]);
   expect(result.current.tabs.at(-1)!.works.map((w) => w.id)).toEqual([
     'movie:603',
@@ -47,7 +47,7 @@ it("the professions as TMDB gives them, then «В кинотеке»: the catalo
   expect(result.current.error).toBeNull();
 });
 
-it('no «В кинотеке» when the catalog has none of the works', async () => {
+it('no «Добавлено» when the catalog has none of the works', async () => {
   const { wrapper } = setup(false);
   const { result } = renderHook(() => usePerson(2975), { wrapper });
   await waitFor(() => expect(result.current.person).toBeDefined());
