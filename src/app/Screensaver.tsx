@@ -39,47 +39,29 @@ interface Frame {
 }
 
 /**
- * Deals the frames: one title at a time, in the given order, a random frame of each. The
- * title after the one on screen is asked ahead (`useStills`, the window's own query), so a
- * frame changes for one that is already known; a title without frames is passed over.
- * Null until the first frame; `giveUp` when `TRIES` titles in a row had none before it.
+ * Deals the frames: one title at a time, in the given order, a frame of each (`useStills`,
+ * the window's own query). A title stays `SHOW`; one without frames is waited for `WAIT`
+ * and passed over, the frame before it staying meanwhile. Null until the first frame;
+ * `giveUp` when `TRIES` titles in a row had none before it.
  */
 function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   const [at, setAt] = useState(0);
   const [frame, setFrame] = useState<Frame | null>(null);
-  const next = order[at % order.length]!;
-  const stills = useStills(next.media, next.tmdb);
-  const times = useRef({ asked: 0, shown: 0, misses: 0 });
-
-  useEffect(() => {
-    times.current.asked = performance.now();
-  }, [at]);
-
-  const step = useEffectEvent(() => {
-    const t = times.current;
-    if (stills.length) {
-      const path = stills[Math.floor(Math.random() * stills.length)]!;
-      setFrame({ n: at, item: next, path });
-      t.shown = performance.now();
-      t.misses = 0;
-    } else if (!frame && ++t.misses >= Math.min(TRIES, order.length)) {
-      giveUp();
-      return;
-    }
-    setAt(at + 1);
-  });
+  const item = order[at % order.length]!;
+  const stills = useStills(item.media, item.tmdb);
   const known = stills.length > 0;
-  const shown = frame !== null;
+  // A second round of the same title takes its next frame.
+  if (known && frame?.n !== at) {
+    setFrame({ n: at, item, path: stills[at % stills.length]! });
+  }
+  const next = useEffectEvent(() => {
+    if (!frame && at + 1 >= Math.min(TRIES, order.length)) giveUp();
+    else setAt(at + 1);
+  });
   useEffect(() => {
-    const t = times.current;
-    const due = Math.max(
-      shown ? t.shown + SHOW : 0,
-      known ? 0 : t.asked + WAIT,
-    );
-    const timer = setTimeout(step, Math.max(0, due - performance.now()));
+    const timer = setTimeout(next, known ? SHOW : WAIT);
     return () => clearTimeout(timer);
-  }, [at, known, shown]);
-
+  }, [at, known]);
   return frame;
 }
 
