@@ -30,6 +30,8 @@ const TRIES = 12;
 /** A pointer that moved less than this did not move: a mouse on a table trembles. */
 const NUDGE = 12;
 const KEY = 'screensaver';
+/** How many times each title has been on the screensaver since the page was loaded. */
+const times = new Map<string, number>();
 
 interface Frame {
   /** Counts the frames: the same picture twice is two frames. */
@@ -50,11 +52,13 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   const item = order[at % order.length]!;
   const stills = useStills(item.media, item.tmdb);
   const known = stills.length > 0;
-  // A second round of the same title takes its next frame.
+  // A title's first frame (TMDB's best); each time it comes again, its next one.
   if (known && frame?.n !== at) {
-    setFrame({ n: at, item, path: stills[at % stills.length]! });
+    const seen = times.get(item.id) ?? 0;
+    setFrame({ n: at, item, path: stills[seen % stills.length]! });
   }
   const next = useEffectEvent(() => {
+    if (known) times.set(item.id, (times.get(item.id) ?? 0) + 1);
     if (!frame && at + 1 >= Math.min(TRIES, order.length)) giveUp();
     else setAt(at + 1);
   });
@@ -65,7 +69,7 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   return frame;
 }
 
-/** One frame with its poster, title, score, years, length and genres: it comes over the one before by opacity, and drifts by scale. */
+/** One frame with its title, score, years, length and genres: it comes over the one before by opacity, and drifts by scale. */
 function Layer(props: { frame: Frame }) {
   const { backend } = useServices();
   const { item, path } = props.frame;
@@ -80,7 +84,8 @@ function Layer(props: { frame: Frame }) {
     >
       <img
         alt=""
-        src={backend.imageUrl(path, 'w1280')}
+        // The whole screen of a TV: the original, a width of 1280 is soft on it.
+        src={backend.imageUrl(path, 'original')}
         className="size-full object-cover"
         onLoad={(e) => {
           setLoaded(true);
@@ -95,42 +100,33 @@ function Layer(props: { frame: Frame }) {
       <div
         style={{
           backgroundImage:
-            'linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 48%)',
+            'linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 40%)',
         }}
         className="absolute inset-0"
       />
-      <div className="absolute right-[5vw] bottom-[6vh] left-[5vw] flex items-end gap-[2vw]">
-        {item.poster && (
-          <img
-            alt=""
-            src={backend.imageUrl(item.poster, 'w342')}
-            className="aspect-2/3 h-[26vh] flex-none rounded-[0.9vw] object-cover shadow-2xl shadow-black/60"
-          />
-        )}
-        <div className="min-w-0">
-          <p className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
-            {item.title}
-          </p>
-          <p className="mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
-            {typeof card.rating === 'number' && (
-              <span className="flex items-center gap-[0.35em]">
-                <Star
-                  aria-hidden="true"
-                  size="0.9em"
-                  strokeWidth={1}
-                  className="fill-current text-accent"
-                />
-                {card.rating.toFixed(1)}
-              </span>
-            )}
-            <span>{card.line}</span>
-          </p>
-          {card.genreLine && (
-            <p className="mt-[0.35em] text-[clamp(14px,1.25vw,22px)] font-semibold text-mauve-400">
-              {card.genreLine}
-            </p>
+      <div className="absolute right-[5vw] bottom-[6vh] left-[5vw]">
+        <p className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
+          {item.title}
+        </p>
+        <p className="mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
+          {typeof card.rating === 'number' && (
+            <span className="flex items-center gap-[0.35em]">
+              <Star
+                aria-hidden="true"
+                size="0.9em"
+                strokeWidth={1}
+                className="fill-current text-accent"
+              />
+              {card.rating.toFixed(1)}
+            </span>
           )}
-        </div>
+          <span>{card.line}</span>
+        </p>
+        {card.genreLine && (
+          <p className="mt-[0.35em] text-[clamp(14px,1.25vw,22px)] font-semibold text-mauve-400">
+            {card.genreLine}
+          </p>
+        )}
       </div>
     </div>
   );
