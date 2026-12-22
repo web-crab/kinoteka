@@ -174,3 +174,41 @@ test('search shows people first, then own and TMDB titles; a person closes back 
   await expect(field).toHaveValue('ри');
   await expect(keanu).toBeVisible();
 });
+
+test('the site opens on the home page: shelves in rows; a card’s window and «Назад» return to them', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await expect(
+    page.getByRole('link', { name: 'Кинотека' }),
+  ).toHaveAttribute('aria-current', 'page');
+  // The carousel: titles at random, the first on show.
+  const carousel = page.getByRole('region', { name: 'Наугад' });
+  await expect(carousel.getByRole('link').first()).toBeVisible();
+  // «Последнее»: the fixture's three titles of «Напотом», the newest first.
+  const latest = page.getByRole('region', { name: 'Последнее' });
+  await expect(latest.getByRole('link')).toHaveCount(3);
+  // A shelf is one row of five cards: on a computer they fit as the list's grid does,
+  // on a phone the row scrolls sideways.
+  const top = page.getByRole('region', { name: 'Из топ-250' });
+  const row = await top.getByRole('link').evaluateAll((links) => {
+    const posters = links.map((l) => l.getBoundingClientRect());
+    const scroller = links[0]!.closest('.overflow-x-auto')!;
+    return {
+      cards: posters.length,
+      tops: new Set(posters.map((r) => Math.round(r.top))).size,
+      wider: scroller.scrollWidth > scroller.clientWidth,
+    };
+  });
+  const phone = page.viewportSize()!.width < 640;
+  expect(row).toEqual({ cards: 5, tops: 1, wider: phone });
+  await latest.getByRole('link', { name: /Ходячий замок/ }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Ходячий замок' }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(latest).toBeVisible();
+});

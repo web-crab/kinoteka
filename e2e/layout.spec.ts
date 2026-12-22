@@ -3,7 +3,8 @@ import { expect, login, test } from './fixtures';
 test('the lists sit in a bar at the bottom of a phone and in a column on the left of a computer', async ({
   page,
 }, info) => {
-  await page.goto('');
+  // A list: the home page has no title.
+  await page.goto('?st=later');
   await login(page);
   const lists = await page
     .getByRole('navigation', { name: 'Статусы' })
@@ -48,7 +49,7 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the test sets the widths itself');
-  await page.goto('');
+  await page.goto('?st=later');
   await login(page);
   const main = page.getByRole('main');
   const card = main.getByRole('link').first();

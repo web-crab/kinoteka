@@ -15,6 +15,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { PAGE } from '../../shared/ui/grid';
 import { cx } from '../../shared/lib/cx';
 import { Header } from './Header';
+import { Home } from './Home';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
@@ -61,7 +62,7 @@ function SectionTitle() {
 export function CatalogScreen() {
   const place = usePlace();
   const { searching, q } = place;
-  const { top } = useCatalogPlace();
+  const { top, home } = useCatalogPlace();
   const store = useServices().catalog;
   const typed = q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
@@ -87,7 +88,9 @@ export function CatalogScreen() {
         onClick={remember}
         inert={covered}
       >
-        {top ? (
+        {home ? (
+          <Home />
+        ) : top ? (
           <TopList kind={top} />
         ) : searching ? (
           typed ? (

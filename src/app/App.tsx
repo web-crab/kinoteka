@@ -19,9 +19,9 @@ export function Shell() {
   useAutoRefresh();
   const services = useServices();
   const place = useCatalogPlace();
-  // The last list is what a bare address shows; the search and a top never become it.
+  // The last list is the one under the home page, the search and a top: they never become it.
   useEffect(() => {
-    if (place.searching || place.top) return;
+    if (place.searching || place.top || place.home) return;
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (

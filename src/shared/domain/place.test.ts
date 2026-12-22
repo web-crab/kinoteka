@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   listOf,
+  pickHome,
   pickList,
   pickTop,
   readCatalogSearch,
@@ -75,8 +76,13 @@ describe('the address', () => {
 });
 
 describe('the place of an address', () => {
-  it('a bare address is the last list', () => {
-    expect(toPlace({}, LAST)).toEqual({ view: LAST, searching: false, q: '' });
+  it('a bare address is the home page, over the last list', () => {
+    expect(toPlace({}, LAST)).toEqual({
+      view: LAST,
+      searching: false,
+      q: '',
+      home: true,
+    });
   });
 
   it('a list with its type and tags; a list has no query', () => {
@@ -121,8 +127,8 @@ describe('the place of an address', () => {
     expect(listOf(top('film'))).toBeNull();
   });
 
-  it('writes a place out in full: a bare address gets the last list', () => {
-    expect(toSearch(toPlace({}, LAST))).toEqual({
+  it('writes a place out in full', () => {
+    expect(toSearch(list(LAST))).toEqual({
       st: 'liked',
       kind: 'film',
       tag: ['x'],
@@ -186,5 +192,50 @@ describe('moves', () => {
         { kind: 'film', q: 'мат' },
       ),
     ).toEqual({ sort: 'new', kind: 'film', q: 'мат' });
+  });
+});
+
+describe('the home page', () => {
+  const home: CatalogPlace = {
+    view: LAST,
+    searching: false,
+    q: '',
+    home: true,
+  };
+
+  it('is the bare address, and shows no list', () => {
+    expect(toSearch(home)).toEqual({});
+    expect(toPlace(toSearch(home), LAST)).toEqual(home);
+    expect(listOf(home)).toBeNull();
+  });
+
+  it('is one step from a list, the search and a top; the last list stays under it', () => {
+    expect(pickHome(list({ st: 'meh', kd: 'film', tg: ['a'] }))).toEqual({
+      view: { st: 'meh', kd: 'film', tg: ['a'], nt: false },
+      searching: false,
+      q: '',
+      home: true,
+    });
+    expect(pickHome(search({}, 'мат')).home).toBe(true);
+    expect(pickHome(search({}, 'мат')).searching).toBe(false);
+    expect(pickHome(top('film')).top).toBeUndefined();
+  });
+
+  it('a list from it starts without the tag choice, of the last type', () => {
+    expect(pickList(home, 'liked')).toEqual({
+      view: { st: 'liked', kd: 'film', tg: [], nt: false },
+      searching: false,
+      q: '',
+    });
+  });
+
+  it('the search and a top leave it', () => {
+    expect(searchFor(home, 'м').home).toBeUndefined();
+    expect(pickTop(home, 'all').home).toBeUndefined();
+  });
+
+  it('a type or a tag without a list is a list, as before', () => {
+    expect(toPlace({ kind: 'series' }, LAST).home).toBeUndefined();
+    expect(toPlace({ tag: ['a'] }, LAST).home).toBeUndefined();
   });
 });
