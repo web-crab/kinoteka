@@ -18,7 +18,7 @@ export interface Shelf {
 }
 
 /** The cards a shelf's row shows at most. */
-export const SHELF_LIMIT = 20;
+export const SHELF_LIMIT = 5;
 /** A shelf of fewer titles is not shown; the best and the top's are, from one. */
 const SHELF_MIN = 3;
 /** A short film, in minutes: the same as the lists' «до 1 ч 40». */

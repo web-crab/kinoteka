@@ -68,7 +68,7 @@ describe('the shelves of the home page', () => {
     expect(ids(find(build([a]), 'best'))).toEqual([a.item.id]);
   });
 
-  it('a shelf holds twenty cards at most, and counts them all', () => {
+  it('a shelf holds five cards at most, and counts them all', () => {
     const many = Array.from({ length: 25 }, () => card());
     const best = find(build(many), 'best');
     expect(best?.cards).toHaveLength(SHELF_LIMIT);

@@ -180,17 +180,20 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
   const best = page.getByRole('region', { name: 'Лучшее в Напотом' });
   // The fixture's three titles of «Напотом», and the shelf's name.
   await expect(best.getByRole('link')).toHaveCount(4);
-  // A long shelf is one row that scrolls sideways: its cards stand on one line.
+  // A shelf is one row of five cards: on a computer they fit as the list's grid does,
+  // on a phone the row scrolls sideways.
   const top = page.getByRole('region', { name: /^Топ-250/ });
   const row = await top.getByRole('link').evaluateAll((links) => {
     const posters = links.slice(1).map((l) => l.getBoundingClientRect());
     const scroller = links[1]!.closest('.overflow-x-auto')!;
     return {
+      cards: posters.length,
       tops: new Set(posters.map((r) => Math.round(r.top))).size,
       wider: scroller.scrollWidth > scroller.clientWidth,
     };
   });
-  expect(row).toEqual({ tops: 1, wider: true });
+  const phone = page.viewportSize()!.width < 640;
+  expect(row).toEqual({ cards: 5, tops: 1, wider: phone });
   await best.getByRole('link', { name: /^Интерстеллар/ }).click();
   await expect(
     page.getByRole('dialog').getByRole('heading', { name: 'Интерстеллар' }),

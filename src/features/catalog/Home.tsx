@@ -18,11 +18,7 @@ export function Home() {
         <PlaceTitle name="Главная" className="min-w-0 flex-1" />
         <Dice
           items={home.later}
-          label={
-            <span>
-              Случайное<span className="max-sm:hidden"> из Напотом</span>
-            </span>
-          }
+          label="Случайно"
           className="-my-2 inline-flex"
         />
       </div>

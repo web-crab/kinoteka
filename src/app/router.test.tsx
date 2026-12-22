@@ -384,7 +384,7 @@ describe('the home page', () => {
   it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
     const { user, router, services } = await renderApp({ path: '/' });
     await shelf('Лучшее в Напотом');
-    await user.click(screen.getByRole('button', { name: /^Случайное/ }));
+    await user.click(screen.getByRole('button', { name: /^Случайно/ }));
     await waitFor(() => expect(at(router).step).toBe(1));
     const [, media, id] = at(router).path.split('/');
     const rolled = services.catalog
