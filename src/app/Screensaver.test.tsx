@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
@@ -7,6 +13,8 @@ import { renderApp, TEST_CFG } from '../test/renderApp';
 import { IDLE } from './Screensaver';
 
 afterEach(() => {
+  // The half second after a closing input, when its release and click are eaten, ends.
+  vi.runOnlyPendingTimers();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -85,7 +93,7 @@ it('a key closes it and goes no further: the focus and the history are as they w
   card.addEventListener('keydown', reached);
   document.addEventListener('keydown', reached);
   await eventually(() => expect(saver()).toBeVisible());
-  fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
   expect(saver()).toBeNull();
   expect(reached).not.toHaveBeenCalled();
   expect(card).toHaveFocus();
@@ -93,12 +101,40 @@ it('a key closes it and goes no further: the focus and the history are as they w
   expect(router.history.length).toBe(1);
 });
 
-it('a move of the pointer closes it; it comes again after a new pause', async () => {
+it('OK opens the window of the title on screen, a step over the catalog', async () => {
+  wide();
+  const { router } = await idleApp(matrixLater());
+  await eventually(() => expect(saver()).toBeVisible());
+  fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+  expect(saver()).toBeNull();
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/movie/603'),
+  );
+  expect(router.history.length).toBe(2);
+});
+
+it('a click on the title opens its window', async () => {
+  wide();
+  const { router } = await idleApp(matrixLater());
+  await eventually(() => expect(saver()).toBeVisible());
+  const title = within(saver()!).getByRole('button', { name: /Матрица/ });
+  fireEvent.pointerDown(title);
+  expect(saver()).toBeVisible();
+  fireEvent.click(title);
+  expect(saver()).toBeNull();
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/movie/603'),
+  );
+});
+
+it('a move of the pointer leaves it (the title is to be reached), a click beside the title closes it; it comes again after a new pause', async () => {
   wide();
   await idleApp(matrixLater());
   await eventually(() => expect(saver()).toBeVisible());
   fireEvent.pointerMove(window, { clientX: 10, clientY: 10 });
   fireEvent.pointerMove(window, { clientX: 200, clientY: 10 });
+  expect(saver()).toBeVisible();
+  fireEvent.pointerDown(window);
   expect(saver()).toBeNull();
   act(() => void vi.advanceTimersByTime(IDLE));
   await eventually(() => expect(saver()).toBeVisible());

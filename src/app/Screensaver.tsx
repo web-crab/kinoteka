@@ -16,6 +16,7 @@ import { useScreensaverTitles } from '../shared/screensaver';
 import { useStills } from '../shared/title';
 import { sheetStack } from '../shared/ui/layers';
 import { useServices } from './context';
+import { titleTo, useOpen } from './overlay';
 
 /** Without input for this long, the frames come. */
 export const IDLE = 5 * 60 * 1000;
@@ -69,14 +70,23 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   return frame;
 }
 
-/** One frame with its title, score, years, length and genres: it comes over the one before by opacity, and drifts by scale. */
-function Layer(props: { frame: Frame }) {
+/**
+ * One frame with its title, score, years, length and genres: it comes over the one before by
+ * opacity, and drifts by scale. The words are a button to the title's window; under the
+ * pointer a blurred plate comes behind them.
+ */
+function Layer(props: {
+  frame: Frame;
+  top: boolean;
+  onOpen(item: Item): void;
+}) {
   const { backend } = useServices();
   const { item, path } = props.frame;
   const [loaded, setLoaded] = useState(false);
   const card = useCards([item]).cards[0]!;
   return (
     <div
+      inert={!props.top}
       className={cx(
         'absolute inset-0 transition-opacity duration-[1600ms] ease-in-out motion-reduce:transition-none',
         loaded ? 'opacity-100' : 'opacity-0',
@@ -104,11 +114,17 @@ function Layer(props: { frame: Frame }) {
         }}
         className="absolute inset-0"
       />
-      <div className="absolute right-[5vw] bottom-[6vh] left-[5vw]">
-        <p className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
+      <button
+        type="button"
+        data-saver-title
+        className="group absolute bottom-[calc(6vh-1.2vw)] left-[3.8vw] max-w-[92vw] rounded-[1.2vw] p-[1.2vw] text-left outline-none active:scale-[0.98] motion-safe:transition-transform"
+        onClick={() => props.onOpen(item)}
+      >
+        <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/45 opacity-0 backdrop-blur-xl transition-opacity duration-200 group-hover:opacity-100" />
+        <span className="relative block font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
           {item.title}
-        </p>
-        <p className="mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
+        </span>
+        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
           {typeof card.rating === 'number' && (
             <span className="flex items-center gap-[0.35em]">
               <Star
@@ -120,14 +136,15 @@ function Layer(props: { frame: Frame }) {
               {card.rating.toFixed(1)}
             </span>
           )}
-          <span>{card.line}</span>
-        </p>
+          {/* In full, as the window has it: «2 сезона, 18 серий». */}
+          <span>{[card.years, card.more].filter(Boolean).join(', ')}</span>
+        </span>
         {card.genreLine && (
-          <p className="mt-[0.35em] text-[clamp(14px,1.25vw,22px)] font-semibold text-mauve-400">
+          <span className="relative mt-[0.35em] block text-[clamp(14px,1.25vw,22px)] font-semibold text-mauve-400">
             {card.genreLine}
-          </p>
+          </span>
         )}
-      </div>
+      </button>
     </div>
   );
 }
@@ -137,7 +154,12 @@ function Layer(props: { frame: Frame }) {
  * click, and no step of history. On closing the focus goes back where it was (the remote
  * goes on from the same card).
  */
-function Frames(props: { frame: Frame }) {
+function Frames(props: {
+  frame: Frame;
+  /** The pointer has moved: it is shown. */
+  pointing: boolean;
+  onOpen(item: Item): void;
+}) {
   const { frame } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
   // The frame before stays under the new one while that comes.
@@ -164,11 +186,14 @@ function Frames(props: { frame: Frame }) {
     <dialog
       ref={dialogRef}
       aria-label="Заставка"
-      className="sheet cursor-none overflow-hidden bg-black"
+      className={cx(
+        'sheet overflow-hidden bg-black',
+        !props.pointing && 'cursor-none',
+      )}
       onCancel={(e) => e.preventDefault()}
     >
       {layers.map((f) => (
-        <Layer key={f.n} frame={f} />
+        <Layer key={f.n} frame={f} top={f === frame} onOpen={props.onOpen} />
       ))}
     </dialog>
   );
@@ -187,41 +212,63 @@ function swallowTail() {
   }, 500);
 }
 
-/** The frames in turn until any input; that input is the screensaver's alone. */
+/**
+ * The frames in turn until an input, which is the screensaver's alone: OK (Enter) or a click
+ * on the title opens that title's window, anything else only closes. A pointer that moves
+ * closes nothing: it has the title to reach.
+ */
 function Running(props: { order: readonly Item[]; onClose(): void }) {
   const { onClose } = props;
   const frame = useFrames(props.order, onClose);
-  const covering = frame !== null;
+  const [pointing, setPointing] = useState(false);
+  const open = useOpen();
+  const openTitle = (item: Item) => {
+    onClose();
+    open(titleTo(item), item);
+  };
+  const onInput = useEffectEvent((e: Event, from: { x: number; y: number }) => {
+    if (e instanceof MouseEvent && e.type === 'pointermove') {
+      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) >= NUDGE) {
+        setPointing(true);
+      }
+      return;
+    }
+    // Before the first frame nothing covers the page: the input is the page's.
+    if (!frame) return onClose();
+    // Its click opens the window.
+    if (e.target instanceof Element && e.target.closest('[data-saver-title]')) {
+      if (!(e instanceof KeyboardEvent)) return;
+    }
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+    swallowTail();
+    if (e instanceof KeyboardEvent && e.key === 'Enter') openTitle(frame.item);
+    else onClose();
+  });
 
   useEffect(() => {
     let from: { x: number; y: number } | null = null;
-    const onInput = (e: Event) => {
-      if (e instanceof MouseEvent && e.type === 'pointermove') {
-        from ??= { x: e.clientX, y: e.clientY };
-        if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < NUDGE) return;
-      }
-      // Before the first frame nothing covers the page: the input is the page's.
-      if (covering) {
-        if (e.cancelable) e.preventDefault();
-        e.stopImmediatePropagation();
-        swallowTail();
-      }
-      onClose();
+    const listener = (e: Event) => {
+      if (e instanceof MouseEvent) from ??= { x: e.clientX, y: e.clientY };
+      onInput(e, from ?? { x: 0, y: 0 });
     };
-    for (const type of INPUTS) window.addEventListener(type, onInput, true);
+    for (const type of INPUTS) window.addEventListener(type, listener, true);
     return () => {
       for (const type of INPUTS) {
-        window.removeEventListener(type, onInput, true);
+        window.removeEventListener(type, listener, true);
       }
     };
-  }, [covering, onClose]);
+  }, []);
 
-  return frame && <Frames frame={frame} />;
+  return (
+    frame && <Frames frame={frame} pointing={pointing} onOpen={openTitle} />
+  );
 }
 
 /**
  * The screensaver: after `IDLE` without input, frames of the titles that wait to be watched,
- * the whole screen, one after another; any input closes it. On a computer and a TV (the wide
+ * the whole screen, one after another; OK or a click on the title opens it, any other input
+ * closes. On a computer and a TV (the wide
  * layout): a phone dims its screen itself. Not a route: no step of history.
  */
 export function Screensaver() {
