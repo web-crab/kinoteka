@@ -16,6 +16,8 @@ export interface TitleWindow {
   item: Item;
   /** The frame behind the header; '' without one. */
   backdrop: string;
+  /** The title as a picture, white on nothing, for over a frame: Russian, else English; '' none. */
+  logo: string;
   /** Frames of the title without words on them, up to 20, the header's one left out. */
   stills: string[];
   /** «США, Австралия»: up to three; '' none. */
@@ -75,6 +77,16 @@ export function ageOf(raw: TmdbDetails, media: Media): string {
   return us ? (US_AGE[us.trim()] ?? '') : '';
 }
 
+/** The logo: a picture (a drawing comes in one size alone), Russian, else English, else without a language. */
+function logoOf(raw: TmdbDetails): string {
+  const logos = (raw.images?.logos ?? []).filter((l) =>
+    l.file_path.endsWith('.png'),
+  );
+  const of = (lang: string | null) =>
+    logos.find((l) => (l.iso_639_1 ?? null) === lang)?.file_path;
+  return of('ru') ?? of('en') ?? of(null) ?? '';
+}
+
 /** As many frames as a strip of them shows. */
 const STILLS = 20;
 
@@ -125,6 +137,7 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
   return {
     item,
     backdrop,
+    logo: logoOf(raw),
     stills: (raw.images?.backdrops ?? [])
       .filter((b) => !b.iso_639_1 && b.file_path !== backdrop)
       .slice(0, STILLS)

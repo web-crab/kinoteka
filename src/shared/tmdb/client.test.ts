@@ -60,14 +60,14 @@ describe('TMDB client', () => {
     );
   });
 
-  it('details asks for the frames without a language: no title written on them', async () => {
+  it('details asks for the frames without a language and the logos in Russian and English', async () => {
     const fetch = recorder();
     const tmdb = createTmdbClient({ key: 'abc123', fetch });
     await tmdb.details('movie', 603);
     await tmdb.details('tv', 1399);
     for (const i of [0, 1]) {
       expect(urlOf(fetch, i).searchParams.get('include_image_language')).toBe(
-        'null',
+        'null,ru,en',
       );
     }
   });

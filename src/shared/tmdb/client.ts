@@ -64,15 +64,16 @@ export function createTmdbClient(opts: {
     search: (query) =>
       get('/search/multi', { query: query.trim(), include_adult: 'false' }),
     // The age mark of a film is among its release dates; a series has its own ratings and
-    // keeps the IMDb id among the external ids. The frames come without a language: a
-    // frame with one has the title written on it.
+    // keeps the IMDb id among the external ids. The frames without a language (one with it
+    // has the title written on it; the window leaves those out) and the logos, which have
+    // one: Russian and English.
     details: (media, id) =>
       get(`/${media}/${id}`, {
         append_to_response:
           media === 'movie'
             ? 'credits,recommendations,similar,release_dates,images'
             : 'credits,recommendations,similar,content_ratings,external_ids,images',
-        include_image_language: 'null',
+        include_image_language: 'null,ru,en',
       }),
     person: (id) =>
       get(`/person/${id}`, {

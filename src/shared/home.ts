@@ -1,3 +1,4 @@
+import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCatalog } from '../app/context';
 import { useCards, useTop } from './cards';
@@ -8,6 +9,8 @@ import { shelves, type Shelf } from './domain/shelves';
 import type { Item, View } from './domain/types';
 import { useMemory } from './memory/queries';
 import { useOwnedAt } from './owned';
+import { useTmdb } from './sources';
+import { titleOptions } from './tmdb/windowQueries';
 
 const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
 
@@ -48,4 +51,31 @@ export function useHome(): Home {
     later,
     ready: true,
   };
+}
+
+/** What the carousel draws a title on: its frame and its logo, either '' when TMDB has none. */
+export interface Frame {
+  backdrop: string;
+  logo: string;
+}
+
+/**
+ * The frames and logos of the carousel's titles, by id: each from its window's answer, the
+ * window's own query, so a title asked here opens at once and the disk keeps the answer as
+ * a window's. None for a title until TMDB answers, without a key or on an error: the
+ * carousel then shows the title in words.
+ */
+export function useFrames(items: readonly Item[]): ReadonlyMap<string, Frame> {
+  const tmdb = useTmdb();
+  const answers = useQueries({
+    queries: items.map((item) => titleOptions(tmdb, item.media, item.tmdb)),
+  });
+  const frames = new Map<string, Frame>();
+  items.forEach((item, i) => {
+    const data = answers[i]?.data;
+    if (data) {
+      frames.set(item.id, { backdrop: data.backdrop, logo: data.logo });
+    }
+  });
+  return frames;
 }
