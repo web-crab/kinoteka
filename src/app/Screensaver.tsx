@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
@@ -5,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useCards } from '../shared/cards';
 import { shuffled } from '../shared/domain/screensaver';
 import type { Item } from '../shared/domain/types';
 import { cx } from '../shared/lib/cx';
@@ -81,11 +83,12 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   return frame;
 }
 
-/** One frame with its title: it comes over the one before by opacity, and drifts by scale. */
+/** One frame with its title, score, years and length: it comes over the one before by opacity, and drifts by scale. */
 function Layer(props: { frame: Frame }) {
   const { backend } = useServices();
   const { item, path } = props.frame;
   const [loaded, setLoaded] = useState(false);
+  const card = useCards([item]).cards[0]!;
   return (
     <div
       className={cx(
@@ -114,16 +117,25 @@ function Layer(props: { frame: Frame }) {
         }}
         className="absolute inset-0"
       />
-      <p className="absolute right-[5vw] bottom-[6vh] left-[5vw] flex items-baseline gap-4">
-        <span className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
+      <div className="absolute right-[5vw] bottom-[6vh] left-[5vw]">
+        <p className="font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
           {item.title}
-        </span>
-        {item.year && (
-          <span className="text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-300 tabular-nums">
-            {item.year}
-          </span>
-        )}
-      </p>
+        </p>
+        <p className="mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
+          {typeof card.rating === 'number' && (
+            <span className="flex items-center gap-[0.35em]">
+              <Star
+                aria-hidden="true"
+                size="0.9em"
+                strokeWidth={1}
+                className="fill-current text-accent"
+              />
+              {card.rating.toFixed(1)}
+            </span>
+          )}
+          <span>{card.line}</span>
+        </p>
+      </div>
     </div>
   );
 }
