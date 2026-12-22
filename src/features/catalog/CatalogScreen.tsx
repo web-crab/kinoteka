@@ -1,9 +1,5 @@
 import { useMatch } from '@tanstack/react-router';
-import {
-  useCatalog,
-  useCatalogPlace,
-  useServices,
-} from '../../app/context';
+import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { useWide } from '../../shared/lib/useWide';
 import {
