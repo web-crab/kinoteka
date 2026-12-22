@@ -348,7 +348,7 @@ describe('cards are links', () => {
 });
 
 describe('the home page', () => {
-  const home = () => link(/^Что смотреть$/);
+  const home = () => link(/^Кинотека$/);
   const shelf = (name: string) => screen.findByRole('region', { name });
 
   it('is the bare address: no list is current, and the last list stays the last', async () => {
@@ -362,7 +362,7 @@ describe('the home page', () => {
     expect(services.view.get().st).toBe('liked');
   });
 
-  it('«Что смотреть» from a list replaces the address: no step of history', async () => {
+  it('the logo from a list leads home and replaces the address: no step of history', async () => {
     const { user, router } = await renderApp({ path: '/?st=liked&kind=film' });
     expect(home()).toHaveAttribute('href', '/kinoteka/');
     await user.click(home());

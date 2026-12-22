@@ -1,5 +1,4 @@
 import { useQueries } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useCatalog } from '../app/context';
 import { useCards, useTop } from './cards';
 import type { Card } from './domain/card';
@@ -11,6 +10,12 @@ import { useMemory } from './memory/queries';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import { titleOptions } from './tmdb/windowQueries';
+
+/**
+ * The seed of the order of chance: drawn as the site loads, so the carousel shows the same
+ * titles each time the home page is come back to, and others after a reload.
+ */
+const SEED = Math.floor(Math.random() * 2 ** 32);
 
 const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
 
@@ -28,7 +33,7 @@ export interface Home {
 /**
  * The home page: «Напотом» as a carousel and shelves (`shelves`), and the top 250 of all
  * without the catalog's titles. All from the catalog and the memory, nobody asked. The
- * order of chance is drawn once as the page opens. A title saved from a shelf of the top
+ * order of chance is one until the site is loaded again (`SEED`). A title saved from a shelf of the top
  * stays where it is, its card with its list, and joins the shelves of «Напотом» when the
  * page is opened again.
  */
@@ -39,14 +44,13 @@ export function useHome(): Home {
   const { cards } = useCards(later);
   const top = useTop('all');
   const owned = useOwnedAt(memory);
-  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 32));
   if (!settled) return { carousel: [], shelves: [], later, ready: false };
   return {
     ...shelves({
       later: cards.filter((c) => owned.has(c.item.id)),
       unseen: top.cards.filter((c) => !owned.has(c.item.id)),
       minutes: (c) => memory?.title(c.item)?.runtime ?? 0,
-      chance: (id) => chance(seed, id),
+      chance: (id) => chance(SEED, id),
     }),
     later,
     ready: true,

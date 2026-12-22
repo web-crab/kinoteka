@@ -174,7 +174,7 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
   await page.goto('');
   await login(page);
   await expect(
-    page.getByRole('link', { name: 'Что смотреть' }),
+    page.getByRole('link', { name: 'Кинотека' }),
   ).toHaveAttribute('aria-current', 'page');
   // The carousel: titles at random, the first on show.
   const carousel = page.getByRole('region', { name: 'Наугад' });

@@ -3,7 +3,8 @@ import { expect, login, test } from './fixtures';
 test('the lists sit in a bar at the bottom of a phone and in a column on the left of a computer', async ({
   page,
 }, info) => {
-  await page.goto('');
+  // A list: the home page has no title.
+  await page.goto('?st=later');
   await login(page);
   const lists = await page
     .getByRole('navigation', { name: 'Статусы' })

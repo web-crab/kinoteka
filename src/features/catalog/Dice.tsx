@@ -1,38 +1,46 @@
 import { Dices } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
+import { useCatalog } from '../../app/context';
 import { titleTo, useOpen } from '../../app/overlay';
 import { roll } from '../../shared/domain/dice';
-import type { Item } from '../../shared/domain/types';
+import { visibleItems } from '../../shared/domain/filters';
+import type { View } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 
+const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
+
 /**
- * The dice: opens the window of one of the titles at random, never the same twice in a row.
- * The home page's, over «Напотом». Nothing to roll from: no button.
+ * The dice by the logo: opens the window of a title of «Напотом» at random, any type,
+ * never the same twice in a row. Nothing in «Напотом»: no dice.
  */
-export function Dice(props: {
-  items: readonly Item[];
-  label: ReactNode;
-  className?: string;
-}) {
+export function Dice(props: { className?: string }) {
+  const { catalog } = useCatalog();
   const open = useOpen();
   const last = useRef<string>(undefined);
-  if (!props.items.length) return null;
+  const items = visibleItems(catalog, LATER);
+  if (!items.length) return null;
   return (
     <button
       type="button"
+      aria-label="Случайно"
+      title="Случайно из «Напотом»"
       className={cx(
-        'h-10 flex-none items-center justify-center gap-2 rounded-xl bg-mauve-800 px-3.5 text-[15px] font-bold whitespace-nowrap text-mauve-100 hover:bg-mauve-700 active:scale-[0.96] motion-safe:transition-transform',
-        props.className ?? 'inline-flex',
+        'group/dice grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-accent active:scale-[0.92] motion-safe:transition-transform',
+        props.className,
       )}
       onClick={() => {
-        const item = roll(props.items, Math.random, last.current);
+        const item = roll(items, Math.random, last.current);
         if (!item) return;
         last.current = item.id;
         open(titleTo(item), item);
       }}
     >
-      <Dices aria-hidden="true" size={20} strokeWidth={2.2} />
-      {props.label}
+      <Dices
+        aria-hidden="true"
+        size={22}
+        strokeWidth={2.2}
+        className="group-hover/dice:scale-110 group-hover/dice:-rotate-[18deg] motion-safe:transition-transform motion-safe:duration-200"
+      />
     </button>
   );
 }

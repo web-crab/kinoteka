@@ -11,7 +11,7 @@ import { GOOD } from './PosterInfo';
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
-/** A slide: the title's frame all over, and over it, at the lower left, its logo and facts. */
+/** A slide: the title's frame all over, and over it, at the lower left, its logo, score and years. */
 function Slide(props: {
   card: Card;
   frame: Frame | undefined;
@@ -33,26 +33,29 @@ function Slide(props: {
           alt=""
           aria-hidden="true"
           src={backend.imageUrl(frame.backdrop, 'w1280')}
-          srcSet={`${backend.imageUrl(frame.backdrop, 'w780')} 780w, ${backend.imageUrl(frame.backdrop, 'w1280')} 1280w`}
-          sizes="(max-width: 1023px) 100vw, 1100px"
+          // The frame as TMDB holds it (1920 px wide or more) for a wide or a dense screen:
+          // w1280 stretched over a computer's carousel is soft.
+          srcSet={`${backend.imageUrl(frame.backdrop, 'w780')} 780w, ${backend.imageUrl(frame.backdrop, 'w1280')} 1280w, ${backend.imageUrl(frame.backdrop, 'original')} 1920w`}
+          sizes="(max-width: 1023px) 100vw, calc(100vw - 300px)"
           className="absolute inset-0 size-full object-cover"
         />
       )}
-      <span className="absolute inset-0 bg-linear-to-t from-mauve-950/95 to-mauve-950/0 to-65%" />
-      <span className="absolute inset-0 bg-linear-to-r from-mauve-950/60 to-mauve-950/0 to-50%" />
+      {/* Dark only where the words stand: the lower left. The rest of the frame stays as it is. */}
+      <span className="absolute inset-0 bg-linear-to-t from-mauve-950/90 to-mauve-950/0 to-55%" />
+      <span className="absolute inset-0 bg-linear-to-r from-mauve-950/50 to-mauve-950/0 to-45%" />
       <WindowLink
         to={titleTo(item)}
         item={item}
-        className="absolute inset-0 flex flex-col justify-end gap-2 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-2.5 lg:p-7 lg:pb-13"
+        className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
-        <span className="text-[13px] font-semibold text-mauve-200">
-          {item.status ? 'Из «Напотом»' : 'Из топ-250'}
-        </span>
         {logo ? (
           <img
             alt={item.title}
             src={backend.imageUrl(logo, 'w500')}
-            className="max-h-14 max-w-[70%] self-start object-contain object-left drop-shadow-lg lg:max-h-20 lg:max-w-[42%]"
+            // Drawn 420 px wide at most: w500 is sharp on a plain screen, a dense one
+            // takes the logo as TMDB holds it.
+            srcSet={`${backend.imageUrl(logo, 'w500')} 1x, ${backend.imageUrl(logo, 'original')} 2x`}
+            className="max-h-16 max-w-[70%] self-start object-contain object-left drop-shadow-lg lg:max-h-24 lg:max-w-[420px]"
             onError={() => setNoLogo(true)}
           />
         ) : (
@@ -75,8 +78,7 @@ function Slide(props: {
               {rating.toFixed(1)}
             </span>
           )}
-          <span className="flex-none">{card.line}</span>
-          <span className="truncate max-sm:hidden">{card.genreLine}</span>
+          <span className="truncate">{card.line}</span>
         </span>
       </WindowLink>
     </div>
@@ -116,7 +118,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   return (
     <section
       aria-label="Наугад"
-      className="relative mb-8 h-[230px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-80"
+      className="relative mb-8 h-[230px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-[360px]"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
@@ -139,11 +141,13 @@ export function Carousel(props: { cards: readonly Card[] }) {
           />
         ))}
       </div>
+      {/* A hairline over the frame's edge: a dark frame does not melt into the page. */}
+      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/12 ring-inset" />
       {count > 1 && (
         <>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-5 left-4 flex gap-1.5 lg:bottom-7 lg:left-7"
+            className="pointer-events-none absolute bottom-5 left-4 flex gap-1.5 lg:bottom-8 lg:left-8"
           >
             {props.cards.map((card, i) => (
               <span
@@ -163,7 +167,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
               </span>
             ))}
           </span>
-          <div className="absolute right-3 bottom-3 flex gap-2 lg:right-5 lg:bottom-5">
+          <div className="absolute right-3 bottom-3 flex gap-2 lg:right-6 lg:bottom-6">
             <button
               type="button"
               tabIndex={-1}

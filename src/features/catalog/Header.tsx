@@ -3,7 +3,10 @@ import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
+import { Dice } from './Dice';
 import { KindTabs } from './KindTabs';
+import { pickHome } from '../../shared/domain/place';
+import { PlaceLink } from './PlaceLink';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
 import { TopLink } from './TopLink';
@@ -28,7 +31,8 @@ function SyncLabel() {
  */
 export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
-  const { top, home } = useCatalogPlace();
+  const place = useCatalogPlace();
+  const { top, home } = place;
   const router = useRouter();
   const open = useOpen();
   return (
@@ -53,9 +57,19 @@ export function Header(props: { place: Place; inert?: boolean }) {
       }}
       className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden"
     >
-      <div className="flex h-16 items-center gap-3 lg:contents">
-        <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:px-3">
-          <Logo />
+      <div className="flex h-16 items-center gap-2 lg:contents">
+        <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
+          <div className="flex items-center lg:w-full lg:gap-1">
+            {/* The logo is the way home. */}
+            <PlaceLink
+              to={pickHome(place)}
+              current={home}
+              className="rounded-md text-mauve-50 no-underline"
+            >
+              <Logo />
+            </PlaceLink>
+            <Dice className="-my-2 max-lg:w-9 lg:ml-auto" />
+          </div>
           {backend.mode === 'fake' && (
             <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-mauve-300 lg:inline">
               Тестовые данные

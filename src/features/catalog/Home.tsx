@@ -1,28 +1,18 @@
 import { useCatalog } from '../../app/context';
 import { useHome } from '../../shared/home';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { Dice } from './Dice';
 import { Carousel } from './Carousel';
-import { PlaceTitle } from './PlaceTitle';
 import { ShelfRow } from './Shelf';
 
 /**
- * The home page, «Что смотреть»: titles at random in a carousel, under it «Напотом» as
- * shelves, ready answers to «what to watch», and the top 250 not in the catalog; over them the dice of «Напотом». It shows every type and tag.
+ * The home page, where the logo leads: titles at random in a carousel, under it «Напотом»
+ * as shelves, ready answers to «what to watch», and the top 250 not in the catalog. It shows every type and tag.
  */
 export function Home() {
   const { catalog } = useCatalog();
   const home = useHome();
   return (
     <>
-      <div className="flex items-start gap-3">
-        <PlaceTitle name="Что смотреть" className="min-w-0 flex-1" />
-        <Dice
-          items={home.later}
-          label="Случайно"
-          className="-my-2 inline-flex"
-        />
-      </div>
       {!catalog.items.length ? (
         <EmptyState title="Кинотека пуста">
           Начните печатать название в поиске сверху, выберите фильм и список, в
