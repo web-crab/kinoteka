@@ -16,11 +16,14 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
 
-/** A part of the results; the region is named without the count, which changes as you type. */
-function Block(props: { title: string; count?: number; children: ReactNode }) {
+/**
+ * A part of the results. No count by its name: TMDB's is known only for the pages read, and
+ * a row folded says how many it holds on «Все N».
+ */
+function Block(props: { title: string; children: ReactNode }) {
   return (
     <section aria-label={props.title} className="mt-10 first:mt-0">
-      <PlaceTitle name={props.title} count={props.count || undefined} />
+      <PlaceTitle name={props.title} />
       {props.children}
     </section>
   );
@@ -107,7 +110,7 @@ export function SearchResults(props: { search: Search }) {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <Block title="Все результаты" count={found.length}>
+      <Block title="Все результаты">
         {found.length ? (
           <CatalogGrid cards={found} onOpen={opened} />
         ) : (
@@ -146,12 +149,12 @@ export function SearchResults(props: { search: Search }) {
   return (
     <>
       {people.length > 0 && (
-        <Block title="Люди" count={people.length}>
+        <Block title="Люди">
           <PeopleGrid people={people} row />
         </Block>
       )}
       {own.length > 0 && (
-        <Block title="Добавлено" count={own.length}>
+        <Block title="Добавлено">
           <OwnRow cards={own} onOpen={opened} />
         </Block>
       )}
