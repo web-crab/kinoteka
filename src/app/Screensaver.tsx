@@ -117,10 +117,10 @@ function Layer(props: {
       <button
         type="button"
         data-saver-title
-        className="group absolute bottom-[calc(6vh-1.2vw)] left-[3.8vw] max-w-[92vw] rounded-[1.2vw] p-[1.2vw] origin-bottom-left text-left outline-none hover:scale-[1.07] active:scale-[0.98] motion-safe:transition-transform"
+        className="group absolute bottom-[calc(6vh-1.4vw)] left-[3.6vw] max-w-[92vw] origin-bottom-left rounded-[1.4vw] p-[1.4vw] text-left outline-none duration-500 hover:scale-[1.05] motion-safe:transition-transform"
         onClick={() => props.onOpen(item)}
       >
-        <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/25 opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100" />
+        <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/8 opacity-0 backdrop-blur-sm transition-opacity duration-500 group-hover:opacity-100" />
         <span className="relative block font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
           {item.title}
         </span>
