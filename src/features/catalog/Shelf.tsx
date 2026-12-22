@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Hash } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { Shelf } from '../../shared/domain/shelves';
 import { cx } from '../../shared/lib/cx';
@@ -22,8 +22,8 @@ const ARROW =
   'absolute top-[calc(50%-2.5rem)] z-[2] hidden size-10 -translate-y-1/2 place-items-center rounded-full border border-mauve-700 bg-mauve-900/95 text-mauve-100 opacity-0 shadow-lg shadow-black/40 transition-opacity group-hover/shelf:opacity-100 hover:bg-mauve-800 lg:grid';
 
 /**
- * A shelf of the home page: its name, how many titles fit it and, where the catalog has
- * the same list, a link there; under it a row of five cards; it scrolls sideways
+ * A shelf of the home page: its name and, where the catalog has the same list, how many
+ * titles fit it and a link there; under it a row of five cards; it scrolls sideways
  * where five do not fit. A remote
  * walks the cards, the row follows the focus; a mouse has arrows over the row (no wheel
  * goes sideways), which Tab and the remote pass by.
@@ -46,14 +46,21 @@ export function ShelfRow(props: { shelf: Shelf }) {
   };
   const name = (
     <>
-      {shelf.tag ? (
-        <span className="truncate rounded-full bg-mauve-800 px-2.5 py-0.5 text-[15px]">
-          {shelf.tag}
-        </span>
-      ) : (
-        <span className="truncate">{shelf.name}</span>
-      )}{' '}
-      <span className="text-accent">{shelf.count}</span>
+      {shelf.tag && (
+        <Hash
+          aria-hidden="true"
+          size={18}
+          strokeWidth={2.2}
+          className="-mr-0.5 flex-none text-accent"
+        />
+      )}
+      <span className="truncate">{shelf.name}</span>
+      {shelf.count !== undefined && (
+        <>
+          {' '}
+          <span className="text-accent">{shelf.count}</span>
+        </>
+      )}
     </>
   );
   const head = 'inline-flex max-w-full items-center gap-1.5 align-top';

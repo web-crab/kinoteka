@@ -9,7 +9,6 @@ import { CatalogGrid } from './CatalogGrid';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PAGE } from '../../shared/ui/grid';
 import { cx } from '../../shared/lib/cx';
-import { ListDice } from './Dice';
 import { Header } from './Header';
 import { Home } from './Home';
 import { SearchHome } from './SearchHome';
@@ -36,22 +35,18 @@ function CatalogSection() {
 
 /**
  * On a computer, the list's title over the grid. On a phone the bottom bar names the list,
- * so the title shows only at 0: an empty page needs it to say why. Beside it the dice of
- * the list; a phone has it in the header, before the types.
+ * so the title shows only at 0: an empty page needs it to say why.
  */
 function SectionTitle() {
   const { catalog } = useCatalog();
   const { view } = useCatalogPlace();
   const count = visibleItems(catalog, view).length;
   return (
-    <div className={cx('flex items-start gap-3', count > 0 && 'max-lg:hidden')}>
-      <PlaceTitle
-        name={statusInfo(view.st).name}
-        count={count}
-        className="min-w-0 flex-1"
-      />
-      <ListDice className="-my-2 inline-flex" />
-    </div>
+    <PlaceTitle
+      name={statusInfo(view.st).name}
+      count={count}
+      className={count ? 'hidden lg:block' : undefined}
+    />
   );
 }
 

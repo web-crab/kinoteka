@@ -3,7 +3,6 @@ import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
-import { ListDice } from './Dice';
 import { KindTabs } from './KindTabs';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -81,8 +80,6 @@ export function Header(props: { place: Place; inert?: boolean }) {
       {/* A top's type is chosen here too; its titles, from the memory, have no tags. The home page shows every type and tag. */}
       {!home && (
         <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] lg:contents">
-          {/* A phone's dice of the list, before its types; a computer has it by the list's title. */}
-          <ListDice className="-my-0.5 inline-flex lg:hidden" />
           <KindTabs place={props.place} />
           {!top && <TagFilter place={props.place} />}
         </div>

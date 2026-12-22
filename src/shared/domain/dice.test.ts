@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { roll } from './dice';
+import { chance, roll } from './dice';
 
 const ids = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `m:${i}` }));
@@ -26,4 +26,19 @@ test('never the title rolled last, while there is another', () => {
 test('the only title is rolled again', () => {
   const list = ids(1);
   expect(roll(list, () => 0.2, 'm:0')).toBe(list[0]);
+});
+
+const titles = Array.from({ length: 40 }, (_, i) => `movie:${i + 1}`);
+const order = (seed: number, list = titles) =>
+  [...list].sort((a, b) => chance(seed, a) - chance(seed, b));
+
+test('the order of chance is the same for the same seed, another for another, and not the order of the ids', () => {
+  expect(order(1)).toEqual(order(1));
+  expect(order(1)).not.toEqual(order(2));
+  expect(order(1)).not.toEqual(titles);
+});
+
+test('the order of chance does not move the others as a title goes', () => {
+  const without = titles.filter((id) => id !== 'movie:7');
+  expect(order(5, without)).toEqual(order(5).filter((id) => id !== 'movie:7'));
 });

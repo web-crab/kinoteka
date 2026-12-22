@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useCatalog, useCatalogPlace } from '../../app/context';
 import { countByStatus } from '../../shared/domain/filters';
 import { STATUSES } from '../../shared/domain/labels';
-import { House } from 'lucide-react';
+import { Popcorn } from 'lucide-react';
 import { listOf, pickHome, pickList } from '../../shared/domain/place';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { PlaceLink } from './PlaceLink';
@@ -24,14 +24,22 @@ export function StatusTabs() {
       className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-mauve-800 bg-mauve-950/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       <PlaceLink to={pickHome(place)} current={place.home} className={TAB}>
-        <House
+        <Popcorn
           aria-hidden="true"
           size={22}
           strokeWidth={2.2}
           className="flex-none group-current:text-accent lg:size-[18px] lg:text-accent"
         />
-        <span className="truncate lg:min-w-0 lg:flex-1 lg:text-left">
-          Главная
+        {/* A phone's bar has room for one word; the name is whole for a screen reader. */}
+        <span className="sr-only">Что смотреть</span>
+        <span
+          aria-hidden="true"
+          className="truncate lg:min-w-0 lg:flex-1 lg:text-left"
+        >
+          <span className="max-lg:hidden">Что </span>
+          <span className="inline-block max-lg:first-letter:uppercase">
+            смотреть
+          </span>
         </span>
       </PlaceLink>
       {STATUSES.map((s) => (

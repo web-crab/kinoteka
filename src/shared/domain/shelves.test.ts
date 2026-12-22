@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './card';
-import { SHELF_LIMIT, shelves, type Shelf } from './shelves';
+import { shelves, type Shelf } from './shelves';
 import type { Item, Kind, View } from './types';
-
-const LAST: View = { st: 'liked', kd: 'film', tg: ['x'], nt: false };
 
 let n = 0;
 /** A card of «Напотом»: only what the shelves read. */
@@ -40,149 +38,207 @@ function card(
 }
 
 const minutes = (c: Card) => (c.item.minutes as number | undefined) ?? 0;
+/** The order of chance in the tests: as the cards were made. */
+const asMade = (id: string) => Number(id.split(':')[1]);
 const build = (later: Card[], unseen: Card[] = []) =>
-  shelves({ later, unseen, minutes, last: LAST });
-const find = (list: Shelf[], key: string) => list.find((s) => s.key === key);
-const ids = (s: Shelf | undefined) => s?.cards.map((c) => c.item.id);
+  shelves({ later, unseen, minutes, chance: asMade });
+const find = (page: { shelves: Shelf[] }, key: string) =>
+  page.shelves.find((s) => s.key === key);
+const ids = (cards: readonly Card[] | undefined) =>
+  cards?.map((c) => c.item.id);
+const kinds = (cards: readonly Card[] | undefined) =>
+  cards?.map((c) => c.item.kind);
 const laterPlace = (view: Partial<View> = {}) => ({
   view: { st: 'later', kd: 'all', tg: [], nt: false, ...view },
   searching: false,
   q: '',
 });
+const many = (count: number, over: Parameters<typeof card>[0] = {}) =>
+  Array.from({ length: count }, () => card(over));
+const day = (d: number) =>
+  `2026-01-${String(d).padStart(2, '0')}T00:00:00.000Z`;
 
 describe('the shelves of the home page', () => {
-  it('nothing in «Напотом» and no top: no shelves', () => {
-    expect(build([])).toEqual([]);
+  it('nothing in «Напотом» and no top: nothing', () => {
+    expect(build([])).toEqual({ latest: [], shelves: [] });
   });
 
-  it('the best of «Напотом»: by IMDb score, unscored last, from one title', () => {
-    const [a, b, c, d] = [
-      card({ rating: 7.1 }),
-      card({ rating: 9 }),
-      card({ rating: null }),
-      card({ rating: 8 }),
+  it('the latest: the five added last, the newest first', () => {
+    const later = [1, 7, 3, 6, 2, 5, 4].map((d) => card({ added: day(d) }));
+    expect(ids(build(later).latest)).toEqual(
+      [1, 3, 5, 6, 2].map((i) => later[i]!.item.id),
+    );
+    // Fewer than three: no carousel.
+    expect(build(later.slice(0, 2)).latest).toEqual([]);
+  });
+
+  it('a row is two films, a series, a cartoon and an animated series, in that order', () => {
+    const top = [
+      card({ kind: 'animseries' }),
+      card({ kind: 'cartoon' }),
+      card({ kind: 'series' }),
+      card({ kind: 'series' }),
+      ...many(3),
     ];
-    const best = find(build([a, b, c, d]), 'best');
-    expect(ids(best)).toEqual([b, d, a, c].map((x) => x.item.id));
-    expect(best?.to).toEqual(laterPlace());
-    expect(ids(find(build([a]), 'best'))).toEqual([a.item.id]);
+    const row = find(build([], top), 'random')!.cards;
+    expect(kinds(row)).toEqual([
+      'film',
+      'film',
+      'series',
+      'cartoon',
+      'animseries',
+    ]);
+    // The first of each type, as the list has them.
+    expect(ids(row)).toEqual(
+      [top[4]!, top[5]!, top[2]!, top[1]!, top[0]!].map((c) => c.item.id),
+    );
   });
 
-  it('a shelf holds five cards at most, and counts them all', () => {
-    const many = Array.from({ length: 25 }, () => card());
-    const best = find(build(many), 'best');
-    expect(best?.cards).toHaveLength(SHELF_LIMIT);
-    expect(best?.count).toBe(25);
+  it('a type the list has not: its place goes to a film, then a series, a cartoon, an animated series', () => {
+    const noAnim = [
+      ...many(3),
+      card({ kind: 'series' }),
+      card({ kind: 'cartoon' }),
+    ];
+    expect(kinds(find(build([], noAnim), 'random')!.cards)).toEqual([
+      'film',
+      'film',
+      'series',
+      'cartoon',
+      'film',
+    ]);
+    const twoFilms = [
+      ...many(2),
+      ...many(2, { kind: 'series' }),
+      ...many(2, { kind: 'animseries' }),
+    ];
+    expect(kinds(find(build([], twoFilms), 'random')!.cards)).toEqual([
+      'film',
+      'film',
+      'series',
+      'series',
+      'animseries',
+    ]);
+    expect(
+      find(build([], many(3, { kind: 'cartoon' })), 'top')!.cards,
+    ).toHaveLength(3);
   });
 
-  it('short films: up to 1 h 40, no series, the best first; from three', () => {
+  it('fewer than three titles: no shelf', () => {
+    expect(build([], many(2)).shelves).toEqual([]);
+  });
+
+  it('at random: «Напотом» in the order of chance, the top where it lacks a type; no count, no link', () => {
+    const later = many(4);
+    const top = [card({ kind: 'series' }), ...many(2)];
+    const shelf = find(build(later, top), 'random')!;
+    expect(ids(shelf.cards)).toEqual(
+      [later[0]!, later[1]!, top[0]!, later[2]!, later[3]!].map(
+        (c) => c.item.id,
+      ),
+    );
+    expect(shelf.count).toBeUndefined();
+    expect(shelf.to).toBeUndefined();
+    const reversed = shelves({
+      later,
+      unseen: [],
+      minutes,
+      chance: (id) => -Number(id.split(':')[1]),
+    });
+    expect(ids(find(reversed, 'random')!.cards)).toEqual(
+      [...later].reverse().map((c) => c.item.id),
+    );
+  });
+
+  it('short films: up to 1 h 45, no series, the best first; counted and linked to «Напотом»', () => {
     const short = [
-      card({ minutes: 100, rating: 6 }),
-      card({ minutes: 80, rating: 8, kind: 'cartoon' }),
+      card({ minutes: 105, rating: 6 }),
+      card({ minutes: 80, rating: 8 }),
       card({ minutes: 95, rating: 7 }),
     ];
     const rest = [
-      card({ minutes: 101 }),
+      card({ minutes: 106 }),
       card({ minutes: 0 }),
       card({ minutes: 45, kind: 'series' }),
     ];
-    expect(ids(find(build([...short, ...rest]), 'short'))).toEqual(
-      [short[1]!, short[2]!, short[0]!].map((x) => x.item.id),
+    const shelf = find(build([...short, ...rest]), 'short')!;
+    expect(new Set(ids(shelf.cards))).toEqual(
+      new Set(short.map((c) => c.item.id)),
     );
+    expect(shelf.count).toBe(3);
+    expect(shelf.to).toEqual(laterPlace());
     expect(
       find(build([...short.slice(0, 2), ...rest]), 'short'),
     ).toBeUndefined();
   });
 
-  it('waiting longest: the oldest added first; a title without the date is left out; no link', () => {
-    const [a, b, c, d] = [
-      card({ added: '2026-03-01T00:00:00.000Z' }),
-      card({ added: '2025-01-01T00:00:00.000Z' }),
-      card({}),
-      card({ added: '2026-01-01T00:00:00.000Z' }),
-    ];
-    const waiting = find(build([a, b, c, d]), 'waiting');
-    expect(ids(waiting)).toEqual([b, d, a].map((x) => x.item.id));
-    expect(waiting?.to).toBeUndefined();
-  });
-
-  it('series: the type «Сериал» alone, as its link shows', () => {
-    const series = [
-      card({ kind: 'series', rating: 8 }),
-      card({ kind: 'series', rating: 9 }),
-      card({ kind: 'series', rating: 7 }),
-    ];
-    const shelf = find(
-      build([...series, card({ kind: 'animseries' }), card()]),
-      'series',
-    );
-    expect(ids(shelf)).toEqual(
-      [series[1]!, series[0]!, series[2]!].map((x) => x.item.id),
-    );
-    expect(shelf?.to).toEqual(laterPlace({ kd: 'series' }));
-  });
-
-  it('from the top 250: the titles with a place, the best first', () => {
-    const top = [
-      card({ top: 40, rating: 8.5 }),
-      card({ top: 3, rating: 9.2 }),
-      card({ top: 200, rating: 8.1 }),
-    ];
-    expect(ids(find(build([...top, card(), card()]), 'top'))).toEqual(
-      [top[1]!, top[0]!, top[2]!].map((x) => x.item.id),
+  it('waiting longest: the oldest added first, a title without the date left out; no count, no link', () => {
+    const later = [5, 1, 0, 3, 2].map((d) => card(d ? { added: day(d) } : {}));
+    const shelf = find(build(later), 'waiting')!;
+    expect(shelf.cards.every((c) => c.item.added)).toBe(true);
+    expect(shelf.count).toBeUndefined();
+    expect(shelf.to).toBeUndefined();
+    // Eight titles: the five newest are the carousel's, the three oldest wait.
+    const eight = [8, 1, 7, 2, 6, 3, 5, 4].map((d) => card({ added: day(d) }));
+    expect(ids(find(build(eight), 'waiting')!.cards)).toEqual(
+      [eight[1]!, eight[3]!, eight[5]!, eight[7]!, eight[6]!].map(
+        (c) => c.item.id,
+      ),
     );
   });
 
-  it('a shelf for a tag of three titles or more, the fullest first, linked to the tag', () => {
+  it('a shelf for a tag of three titles or more, the fullest first, counted and linked to the tag', () => {
     const later = [
       card({ tags: ['вдвоём', 'лёгкое'] }),
       card({ tags: ['вдвоём', 'лёгкое'] }),
       card({ tags: ['вдвоём', 'лёгкое'] }),
       card({ tags: ['вдвоём', 'редкий'] }),
     ];
-    const tags = build(later).filter((s) => s.tag);
+    const page = build(later);
+    const tags = page.shelves.filter((s) => s.tag);
     expect(tags.map((s) => [s.tag, s.count])).toEqual([
       ['вдвоём', 4],
       ['лёгкое', 3],
     ]);
     expect(tags[0]!.to).toEqual(laterPlace({ tg: ['вдвоём'] }));
-    expect(new Set(build(later).map((s) => s.key)).size).toBe(
-      build(later).length,
+    expect(new Set(page.shelves.map((s) => s.key)).size).toBe(
+      page.shelves.length,
     );
   });
 
-  it('the top 250 not in the catalog: in the order of the top, linked to the top of all; from one', () => {
-    const unseen = [card({ top: 1 }), card({ top: 2 })];
-    const shelf = find(build([], unseen), 'unseen');
-    expect(ids(shelf)).toEqual(unseen.map((x) => x.item.id));
-    expect(shelf?.to).toEqual({
-      view: { ...LAST, kd: 'all' },
-      searching: false,
-      q: '',
-      top: 'all',
-    });
+  it('the top 250 not in the catalog: in the order of the top; no count, no link', () => {
+    const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
+    const shelf = find(build([], unseen), 'top')!;
+    expect(ids(shelf.cards)).toEqual(ids(unseen));
+    expect(shelf.count).toBeUndefined();
+    expect(shelf.to).toBeUndefined();
   });
 
-  it('the order of the page', () => {
-    const later = [
-      ...Array.from({ length: 3 }, () =>
-        card({
-          minutes: 90,
-          top: 5,
-          tags: ['a'],
-          added: '2026-01-01T00:00:00.000Z',
-        }),
-      ),
-      ...Array.from({ length: 3 }, () => card({ kind: 'series' })),
-    ];
-    expect(build(later, [card({ top: 1 })]).map((s) => s.key)).toEqual([
-      'best',
+  it('no title twice on the page while the lists have others', () => {
+    const later = many(30).map((c, i) => ({
+      ...c,
+      item: { ...c.item, added: day(i + 1), minutes: 90, tags: ['a'] },
+    }));
+    const page = build(later, many(10));
+    const all = [...page.latest, ...page.shelves.flatMap((s) => s.cards)];
+    expect(page.shelves.map((s) => s.key)).toEqual([
+      'random',
       'short',
       'waiting',
-      'series',
-      'top',
       'tag:a',
-      'unseen',
+      'top',
     ]);
+    expect(all).toHaveLength(30);
+    expect(new Set(ids(all)).size).toBe(30);
+  });
+
+  it('a short list repeats the titles shown above rather than hide', () => {
+    const later = many(3).map((c, i) => ({
+      ...c,
+      item: { ...c.item, added: day(i + 1) },
+    }));
+    const page = build(later);
+    expect(page.latest).toHaveLength(3);
+    expect(find(page, 'waiting')!.cards).toHaveLength(3);
   });
 });

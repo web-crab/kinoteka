@@ -168,24 +168,25 @@ test('search shows people between own and TMDB titles; a person closes back to t
   await expect(keanu).toBeVisible();
 });
 
-test('the site opens on the home page: shelves in rows; a card’s window and «Назад» return to them, a shelf’s name leads to its list', async ({
+test('the site opens on the home page: shelves in rows; a card’s window and «Назад» return to them', async ({
   page,
 }) => {
   await page.goto('');
   await login(page);
-  await expect(page.getByRole('link', { name: 'Главная' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  const best = page.getByRole('region', { name: 'Лучшее в Напотом' });
-  // The fixture's three titles of «Напотом», and the shelf's name.
-  await expect(best.getByRole('link')).toHaveCount(4);
+  await expect(
+    page.getByRole('link', { name: 'Что смотреть' }),
+  ).toHaveAttribute('aria-current', 'page');
+  // The carousel of «Напотом»: of the fixture's three titles the newest is on show.
+  const latest = page.getByRole('region', { name: 'Недавно добавленные' });
+  await expect(
+    latest.getByRole('link', { name: /Ходячий замок/ }),
+  ).toBeVisible();
   // A shelf is one row of five cards: on a computer they fit as the list's grid does,
   // on a phone the row scrolls sideways.
-  const top = page.getByRole('region', { name: /^Топ-250/ });
+  const top = page.getByRole('region', { name: 'Из топ-250' });
   const row = await top.getByRole('link').evaluateAll((links) => {
-    const posters = links.slice(1).map((l) => l.getBoundingClientRect());
-    const scroller = links[1]!.closest('.overflow-x-auto')!;
+    const posters = links.map((l) => l.getBoundingClientRect());
+    const scroller = links[0]!.closest('.overflow-x-auto')!;
     return {
       cards: posters.length,
       tops: new Set(posters.map((r) => Math.round(r.top))).size,
@@ -194,18 +195,12 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
   });
   const phone = page.viewportSize()!.width < 640;
   expect(row).toEqual({ cards: 5, tops: 1, wider: phone });
-  await best.getByRole('link', { name: /^Интерстеллар/ }).click();
+  await latest.getByRole('link', { name: /Ходячий замок/ }).click();
   await expect(
-    page.getByRole('dialog').getByRole('heading', { name: 'Интерстеллар' }),
+    page.getByRole('dialog').getByRole('heading', { name: 'Ходячий замок' }),
   ).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/$/);
-  await expect(best).toBeVisible();
-  await best.getByRole('link', { name: /^Лучшее в Напотом/ }).click();
-  await expect(statusTab(page, 'Напотом')).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await expect(cards(page)).toHaveCount(3);
+  await expect(latest).toBeVisible();
 });

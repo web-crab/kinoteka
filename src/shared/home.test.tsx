@@ -28,39 +28,43 @@ function setup() {
 const shelf = (home: ReturnType<typeof useHome>, key: string) =>
   home.shelves.find((s) => s.key === key);
 
-it('useHome: «Напотом» by the memory’s scores and the top without own titles; nobody asked', async () => {
+it('useHome: «Напотом» with the memory’s scores and the top without own titles; nobody asked', async () => {
   const { wrapper, tmdbAsked } = setup();
   const { result } = renderHook(() => useHome(), { wrapper });
   expect(result.current.shelves).toEqual([]);
   await waitFor(() => expect(result.current.ready).toBe(true));
-  const best = shelf(result.current, 'best')!;
-  expect(best.cards.map((c) => c.item.status)).toEqual([
+  expect(result.current.latest.map((c) => c.item.status)).toEqual([
     'later',
     'later',
     'later',
   ]);
-  const scores = best.cards.map((c) => c.rating ?? -1);
-  expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  // The memory's scores are on the cards.
+  expect(result.current.latest.some((c) => typeof c.rating === 'number')).toBe(
+    true,
+  );
   expect(result.current.later).toHaveLength(3);
-  const unseen = shelf(result.current, 'unseen')!;
+  const unseen = shelf(result.current, 'top')!;
   expect(unseen.cards.length).toBeGreaterThan(0);
   // Not in the catalog: each card offers «Напотом».
   expect(unseen.cards.every((c) => c.status === null)).toBe(true);
   expect(tmdbAsked).not.toHaveBeenCalled();
 });
 
-it('useHome: a title saved from the top’s shelf stays on it, with its list', async () => {
+it('useHome: a title saved from the top’s shelf stays on it, with its list, and the page as it was', async () => {
   const { wrapper, services } = setup();
   const { result } = renderHook(() => useHome(), { wrapper });
   await waitFor(() => expect(result.current.ready).toBe(true));
-  const first = shelf(result.current, 'unseen')!.cards[0]!.item;
+  const page = () =>
+    result.current.shelves.map((s) => s.cards.map((c) => c.item.id));
+  const before = page();
+  const first = shelf(result.current, 'top')!.cards[0]!.item;
   act(() => {
     services.catalog.change((c) => {
       c.items.push({ ...first, status: 'later' });
     }, 'test');
   });
   await waitFor(() =>
-    expect(shelf(result.current, 'unseen')!.cards[0]!.status).toBe('later'),
+    expect(shelf(result.current, 'top')!.cards[0]!.status).toBe('later'),
   );
-  expect(shelf(result.current, 'unseen')!.cards[0]!.item.id).toBe(first.id);
+  expect(page()).toEqual(before);
 });

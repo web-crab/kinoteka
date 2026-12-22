@@ -1,28 +1,44 @@
 import type { Card } from './card';
-import { pickTop, type CatalogPlace } from './place';
-import type { View } from './types';
+import type { CatalogPlace } from './place';
+import type { Kind, View } from './types';
 
 /** A shelf of the home page: a row of cards under a name. */
 export interface Shelf {
-  /** Its own on the page: `best`, `tag:вдвоём`. */
+  /** Its own on the page: `short`, `tag:вдвоём`. */
   key: string;
-  /** «Лучшее в Напотом»; a tag's shelf: the tag. */
+  /** «Давно ждут»; a tag's shelf: the tag. */
   name: string;
   /** The tag of a tag's shelf. */
   tag?: string;
-  /** How many titles fit it; the row shows `SHELF_LIMIT` at most. */
-  count: number;
+  /** How many titles fit it, where its name leads to them all. */
+  count?: number;
   cards: readonly Card[];
   /** The whole list, where the catalog has one that shows the same. */
   to?: CatalogPlace;
 }
 
-/** The cards a shelf's row shows at most. */
-export const SHELF_LIMIT = 5;
-/** A shelf of fewer titles is not shown; the best and the top's are, from one. */
+/** The home page: the carousel of the titles added last, and the shelves under it. */
+export interface HomePage {
+  latest: readonly Card[];
+  shelves: Shelf[];
+}
+
+/** A row: two films, a series, a cartoon and an animated series. */
+const ROW: readonly Kind[] = [
+  'film',
+  'film',
+  'series',
+  'cartoon',
+  'animseries',
+];
+/** Whose title takes the place of a type the list has not, the first that has one. */
+const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
+/** The carousel's titles at most. */
+const LATEST = 5;
+/** A list of fewer titles is not shown: neither a shelf nor the carousel. */
 const SHELF_MIN = 3;
-/** A short film, in minutes: the same as the lists' «до 1 ч 40». */
-export const SHORT = 100;
+/** A short film, in minutes: «до 1 ч 45». */
+export const SHORT = 105;
 
 /** By IMDb's score, a title without one last; equal ones stay as they came. */
 const byScore = (cards: readonly Card[]): Card[] =>
@@ -35,39 +51,65 @@ const later = (view: Partial<View> = {}): CatalogPlace => ({
 });
 
 /**
- * The shelves of the home page, in its order: ready answers to «what to watch» from
- * «Напотом» (`later`, its cards as the list has them), and the top 250 of all without the
- * catalog's titles (`unseen`, in the top's order). `minutes` is a film's length, 0 unknown;
- * `last` the list under the home page, which a top keeps.
+ * The home page, in its order: the titles added to «Напотом» last, then ready answers to
+ * «what to watch» from «Напотом» (`later`, its cards as the list has them) and the top 250
+ * of all without the catalog's titles (`unseen`, in the top's order). Each row is `ROW` by
+ * type, the first of each in the list's order; a title stands on the page once while its
+ * list has others. `minutes` is a film's length, 0 unknown; `chance` a title's place in the
+ * order of chance, by its id, the same while the page is open.
  */
 export function shelves(from: {
   later: readonly Card[];
   unseen: readonly Card[];
   minutes(card: Card): number;
-  last: View;
-}): Shelf[] {
-  const { minutes } = from;
-  const best = byScore(from.later);
+  chance(id: string): number;
+}): HomePage {
+  const { minutes, chance } = from;
+  const shown = new Set<string>();
+  const added = (c: Card) => c.item.added ?? '';
+  const dated = from.later
+    .filter((c) => added(c))
+    .sort((a, b) => added(a).localeCompare(added(b)));
+
+  const latest = dated.length < SHELF_MIN ? [] : dated.slice(-LATEST).reverse();
+  for (const c of latest) shown.add(c.item.id);
+
+  /** A row of the list: the titles not on the page yet, then, where they end, the others. */
+  const row = (all: readonly Card[]): Card[] => {
+    const taken = new Set<Card>();
+    const take = (pool: readonly Card[], kinds: readonly Kind[]) => {
+      for (const kind of kinds) {
+        const card = pool.find((c) => c.item.kind === kind && !taken.has(c));
+        if (card) {
+          taken.add(card);
+          return card;
+        }
+      }
+      return undefined;
+    };
+    const fresh = all.filter((c) => !shown.has(c.item.id));
+    const cards = ROW.map((kind) => take(fresh, [kind])).map(
+      (card) => card ?? take(fresh, INSTEAD) ?? take(all, INSTEAD),
+    );
+    return cards.filter((c) => c !== undefined);
+  };
   const shelf = (
     key: string,
     name: string,
     all: readonly Card[],
     more: Pick<Shelf, 'to' | 'tag'> = {},
-    min = SHELF_MIN,
-  ): Shelf[] =>
-    all.length < min
-      ? []
-      : [
-          {
-            key,
-            name,
-            count: all.length,
-            cards: all.slice(0, SHELF_LIMIT),
-            ...more,
-          },
-        ];
+  ): Shelf[] => {
+    if (all.length < SHELF_MIN) return [];
+    const cards = row(all);
+    for (const c of cards) shown.add(c.item.id);
+    return [
+      { key, name, cards, ...(more.to && { count: all.length }), ...more },
+    ];
+  };
 
-  const added = (c: Card) => c.item.added ?? '';
+  const byChance = (cards: readonly Card[]) =>
+    [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
+  const best = byScore(from.later);
   const tags = new Map<string, Card[]>();
   for (const c of best) {
     for (const t of c.item.tags ?? []) {
@@ -77,47 +119,28 @@ export function shelves(from: {
     }
   }
 
-  return [
-    ...shelf('best', 'Лучшее в Напотом', best, { to: later() }, 1),
+  // In the page's order: each shelf takes its titles before the ones under it.
+  const list = [
+    ...shelf('random', 'Наугад', [
+      ...byChance(from.later),
+      ...byChance(from.unseen),
+    ]),
     ...shelf(
       'short',
-      'Короткие: до 1 ч 40',
+      'Короткие: до 1 ч 45',
       best.filter(
         (c) =>
           c.item.media === 'movie' && minutes(c) > 0 && minutes(c) <= SHORT,
       ),
       { to: later() },
     ),
-    ...shelf(
-      'waiting',
-      'Давно ждут',
-      from.later
-        .filter((c) => added(c))
-        .sort((a, b) => added(a).localeCompare(added(b))),
-    ),
-    ...shelf(
-      'series',
-      'Сериалы',
-      best.filter((c) => c.item.kind === 'series'),
-      { to: later({ kd: 'series' }) },
-    ),
-    ...shelf(
-      'top',
-      'Из топ-250',
-      best.filter((c) => c.top !== null),
-      { to: later() },
-    ),
+    ...shelf('waiting', 'Давно ждут', dated),
     ...[...tags]
       .sort((a, b) => b[1].length - a[1].length)
       .flatMap(([tag, of]) =>
         shelf(`tag:${tag}`, tag, of, { tag, to: later({ tg: [tag] }) }),
       ),
-    ...shelf(
-      'unseen',
-      'Топ-250: ещё не в кинотеке',
-      from.unseen,
-      { to: pickTop(later(from.last), 'all') },
-      1,
-    ),
+    ...shelf('top', 'Из топ-250', from.unseen),
   ];
+  return { latest, shelves: list };
 }
