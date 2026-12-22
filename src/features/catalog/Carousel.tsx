@@ -48,7 +48,7 @@ function Slide(props: {
           // w1280 stretched over a computer's carousel is soft.
           srcSet={`${backend.imageUrl(frame, 'w780')} 780w, ${backend.imageUrl(frame, 'w1280')} 1280w, ${backend.imageUrl(frame, 'original')} 1920w`}
           sizes="(max-width: 1023px) 100vw, calc(100vw - 300px)"
-          className="absolute inset-0 size-full object-cover"
+          className="absolute inset-0 size-full object-cover object-[center_25%]"
         />
       )}
       {/* Dark only where the words stand: the lower left. The rest of the frame stays as it is. */}
