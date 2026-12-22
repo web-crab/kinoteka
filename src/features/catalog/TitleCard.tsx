@@ -97,7 +97,13 @@ export function TitleCard(props: {
             item={item}
             sizes={props.sizes}
             className="isolate w-full"
-            imgClassName={PICTURE}
+            imgClassName={cx(
+              PICTURE,
+              // Grey too, the picture alone (a filter over the whole card slows a long
+              // list under the remote); the colour is back with the light.
+              dimmed &&
+                'grayscale group-hover:grayscale-0 group-focus-visible:grayscale-0',
+            )}
           />
           <PosterInfo card={card} />
           {props.current && <Here />}

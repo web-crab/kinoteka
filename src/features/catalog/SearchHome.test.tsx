@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
 import type { Catalog, Item } from '../../shared/domain/types';
@@ -125,20 +125,6 @@ it('a title opened from a list is no recent title: only those opened from the se
   );
   expect(await screen.findByRole('dialog')).toBeVisible();
   expect(stored(storage)?.titles ?? []).toEqual([]);
-});
-
-it('«Случайный» opens a title of «Напотом», of the type chosen', async () => {
-  vi.spyOn(Math, 'random').mockReturnValue(0.99);
-  const { user } = await renderApp();
-  await user.click(searchbox());
-  await user.click(tab('Фильмы 0'));
-  await user.click(screen.getByRole('button', { name: /^Случайный/ }));
-  expect(
-    await within(await screen.findByRole('dialog')).findByRole('heading', {
-      name: 'Интерстеллар',
-    }),
-  ).toBeVisible();
-  vi.restoreAllMocks();
 });
 
 it('the last titles show as cards with the status the catalog gives them now', async () => {

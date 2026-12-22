@@ -1,9 +1,11 @@
-import { ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useCatalogPlace, useCfg, useRecent } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
+import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
+import { useColumns } from '../../shared/lib/useColumns';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
@@ -11,6 +13,8 @@ import { PlaceTitle } from './PlaceTitle';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { GRID, GRID_SIZES } from '../../shared/ui/grid';
+import { TitleCard } from './TitleCard';
 
 /** A part of the results; the region is named without the count, which changes as you type. */
 function Block(props: { title: string; count?: number; children: ReactNode }) {
@@ -22,8 +26,58 @@ function Block(props: { title: string; count?: number; children: ReactNode }) {
   );
 }
 
+const FOLD = 'mt-4 h-10 px-4 text-sm hover:bg-mauve-900';
+
 /**
- * The people TMDB found first, one row of them; then own titles; then TMDB titles without
+ * Own titles of a query: one row of them, as the people over them; «Все N» shows the rest
+ * (they may be hundreds: only the rows near the screen are drawn), «Свернуть» folds them.
+ */
+function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
+  const { cards } = props;
+  const [columns, grid] = useColumns();
+  const [all, setAll] = useState(false);
+  // All of them till the grid is measured.
+  const row = columns || cards.length;
+  const Icon = all ? ChevronUp : ChevronDown;
+  return (
+    <>
+      {all ? (
+        <CatalogGrid cards={cards} onOpen={props.onOpen} long />
+      ) : (
+        <div ref={grid} className={GRID}>
+          {cards.slice(0, row).map((c) => (
+            <TitleCard
+              key={c.item.id}
+              card={c}
+              sizes={GRID_SIZES}
+              onOpen={props.onOpen}
+            />
+          ))}
+        </div>
+      )}
+      {cards.length > row && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className={buttonClass('ghost', FOLD)}
+        >
+          {all ? (
+            'Свернуть'
+          ) : (
+            <span>
+              Все <span className="text-mauve-400">{cards.length}</span>
+            </span>
+          )}
+          <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      )}
+    </>
+  );
+}
+
+/**
+ * The people TMDB found first, one row of them; then own titles, one row too; then TMDB titles without
  * the own ones, twenty at a time: «Ещё» asks for the next page. The
  * type applies to both kinds of titles; the tag choice to own titles, and TMDB titles have no
  * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
@@ -75,7 +129,10 @@ export function SearchResults(props: { search: Search }) {
             onClick={search.more}
             className={buttonClass(
               'ghost',
-              cx('h-10 px-4 text-sm hover:bg-mauve-900', found.length > 0 && 'mt-4'),
+              cx(
+                'h-10 px-4 text-sm hover:bg-mauve-900',
+                found.length > 0 && 'mt-4',
+              ),
             )}
           >
             {search.loadingMore ? 'Загружаю…' : 'Ещё'}
@@ -95,7 +152,7 @@ export function SearchResults(props: { search: Search }) {
       )}
       {own.length > 0 && (
         <Block title="В кинотеке" count={own.length}>
-          <CatalogGrid cards={own} onOpen={opened} long />
+          <OwnRow cards={own} onOpen={opened} />
         </Block>
       )}
       {tmdb}
