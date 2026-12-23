@@ -316,7 +316,7 @@ export function TitlePage(props: { media: Media; id: number }) {
               <PeopleGrid people={data.cast} />
             </section>
           )}
-          <CatalogGrid name="Похожее" cards={similar} />
+          <CatalogGrid name="Похожее" cards={similar} dimSeen />
           <Stills media={media} id={id} stills={data.stills} />
         </div>
       )}

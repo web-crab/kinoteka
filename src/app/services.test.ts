@@ -6,8 +6,7 @@ import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
 import { deleteTag, toggleTag } from '../shared/domain/catalog';
-import { addQuery } from '../shared/domain/recent';
-import type { Cfg } from '../shared/domain/types';
+import type { Cfg, Item } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createServices } from './services';
 
@@ -15,6 +14,17 @@ const cfg: Cfg = {
   tmdb: 'fake-tmdb-key',
   gh: 'fake-gh-token',
   repo: 'fake/kinoteka-data',
+};
+
+const matrix: Item = {
+  id: 'movie:603',
+  tmdb: 603,
+  media: 'movie',
+  kind: 'film',
+  title: 'Матрица',
+  orig: 'The Matrix',
+  year: '1999',
+  poster: '',
 };
 
 function fakeServices(view?: unknown) {
@@ -34,16 +44,15 @@ describe('createServices', () => {
     const storage = new MemoryStorage();
     storage.setItem(
       'kt-dev.recent',
-      JSON.stringify({ queries: ['нолан'], titles: [] }),
+      JSON.stringify({ titles: [matrix] }),
     );
     const backend = createFakeBackend({ storage, images: 'local' });
     const services = createServices(backend, { storage, persist: false });
-    expect(services.recent.get().queries).toEqual(['нолан']);
-    services.recent.set((r) => addQuery(r, 'матрица'));
-    expect(JSON.parse(storage.getItem('kt-dev.recent')!).queries).toEqual([
-      'матрица',
-      'нолан',
-    ]);
+    expect(services.recent.get().titles).toEqual([matrix]);
+    services.recent.set({ titles: [] });
+    expect(JSON.parse(storage.getItem('kt-dev.recent')!)).toEqual({
+      titles: [],
+    });
   });
 
   it('reads old kt.* values without touching the network', () => {

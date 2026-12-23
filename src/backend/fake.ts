@@ -26,6 +26,7 @@ import movie603 from './fixtures/tmdb/movie-603.json';
 import person2975 from './fixtures/tmdb/person-2975.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
+import searchDune from './fixtures/tmdb/search-dune.json';
 import searchFixture from './fixtures/tmdb/search.json';
 import tv100088 from './fixtures/tmdb/tv-100088.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
@@ -34,6 +35,9 @@ import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
 import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
+
+/** A page of the fake search: TMDB's has twenty, the fixtures hold less than that. */
+export const SEARCH_PAGE = 5;
 
 export const FAKE_PASSWORD = 'kinoteka-test';
 const PREFIX = 'kt-dev.';
@@ -201,16 +205,25 @@ export function createFakeBackend(
   };
 
   const tmdb: TmdbClient = {
-    async search(query) {
+    async search(query, { page = 1, year } = {}) {
       const q = normalize(query.trim());
-      const response: TmdbSearchResponse = structuredClone(searchFixture);
-      return {
-        ...response,
-        results: response.results.filter((r) =>
+      const all: TmdbSearchResponse['results'] = structuredClone([
+        ...searchFixture.results,
+        ...searchDune.results,
+      ]);
+      const found = all.filter(
+        (r) =>
           [r.title, r.name, r.original_title, r.original_name].some((t) =>
             normalize(t).includes(q),
-          ),
-        ),
+          ) &&
+          // By a year: the films and series of that year, no people.
+          (!year ||
+            (r.release_date ?? r.first_air_date ?? '').startsWith(`${year}`)),
+      );
+      return {
+        page,
+        total_pages: Math.max(1, Math.ceil(found.length / SEARCH_PAGE)),
+        results: found.slice((page - 1) * SEARCH_PAGE, page * SEARCH_PAGE),
       };
     },
     async details(media: Media, id: number) {

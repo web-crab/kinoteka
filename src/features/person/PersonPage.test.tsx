@@ -35,7 +35,7 @@ it('profession tabs', async () => {
     within(tabs)
       .getAllByRole('tab')
       .map((t) => t.textContent),
-  ).toEqual(['Актёр 6', 'Режиссёр 1', 'В кинотеке 1']);
+  ).toEqual(['Актёр 6', 'Режиссёр 1', 'Добавлено 1']);
   expect(within(tabs).getByRole('tab', { name: 'Актёр 6' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -45,7 +45,7 @@ it('profession tabs', async () => {
       name: /^(Топчик )?Матрица/,
     }),
   ).toHaveLength(2);
-  await user.click(within(tabs).getByRole('tab', { name: 'В кинотеке 1' }));
+  await user.click(within(tabs).getByRole('tab', { name: 'Добавлено 1' }));
   const panel = within(win()).getByRole('tabpanel');
   const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
@@ -98,7 +98,7 @@ it('Lana: director and writer, and the catalog has her film', async () => {
     within(tabs)
       .getAllByRole('tab')
       .map((t) => t.textContent),
-  ).toEqual(['Режиссёр 2', 'Сценарист 1', 'В кинотеке 1']);
+  ).toEqual(['Режиссёр 2', 'Сценарист 1', 'Добавлено 1']);
 });
 
 it('a card opens its title one window deeper', async () => {

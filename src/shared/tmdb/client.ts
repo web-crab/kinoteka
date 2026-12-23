@@ -8,7 +8,14 @@ import type {
 } from './types';
 
 export interface TmdbClient {
-  search(query: string): Promise<TmdbSearchResponse>;
+  /**
+   * Films, series and people of a query, a page of twenty. With a year: the films released
+   * and the series first aired that year, the first twenty of each, no people.
+   */
+  search(
+    query: string,
+    opts?: { page?: number; year?: number },
+  ): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
   /** The films of one series («Матрица»). */
@@ -64,8 +71,33 @@ export function createTmdbClient(opts: {
   }
 
   return {
-    search: (query) =>
-      get('/search/multi', { query: query.trim(), include_adult: 'false' }),
+    async search(query, { page = 1, year } = {}) {
+      const params = { query: query.trim(), include_adult: 'false' };
+      if (!year) {
+        return get<TmdbSearchResponse>('/search/multi', {
+          ...params,
+          ...(page > 1 ? { page: String(page) } : {}),
+        });
+      }
+      // The search of all has no year: films and series are asked apart, each by its own
+      // year; the films first.
+      const [films, series] = await Promise.all([
+        get<TmdbSearchResponse>('/search/movie', {
+          ...params,
+          year: String(year),
+        }),
+        get<TmdbSearchResponse>('/search/tv', {
+          ...params,
+          first_air_date_year: String(year),
+        }),
+      ]);
+      return {
+        results: [
+          ...films.results.map((r) => ({ ...r, media_type: 'movie' })),
+          ...series.results.map((r) => ({ ...r, media_type: 'tv' })),
+        ],
+      };
+    },
     // The age mark of a film is among its release dates; a series has its own ratings and
     // keeps the IMDb id among the external ids. The frames come without a language: a
     // frame with one has the title written on it. The videos in Russian and in English:

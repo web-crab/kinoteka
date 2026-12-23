@@ -26,6 +26,9 @@ export interface TmdbListItem {
 
 export interface TmdbSearchResponse {
   results: TmdbListItem[];
+  /** The page of the answer, from 1, and how many there are; one without them. */
+  page?: number;
+  total_pages?: number;
 }
 
 export interface TmdbPersonRef {

@@ -13,7 +13,52 @@ const recorder = () =>
 const urlOf = (fetch: ReturnType<typeof recorder>, n: number) =>
   new URL(String(fetch.mock.calls[n]![0]));
 
+const answer = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+
 describe('TMDB client', () => {
+  it('search: the next pages are asked by number', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).search('матрица', {
+      page: 3,
+    });
+    expect(urlOf(fetch, 0).pathname).toBe('/3/search/multi');
+    expect(urlOf(fetch, 0).searchParams.get('page')).toBe('3');
+  });
+
+  it('search with a year: films and series asked apart, each by its year; the films first', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockImplementation(async (input) =>
+        new URL(String(input)).pathname.endsWith('/movie')
+          ? answer({ results: [{ id: 841, title: 'Дюна' }] })
+          : answer({ results: [{ id: 7, name: 'Дюна: сериал' }] }),
+      );
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    const found = await tmdb.search(' дюна ', { year: 1984 });
+    const asked = [0, 1].map((n) => urlOf(fetch, n));
+    expect(asked.map((u) => u.pathname)).toEqual([
+      '/3/search/movie',
+      '/3/search/tv',
+    ]);
+    expect(Object.fromEntries(asked[0]!.searchParams)).toEqual({
+      language: 'ru-RU',
+      query: 'дюна',
+      include_adult: 'false',
+      year: '1984',
+      api_key: 'abc123',
+    });
+    expect(asked[1]!.searchParams.get('first_air_date_year')).toBe('1984');
+    expect(asked[1]!.searchParams.has('year')).toBe(false);
+    expect(found.results.map((r) => [r.media_type, r.id])).toEqual([
+      ['movie', 841],
+      ['tv', 7],
+    ]);
+  });
+
   it('uses Bearer for v4 tokens and api_key for v3 keys', async () => {
     const fetch = recorder();
     await createTmdbClient({ key: 'eyJhbGciOi.v4', fetch }).search('матрица');

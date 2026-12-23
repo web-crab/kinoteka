@@ -22,9 +22,7 @@ export function Poster(props: {
 }) {
   const { backend } = useServices();
   const { poster } = props.item;
-  const none = (
-    <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />
-  );
+  const none = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
   return (
     <span
       aria-hidden="true"

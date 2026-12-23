@@ -6,7 +6,7 @@ test('a second launch offline shows the catalog and a direct link', async ({
   page,
   context,
 }) => {
-  await page.goto('');
+  await page.goto('?st=later');
   await login(page);
   await expect(cards(page)).toHaveCount(3);
   await page.evaluate(async () => {

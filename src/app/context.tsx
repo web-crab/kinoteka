@@ -44,7 +44,7 @@ export function useRecent(): [
 
 /**
  * Where the catalog is, by the address: the list or the search, the type, the tags and the
- * query. A bare address shows the last list. Tags the catalog no longer has are left out.
+ * query. A bare address shows the home page. Tags the catalog no longer has are left out.
  * Only the catalog's own part of the address counts: a window's (the person's order) leaves
  * the catalog under it as it was.
  */

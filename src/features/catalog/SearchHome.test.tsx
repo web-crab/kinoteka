@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import type { Item } from '../../shared/domain/types';
+import fixture from '../../backend/fixtures/catalog.json';
+import { fix } from '../../shared/domain/catalog';
+import type { Catalog, Item } from '../../shared/domain/types';
 import { renderApp } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
@@ -43,10 +45,15 @@ const forrest: Item = {
 
 function stored(storage: Storage) {
   return JSON.parse(storage.getItem('kt-dev.recent') ?? 'null') as {
-    queries: string[];
     titles: Item[];
   } | null;
 }
+
+/** A catalog whose data file holds these queries of the search. */
+const withQueries = (...searches: string[]): Catalog => ({
+  ...fix(structuredClone(fixture)),
+  searches,
+});
 
 it('a click on the field opens the search page: «Поиск», no list current; the type counts the recent titles', async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
@@ -66,7 +73,7 @@ it('a click on the field opens the search page: «Поиск», no list current;
 it('typing from a list opens the search page with the results, type and tags with them', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
-  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
   expect(screen.getByRole('group', { name: 'Тип' })).toBeVisible();
 });
 
@@ -77,32 +84,59 @@ it('focus alone does not open the search', async () => {
   expect(heading('Поиск')).toBeNull();
 });
 
-it('a click in the results records the query; a click on the page without a query does not', async () => {
-  const { user, storage } = await renderApp();
-  await user.click(searchbox());
-  await user.click(main());
-  expect(stored(storage)?.queries ?? []).toEqual([]);
+const matrixCard = () =>
+  within(screen.getByRole('region', { name: 'Добавлено' })).getByRole('link', {
+    name: /^Топчик Матрица 1999(,| |$)/,
+  });
+
+it('a card opened from the results saves the query to the data file, once; a click beside the cards does not', async () => {
+  const { user, services, backend } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(main());
-  expect(stored(storage)?.queries).toEqual(['мат']);
+  expect(services.catalog.get().catalog.searches).toBeUndefined();
+  await user.click(matrixCard());
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(matrixCard());
+  expect(services.catalog.get().catalog.searches).toEqual(['мат']);
+  await services.catalog.idle();
+  expect(backend.remote.catalog().searches).toEqual(['мат']);
+  expect(backend.remote.log()).toEqual(['search: мат']);
+});
+
+it('without a GitHub token the query stays on the device, with no word about it', async () => {
+  const { user, services } = await renderApp({ cfg: { gh: '' } });
+  await user.type(searchbox(), 'мат');
+  await user.click(matrixCard());
+  expect(services.catalog.get().catalog.searches).toEqual(['мат']);
+  expect(services.toasts.get()).toBeNull();
 });
 
 it('opening a result records the title and the query', async () => {
-  const { user, storage } = await renderApp();
+  const { user, storage, services } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(
-    within(screen.getByRole('region', { name: 'В кинотеке' })).getByRole(
+    within(screen.getByRole('region', { name: 'Добавлено' })).getByRole(
       'link',
       { name: /^Топчик Матрица 1999(,| |$)/ },
     ),
   );
   expect(stored(storage)?.titles.map((t) => t.id)).toEqual(['movie:603']);
-  expect(stored(storage)?.queries).toEqual(['мат']);
+  expect(services.catalog.get().catalog.searches).toEqual(['мат']);
 });
 
-it('the last five titles show as cards with the status the catalog gives them now', async () => {
+it('a title opened from a list is no recent title: only those opened from the search are', async () => {
+  const { user, storage } = await renderApp({ view: { st: 'liked' } });
+  await user.click(
+    within(main()).getByRole('link', { name: /^Матрица 1999(,| |$)/ }),
+  );
+  expect(await screen.findByRole('dialog')).toBeVisible();
+  expect(stored(storage)?.titles ?? []).toEqual([]);
+});
+
+it('the last titles show as cards with the status the catalog gives them now', async () => {
   const { user } = await renderApp({
-    recent: { queries: [], titles: [matrix, forrest] },
+    recent: { titles: [matrix, forrest] },
   });
   await user.click(searchbox());
   const opened = screen.getByRole('region', { name: 'Недавно открытые' });
@@ -114,14 +148,15 @@ it('the last five titles show as cards with the status the catalog gives them no
 });
 
 it('a query row puts its text in the field; its ✕ removes only it; «Очистить» clears everything', async () => {
-  const { user, storage } = await renderApp({
-    recent: { queries: ['нолан', 'матрица'], titles: [matrix] },
+  const { user, storage, services, backend } = await renderApp({
+    catalog: withQueries('нолан', 'матрица'),
+    recent: { titles: [matrix] },
   });
   await user.click(searchbox());
   const queries = () => screen.getByRole('list', { name: 'Недавние запросы' });
   await user.click(within(queries()).getByRole('button', { name: 'матрица' }));
   expect(searchbox()).toHaveValue('матрица');
-  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(heading('Поиск')).toBeVisible();
   await user.click(
@@ -134,7 +169,10 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   ).toEqual(['матрица']);
   await user.click(screen.getByRole('button', { name: 'Очистить историю' }));
   expect(screen.getByText(HINT)).toBeVisible();
-  expect(stored(storage)).toEqual({ queries: [], titles: [] });
+  expect(stored(storage)).toEqual({ titles: [] });
+  await services.catalog.idle();
+  expect(backend.remote.catalog().searches).toEqual([]);
+  expect(backend.remote.log()).toEqual(['-search: нолан', 'clear searches']);
 });
 
 it('the field keeps its text under a list; the search shows it again, the tags chosen anew', async () => {
@@ -144,14 +182,14 @@ it('the field keeps its text under a list; the search shows it again, the tags c
   await user.click(tab('Топчик 3'));
   expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(heading('Топчик 3')).toBeVisible();
-  expect(screen.queryByRole('region', { name: 'В кинотеке' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
   expect(searchbox()).toHaveValue('мат');
   expect(searchbox().parentElement).not.toHaveClass('lg:bg-mauve-800');
   expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   await user.click(searchbox());
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(
-    within(screen.getByRole('region', { name: 'В кинотеке' })).getByRole(
+    within(screen.getByRole('region', { name: 'Добавлено' })).getByRole(
       'link',
       { name: /^Топчик Матрица 1999(,| |$)/ },
     ),
@@ -181,7 +219,7 @@ it('closing a title opened from the search returns to the search with its query'
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(searchbox()).toHaveValue('мат');
-  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
 });
 
 it('on the search page the type and the tags narrow the recent titles', async () => {
@@ -213,7 +251,8 @@ it('on the search page the type and the tags narrow the recent titles', async ()
 
 it('a recent query drops the tags chosen on the search page, as typing does', async () => {
   const { user } = await renderApp({
-    recent: { queries: ['форрест'], titles: [matrix, forrest] },
+    catalog: withQueries('форрест'),
+    recent: { titles: [matrix, forrest] },
   });
   await user.click(searchbox());
   await user.click(tab('пересмотреть 1'));
@@ -224,14 +263,14 @@ it('a recent query drops the tags chosen on the search page, as typing does', as
     screen.queryByRole('link', { name: /^пересмотреть/, current: 'page' }),
   ).toBeNull();
   expect(
-    await screen.findByRole('region', { name: 'В каталоге' }),
+    await screen.findByRole('region', { name: 'Все результаты' }),
   ).toBeVisible();
 });
 
 it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'форрест');
-  await screen.findByRole('region', { name: 'В каталоге' });
+  await screen.findByRole('region', { name: 'Все результаты' });
   const all = screen.getByRole('link', { name: /^Всё \d+$/ });
   await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
   const counted = all.textContent;

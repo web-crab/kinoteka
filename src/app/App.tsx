@@ -9,6 +9,8 @@ import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { sameView } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useCatalogPlace, useServices } from './context';
+import { Notices } from './Notices';
+import { Screensaver } from './Screensaver';
 import { WindowLinkScope } from './WindowLink';
 import type { AppRouter } from './router';
 import type { Services } from './services';
@@ -19,9 +21,9 @@ export function Shell() {
   useAutoRefresh();
   const services = useServices();
   const place = useCatalogPlace();
-  // The last list is what a bare address shows; the search and a top never become it.
+  // The last list is the one under the home page, the search and a top: they never become it.
   useEffect(() => {
-    if (place.searching || place.top) return;
+    if (place.searching || place.top || place.home) return;
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (
@@ -29,7 +31,9 @@ export function Shell() {
       <CatalogScreen />
       <Outlet />
       <AuthGate />
+      <Notices />
       <ToastViewport />
+      <Screensaver />
     </WindowLinkScope>
   );
 }

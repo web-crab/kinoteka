@@ -1,0 +1,73 @@
+import { useQueries } from '@tanstack/react-query';
+import { useCatalog } from '../app/context';
+import { useCards, useTop } from './cards';
+import type { Card } from './domain/card';
+import { chance } from './domain/dice';
+import { visibleItems } from './domain/filters';
+import { shelves, type Shelf } from './domain/shelves';
+import type { Item, View } from './domain/types';
+import { useMemory } from './memory/queries';
+import { useOwnedAt } from './owned';
+import { useTmdb } from './sources';
+import { titleOptions } from './tmdb/windowQueries';
+
+/**
+ * The seed of the order of chance: drawn as the site loads, so the carousel shows the same
+ * titles each time the home page is come back to, and others after a reload.
+ */
+const SEED = Math.floor(Math.random() * 2 ** 32);
+
+const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
+
+export interface Home {
+  /** The carousel: titles at random; none until the memory has been read. */
+  carousel: readonly Card[];
+  /** The shelves of the page, in its order; none until the memory has been read. */
+  shelves: Shelf[];
+  /** The memory has been read, or there is none: the page is what it will be. */
+  ready: boolean;
+}
+
+/**
+ * The home page: «Напотом» as a carousel and shelves (`shelves`), and the top 250 of all
+ * without the catalog's titles. All from the catalog and the memory, nobody asked. The
+ * order of chance is one until the site is loaded again (`SEED`). A title saved from a shelf of the top
+ * stays where it is, its card with its list, and joins the shelves of «Напотом» when the
+ * page is opened again.
+ */
+export function useHome(): Home {
+  const { catalog } = useCatalog();
+  const { memory, settled } = useMemory();
+  const { cards } = useCards(visibleItems(catalog, LATER));
+  const top = useTop('all');
+  const owned = useOwnedAt(memory);
+  if (!settled) return { carousel: [], shelves: [], ready: false };
+  return {
+    ...shelves({
+      later: cards.filter((c) => owned.has(c.item.id)),
+      unseen: top.cards.filter((c) => !owned.has(c.item.id)),
+      minutes: (c) => memory?.title(c.item)?.runtime ?? 0,
+      chance: (id) => chance(SEED, id),
+    }),
+    ready: true,
+  };
+}
+
+/**
+ * The frames of the carousel's titles, by id: each from its window's answer, the window's
+ * own query, so a title asked here opens at once and the disk keeps the answer as a
+ * window's. None for a title until TMDB answers, without a key, on an error or when TMDB
+ * has no frame: the carousel then shows the title on a plain field.
+ */
+export function useFrames(items: readonly Item[]): ReadonlyMap<string, string> {
+  const tmdb = useTmdb();
+  const answers = useQueries({
+    queries: items.map((item) => titleOptions(tmdb, item.media, item.tmdb)),
+  });
+  const frames = new Map<string, string>();
+  items.forEach((item, i) => {
+    const backdrop = answers[i]?.data?.backdrop;
+    if (backdrop) frames.set(item.id, backdrop);
+  });
+  return frames;
+}

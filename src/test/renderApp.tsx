@@ -7,6 +7,7 @@ import { createServices, type Services } from '../app/services';
 import { createFakeBackend, seedFakeRemote } from '../backend/fake';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
+import { toSearch } from '../shared/domain/place';
 import type { Catalog, Cfg, Item, View } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
 
@@ -66,7 +67,10 @@ export function createTestServices(seed: Seed = {}) {
 
 /** Where the app opens: an address, the steps of history beneath it, a card's record. */
 export interface At {
-  /** Without the base, as a link of the app has it: `/movie/603?st=liked`. */
+  /**
+   * Without the base, as a link of the app has it: `/movie/603?st=liked`. None: the list of
+   * the seeded view («Напотом»), written out; the home page is `/`.
+   */
   path?: string;
   /** Earlier steps of history, the oldest first; none: a direct link. */
   beneath?: string[];
@@ -82,6 +86,12 @@ export async function renderAppWith(services: Services, at: At = {}) {
   const history = createMemoryHistory({ initialEntries: [...beneath, href] });
   if (at.item) history.replace(href, { item: at.item });
   const router = createAppRouter(services, history);
+  if (at.path === undefined) {
+    const list = { view: services.view.get(), searching: false, q: '' };
+    history.replace(
+      router.buildLocation({ to: '/', search: toSearch(list) }).href,
+    );
+  }
   await router.load();
   return {
     ...render(<App services={services} router={router} />),

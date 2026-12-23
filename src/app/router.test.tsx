@@ -33,10 +33,10 @@ function wide() {
 }
 
 it('the router shows the catalog at the root of the site', async () => {
-  const { router } = await renderApp();
+  const { router } = await renderApp({ path: '/' });
   expect(router.state.location.publicHref).toBe('/kinoteka/');
   expect(
-    within(screen.getByRole('main')).getAllByRole('link').length,
+    (await within(screen.getByRole('main')).findAllByRole('link')).length,
   ).toBeGreaterThan(0);
 });
 
@@ -71,7 +71,7 @@ it('typing puts the query in the address; a letter is no step of history', async
 it('an address with a query opens the search with it', async () => {
   await renderApp({ path: '/?q=мат' });
   expect(searchbox()).toHaveValue('мат');
-  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
 });
 
 it('a window keeps the place of the catalog in its address', async () => {
@@ -457,4 +457,46 @@ it('an address with a tab opens the person window on it; an unknown tab opens th
     'aria-selected',
     'true',
   );
+});
+
+describe('the home page', () => {
+  const home = () => link(/^Кинотека$/);
+  const shelf = (name: string) => screen.findByRole('region', { name });
+
+  it('is the bare address: no list is current, and the last list stays the last', async () => {
+    const { services } = await renderApp({
+      path: '/',
+      view: { st: 'liked' },
+    });
+    expect(home()).toHaveAttribute('aria-current', 'page');
+    expect(link(/^Топчик \d+$/)).not.toHaveAttribute('aria-current');
+    expect(await shelf('Наугад')).toBeVisible();
+    expect(services.view.get().st).toBe('liked');
+  });
+
+  it('the logo from a list leads home and replaces the address: no step of history', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked&kind=film' });
+    expect(home()).toHaveAttribute('href', '/kinoteka/');
+    await user.click(home());
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(router.history.length).toBe(1);
+    expect(home()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
+    const { user, router, services } = await renderApp({ path: '/' });
+    await shelf('Наугад');
+    await user.click(screen.getByRole('button', { name: /^Случайно/ }));
+    await waitFor(() => expect(at(router).step).toBe(1));
+    const [, media, id] = at(router).path.split('/');
+    const rolled = services.catalog
+      .get()
+      .catalog.items.find((i) => i.media === media && i.tmdb === Number(id));
+    expect(rolled?.status).toBe('later');
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
+    );
+    expect(home()).toHaveAttribute('aria-current', 'page');
+  });
 });

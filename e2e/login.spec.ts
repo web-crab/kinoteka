@@ -1,7 +1,7 @@
 import { cards, expect, login, test } from './fixtures';
 
 test('a wrong password, then the test password', async ({ page }) => {
-  await page.goto('');
+  await page.goto('?st=later');
   const dialog = page.getByRole('dialog', { name: 'Вход' });
   await expect(
     dialog.getByText('Тестовый режим — пароль: kinoteka-test'),

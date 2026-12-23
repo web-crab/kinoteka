@@ -3,7 +3,8 @@ import { expect, login, test } from './fixtures';
 test('the lists sit in a bar at the bottom of a phone and in a column on the left of a computer', async ({
   page,
 }, info) => {
-  await page.goto('');
+  // A list: the home page has no title.
+  await page.goto('?st=later');
   await login(page);
   const lists = await page
     .getByRole('navigation', { name: 'Статусы' })
@@ -29,7 +30,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
     await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
     const found = await page
       .getByRole('main')
-      .getByRole('heading', { level: 2, name: /^В кинотеке/ })
+      .getByRole('heading', { level: 2, name: /^Добавлено/ })
       .boundingBox();
     expect(found?.y).toBe(logo?.y);
     expect(found?.height).toBe(logo?.height);
@@ -48,7 +49,7 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the test sets the widths itself');
-  await page.goto('');
+  await page.goto('?st=later');
   await login(page);
   const main = page.getByRole('main');
   const card = main.getByRole('link').first();

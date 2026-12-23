@@ -82,13 +82,20 @@ test('search page: history, a title closes back to the search, the field keeps i
     name: 'Очистить',
     exact: true,
   });
-  // Any click among the results remembers the query; not the centre of main, a card may be there.
-  await field.fill('очень длинный запрос про матрицу и всё остальное');
-  await main.getByRole('heading', { level: 2 }).first().click();
+  // A card opened from the results remembers the query.
+  await field.fill('матрица');
+  await main
+    .getByRole('region', { name: 'Добавлено' })
+    .getByRole('link')
+    .first()
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
   await clearField.click();
   const row = main
     .getByRole('list', { name: 'Недавние запросы' })
-    .getByRole('button', { name: /^очень длинный запрос/ });
+    .getByRole('button', { name: 'матрица', exact: true });
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(40);
   // The search is in the address, but no step of the browser history.
@@ -96,7 +103,7 @@ test('search page: history, a title closes back to the search, the field keeps i
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(0);
 
   await field.fill('форрест');
-  const found = page.getByRole('region', { name: 'В каталоге' });
+  const found = page.getByRole('region', { name: 'Все результаты' });
   const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('dialog');
@@ -130,7 +137,7 @@ test('search page: history, a title closes back to the search, the field keeps i
   ).toBeVisible();
 });
 
-test('search shows people between own and TMDB titles; a person closes back to the query', async ({
+test('search shows people first, then own and TMDB titles; a person closes back to the query', async ({
   page,
 }) => {
   await page.goto('');
@@ -144,9 +151,9 @@ test('search shows people between own and TMDB titles; a person closes back to t
     .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
   await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-    /^В кинотеке/,
     /^Люди/,
-    /^В каталоге/,
+    /^Добавлено/,
+    /^Все результаты/,
   ]);
   // A person's photo is 2:3, at least 120 px wide; name and job 14 px. The photo's
   // frame: the picture in it grows under the pointer.
@@ -166,4 +173,42 @@ test('search shows people between own and TMDB titles; a person closes back to t
   await expect(page).toHaveURL(/\/kinoteka\/\?q=%D1%80%D0%B8$/);
   await expect(field).toHaveValue('ри');
   await expect(keanu).toBeVisible();
+});
+
+test('the site opens on the home page: shelves in rows; a card’s window and «Назад» return to them', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await expect(
+    page.getByRole('link', { name: 'Кинотека' }),
+  ).toHaveAttribute('aria-current', 'page');
+  // The carousel: titles at random, the first on show.
+  const carousel = page.getByRole('region', { name: 'Наугад' });
+  await expect(carousel.getByRole('link').first()).toBeVisible();
+  // «Последнее»: the fixture's three titles of «Напотом», the newest first.
+  const latest = page.getByRole('region', { name: 'Последнее' });
+  await expect(latest.getByRole('link')).toHaveCount(3);
+  // A shelf is one row of five cards: on a computer they fit as the list's grid does,
+  // on a phone the row scrolls sideways.
+  const top = page.getByRole('region', { name: 'Из топ-250' });
+  const row = await top.getByRole('link').evaluateAll((links) => {
+    const posters = links.map((l) => l.getBoundingClientRect());
+    const scroller = links[0]!.closest('.overflow-x-auto')!;
+    return {
+      cards: posters.length,
+      tops: new Set(posters.map((r) => Math.round(r.top))).size,
+      wider: scroller.scrollWidth > scroller.clientWidth,
+    };
+  });
+  const phone = page.viewportSize()!.width < 640;
+  expect(row).toEqual({ cards: 5, tops: 1, wider: phone });
+  await latest.getByRole('link', { name: /Ходячий замок/ }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Ходячий замок' }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/$/);
+  await expect(latest).toBeVisible();
 });
