@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { cx } from '../../shared/lib/cx';
 
 /**
- * The basket at the end of the tags' row (not in the window's corner, where «закрыть» is
- * looked for): the first tap asks «Точно убрать?», the second removes.
+ * The basket at the right of the tags' row (not in the window's corner, where «закрыть»
+ * is looked for): the first tap asks «Точно убрать?», the second removes.
  */
-export function TrashButton(props: { onConfirm(): void; className?: string }) {
+export function TrashButton(props: { onConfirm(): void }) {
   const [armed, setArmed] = useState(false);
   return (
     <button
@@ -27,7 +27,6 @@ export function TrashButton(props: { onConfirm(): void; className?: string }) {
         armed
           ? 'border-accent px-3 text-accent'
           : 'border-mauve-800 text-mauve-400 hover:text-mauve-200',
-        props.className,
       )}
     >
       <Trash2 size={16} strokeWidth={2.2} aria-hidden="true" />
@@ -37,18 +36,13 @@ export function TrashButton(props: { onConfirm(): void; className?: string }) {
 }
 
 /**
- * In the basket's place once the title is removed: «Убрано» and «Отменить»,
+ * In the basket's place, at the right, once the title is removed: «Убрано» and «Отменить»,
  * which puts the record back as it was. It stays while the window is open and the title
  * is not saved again.
  */
-export function Removed(props: { onUndo(): void; className?: string }) {
+export function Removed(props: { onUndo(): void }) {
   return (
-    <div
-      className={cx(
-        'flex h-10 flex-none items-center gap-2.5 text-sm font-semibold text-mauve-400',
-        props.className,
-      )}
-    >
+    <div className="flex h-10 flex-none items-center gap-2.5 self-end text-sm font-semibold text-mauve-400">
       <span className="whitespace-nowrap">Убрано</span>
       <button
         type="button"

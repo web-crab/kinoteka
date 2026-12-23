@@ -15,8 +15,6 @@ import type {
 export interface Episode {
   season: number;
   episode: number;
-  /** '' when TMDB only numbers it («Эпизод 6»). */
-  name: string;
   /** «2026-12-28»: the day of the first showing, where the series is made. */
   date: string;
   /** The last one of its season. */
@@ -66,16 +64,11 @@ export interface TitleWindow {
   episodes: Episode[];
 }
 
-/** «Эпизод 6», «Episode 6», «Серия 6»: a number, not a name. */
-const NUMBERED = /^(эпизод|серия|episode)\s*\d+$/i;
-
 function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
   if (!e?.air_date || !e.season_number || !e.episode_number) return null;
-  const name = (e.name ?? '').trim();
   return {
     season: e.season_number,
     episode: e.episode_number,
-    name: NUMBERED.test(name) ? '' : name,
     date: e.air_date.slice(0, 10),
     ...(e.episode_type === 'finale' ? { finale: true as const } : {}),
   };

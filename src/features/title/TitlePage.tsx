@@ -246,9 +246,7 @@ export function TitlePage(props: { media: Media; id: number }) {
           <TrashButton onConfirm={remove} />
         </div>
       ) : (
-        removed?.item.id === itemId && (
-          <Removed onUndo={undo} className="self-end" />
-        )
+        removed?.item.id === itemId && <Removed onUndo={undo} />
       )}
       {/* Gone up out of sight: the sticky bar takes over. */}
       <span

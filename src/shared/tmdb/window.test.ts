@@ -268,11 +268,10 @@ describe('the plot, the trailer and the schedule', () => {
     );
     expect(w.season).toBe(3);
     expect(w.episodes).toEqual([
-      { season: 3, episode: 4, name: 'Четвёртая', date: '2026-12-20' },
+      { season: 3, episode: 4, date: '2026-12-20' },
       {
         season: 3,
         episode: 5,
-        name: 'Пятая',
         date: '2026-12-27',
         finale: true,
       },
@@ -290,7 +289,7 @@ describe('the plot, the trailer and the schedule', () => {
     });
   });
 
-  it("a season's episodes: the dated ones, a name that only numbers the episode left out", () => {
+  it("a season's episodes: the dated ones, without their names", () => {
     expect(
       mapSeason({
         episodes: [
@@ -317,9 +316,9 @@ describe('the plot, the trailer and the schedule', () => {
         ],
       }),
     ).toEqual([
-      { season: 3, episode: 5, name: 'Пятая', date: '2026-12-27' },
-      { season: 3, episode: 6, name: '', date: '2027-01-03' },
-      { season: 3, episode: 7, name: '', date: '2027-01-10', finale: true },
+      { season: 3, episode: 5, date: '2026-12-27' },
+      { season: 3, episode: 6, date: '2027-01-03' },
+      { season: 3, episode: 7, date: '2027-01-10', finale: true },
     ]);
   });
 });

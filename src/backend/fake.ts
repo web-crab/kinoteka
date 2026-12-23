@@ -94,10 +94,9 @@ const isoDay = (d: Date) =>
 
 /**
  * Its season around today, an episode a week: the fourth came two days ago, the fifth
- * comes in five days, the seventh is the finale. The first three have names.
+ * comes in five days, the seventh is the finale.
  */
 function airingSeason(now: Date): TmdbEpisode[] {
-  const names = ['Дорога на запад', 'Сиэтл', 'Долгая зима'];
   return Array.from({ length: AIRING.episodes }, (_, i) => {
     const day = new Date(now);
     day.setDate(day.getDate() + (i - AIRING.aired) * 7 + 5);
@@ -105,7 +104,6 @@ function airingSeason(now: Date): TmdbEpisode[] {
       air_date: isoDay(day),
       season_number: AIRING.season,
       episode_number: i + 1,
-      name: names[i] ?? `Эпизод ${i + 1}`,
       episode_type: i + 1 === AIRING.episodes ? 'finale' : 'standard',
     };
   });

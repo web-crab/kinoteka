@@ -6,8 +6,8 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 /**
  * «Новые серии» of a series that still airs: the episodes ahead in two columns (one on a
  * phone), the nearest first and brighter, each with its day and how soon; the season is in
- * the heading. No names: TMDB has none in Russian for an episode ahead. The days are
- * TMDB's, of the first showing where the series is made. Nothing without episodes ahead.
+ * the heading. No names: TMDB has none in Russian for an episode ahead, so the window's
+ * answer keeps none. The days are TMDB's, of the first showing where the series is made. Nothing without episodes ahead.
  */
 export function Schedule(props: { episodes: readonly Episode[] }) {
   const first = props.episodes[0];
