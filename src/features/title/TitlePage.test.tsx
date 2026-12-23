@@ -247,41 +247,6 @@ it('trash asks once more, then removes; the window stays', async () => {
   );
 });
 
-it('«Отменить» after the basket puts the record back as it was: its list, tags, dates and place', async () => {
-  const { user, services, backend } = await renderApp({ path: '/movie/603' });
-  const before = structuredClone(services.catalog.get().catalog.items);
-  await within(win()).findByRole('group', { name: 'Список' });
-  await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  );
-  await user.click(
-    within(win()).getByRole('button', { name: 'Точно убрать?' }),
-  );
-  expect(itemOf(services, 'movie:603')).toBeUndefined();
-  await user.click(within(win()).getByRole('button', { name: 'Отменить' }));
-  expect(services.catalog.get().catalog.items).toEqual(before);
-  expect(within(win()).queryByRole('button', { name: 'Отменить' })).toBeNull();
-  expect(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  ).toBeVisible();
-  await waitFor(() => expect(backend.remote.catalog().items).toEqual(before));
-  expect(backend.remote.log()).toContain('restore: Матрица');
-});
-
-it('a list chosen after the basket saves the title anew: nothing is left to undo', async () => {
-  const { user, services } = await renderApp({ path: '/movie/603' });
-  const lists = await within(win()).findByRole('group', { name: 'Список' });
-  await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  );
-  await user.click(
-    within(win()).getByRole('button', { name: 'Точно убрать?' }),
-  );
-  await user.click(within(lists).getByRole('button', { name: 'Пойдет' }));
-  expect(itemOf(services, 'movie:603')).toMatchObject({ status: 'meh' });
-  expect(within(win()).queryByRole('button', { name: 'Отменить' })).toBeNull();
-});
-
 it('404 keeps the window usable: the title can be saved, removed and saved again', async () => {
   const lost = { ...reloaded, id: 'movie:1', tmdb: 1 };
   const { user, services, router } = await renderApp({

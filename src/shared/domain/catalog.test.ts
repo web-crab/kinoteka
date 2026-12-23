@@ -9,7 +9,6 @@ import {
   fix,
   kindOf,
   removeItem,
-  restoreItem,
   renameTag,
   setStatus,
   toggleTag,
@@ -190,43 +189,6 @@ describe('recipes', () => {
     const c: Catalog = { items: [{ ...matrix }, { ...arcane }], tags: [] };
     removeItem('movie:603')(c);
     expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
-  });
-
-  it('restoreItem puts a removed title back as it was, at its place', () => {
-    const mine: Item = {
-      ...matrix,
-      status: 'liked',
-      tags: ['киберпанк'],
-      added: '2026-01-01T00:00:00.000Z',
-      updated: '2026-02-01T00:00:00.000Z',
-      from: 'rezka:топчики',
-    };
-    const c: Catalog = {
-      items: [{ ...arcane }, mine, { ...arcane, id: 'tv:1' }],
-      tags: ['киберпанк'],
-    };
-    removeItem(mine.id)(c);
-    restoreItem(mine, 1)(c);
-    expect(c.items.map((i) => i.id)).toEqual(['tv:94605', 'movie:603', 'tv:1']);
-    expect(c.items[1]).toEqual(mine);
-    expect(c.items[1]!.tags).not.toBe(mine.tags);
-  });
-
-  it('restoreItem: a shorter catalog takes the title at its end; a deleted tag comes back', () => {
-    const mine: Item = { ...matrix, status: 'liked', tags: ['киберпанк'] };
-    const c: Catalog = { items: [{ ...arcane }], tags: [] };
-    restoreItem(mine, 7)(c);
-    expect(c.items.map((i) => i.id)).toEqual(['tv:94605', 'movie:603']);
-    expect(c.tags).toEqual(['киберпанк']);
-  });
-
-  it('restoreItem leaves a title saved again since as it is', () => {
-    const c: Catalog = {
-      items: [{ ...matrix, status: 'later' }],
-      tags: [],
-    };
-    restoreItem({ ...matrix, status: 'liked' }, 0)(c);
-    expect(c.items).toEqual([{ ...matrix, status: 'later' }]);
   });
 });
 

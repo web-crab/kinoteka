@@ -102,25 +102,6 @@ export function removeItem(id: string): Recipe {
   };
 }
 
-/**
- * «Отменить» after the basket: the record as it was, list, tags and dates, back at its
- * place `at` among the titles (the end when the catalog has got shorter). Its tags that
- * were deleted meanwhile come back to the catalog's. A title saved again since stays as
- * it is now.
- */
-export function restoreItem(item: Item, at: number): Recipe {
-  return (c) => {
-    if (find(c, item.id)) return;
-    c.items.splice(Math.min(Math.max(at, 0), c.items.length), 0, {
-      ...item,
-      ...(item.tags ? { tags: [...item.tags] } : {}),
-    });
-    for (const tag of item.tags ?? []) {
-      if (!c.tags.includes(tag)) c.tags.push(tag);
-    }
-  };
-}
-
 /** Rename a tag; renaming into an existing tag merges the two. */
 export function renameTag(from: string, to: string): Recipe {
   const swap = (t: string) => (t === from ? to : t);
@@ -145,7 +126,6 @@ export function deleteTag(tag: string): Recipe {
 /** Commit messages in kinoteka-data, as the old site wrote them. */
 export const commitMessage = {
   status: (statusName: string, title: string) => `${statusName}: ${title}`,
-  restore: (title: string) => `restore: ${title}`,
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
   remove: (title: string) => `delete: ${title}`,

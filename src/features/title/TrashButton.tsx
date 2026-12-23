@@ -1,4 +1,4 @@
-import { Trash2, Undo2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { cx } from '../../shared/lib/cx';
 
@@ -32,26 +32,5 @@ export function TrashButton(props: { onConfirm(): void }) {
       <Trash2 size={16} strokeWidth={2.2} aria-hidden="true" />
       {armed && 'Точно убрать?'}
     </button>
-  );
-}
-
-/**
- * In the basket's place, at the right, once the title is removed: «Убрано» and «Отменить»,
- * which puts the record back as it was. It stays while the window is open and the title
- * is not saved again.
- */
-export function Removed(props: { onUndo(): void }) {
-  return (
-    <div className="flex h-10 flex-none items-center gap-2.5 self-end text-sm font-semibold text-mauve-400">
-      <span className="whitespace-nowrap">Убрано</span>
-      <button
-        type="button"
-        onClick={props.onUndo}
-        className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-mauve-800 bg-mauve-950/85 px-3.5 text-sm font-bold text-mauve-100 hover:bg-mauve-900 active:scale-[0.97] motion-safe:transition-transform"
-      >
-        <Undo2 size={16} strokeWidth={2.2} aria-hidden="true" />
-        Отменить
-      </button>
-    </div>
   );
 }

@@ -92,13 +92,14 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   };
 }
 
-/** What the frame viewer shows of a title: TMDB's answer alone, no cards. */
-export function useViewer(
-  media: Media,
-  id: number,
-): { stills: readonly string[]; trailer: string } {
-  const data = useTitleWindow(media, id).data;
-  return { stills: data?.stills ?? NO_STILLS, trailer: data?.trailer ?? '' };
+/** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
+export function useStills(media: Media, id: number): readonly string[] {
+  return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+}
+
+/** YouTube's id of a title's trailer; '' without one or before TMDB's answer. */
+export function useTrailer(media: Media, id: number): string {
+  return useTitleWindow(media, id).data?.trailer ?? '';
 }
 
 /**

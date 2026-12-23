@@ -1,11 +1,9 @@
 import { ExternalLink, Star } from 'lucide-react';
-import { useState } from 'react';
 import { useCfg, useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
   commitMessage,
   removeItem,
-  restoreItem,
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
@@ -33,11 +31,12 @@ import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { Neighbours } from './Neighbours';
 import { Schedule } from './Schedule';
-import { Stills, TrailerButton } from './Stills';
+import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
-import { Removed, TrashButton } from './TrashButton';
+import { TrailerButton } from './Trailer';
+import { TrashButton } from './TrashButton';
 
 /** The heading over two directors or creators. */
 const MANY = { Режиссёр: 'Режиссёры', Создатель: 'Создатели' } as const;
@@ -125,14 +124,12 @@ function Facts(props: {
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // A line of each kind: the type (a film is not called one), the years and the length;
-  // the countries; the genres. A length is never split.
-  const when = [
-    props.kind === KIND_NAMES.film ? '' : props.kind,
-    card.years,
-    glued(card.more),
-    glued(data.episode),
-  ].filter(Boolean);
+  // A line of each kind: the years and the countries; the type and the length; the
+  // genres. A length is never split.
+  const when = [card.years, data.countries].filter(Boolean);
+  const what = [props.kind, glued(card.more), glued(data.episode)].filter(
+    Boolean,
+  );
   const genres = card.genres.charAt(0).toUpperCase() + card.genres.slice(1);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
@@ -160,7 +157,7 @@ function Facts(props: {
           {!hasOrig && age}
         </div>
       )}
-      {data.countries && <div>{data.countries}</div>}
+      <div>{what.join(', ')}</div>
       {genres && <div>{genres}</div>}
       <div className="flex flex-wrap items-center gap-2">
         <Score value={card.rating} />
@@ -185,10 +182,6 @@ export function TitlePage(props: { media: Media; id: number }) {
   const nav = useOverlay();
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     useTitle(media, id, nav.item);
-  // The record the basket took, and its place: «Отменить» puts it back there.
-  const [removed, setRemoved] = useState<{ item: Item; at: number } | null>(
-    null,
-  );
   const [passed, sentinel] = usePassed();
   // The top the card found the title in: of its type, or of the other type of its kind
   // on TMDB when IMDb counts it otherwise (a cartoon or not).
@@ -206,17 +199,10 @@ export function TitlePage(props: { media: Media; id: number }) {
         setStatus(base, s.key, mine?.kind ?? base.kind, now()),
         commitMessage.status(s.name, base.title),
       );
-      setRemoved(null);
       services.notify(`«${base.title}» → ${s.name}`);
     });
   const remove = () => {
     if (!mine) return;
-    setRemoved({
-      item: mine,
-      at: services.catalog
-        .get()
-        .catalog.items.findIndex((i) => i.id === mine.id),
-    });
     services.catalog.change(
       removeItem(mine.id),
       commitMessage.remove(mine.title),
@@ -225,28 +211,17 @@ export function TitlePage(props: { media: Media; id: number }) {
     // The window stays; the basket goes away with the record.
     document.getElementById('window-title')?.focus({ preventScroll: true });
   };
-  const undo = () => {
-    if (!removed) return;
-    services.catalog.change(
-      restoreItem(removed.item, removed.at),
-      commitMessage.restore(removed.item.title),
-    );
-    setRemoved(null);
-    services.notify(`«${removed.item.title}» снова в кинотеке`);
-  };
   // The basket at the right of the tags' row, level with the poster's bottom.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
-      {mine ? (
+      {mine && (
         <div className="flex w-full items-end gap-2">
           <div className="min-w-0 flex-1">
             <TagMenu item={mine} />
           </div>
           <TrashButton onConfirm={remove} />
         </div>
-      ) : (
-        removed?.item.id === itemId && <Removed onUndo={undo} />
       )}
       {/* Gone up out of sight: the sticky bar takes over. */}
       <span

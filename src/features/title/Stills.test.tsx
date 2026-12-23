@@ -96,65 +96,38 @@ it('← and → go between the frames, keys and the wide zones at the sides, not
   await user.keyboard('{ArrowLeft}');
   await user.click(within(v).getByRole('button', { name: 'Предыдущий кадр' }));
   expect(within(v).getByText('1 / 19')).toBeVisible();
-  // Before the first frame, the trailer: the first of all.
-  await user.keyboard('{ArrowLeft}');
-  expect(within(v).queryByText('1 / 19')).toBeNull();
-  expect(
-    within(v).queryByRole('button', { name: 'Предыдущий кадр' }),
-  ).toBeNull();
-  await user.keyboard('{ArrowLeft}');
-  await user.keyboard('{ArrowRight}');
-  expect(within(v).getByText('1 / 19')).toBeVisible();
 });
 
 const player = (v: HTMLElement) => v.querySelector('iframe');
 
-it('«Трейлер» opens the viewer of the frames at the trailer, a step of history; the player is there only while the trailer is open', async () => {
+it('«Трейлер» opens the trailer over the window, a step of history; «Закрыть» is a step back and the player goes', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
   });
   await user.click(await screen.findByRole('button', { name: 'Трейлер' }));
-  const v = await viewer();
-  expect(at(router)).toMatchObject({
-    path: '/movie/603/stills',
-    search: { n: 0 },
-    step: 2,
-  });
+  const v = await screen.findByRole('dialog', { name: 'Трейлер' });
+  expect(at(router)).toMatchObject({ path: '/movie/603/trailer', step: 2 });
   expect(player(v)).toHaveAttribute(
     'src',
     expect.stringMatching(
       /^https:\/\/www\.youtube-nocookie\.com\/embed\/vKQi3bBA1y8\?/,
     ),
   );
-  const strip = within(v).getByRole('group', { name: 'Все кадры' });
-  expect(
-    within(strip).getByRole('button', { name: 'Трейлер' }),
-  ).toHaveAttribute('aria-current', 'true');
-  // The next slide is the first frame: the player goes, and its sound with it.
-  await user.keyboard('{ArrowRight}');
-  expect(within(v).getByText('1 / 19')).toBeVisible();
-  expect(player(v)).toBeNull();
-  await user.click(within(strip).getByRole('button', { name: 'Трейлер' }));
-  expect(player(v)).not.toBeNull();
   await user.click(within(v).getByRole('button', { name: 'Закрыть' }));
   await waitFor(() =>
     expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 }),
   );
+  expect(document.querySelector('iframe')).toBeNull();
 });
 
-it('a title without a trailer has no «Трейлер», and its viewer starts at the first frame', async () => {
+it('a title without a trailer has no «Трейлер»', async () => {
   const { services, backend } = createTestServices();
   const raw = structuredClone(movie603) as TmdbDetails;
   raw.videos = { results: [] };
   vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockResolvedValue(raw);
-  await renderAppWith(services, { path: '/movie/603/stills?n=0' });
-  const v = await viewer();
-  expect(await within(v).findByText('1 / 19')).toBeVisible();
-  expect(player(v)).toBeNull();
-  expect(
-    within(v).queryByRole('button', { name: 'Предыдущий кадр' }),
-  ).toBeNull();
+  await renderAppWith(services, { path: '/movie/603' });
+  await frames();
   expect(screen.queryByRole('button', { name: 'Трейлер' })).toBeNull();
 });
 

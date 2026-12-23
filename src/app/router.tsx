@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from 'react';
 import { PersonPage } from '../features/person/PersonPage';
 import { PhotoViewer } from '../features/person/Photos';
+import { Trailer } from '../features/title/Trailer';
 import SettingsPage from '../features/settings/SettingsPage';
 import TagsPage from '../features/tags/TagsPage';
 import { StillViewer } from '../features/title/Stills';
@@ -139,16 +140,14 @@ function TvWindow(): ReactNode {
   );
 }
 
-/** The frame the frames open at, from 1: `/movie/603/stills?n=3`; 0 is the trailer. */
+/** The frame the frames open at, from 1: `/movie/603/stills?n=3`. */
 export interface StillsSearch {
   n?: number;
 }
 
 const readStills = (raw: Record<string, unknown>): StillsSearch => {
   const n = Number(raw.n);
-  return raw.n !== undefined && raw.n !== '' && Number.isInteger(n) && n >= 0
-    ? { n }
-    : {};
+  return Number.isInteger(n) && n > 0 ? { n } : {};
 };
 
 /** A title's frames over its window, the whole screen: a step of history. */
@@ -171,6 +170,23 @@ const tvStillsRoute = createRoute({
     const { id } = tvRoute.useParams();
     const { n } = tvStillsRoute.useSearch();
     return <StillViewer media="tv" id={id} n={n ?? 1} />;
+  },
+});
+
+/** A title's trailer over its window: a step of history. */
+const movieTrailerRoute = createRoute({
+  getParentRoute: () => movieRoute,
+  path: 'trailer',
+  component: function MovieTrailer() {
+    return <Trailer media="movie" id={movieRoute.useParams().id} />;
+  },
+});
+
+const tvTrailerRoute = createRoute({
+  getParentRoute: () => tvRoute,
+  path: 'trailer',
+  component: function TvTrailer() {
+    return <Trailer media="tv" id={tvRoute.useParams().id} />;
   },
 });
 
@@ -204,7 +220,7 @@ const personPhotosRoute = createRoute({
   component: function PersonPhotos() {
     const { id } = personRoute.useParams();
     const { n } = personPhotosRoute.useSearch();
-    return <PhotoViewer id={id} n={n || 1} />;
+    return <PhotoViewer id={id} n={n ?? 1} />;
   },
 });
 
@@ -274,8 +290,12 @@ const unknownRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   catalogRoute,
   windowRoute.addChildren([
-    movieRoute.addChildren([sheetsOver(movieRoute), movieStillsRoute]),
-    tvRoute.addChildren([sheetsOver(tvRoute), tvStillsRoute]),
+    movieRoute.addChildren([
+      sheetsOver(movieRoute),
+      movieStillsRoute,
+      movieTrailerRoute,
+    ]),
+    tvRoute.addChildren([sheetsOver(tvRoute), tvStillsRoute, tvTrailerRoute]),
     personRoute.addChildren([sheetsOver(personRoute), personPhotosRoute]),
   ]),
   sheetsOver(rootRoute),
