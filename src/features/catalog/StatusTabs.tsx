@@ -17,7 +17,7 @@ export function StatusTabs() {
   return (
     <nav
       aria-label="Статусы"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mauve-800 bg-mauve-950/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-mauve-800 bg-mauve-950/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       {STATUSES.map((s) => (
         <PlaceLink

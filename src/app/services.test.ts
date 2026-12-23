@@ -169,10 +169,10 @@ describe('createServices', () => {
 
   it('persists config and view', () => {
     const { services, storage } = fakeServices();
-    services.view.set((v) => ({ ...v, st: 'meh' }));
+    services.view.set((v) => ({ ...v, st: 'watched' }));
     services.config.set((c) => ({ ...c, tmdb: 'new' }));
     expect(JSON.parse(storage.getItem('kt-dev.view')!)).toMatchObject({
-      st: 'meh',
+      st: 'watched',
     });
     expect(JSON.parse(storage.getItem('kt-dev.cfg')!)).toMatchObject({
       tmdb: 'new',

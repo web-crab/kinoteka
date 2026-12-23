@@ -23,8 +23,7 @@ describe('sections', () => {
     expect(countByStatus(items)).toEqual({
       later: 3,
       liked: 3,
-      meh: 1,
-      disliked: 1,
+      watched: 2,
       dropped: 1,
     });
   });

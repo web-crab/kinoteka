@@ -354,11 +354,11 @@ describe('change', () => {
     const remote = new FakeRemote(catalog(), 's1');
     const { store } = setup({ saved: catalog(), remote });
     const arcane = catalog().items.find((i) => i.id === 'tv:94605')!;
-    store.change(setStatus(arcane, 'meh', 'animseries', now), 'Пойдет: Аркейн');
+    store.change(setStatus(arcane, 'watched', 'animseries', now), 'Смотрено: Аркейн');
     await store.idle();
     expect(
       remote.pushes[0]!.catalog.items.find((i) => i.id === 'tv:94605'),
-    ).toMatchObject({ status: 'meh', from: 'rezka:топчики', updated: now });
+    ).toMatchObject({ status: 'watched', from: 'rezka:топчики', updated: now });
   });
 
   it('busy() is true while saving, and not after', async () => {

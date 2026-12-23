@@ -40,9 +40,8 @@ it('shows status tabs with counts', async () => {
   for (const name of [
     'Напотом 3',
     'Топчик 3',
-    'Пойдет 1',
-    'Такое 1',
-    'Мимо 1',
+    'Смотрено 2',
+    'Брошено 1',
   ]) {
     expect(tab(name)).toBeVisible();
   }
@@ -172,12 +171,12 @@ it('the search is a place like a list: no list is current, the tags are those of
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   await user.type(search, 'мат');
   expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
-  await user.click(tab('Пойдет 1'));
+  await user.click(tab('Смотрено 2'));
   // The field keeps its text for a return to the search; the list is no search.
   expect(search).toHaveValue('мат');
-  expect(tab('Пойдет 1')).toHaveAttribute('aria-current', 'page');
+  expect(tab('Смотрено 2')).toHaveAttribute('aria-current', 'page');
   await user.click(search);
-  expect(tab('Пойдет 1')).not.toHaveAttribute('aria-current');
+  expect(tab('Смотрено 2')).not.toHaveAttribute('aria-current');
   expect(
     await screen.findByRole('region', { name: 'Добавлено' }),
   ).toBeVisible();

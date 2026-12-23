@@ -1,4 +1,4 @@
-export type Status = 'later' | 'liked' | 'meh' | 'disliked' | 'dropped';
+export type Status = 'later' | 'liked' | 'watched' | 'dropped';
 export type Kind = 'film' | 'series' | 'cartoon' | 'animseries';
 export type KindFilter = Kind | 'all';
 export type Media = 'movie' | 'tv';

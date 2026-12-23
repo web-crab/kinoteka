@@ -86,8 +86,8 @@ describe('the place of an address', () => {
   });
 
   it('a list with its type and tags; a list has no query', () => {
-    expect(toPlace({ st: 'meh', tag: ['a'], q: 'мат' }, LAST)).toEqual(
-      list({ st: 'meh', tg: ['a'] }),
+    expect(toPlace({ st: 'watched', tag: ['a'], q: 'мат' }, LAST)).toEqual(
+      list({ st: 'watched', tg: ['a'] }),
     );
     // Without a list the type alone shows the first list.
     expect(toPlace({ kind: 'series' }, LAST)).toEqual(list({ kd: 'series' }));
@@ -107,7 +107,7 @@ describe('the place of an address', () => {
       q: '',
       top: 'series',
     });
-    expect(toPlace({ top: 'all', st: 'meh', q: 'мат' }, LAST)).toEqual({
+    expect(toPlace({ top: 'all', st: 'watched', q: 'мат' }, LAST)).toEqual({
       view: { ...LAST, kd: 'all' },
       searching: false,
       q: '',
@@ -122,7 +122,7 @@ describe('the place of an address', () => {
   });
 
   it('the list on screen: none on the search and in the top', () => {
-    expect(listOf(list({ st: 'meh' }))).toBe('meh');
+    expect(listOf(list({ st: 'watched' }))).toBe('watched');
     expect(listOf(search({}, 'мат'))).toBeNull();
     expect(listOf(top('film'))).toBeNull();
   });
@@ -144,14 +144,14 @@ describe('the place of an address', () => {
   it('views are the same when they show the same', () => {
     expect(sameView(LAST, { ...LAST, tg: ['x'] })).toBe(true);
     expect(sameView(LAST, { ...LAST, tg: [] })).toBe(false);
-    expect(sameView(LAST, { ...LAST, st: 'meh' })).toBe(false);
+    expect(sameView(LAST, { ...LAST, st: 'watched' })).toBe(false);
   });
 });
 
 describe('moves', () => {
   it('another list drops the tags and keeps the type', () => {
     const here = list({ kd: 'film', tg: ['a'] });
-    expect(pickList(here, 'meh')).toEqual(list({ st: 'meh', kd: 'film' }));
+    expect(pickList(here, 'watched')).toEqual(list({ st: 'watched', kd: 'film' }));
     // The same list stays as it is.
     expect(pickList(here, 'later')).toBe(here);
     // From the search: the list, without the query.
@@ -210,8 +210,8 @@ describe('the home page', () => {
   });
 
   it('is one step from a list, the search and a top; the last list stays under it', () => {
-    expect(pickHome(list({ st: 'meh', kd: 'film', tg: ['a'] }))).toEqual({
-      view: { st: 'meh', kd: 'film', tg: ['a'], nt: false },
+    expect(pickHome(list({ st: 'watched', kd: 'film', tg: ['a'] }))).toEqual({
+      view: { st: 'watched', kd: 'film', tg: ['a'], nt: false },
       searching: false,
       q: '',
       home: true,

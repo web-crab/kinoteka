@@ -68,12 +68,12 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   const win = await openMatrix(page);
 
   const lists = win.getByRole('group', { name: 'Список' });
-  await lists.getByRole('button', { name: 'Пойдет' }).click();
-  await expect(lists.getByRole('button', { name: 'Пойдет' })).toHaveAttribute(
+  await lists.getByRole('button', { name: 'Смотрено' }).click();
+  await expect(lists.getByRole('button', { name: 'Смотрено' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('status')).toHaveText('«Матрица» → Пойдет');
+  await expect(page.getByRole('status')).toHaveText('«Матрица» → Смотрено');
 
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Теги фильма' });
@@ -343,8 +343,8 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
     expect(box.width).toBeCloseTo(panel.width, 0);
     expect(box.height).toBeLessThan(70);
   }).toPass();
-  await bar.getByRole('button', { name: 'Пойдет' }).click();
-  await expect(bar.getByRole('button', { name: 'Пойдет' })).toHaveAttribute(
+  await bar.getByRole('button', { name: 'Смотрено' }).click();
+  await expect(bar.getByRole('button', { name: 'Смотрено' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

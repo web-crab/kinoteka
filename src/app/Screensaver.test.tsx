@@ -46,7 +46,7 @@ function catalogWith(change: (c: Catalog) => void): Catalog {
 }
 const matrixLater = () =>
   catalogWith((c) => {
-    for (const i of c.items) i.status = i.id === 'movie:603' ? 'later' : 'meh';
+    for (const i of c.items) i.status = i.id === 'movie:603' ? 'later' : 'watched';
   });
 
 /** The app after `IDLE` without input. */
@@ -56,7 +56,7 @@ async function idleApp(catalog: Catalog) {
     toFake: ['setTimeout', 'clearTimeout'],
     shouldAdvanceTime: true,
   });
-  const app = await renderApp({ catalog, view: { st: 'meh' } });
+  const app = await renderApp({ catalog, view: { st: 'watched' } });
   await screen.findByRole('link', { name: /^Во все тяжкие/ });
   const asked = vi.spyOn(app.backend.tmdb(TEST_CFG)!, 'details');
   act(() => void vi.advanceTimersByTime(IDLE));

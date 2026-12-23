@@ -91,9 +91,9 @@ it(
   'a list or the search field leads out of the top, the type kept',
   async () => {
     const { user, router } = await renderApp({ path: '/?top=series' });
-    await user.click(screen.getByRole('link', { name: /^Пойдет/ }));
+    await user.click(screen.getByRole('link', { name: /^Смотрено/ }));
     expect(router.state.location.search).toEqual({
-      st: 'meh',
+      st: 'watched',
       kind: 'series',
     });
     await user.click(searchbox());

@@ -100,8 +100,8 @@ it('«Назад» brings the query of its step back to the field', async () => 
 
 it('the last list opens a bare address; the tags of the search never become its', async () => {
   const { user, services } = await renderApp({ view: { st: 'liked' } });
-  await user.click(link(/^Пойдет \d+$/));
-  await waitFor(() => expect(services.view.get().st).toBe('meh'));
+  await user.click(link(/^Смотрено \d+$/));
+  await waitFor(() => expect(services.view.get().st).toBe('watched'));
   await user.type(searchbox(), 'мат');
   await user.click(await screen.findByRole('link', { name: /^пересмотреть/ }));
   await waitFor(() =>
@@ -111,7 +111,7 @@ it('the last list opens a bare address; the tags of the search never become its'
     ),
   );
   expect(services.view.get()).toEqual({
-    st: 'meh',
+    st: 'watched',
     kd: 'all',
     tg: [],
     nt: false,

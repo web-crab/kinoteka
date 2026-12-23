@@ -23,7 +23,7 @@ const itemOf = (
   services: Awaited<ReturnType<typeof renderApp>>['services'],
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
-const STATUS_NAMES = ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо'];
+const STATUS_NAMES = ['Напотом', 'Топчик', 'Смотрено', 'Брошено'];
 
 /** The fixture catalog without the Matrix: its window is one of a title not saved yet. */
 function withoutMatrix() {
@@ -292,10 +292,10 @@ it("removed without TMDB's answer, a title keeps its name and lists and goes bac
     within(win()).getByRole('heading', { name: 'Бойцовский клуб' }),
   ).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
-  await user.click(within(lists).getByRole('button', { name: 'Пойдет' }));
+  await user.click(within(lists).getByRole('button', { name: 'Смотрено' }));
   expect(itemOf(services, 'movie:550')).toMatchObject({
     title: 'Бойцовский клуб',
-    status: 'meh',
+    status: 'watched',
     tags: ['с друзьями'],
   });
 });

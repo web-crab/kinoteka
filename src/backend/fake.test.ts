@@ -78,7 +78,7 @@ describe('big catalog (dev server)', () => {
       catalog.items.filter((i) => i.status === status).length;
     expect(count('liked')).toBe(20);
     expect(count('later')).toBeGreaterThanOrEqual(12);
-    for (const status of ['meh', 'disliked', 'dropped'])
+    for (const status of ['watched', 'dropped'])
       expect(count(status)).toBeGreaterThanOrEqual(3);
     expect(new Set(catalog.items.map((i) => i.id)).size).toBe(
       catalog.items.length,

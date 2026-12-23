@@ -6,9 +6,9 @@ import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
- * The five lists in one frame, each with its icon and name; the pressed one is the title's.
+ * The four lists in one frame, each with its icon and name; the pressed one is the title's.
  * Buttons, not radios: a remote's arrows must not change the list. The icon over the name:
- * five cells across a phone, a row as wide as its names on a computer.
+ * four cells across a phone, a row as wide as its names on a computer.
  */
 export function StatusRow(props: {
   value: Status | undefined;
@@ -27,7 +27,7 @@ export function StatusRow(props: {
         SEGMENTS,
         props.compact
           ? 'inline-flex flex-none'
-          : 'grid w-full grid-cols-5 lg:inline-flex lg:w-auto lg:self-start',
+          : 'grid w-full grid-cols-4 lg:inline-flex lg:w-auto lg:self-start',
       )}
     >
       {STATUSES.map((s) => {
