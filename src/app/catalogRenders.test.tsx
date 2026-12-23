@@ -11,8 +11,9 @@ vi.mock('../features/catalog/CatalogGrid', async (load) => {
   return {
     ...m,
     CatalogGrid(props: Parameters<typeof m.CatalogGrid>[0]) {
-      // The list's own grid; the windows' grids have a name, the search's a handler.
-      if (!props.name && !props.onOpen) renders.grid++;
+      // The list's own grid, a long one; the windows' grids are short, the search's has
+      // a handler.
+      if (props.long && !props.onOpen) renders.grid++;
       return m.CatalogGrid(props);
     },
   };

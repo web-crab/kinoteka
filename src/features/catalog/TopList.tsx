@@ -1,3 +1,4 @@
+import { WindowList } from '../../app/WindowLink';
 import { useLocation } from '@tanstack/react-router';
 import { useTop } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
@@ -28,17 +29,19 @@ export function TopList(props: { kind: KindFilter }) {
   let body;
   if (cards.length) {
     body = (
-      <VirtualGrid
-        items={cards}
-        keyOf={cardKey}
-        keep={cards.find((card) => anchor(card) === hash)?.item.id}
-        className={GRID}
-        render={(card) => (
-          <div id={anchor(card)} className="min-w-0">
-            <TitleCard card={card} sizes={GRID_SIZES} />
-          </div>
-        )}
-      />
+      <WindowList ids={cards.map(cardKey)}>
+        <VirtualGrid
+          items={cards}
+          keyOf={cardKey}
+          keep={cards.find((card) => anchor(card) === hash)?.item.id}
+          className={GRID}
+          render={(card) => (
+            <div id={anchor(card)} className="min-w-0">
+              <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
+            </div>
+          )}
+        />
+      </WindowList>
     );
   } else if (top.missing) {
     body = (

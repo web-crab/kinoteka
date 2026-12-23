@@ -4,14 +4,16 @@ import { useCatalog, useCfg } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
+import { comingEpisodes, dayOf } from './domain/schedule';
 import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
-import type { TitleWindow } from './tmdb/window';
+import type { Episode, TitleWindow } from './tmdb/window';
 import { titleOptions, useTitleWindow } from './tmdb/windowQueries';
 
 const NO_STILLS: readonly string[] = [];
+const NO_EPISODES: readonly Episode[] = [];
 
 /** All a title's window shows, ready to draw. */
 export interface Title {
@@ -37,6 +39,8 @@ export interface Title {
    * of when TMDB answered.
    */
   similar: readonly Card[];
+  /** A running series: the episodes ahead today, the nearest first; [] otherwise. */
+  coming: readonly Episode[];
 }
 
 /**
@@ -82,12 +86,20 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     error: details.isError ? details.error.message : null,
     parts,
     similar: pool.ready ? similarOf(pool.cards) : [],
+    coming: data?.episodes.length
+      ? comingEpisodes(data.episodes, dayOf(new Date()))
+      : NO_EPISODES,
   };
 }
 
 /** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
 export function useStills(media: Media, id: number): readonly string[] {
   return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+}
+
+/** YouTube's id of a title's trailer; '' without one or before TMDB's answer. */
+export function useTrailer(media: Media, id: number): string {
+  return useTitleWindow(media, id).data?.trailer ?? '';
 }
 
 /**

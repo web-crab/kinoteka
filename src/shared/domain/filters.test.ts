@@ -24,8 +24,7 @@ describe('sections', () => {
     expect(countByStatus(items)).toEqual({
       later: 3,
       liked: 3,
-      meh: 1,
-      disliked: 1,
+      watched: 2,
       dropped: 1,
     });
   });
@@ -79,7 +78,7 @@ describe('sections', () => {
 
   it('tags as lists: every tag in use with its titles of the whole catalog, whatever the list and the type', () => {
     expect(
-      tagLists(c, { st: 'meh', kd: 'series', tg: ['с друзьями'], nt: false }),
+      tagLists(c, { st: 'watched', kd: 'series', tg: ['с друзьями'], nt: false }),
     ).toEqual({
       tags: [
         { tag: 'пересмотреть', count: 2, selected: false },

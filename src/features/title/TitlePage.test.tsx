@@ -23,7 +23,7 @@ const itemOf = (
   services: Awaited<ReturnType<typeof renderApp>>['services'],
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
-const STATUS_NAMES = ['Напотом', 'Топчик', 'Пойдет', 'Такое', 'Мимо'];
+const STATUS_NAMES = ['Напотом', 'Топчик', 'Смотрено', 'Брошено'];
 
 /** The fixture catalog without the Matrix: its window is one of a title not saved yet. */
 function withoutMatrix() {
@@ -43,7 +43,7 @@ it('the open part of the collection opens nothing', async () => {
   expect(router.state.location.pathname).toBe('/movie/603');
 });
 
-it('another part of the collection takes the place of this window: «←» goes where the first part came from', async () => {
+it('another part of the collection takes the place of this window: Esc goes where the first part came from', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603?st=liked',
     beneath: ['/?st=liked'],
@@ -62,13 +62,13 @@ it('another part of the collection takes the place of this window: «←» goes 
   expect(router.state.location.state.item?.tmdb).toBe(604);
   expect(router.state.location.state.__TSR_index).toBe(1);
   expect(router.history.length).toBe(2);
-  await user.click(within(win()).getByRole('button', { name: 'Назад' }));
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   expect(router.state.location.state.__TSR_index).toBe(0);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-it('a direct link to a part: another part in its place, «←» to the catalog', async () => {
+it('a direct link to a part: another part in its place, Esc to the catalog', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
   await user.click(
@@ -79,7 +79,7 @@ it('a direct link to a part: another part in its place, «←» to the catalog',
   );
   expect(router.state.location.state.__TSR_index).toBe(0);
   expect(router.history.length).toBe(1);
-  await user.click(within(win()).getByRole('button', { name: 'Назад' }));
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   expect(router.history.length).toBe(1);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -292,10 +292,10 @@ it("removed without TMDB's answer, a title keeps its name and lists and goes bac
     within(win()).getByRole('heading', { name: 'Бойцовский клуб' }),
   ).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
-  await user.click(within(lists).getByRole('button', { name: 'Пойдет' }));
+  await user.click(within(lists).getByRole('button', { name: 'Смотрено' }));
   expect(itemOf(services, 'movie:550')).toMatchObject({
     title: 'Бойцовский клуб',
-    status: 'meh',
+    status: 'watched',
     tags: ['с друзьями'],
   });
 });
@@ -317,7 +317,7 @@ it('without a TMDB key: the title row, a hint and the lists, no header', async (
 it("a director's photo that fails with CORS loads again without it, then gives way to a person's icon", async () => {
   await renderApp({ path: '/movie/603', images: 'cdn' });
   const lana = await within(win()).findByRole('link', {
-    name: 'Режиссёр Лана Вачовски',
+    name: 'Лана Вачовски',
   });
   const box = within(lana).getByTestId('person-photo');
   const img = () => box.querySelector('img');
@@ -337,7 +337,7 @@ it('a person opens one window deeper', async () => {
   });
   await user.click(
     await within(win()).findByRole('link', {
-      name: 'Режиссёр Лана Вачовски',
+      name: 'Лана Вачовски',
     }),
   );
   await waitFor(() =>

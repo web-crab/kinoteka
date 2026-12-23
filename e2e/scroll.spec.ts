@@ -24,7 +24,7 @@ test('the catalog stays where it was scrolled: a window opens over it and «На
   const win = page.getByRole('dialog');
   await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
   expect(await pageScroll(page)).toBe(half);
-  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(win).toBeHidden();
   expect(await pageScroll(page)).toBe(half);
 });
@@ -86,7 +86,7 @@ test('a window keeps its own scroll: a film from the filmography, «Назад»
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeHidden();
   // A new window starts at its top.
   expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
-  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
   await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(scrolled);
 });
@@ -114,7 +114,7 @@ test("a film's window keeps its scroll: a title from «Похожее» at its b
   // screen, and the window would be left elsewhere than measured.
   await similar.dispatchEvent('click');
   await expect(title).toBeHidden();
-  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(title).toBeVisible();
   await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(scrolled);
 });

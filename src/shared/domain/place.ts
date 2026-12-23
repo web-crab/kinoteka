@@ -46,6 +46,8 @@ export interface CatalogPlace {
   refine?: Refine;
   /** The order of a list; absent: the last changed first. Lists only. */
   order?: Order;
+  /** The home page, the shelves: the bare address. `view` is the last list, which it does not show. */
+  home?: true;
 }
 
 export const refineOf = (p: CatalogPlace): Refine => p.refine ?? NO_REFINE;
@@ -86,7 +88,7 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   return { ...s, ...writeRefine(refine, order) };
 }
 
-/** The place an address shows; a bare address shows the last list. */
+/** The place an address shows; a bare address shows the home page. */
 export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   if (s.top) {
     return {
@@ -109,7 +111,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   const list = (view: View) =>
     withRefine({ view, searching: false, q: '' }, refine, order);
   if (s.st === undefined && s.kind === undefined && !tg.length && !nt) {
-    return list(last);
+    return { view: last, searching: false, q: '', home: true };
   }
   const kd = s.kind ?? 'all';
   if (s.st === 'all') return list({ st: last.st, kd, tg, nt, all: true });
@@ -119,6 +121,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
 /** The address of a place, written out in full. */
 export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.top) return { top: p.top };
+  if (p.home) return {};
   const s: CatalogSearch = {};
   if (!p.searching) s.st = p.view.all ? 'all' : p.view.st;
   if (p.view.kd !== 'all') s.kind = p.view.kd;
@@ -152,10 +155,14 @@ export function sameView(a: View, b: View): boolean {
   );
 }
 
-/** The list on screen; none on the search and in the top. */
+/** The list on screen; none on the home page, on the search and in the top. */
 export function listOf(p: CatalogPlace): Status | null {
-  return p.searching || p.top || p.view.all ? null : p.view.st;
+  return p.searching || p.top || p.home || p.view.all ? null : p.view.st;
 }
+
+/** The home page left for its last list, bare: a tag chosen there starts from nothing. */
+const offHome = (p: CatalogPlace): CatalogPlace =>
+  p.home ? { view: withoutTags(p.view), searching: false, q: '' } : p;
 
 /** The view on its one list, not on every list. */
 const oneList = (v: View): View => ({ st: v.st, kd: v.kd, tg: v.tg, nt: v.nt });
@@ -163,10 +170,10 @@ const oneList = (v: View): View => ({ st: v.st, kd: v.kd, tg: v.tg, nt: v.nt });
 /**
  * A list. The tags, the type, the filters and the order stay: a tag is a list of its own,
  * and a list narrows it; the list on screen once more widens the tag back to every list.
- * From the search or a top it is the list alone, of their type.
+ * From the home page, the search or a top it is the list alone, of their type.
  */
 export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
-  if (p.searching || p.top) {
+  if (p.searching || p.top || p.home) {
     return { view: withoutTags({ ...p.view, st }), searching: false, q: '' };
   }
   const view = oneList(p.view);
@@ -181,7 +188,8 @@ export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
  * own: the first one shows its titles of every list, one more narrows where it is, and
  * without the last one the list is back.
  */
-export function pickTag(p: CatalogPlace, tag: string): CatalogPlace {
+export function pickTag(at: CatalogPlace, tag: string): CatalogPlace {
+  const p = offHome(at);
   const { view } = p;
   const on = !view.tg.includes(tag);
   const tg = on ? [...view.tg, tag] : view.tg.filter((t) => t !== tag);
@@ -195,7 +203,8 @@ export function pickTag(p: CatalogPlace, tag: string): CatalogPlace {
 }
 
 /** «Без тегов», on or off: the titles of every list that carry no tag. */
-export function pickUntagged(p: CatalogPlace): CatalogPlace {
+export function pickUntagged(at: CatalogPlace): CatalogPlace {
+  const p = offHome(at);
   const { view } = p;
   if (view.nt) return { ...p, view: withoutTags(view) };
   return {
@@ -207,6 +216,11 @@ export function pickUntagged(p: CatalogPlace): CatalogPlace {
       ...(!p.searching && { all: true }),
     },
   };
+}
+
+/** The home page; the list under it stays, for the search and the tops. */
+export function pickHome(p: CatalogPlace): CatalogPlace {
+  return { view: p.view, searching: false, q: '', home: true };
 }
 
 /** The top of a type or of all, the catalog's type from then on; the list under it stays. */

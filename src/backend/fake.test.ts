@@ -78,7 +78,7 @@ describe('big catalog (dev server)', () => {
       catalog.items.filter((i) => i.status === status).length;
     expect(count('liked')).toBe(20);
     expect(count('later')).toBeGreaterThanOrEqual(12);
-    for (const status of ['meh', 'disliked', 'dropped'])
+    for (const status of ['watched', 'dropped'])
       expect(count(status)).toBeGreaterThanOrEqual(3);
     expect(new Set(catalog.items.map((i) => i.id)).size).toBe(
       catalog.items.length,
@@ -195,6 +195,18 @@ describe('fake backend', () => {
       (await tmdb.search(q)).results.map((r) => r.id);
     expect(await ids('ИГРА ПРЁСТОЛОВ')).toEqual([1399]);
     expect(await ids('matrix')).toEqual([603, 604, 55931]);
+  });
+
+  it('search by a year: the films and series of that year only; pages of five', async () => {
+    const tmdb = fresh().tmdb(cfg)!;
+    const dune = await tmdb.search('дюна', { year: 1984 });
+    expect(dune.results.map((r) => r.id)).toEqual([841]);
+    expect((await tmdb.search('ри', { year: 2003 })).results).toHaveLength(2);
+    const first = await tmdb.search('дюн');
+    const second = await tmdb.search('дюн', { page: 2 });
+    expect(first).toMatchObject({ page: 1, total_pages: 2 });
+    expect(first.results).toHaveLength(5);
+    expect(second.results.map((r) => r.id)).toEqual([2581, 2582]);
   });
 
   it('details and person come from fixtures; an unknown id rejects «TMDB: ошибка 404»', async () => {

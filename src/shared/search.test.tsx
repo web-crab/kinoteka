@@ -25,78 +25,53 @@ function setup(cfg: Partial<Cfg> = {}) {
 const search = (q: string, view: View = DEFAULT_VIEW) =>
   renderHook(() => useSearch(q, view), { wrapper: setup().wrapper });
 
-it("TMDB's titles not in the catalog and its people, once the answer comes; own titles at once", async () => {
+it("TMDB's titles and its people, once the answer comes; own titles at once", async () => {
   const { result } = search('ри');
   await waitFor(() => expect(result.current.current).toBe(true));
   expect(result.current.items.map((i) => i.id)).toEqual([
+    'movie:603',
     'movie:604',
     'movie:55931',
   ]);
-  expect(result.current.found).toEqual(result.current.items);
   expect(result.current.people.map((p) => p.name)).toEqual(['Киану Ривз']);
   expect(result.current.error).toBeNull();
   expect(result.current.own.map((i) => i.id)).toContain('movie:603');
 });
 
-it("a title saved from TMDB's results stays among them, not in own titles, until the next query", async () => {
-  const { services, wrapper } = setup();
-  const { result, rerender } = renderHook(
-    ({ q }) => useSearch(q, DEFAULT_VIEW),
-    {
-      wrapper,
-      initialProps: { q: 'ри' },
-    },
-  );
+it("an own title TMDB finds stays among TMDB's, in its place, as the catalog has it", async () => {
+  const { result } = search('матрица');
   await waitFor(() => expect(result.current.current).toBe(true));
-  const reloaded = result.current.found[0]!;
+  const own = result.current.own.find((i) => i.id === 'movie:603')!;
+  expect(result.current.found.find((i) => i.id === 'movie:603')).toBe(own);
+  expect(result.current.items.find((i) => i.id === 'movie:603')).toBe(own);
+});
+
+it("a title saved from TMDB's results stays in its place among them, and joins own titles", async () => {
+  const { services, wrapper } = setup();
+  const { result } = renderHook(() => useSearch('ри', DEFAULT_VIEW), {
+    wrapper,
+  });
+  await waitFor(() => expect(result.current.current).toBe(true));
+  const order = result.current.found.map((i) => i.id);
+  const reloaded = result.current.found.find((i) => i.id === 'movie:604')!;
   act(() =>
     services.catalog.change(
       setStatus(reloaded, 'later', reloaded.kind, '2026-12-21T10:00:00.000Z'),
       'Напотом: Матрица: Перезагрузка',
     ),
   );
-  expect(result.current.found.map((i) => i.id)).toEqual([
-    'movie:604',
-    'movie:55931',
-  ]);
-  expect(result.current.own.map((i) => i.id)).not.toContain('movie:604');
-  // The next query: TMDB's titles without the catalog's, the saved one among own titles.
-  rerender({ q: 'рил' });
-  await waitFor(() => expect(result.current.current).toBe(true));
-  rerender({ q: 'ри' });
-  await waitFor(() =>
-    expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']),
-  );
+  expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).toContain('movie:604');
-});
-
-it("an own title taken out of the catalog goes over to TMDB's at once, not out of the search", async () => {
-  const { services, wrapper } = setup();
-  const { result } = renderHook(() => useSearch('матрица', DEFAULT_VIEW), {
-    wrapper,
-  });
-  await waitFor(() => expect(result.current.current).toBe(true));
-  expect(result.current.own.map((i) => i.id)).toContain('movie:603');
-  expect(result.current.found.map((i) => i.id)).not.toContain('movie:603');
-  act(() => services.catalog.change(removeItem('movie:603'), '- Матрица'));
-  expect(result.current.own.map((i) => i.id)).not.toContain('movie:603');
-  const matrix = result.current.found.find((i) => i.id === 'movie:603')!;
-  expect(matrix).toBeDefined();
-  // Saved again from there, it stays there, as any title of TMDB's.
-  act(() =>
-    services.catalog.change(
-      setStatus(matrix, 'later', matrix.kind, '2026-12-21T10:00:00.000Z'),
-      'Напотом: Матрица',
-    ),
-  );
-  expect(result.current.found.map((i) => i.id)).toContain('movie:603');
-  expect(result.current.own.map((i) => i.id)).not.toContain('movie:603');
+  // Taken out again: TMDB's alone, in the same place.
+  act(() => services.catalog.change(removeItem('movie:604'), '- Перезагрузка'));
+  expect(result.current.found.map((i) => i.id)).toEqual(order);
+  expect(result.current.own.map((i) => i.id)).not.toContain('movie:604');
 });
 
 it('the type narrows own and found titles alike; the filters still count all of TMDB', async () => {
   const { result } = search('ри', { ...DEFAULT_VIEW, kd: 'cartoon' });
   await waitFor(() => expect(result.current.current).toBe(true));
-  expect(result.current.items).toHaveLength(2);
+  expect(result.current.items).toHaveLength(3);
   expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']);
   expect(result.current.own.map((i) => i.id)).toEqual(['movie:129']);
 });
@@ -133,4 +108,33 @@ it('an empty query is no search', () => {
     own: [],
     items: [],
   });
+});
+
+it('a year at the end of the query: the titles of that year first, then what the whole query finds', async () => {
+  const { result } = search('дюна 1984');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.found.map((i) => i.id)).toEqual(['movie:841']);
+  // The year is a part of the title: nothing of 1984, the whole query finds it.
+  const title = search('чудо-женщина 1984');
+  await waitFor(() => expect(title.result.current.current).toBe(true));
+  expect(title.result.current.found.map((i) => i.id)).toEqual(['movie:464052']);
+});
+
+it("an own title a year finds is among TMDB's and in what the filters count", async () => {
+  const { result } = search('матрица 1999');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.found.map((i) => i.id)).toEqual(['movie:603']);
+  expect(result.current.items.map((i) => i.id)).toEqual(['movie:603']);
+});
+
+it('«Ещё»: the next page of TMDB joins the first; none after the last', async () => {
+  const { result } = search('дюн');
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.found).toHaveLength(5);
+  expect(result.current.more).not.toBeNull();
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.found).toHaveLength(7));
+  expect(result.current.current).toBe(true);
+  expect(result.current.more).toBeNull();
+  expect(result.current.loadingMore).toBe(false);
 });

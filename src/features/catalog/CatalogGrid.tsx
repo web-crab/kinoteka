@@ -1,3 +1,4 @@
+import { WindowList } from '../../app/WindowLink';
 import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 import { SECTION_HEAD } from '../../shared/ui/Block';
@@ -22,6 +23,8 @@ export function CatalogGrid(props: {
   replace?: boolean;
   onOpen?(item: Item): void;
   long?: boolean;
+  /** Titles already seen are dimmed (`TitleCard`). */
+  dimSeen?: boolean;
 }) {
   const card = (c: Card) => (
     <TitleCard
@@ -31,16 +34,21 @@ export function CatalogGrid(props: {
       current={c.item.id === props.current}
       replace={props.replace}
       onOpen={props.onOpen}
+      dimSeen={props.dimSeen}
     />
   );
+  // The cards' windows get arrows to the other titles of this grid.
+  const ids = props.cards.map(cardKey);
   if (props.long) {
     return (
-      <VirtualGrid
-        items={props.cards}
-        keyOf={cardKey}
-        className={GRID}
-        render={card}
-      />
+      <WindowList ids={ids}>
+        <VirtualGrid
+          items={props.cards}
+          keyOf={cardKey}
+          className={GRID}
+          render={card}
+        />
+      </WindowList>
     );
   }
   if (props.name) {
@@ -53,9 +61,14 @@ export function CatalogGrid(props: {
           current={props.current}
           replace={props.replace}
           onOpen={props.onOpen}
+          dimSeen={props.dimSeen}
         />
       </section>
     );
   }
-  return <div className={GRID}>{props.cards.map(card)}</div>;
+  return (
+    <WindowList ids={ids}>
+      <div className={GRID}>{props.cards.map(card)}</div>
+    </WindowList>
+  );
 }

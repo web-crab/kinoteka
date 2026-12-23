@@ -1,4 +1,4 @@
-export type Status = 'later' | 'liked' | 'meh' | 'disliked' | 'dropped';
+export type Status = 'later' | 'liked' | 'watched' | 'dropped';
 export type Kind = 'film' | 'series' | 'cartoon' | 'animseries';
 export type KindFilter = Kind | 'all';
 export type Media = 'movie' | 'tv';
@@ -23,6 +23,8 @@ export interface Item {
 export interface Catalog {
   items: Item[];
   tags: string[];
+  /** The last queries of the search, newest first (`queriesOf`); files written before have none. */
+  searches?: unknown;
   [extra: string]: unknown;
 }
 

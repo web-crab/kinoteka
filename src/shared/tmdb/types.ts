@@ -26,6 +26,9 @@ export interface TmdbListItem {
 
 export interface TmdbSearchResponse {
   results: TmdbListItem[];
+  /** The page of the answer, from 1, and how many there are; one without them. */
+  page?: number;
+  total_pages?: number;
 }
 
 export interface TmdbPersonRef {
@@ -63,8 +66,13 @@ export interface TmdbDetails extends TmdbListItem {
   /** A series: minutes of an episode, the usual length first; often empty. */
   episode_run_time?: number[];
   /** A series: the episode aired last and the one coming next; their minutes stand in for an empty episode_run_time. */
-  last_episode_to_air?: { runtime?: number | null } | null;
-  next_episode_to_air?: { runtime?: number | null } | null;
+  last_episode_to_air?: TmdbEpisode | null;
+  /** Its date and season are the series' schedule: what comes next. */
+  next_episode_to_air?: TmdbEpisode | null;
+  /** The plot in the language asked for; '' when TMDB has none in it. */
+  overview?: string;
+  /** With append_to_response=videos: trailers and other clips, mostly on YouTube. */
+  videos?: { results?: TmdbVideo[] };
   /** A film's age marks by country, with append_to_response=release_dates */
   release_dates?: {
     results?: {
@@ -81,6 +89,34 @@ export interface TmdbDetails extends TmdbListItem {
   images?: {
     backdrops?: { file_path: string; iso_639_1?: string | null }[];
   };
+}
+
+/** An episode of a series: in a season's list, or the last and the next one of the details. */
+export interface TmdbEpisode {
+  runtime?: number | null;
+  /** «2026-12-28»; empty or null while no day is set. */
+  air_date?: string | null;
+  season_number?: number;
+  episode_number?: number;
+  name?: string;
+  /** «standard», «finale», «mid_season». */
+  episode_type?: string;
+}
+
+/** A season of a series with its episodes, aired and coming. */
+export interface TmdbSeason {
+  episodes?: TmdbEpisode[];
+}
+
+export interface TmdbVideo {
+  /** YouTube's id of the clip. */
+  key: string;
+  /** «YouTube», «Vimeo». */
+  site?: string;
+  /** «Trailer», «Teaser», «Clip», «Featurette»… */
+  type?: string;
+  official?: boolean;
+  iso_639_1?: string | null;
 }
 
 /** A collection: the films of one series («Матрица»), in no set order. */
@@ -113,5 +149,9 @@ export interface TmdbPerson {
   gender?: number;
   known_for_department?: string;
   /** With append_to_response=external_ids */
-  external_ids?: { imdb_id?: string | null };
+  external_ids?: { imdb_id?: string | null; instagram_id?: string | null };
+  /** The person's own site. */
+  homepage?: string | null;
+  /** With append_to_response=images: all the photos. */
+  images?: { profiles?: { file_path?: string | null }[] };
 }

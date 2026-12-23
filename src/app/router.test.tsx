@@ -33,10 +33,10 @@ function wide() {
 }
 
 it('the router shows the catalog at the root of the site', async () => {
-  const { router } = await renderApp();
+  const { router } = await renderApp({ path: '/' });
   expect(router.state.location.publicHref).toBe('/kinoteka/');
   expect(
-    within(screen.getByRole('main')).getAllByRole('link').length,
+    (await within(screen.getByRole('main')).findAllByRole('link')).length,
   ).toBeGreaterThan(0);
 });
 
@@ -71,7 +71,7 @@ it('typing puts the query in the address; a letter is no step of history', async
 it('an address with a query opens the search with it', async () => {
   await renderApp({ path: '/?q=мат' });
   expect(searchbox()).toHaveValue('мат');
-  expect(screen.getByRole('region', { name: 'В кинотеке' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
 });
 
 it('a window keeps the place of the catalog in its address', async () => {
@@ -100,8 +100,8 @@ it('«Назад» brings the query of its step back to the field', async () => 
 
 it('the last list opens a bare address; the tags of the search never become its', async () => {
   const { user, services } = await renderApp({ view: { st: 'liked' } });
-  await user.click(link(/^Пойдет \d+$/));
-  await waitFor(() => expect(services.view.get().st).toBe('meh'));
+  await user.click(link(/^Смотрено \d+$/));
+  await waitFor(() => expect(services.view.get().st).toBe('watched'));
   await user.type(searchbox(), 'мат');
   await user.click(await screen.findByRole('link', { name: /^пересмотреть/ }));
   await waitFor(() =>
@@ -111,7 +111,7 @@ it('the last list opens a bare address; the tags of the search never become its'
     ),
   );
   expect(services.view.get()).toEqual({
-    st: 'meh',
+    st: 'watched',
     kd: 'all',
     tg: [],
     nt: false,
@@ -124,10 +124,10 @@ it('a window is an address of its own; the catalog beneath keeps its place', asy
   expect(link(/^Топчик \d+$/)).toHaveAttribute('aria-current', 'page');
 });
 
-it('a direct link: «←» puts the catalog in place of the window', async () => {
+it('a direct link: Esc puts the catalog in place of the window', async () => {
   const { user, router } = await renderApp({ path: '/movie/603?st=liked' });
   await win('Матрица');
-  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(at(router)).toEqual({ path: '/', search: { st: 'liked' }, step: 0 }),
   );
@@ -135,13 +135,13 @@ it('a direct link: «←» puts the catalog in place of the window', async () =>
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('«←» goes one step back: to the window it came from', async () => {
+it('Esc goes one step back: to the window it came from', async () => {
   const { user, router } = await renderApp({
     path: '/person/6384',
     beneath: ['/', '/movie/603'],
   });
   await win('Киану Ривз');
-  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await user.keyboard('{Escape}');
   expect(await win('Матрица')).toBeVisible();
   expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 });
 });
@@ -335,7 +335,7 @@ describe('cards are links', () => {
     const film = await renderApp({ path: '/movie/603' });
     expect(
       await within(await win('Матрица')).findByRole('link', {
-        name: 'Режиссёр Лана Вачовски',
+        name: 'Лана Вачовски',
       }),
     ).toHaveAttribute('href', '/kinoteka/person/9340');
     film.unmount();
@@ -344,5 +344,159 @@ describe('cards are links', () => {
     expect(
       await within(awards).findByRole('link', { name: /^«Эмми» 1997/ }),
     ).toHaveAttribute('href', '/kinoteka/movie/133958');
+  });
+});
+
+describe('the arrows to the neighbours of the list', () => {
+  const cards = () =>
+    within(screen.getByRole('main'))
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href') ?? '')
+      .filter((href) => /\/(movie|tv)\/\d+/.test(href))
+      .map((href) => /\/(?:movie|tv)\/\d+/.exec(href)![0]);
+  /** The cards of the list on screen, in its order. */
+  const cardLinks = () =>
+    within(screen.getByRole('main'))
+      .getAllByRole('link')
+      .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
+  const next = () =>
+    screen.findByRole('button', { name: 'Следующая в списке' });
+  const prev = () =>
+    screen.queryByRole('button', { name: 'Предыдущая в списке' });
+
+  it('go to the next and the previous title of the list in place of the window: no step of history', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const list = cards();
+    expect(list.length).toBeGreaterThan(2);
+    await user.click(cardLinks()[0]!);
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: list[0],
+        search: { st: 'liked' },
+        step: 1,
+      }),
+    );
+    // The first of the list has nothing before it.
+    expect(prev()).toBeNull();
+    await user.click(await next());
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: list[1],
+        search: { st: 'liked' },
+        step: 1,
+      }),
+    );
+    await user.click(await next());
+    await waitFor(() => expect(at(router).path).toBe(list[2]));
+    await user.click(prev()!);
+    await waitFor(() => expect(at(router).path).toBe(list[1]));
+    expect(at(router).step).toBe(1);
+    expect(router.history.length).toBe(2);
+  });
+
+  it('Esc and «Назад» still close the window, whatever title the arrows brought', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const list = cards();
+    await user.click(cardLinks()[0]!);
+    await user.click(await next());
+    await waitFor(() => expect(at(router).path).toBe(list[1]));
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: '/',
+        search: { st: 'liked' },
+        step: 0,
+      }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('the last title of the list has nothing after it', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked' });
+    const list = cards();
+    await user.click(cardLinks().at(-1)!);
+    await waitFor(() => expect(at(router).path).toBe(list.at(-1)));
+    await screen.findByRole('button', { name: 'Предыдущая в списке' });
+    expect(
+      screen.queryByRole('button', { name: 'Следующая в списке' }),
+    ).toBeNull();
+  });
+
+  it('a window opened by a link from outside has no list and no arrows', async () => {
+    await renderApp({ path: '/movie/603?st=liked' });
+    await win('Матрица');
+    expect(prev()).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Следующая в списке' }),
+    ).toBeNull();
+  });
+});
+
+it('the person window keeps its tab in the address, without a step of history', async () => {
+  const { user, router } = await renderApp({ path: '/person/6384' });
+  await win('Киану Ривз');
+  await user.click(await screen.findByRole('tab', { name: /^Режиссёр/ }));
+  await waitFor(() =>
+    expect(at(router)).toEqual({
+      path: '/person/6384',
+      search: { tab: 'Directing' },
+      step: 0,
+    }),
+  );
+  expect(router.history.length).toBe(1);
+  expect(screen.getByRole('tab', { name: /^Режиссёр/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+it('an address with a tab opens the person window on it; an unknown tab opens the first', async () => {
+  await renderApp({ path: '/person/6384?tab=Directing' });
+  await win('Киану Ривз');
+  expect(await screen.findByRole('tab', { name: /^Режиссёр/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+describe('the home page', () => {
+  const home = () => link(/^Кинотека$/);
+  const shelf = (name: string) => screen.findByRole('region', { name });
+
+  it('is the bare address: no list is current, and the last list stays the last', async () => {
+    const { services } = await renderApp({
+      path: '/',
+      view: { st: 'liked' },
+    });
+    expect(home()).toHaveAttribute('aria-current', 'page');
+    expect(link(/^Топчик \d+$/)).not.toHaveAttribute('aria-current');
+    expect(await shelf('Наугад')).toBeVisible();
+    expect(services.view.get().st).toBe('liked');
+  });
+
+  it('the logo from a list leads home and replaces the address: no step of history', async () => {
+    const { user, router } = await renderApp({ path: '/?st=liked&kind=film' });
+    expect(home()).toHaveAttribute('href', '/kinoteka/');
+    await user.click(home());
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(router.history.length).toBe(1);
+    expect(home()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
+    const { user, router, services } = await renderApp({ path: '/' });
+    await shelf('Наугад');
+    await user.click(screen.getByRole('button', { name: /^Случайно/ }));
+    await waitFor(() => expect(at(router).step).toBe(1));
+    const [, media, id] = at(router).path.split('/');
+    const rolled = services.catalog
+      .get()
+      .catalog.items.find((i) => i.media === media && i.tmdb === Number(id));
+    expect(rolled?.status).toBe('later');
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
+    );
+    expect(home()).toHaveAttribute('aria-current', 'page');
   });
 });

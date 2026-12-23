@@ -1,16 +1,21 @@
-import { ArrowDownUp } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { ArrowDownUp, Images } from 'lucide-react';
+import { useId } from 'react';
+import { WindowList } from '../../app/WindowLink';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
 import { sortWorks } from '../../shared/domain/person';
+import type { CatalogSearch } from '../../shared/domain/place';
 import type { Item } from '../../shared/domain/types';
-import { usePerson, usePersonAwards } from '../../shared/person';
-import type { PersonWindow } from '../../shared/tmdb/person';
+import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
+import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { WINDOW_HEADER, WindowTitle } from '../../shared/ui/WindowTitle';
+import { OutLink } from '../../shared/ui/OutLink';
+import { CardFrame, PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
@@ -48,12 +53,72 @@ function Awards(props: { person: PersonWindow }) {
   );
 }
 
+/** The person elsewhere: IMDb, Instagram, the own site, each in a new tab. */
+function Links(props: { links: readonly PersonLink[]; className: string }) {
+  if (!props.links.length) return null;
+  return (
+    <div className={cx('flex-wrap items-center gap-2', props.className)}>
+      {props.links.map((link) => (
+        <OutLink key={link.name} href={link.url}>
+          {link.name}
+        </OutLink>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The person's photo; with more than one, a button that opens them all over the window, the
+ * whole screen (a step of history), their number in its corner.
+ */
+function Photo(props: { person: PersonWindow }) {
+  const { person: p } = props;
+  const navigate = useNavigate();
+  const photo = (
+    <PersonPhoto person={p} sizes={GRID_SIZES} imgClassName={PICTURE} />
+  );
+  if (p.photos.length < 2) {
+    return <div className="col-start-1 self-start">{photo}</div>;
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Фото: ${p.photos.length}`}
+      onClick={() =>
+        void navigate({
+          to: '/person/$id/photos',
+          params: { id: p.id },
+          search: (s: CatalogSearch) => ({ ...s, n: 1 }),
+          state: true,
+        })
+      }
+      className="group relative col-start-1 block w-full self-start outline-none"
+    >
+      <CardFrame className="block">
+        {photo}
+        <span
+          aria-hidden="true"
+          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-bold text-mauve-50 tabular-nums"
+        >
+          <Images size={14} strokeWidth={2.2} />
+          {p.photos.length}
+        </span>
+      </CardFrame>
+    </button>
+  );
+}
+
 /**
  * The works as list cards, in the chosen order. The best first sorts by the cards' IMDb
  * scores, from the memory: till it has been read, poster-shaped placeholders, so the cards
  * do not jump.
  */
-function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
+function Filmography(props: {
+  works: readonly Item[];
+  order: 'best' | 'new';
+  /** Titles already seen are dimmed; not in the tab of own titles, where most are. */
+  dimSeen: boolean;
+}) {
   const { works, order } = props;
   const { cards, ready } = useCards(works, { status: true });
   if (order === 'best' && !ready) {
@@ -72,34 +137,42 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
       </div>
     );
   }
+  const sorted = sortWorks(cards, order);
   // Only the rows near the screen: a well-known actor has a hundred works and more.
   return (
     <div className="mt-4">
-      <VirtualGrid
-        inWindow
-        items={sortWorks(cards, order)}
-        keyOf={cardKey}
-        className={GRID}
-        render={(card) => <TitleCard card={card} sizes={GRID_SIZES} />}
-      />
+      <WindowList ids={sorted.map(cardKey)}>
+        <VirtualGrid
+          inWindow
+          items={sorted}
+          keyOf={cardKey}
+          className={GRID}
+          render={(card) => (
+            <TitleCard card={card} sizes={GRID_SIZES} dimSeen={props.dimSeen} />
+          )}
+        />
+      </WindowList>
     </div>
   );
 }
 
 /**
- * The window of a person: the name, the photo with the Latin name, the birth line and the
- * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
+ * The window of a person: the name, the photo (a button to all the photos), the birth line, the
+ * place, the links out and the awards; the professions as tabs (and «Добавлено», the works in the catalog), the
  * filmography in list cards, IMDb's best first or the newest first (the address keeps the
- * order).
+ * order and the tab).
  */
 export function PersonPage(props: {
   id: number;
   order: 'best' | 'new';
   onOrder(order: 'best' | 'new'): void;
+  /** The tab of the address; the first one without it or when the person has no such. */
+  tab?: string;
+  /** `first`: the tab chosen is the first one, which the address does not name. */
+  onTab?(key: string, first: boolean): void;
 }) {
   const { order } = props;
   const { person: p, error, tabs, born } = usePerson(props.id);
-  const [chosen, setChosen] = useState<string | null>(null);
   const ids = useId();
 
   if (!p) {
@@ -129,35 +202,29 @@ export function PersonPage(props: {
     );
   }
 
-  const current = tabs.find((t) => t.key === chosen) ?? tabs[0];
+  const current = tabs.find((t) => t.key === props.tab) ?? tabs[0];
 
   return (
     <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
-      <WindowTitle id="window-title" title={p.name} />
+      {/* A computer: the links in the corner, so the awards reach the photo's bottom. */}
+      <WindowTitle
+        id="window-title"
+        title={p.name}
+        end={<Links links={p.links} className="hidden lg:flex" />}
+      />
       <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
-        <PersonPhoto
-          person={p}
-          sizes={GRID_SIZES}
-          className="col-start-1 self-start"
-        />
+        <Photo person={p} />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
           <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+            {/* As a title's original name. */}
             {p.orig && (
               <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
                 {p.orig}
               </div>
             )}
-            {(born || p.place) && (
-              <div>
-                {born && <span className="block lg:inline">{born}</span>}
-                {born && p.place && (
-                  <span aria-hidden="true" className="hidden lg:inline">
-                    {' · '}
-                  </span>
-                )}
-                {p.place && <span className="block lg:inline">{p.place}</span>}
-              </div>
-            )}
+            {born && <div>{born}</div>}
+            {p.place && <div>{p.place}</div>}
+            <Links links={p.links} className="flex lg:hidden" />
           </div>
           <Awards person={p} />
         </div>
@@ -171,7 +238,7 @@ export function PersonPage(props: {
                   idPrefix={ids}
                   tabs={tabs}
                   value={current.key}
-                  onChange={setChosen}
+                  onChange={(key) => props.onTab?.(key, key === tabs[0]?.key)}
                 />
               </div>
             ) : (
@@ -201,10 +268,18 @@ export function PersonPage(props: {
               role="tabpanel"
               aria-labelledby={`${ids}-tab-${current.key}`}
             >
-              <Filmography works={current.works} order={order} />
+              <Filmography
+                works={current.works}
+                order={order}
+                dimSeen={current.key !== IN_CATALOG}
+              />
             </div>
           ) : (
-            <Filmography works={current.works} order={order} />
+            <Filmography
+              works={current.works}
+              order={order}
+              dimSeen={current.key !== IN_CATALOG}
+            />
           )}
         </section>
       )}

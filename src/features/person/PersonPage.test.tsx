@@ -35,15 +35,17 @@ it('profession tabs', async () => {
     within(tabs)
       .getAllByRole('tab')
       .map((t) => t.textContent),
-  ).toEqual(['Актёр 6', 'Режиссёр 1', 'В кинотеке 1']);
+  ).toEqual(['Актёр 6', 'Режиссёр 1', 'Добавлено 1']);
   expect(within(tabs).getByRole('tab', { name: 'Актёр 6' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   expect(
-    await within(win()).findAllByRole('link', { name: /^(Топчик )?Матрица/ }),
+    await within(within(win()).getByRole('tabpanel')).findAllByRole('link', {
+      name: /^(Топчик )?Матрица/,
+    }),
   ).toHaveLength(2);
-  await user.click(within(tabs).getByRole('tab', { name: 'В кинотеке 1' }));
+  await user.click(within(tabs).getByRole('tab', { name: 'Добавлено 1' }));
   const panel = within(win()).getByRole('tabpanel');
   const cards = within(panel).getAllByRole('link');
   expect(cards).toHaveLength(1);
@@ -96,7 +98,7 @@ it('Lana: director and writer, and the catalog has her film', async () => {
     within(tabs)
       .getAllByRole('tab')
       .map((t) => t.textContent),
-  ).toEqual(['Режиссёр 2', 'Сценарист 1', 'В кинотеке 1']);
+  ).toEqual(['Режиссёр 2', 'Сценарист 1', 'Добавлено 1']);
 });
 
 it('a card opens its title one window deeper', async () => {
@@ -137,4 +139,44 @@ it('the skeleton while loading, the error text on failure', async () => {
   expect(screen.queryByTestId('person-skeleton')).toBeNull();
   await user.keyboard('{Escape}');
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+});
+
+it('the photo opens the photos over the window, a step of history; «Закрыть» is a step back', async () => {
+  const { user, router } = await renderApp({
+    path: '/person/2975',
+    beneath: ['/'],
+  });
+  await user.click(
+    await within(win()).findByRole('button', { name: 'Фото: 4' }),
+  );
+  const viewer = await screen.findByRole('dialog', { name: 'Фото' });
+  expect(router.state.location).toMatchObject({
+    pathname: '/person/2975/photos',
+    search: { n: 1 },
+    state: { __TSR_index: 2 },
+  });
+  expect(within(viewer).getByText('1 / 4')).toBeVisible();
+  await user.click(
+    within(viewer).getByRole('button', { name: 'Следующее фото' }),
+  );
+  expect(await within(viewer).findByText('2 / 4')).toBeVisible();
+  await user.click(within(viewer).getByRole('button', { name: 'Закрыть' }));
+  await waitFor(() =>
+    expect(router.state.location).toMatchObject({
+      pathname: '/person/2975',
+      state: { __TSR_index: 1 },
+    }),
+  );
+  expect(screen.queryByRole('dialog', { name: 'Фото' })).toBeNull();
+  expect(router.history.length).toBe(3);
+});
+
+it('a person with one photo has no photos to open', async () => {
+  const { services, backend } = createTestServices();
+  const raw = structuredClone(fishburne) as TmdbPerson;
+  delete raw.images;
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
+  await renderAppWith(services, { path: '/person/2975' });
+  await within(win()).findByTestId('person-photo');
+  expect(within(win()).queryByRole('button', { name: /^Фото/ })).toBeNull();
 });

@@ -77,7 +77,12 @@ test('thousands of titles: each found by its id, none before, between or after t
     const table = unpackTitles(packTitles(rows));
     for (const row of rows) expect(readRow(table, row.id)).toEqual(row);
     const ids = new Set(rows.map((r) => r.id));
-    const absent = [0, rows.at(-1)!.id + 1, 2 ** 31, ...rows.map((r) => r.id + 1)];
+    const absent = [
+      0,
+      rows.at(-1)!.id + 1,
+      2 ** 31,
+      ...rows.map((r) => r.id + 1),
+    ];
     for (const id of absent.filter((a) => !ids.has(a))) {
       expect(readRow(table, id)).toBeNull();
     }

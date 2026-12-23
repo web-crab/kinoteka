@@ -5,7 +5,7 @@ test('search → add to Топчик → visible in the tab', async ({ page }) =
   await login(page);
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('форрест');
   await page
-    .getByRole('region', { name: 'В каталоге' })
+    .getByRole('region', { name: 'Все результаты' })
     .getByRole('link', { name: /^Форрест Гамп/ })
     .click();
   const sheet = page.getByRole('dialog');
@@ -73,7 +73,7 @@ test('filters and the order of a list live in the address and survive a reload',
 test('a card shows the years and genres, not the type or the country', async ({
   page,
 }) => {
-  await page.goto('');
+  await page.goto('?st=later');
   await login(page);
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),
@@ -96,7 +96,7 @@ test('on the poster: the score and the top place at the upper left, the award at
   await login(page);
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('матрица');
   const card = page
-    .getByRole('region', { name: 'В кинотеке' })
+    .getByRole('region', { name: 'Добавлено' })
     .getByRole('link', { name: /^Топчик Матрица 1999/ });
   const box = (text: RegExp) =>
     card.locator('span', { hasText: text }).first().boundingBox();
@@ -117,7 +117,7 @@ test('on the poster: the score and the top place at the upper left, the award at
   await expect(card.getByText('1999, 2 ч 16 мин')).toBeVisible();
 
   // A title not in the catalog: «Напотом» in its poster's upper right corner.
-  const found = page.getByRole('region', { name: 'В каталоге' });
+  const found = page.getByRole('region', { name: 'Все результаты' });
   const later = found.getByRole('button', {
     name: 'Напотом: Матрица: Перезагрузка',
   });

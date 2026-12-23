@@ -1,8 +1,13 @@
 import { useMatch } from '@tanstack/react-router';
-import { useCatalog, useCatalogPlace, useRecent } from '../../app/context';
+import type { MouseEvent } from 'react';
+import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { useWide } from '../../shared/lib/useWide';
-import { addQuery } from '../../shared/domain/recent';
+import {
+  queriesOf,
+  queryMessage,
+  rememberQuery,
+} from '../../shared/domain/recent';
 import { visibleItems } from '../../shared/domain/filters';
 import { orderOf, refineOf } from '../../shared/domain/place';
 import {
@@ -16,6 +21,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { PAGE } from '../../shared/ui/grid';
 import { cx } from '../../shared/lib/cx';
 import { Header } from './Header';
+import { Home } from './Home';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
@@ -70,8 +76,8 @@ function CatalogList() {
 export function CatalogScreen() {
   const place = usePlace();
   const { searching, q } = place;
-  const { top } = useCatalogPlace();
-  const [, setRecent] = useRecent();
+  const { top, home } = useCatalogPlace();
+  const store = useServices().catalog;
   const typed = q.trim() !== '';
   // Under the window the list is out of reach; on a phone the window covers the header too.
   // Only whether there is one: a step from window to window leaves the catalog as it was.
@@ -79,9 +85,14 @@ export function CatalogScreen() {
     useMatch({ from: '/_window', shouldThrow: false, select: () => true }) ===
     true;
   const wide = useWide();
-  // Any click among the results means the query was worth it: the search remembers it.
-  const remember = () => {
-    if (searching && typed) setRecent((r) => addQuery(r, q));
+  // A card opened from the results (a title, a person) means the query was worth it: the
+  // search remembers it, in the data file, for every device. Not a button («Ещё», a corner):
+  // each change of the data file is a save. The newest query again is no change to save.
+  const remember = (e: MouseEvent) => {
+    if (!searching || !typed) return;
+    if (!(e.target as Element).closest('a[href]')) return;
+    if (queriesOf(store.get().catalog)[0] === q.trim()) return;
+    store.change(rememberQuery(q), queryMessage.remember(q), { quiet: true });
   };
   return (
     <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -91,7 +102,9 @@ export function CatalogScreen() {
         onClick={remember}
         inert={covered}
       >
-        {top ? (
+        {home ? (
+          <Home />
+        ) : top ? (
           <TopList kind={top} />
         ) : searching ? (
           typed ? (

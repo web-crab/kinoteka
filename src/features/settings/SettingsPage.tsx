@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useCatalog, useCfg, useServices } from '../../app/context';
 import { useOpen, useOverlay } from '../../app/overlay';
+import { commitMessage } from '../../shared/domain/catalog';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
+import { rezkaHost, rezkaOf, setRezka } from '../../shared/domain/rezka';
 import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
@@ -18,6 +20,7 @@ export default function SettingsPage() {
   const open = useOpen();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [omdb, setOmdb] = useState(cfg.omdb ?? '');
+  const [mirror, setMirror] = useState(rezkaOf(catalog));
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
@@ -62,6 +65,18 @@ export default function SettingsPage() {
         value={repo}
         onChange={(e) => setRepo(e.target.value)}
       />
+      {/* A field of the catalog, not a key: there once the catalog is. */}
+      {signedIn && (
+        <Field
+          label="Зеркало HDRezka"
+          hint="Адрес зеркала, которое у вас открывается, например rezka.ag: в окне фильма появится ссылка на поиск по названию. Пусто — ссылки нет. Хранится вместе с кинотекой: одно на всех устройствах"
+          autoComplete="off"
+          spellCheck={false}
+          inputMode="url"
+          value={mirror}
+          onChange={(e) => setMirror(e.target.value)}
+        />
+      )}
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <Button
           onClick={() => {
@@ -71,6 +86,13 @@ export default function SettingsPage() {
               repo: repo.trim() || DEFAULT_REPO,
               omdb: omdb.trim(),
             });
+            const host = rezkaHost(mirror);
+            if (signedIn && host !== rezkaOf(catalog)) {
+              services.catalog.change(
+                setRezka(host),
+                commitMessage.rezka(host),
+              );
+            }
             services.notify('Сохранено');
             nav.back();
           }}

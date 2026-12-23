@@ -113,11 +113,11 @@ describe('recipes', () => {
       ],
       tags: ['x'],
     };
-    setStatus(matrix, 'meh', 'cartoon', now)(c);
+    setStatus(matrix, 'watched', 'cartoon', now)(c);
     expect(c.items).toEqual([
       {
         ...matrix,
-        status: 'meh',
+        status: 'watched',
         kind: 'cartoon',
         added: 'A',
         updated: now,

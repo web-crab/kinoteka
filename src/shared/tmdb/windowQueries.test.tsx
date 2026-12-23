@@ -7,7 +7,9 @@ import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
-import { usePersonWindow, useTitleWindow } from './windowQueries';
+import { titleOptions, usePersonWindow, useTitleWindow } from './windowQueries';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 function setup(cfg: Partial<Cfg> = {}) {
   const storage = new MemoryStorage();
@@ -97,6 +99,58 @@ describe('TMDB queries', () => {
       ]),
     );
     expect(collection).toHaveBeenCalledTimes(2);
+  });
+
+  it('a series that still airs comes with the dated episodes of its season, and is asked again in a day', async () => {
+    const { services, wrapper } = setup();
+    const season = vi.spyOn(
+      services.backend.tmdb(services.config.get())!,
+      'season',
+    );
+    const { result } = renderHook(() => useTitleWindow('tv', 100088), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data?.episodes).toHaveLength(7));
+    expect(season).toHaveBeenCalledWith(100088, 3);
+    expect(result.current.data?.episodes[6]).toMatchObject({
+      season: 3,
+      episode: 7,
+      finale: true,
+    });
+    const query = services.queryClient
+      .getQueryCache()
+      .find({ queryKey: ['tmdb', 'title', 'tv', 100088] })!;
+    expect(query.isStaleByTime(DAY - 1000)).toBe(false);
+    const { staleTime } = titleOptions(null, 'tv', 100088);
+    expect(typeof staleTime === 'function' && staleTime(query as never)).toBe(
+      DAY,
+    );
+  });
+
+  it('a season that fails leaves the last and the next episode of the details', async () => {
+    const { services, wrapper } = setup();
+    vi.spyOn(
+      services.backend.tmdb(services.config.get())!,
+      'season',
+    ).mockRejectedValue(new Error('down'));
+    const { result } = renderHook(() => useTitleWindow('tv', 100088), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data).toBeTruthy());
+    expect(result.current.data?.episodes.map((e) => e.episode)).toEqual([4, 5]);
+  });
+
+  it('an ended series and a film ask for no season', async () => {
+    const { services, wrapper } = setup();
+    const season = vi.spyOn(
+      services.backend.tmdb(services.config.get())!,
+      'season',
+    );
+    const { result } = renderHook(() => useTitleWindow('tv', 1399), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data).toBeTruthy());
+    expect(season).not.toHaveBeenCalled();
   });
 
   it('a person window is kept mapped', async () => {

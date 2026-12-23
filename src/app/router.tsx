@@ -11,6 +11,8 @@ import {
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { PersonPage } from '../features/person/PersonPage';
+import { PhotoViewer } from '../features/person/Photos';
+import { Trailer } from '../features/title/Trailer';
 import SettingsPage from '../features/settings/SettingsPage';
 import TagsPage from '../features/tags/TagsPage';
 import { StillViewer } from '../features/title/Stills';
@@ -171,43 +173,77 @@ const tvStillsRoute = createRoute({
   },
 });
 
-/** The filmography's order: IMDb's best first, or the newest first (`?sort=new`). */
+/** A title's trailer over its window: a step of history. */
+const movieTrailerRoute = createRoute({
+  getParentRoute: () => movieRoute,
+  path: 'trailer',
+  component: function MovieTrailer() {
+    return <Trailer media="movie" id={movieRoute.useParams().id} />;
+  },
+});
+
+const tvTrailerRoute = createRoute({
+  getParentRoute: () => tvRoute,
+  path: 'trailer',
+  component: function TvTrailer() {
+    return <Trailer media="tv" id={tvRoute.useParams().id} />;
+  },
+});
+
+/**
+ * The filmography's order: IMDb's best first, or the newest first (`?sort=new`); and its
+ * tab, a profession or «В кинотеке» (`?tab=Directing`), the first one without it.
+ */
 export interface PersonSearch {
   sort?: 'new';
+  tab?: string;
 }
 
 const personRoute = createRoute({
   getParentRoute: () => windowRoute,
   path: 'person/$id',
   params: tmdbId,
-  validateSearch: (raw: Record<string, unknown>): PersonSearch =>
-    raw.sort === 'new' ? { sort: 'new' } : {},
+  validateSearch: (raw: Record<string, unknown>): PersonSearch => ({
+    ...(raw.sort === 'new' ? { sort: 'new' as const } : {}),
+    ...(typeof raw.tab === 'string' && raw.tab ? { tab: raw.tab } : {}),
+  }),
   remountDeps,
   loader: personLoader,
   component: PersonRouteWindow,
 });
 
+/** A person's photos over the person's window: `/person/6384/photos?n=2`. */
+const personPhotosRoute = createRoute({
+  getParentRoute: () => personRoute,
+  path: 'photos',
+  validateSearch: readStills,
+  component: function PersonPhotos() {
+    const { id } = personRoute.useParams();
+    const { n } = personPhotosRoute.useSearch();
+    return <PhotoViewer id={id} n={n ?? 1} />;
+  },
+});
+
 function PersonRouteWindow(): ReactNode {
   const { id } = personRoute.useParams();
-  const { sort } = personRoute.useSearch();
+  const { sort, tab } = personRoute.useSearch();
   const navigate = personRoute.useNavigate();
+  // The order and the tab are no steps of history, like a place of the catalog.
+  const set = (change: PersonSearch) =>
+    void navigate({
+      to: '.',
+      search: (s: PersonSearch) => ({ ...s, ...change }),
+      replace: true,
+      state: true,
+    });
   return (
     <>
       <PersonPage
         id={id}
         order={sort === 'new' ? 'new' : 'best'}
-        // The order is no step of history, like a place of the catalog.
-        onOrder={(order) =>
-          void navigate({
-            to: '.',
-            search: (s: PersonSearch) => ({
-              ...s,
-              sort: order === 'new' ? 'new' : undefined,
-            }),
-            replace: true,
-            state: true,
-          })
-        }
+        onOrder={(order) => set({ sort: order === 'new' ? 'new' : undefined })}
+        tab={tab}
+        onTab={(key, first) => set({ tab: first ? undefined : key })}
       />
       <Outlet />
     </>
@@ -254,9 +290,13 @@ const unknownRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   catalogRoute,
   windowRoute.addChildren([
-    movieRoute.addChildren([sheetsOver(movieRoute), movieStillsRoute]),
-    tvRoute.addChildren([sheetsOver(tvRoute), tvStillsRoute]),
-    personRoute.addChildren([sheetsOver(personRoute)]),
+    movieRoute.addChildren([
+      sheetsOver(movieRoute),
+      movieStillsRoute,
+      movieTrailerRoute,
+    ]),
+    tvRoute.addChildren([sheetsOver(tvRoute), tvStillsRoute, tvTrailerRoute]),
+    personRoute.addChildren([sheetsOver(personRoute), personPhotosRoute]),
   ]),
   sheetsOver(rootRoute),
   unknownRoute,

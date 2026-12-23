@@ -134,3 +134,16 @@ it("an unknown title: TMDB's error text", async () => {
   await waitFor(() => expect(result.current.error).toBe('TMDB: ошибка 404'));
   expect(result.current.noKey).toBe(false);
 });
+
+it('a running series: the episodes ahead today; an ended one has none', async () => {
+  const { wrapper } = setup();
+  const running = renderHook(() => useTitle('tv', 100088), { wrapper });
+  await waitFor(() =>
+    expect(running.result.current.coming.map((e) => e.episode)).toEqual([
+      5, 6, 7,
+    ]),
+  );
+  const ended = renderHook(() => useTitle('tv', 1399), { wrapper });
+  await waitFor(() => expect(ended.result.current.data).toBeDefined());
+  expect(ended.result.current.coming).toEqual([]);
+});

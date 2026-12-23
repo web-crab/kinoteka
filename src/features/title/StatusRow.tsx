@@ -6,13 +6,18 @@ import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
- * The five lists in one frame, each with its icon and name; the pressed one is the title's.
- * Buttons, not radios: a remote's arrows must not change the list. A computer: one row
- * 40 px high, the switch of a person's jobs; a phone: five cells, the icon over the name.
+ * The four lists in one frame, each with its icon and name; the pressed one is the title's.
+ * Buttons, not radios: a remote's arrows must not change the list. The icon over the name:
+ * four cells across a phone, a row as wide as its names on a computer.
  */
 export function StatusRow(props: {
   value: Status | undefined;
   onPick(s: StatusInfo): void;
+  /**
+   * In the sticky bar: the icons alone, in a row as wide as they are; a computer names the
+   * chosen list.
+   */
+  compact?: boolean;
 }) {
   return (
     <div
@@ -20,7 +25,9 @@ export function StatusRow(props: {
       aria-label="Список"
       className={cx(
         SEGMENTS,
-        'grid w-full grid-cols-5 lg:inline-flex lg:w-auto lg:self-start',
+        props.compact
+          ? 'inline-flex flex-none'
+          : 'grid w-full grid-cols-4 lg:inline-flex lg:w-auto lg:self-start',
       )}
     >
       {STATUSES.map((s) => {
@@ -42,9 +49,15 @@ export function StatusRow(props: {
                   : undefined,
               } as CSSProperties
             }
+            title={props.compact ? s.name : undefined}
             className={segmentClass(
               on,
-              'group justify-center gap-1.5 max-lg:h-[54px] max-lg:flex-col max-lg:gap-0.5 max-lg:px-0 max-lg:text-xs',
+              props.compact
+                ? cx(
+                    'group justify-center gap-1.5',
+                    on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
+                  )
+                : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:min-w-[78px] lg:px-3',
             )}
           >
             <StatusIcon
@@ -57,7 +70,13 @@ export function StatusRow(props: {
                   : 'text-mauve-400 group-hover:text-mauve-200',
               )}
             />
-            {s.name}
+            {props.compact ? (
+              <span className={on ? 'max-lg:sr-only' : 'sr-only'}>
+                {s.name}
+              </span>
+            ) : (
+              s.name
+            )}
           </button>
         );
       })}

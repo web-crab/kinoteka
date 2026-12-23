@@ -70,7 +70,7 @@ test('the top: from the left column on a computer, the search page on a phone; i
   await expect(
     win.getByRole('heading', { name: 'Форрест Гамп', exact: true }),
   ).toBeVisible();
-  await win.getByRole('button', { name: 'Назад' }).click();
+  await page.keyboard.press('Escape');
   await expect(win).toBeHidden();
   await expect(page).toHaveURL(/\?top=film$/);
   await expect.poll(() => pageScroll(page)).toBe(scrolled);

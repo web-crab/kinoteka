@@ -1,7 +1,6 @@
-import { ArrowLeft, Hash } from 'lucide-react';
+import { Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link, useRouter } from '@tanstack/react-router';
-import { back } from '../../app/overlay';
+import { Link } from '@tanstack/react-router';
 import type { KindFilter } from '../domain/types';
 import { GRID } from './grid';
 
@@ -44,7 +43,7 @@ export function TopPlate(props: { top: TopRef; className?: string }) {
 }
 
 /**
- * The top row of a window: «←» one step back, the title in the size of the logo (on its
+ * The top row of a window: the title in the size of the logo (on its
  * line on a computer), the place in the 250 best (IMDb) on a computer — of its type, or the other
  * of its kind on TMDB — `end` at the right.
  */
@@ -54,17 +53,8 @@ export function WindowTitle(props: {
   top?: TopRef | null;
   end?: ReactNode;
 }) {
-  const router = useRouter();
   return (
     <div className="relative z-[3] mb-5 flex items-start gap-3 lg:-mt-1.5 lg:mb-0 lg:items-center">
-      <button
-        type="button"
-        aria-label="Назад"
-        onClick={() => back(router)}
-        className="grid size-10 flex-none place-items-center rounded-[10px] border border-mauve-800 bg-mauve-950/85 text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
-      >
-        <ArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" />
-      </button>
       <h2
         id={props.id}
         tabIndex={-1}

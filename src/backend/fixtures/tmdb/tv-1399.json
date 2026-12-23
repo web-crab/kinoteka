@@ -257,5 +257,17 @@
     ],
     "logos": [],
     "posters": []
+  },
+  "videos": {
+    "results": [
+      {
+        "key": "KPLWWIOCOOQ",
+        "site": "YouTube",
+        "type": "Trailer",
+        "official": true,
+        "iso_639_1": "en",
+        "name": "Game of Thrones | Official Series Trailer"
+      }
+    ]
   }
 }

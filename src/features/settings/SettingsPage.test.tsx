@@ -104,6 +104,20 @@ it('save trims the values and falls back to the default repo', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
+it('the HDRezka mirror is saved to the catalog, for every device: its host, whatever was pasted', async () => {
+  const { user, services, backend } = await renderApp({ path: '/settings' });
+  const dialog = await page();
+  await user.type(
+    within(dialog).getByLabelText('Зеркало HDRezka'),
+    ' https://Rezka.ag/films/ ',
+  );
+  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  expect(services.catalog.get().catalog.rezka).toBe('rezka.ag');
+  expect(services.config.get()).toEqual(TEST_CFG);
+  await waitFor(() => expect(backend.remote.catalog().rezka).toBe('rezka.ag'));
+  expect(backend.remote.log()).toContain('rezka: rezka.ag');
+});
+
 it('export downloads kinoteka-<date>.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
   const dialog = await page();

@@ -31,6 +31,37 @@ describe('mapPersonWindow', () => {
     expect(p.known['tv:98624']!.title).toBe('#FreeRayshawn');
   });
 
+  it('the photos: the main one first, each once', () => {
+    expect(mapPersonWindow(raw()).photos).toEqual([
+      '/2GbXERENPpl5MmlqOLlPVaVtifD.jpg',
+      '/fixture-photo-2975-2.jpg',
+      '/fixture-photo-2975-3.jpg',
+      '/fixture-photo-2975-4.jpg',
+    ]);
+    const r = raw();
+    delete r.images;
+    expect(mapPersonWindow(r).photos).toEqual([
+      '/2GbXERENPpl5MmlqOLlPVaVtifD.jpg',
+    ]);
+    r.profile_path = null;
+    expect(mapPersonWindow(r).photos).toEqual([]);
+  });
+
+  it('the links: IMDb, Instagram and the own site; an address that is no web page is left out', () => {
+    expect(mapPersonWindow(raw()).links).toEqual([
+      { name: 'IMDb', url: 'https://www.imdb.com/name/nm0000401/' },
+      {
+        name: 'Instagram',
+        url: 'https://www.instagram.com/laurencefishburne/',
+      },
+      { name: 'Сайт', url: 'https://example.com/fishburne' },
+    ]);
+    const r = raw();
+    r.homepage = 'javascript:alert(1)';
+    r.external_ids = { imdb_id: null, instagram_id: 'a/b?c' };
+    expect(mapPersonWindow(r).links).toEqual([]);
+  });
+
   it('without dates, a place or other names: empty strings', () => {
     const r = raw();
     delete r.birthday;

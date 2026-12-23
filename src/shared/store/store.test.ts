@@ -36,7 +36,7 @@ describe('persistTo', () => {
     s.set({ st: 'liked' });
     expect(storage.getItem('kt.view')).toBe('{"st":"liked"}');
     stop();
-    s.set({ st: 'meh' });
+    s.set({ st: 'watched' });
     expect(storage.getItem('kt.view')).toBe('{"st":"liked"}');
   });
 });

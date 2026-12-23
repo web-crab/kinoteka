@@ -85,6 +85,21 @@
       left: 248px;
     }
   }
+  /* The bar that stays at a window's top once its header is scrolled away: it slides in. */
+  .window-bar {
+    animation: window-bar-in 160ms ease-out;
+  }
+  @keyframes window-bar-in {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .window-bar {
+      animation: none;
+    }
+  }
   /* The frame behind a window's header: a phone has it over the top, fading down; a computer
      at the right, from 60 % of the width, fading left and down. No text lies on it. */
   .window-backdrop {
@@ -104,7 +119,7 @@
   }
   @media (min-width: 1024px) {
     .window-backdrop {
-      left: 20%;
+      left: 30%;
       height: auto;
       bottom: -90px;
       mask-image:
@@ -159,5 +174,25 @@
     .sheet-panel {
       border-radius: 20px;
     }
+  }
+}
+
+/* The bar of the carousel's title on show: it fills while the title stays, and its end
+   brings the next one. Not for those who asked for less motion: the carousel then stands. */
+@keyframes carousel-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.carousel-bar {
+  transform: scaleX(0);
+}
+[inert] .carousel-bar {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carousel-bar {
+    transform: none;
+    animation: carousel-bar 6s linear both;
   }
 }
