@@ -205,7 +205,7 @@ test('on a phone the window covers the screen; Esc is a step back', async ({
     ),
   ).toBe(true);
 
-  await win.getByRole('link', { name: 'Режиссёр Лана Вачовски' }).click();
+  await win.getByRole('link', { name: 'Лана Вачовски' }).click();
   await expect(
     win.getByRole('heading', { name: 'Лана Вачовски' }),
   ).toBeVisible();

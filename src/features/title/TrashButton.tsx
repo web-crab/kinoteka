@@ -23,7 +23,7 @@ export function TrashButton(props: { onConfirm(): void; className?: string }) {
         props.onConfirm();
       }}
       className={cx(
-        'flex h-9 min-w-9 flex-none items-center justify-center gap-1.5 rounded-full border bg-mauve-950/85 text-sm font-bold active:scale-[0.97] motion-safe:transition-transform',
+        'flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-[10px] border bg-mauve-950/85 text-sm font-bold active:scale-[0.97] motion-safe:transition-transform',
         armed
           ? 'border-accent px-3 text-accent'
           : 'border-mauve-800 text-mauve-400 hover:text-mauve-200',
@@ -45,7 +45,7 @@ export function Removed(props: { onUndo(): void; className?: string }) {
   return (
     <div
       className={cx(
-        'flex h-9 flex-none items-center gap-2.5 text-sm font-semibold text-mauve-400',
+        'flex h-10 flex-none items-center gap-2.5 text-sm font-semibold text-mauve-400',
         props.className,
       )}
     >
@@ -53,7 +53,7 @@ export function Removed(props: { onUndo(): void; className?: string }) {
       <button
         type="button"
         onClick={props.onUndo}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-mauve-800 bg-mauve-950/85 px-3.5 text-sm font-bold text-mauve-100 hover:bg-mauve-900 active:scale-[0.97] motion-safe:transition-transform"
+        className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-mauve-800 bg-mauve-950/85 px-3.5 text-sm font-bold text-mauve-100 hover:bg-mauve-900 active:scale-[0.97] motion-safe:transition-transform"
       >
         <Undo2 size={16} strokeWidth={2.2} aria-hidden="true" />
         Отменить

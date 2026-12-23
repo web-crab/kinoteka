@@ -65,7 +65,7 @@ export function AwardsPanel(props: {
     <section
       aria-label="Награды"
       className={cx(
-        'rounded-xl border border-mauve-800 bg-mauve-900 lg:flex-none',
+        'rounded-xl border border-mauve-800 bg-mauve-900 lg:ml-auto lg:flex-none',
         solo ? 'self-start px-4 py-2.5' : 'px-4 py-3.5 lg:w-[320px]',
       )}
     >

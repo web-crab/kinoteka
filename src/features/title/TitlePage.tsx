@@ -18,7 +18,6 @@ import type { TitleWindow } from '../../shared/tmdb/window';
 import { useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import {
@@ -331,24 +330,19 @@ export function TitlePage(props: { media: Media; id: number }) {
 
       {data && (
         <div className={PAGE}>
-          {/* Under the header: the plot and the makers, the awards at their right. */}
+          {/* Under the header: the plot, the awards at its right; then the makers, cards
+              as the cast's. */}
           {base && card && (
             <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-              <div className="flex min-w-0 flex-1 flex-col gap-6 empty:hidden">
-                <About text={data.overview} />
-                {data.crew.length > 0 && (
-                  <section aria-label={crewHead}>
-                    <h3 className={HEAD}>{crewHead}</h3>
-                    <div className="flex flex-wrap gap-x-4 gap-y-2">
-                      {data.crew.map((p) => (
-                        <PersonRow key={p.id} person={p} role={data.crewRole} />
-                      ))}
-                    </div>
-                  </section>
-                )}
-              </div>
+              <About text={data.overview} />
               <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
             </div>
+          )}
+          {data.crew.length > 0 && (
+            <section aria-label={crewHead} className="relative mt-8">
+              <h3 className={HEAD}>{crewHead}</h3>
+              <PeopleGrid people={data.crew} />
+            </section>
           )}
           <Schedule episodes={coming} />
           <CatalogGrid
