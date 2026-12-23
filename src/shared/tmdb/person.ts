@@ -34,6 +34,11 @@ export interface PersonWindow {
   photos: string[];
   /** The person elsewhere: IMDb, Instagram, the own site. */
   links: PersonLink[];
+  /**
+   * 'movie:603' → a frame of the film: the films of the person's own profession, an
+   * actor's among the first three roles. The window's backdrop is one of them.
+   */
+  scenes: Record<string, string>;
   /** By the number of works, the person's own profession first. */
   tabs: PersonTab[];
   /** 'movie:15765' → the work as the credits give it: an award card's poster and title. */
@@ -93,6 +98,28 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   return list;
 }
 
+/** A role this high in the credits is a leading one. */
+const LEAD = 2;
+
+function scenesOf(raw: TmdbPerson): Record<string, string> {
+  const own = raw.known_for_department;
+  const credits =
+    own === 'Directing' || own === 'Writing'
+      ? (raw.combined_credits?.crew ?? []).filter(
+          (x) => x.department === own && isTabWork(x),
+        )
+      : (raw.combined_credits?.cast ?? []).filter(
+          (x) => isActing(x) && x.order !== undefined && x.order <= LEAD,
+        );
+  const scenes: Record<string, string> = {};
+  for (const x of credits) {
+    if (x.media_type === 'movie' && x.backdrop_path) {
+      scenes[`movie:${x.id}`] ??= x.backdrop_path;
+    }
+  }
+  return scenes;
+}
+
 function photosOf(raw: TmdbPerson): string[] {
   const all = [
     raw.profile_path,
@@ -145,6 +172,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     imdb: raw.external_ids?.imdb_id || null,
     photos: photosOf(raw),
     links: linksOf(raw),
+    scenes: scenesOf(raw),
     tabs: tabsOf(raw, known),
     known,
   };

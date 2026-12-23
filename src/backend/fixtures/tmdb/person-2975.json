@@ -30,7 +30,9 @@
         "character": "Морфеус",
         "popularity": 92.5,
         "vote_average": 8.2,
-        "vote_count": 26450
+        "vote_count": 26450,
+        "order": 1,
+        "backdrop_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg"
       },
       {
         "id": 604,
@@ -43,7 +45,9 @@
         "character": "Морфеус",
         "popularity": 61.2,
         "vote_average": 7.1,
-        "vote_count": 11200
+        "vote_count": 11200,
+        "order": 2,
+        "backdrop_path": "/fixture-scene-604.jpg"
       },
       {
         "id": 28,
@@ -56,7 +60,9 @@
         "character": "Тайрон «Клин» Миллер",
         "popularity": 40.1,
         "vote_average": 8.3,
-        "vote_count": 8300
+        "vote_count": 8300,
+        "order": 12,
+        "backdrop_path": "/fixture-scene-28.jpg"
       },
       {
         "id": 15765,
@@ -69,7 +75,9 @@
         "character": "Айк Тёрнер",
         "popularity": 12.3,
         "vote_average": 7.1,
-        "vote_count": 420
+        "vote_count": 420,
+        "order": 1,
+        "backdrop_path": "/fixture-scene-15765.jpg"
       },
       {
         "id": 133958,
@@ -82,7 +90,8 @@
         "character": "Калеб Хамфрис",
         "popularity": 4.2,
         "vote_average": 6.9,
-        "vote_count": 38
+        "vote_count": 38,
+        "order": 1
       },
       {
         "id": 98624,
@@ -95,7 +104,9 @@
         "character": "Стив Пул",
         "popularity": 3.1,
         "vote_average": 6.6,
-        "vote_count": 52
+        "vote_count": 52,
+        "order": 0,
+        "backdrop_path": "/fixture-scene-98624.jpg"
       }
     ],
     "crew": [
@@ -121,7 +132,8 @@
         "genre_ids": [80, 18],
         "department": "Directing",
         "job": "Director",
-        "popularity": 2.2
+        "popularity": 2.2,
+        "backdrop_path": "/fixture-scene-26593.jpg"
       }
     ]
   },

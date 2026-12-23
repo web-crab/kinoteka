@@ -1,5 +1,6 @@
 import { useCatalog } from '../app/context';
-import { bornText } from './domain/person';
+import { useCards } from './cards';
+import { bornText, sceneOf } from './domain/person';
 import type { Item } from './domain/types';
 import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
@@ -91,4 +92,17 @@ export function usePersonAwards(person: PersonWindow): PersonAward[] {
           : undefined,
     };
   });
+}
+
+/**
+ * The frame behind a person's window: of the best film (IMDb, the memory's) among the
+ * person's own — an actor's leading roles, a director's films; '' till the memory is read
+ * and when it knows none of them.
+ */
+export function usePersonScene(person: PersonWindow): string {
+  const works = Object.keys(person.scenes)
+    .map((id) => person.known[id])
+    .filter((w): w is Item => Boolean(w));
+  const { cards, ready } = useCards(works);
+  return ready ? sceneOf(cards, person.scenes) : '';
 }

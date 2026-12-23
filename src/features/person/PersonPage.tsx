@@ -8,7 +8,12 @@ import type { Card } from '../../shared/domain/card';
 import { sortWorks } from '../../shared/domain/person';
 import type { CatalogSearch } from '../../shared/domain/place';
 import type { Item } from '../../shared/domain/types';
-import { usePerson, usePersonAwards } from '../../shared/person';
+import { useServices } from '../../app/context';
+import {
+  usePerson,
+  usePersonAwards,
+  usePersonScene,
+} from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
@@ -122,6 +127,23 @@ function Photo(props: { person: PersonWindow }) {
   );
 }
 
+/** A frame of the person's best film behind the header, as a title's window has its own. */
+function Backdrop(props: { person: PersonWindow }) {
+  const { backend } = useServices();
+  const scene = usePersonScene(props.person);
+  if (!scene) return null;
+  return (
+    <div aria-hidden="true" className="window-backdrop">
+      <img
+        src={backend.imageUrl(scene, 'w1280')}
+        alt=""
+        decoding="async"
+        crossOrigin="anonymous"
+      />
+    </div>
+  );
+}
+
 /**
  * The works as list cards, in the chosen order. The best first sorts by the cards' IMDb
  * scores, from the memory: till it has been read, poster-shaped placeholders, so the cards
@@ -212,76 +234,83 @@ export function PersonPage(props: {
   const current = tabs.find((t) => t.key === props.tab) ?? tabs[0];
 
   return (
-    <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
-      {/* A computer: the links in the corner, so the awards reach the photo's bottom. */}
-      <WindowTitle
-        id="window-title"
-        title={p.name}
-        end={<Links links={p.links} className="hidden lg:flex" />}
-      />
-      <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
-        <Photo person={p} />
-        <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
-          <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
-            {/* As a title's original name. */}
-            {p.orig && (
-              <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
-                {p.orig}
+    <div className="relative pb-10">
+      <div className="relative">
+        <Backdrop person={p} />
+        <div className={cx(PAGE, 'pt-3 lg:pt-5')}>
+          {/* A computer: the links in the corner, so the awards reach the photo's bottom. */}
+          <WindowTitle
+            id="window-title"
+            title={p.name}
+            end={<Links links={p.links} className="hidden lg:flex" />}
+          />
+          <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
+            <Photo person={p} />
+            <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
+              <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+                {/* As a title's original name. */}
+                {p.orig && (
+                  <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+                    {p.orig}
+                  </div>
+                )}
+                {born && <div>{born}</div>}
+                {p.place && <div>{p.place}</div>}
+                <Links links={p.links} className="flex lg:hidden" />
               </div>
-            )}
-            {born && <div>{born}</div>}
-            {p.place && <div>{p.place}</div>}
-            <Links links={p.links} className="flex lg:hidden" />
+              <Awards person={p} />
+            </div>
           </div>
-          <Awards person={p} />
         </div>
       </div>
-      {current && (
-        <section className="mt-8">
-          <div className="flex flex-wrap items-center gap-3">
+      <div className={PAGE}>
+        {current && (
+          <section className="mt-8">
+            <div className="flex flex-wrap items-center gap-3">
+              {tabs.length > 1 ? (
+                <div className="max-w-full overflow-x-auto">
+                  <PersonTabs
+                    idPrefix={ids}
+                    tabs={tabs}
+                    value={current.key}
+                    onChange={(key) => props.onTab?.(key, key === tabs[0]?.key)}
+                  />
+                </div>
+              ) : (
+                <h3 className={cx('m-0', HEAD_TEXT)}>
+                  Фильмография{' '}
+                  <span className="text-mauve-500">{current.count}</span>
+                </h3>
+              )}
+              <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-mauve-400">
+                <ArrowDownUp size={16} strokeWidth={2.2} aria-hidden="true" />
+                <select
+                  aria-label="Порядок"
+                  value={order}
+                  onChange={(e) =>
+                    props.onOrder(e.target.value === 'new' ? 'new' : 'best')
+                  }
+                  className="cursor-pointer bg-transparent text-sm font-semibold text-mauve-300"
+                >
+                  <option value="best">Сначала лучшие</option>
+                  <option value="new">Сначала новые</option>
+                </select>
+              </label>
+            </div>
             {tabs.length > 1 ? (
-              <div className="max-w-full overflow-x-auto">
-                <PersonTabs
-                  idPrefix={ids}
-                  tabs={tabs}
-                  value={current.key}
-                  onChange={(key) => props.onTab?.(key, key === tabs[0]?.key)}
-                />
+              <div
+                id={`${ids}-panel`}
+                role="tabpanel"
+                aria-labelledby={`${ids}-tab-${current.key}`}
+              >
+                <Filmography works={current.works} order={order} />
               </div>
             ) : (
-              <h3 className={cx('m-0', HEAD_TEXT)}>
-                Фильмография{' '}
-                <span className="text-mauve-500">{current.count}</span>
-              </h3>
-            )}
-            <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-mauve-400">
-              <ArrowDownUp size={16} strokeWidth={2.2} aria-hidden="true" />
-              <select
-                aria-label="Порядок"
-                value={order}
-                onChange={(e) =>
-                  props.onOrder(e.target.value === 'new' ? 'new' : 'best')
-                }
-                className="cursor-pointer bg-transparent text-sm font-semibold text-mauve-300"
-              >
-                <option value="best">Сначала лучшие</option>
-                <option value="new">Сначала новые</option>
-              </select>
-            </label>
-          </div>
-          {tabs.length > 1 ? (
-            <div
-              id={`${ids}-panel`}
-              role="tabpanel"
-              aria-labelledby={`${ids}-tab-${current.key}`}
-            >
               <Filmography works={current.works} order={order} />
-            </div>
-          ) : (
-            <Filmography works={current.works} order={order} />
-          )}
-        </section>
-      )}
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

@@ -18,7 +18,9 @@
         "character": "Нео",
         "popularity": 92.5,
         "vote_average": 8.2,
-        "vote_count": 26450
+        "vote_count": 26450,
+        "order": 0,
+        "backdrop_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg"
       },
       {
         "id": 603,
@@ -31,7 +33,9 @@
         "character": "Томас Андерсон",
         "popularity": 92.5,
         "vote_average": 8.2,
-        "vote_count": 26450
+        "vote_count": 26450,
+        "order": 0,
+        "backdrop_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg"
       },
       {
         "id": 604,
@@ -44,7 +48,9 @@
         "character": "Нео",
         "popularity": 61.2,
         "vote_average": 7.1,
-        "vote_count": 11200
+        "vote_count": 11200,
+        "order": 0,
+        "backdrop_path": "/fixture-scene-604.jpg"
       },
       {
         "id": 59941,
@@ -90,7 +96,8 @@
         "popularity": 8.4,
         "vote_average": 6.1,
         "vote_count": 640,
-        "department": "Directing"
+        "department": "Directing",
+        "backdrop_path": "/fixture-scene-76203.jpg"
       }
     ]
   },
