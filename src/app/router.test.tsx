@@ -124,10 +124,10 @@ it('a window is an address of its own; the catalog beneath keeps its place', asy
   expect(link(/^Топчик \d+$/)).toHaveAttribute('aria-current', 'page');
 });
 
-it('a direct link: «←» puts the catalog in place of the window', async () => {
+it('a direct link: Esc puts the catalog in place of the window', async () => {
   const { user, router } = await renderApp({ path: '/movie/603?st=liked' });
   await win('Матрица');
-  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(at(router)).toEqual({ path: '/', search: { st: 'liked' }, step: 0 }),
   );
@@ -135,13 +135,13 @@ it('a direct link: «←» puts the catalog in place of the window', async () =>
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('«←» goes one step back: to the window it came from', async () => {
+it('Esc goes one step back: to the window it came from', async () => {
   const { user, router } = await renderApp({
     path: '/person/6384',
     beneath: ['/', '/movie/603'],
   });
   await win('Киану Ривз');
-  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await user.keyboard('{Escape}');
   expect(await win('Матрица')).toBeVisible();
   expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 });
 });

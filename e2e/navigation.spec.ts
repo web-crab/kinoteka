@@ -27,7 +27,7 @@ test('movie → actor → movie → Назад → Esc → Esc; browser back doe
   await expect(
     sheet.getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  await sheet.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();

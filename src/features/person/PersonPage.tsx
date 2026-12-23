@@ -56,10 +56,10 @@ const LINK =
   'inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 no-underline hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
 
 /** The person elsewhere: IMDb, Instagram, the own site, each in a new tab. */
-function Links(props: { links: readonly PersonLink[] }) {
+function Links(props: { links: readonly PersonLink[]; className: string }) {
   if (!props.links.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={cx('flex-wrap items-center gap-2', props.className)}>
       {props.links.map((link) => (
         <a
           key={link.name}
@@ -106,7 +106,7 @@ function Photo(props: { person: PersonWindow }) {
           state: true,
         })
       }
-      className="group relative col-start-1 block self-start outline-none"
+      className="group relative col-start-1 block w-full self-start outline-none"
     >
       <CardFrame className="block">
         {photo}
@@ -164,8 +164,8 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
 }
 
 /**
- * The window of a person: the name, the photo (a button to all the photos) with the Latin
- * name, the birth line, the links out and the awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
+ * The window of a person: the name, the photo (a button to all the photos), the birth line, the
+ * place, the links out and the awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
  * filmography in list cards, IMDb's best first or the newest first (the address keeps the
  * order and the tab).
  */
@@ -213,33 +213,19 @@ export function PersonPage(props: {
 
   return (
     <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
-      <WindowTitle id="window-title" title={p.name} />
+      {/* A computer: the links in the corner, so the awards reach the photo's bottom. */}
+      <WindowTitle
+        id="window-title"
+        title={p.name}
+        end={<Links links={p.links} className="hidden lg:flex" />}
+      />
       <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
         <Photo person={p} />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
           <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
-            {/* One row: the links add no height beside the photo. */}
-            {(p.orig || p.links.length > 0) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                {p.orig && (
-                  <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
-                    {p.orig}
-                  </div>
-                )}
-                <Links links={p.links} />
-              </div>
-            )}
-            {(born || p.place) && (
-              <div>
-                {born && <span className="block lg:inline">{born}</span>}
-                {born && p.place && (
-                  <span aria-hidden="true" className="hidden lg:inline">
-                    {' · '}
-                  </span>
-                )}
-                {p.place && <span className="block lg:inline">{p.place}</span>}
-              </div>
-            )}
+            {born && <div>{born}</div>}
+            {p.place && <div>{p.place}</div>}
+            <Links links={p.links} className="flex lg:hidden" />
           </div>
           <Awards person={p} />
         </div>

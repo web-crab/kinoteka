@@ -108,7 +108,7 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
       .getByRole('link', { name: /Дети Мисс Эверс/ }),
   ).toBeVisible();
 
-  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
@@ -187,7 +187,7 @@ test('on a computer the window stands right of the left column, which still work
   ).toHaveText(/^Напотом/);
 });
 
-test('on a phone the window covers the screen; «←» is a step back', async ({
+test('on a phone the window covers the screen; Esc is a step back', async ({
   page,
 }) => {
   test.skip(wide(page), 'a phone');
@@ -209,11 +209,11 @@ test('on a phone the window covers the screen; «←» is a step back', async ({
   await expect(
     win.getByRole('heading', { name: 'Лана Вачовски' }),
   ).toBeVisible();
-  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
-  await win.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
@@ -355,7 +355,7 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
   await expect(bar).toHaveCount(0);
 });
 
-test('the arrows walk the list the window was opened from; «←» still closes the window', async ({
+test('the arrows walk the list the window was opened from; Esc still closes the window', async ({
   page,
 }) => {
   const win = await openMatrix(page);
@@ -378,7 +378,7 @@ test('the arrows walk the list the window was opened from; «←» still closes 
   await expect(page).toHaveURL(
     new RegExp(`${next ?? hrefs[at - 1]}\\?st=liked$`),
   );
-  await win.getByRole('button', { name: 'Назад' }).click();
+  await page.keyboard.press('Escape');
   await expect(win).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });

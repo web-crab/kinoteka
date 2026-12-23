@@ -256,11 +256,7 @@ export function TitlePage(props: { media: Media; id: number }) {
 
   return (
     <div className="relative pb-10">
-      <StickyBar
-        shown={passed && Boolean(base)}
-        title={base?.title ?? ''}
-        onBack={nav.back}
-      >
+      <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} className="max-lg:hidden" />
       </StickyBar>
