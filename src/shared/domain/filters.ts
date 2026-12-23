@@ -77,19 +77,6 @@ export function kindCounts(
   ) as Record<KindFilter, number>;
 }
 
-/** Titles without tags in the place and type, TMDB titles of a search included. */
-export function untaggedCount(
-  c: Catalog,
-  view: View,
-  q = '',
-  extra: readonly Item[] = [],
-  searching = false,
-): number {
-  return placeOf(c, view, q, extra, searching).filter(
-    (i) => kindMatches(i, view.kd) && !i.tags?.length,
-  ).length;
-}
-
 /** Whether tags, or «Без тегов», narrow the view. */
 export const isTagged = (v: View): boolean => v.tg.length > 0 || v.nt;
 
@@ -97,59 +84,24 @@ export const isTagged = (v: View): boolean => v.tg.length > 0 || v.nt;
 export const withoutTags = (v: View): View =>
   isTagged(v) ? { st: v.st, kd: v.kd, tg: [], nt: false } : v;
 
-export interface TagFacet {
-  tag: string;
-  count: number;
-  selected: boolean;
-}
-
-/** Tags present in the place × kind with counts; selected tags stay at zero. */
-export function tagFacets(
-  c: Catalog,
-  view: View,
-  q = '',
-  extra: readonly Item[] = [],
-  searching = false,
-): TagFacet[] {
-  const section = placeOf(c, view, q, extra, searching).filter((i) =>
-    kindMatches(i, view.kd),
-  );
-  return allTags(c)
-    .map((tag) => ({
-      tag,
-      count: section.filter((i) => i.tags?.includes(tag)).length,
-      selected: view.tg.includes(tag),
-    }))
-    .filter((f) => f.count > 0 || f.selected);
-}
-
 /**
  * Tags as lists of their own: every tag in use with how many titles of the whole catalog
- * carry it, and how many carry none. Like a list's count, neither the list on screen nor
- * the type changes them.
+ * carry it. Like a list's count, neither the place nor the type changes it.
  */
-export function tagLists(
-  c: Catalog,
-  view: View,
-): { tags: TagFacet[]; untagged: number } {
+export function tagLists(c: Catalog): { tag: string; count: number }[] {
   const counts = new Map<string, number>();
-  let untagged = 0;
   for (const i of c.items) {
     if (!i.status) continue;
-    if (!i.tags?.length) untagged++;
     for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
-  return {
-    tags: allTags(c)
-      .map((tag) => ({
-        tag,
-        count: counts.get(tag) ?? 0,
-        selected: view.tg.includes(tag),
-      }))
-      .filter((f) => f.count > 0 || f.selected),
-    untagged,
-  };
+  return allTags(c)
+    .map((tag) => ({ tag, count: counts.get(tag) ?? 0 }))
+    .filter((f) => f.count > 0);
 }
+
+/** A tag as it is shown: with a capital letter. The catalog keeps it as it was typed. */
+export const tagLabel = (tag: string): string =>
+  tag.charAt(0).toUpperCase() + tag.slice(1);
 
 export const DEFAULT_VIEW: View = { st: 'later', kd: 'all', tg: [], nt: false };
 

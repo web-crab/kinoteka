@@ -84,13 +84,11 @@ export function Header(props: { place: Place; inert?: boolean }) {
       <StatusTabs />
       <TopLink />
       {/* A list has its type over its grid; the search and a top still choose it here.
-          A top's titles, from the memory, have no tags. The home page shows every type and tag. */}
-      {!home && (
-        <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] empty:hidden lg:contents">
-          {typed && <KindTabs place={props.place} />}
-          {!top && <TagFilter place={props.place} alone={!typed} />}
-        </div>
-      )}
+          The tags are lists: they are here everywhere. */}
+      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] empty:hidden lg:contents">
+        {typed && <KindTabs place={props.place} />}
+        <TagFilter alone={!typed} />
+      </div>
       <UpdateCard />
     </header>
   );

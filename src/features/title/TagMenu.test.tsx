@@ -46,18 +46,18 @@ function twoTags() {
 it("chips show only this title's tags", async () => {
   await renderApp({ path: '/movie/603' });
   await loaded();
-  expect(filmChip('пересмотреть')).toBeVisible();
-  expect(filmChip('с друзьями')).toBeNull();
+  expect(filmChip('Пересмотреть')).toBeVisible();
+  expect(filmChip('С друзьями')).toBeNull();
   expect(menu()).toBeNull();
 });
 
 it('«+ Тег» opens every tag of the catalog, pressed as on the title; the focus on the first, no field', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  expect(pressed(m.getByRole('button', { name: 'пересмотреть' }))).toBe('true');
-  expect(pressed(m.getByRole('button', { name: 'с друзьями' }))).toBe('false');
-  expect(pressed(m.getByRole('button', { name: 'однажды' }))).toBe('false');
-  expect(m.getByRole('button', { name: 'пересмотреть' })).toHaveFocus();
+  expect(pressed(m.getByRole('button', { name: 'Пересмотреть' }))).toBe('true');
+  expect(pressed(m.getByRole('button', { name: 'С друзьями' }))).toBe('false');
+  expect(pressed(m.getByRole('button', { name: 'Однажды' }))).toBe('false');
+  expect(m.getByRole('button', { name: 'Пересмотреть' })).toHaveFocus();
   // The TV's keyboard comes up for a field with the focus: there is none to take it.
   expect(within(win()).queryByRole('textbox')).toBeNull();
   await waitFor(() =>
@@ -71,10 +71,10 @@ it("a title's chip leads to every title with the tag, of all lists and types: a 
     catalog: twoTags(),
   });
   await loaded();
-  await user.click(filmChip('однажды')!);
+  await user.click(filmChip('Однажды')!);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(at(router)).toEqual({ path: '/', step: 1 });
-  expect(router.state.location.search).toEqual({ st: 'all', tag: ['однажды'] });
+  expect(router.state.location.search).toEqual({ tag: ['однажды'] });
   // «Назад» brings the window back, over the list it was opened from.
   act(() => router.history.back());
   await waitFor(() => expect(at(router).path).toBe('/movie/603'));
@@ -84,17 +84,17 @@ it("a title's chip leads to every title with the tag, of all lists and types: a 
 it('a chip toggles at once and the menu stays', async () => {
   const { user, services, backend } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
-  await user.click(m.getByRole('button', { name: 'с друзьями' }));
+  await user.click(m.getByRole('button', { name: 'С друзьями' }));
   expect(tagsOf(services)).toContain('с друзьями');
-  expect(filmChip('с друзьями')).toBeVisible();
+  expect(filmChip('С друзьями')).toBeVisible();
   expect(menu()).not.toBeNull();
-  expect(pressed(m.getByRole('button', { name: 'с друзьями' }))).toBe('true');
+  expect(pressed(m.getByRole('button', { name: 'С друзьями' }))).toBe('true');
   await waitFor(() =>
     expect(backend.remote.log()).toContain('+#с друзьями: Матрица'),
   );
-  await user.click(m.getByRole('button', { name: 'пересмотреть' }));
+  await user.click(m.getByRole('button', { name: 'Пересмотреть' }));
   expect(tagsOf(services)).not.toContain('пересмотреть');
-  expect(filmChip('пересмотреть')).toBeNull();
+  expect(filmChip('Пересмотреть')).toBeNull();
 });
 
 it('«Новый тег» shows the field; Enter creates the tag and puts it on the title', async () => {
@@ -107,8 +107,8 @@ it('«Новый тег» shows the field; Enter creates the tag and puts it on 
   await user.type(field, '  нов  {Enter}');
   expect(tagsOf(services)).toContain('нов');
   expect(m.queryByRole('textbox')).toBeNull();
-  expect(pressed(m.getByRole('button', { name: 'нов' }))).toBe('true');
-  expect(m.getByRole('button', { name: 'нов' })).toHaveFocus();
+  expect(pressed(m.getByRole('button', { name: 'Нов' }))).toBe('true');
+  expect(m.getByRole('button', { name: 'Нов' })).toHaveFocus();
   await waitFor(() => expect(backend.remote.log()).toContain('+#нов: Матрица'));
 });
 

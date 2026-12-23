@@ -9,9 +9,8 @@ import {
   pruneView,
   renameInView,
   searchCatalog,
-  tagFacets,
+  tagLabel,
   tagLists,
-  untaggedCount,
   visibleItems,
 } from './filters';
 
@@ -27,16 +26,6 @@ describe('sections', () => {
       watched: 2,
       dropped: 1,
     });
-  });
-
-  it('lists tags of the section with counts, keeping selected ones at zero', () => {
-    expect(
-      tagFacets(c, { st: 'liked', kd: 'all', tg: ['однажды'], nt: false }),
-    ).toEqual([
-      { tag: 'пересмотреть', count: 2, selected: false },
-      { tag: 'с друзьями', count: 1, selected: false },
-      { tag: 'однажды', count: 0, selected: true },
-    ]);
   });
 
   it('shows titles that have all selected tags, newest first', () => {
@@ -76,16 +65,13 @@ describe('sections', () => {
     expect(visibleItems(c, { ...all, tg: [] })).toHaveLength(9);
   });
 
-  it('tags as lists: every tag in use with its titles of the whole catalog, whatever the list and the type', () => {
-    expect(
-      tagLists(c, { st: 'watched', kd: 'series', tg: ['с друзьями'], nt: false }),
-    ).toEqual({
-      tags: [
-        { tag: 'пересмотреть', count: 2, selected: false },
-        { tag: 'с друзьями', count: 2, selected: true },
-      ],
-      untagged: 6,
-    });
+  it('tags as lists: every tag in use with its titles of the whole catalog; shown with a capital letter', () => {
+    expect(tagLists(c)).toEqual([
+      { tag: 'пересмотреть', count: 2 },
+      { tag: 'с друзьями', count: 2 },
+    ]);
+    expect(tagLabel('с друзьями')).toBe('С друзьями');
+    expect(tagLabel('')).toBe('');
   });
 
   it('puts a title without updated last', () => {
@@ -179,12 +165,10 @@ describe('places, types and «Без тегов»', () => {
   // A TMDB title: not in the catalog, so without tags.
   const tmdb: Item[] = [{ ...items[3]!, id: 'movie:1', title: 'Другой фильм' }];
 
-  it('«Без тегов» keeps only titles without tags and has its own count', () => {
+  it('«Без тегов» keeps only titles without tags', () => {
     expect(visibleItems(c, view({ nt: true })).map((i) => i.id)).toEqual([
       'tv:94605',
     ]);
-    expect(untaggedCount(c, view())).toBe(1);
-    expect(untaggedCount(c, view({ st: 'later', kd: 'cartoon' }))).toBe(1);
   });
 
   it('counts each type in the place; the tag choice does not change them', () => {
@@ -202,10 +186,6 @@ describe('places, types and «Без тегов»', () => {
   });
 
   it('in a search the place is the own matches and the TMDB titles', () => {
-    expect(tagFacets(c, view({ st: 'later' }), 'друзь')).toEqual([
-      { tag: 'пересмотреть', count: 1, selected: false },
-      { tag: 'с друзьями', count: 2, selected: false },
-    ]);
     expect(kindCounts(c, view(), 'друзь', tmdb)).toMatchObject({
       all: 3,
       film: 2,
@@ -214,19 +194,14 @@ describe('places, types and «Без тегов»', () => {
     expect(
       kindCounts(c, view({ tg: ['с друзьями'] }), 'друзь', tmdb),
     ).toMatchObject({ all: 3, film: 2, cartoon: 1 });
-    expect(untaggedCount(c, view(), 'друзь', tmdb)).toBe(1);
   });
 
-  it("a title saved from TMDB's of the search counts once, with its own tags", () => {
+  it("a title saved from TMDB's of the search counts once", () => {
     // It stays among TMDB's until the next query, and the catalog's own search finds it too.
     const saved = searchCatalog(items, 'друзь', 'all')[0]!;
     const found = [...tmdb, { ...saved, status: undefined, tags: undefined }];
     expect(kindCounts(c, view(), 'друзь', found)).toEqual(
       kindCounts(c, view(), 'друзь', tmdb),
-    );
-    expect(untaggedCount(c, view(), 'друзь', found)).toBe(1);
-    expect(tagFacets(c, view(), 'друзь', found)).toEqual(
-      tagFacets(c, view(), 'друзь', tmdb),
     );
   });
 
@@ -238,10 +213,6 @@ describe('places, types and «Без тегов»', () => {
       film: 2,
       animseries: 0,
     });
-    expect(tagFacets(c, view(), '', recent, true)).toEqual([
-      { tag: 'пересмотреть', count: 1, selected: false },
-    ]);
-    expect(untaggedCount(c, view(), '', recent, true)).toBe(1);
     expect(kindCounts(c, view(), '', [], true).all).toBe(0);
   });
 });

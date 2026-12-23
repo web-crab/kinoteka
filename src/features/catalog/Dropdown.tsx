@@ -9,16 +9,13 @@ import { cx } from '../../shared/lib/cx';
  * choice closes on it, one with several stays open.
  */
 export function Dropdown(props: {
-  /** What the menu chooses, for a screen reader and the phone's panel: «Жанр». */
+  /** What the menu chooses, for a screen reader and the phone's panel: «Порядок». */
   name: string;
   /** The button's text. */
   label: ReactNode;
-  /** Something is chosen: the button is lit. */
-  active?: boolean;
   /** The panel under the button's right edge, for a button at the right of the page. */
   right?: boolean;
   className: string;
-  activeClassName?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,7 +59,7 @@ export function Dropdown(props: {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={cx(props.className, props.active && props.activeClassName)}
+        className={props.className}
       >
         {props.label}
         <ChevronDown

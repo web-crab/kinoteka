@@ -66,17 +66,13 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
   expect(screen.queryByRole('region', { name: 'Недавно открытые' })).toBeNull();
 });
 
-it('people stay whatever the type or the tags', async () => {
+it('people stay whatever the type', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'ри');
   await screen.findByRole('region', { name: 'Люди' });
   await user.click(screen.getByRole('link', { name: /^Сериалы \d+$/ }));
   expectCards(region('Люди'), ['Киану Ривз Актёр']);
   await user.click(screen.getByRole('link', { name: /^Фильмы \d+$/ }));
-  await user.click(screen.getByRole('link', { name: /^пересмотреть \d+$/ }));
-  expect(screen.queryByRole('region', { name: 'Все результаты' })).toBeNull();
-  expectCards(region('Люди'), ['Киану Ривз Актёр']);
-  await user.click(screen.getByRole('link', { name: /^Без тегов \d+$/ }));
   expectCards(region('Люди'), ['Киану Ривз Актёр']);
 });
 
@@ -126,23 +122,6 @@ it('the kind filter applies to both lists', async () => {
   ).toBeVisible();
   expect(within(tmdb).getAllByRole('link')).toHaveLength(2);
   expectCards(region('Добавлено'), ['Топчик Матрица 1999']);
-});
-
-it('in a search, a chosen tag narrows own titles and hides TMDB; «Без тегов» keeps TMDB', async () => {
-  const { user } = await renderApp();
-  await user.type(searchbox(), 'мат');
-  const tmdb = region('Все результаты');
-  await within(tmdb).findByRole('link', {
-    name: /^Аниматрица 2003(,| |$)/,
-  });
-  expect(screen.getByRole('link', { name: 'Всё 3' })).toBeVisible();
-  await user.click(screen.getByRole('link', { name: 'пересмотреть 1' }));
-  expectCards(region('Добавлено'), ['Топчик Матрица 1999']);
-  expect(screen.queryByRole('region', { name: 'Все результаты' })).toBeNull();
-  expect(screen.getByRole('link', { name: 'Всё 3' })).toBeVisible();
-  await user.click(screen.getByRole('link', { name: 'Без тегов 2' }));
-  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
-  expect(within(region('Все результаты')).getAllByRole('link')).toHaveLength(2);
 });
 
 it('fast typing shows results of the last query only', async () => {

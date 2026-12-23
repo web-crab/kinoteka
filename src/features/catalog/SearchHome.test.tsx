@@ -175,17 +175,15 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   expect(backend.remote.log()).toEqual(['-search: нолан', 'clear searches']);
 });
 
-it('the field keeps its text under a list; the search shows it again, the tags chosen anew', async () => {
+it('the field keeps its text under a list; the search shows it again', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
-  await user.click(tab('пересмотреть 1'));
   await user.click(tab('Топчик 3'));
   expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(heading('Топчик 3')).toBeVisible();
   expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
   expect(searchbox()).toHaveValue('мат');
   expect(searchbox().parentElement).not.toHaveClass('lg:bg-mauve-800');
-  expect(tab('пересмотреть 2')).not.toHaveAttribute('aria-current');
   await user.click(searchbox());
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(
@@ -194,19 +192,18 @@ it('the field keeps its text under a list; the search shows it again, the tags c
       { name: /^Топчик Матрица 1999(,| |$)/ },
     ),
   ).toBeVisible();
-  expect(tab('пересмотреть 1')).not.toHaveAttribute('aria-current');
 });
 
-it("clearing the field on a tag's list keeps the place and its tags", async () => {
+it('a tag is a list: from the search it opens its list, and clearing the field there keeps it', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
-  await user.click(tab('Топчик 3'));
-  await user.click(tab('пересмотреть 2'));
+  await user.click(tab('Пересмотреть 2'));
+  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(searchbox()).toHaveValue('');
-  // A tag is a list of its own: its titles of every list.
-  expect(heading('пересмотреть 2')).toBeVisible();
-  expect(tab('пересмотреть 2')).toHaveAttribute('aria-current', 'page');
+  // Its titles of every list.
+  expect(heading('Пересмотреть 2')).toBeVisible();
+  expect(tab('Пересмотреть 2')).toHaveAttribute('aria-current', 'page');
 });
 
 it('closing a title opened from the search returns to the search with its query', async () => {
@@ -223,7 +220,7 @@ it('closing a title opened from the search returns to the search with its query'
   expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
 });
 
-it('on the search page the type and the tags narrow the recent titles', async () => {
+it('on the search page the type narrows the recent titles', async () => {
   const { user } = await renderApp({
     recent: { queries: [], titles: [matrix, forrest, spirited] },
   });
@@ -233,39 +230,11 @@ it('on the search page the type and the tags narrow the recent titles', async ()
       screen.getByRole('region', { name: 'Недавно открытые' }),
     ).getAllByRole('link');
   expect(tab('Всё 3')).toBeVisible();
-  expect(tab('Без тегов 1')).toBeVisible();
-  expect(tab('пересмотреть 1')).toBeVisible();
-  expect(tab('с друзьями 1')).toBeVisible();
   await user.click(tab('Мультфильмы 1'));
   expect(names()).toHaveLength(1);
   expect(names()[0]).toHaveAccessibleName(
     /^Напотом Унесённые призраками 2001(,| |$)/,
   );
-  await user.click(tab('Всё 3'));
-  await user.click(tab('пересмотреть 1'));
-  expect(names()).toHaveLength(1);
-  expect(names()[0]).toHaveAccessibleName(/^Топчик Матрица 1999(,| |$)/);
-  await user.click(tab('Без тегов 1'));
-  expect(names()).toHaveLength(1);
-  expect(names()[0]).toHaveAccessibleName(/^Форрест Гамп 1994(,| |$)/);
-});
-
-it('a recent query drops the tags chosen on the search page, as typing does', async () => {
-  const { user } = await renderApp({
-    catalog: withQueries('форрест'),
-    recent: { titles: [matrix, forrest] },
-  });
-  await user.click(searchbox());
-  await user.click(tab('пересмотреть 1'));
-  expect(tab('пересмотреть 1')).toHaveAttribute('aria-current', 'page');
-  await user.click(within(main()).getByRole('button', { name: 'форрест' }));
-  expect(searchbox()).toHaveValue('форрест');
-  expect(
-    screen.queryByRole('link', { name: /^пересмотреть/, current: 'page' }),
-  ).toBeNull();
-  expect(
-    await screen.findByRole('region', { name: 'Все результаты' }),
-  ).toBeVisible();
 });
 
 it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {

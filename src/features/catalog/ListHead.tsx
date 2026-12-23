@@ -1,15 +1,18 @@
-import { ArrowDownUp, Check } from 'lucide-react';
+import { ArrowDownUp, Check, SlidersHorizontal } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useCatalogPlace } from '../../app/context';
+import { tagLabel } from '../../shared/domain/filters';
 import { KIND_FILTERS, statusInfo } from '../../shared/domain/labels';
 import {
   listOf,
   orderOf,
   refineOf,
+  tagOf,
   withRefine,
   type CatalogPlace,
 } from '../../shared/domain/place';
 import {
-  isRefined,
+  countRefined,
   NO_REFINE,
   ORDERS,
   type Chip,
@@ -17,50 +20,67 @@ import {
 } from '../../shared/domain/refine';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { Dropdown } from './Dropdown';
 import { PlaceLink } from './PlaceLink';
 import { PlaceTitle } from './PlaceTitle';
 
-/** A row of a menu: its name, then a count or a check. */
-const MENU_ROW =
-  'flex h-10 flex-none items-center gap-3 rounded-lg px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-900 active:scale-[0.98] current:text-accent motion-safe:transition-transform';
+/** A quiet control by the tabs: an icon and a word, as the order of a person's works. */
+const QUIET =
+  'inline-flex h-[34px] flex-none items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-mauve-300 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform';
 
-/** A filter over the grid: a pill, lit when it narrows the list. */
-const PILL =
-  'inline-flex h-[34px] flex-none items-center gap-1.5 rounded-full border border-mauve-800 px-3 text-sm font-semibold whitespace-nowrap text-mauve-300 hover:bg-mauve-900 active:scale-[0.97] motion-safe:transition-transform';
-const PILL_ON =
-  'border-mauve-100 bg-mauve-100 text-mauve-950 hover:bg-mauve-200 current:border-mauve-100';
+/** A choice of the filters: a pill, light when chosen. */
+const CHIP =
+  'inline-flex h-9 flex-none items-center rounded-full bg-mauve-800 px-3.5 text-sm font-semibold whitespace-nowrap text-mauve-100';
+const CHIP_LIVE =
+  'hover:bg-mauve-700 active:scale-[0.97] current:bg-mauve-100 current:text-mauve-950 motion-safe:transition-transform';
 
-/** What the list is called: its list, a tag's own list of every list, or a list under tags. */
+/** How many genres the row shows before «Ещё». */
+const GENRES = 6;
+
+/** What the list is called: its tag, its list, or the whole catalog. */
 function nameOf(place: CatalogPlace): string {
-  const { view } = place;
-  const tags = view.nt ? 'Без тегов' : view.tg.join(', ');
+  const tag = tagOf(place);
+  if (tag !== null) return tagLabel(tag);
   const list = listOf(place);
-  if (!list) return tags || 'Вся кинотека';
-  const name = statusInfo(list).name;
-  return tags ? `${name} · ${tags}` : name;
+  return list ? statusInfo(list).name : 'Вся кинотека';
 }
 
-/** The type as a segment by the title, each with how many titles it would show. */
-function KindSegment(props: { counts: Record<KindFilter, number> }) {
+/** The type as tabs under the title, each with how many titles it would show. */
+function KindSwitch(props: { counts: Record<KindFilter, number> }) {
   const here = useCatalogPlace();
   return (
     <div
       role="group"
       aria-label="Тип"
-      className="flex flex-none gap-0.5 rounded-xl bg-mauve-900 p-0.5"
+      className={cx(SEGMENTS, 'inline-flex flex-none')}
     >
-      {KIND_FILTERS.map(([kd, name]) => (
-        <PlaceLink
-          key={kd}
-          to={{ ...here, view: { ...here.view, kd } }}
-          current={here.view.kd === kd}
-          className="flex h-[30px] flex-none items-center gap-1.5 rounded-[10px] px-2.5 text-sm font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-100 active:scale-[0.97] current:bg-accent/20 current:text-accent motion-safe:transition-transform"
-        >
-          {name}{' '}
-          <span className="text-[13px] opacity-60">{props.counts[kd]}</span>
-        </PlaceLink>
-      ))}
+      {KIND_FILTERS.map(([kd, name]) => {
+        const on = here.view.kd === kd;
+        return (
+          <PlaceLink
+            key={kd}
+            to={{ ...here, view: { ...here.view, kd } }}
+            current={on}
+            className={segmentClass(
+              on,
+              cx('group gap-2 max-[480px]:text-[13px]', on && 'bg-mauve-800'),
+            )}
+          >
+            {name}{' '}
+            <i
+              className={cx(
+                'font-semibold not-italic',
+                on
+                  ? 'text-mauve-300'
+                  : 'text-mauve-500 group-hover:text-mauve-400',
+              )}
+            >
+              {props.counts[kd]}
+            </i>
+          </PlaceLink>
+        );
+      })}
     </div>
   );
 }
@@ -75,13 +95,18 @@ function OrderMenu() {
       right
       label={
         <>
-          <ArrowDownUp size={15} strokeWidth={2.2} aria-hidden="true" />
-          <span className="sr-only lg:not-sr-only">
+          <ArrowDownUp
+            size={16}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="text-mauve-400"
+          />
+          <span className="mr-1.5">
             {ORDERS.find(([o]) => o === order)?.[1]}
           </span>
         </>
       }
-      className="inline-flex h-[34px] items-center gap-1.5 rounded-xl bg-mauve-900 px-3 text-sm font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform"
+      className={QUIET}
     >
       {(close) =>
         ORDERS.map(([o, name]) => (
@@ -89,7 +114,7 @@ function OrderMenu() {
             <PlaceLink
               to={withRefine(here, refineOf(here), o)}
               current={o === order}
-              className={MENU_ROW}
+              className="flex h-10 flex-none items-center gap-3 rounded-lg px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-900 active:scale-[0.98] current:text-accent motion-safe:transition-transform"
             >
               <span className="flex-1">{name}</span>
               {o === order && (
@@ -103,99 +128,80 @@ function OrderMenu() {
   );
 }
 
-/** A choice of a menu: its name and how many titles it leaves, a check when chosen. */
-function ChipRow(props: { chip: Chip; onPick?: () => void }) {
+/** A choice: a link to the list with it, or without it; nothing to press when it leaves nothing. */
+function ChipLink(props: { chip: Chip }) {
   const here = useCatalogPlace();
   const { chip } = props;
+  if (!chip.count && !chip.selected) {
+    return <span className={cx(CHIP, 'opacity-35')}>{chip.label}</span>;
+  }
   return (
-    <span className="contents" onClick={props.onPick}>
-      <PlaceLink
-        to={withRefine(here, chip.next)}
-        current={chip.selected}
-        className={MENU_ROW}
-      >
-        <span className="flex-1">{chip.label}</span>{' '}
-        {chip.selected && (
-          <Check size={16} strokeWidth={2.2} aria-hidden="true" />
-        )}
-        <span className="text-sm font-normal text-mauve-400">{chip.count}</span>
-      </PlaceLink>
-    </span>
+    <PlaceLink
+      to={withRefine(here, chip.next)}
+      current={chip.selected}
+      className={cx(CHIP, CHIP_LIVE)}
+    >
+      {chip.label}
+    </PlaceLink>
   );
 }
 
-/** Groups whose choices exclude each other: the menu closes on a choice. */
-const SINGLE: readonly ChipGroup['key'][] = ['score', 'length'];
-
 /**
- * The filters of the list in one line: a menu per group (lit, with what is chosen, when it
- * narrows the list), the rest as switches, and «Сбросить», which clears them all. A phone
- * scrolls the line sideways; the order stays at its right end.
+ * The filters: a row of choices per group, its name before it. The genres show the most
+ * frequent ones and the chosen one; «Ещё» shows the rest.
  */
-function FilterBar(props: { groups: readonly ChipGroup[] }) {
-  const here = useCatalogPlace();
+function FilterPanel(props: { id: string; groups: readonly ChipGroup[] }) {
+  const [allGenres, setAllGenres] = useState(false);
   return (
     <div
+      id={props.id}
       role="group"
       aria-label="Фильтры"
-      className="-ml-4 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4 [scrollbar-width:none] lg:ml-0 lg:flex-wrap lg:overflow-visible lg:pl-0"
+      className="mb-5 grid gap-x-5 gap-y-3 rounded-xl bg-mauve-900/60 p-4 lg:grid-cols-[max-content_minmax(0,1fr)] lg:gap-y-2"
     >
       {props.groups.map((group) => {
-        if (group.key === 'more') {
-          return group.chips.map((chip) => (
-            <PlaceLink
-              key={chip.key}
-              to={withRefine(here, chip.next)}
-              current={chip.selected}
-              className={cx(PILL, chip.selected && PILL_ON)}
-            >
-              {chip.label}{' '}
-              <span className="text-[13px] opacity-60">{chip.count}</span>
-            </PlaceLink>
-          ));
-        }
-        const chosen = group.chips.filter((c) => c.selected);
-        const single = SINGLE.includes(group.key);
+        if (!group.chips.length) return null;
+        const short = group.key === 'genre' && !allGenres;
+        const chips = short
+          ? group.chips.filter((c, i) => i < GENRES || c.selected)
+          : group.chips;
+        const rest = group.chips.length - chips.length;
         return (
-          <Dropdown
+          <div
             key={group.key}
-            name={group.label}
-            active={chosen.length > 0}
-            label={
-              chosen.length
-                ? `${group.label}: ${chosen.map((c) => c.label).join(', ')}`
-                : group.label
-            }
-            className={PILL}
-            activeClassName={PILL_ON}
+            role="group"
+            aria-label={group.label}
+            className="flex flex-col gap-1.5 lg:contents"
           >
-            {(close) =>
-              group.chips.map((chip) => (
-                <ChipRow
-                  key={chip.key}
-                  chip={chip}
-                  onPick={single ? close : undefined}
-                />
-              ))
-            }
-          </Dropdown>
+            <p className="m-0 text-sm text-mauve-400 lg:pt-2">{group.label}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {chips.map((chip) => (
+                <ChipLink key={chip.key} chip={chip} />
+              ))}
+              {rest > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAllGenres(true)}
+                  className={cx(
+                    CHIP,
+                    'bg-transparent text-mauve-300 hover:bg-mauve-800',
+                  )}
+                >
+                  Ещё {rest}
+                </button>
+              )}
+            </div>
+          </div>
         );
       })}
-      {isRefined(refineOf(here)) && (
-        <PlaceLink
-          to={withRefine(here, NO_REFINE)}
-          className="inline-flex h-[34px] flex-none items-center rounded-full px-3 text-sm font-semibold text-accent hover:bg-mauve-900"
-        >
-          Сбросить
-        </PlaceLink>
-      )}
     </div>
   );
 }
 
 /**
- * Over a list's grid: its title with how many titles it shows, the type and the order,
- * then the filters. On a phone the bottom bar names a plain list, so its title shows only
+ * Over a list's grid: its title with how many titles the filters leave (the type does not
+ * change it), under it the type as tabs, the filters' button and the order; then the
+ * filters, when open. On a phone the bottom bar names a plain list, so its title shows only
  * at 0, where an empty page needs it to say why; a tag's list is named here alone.
  */
 export function ListHead(props: {
@@ -204,29 +210,53 @@ export function ListHead(props: {
   groups: readonly ChipGroup[];
 }) {
   const here = useCatalogPlace();
-  const plain =
-    listOf(here) !== null && nameOf(here) === statusInfo(here.view.st).name;
+  const chosen = countRefined(refineOf(here));
+  // Open with a choice in the address; then as left, from list to list.
+  const [open, setOpen] = useState(chosen > 0);
+  const panel = useId();
+  const plain = listOf(here) !== null;
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3 lg:mb-4">
-        <PlaceTitle
-          name={nameOf(here)}
-          count={props.count}
-          className={cx(
-            'mb-0! w-full lg:w-auto',
-            plain && props.count > 0 && 'hidden lg:block',
+      <PlaceTitle
+        name={nameOf(here)}
+        count={props.count}
+        className={cx(plain && props.count > 0 && 'hidden lg:block')}
+      />
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:w-auto lg:max-w-full lg:flex-none lg:px-0">
+          <KindSwitch counts={props.kinds} />
+        </div>
+        <div className="flex w-full items-center gap-4 lg:ml-auto lg:w-auto lg:flex-none">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panel}
+            onClick={() => setOpen((o) => !o)}
+            className={cx(QUIET, (open || chosen > 0) && 'text-mauve-50')}
+          >
+            <SlidersHorizontal
+              size={16}
+              strokeWidth={2.2}
+              aria-hidden="true"
+              className={chosen ? 'text-accent' : 'text-mauve-400'}
+            />
+            Фильтры
+            {chosen > 0 && <span className="text-accent">{chosen}</span>}
+          </button>
+          {chosen > 0 && (
+            <PlaceLink
+              to={withRefine(here, NO_REFINE)}
+              className={cx(QUIET, 'text-mauve-400')}
+            >
+              Сбросить
+            </PlaceLink>
           )}
-        />
-        {/* The segment is taller than the title: on a computer it takes no more room, so
-            the title stays on the logo's line. */}
-        <div className="-mx-4 min-w-0 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:-my-1.5 lg:overflow-visible lg:px-0">
-          <KindSegment counts={props.kinds} />
+          <span className="ml-auto lg:ml-0">
+            <OrderMenu />
+          </span>
         </div>
       </div>
-      <div className="mb-4 flex items-start gap-2">
-        <FilterBar groups={props.groups} />
-        <OrderMenu />
-      </div>
+      {open && <FilterPanel id={panel} groups={props.groups} />}
     </>
   );
 }

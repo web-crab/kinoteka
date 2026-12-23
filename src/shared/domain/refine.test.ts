@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { toAward } from './awards';
 import type { Card, Facts } from './card';
 import {
-  activeChips,
   chipGroups,
   countKinds,
+  countRefined,
   isRefined,
+  moodOf,
   NO_REFINE,
   readRefine,
   refineCards,
@@ -73,172 +74,140 @@ const SHORT = film(
   { rating: 7.9 },
 );
 const UNKNOWN = film(5, 'Без сведений');
-const FLEABAG = series(
+const ARCANE = series(
   6,
-  'Дрянь',
+  'Аркейн',
   {
-    year: 2016,
-    genres: ['Comedy', 'Drama'],
+    year: 2021,
+    genres: ['Animation', 'Action', 'Adventure'],
     seasons: 2,
-    episodes: 12,
-    ended: 2019,
+    episodes: 18,
+    ended: 2024,
   },
-  { rating: 8.7, award: toAward('emmy', true, 6) },
+  { rating: 9.0, top: 12 },
 );
 const CHERNOBYL = series(
   7,
   'Чернобыль',
   {
     year: 2019,
-    genres: ['Drama', 'History'],
+    genres: ['Drama', 'History', 'Thriller'],
     seasons: 1,
     episodes: 5,
     ended: 2019,
   },
-  { rating: 9.3, top: 4 },
+  { rating: 9.3, award: toAward('emmy', true, 10) },
 );
-const RUNNING = series(
-  8,
-  'Разделение',
-  {
-    year: 2022,
-    genres: ['Drama', 'Sci-Fi'],
-    seasons: 2,
-    episodes: 19,
-    ended: null,
-  },
-  { rating: 8.7 },
-);
+const RUNNING = series(8, 'Идёт', { year: 2022, seasons: 3, episodes: 30 });
 
-const ALL = [MATRIX, AMELIE, JAWS, SHORT, UNKNOWN, FLEABAG, CHERNOBYL, RUNNING];
+const ALL = [MATRIX, AMELIE, JAWS, SHORT, UNKNOWN, ARCANE, CHERNOBYL, RUNNING];
 const names = (cards: readonly Card[]) => cards.map((c) => c.item.title);
-const pick = (over: Partial<Refine>): Refine => ({ ...NO_REFINE, ...over });
+const only = (r: Partial<Refine>) =>
+  names(refineCards(ALL, { ...NO_REFINE, ...r }));
+
+describe('the mood of genres', () => {
+  it('lighter: more light genres than heavy ones; a comedy counts twice', () => {
+    expect(moodOf(['Comedy', 'Romance'])).toBe('light');
+    expect(moodOf(['Action', 'Sci-Fi'])).toBe('light');
+    expect(moodOf(['Comedy', 'Drama'])).toBe('light');
+  });
+
+  it('heavier: as many heavy genres as light ones, or more', () => {
+    expect(moodOf(['Crime', 'Drama'])).toBe('heavy');
+    expect(moodOf(['Drama', 'Romance'])).toBe('heavy');
+    expect(moodOf(['Action', 'Crime', 'Drama'])).toBe('heavy');
+    expect(moodOf(['Comedy', 'Crime', 'Drama'])).toBe('heavy');
+  });
+
+  it('no known genre: no mood', () => {
+    expect(moodOf([])).toBeNull();
+    expect(moodOf(['News'])).toBeNull();
+  });
+});
 
 describe('refineCards', () => {
   it('nothing chosen: the same list', () => {
     expect(refineCards(ALL, NO_REFINE)).toBe(ALL);
     expect(isRefined(NO_REFINE)).toBe(false);
-    expect(isRefined(pick({ oscar: true }))).toBe(true);
+    expect(countRefined(NO_REFINE)).toBe(0);
+    expect(countRefined({ ...NO_REFINE, mood: 'light', top: true })).toBe(2);
   });
 
-  it('genres: every chosen one', () => {
-    expect(names(refineCards(ALL, pick({ genres: ['Comedy'] })))).toEqual([
-      'Амели',
-      'Ёжик в тумане',
-      'Дрянь',
-    ]);
-    expect(
-      names(refineCards(ALL, pick({ genres: ['Comedy', 'Drama'] }))),
-    ).toEqual(['Дрянь']);
-  });
-
-  it('decades: any chosen one; 0 is everything before 1980; no year, no decade', () => {
-    expect(names(refineCards(ALL, pick({ decades: [1990] })))).toEqual([
-      'Матрица',
-    ]);
-    expect(names(refineCards(ALL, pick({ decades: [0, 2000] })))).toEqual([
-      'Амели',
-      'Челюсти',
-      'Ёжик в тумане',
-    ]);
-  });
-
-  it('a score from: titles without a score are out', () => {
-    expect(names(refineCards(ALL, pick({ min: 8 })))).toEqual([
+  it('a mood and a genre', () => {
+    expect(only({ mood: 'light' })).toEqual([
       'Матрица',
       'Амели',
-      'Челюсти',
-      'Дрянь',
-      'Чернобыль',
-      'Разделение',
+      'Ёжик в тумане',
+      'Аркейн',
     ]);
+    expect(only({ mood: 'heavy' })).toEqual(['Челюсти', 'Чернобыль']);
+    expect(only({ genre: 'Comedy' })).toEqual(['Амели', 'Ёжик в тумане']);
+    expect(only({ mood: 'heavy', genre: 'Comedy' })).toEqual([]);
   });
 
-  it('a length: films by minutes, series by seasons and episodes; unknown is out', () => {
-    expect(names(refineCards(ALL, pick({ length: 'short' })))).toEqual([
-      'Ёжик в тумане',
-    ]);
-    expect(names(refineCards(ALL, pick({ length: 'mid' })))).toEqual([
+  it('years: before 1990, 1990–2014, 2015 and later; no year, none of them', () => {
+    expect(only({ years: 'old' })).toEqual(['Челюсти', 'Ёжик в тумане']);
+    expect(only({ years: 'mid' })).toEqual(['Матрица', 'Амели']);
+    expect(only({ years: 'new' })).toEqual(['Аркейн', 'Чернобыль', 'Идёт']);
+  });
+
+  it('length: a film up to 1 h 45, up to 2 h 15, longer; a series of one season', () => {
+    expect(only({ length: 'short' })).toEqual(['Ёжик в тумане']);
+    expect(only({ length: 'mid' })).toEqual([
       'Амели',
       'Челюсти',
       'Ёжик в тумане',
     ]);
-    expect(names(refineCards(ALL, pick({ length: 'long' })))).toEqual([
-      'Матрица',
-    ]);
-    expect(names(refineCards(ALL, pick({ length: 'season' })))).toEqual([
-      'Чернобыль',
-    ]);
-    expect(names(refineCards(ALL, pick({ length: 'ep10' })))).toEqual([
-      'Чернобыль',
-    ]);
+    expect(only({ length: 'long' })).toEqual(['Матрица']);
+    expect(only({ length: 'season' })).toEqual(['Чернобыль']);
   });
 
-  it('an ended series, a won Oscar, a place in a top', () => {
-    expect(names(refineCards(ALL, pick({ ended: true })))).toEqual([
-      'Дрянь',
-      'Чернобыль',
-    ]);
-    // A nomination is no Oscar; an Emmy is not one either.
-    expect(names(refineCards(ALL, pick({ oscar: true })))).toEqual(['Матрица']);
-    expect(names(refineCards(ALL, pick({ top: true })))).toEqual([
-      'Матрица',
-      'Чернобыль',
-    ]);
-  });
-
-  it('all the choices together', () => {
-    expect(
-      names(
-        refineCards(
-          ALL,
-          pick({ genres: ['Drama'], min: 8, ended: true, top: true }),
-        ),
-      ),
-    ).toEqual(['Чернобыль']);
+  it('an award won, a place in a top, a series that has ended', () => {
+    expect(only({ award: true })).toEqual(['Матрица', 'Чернобыль']);
+    expect(only({ top: true })).toEqual(['Матрица', 'Аркейн']);
+    expect(only({ ended: true })).toEqual(['Аркейн', 'Чернобыль']);
+    expect(only({ top: true, ended: true })).toEqual(['Аркейн']);
   });
 });
 
 describe('countKinds', () => {
-  it('how many cards each type would show', () => {
-    const kinds = ['film', 'film', 'cartoon', 'series'] as const;
-    const cards = kinds.map((kind, i) => {
-      const c = film(i, '');
-      return { ...c, item: { ...c.item, kind } };
-    });
+  it('counts every type and all of them', () => {
+    const cards = [
+      { ...MATRIX, item: { ...MATRIX.item, kind: 'film' } },
+      { ...ARCANE, item: { ...ARCANE.item, kind: 'animseries' } },
+    ] as Card[];
     expect(countKinds(cards)).toEqual({
-      all: 4,
-      film: 2,
-      series: 1,
-      cartoon: 1,
-      animseries: 0,
+      all: 2,
+      film: 1,
+      series: 0,
+      cartoon: 0,
+      animseries: 1,
     });
   });
 });
 
 describe('sortCards', () => {
-  it('recent: the order given', () => {
+  it('recent is the order they came in', () => {
     expect(sortCards(ALL, 'recent')).toBe(ALL);
   });
 
-  it('by score, the best first, equal ones as they were, without a score last', () => {
-    expect(names(sortCards(ALL, 'score'))).toEqual([
+  it('the best first; no score last', () => {
+    expect(names(sortCards(ALL, 'score')).slice(0, 3)).toEqual([
       'Чернобыль',
+      'Аркейн',
       'Матрица',
-      'Дрянь',
-      'Разделение',
-      'Амели',
-      'Челюсти',
-      'Ёжик в тумане',
+    ]);
+    expect(names(sortCards(ALL, 'score')).slice(-2)).toEqual([
       'Без сведений',
+      'Идёт',
     ]);
   });
 
-  it('by year, the newest first, without a year last', () => {
+  it('the new first; no year last', () => {
     expect(names(sortCards(ALL, 'year'))).toEqual([
-      'Разделение',
+      'Идёт',
+      'Аркейн',
       'Чернобыль',
-      'Дрянь',
       'Амели',
       'Матрица',
       'Челюсти',
@@ -247,178 +216,130 @@ describe('sortCards', () => {
     ]);
   });
 
-  it('by length, the shortest first: films by minutes, then series by episodes, unknown last', () => {
+  it('the short first: films by minutes, then series by episodes; unknown last', () => {
     expect(names(sortCards(ALL, 'length'))).toEqual([
       'Ёжик в тумане',
       'Амели',
       'Челюсти',
       'Матрица',
       'Чернобыль',
-      'Дрянь',
-      'Разделение',
+      'Аркейн',
+      'Идёт',
       'Без сведений',
-    ]);
-  });
-
-  it('by name, in Russian: ё beside е', () => {
-    expect(names(sortCards(ALL, 'name'))).toEqual([
-      'Амели',
-      'Без сведений',
-      'Дрянь',
-      'Ёжик в тумане',
-      'Матрица',
-      'Разделение',
-      'Челюсти',
-      'Чернобыль',
     ]);
   });
 });
 
 describe('chipGroups', () => {
-  const group = (r: Refine, key: string) =>
-    chipGroups(ALL, r)
-      .find((g) => g.key === key)
-      ?.chips.map((c) => [c.label, c.count, ...(c.selected ? ['on'] : [])]);
+  const group = (key: string, r: Refine = NO_REFINE) =>
+    chipGroups(ALL, r).find((g) => g.key === key)!;
+  const labels = (key: string, r?: Refine) =>
+    group(key, r).chips.map((c) => `${c.label} ${c.count}`);
 
-  it('genres of the list in Russian with counts, the most frequent first; no «Animation»', () => {
-    expect(group(NO_REFINE, 'genre')).toEqual([
-      ['драма', 3],
-      ['комедия', 3],
-      ['фантастика', 2],
-      ['боевик', 1],
-      ['история', 1],
-      ['мелодрама', 1],
-      ['приключения', 1],
-      ['триллер', 1],
+  it('the rows, in order', () => {
+    expect(chipGroups(ALL, NO_REFINE).map((g) => g.label)).toEqual([
+      'Настроение',
+      'Жанр',
+      'Год',
+      'Длительность',
+      'Ещё',
     ]);
   });
 
-  it('a genre counts what one more genre would leave; a chosen one stays', () => {
-    expect(group(pick({ genres: ['Comedy'] }), 'genre')).toEqual([
-      ['комедия', 3, 'on'],
-      ['драма', 1],
-      ['мелодрама', 1],
+  it('every choice of a row with how many it leaves; a click chooses it alone', () => {
+    expect(labels('mood')).toEqual(['Полегче 4', 'Посерьёзнее 2']);
+    expect(labels('years')).toEqual([
+      'До 1990 2',
+      '1990–2014 2',
+      '2015 и новее 3',
     ]);
+    expect(labels('length')).toEqual([
+      'До 1 ч 45 мин 1',
+      'До 2 ч 15 мин 3',
+      'Длинные 1',
+      '1 сезон 1',
+    ]);
+    expect(labels('more')).toEqual([
+      'С наградами 2',
+      'Из топ-250 2',
+      'Сериал закончен 2',
+    ]);
+    const old = group('years').chips[0]!;
+    expect(old.selected).toBe(false);
+    expect(old.next).toEqual({ ...NO_REFINE, years: 'old' });
   });
 
-  it('decades of the list, old to new; a decade counts as if it were the only one', () => {
-    expect(group(pick({ decades: [1990] }), 'decade')).toEqual([
-      ['до 1980', 2],
-      ['90-е', 1, 'on'],
-      ['2000-е', 1],
-      ['2010-е', 2],
-      ['2020-е', 1],
-    ]);
+  it('a chosen one is selected and a click clears it; the row counts under the other rows', () => {
+    const r = { ...NO_REFINE, years: 'old' as const };
+    const old = group('years', r).chips[0]!;
+    expect(old.selected).toBe(true);
+    expect(old.next).toEqual(NO_REFINE);
+    // Another year of the same row counts as if chosen instead.
+    expect(labels('years', r)[1]).toBe('1990–2014 2');
+    expect(labels('mood', r)).toEqual(['Полегче 1', 'Посерьёзнее 1']);
   });
 
-  it('scores, lengths and the rest: only what the list has; other choices narrow the counts', () => {
-    expect(group(NO_REFINE, 'score')).toEqual([
-      ['7+', 7],
-      ['8+', 6],
+  it('genres: those the cards have, the frequent first, capitalised; none of an empty count unless chosen', () => {
+    expect(labels('genre').slice(0, 4)).toEqual([
+      'Боевик 2',
+      'Комедия 2',
+      'Приключения 2',
+      'Триллер 2',
     ]);
-    expect(group(NO_REFINE, 'length')).toEqual([
-      ['до 1 ч 40', 1],
-      ['до 2 ч 15', 3],
-      ['длинные', 1],
-      ['один сезон', 1],
-      ['до 10 серий', 1],
-    ]);
-    expect(group(NO_REFINE, 'more')).toEqual([
-      ['Сериал закончен', 2],
-      ['С «Оскаром»', 1],
-      ['Из топ-250', 2],
-    ]);
-    expect(group(pick({ genres: ['Sci-Fi'] }), 'length')).toEqual([
-      ['длинные', 1],
-    ]);
-    expect(group(pick({ genres: ['Sci-Fi'] }), 'more')).toEqual([
-      ['С «Оскаром»', 1],
-      ['Из топ-250', 1],
-    ]);
-  });
-
-  it('a chip leads to the choice with it, a chosen one to the choice without it', () => {
-    const genre = chipGroups(ALL, pick({ genres: ['Comedy'], min: 7 })).find(
-      (g) => g.key === 'genre',
-    )!;
-    expect(genre.chips[0]!.next).toEqual(pick({ min: 7 }));
-    expect(genre.chips[1]!.next).toEqual(
-      pick({ genres: ['Comedy', 'Drama'], min: 7 }),
-    );
-    const score = chipGroups(ALL, pick({ min: 7 })).find(
-      (g) => g.key === 'score',
-    )!;
-    expect(score.chips.map((c) => c.next.min)).toEqual([null, 8]);
-  });
-
-  it('a list with nothing to choose by has no groups', () => {
-    expect(chipGroups([UNKNOWN], NO_REFINE)).toEqual([]);
-  });
-});
-
-describe('activeChips', () => {
-  it('names every choice, each leading to the choice without it', () => {
-    const r = pick({
-      genres: ['Comedy'],
-      decades: [0, 1990],
-      min: 8,
-      length: 'season',
-      oscar: true,
-    });
-    expect(activeChips(r).map((c) => c.label)).toEqual([
-      'комедия',
-      'до 1980',
-      '90-е',
-      '8+',
-      'один сезон',
-      'С «Оскаром»',
-    ]);
-    expect(activeChips(r)[1]!.next).toEqual({ ...r, decades: [1990] });
-    expect(activeChips(NO_REFINE)).toEqual([]);
+    const r = { ...NO_REFINE, mood: 'heavy' as const, genre: 'Comedy' };
+    expect(labels('genre', r)).toContain('Комедия 0');
+    expect(labels('genre', r)).not.toContain('Мелодрама 0');
   });
 });
 
 describe('the address', () => {
-  it('writes only what is chosen and reads it back', () => {
-    const r = pick({
-      genres: ['Comedy', 'Drama'],
-      decades: [0, 1990],
-      min: 7,
-      length: 'mid',
-      ended: true,
-      oscar: true,
-      top: true,
-    });
+  it('writes only what is chosen', () => {
     expect(writeRefine(NO_REFINE, 'recent')).toEqual({});
-    expect(writeRefine(r, 'score')).toEqual({
+    expect(
+      writeRefine(
+        {
+          mood: 'light',
+          genre: 'Comedy',
+          years: 'mid',
+          length: 'season',
+          award: true,
+          top: true,
+          ended: true,
+        },
+        'score',
+      ),
+    ).toEqual({
       by: 'score',
-      genre: ['Comedy', 'Drama'],
-      dec: [0, 1990],
-      min: 7,
-      len: 'mid',
-      ended: true,
-      oscar: true,
+      mood: 'light',
+      genre: 'Comedy',
+      year: 'mid',
+      len: 'season',
+      award: true,
       best: true,
-    });
-    expect(readRefine({ ...writeRefine(r, 'score') })).toEqual({
-      refine: r,
-      order: 'score',
+      ended: true,
     });
   });
 
-  it('drops what it does not know', () => {
+  it('reads it back; what it does not know is dropped', () => {
+    const r: Refine = {
+      ...NO_REFINE,
+      mood: 'heavy',
+      genre: 'Drama',
+      top: true,
+    };
+    expect(readRefine({ ...writeRefine(r, 'length') })).toEqual({
+      refine: r,
+      order: 'length',
+    });
     expect(
       readRefine({
-        by: 'size',
-        genre: ['Comedy', 'Nope', 5, 'Comedy'],
-        dec: [1995, 1990, 'x'],
-        min: 3,
-        len: 'huge',
-        ended: 'yes',
+        by: 'name',
+        mood: 'sad',
+        genre: 'Nope',
+        year: 1990,
+        len: 'ep10',
+        award: 'yes',
       }),
-    ).toEqual({
-      refine: pick({ genres: ['Comedy'], decades: [1990] }),
-      order: 'recent',
-    });
+    ).toEqual({ refine: NO_REFINE, order: 'recent' });
   });
 });

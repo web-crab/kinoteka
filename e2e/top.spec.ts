@@ -45,9 +45,11 @@ test('the top: from the left column on a computer, the search page on a phone; i
   await type('Фильмы').click();
   await expect(page).toHaveURL(/\?top=film$/);
   await expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
-  // No list is current, and the top has no tags.
+  // No list is current, a tag's list neither.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
-  await expect(page.getByRole('group', { name: 'Теги' })).toBeHidden();
+  await expect(
+    page.getByRole('navigation', { name: 'Теги' }).locator('[aria-current]'),
+  ).toHaveCount(0);
 
   const forrest = page
     .getByRole('main')

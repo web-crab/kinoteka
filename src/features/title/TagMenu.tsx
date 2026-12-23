@@ -12,6 +12,7 @@ import {
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { tagLabel } from '../../shared/domain/filters';
 
 /** A tag's chip: the title's under the lists and the menu's, one size. */
 const CHIP =
@@ -151,10 +152,10 @@ export function TagMenu(props: { item: Item }) {
         <Link
           key={tag}
           to="/"
-          search={{ st: 'all', tag: [tag] }}
+          search={{ tag: [tag] }}
           className={cx(CHIP, 'bg-mauve-800 text-mauve-100 hover:bg-mauve-700')}
         >
-          {tag}
+          {tagLabel(tag)}
         </Link>
       ))}
       <button
@@ -197,7 +198,7 @@ export function TagMenu(props: { item: Item }) {
                         : 'border-mauve-800 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
                     )}
                   >
-                    {tag}
+                    {tagLabel(tag)}
                   </button>
                 );
               })}

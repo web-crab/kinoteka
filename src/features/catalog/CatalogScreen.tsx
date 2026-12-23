@@ -2,6 +2,7 @@ import { useMatch } from '@tanstack/react-router';
 import type { MouseEvent } from 'react';
 import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
+import type { Card } from '../../shared/domain/card';
 import { useWide } from '../../shared/lib/useWide';
 import {
   queriesOf,
@@ -29,35 +30,37 @@ import { ListHead } from './ListHead';
 import { usePlace } from './usePlace';
 
 /**
- * A list: its head (the title, the type, the order, the filters) and its cards. The cards
- * of the place of every type are narrowed by the filters (the types count those), then by
- * the type (the filters count those), and put in order: all of it over cards, in memory.
+ * A list: its head (the title, the type, the filters, the order) and its cards. The cards
+ * of the place of every type are narrowed by the filters (the title and the types count
+ * those), then by the type (the filters count those), and put in order: all of it over
+ * cards, in memory.
  */
 function CatalogList() {
   const { catalog } = useCatalog();
   const place = useCatalogPlace();
   const { view } = place;
   const refine = refineOf(place);
-  // A tag's own list holds titles of every list: each card says which.
+  const ofKind = (cards: readonly Card[]) =>
+    view.kd === 'all' ? cards : cards.filter((c) => c.item.kind === view.kd);
+  // A tag's list holds titles of every list: each card says which.
   const { cards: all } = useCards(
     visibleItems(catalog, { ...view, kd: 'all' }),
     { status: view.all === true },
   );
-  const typed =
-    view.kd === 'all' ? all : all.filter((c) => c.item.kind === view.kd);
-  const cards = sortCards(refineCards(typed, refine), orderOf(place));
+  const refined = refineCards(all, refine);
+  const cards = sortCards(ofKind(refined), orderOf(place));
   return (
     <>
       <ListHead
-        count={cards.length}
-        kinds={countKinds(refineCards(all, refine))}
-        groups={chipGroups(typed, refine)}
+        count={refined.length}
+        kinds={countKinds(refined)}
+        groups={chipGroups(ofKind(all), refine)}
       />
       {cards.length ? (
         <CatalogGrid cards={cards} long />
       ) : (
-        // An empty list, or a choice that matches nothing, says nothing: the list's title
-        // counts 0. Only an empty catalog has a message.
+        // An empty list, or a choice that matches nothing, says nothing: the counts do.
+        // Only an empty catalog has a message.
         !catalog.items.length && (
           <EmptyState title="Кинотека пуста">
             Начните печатать название в поиске сверху, выберите фильм и список,

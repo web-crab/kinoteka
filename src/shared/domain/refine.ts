@@ -7,114 +7,156 @@ import type { KindFilter } from './types';
  * The order of a list of cards. `recent` is the order the list comes in: a catalog list
  * comes the last changed first, a top by its places.
  */
-export type Order = 'recent' | 'score' | 'year' | 'length' | 'name';
+export type Order = 'recent' | 'score' | 'year' | 'length';
 
 export const ORDERS: readonly (readonly [Order, string])[] = [
   ['recent', 'Недавние'],
-  ['score', 'По оценке'],
-  ['year', 'По году'],
-  ['length', 'По длительности'],
-  ['name', 'По названию'],
+  ['score', 'Лучшие'],
+  ['year', 'Новые'],
+  ['length', 'Короткие'],
 ];
 
-/** A film up to 1 h 40, up to 2 h 15, longer; a series of one season, of ten episodes at most. */
-export type Length = 'short' | 'mid' | 'long' | 'season' | 'ep10';
+/** Something easy to watch, or something serious: told by the genres. */
+export type Mood = 'light' | 'heavy';
+
+const MOODS: readonly (readonly [Mood, string])[] = [
+  ['light', 'Полегче'],
+  ['heavy', 'Посерьёзнее'],
+];
+
+const LIGHT = new Set([
+  'Action',
+  'Adventure',
+  'Animation',
+  'Comedy',
+  'Family',
+  'Fantasy',
+  'Music',
+  'Musical',
+  'Romance',
+  'Sci-Fi',
+  'Sport',
+]);
+const HEAVY = new Set([
+  'Biography',
+  'Crime',
+  'Documentary',
+  'Drama',
+  'Film-Noir',
+  'History',
+  'Horror',
+  'Mystery',
+  'Thriller',
+  'War',
+  'Western',
+]);
+
+/**
+ * The mood of IMDb's genres: heavy when the heavy ones are no fewer than the light ones
+ * (a comedy counts as two light ones), else light; null when none of them is known.
+ */
+export function moodOf(genres: readonly string[]): Mood | null {
+  let light = 0;
+  let heavy = 0;
+  for (const g of genres) {
+    if (LIGHT.has(g)) light += g === 'Comedy' ? 2 : 1;
+    else if (HEAVY.has(g)) heavy++;
+  }
+  if (heavy && heavy >= light) return 'heavy';
+  return light ? 'light' : null;
+}
+
+/** Before 1990, 1990–2014, 2015 and later. */
+export type Years = 'old' | 'mid' | 'new';
+
+const YEARS: readonly (readonly [Years, string])[] = [
+  ['old', 'До 1990'],
+  ['mid', '1990–2014'],
+  ['new', '2015 и новее'],
+];
+
+const yearsOf = (year: number): Years =>
+  year < 1990 ? 'old' : year < 2015 ? 'mid' : 'new';
+
+/** A film up to 1 h 45, up to 2 h 15, longer; a series of one season. */
+export type Length = 'short' | 'mid' | 'long' | 'season';
 
 const LENGTHS: readonly (readonly [Length, string])[] = [
-  ['short', 'до 1 ч 40'],
-  ['mid', 'до 2 ч 15'],
-  ['long', 'длинные'],
-  ['season', 'один сезон'],
-  ['ep10', 'до 10 серий'],
+  ['short', 'До 1 ч 45 мин'],
+  ['mid', 'До 2 ч 15 мин'],
+  ['long', 'Длинные'],
+  ['season', '1 сезон'],
 ];
 
-const SCORES = [7, 8] as const;
+type Flag = 'award' | 'top' | 'ended';
 
-/** What narrows a list of cards beyond its place: any list, the catalog's or not. */
+const FLAGS: readonly (readonly [Flag, string])[] = [
+  ['award', 'С наградами'],
+  ['top', 'Из топ-250'],
+  ['ended', 'Сериал закончен'],
+];
+
+/**
+ * What narrows a list of cards beyond its place: any list, the catalog's or not. One
+ * choice of a row at most; the last three are switches of their own.
+ */
 export interface Refine {
-  /** IMDb's genres («Comedy»); a card has every one of them. */
-  genres: string[];
-  /** The first years of decades, 0 for everything before 1980; a card is of any of them. */
-  decades: number[];
-  /** IMDb's score from; null any. */
-  min: number | null;
+  mood: Mood | null;
+  /** One of IMDb's genres («Comedy»). */
+  genre: string | null;
+  years: Years | null;
   length: Length | null;
-  /** A series that has ended. */
-  ended: boolean;
-  /** A film that won an Oscar. */
-  oscar: boolean;
+  /** An award won: an Oscar, a series' Emmy once it is known. */
+  award: boolean;
   /** A place in the top 250 of its type. */
   top: boolean;
+  /** A series that has ended. */
+  ended: boolean;
 }
 
 export const NO_REFINE: Refine = {
-  genres: [],
-  decades: [],
-  min: null,
+  mood: null,
+  genre: null,
+  years: null,
   length: null,
-  ended: false,
-  oscar: false,
+  award: false,
   top: false,
+  ended: false,
 };
 
-export function isRefined(r: Refine): boolean {
-  return (
-    r.genres.length > 0 ||
-    r.decades.length > 0 ||
-    r.min !== null ||
-    r.length !== null ||
-    r.ended ||
-    r.oscar ||
-    r.top
-  );
+/** How many choices are made. */
+export function countRefined(r: Refine): number {
+  return [r.mood, r.genre, r.years, r.length, r.award, r.top, r.ended].filter(
+    Boolean,
+  ).length;
 }
 
-const FIRST_DECADE = 1980;
-
-const decadeOf = (year: number): number =>
-  year < FIRST_DECADE ? 0 : Math.floor(year / 10) * 10;
-
-function decadeLabel(decade: number): string {
-  if (!decade) return `до ${FIRST_DECADE}`;
-  return decade < 2000 ? `${decade % 100}-е` : `${decade}-е`;
-}
+export const isRefined = (r: Refine): boolean => countRefined(r) > 0;
 
 function lengthMatches({ item, facts }: Card, length: Length): boolean {
-  if (item.media === 'tv') {
-    if (length === 'season') return facts.seasons === 1;
-    return length === 'ep10' && facts.episodes > 0 && facts.episodes <= 10;
-  }
+  if (item.media === 'tv') return length === 'season' && facts.seasons === 1;
   if (!facts.runtime) return false;
-  if (length === 'short') return facts.runtime <= 100;
+  if (length === 'short') return facts.runtime <= 105;
   if (length === 'mid') return facts.runtime <= 135;
   return length === 'long' && facts.runtime > 135;
 }
 
 function matches(card: Card, r: Refine): boolean {
   const { facts } = card;
-  if (!r.genres.every((g) => facts.genres.includes(g))) return false;
-  if (
-    r.decades.length &&
-    (facts.year === null || !r.decades.includes(decadeOf(facts.year)))
-  ) {
-    return false;
-  }
-  if (
-    r.min !== null &&
-    !(typeof card.rating === 'number' && card.rating >= r.min)
-  ) {
+  if (r.mood && moodOf(facts.genres) !== r.mood) return false;
+  if (r.genre && !facts.genres.includes(r.genre)) return false;
+  if (r.years && (facts.year === null || yearsOf(facts.year) !== r.years)) {
     return false;
   }
   if (r.length && !lengthMatches(card, r.length)) return false;
+  if (r.award && !card.award?.won) return false;
+  if (r.top && card.top === null) return false;
   if (
     r.ended &&
     !(card.item.media === 'tv' && typeof facts.ended === 'number')
   ) {
     return false;
   }
-  if (r.oscar && !(card.award?.name === 'oscar' && card.award.won))
-    return false;
-  if (r.top && card.top === null) return false;
   return true;
 }
 
@@ -160,7 +202,6 @@ const COMPARE: Record<
     const [x, y] = [lengthKey(a), lengthKey(b)];
     return x === y ? 0 : x - y;
   },
-  name: (a, b) => collator.compare(a.item.title, b.item.title),
 };
 
 /** The cards in an order; equal ones stay as they came. */
@@ -175,7 +216,7 @@ export function sortCards(
 export interface Chip {
   key: string;
   label: string;
-  /** How many cards the list shows with it chosen. */
+  /** How many cards the list shows with it chosen, in place of its row's choice. */
   count: number;
   selected: boolean;
   /** The choice with it, or without it when it is chosen. */
@@ -183,194 +224,125 @@ export interface Chip {
 }
 
 export interface ChipGroup {
-  key: 'genre' | 'decade' | 'score' | 'length' | 'more';
+  key: 'mood' | 'genre' | 'years' | 'length' | 'more';
   label: string;
   chips: Chip[];
 }
 
-const toggled = <T>(list: readonly T[], value: T): T[] =>
-  list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
- * What a list of cards can be narrowed by, with counts: only what leaves something, and
- * what is chosen. A genre counts the cards one more genre leaves; a decade, a score and a
- * length count as the only one of their group, under the other choices.
+ * The rows of choices over a list of cards. Every choice of a row is there, with how many
+ * cards it would leave under the other rows; of the genres, only those that leave
+ * something, the frequent first, and the chosen one.
  */
 export function chipGroups(cards: readonly Card[], r: Refine): ChipGroup[] {
   const count = (next: Refine) => refineCards(cards, next).length;
-  const kept = (chips: Chip[]) => chips.filter((c) => c.count || c.selected);
-
-  const genreKeys = [...new Set(cards.flatMap((c) => c.facts.genres))].filter(
-    genreName,
-  );
-  const genres = kept(
-    genreKeys.map((g) => {
-      const selected = r.genres.includes(g);
-      return {
-        key: g,
-        label: genreName(g)!,
-        selected,
-        count: selected ? count(r) : count({ ...r, genres: [...r.genres, g] }),
-        next: { ...r, genres: toggled(r.genres, g) },
-      };
-    }),
-  ).sort((a, b) => b.count - a.count || collator.compare(a.label, b.label));
-
-  const decadeKeys = [
-    ...new Set([
-      ...cards.flatMap((c) =>
-        c.facts.year === null ? [] : decadeOf(c.facts.year),
-      ),
-      ...r.decades,
-    ]),
-  ].sort((a, b) => a - b);
-  const decades = kept(
-    decadeKeys.map((d) => ({
-      key: String(d),
-      label: decadeLabel(d),
-      selected: r.decades.includes(d),
-      count: count({ ...r, decades: [d] }),
-      next: { ...r, decades: toggled(r.decades, d).sort((a, b) => a - b) },
-    })),
-  );
-
-  const scores = kept(
-    SCORES.map((min) => ({
-      key: String(min),
-      label: `${min}+`,
-      selected: r.min === min,
-      count: count({ ...r, min }),
-      next: { ...r, min: r.min === min ? null : min },
-    })),
-  );
-
-  const lengths = kept(
-    LENGTHS.map(([length, label]) => ({
-      key: length,
+  const row = <K extends 'mood' | 'years' | 'length'>(
+    key: K,
+    choices: readonly (readonly [NonNullable<Refine[K]>, string])[],
+  ): Chip[] =>
+    choices.map(([value, label]) => ({
+      key: value,
       label,
-      selected: r.length === length,
-      count: count({ ...r, length }),
-      next: { ...r, length: r.length === length ? null : length },
-    })),
-  );
+      selected: r[key] === value,
+      count: count({ ...r, [key]: value }),
+      next: { ...r, [key]: r[key] === value ? null : value },
+    }));
 
-  const more = kept(
-    FLAGS.map(([flag, label]) => ({
-      key: flag,
-      label,
-      selected: r[flag],
-      count: count({ ...r, [flag]: true }),
-      next: { ...r, [flag]: !r[flag] },
-    })),
-  );
+  const genreKeys = new Set(cards.flatMap((c) => c.facts.genres));
+  if (r.genre) genreKeys.add(r.genre);
+  const genres = [...genreKeys]
+    .filter(genreName)
+    .map((g) => ({
+      key: g,
+      label: capital(genreName(g)!),
+      selected: r.genre === g,
+      count: count({ ...r, genre: g }),
+      next: { ...r, genre: r.genre === g ? null : g },
+    }))
+    .filter((c) => c.count || c.selected)
+    .sort((a, b) => b.count - a.count || collator.compare(a.label, b.label));
 
-  const groups: ChipGroup[] = [
-    { key: 'genre', label: 'Жанр', chips: genres },
-    { key: 'decade', label: 'Годы', chips: decades },
-    { key: 'score', label: 'Оценка', chips: scores },
-    { key: 'length', label: 'Длительность', chips: lengths },
-    { key: 'more', label: 'Ещё', chips: more },
-  ];
-  return groups.filter((g) => g.chips.length);
-}
-
-const FLAGS: readonly (readonly ['ended' | 'oscar' | 'top', string])[] = [
-  ['ended', 'Сериал закончен'],
-  ['oscar', 'С «Оскаром»'],
-  ['top', 'Из топ-250'],
-];
-
-/** Every choice made, by name, each leading to the choice without it: the line over a list. */
-export function activeChips(r: Refine): Pick<Chip, 'key' | 'label' | 'next'>[] {
   return [
-    ...r.genres.map((g) => ({
-      key: `genre:${g}`,
-      label: genreName(g) ?? g,
-      next: { ...r, genres: r.genres.filter((x) => x !== g) },
-    })),
-    ...r.decades.map((d) => ({
-      key: `decade:${d}`,
-      label: decadeLabel(d),
-      next: { ...r, decades: r.decades.filter((x) => x !== d) },
-    })),
-    ...(r.min === null
-      ? []
-      : [{ key: 'score', label: `${r.min}+`, next: { ...r, min: null } }]),
-    ...LENGTHS.filter(([length]) => length === r.length).map(([, label]) => ({
-      key: 'length',
-      label,
-      next: { ...r, length: null },
-    })),
-    ...FLAGS.filter(([flag]) => r[flag]).map(([flag, label]) => ({
-      key: flag,
-      label,
-      next: { ...r, [flag]: false },
-    })),
+    { key: 'mood', label: 'Настроение', chips: row('mood', MOODS) },
+    { key: 'genre', label: 'Жанр', chips: genres },
+    { key: 'years', label: 'Год', chips: row('years', YEARS) },
+    { key: 'length', label: 'Длительность', chips: row('length', LENGTHS) },
+    {
+      key: 'more',
+      label: 'Ещё',
+      chips: FLAGS.map(([flag, label]) => ({
+        key: flag,
+        label,
+        selected: r[flag],
+        count: count({ ...r, [flag]: true }),
+        next: { ...r, [flag]: !r[flag] },
+      })),
+    },
   ];
 }
 
 /** A choice and an order in an address: only what is chosen. */
 export interface RefineSearch {
   by?: Exclude<Order, 'recent'>;
-  genre?: string[];
-  dec?: number[];
-  min?: number;
+  mood?: Mood;
+  genre?: string;
+  year?: Years;
   len?: Length;
-  ended?: true;
-  oscar?: true;
+  award?: true;
   /** A place in a top 250 (`top` is the catalog's place). */
   best?: true;
+  ended?: true;
 }
 
 export const REFINE_KEYS = [
   'by',
+  'mood',
   'genre',
-  'dec',
-  'min',
+  'year',
   'len',
-  'ended',
-  'oscar',
+  'award',
   'best',
+  'ended',
 ] as const satisfies readonly (keyof RefineSearch)[];
 
 export function writeRefine(r: Refine, order: Order): RefineSearch {
   const s: RefineSearch = {};
   if (order !== 'recent') s.by = order;
-  if (r.genres.length) s.genre = r.genres;
-  if (r.decades.length) s.dec = r.decades;
-  if (r.min !== null) s.min = r.min;
+  if (r.mood) s.mood = r.mood;
+  if (r.genre) s.genre = r.genre;
+  if (r.years) s.year = r.years;
   if (r.length) s.len = r.length;
-  if (r.ended) s.ended = true;
-  if (r.oscar) s.oscar = true;
+  if (r.award) s.award = true;
   if (r.top) s.best = true;
+  if (r.ended) s.ended = true;
   return s;
 }
 
-const list = (raw: unknown): unknown[] =>
-  Array.isArray(raw) ? [...new Set(raw as unknown[])] : [];
+const oneOf = <T extends string>(
+  choices: readonly (readonly [T, string])[],
+  raw: unknown,
+): T | null => choices.find(([c]) => c === raw)?.[0] ?? null;
 
 /** The choice and the order of a parsed address; what it does not know is dropped. */
 export function readRefine(raw: Record<string, unknown>): {
   refine: Refine;
   order: Order;
 } {
-  const order = ORDERS.find(([o]) => o === raw.by)?.[0] ?? 'recent';
   return {
-    order,
+    order: oneOf(ORDERS, raw.by) ?? 'recent',
     refine: {
-      genres: list(raw.genre).filter(
-        (g): g is string => typeof g === 'string' && genreName(g) !== undefined,
-      ),
-      decades: list(raw.dec).filter(
-        (d): d is number =>
-          typeof d === 'number' &&
-          (d === 0 || (d >= FIRST_DECADE && d < 2100 && d % 10 === 0)),
-      ),
-      min: SCORES.find((s) => s === raw.min) ?? null,
-      length: LENGTHS.find(([l]) => l === raw.len)?.[0] ?? null,
-      ended: raw.ended === true,
-      oscar: raw.oscar === true,
+      mood: oneOf(MOODS, raw.mood),
+      genre:
+        typeof raw.genre === 'string' && genreName(raw.genre) !== undefined
+          ? raw.genre
+          : null,
+      years: oneOf(YEARS, raw.year),
+      length: oneOf(LENGTHS, raw.len),
+      award: raw.award === true,
       top: raw.best === true,
+      ended: raw.ended === true,
     },
   };
 }
