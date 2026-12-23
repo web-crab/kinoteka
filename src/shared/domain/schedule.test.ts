@@ -29,8 +29,9 @@ describe('comingEpisodes', () => {
 
 describe('the day of an episode', () => {
   it('the day and the month; the year when it is another one', () => {
-    expect(dayText('2026-12-28', '2026-12-22')).toBe('28 декабря');
-    expect(dayText('2027-01-04', '2026-12-22')).toBe('4 января 2027');
+    expect(dayText('2026-12-28', '2026-12-22')).toBe('28 дек.');
+    expect(dayText('2026-05-09', '2026-12-22')).toBe('9 мая');
+    expect(dayText('2027-01-04', '2026-12-22')).toBe('4 янв. 2027');
   });
   it('how soon', () => {
     expect(inDays('2026-12-22', '2026-12-22')).toBe('сегодня');

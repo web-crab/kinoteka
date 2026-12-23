@@ -11,18 +11,16 @@ import {
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
 import { rezkaSearch } from '../../shared/domain/rezka';
-import { SIMILAR_STEP } from '../../shared/domain/similar';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useColumns } from '../../shared/lib/useColumns';
 import { usePassed } from '../../shared/lib/usePassed';
 import type { TitleWindow } from '../../shared/tmdb/window';
-import { useAfter, useTitle } from '../../shared/title';
+import { useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PersonRow } from '../../shared/ui/PersonRow';
 import { Poster } from '../../shared/ui/Poster';
-import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import {
   TopPlate,
   type TopRef,
@@ -167,78 +165,6 @@ function Facts(props: {
   );
 }
 
-const MORE =
-  'inline-flex h-10 items-center rounded-xl border border-mauve-800 bg-mauve-950 px-4 text-sm font-bold text-mauve-100 hover:bg-mauve-900 active:scale-[0.97] motion-safe:transition-transform';
-
-/**
- * «Похожее»: ten cards, ten more with each «Ещё»; «Уже в кинотеке: N» opens the similar
- * titles the catalog holds, with their lists, under them.
- */
-function Similar(props: { cards: readonly Card[]; mine: readonly Card[] }) {
-  const { cards, mine } = props;
-  const [shown, setShown] = useState(SIMILAR_STEP);
-  const [own, setOwn] = useState(false);
-  if (!cards.length && !mine.length) return null;
-  const rest = cards.length - shown;
-  return (
-    <section aria-label="Похожее" className="relative mt-8">
-      <h3 className={HEAD}>Похожее</h3>
-      <CatalogGrid cards={cards.slice(0, shown)} />
-      {(rest > 0 || mine.length > 0) && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 first:mt-0">
-          {rest > 0 && (
-            <button
-              type="button"
-              onClick={() => setShown(shown + SIMILAR_STEP)}
-              className={MORE}
-            >
-              Ещё {Math.min(rest, SIMILAR_STEP)}
-            </button>
-          )}
-          {mine.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={own}
-              onClick={() => setOwn(!own)}
-              className="py-2 text-sm font-bold text-mauve-300 underline decoration-mauve-600 underline-offset-4 hover:text-mauve-100"
-            >
-              Уже в кинотеке: {mine.length}
-            </button>
-          )}
-        </div>
-      )}
-      {own && (
-        <div className="mt-4">
-          <CatalogGrid cards={mine} />
-        </div>
-      )}
-    </section>
-  );
-}
-
-/**
- * «Того же режиссёра», for a film of «Топчик»: the director's films not seen, a row of
- * cards as wide as the grid has columns.
- */
-function After(props: { mine: Item | undefined; data: TitleWindow }) {
-  const [columns, grid] = useColumns();
-  const after = useAfter(props.mine, props.data, columns || 5);
-  return (
-    <>
-      {/* Measures the grid's columns before there are cards. */}
-      <div ref={grid} aria-hidden="true" className={GRID} />
-      {after && (
-        <section aria-label="Того же режиссёра" className="relative mt-8">
-          <h3 className={HEAD}>
-            Того же режиссёра <span className="text-mauve-500">не видел</span>
-          </h3>
-          <CatalogGrid cards={after.works} />
-        </section>
-      )}
-    </>
-  );
-}
-
 /**
  * The window of a film or a series. The title row comes at once; the header (poster, facts,
  * directors, lists and tags, the awards) and the parts of the collection, the cast, similar
@@ -251,18 +177,8 @@ export function TitlePage(props: { media: Media; id: number }) {
   const itemId = `${media}:${id}`;
   const services = useServices();
   const nav = useOverlay();
-  const {
-    mine,
-    base,
-    card,
-    data,
-    noKey,
-    error,
-    parts,
-    similar,
-    similarMine,
-    coming,
-  } = useTitle(media, id, nav.item);
+  const { mine, base, card, data, noKey, error, parts, similar, coming } =
+    useTitle(media, id, nav.item);
   // The record the basket took, and its place: «Отменить» puts it back there.
   const [removed, setRemoved] = useState<{ item: Item; at: number } | null>(
     null,
@@ -447,8 +363,7 @@ export function TitlePage(props: { media: Media; id: number }) {
               <PeopleGrid people={data.cast} />
             </section>
           )}
-          <After mine={mine} data={data} />
-          <Similar cards={similar} mine={similarMine} />
+          <CatalogGrid name="Похожее" cards={similar} />
           <Stills media={media} id={id} stills={data.stills} />
         </div>
       )}

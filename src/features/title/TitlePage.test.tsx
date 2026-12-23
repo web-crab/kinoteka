@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
@@ -281,41 +280,6 @@ it('a list chosen after the basket saves the title anew: nothing is left to undo
   await user.click(within(lists).getByRole('button', { name: 'Пойдет' }));
   expect(itemOf(services, 'movie:603')).toMatchObject({ status: 'meh' });
   expect(within(win()).queryByRole('button', { name: 'Отменить' })).toBeNull();
-});
-
-it('«Похожее» shows ten titles and ten more with «Ещё»; «Уже в кинотеке» opens the ones saved', async () => {
-  const { services, backend } = createTestServices();
-  const raw = structuredClone(movie603) as TmdbDetails;
-  const t2 = raw.similar!.results!.find((r) => r.id === 280)!;
-  raw.recommendations = { results: [] };
-  raw.similar = {
-    results: [
-      ...Array.from({ length: 14 }, (_, i) => ({
-        ...t2,
-        id: 9000 + i,
-        title: `Похожий ${i + 1}`,
-      })),
-      { ...t2, id: 550, title: 'Бойцовский клуб' },
-    ],
-  };
-  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockResolvedValue(raw);
-  const user = userEvent.setup();
-  await renderAppWith(services, { path: '/movie/603' });
-  const similar = await within(win()).findByRole('region', {
-    name: 'Похожее',
-  });
-  await waitFor(() =>
-    expect(within(similar).getAllByRole('link')).toHaveLength(10),
-  );
-  await user.click(within(similar).getByRole('button', { name: 'Ещё 4' }));
-  expect(within(similar).getAllByRole('link')).toHaveLength(14);
-  expect(within(similar).queryByRole('button', { name: /^Ещё/ })).toBeNull();
-  await user.click(
-    within(similar).getByRole('button', { name: 'Уже в кинотеке: 1' }),
-  );
-  expect(
-    within(similar).getByRole('link', { name: /^Топчик Бойцовский клуб/ }),
-  ).toBeVisible();
 });
 
 it('404 keeps the window usable: the title can be saved, removed and saved again', async () => {

@@ -4,13 +4,16 @@ import { useNeighbours } from '../../app/overlay';
 import { cx } from '../../shared/lib/cx';
 
 const ARROW =
-  'grid size-10 flex-none place-items-center rounded-[10px] border border-mauve-800 bg-mauve-950/85 text-mauve-100 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
+  'grid size-10 flex-none place-items-center rounded-[10px] text-mauve-100 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
+/** The place of an arrow the list's end has none for: the other one and the count stay still. */
+const NONE = 'grid size-10 flex-none place-items-center text-mauve-700';
 
 /**
  * The arrows to the neighbours of the list the window was opened from, and the title's
  * place in it («3 из 40», a computer): a neighbour opens in place of this window, so
  * «Назад» and Esc still close it. Nothing for a window no list opened; at an end of the
- * list its arrow is left out; on a computer an empty place keeps the other one still. The neighbours
+ * list its arrow is a dim mark, not a button. One plate holds the arrows and the count: they
+ * are read over any frame. The neighbours
  * load ahead: an arrow shows its window at once.
  */
 export function Neighbours(props: { id: string; className?: string }) {
@@ -27,7 +30,10 @@ export function Neighbours(props: { id: string; className?: string }) {
     <div
       role="group"
       aria-label="Соседние в списке"
-      className={cx('flex flex-none items-center gap-1.5', props.className)}
+      className={cx(
+        'flex flex-none items-center rounded-xl border border-mauve-800 bg-mauve-950/90',
+        props.className,
+      )}
     >
       {prev ? (
         <button
@@ -39,9 +45,11 @@ export function Neighbours(props: { id: string; className?: string }) {
           <ChevronLeft size={18} strokeWidth={2.2} aria-hidden="true" />
         </button>
       ) : (
-        <span aria-hidden="true" className="size-10 flex-none max-lg:hidden" />
+        <span aria-hidden="true" className={NONE}>
+          <ChevronLeft size={18} strokeWidth={2.2} />
+        </span>
       )}
-      <span className="hidden min-w-14 text-center text-sm font-bold text-mauve-400 tabular-nums lg:inline">
+      <span className="hidden min-w-14 px-1 text-center text-sm font-bold text-mauve-100 tabular-nums lg:inline">
         {neighbours.at} из {neighbours.of}
       </span>
       {next ? (
@@ -54,7 +62,9 @@ export function Neighbours(props: { id: string; className?: string }) {
           <ChevronRight size={18} strokeWidth={2.2} aria-hidden="true" />
         </button>
       ) : (
-        <span aria-hidden="true" className="size-10 flex-none max-lg:hidden" />
+        <span aria-hidden="true" className={NONE}>
+          <ChevronRight size={18} strokeWidth={2.2} />
+        </span>
       )}
     </div>
   );

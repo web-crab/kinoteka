@@ -4,7 +4,7 @@ import { mapPersonWindow } from '../tmdb/person';
 import type { TmdbPerson } from '../tmdb/types';
 import { toCard } from './card';
 import type { Item, Status } from './types';
-import { bornText, knownFor, sortWorks, unseenWorks } from './person';
+import { bornText, knownFor, sortWorks } from './person';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
 const today = new Date('2026-12-18T12:00:00');
@@ -105,20 +105,5 @@ describe('knownFor', () => {
     ];
     expect(tmdbIds(knownFor(works))).toEqual([5, 3, 4]);
     expect(knownFor([work(2, null)])).toEqual([]);
-  });
-});
-
-describe('unseenWorks', () => {
-  it('not in the catalog or kept for later, the best first, without the open title', () => {
-    const works = [
-      work(1, 9.5, null),
-      work(2, 9, 'liked'),
-      work(3, 8, 'later'),
-      work(4, 8.5, null),
-      work(5, 7, 'dropped'),
-      work(6, null, null),
-    ];
-    expect(tmdbIds(unseenWorks(works, 'movie:1'))).toEqual([4, 3, 6]);
-    expect(tmdbIds(unseenWorks(works, 'movie:1', 2))).toEqual([4, 3]);
   });
 });

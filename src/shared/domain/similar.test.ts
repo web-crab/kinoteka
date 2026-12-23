@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toCard, type Card } from './card';
 import type { Item } from './types';
-import { similarOf, similarOwned, similarPool } from './similar';
+import { similarOf, similarPool } from './similar';
 
 const film = (id: number): Item => ({
   id: `movie:${id}`,
@@ -52,10 +52,10 @@ describe('similarOf', () => {
     expect(cardIds(similarOf(cards))).toEqual([2, 4, 1, 5, 3]);
   });
 
-  it('orders the whole pool: the window shows ten, then ten more', () => {
+  it('shows the ten best of the whole pool', () => {
     const pool = Array.from({ length: 30 }, (_, i) => film(i));
     const shown = similarOf(scored(pool, (i) => 5 + i.tmdb / 10));
-    expect(shown).toHaveLength(30);
+    expect(shown).toHaveLength(10);
     expect(shown[0]!.item.tmdb).toBe(29);
   });
 
@@ -63,13 +63,5 @@ describe('similarOf', () => {
     const cards = scored([film(1), film(2)], scores({ 2: 8 }));
     similarOf(cards);
     expect(cardIds(cards)).toEqual([1, 2]);
-  });
-});
-
-describe('similarOwned', () => {
-  it("the similar titles of the catalog, in TMDB's order, without the films of the collection", () => {
-    const similar = [film(604), film(280), film(550), film(13)];
-    const owned = new Set(['movie:13', 'movie:604', 'movie:550', 'tv:280']);
-    expect(ids(similarOwned(similar, [film(604)], owned))).toEqual([550, 13]);
   });
 });

@@ -87,22 +87,3 @@ export function knownFor(works: readonly Card[]): Card[] {
     'best',
   ).slice(0, KNOWN_FOR);
 }
-
-/**
- * «Что после»: the works of a title's director the user has not seen — not in the catalog,
- * or kept for later — IMDb's best first, the open title left out; a row of cards at most.
- */
-export function unseenWorks(
-  works: readonly Card[],
-  openId: string,
-  max = 5,
-): Card[] {
-  return sortWorks(
-    works.filter(
-      (c) =>
-        c.item.id !== openId &&
-        (c.status === null || c.status === undefined || c.status === 'later'),
-    ),
-    'best',
-  ).slice(0, max);
-}

@@ -1,4 +1,3 @@
-import { MONTHS } from './person';
 import { plural } from './titleMeta';
 
 // The days of a running series' coming episodes.
@@ -34,7 +33,22 @@ const stamp = (day: string) => {
   return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1);
 };
 
-/** «28 декабря», with the year when it is not today's: «4 января 2027». */
+const MONTHS = [
+  'янв.',
+  'фев.',
+  'мар.',
+  'апр.',
+  'мая',
+  'июн.',
+  'июл.',
+  'авг.',
+  'сен.',
+  'окт.',
+  'ноя.',
+  'дек.',
+];
+
+/** «28 дек.», with the year when it is not today's: «4 янв. 2027». */
 export function dayText(day: string, today: string): string {
   const [y, m, d] = day.split('-').map(Number);
   const text = `${d} ${MONTHS[(m ?? 1) - 1]}`;
