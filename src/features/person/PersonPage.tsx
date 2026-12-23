@@ -223,6 +223,12 @@ export function PersonPage(props: {
         <Photo person={p} />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
           <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+            {/* As a title's original name. */}
+            {p.orig && (
+              <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+                {p.orig}
+              </div>
+            )}
             {born && <div>{born}</div>}
             {p.place && <div>{p.place}</div>}
             <Links links={p.links} className="flex lg:hidden" />
