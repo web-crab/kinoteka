@@ -7,8 +7,8 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
  * The five lists in one frame, each with its icon and name; the pressed one is the title's.
- * Buttons, not radios: a remote's arrows must not change the list. A computer: one row
- * 40 px high, the switch of a person's jobs; a phone: five cells, the icon over the name.
+ * Buttons, not radios: a remote's arrows must not change the list. The icon over the name:
+ * five cells across a phone, a row as wide as its names on a computer.
  */
 export function StatusRow(props: {
   value: Status | undefined;
@@ -57,7 +57,7 @@ export function StatusRow(props: {
                     'group justify-center gap-1.5',
                     on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
                   )
-                : 'group justify-center gap-1.5 max-lg:h-[54px] max-lg:flex-col max-lg:gap-0.5 max-lg:px-0 max-lg:text-xs',
+                : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:min-w-[78px] lg:px-3',
             )}
           >
             <StatusIcon

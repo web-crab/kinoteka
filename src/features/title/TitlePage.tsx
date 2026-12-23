@@ -126,39 +126,43 @@ function Facts(props: {
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // Two lines, each of one kind: when and how long; what and from where. A film is not
-  // called one: the other types are. A line breaks only after a «·»: the dot never starts
-  // a line, a length is never split.
-  const facts = [card.years, glued(card.more), glued(data.episode)].filter(
-    Boolean,
-  );
-  const what = [
+  // A line of each kind: the type (a film is not called one), the years and the length;
+  // the countries; the genres. A length is never split.
+  const when = [
     props.kind === KIND_NAMES.film ? '' : props.kind,
-    card.genres,
-    data.countries,
+    card.years,
+    glued(card.more),
+    glued(data.episode),
   ].filter(Boolean);
+  const genres = card.genres.charAt(0).toUpperCase() + card.genres.slice(1);
+  const hasOrig = Boolean(orig) && orig !== base.title;
+  const age = data.age && (
+    <span className="inline-flex flex-none rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-100">
+      {data.age}
+    </span>
+  );
   return (
-    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
+    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[7px] lg:text-[15px]">
       {props.top ? (
         <TopPlate top={props.top} className="inline-flex lg:hidden" />
       ) : null}
-      {orig && orig !== base.title && (
-        <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
-          {orig}
+      {/* The age beside the original name; beside the years of a title without one. */}
+      {hasOrig && (
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+            {orig}
+          </span>
+          {age}
         </div>
       )}
-      <div>
-        {facts.join(`${NBSP}· `)}
-        {data.age && (
-          <>
-            <span aria-hidden="true">{facts.length ? `${NBSP}· ` : ''}</span>
-            <span className="inline-flex rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-100">
-              {data.age}
-            </span>
-          </>
-        )}
-      </div>
-      {what.length > 0 && <div>{what.join(`${NBSP}· `)}</div>}
+      {(when.length > 0 || (!hasOrig && age)) && (
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          {when.length > 0 && <span>{when.join(', ')}</span>}
+          {!hasOrig && age}
+        </div>
+      )}
+      {data.countries && <div>{data.countries}</div>}
+      {genres && <div>{genres}</div>}
       <div className="flex flex-wrap items-center gap-2">
         <Score value={card.rating} />
         {data.trailer && <TrailerButton media={base.media} id={base.tmdb} />}
@@ -231,19 +235,21 @@ export function TitlePage(props: { media: Media; id: number }) {
     setRemoved(null);
     services.notify(`«${removed.item.title}» снова в кинотеке`);
   };
-  // The basket at the end of the tags' row: far from the window's corner and its «←».
+  // The basket at the right of the tags' row, level with the poster's bottom.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
       {mine ? (
-        <div className="flex w-full items-start gap-2">
-          <div className="min-w-0 flex-initial">
+        <div className="flex w-full items-end gap-2">
+          <div className="min-w-0 flex-1">
             <TagMenu item={mine} />
           </div>
           <TrashButton onConfirm={remove} />
         </div>
       ) : (
-        removed?.item.id === itemId && <Removed onUndo={undo} />
+        removed?.item.id === itemId && (
+          <Removed onUndo={undo} className="self-end" />
+        )
       )}
       {/* Gone up out of sight: the sticky bar takes over. */}
       <span
@@ -320,8 +326,13 @@ export function TitlePage(props: { media: Media; id: number }) {
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {data && (
+        <div className={PAGE}>
           {/* Under the header: the plot and the makers, the awards at their right. */}
-          {data && base && card && (
+          {base && card && (
             <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
               <div className="flex min-w-0 flex-1 flex-col gap-6 empty:hidden">
                 <About text={data.overview} />
@@ -339,11 +350,6 @@ export function TitlePage(props: { media: Media; id: number }) {
               <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
             </div>
           )}
-        </div>
-      </div>
-
-      {data && (
-        <div className={PAGE}>
           <Schedule episodes={coming} />
           <CatalogGrid
             name="Все части"
