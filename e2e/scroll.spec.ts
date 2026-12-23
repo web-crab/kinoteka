@@ -108,7 +108,12 @@ test("a film's window keeps its scroll: a title from «Похожее» at its b
     .getByRole('link')
     .last();
   await similar.scrollIntoViewIfNeeded();
-  const scrolled = await win.evaluate((el) => el.scrollTop);
+  // The router remembers the scroll of what has sent a `scroll` event, and the event comes
+  // with the next frame: a click in the same frame, as no person can make, would lose it.
+  const scrolled = await win.evaluate(async (el) => {
+    await new Promise(requestAnimationFrame);
+    return el.scrollTop;
+  });
   expect(scrolled).toBeGreaterThan(300);
   // A click where the card is: Playwright's own would scroll again a card taller than this
   // screen, and the window would be left elsewhere than measured.
