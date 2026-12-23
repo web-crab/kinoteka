@@ -133,7 +133,7 @@ describe('refineCards', () => {
     expect(countRefined({ ...NO_REFINE, mood: 'light', top: true })).toBe(2);
   });
 
-  it('a mood and a genre', () => {
+  it('a mood', () => {
     expect(only({ mood: 'light' })).toEqual([
       'Матрица',
       'Амели',
@@ -141,8 +141,6 @@ describe('refineCards', () => {
       'Аркейн',
     ]);
     expect(only({ mood: 'heavy' })).toEqual(['Челюсти', 'Чернобыль']);
-    expect(only({ genre: 'Comedy' })).toEqual(['Амели', 'Ёжик в тумане']);
-    expect(only({ mood: 'heavy', genre: 'Comedy' })).toEqual([]);
   });
 
   it('years: before 1990, 1990–2014, 2015 and later; no year, none of them', () => {
@@ -236,10 +234,9 @@ describe('chipGroups', () => {
   const labels = (key: string, r?: Refine) =>
     group(key, r).chips.map((c) => `${c.label} ${c.count}`);
 
-  it('the rows, in order', () => {
+  it('the rows, in order: no row of genres', () => {
     expect(chipGroups(ALL, NO_REFINE).map((g) => g.label)).toEqual([
       'Настроение',
-      'Жанр',
       'Год',
       'Длительность',
       'Ещё',
@@ -278,18 +275,6 @@ describe('chipGroups', () => {
     expect(labels('years', r)[1]).toBe('1990–2014 2');
     expect(labels('mood', r)).toEqual(['Полегче 1', 'Посерьёзнее 1']);
   });
-
-  it('genres: those the cards have, the frequent first, capitalised; none of an empty count unless chosen', () => {
-    expect(labels('genre').slice(0, 4)).toEqual([
-      'Боевик 2',
-      'Комедия 2',
-      'Приключения 2',
-      'Триллер 2',
-    ]);
-    const r = { ...NO_REFINE, mood: 'heavy' as const, genre: 'Comedy' };
-    expect(labels('genre', r)).toContain('Комедия 0');
-    expect(labels('genre', r)).not.toContain('Мелодрама 0');
-  });
 });
 
 describe('the address', () => {
@@ -299,7 +284,6 @@ describe('the address', () => {
       writeRefine(
         {
           mood: 'light',
-          genre: 'Comedy',
           years: 'mid',
           length: 'season',
           award: true,
@@ -311,7 +295,6 @@ describe('the address', () => {
     ).toEqual({
       by: 'score',
       mood: 'light',
-      genre: 'Comedy',
       year: 'mid',
       len: 'season',
       award: true,
@@ -324,7 +307,7 @@ describe('the address', () => {
     const r: Refine = {
       ...NO_REFINE,
       mood: 'heavy',
-      genre: 'Drama',
+      length: 'long',
       top: true,
     };
     expect(readRefine({ ...writeRefine(r, 'length') })).toEqual({
@@ -335,11 +318,17 @@ describe('the address', () => {
       readRefine({
         by: 'name',
         mood: 'sad',
-        genre: 'Nope',
         year: 1990,
         len: 'ep10',
         award: 'yes',
       }),
     ).toEqual({ refine: NO_REFINE, order: 'recent' });
+  });
+
+  it('a genre of an old address narrows nothing: no button would clear it', () => {
+    const { refine } = readRefine({ genre: 'Comedy' });
+    expect(isRefined(refine)).toBe(false);
+    expect(refineCards(ALL, refine)).toBe(ALL);
+    expect(writeRefine(refine, 'recent')).toEqual({});
   });
 });

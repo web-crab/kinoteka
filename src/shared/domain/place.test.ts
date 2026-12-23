@@ -166,9 +166,11 @@ describe('every list, the filters and the order in the address', () => {
   });
 
   it('a list keeps its filters and its order; nothing chosen writes nothing', () => {
+    // A genre is what an old address may still carry: there is no such filter.
     const s = readCatalogSearch({
       st: 'later',
       by: 'score',
+      mood: 'light',
       genre: 'Comedy',
       year: 'new',
       best: true,
@@ -177,14 +179,14 @@ describe('every list, the filters and the order in the address', () => {
     expect(s).toEqual({
       st: 'later',
       by: 'score',
-      genre: 'Comedy',
+      mood: 'light',
       year: 'new',
       best: true,
     });
     const place = toPlace(s, LAST);
     expect(place).toEqual({
       ...list({}),
-      refine: { ...NO_REFINE, genre: 'Comedy', years: 'new', top: true },
+      refine: { ...NO_REFINE, mood: 'light', years: 'new', top: true },
       order: 'score',
     });
     expect(toSearch(place)).toEqual(s);
@@ -301,7 +303,7 @@ describe('moves', () => {
           q: 'x',
           top: 'series',
           by: 'year',
-          genre: 'Drama',
+          year: 'old',
           mood: 'heavy',
         },
         { kind: 'film', q: 'мат' },

@@ -1,6 +1,5 @@
 import type { Card } from './card';
 import { KIND_FILTERS } from './labels';
-import { genreName } from './titleMeta';
 import type { KindFilter } from './types';
 
 /**
@@ -98,12 +97,11 @@ const FLAGS: readonly (readonly [Flag, string])[] = [
 
 /**
  * What narrows a list of cards beyond its place: any list, the catalog's or not. One
- * choice of a row at most; the last three are switches of their own.
+ * choice of a row at most; the last three are switches of their own. The genres are not
+ * a choice: the mood stands for them.
  */
 export interface Refine {
   mood: Mood | null;
-  /** One of IMDb's genres («Comedy»). */
-  genre: string | null;
   years: Years | null;
   length: Length | null;
   /** An award won: an Oscar, a series' Emmy once it is known. */
@@ -116,7 +114,6 @@ export interface Refine {
 
 export const NO_REFINE: Refine = {
   mood: null,
-  genre: null,
   years: null,
   length: null,
   award: false,
@@ -126,9 +123,8 @@ export const NO_REFINE: Refine = {
 
 /** How many choices are made. */
 export function countRefined(r: Refine): number {
-  return [r.mood, r.genre, r.years, r.length, r.award, r.top, r.ended].filter(
-    Boolean,
-  ).length;
+  return [r.mood, r.years, r.length, r.award, r.top, r.ended].filter(Boolean)
+    .length;
 }
 
 export const isRefined = (r: Refine): boolean => countRefined(r) > 0;
@@ -144,7 +140,6 @@ function lengthMatches({ item, facts }: Card, length: Length): boolean {
 function matches(card: Card, r: Refine): boolean {
   const { facts } = card;
   if (r.mood && moodOf(facts.genres) !== r.mood) return false;
-  if (r.genre && !facts.genres.includes(r.genre)) return false;
   if (r.years && (facts.year === null || yearsOf(facts.year) !== r.years)) {
     return false;
   }
@@ -179,8 +174,6 @@ export function countKinds(cards: readonly Card[]): Record<KindFilter, number> {
   }
   return counts;
 }
-
-const collator = new Intl.Collator('ru');
 
 /** A film's minutes; a series after every film, by its episodes; unknown last. */
 function lengthKey({ item, facts }: Card): number {
@@ -224,17 +217,14 @@ export interface Chip {
 }
 
 export interface ChipGroup {
-  key: 'mood' | 'genre' | 'years' | 'length' | 'more';
+  key: 'mood' | 'years' | 'length' | 'more';
   label: string;
   chips: Chip[];
 }
 
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
 /**
  * The rows of choices over a list of cards. Every choice of a row is there, with how many
- * cards it would leave under the other rows; of the genres, only those that leave
- * something, the frequent first, and the chosen one.
+ * cards it would leave under the other rows.
  */
 export function chipGroups(cards: readonly Card[], r: Refine): ChipGroup[] {
   const count = (next: Refine) => refineCards(cards, next).length;
@@ -250,23 +240,8 @@ export function chipGroups(cards: readonly Card[], r: Refine): ChipGroup[] {
       next: { ...r, [key]: r[key] === value ? null : value },
     }));
 
-  const genreKeys = new Set(cards.flatMap((c) => c.facts.genres));
-  if (r.genre) genreKeys.add(r.genre);
-  const genres = [...genreKeys]
-    .filter(genreName)
-    .map((g) => ({
-      key: g,
-      label: capital(genreName(g)!),
-      selected: r.genre === g,
-      count: count({ ...r, genre: g }),
-      next: { ...r, genre: r.genre === g ? null : g },
-    }))
-    .filter((c) => c.count || c.selected)
-    .sort((a, b) => b.count - a.count || collator.compare(a.label, b.label));
-
   return [
     { key: 'mood', label: 'Настроение', chips: row('mood', MOODS) },
-    { key: 'genre', label: 'Жанр', chips: genres },
     { key: 'years', label: 'Год', chips: row('years', YEARS) },
     { key: 'length', label: 'Длительность', chips: row('length', LENGTHS) },
     {
@@ -287,7 +262,6 @@ export function chipGroups(cards: readonly Card[], r: Refine): ChipGroup[] {
 export interface RefineSearch {
   by?: Exclude<Order, 'recent'>;
   mood?: Mood;
-  genre?: string;
   year?: Years;
   len?: Length;
   award?: true;
@@ -299,7 +273,6 @@ export interface RefineSearch {
 export const REFINE_KEYS = [
   'by',
   'mood',
-  'genre',
   'year',
   'len',
   'award',
@@ -311,7 +284,6 @@ export function writeRefine(r: Refine, order: Order): RefineSearch {
   const s: RefineSearch = {};
   if (order !== 'recent') s.by = order;
   if (r.mood) s.mood = r.mood;
-  if (r.genre) s.genre = r.genre;
   if (r.years) s.year = r.years;
   if (r.length) s.len = r.length;
   if (r.award) s.award = true;
@@ -334,10 +306,6 @@ export function readRefine(raw: Record<string, unknown>): {
     order: oneOf(ORDERS, raw.by) ?? 'recent',
     refine: {
       mood: oneOf(MOODS, raw.mood),
-      genre:
-        typeof raw.genre === 'string' && genreName(raw.genre) !== undefined
-          ? raw.genre
-          : null,
       years: oneOf(YEARS, raw.year),
       length: oneOf(LENGTHS, raw.len),
       award: raw.award === true,

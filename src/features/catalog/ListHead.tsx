@@ -35,9 +35,6 @@ const CHIP =
 const CHIP_LIVE =
   'hover:bg-mauve-700 active:scale-[0.97] current:bg-mauve-100 current:text-mauve-950 motion-safe:transition-transform';
 
-/** How many genres the row shows before «Ещё». */
-const GENRES = 6;
-
 /** What the list is called: its tag, its list, or the whole catalog. */
 function nameOf(place: CatalogPlace): string {
   const tag = tagOf(place);
@@ -146,12 +143,8 @@ function ChipLink(props: { chip: Chip }) {
   );
 }
 
-/**
- * The filters: a row of choices per group, its name before it. The genres show the most
- * frequent ones and the chosen one; «Ещё» shows the rest.
- */
+/** The filters: a row of choices per group, its name before it. */
 function FilterPanel(props: { id: string; groups: readonly ChipGroup[] }) {
-  const [allGenres, setAllGenres] = useState(false);
   return (
     <div
       id={props.id}
@@ -159,41 +152,21 @@ function FilterPanel(props: { id: string; groups: readonly ChipGroup[] }) {
       aria-label="Фильтры"
       className="mb-5 grid gap-x-5 gap-y-3 rounded-xl bg-mauve-900/60 p-4 lg:grid-cols-[max-content_minmax(0,1fr)] lg:gap-y-2"
     >
-      {props.groups.map((group) => {
-        if (!group.chips.length) return null;
-        const short = group.key === 'genre' && !allGenres;
-        const chips = short
-          ? group.chips.filter((c, i) => i < GENRES || c.selected)
-          : group.chips;
-        const rest = group.chips.length - chips.length;
-        return (
-          <div
-            key={group.key}
-            role="group"
-            aria-label={group.label}
-            className="flex flex-col gap-1.5 lg:contents"
-          >
-            <p className="m-0 text-sm text-mauve-400 lg:pt-2">{group.label}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {chips.map((chip) => (
-                <ChipLink key={chip.key} chip={chip} />
-              ))}
-              {rest > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setAllGenres(true)}
-                  className={cx(
-                    CHIP,
-                    'bg-transparent text-mauve-300 hover:bg-mauve-800',
-                  )}
-                >
-                  Ещё {rest}
-                </button>
-              )}
-            </div>
+      {props.groups.map((group) => (
+        <div
+          key={group.key}
+          role="group"
+          aria-label={group.label}
+          className="flex flex-col gap-1.5 lg:contents"
+        >
+          <p className="m-0 text-sm text-mauve-400 lg:pt-2">{group.label}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {group.chips.map((chip) => (
+              <ChipLink key={chip.key} chip={chip} />
+            ))}
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }
