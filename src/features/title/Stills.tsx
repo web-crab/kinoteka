@@ -4,7 +4,6 @@ import {
   type CSSProperties,
   useEffect,
   useEffectEvent,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -19,7 +18,7 @@ import { useColumns } from '../../shared/lib/useColumns';
 import { useStills } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { sheetStack } from '../../shared/ui/layers';
+import { useModal } from '../../shared/ui/useModal';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
@@ -34,17 +33,6 @@ const slide = (): ScrollBehavior =>
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
 /** A frame's shape, in the style attribute: one class less keeps the CSS in its budget. */
 const WIDE = { aspectRatio: '16 / 9' };
-
-/** The viewer over a title's window at frame `n` (from 1). */
-const viewerAt = (media: Media, id: number, n: number) => ({
-  to:
-    media === 'tv'
-      ? ('/tv/$id/stills' as const)
-      : ('/movie/$id/stills' as const),
-  params: { id },
-  search: (s: CatalogSearch) => ({ ...s, n }),
-  state: true as const,
-});
 
 /**
  * The frames of a title at the bottom of its window: one row in the grid of cards, as many as
@@ -63,7 +51,13 @@ export function Stills(props: {
   const row = columns || ROW;
   if (!stills.length) return null;
   const of = stills.length;
-  const open = (n: number) => void navigate(viewerAt(media, id, n));
+  const open = (n: number) =>
+    void navigate({
+      to: media === 'tv' ? '/tv/$id/stills' : '/movie/$id/stills',
+      params: { id },
+      search: (s: CatalogSearch) => ({ ...s, n }),
+      state: true,
+    });
   return (
     <section aria-label="Кадры" className="relative mt-8">
       <h3 className={HEAD}>Кадры</h3>
@@ -214,25 +208,11 @@ export function Viewer(props: {
   const router = useRouter();
   const { kind, pictures: stills } = props;
   const of = stills.length;
-  const key = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
-
-  // Open before the frame is scrolled to: a closed dialog has no width.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
-    // The window's Esc waits while a dialog is over it.
-    sheetStack.set((stack) => [...stack, key]);
-    return () => {
-      sheetStack.set((stack) => stack.filter((x) => x !== key));
-      if (dialog.open) dialog.close();
-    };
-  }, [key]);
 
   /** To frame n, at once or sliding. */
   const scrollTo = (n: number, behavior: ScrollBehavior) => {

@@ -1,4 +1,3 @@
-import { rezkaHost } from '../shared/domain/rezka';
 import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
@@ -60,7 +59,6 @@ function readCfg(raw: unknown): Cfg {
     gh: text(o.gh),
     repo: text(o.repo) || DEFAULT_REPO,
     omdb: text(o.omdb),
-    rezka: rezkaHost(text(o.rezka)),
   };
 }
 

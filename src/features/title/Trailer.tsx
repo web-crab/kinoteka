@@ -1,10 +1,10 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Play, X } from 'lucide-react';
-import { useId, useLayoutEffect, useRef } from 'react';
 import { back } from '../../app/overlay';
 import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
-import { sheetStack } from '../../shared/ui/layers';
+import { CHIP } from '../../shared/ui/OutLink';
+import { useModal } from '../../shared/ui/useModal';
 
 /** YouTube's player without its cookies; it starts at once and stops when it is taken away. */
 const playerUrl = (key: string) =>
@@ -24,7 +24,7 @@ export function TrailerButton(props: { media: Media; id: number }) {
           state: true,
         })
       }
-      className="inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform"
+      className={CHIP}
     >
       <Play
         size={13}
@@ -45,19 +45,7 @@ export function TrailerButton(props: { media: Media; id: number }) {
 export function Trailer(props: { media: Media; id: number }) {
   const trailer = useTrailer(props.media, props.id);
   const router = useRouter();
-  const key = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
-    // The window's Esc waits while a dialog is over it.
-    sheetStack.set((stack) => [...stack, key]);
-    return () => {
-      sheetStack.set((stack) => stack.filter((x) => x !== key));
-      if (dialog.open) dialog.close();
-    };
-  }, [key]);
+  const [dialogRef] = useModal();
   return (
     <dialog
       ref={dialogRef}

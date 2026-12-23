@@ -63,7 +63,6 @@ describe('createServices', () => {
       gh: 't',
       repo: 'web-crab/kinoteka-data',
       omdb: '',
-      rezka: '',
     });
     expect(services.view.get()).toEqual({
       st: 'liked',
@@ -85,7 +84,6 @@ describe('createServices', () => {
       gh: '',
       repo: 'web-crab/kinoteka-data',
       omdb: '',
-      rezka: '',
     });
     expect(services.view.get()).toEqual({
       st: 'later',

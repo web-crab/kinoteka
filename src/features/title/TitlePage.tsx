@@ -1,5 +1,5 @@
-import { ExternalLink, Star } from 'lucide-react';
-import { useCfg, useServices } from '../../app/context';
+import { Star } from 'lucide-react';
+import { useCatalog, useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
   commitMessage,
@@ -8,7 +8,7 @@ import {
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
-import { rezkaSearch } from '../../shared/domain/rezka';
+import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
@@ -16,6 +16,7 @@ import type { TitleWindow } from '../../shared/tmdb/window';
 import { useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { OutLink } from '../../shared/ui/OutLink';
 import { Poster } from '../../shared/ui/Poster';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import {
@@ -93,26 +94,10 @@ const NBSP = '\u00a0';
 /** Words that stay on one line: «2 ч 16 мин», «серия ≈ 45 мин». */
 const glued = (text: string) => text.replaceAll(' ', NBSP);
 
-/** «HDRezka ↗»: the search of the mirror named in the settings, in a new tab. */
+/** «HDRezka ↗»: the search of the mirror the catalog keeps, in a new tab. */
 function RezkaLink(props: { title: string }) {
-  const href = rezkaSearch(useCfg().rezka ?? '', props.title);
-  if (!href) return null;
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 no-underline hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform"
-    >
-      HDRezka
-      <ExternalLink
-        size={13}
-        strokeWidth={2.2}
-        aria-hidden="true"
-        className="flex-none text-mauve-400"
-      />
-    </a>
-  );
+  const href = rezkaSearch(rezkaOf(useCatalog().catalog), props.title);
+  return href ? <OutLink href={href}>HDRezka</OutLink> : null;
 }
 
 function Facts(props: {
@@ -170,8 +155,9 @@ function Facts(props: {
 
 /**
  * The window of a film or a series. The title row comes at once; the header (poster, facts,
- * lists and tags), the plot with the directors and the awards beside them and the parts of the collection, the cast, similar
- * titles and the frames come together with TMDB's answer, a skeleton until then. Without an
+ * lists and tags), the plot with the awards beside it, the makers, the parts of the
+ * collection, the cast, similar titles and the frames come together with TMDB's answer, a
+ * skeleton until then. Without an
  * answer (no key, an error) the lists stay: a title can still be saved, or removed and
  * put back.
  */

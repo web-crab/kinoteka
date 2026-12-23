@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDownUp, ExternalLink, Images } from 'lucide-react';
+import { ArrowDownUp, Images } from 'lucide-react';
 import { useId } from 'react';
 import { WindowList } from '../../app/WindowLink';
 import { useCards } from '../../shared/cards';
@@ -14,6 +14,7 @@ import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { WINDOW_HEADER, WindowTitle } from '../../shared/ui/WindowTitle';
+import { OutLink } from '../../shared/ui/OutLink';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
@@ -52,30 +53,15 @@ function Awards(props: { person: PersonWindow }) {
   );
 }
 
-const LINK =
-  'inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 no-underline hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
-
 /** The person elsewhere: IMDb, Instagram, the own site, each in a new tab. */
 function Links(props: { links: readonly PersonLink[]; className: string }) {
   if (!props.links.length) return null;
   return (
     <div className={cx('flex-wrap items-center gap-2', props.className)}>
       {props.links.map((link) => (
-        <a
-          key={link.name}
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={LINK}
-        >
+        <OutLink key={link.name} href={link.url}>
           {link.name}
-          <ExternalLink
-            size={13}
-            strokeWidth={2.2}
-            aria-hidden="true"
-            className="flex-none text-mauve-400"
-          />
-        </a>
+        </OutLink>
       ))}
     </div>
   );

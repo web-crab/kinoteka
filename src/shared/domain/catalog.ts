@@ -131,4 +131,5 @@ export const commitMessage = {
   remove: (title: string) => `delete: ${title}`,
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   deleteTag: (tag: string) => `delete #${tag}`,
+  rezka: (host: string) => `rezka: ${host || '—'}`,
 };

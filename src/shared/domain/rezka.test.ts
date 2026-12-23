@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rezkaHost, rezkaSearch } from './rezka';
+import { rezkaHost, rezkaOf, rezkaSearch, setRezka } from './rezka';
+import type { Catalog } from './types';
 
 describe('rezkaHost', () => {
   it('keeps the host of whatever was pasted', () => {
@@ -28,5 +29,21 @@ describe('rezkaSearch', () => {
   it('no link without a mirror or a title', () => {
     expect(rezkaSearch('', 'Матрица')).toBe('');
     expect(rezkaSearch('rezka.ag', ' ')).toBe('');
+  });
+});
+
+describe('the mirror in the catalog', () => {
+  it('setRezka keeps it as a field of the catalog; an empty one takes it away', () => {
+    const c: Catalog = { items: [], tags: [] };
+    setRezka('rezka.ag')(c);
+    expect(c).toEqual({ items: [], tags: [], rezka: 'rezka.ag' });
+    expect(rezkaOf(c)).toBe('rezka.ag');
+    setRezka('')(c);
+    expect(c).toEqual({ items: [], tags: [] });
+    expect(rezkaOf(c)).toBe('');
+  });
+  it('rezkaOf reads nothing from a field that is not a host', () => {
+    expect(rezkaOf({ items: [], tags: [], rezka: 7 })).toBe('');
+    expect(rezkaOf({ items: [], tags: [], rezka: 'javascript:1' })).toBe('');
   });
 });
