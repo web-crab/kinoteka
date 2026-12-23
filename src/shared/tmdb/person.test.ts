@@ -47,21 +47,6 @@ describe('mapPersonWindow', () => {
     expect(mapPersonWindow(r).photos).toEqual([]);
   });
 
-  it("the scenes: the frames of the films of the person's own profession — an actor's among the first three roles", () => {
-    // Not «Апокалипсис сегодня» (the twelfth role), a series, a film without a frame, or
-    // the film directed: the profession is the roles.
-    expect(mapPersonWindow(raw()).scenes).toEqual({
-      'movie:603': '/icmmSD4vTTDKOq2vvdulafOGw93.jpg',
-      'movie:604': '/fixture-scene-604.jpg',
-      'movie:15765': '/fixture-scene-15765.jpg',
-    });
-    const director = raw();
-    director.known_for_department = 'Directing';
-    expect(mapPersonWindow(director).scenes).toEqual({
-      'movie:26593': '/fixture-scene-26593.jpg',
-    });
-  });
-
   it('the links: IMDb, Instagram and the own site; an address that is no web page is left out', () => {
     expect(mapPersonWindow(raw()).links).toEqual([
       { name: 'IMDb', url: 'https://www.imdb.com/name/nm0000401/' },

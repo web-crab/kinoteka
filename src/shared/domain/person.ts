@@ -72,19 +72,3 @@ export function sortWorks(
       : byYear,
   );
 }
-
-/**
- * The frame behind a person's window: of the film IMDb scores best among the cards that
- * have a scene (`scenes`: 'movie:603' → its frame), TMDB's order on a tie; '' when the
- * memory scores none of them.
- */
-export function sceneOf(
-  cards: readonly Card[],
-  scenes: Readonly<Record<string, string>>,
-): string {
-  const best = sortWorks(
-    cards.filter((c) => typeof c.rating === 'number' && scenes[c.item.id]),
-    'best',
-  )[0];
-  return best ? (scenes[best.item.id] ?? '') : '';
-}

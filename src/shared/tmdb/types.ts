@@ -19,8 +19,6 @@ export interface TmdbListItem {
   release_date?: string;
   first_air_date?: string;
   poster_path?: string | null;
-  /** A wide frame of the title. */
-  backdrop_path?: string | null;
   genre_ids?: number[];
   genres?: TmdbGenre[];
   origin_country?: string[];
@@ -128,8 +126,6 @@ export interface TmdbCollection {
 /** A title in a person's combined credits. */
 export interface TmdbCredit extends TmdbListItem {
   character?: string;
-  /** A role's place in the credits, from 0. */
-  order?: number;
   job?: string;
   /** A crew credit: «Directing», «Production», «Writing»… */
   department?: string;

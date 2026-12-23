@@ -6,7 +6,7 @@ import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { fix } from './domain/catalog';
-import { usePerson, usePersonAwards, usePersonScene } from './person';
+import { usePerson, usePersonAwards } from './person';
 import type { PersonWindow } from './tmdb/person';
 
 // What the window's screen does with it is PersonPage's (PersonPage.test.tsx): the tabs, the
@@ -71,15 +71,4 @@ it("the awards come with their work's record from the person's credits, for its 
   expect(emmy?.item?.id).toBe('movie:133958');
   const unknown = result.current.find((a) => !a.award.work?.tmdb);
   expect(unknown?.item).toBeUndefined();
-});
-
-it("the window's frame: of the film IMDb scores best among the person's leading roles", async () => {
-  const { wrapper } = setup();
-  const person = renderHook(() => usePerson(2975), { wrapper });
-  await waitFor(() => expect(person.result.current.person).toBeDefined());
-  const p: PersonWindow = person.result.current.person!;
-  const { result } = renderHook(() => usePersonScene(p), { wrapper });
-  await waitFor(() =>
-    expect(result.current).toBe('/icmmSD4vTTDKOq2vvdulafOGw93.jpg'),
-  );
 });

@@ -3,7 +3,7 @@ import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
 import { mapPersonWindow } from '../tmdb/person';
 import type { TmdbPerson } from '../tmdb/types';
 import { toCard } from './card';
-import { bornText, sceneOf, sortWorks } from './person';
+import { bornText, sortWorks } from './person';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
 const today = new Date('2026-12-18T12:00:00');
@@ -70,34 +70,5 @@ describe('sortWorks', () => {
   });
   it('a work carries no TMDB popularity', () => {
     expect(works[0]).not.toHaveProperty('popularity');
-  });
-});
-
-describe('sceneOf', () => {
-  const card = (id: number, rating: number | null) => ({
-    ...toCard(
-      {
-        id: `movie:${id}`,
-        tmdb: id,
-        media: 'movie',
-        kind: 'film',
-        title: `Film ${id}`,
-        orig: '',
-        year: '2000',
-        poster: '',
-      },
-      null,
-    ),
-    rating,
-  });
-  const scenes = { 'movie:1': '/one.jpg', 'movie:2': '/two.jpg' };
-  it("the frame of the film IMDb scores best among the person's scenes", () => {
-    expect(sceneOf([card(1, 7), card(2, 8.8), card(3, 9.5)], scenes)).toBe(
-      '/two.jpg',
-    );
-  });
-  it('none without a scored film among them', () => {
-    expect(sceneOf([card(1, null), card(3, 9.5)], scenes)).toBe('');
-    expect(sceneOf([], scenes)).toBe('');
   });
 });

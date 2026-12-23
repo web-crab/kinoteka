@@ -17,8 +17,7 @@
         "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
         "genre_ids": [878, 28],
         "job": "Director",
-        "department": "Directing",
-        "backdrop_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg"
+        "department": "Directing"
       },
       {
         "id": 603,
@@ -29,8 +28,7 @@
         "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
         "genre_ids": [878, 28],
         "job": "Writer",
-        "department": "Writing",
-        "backdrop_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg"
+        "department": "Writing"
       },
       {
         "id": 604,
@@ -41,8 +39,7 @@
         "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
         "genre_ids": [12, 28, 53, 878],
         "job": "Director",
-        "department": "Directing",
-        "backdrop_path": "/fixture-scene-604.jpg"
+        "department": "Directing"
       }
     ]
   },
