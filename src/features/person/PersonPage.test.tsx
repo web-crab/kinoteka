@@ -141,15 +141,42 @@ it('the skeleton while loading, the error text on failure', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
-it('«Известен по»: the three works IMDb scores best, links to their windows', async () => {
-  const { user, router } = await renderApp({ path: '/person/2975' });
-  const known = (await within(win()).findByText('Известен по:')).parentElement!;
-  const links = within(known).getAllByRole('link');
-  expect(links.length).toBeGreaterThan(0);
-  expect(links.length).toBeLessThanOrEqual(3);
-  expect(links[0]).toHaveTextContent('Матрица');
-  await user.click(links[0]!);
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe('/movie/603'),
+it('the photo opens the photos over the window, a step of history; «Закрыть» is a step back', async () => {
+  const { user, router } = await renderApp({
+    path: '/person/2975',
+    beneath: ['/'],
+  });
+  await user.click(
+    await within(win()).findByRole('button', { name: 'Фото: 4' }),
   );
+  const viewer = await screen.findByRole('dialog', { name: 'Фото' });
+  expect(router.state.location).toMatchObject({
+    pathname: '/person/2975/photos',
+    search: { n: 1 },
+    state: { __TSR_index: 2 },
+  });
+  expect(within(viewer).getByText('1 / 4')).toBeVisible();
+  await user.click(
+    within(viewer).getByRole('button', { name: 'Следующее фото' }),
+  );
+  expect(await within(viewer).findByText('2 / 4')).toBeVisible();
+  await user.click(within(viewer).getByRole('button', { name: 'Закрыть' }));
+  await waitFor(() =>
+    expect(router.state.location).toMatchObject({
+      pathname: '/person/2975',
+      state: { __TSR_index: 1 },
+    }),
+  );
+  expect(screen.queryByRole('dialog', { name: 'Фото' })).toBeNull();
+  expect(router.history.length).toBe(3);
+});
+
+it('a person with one photo has no photos to open', async () => {
+  const { services, backend } = createTestServices();
+  const raw = structuredClone(fishburne) as TmdbPerson;
+  delete raw.images;
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockResolvedValue(raw);
+  await renderAppWith(services, { path: '/person/2975' });
+  await within(win()).findByTestId('person-photo');
+  expect(within(win()).queryByRole('button', { name: /^Фото/ })).toBeNull();
 });

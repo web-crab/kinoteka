@@ -99,5 +99,21 @@
   "also_known_as": ["Кіану Рівз", "Keanu Reeves", "キアヌ・リーブス"],
   "external_ids": {
     "imdb_id": "nm0000206"
+  },
+  "images": {
+    "profiles": [
+      {
+        "file_path": "/fixture-photo-6384-2.jpg"
+      },
+      {
+        "file_path": "/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg"
+      },
+      {
+        "file_path": "/fixture-photo-6384-3.jpg"
+      },
+      {
+        "file_path": "/fixture-photo-6384-4.jpg"
+      }
+    ]
   }
 }

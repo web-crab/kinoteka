@@ -11,6 +11,12 @@ export interface PersonTab {
   works: Item[];
 }
 
+/** A link out of a person's window. */
+export interface PersonLink {
+  name: string;
+  url: string;
+}
+
 /** What the window of a person shows. */
 export interface PersonWindow {
   id: number;
@@ -24,6 +30,10 @@ export interface PersonWindow {
   female: boolean;
   place: string;
   imdb: string | null;
+  /** All the photos, the main one first; [] without any. */
+  photos: string[];
+  /** The person elsewhere: IMDb, Instagram, the own site. */
+  links: PersonLink[];
   /** By the number of works, the person's own profession first. */
   tabs: PersonTab[];
   /** 'movie:15765' → the work as the credits give it: an award card's poster and title. */
@@ -83,6 +93,36 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   return list;
 }
 
+function photosOf(raw: TmdbPerson): string[] {
+  const all = [
+    raw.profile_path,
+    ...(raw.images?.profiles ?? []).map((p) => p.file_path),
+  ].filter((p): p is string => Boolean(p));
+  return [...new Set(all)];
+}
+
+const IMDB_ID = /^nm\d+$/;
+const INSTAGRAM_ID = /^[\w.]+$/;
+
+// Only what is surely a page of the web: TMDB's fields are typed in by anyone.
+function linksOf(raw: TmdbPerson): PersonLink[] {
+  const links: PersonLink[] = [];
+  const imdb = raw.external_ids?.imdb_id ?? '';
+  if (IMDB_ID.test(imdb)) {
+    links.push({ name: 'IMDb', url: `https://www.imdb.com/name/${imdb}/` });
+  }
+  const instagram = raw.external_ids?.instagram_id ?? '';
+  if (INSTAGRAM_ID.test(instagram)) {
+    links.push({
+      name: 'Instagram',
+      url: `https://www.instagram.com/${instagram}/`,
+    });
+  }
+  const site = raw.homepage ?? '';
+  if (/^https?:\/\/\S+$/.test(site)) links.push({ name: 'Сайт', url: site });
+  return links;
+}
+
 export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
   const known: Record<string, Item> = {};
   for (const x of [
@@ -103,6 +143,8 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     female: raw.gender === 1,
     place: raw.place_of_birth || '',
     imdb: raw.external_ids?.imdb_id || null,
+    photos: photosOf(raw),
+    links: linksOf(raw),
     tabs: tabsOf(raw, known),
     known,
   };

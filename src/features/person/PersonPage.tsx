@@ -1,18 +1,20 @@
-import { ArrowDownUp } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { ArrowDownUp, ExternalLink, Images } from 'lucide-react';
 import { useId } from 'react';
-import { titleTo } from '../../app/overlay';
-import { WindowLink, WindowList } from '../../app/WindowLink';
+import { WindowList } from '../../app/WindowLink';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
-import { knownFor, sortWorks } from '../../shared/domain/person';
+import { sortWorks } from '../../shared/domain/person';
+import type { CatalogSearch } from '../../shared/domain/place';
 import type { Item } from '../../shared/domain/types';
 import { usePerson, usePersonAwards } from '../../shared/person';
-import type { PersonWindow } from '../../shared/tmdb/person';
+import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { WINDOW_HEADER, WindowTitle } from '../../shared/ui/WindowTitle';
+import { CardFrame, PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
@@ -50,29 +52,73 @@ function Awards(props: { person: PersonWindow }) {
   );
 }
 
-/**
- * «Известен по»: the three works of the person's own profession IMDb scores best, links to
- * their windows. Nothing till the memory is read, or when it holds none of them.
- */
-function KnownFor(props: { works: readonly Item[] }) {
-  const best = knownFor(useCards(props.works).cards);
-  if (!best.length) return null;
+const LINK =
+  'inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 no-underline hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
+
+/** The person elsewhere: IMDb, Instagram, the own site, each in a new tab. */
+function Links(props: { links: readonly PersonLink[] }) {
+  if (!props.links.length) return null;
   return (
-    <div>
-      <span className="text-mauve-400">Известен по: </span>
-      {best.map((card, i) => (
-        <span key={card.item.id}>
-          {i > 0 && <span aria-hidden="true">{'\u00a0· '}</span>}
-          <WindowLink
-            to={titleTo(card.item)}
-            item={card.item}
-            className="font-bold text-mauve-100 underline decoration-mauve-600 underline-offset-4 hover:text-mauve-50"
-          >
-            {card.item.title}
-          </WindowLink>
-        </span>
+    <div className="flex flex-wrap items-center gap-2">
+      {props.links.map((link) => (
+        <a
+          key={link.name}
+          href={link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={LINK}
+        >
+          {link.name}
+          <ExternalLink
+            size={13}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="flex-none text-mauve-400"
+          />
+        </a>
       ))}
     </div>
+  );
+}
+
+/**
+ * The person's photo; with more than one, a button that opens them all over the window, the
+ * whole screen (a step of history), their number in its corner.
+ */
+function Photo(props: { person: PersonWindow }) {
+  const { person: p } = props;
+  const navigate = useNavigate();
+  const photo = (
+    <PersonPhoto person={p} sizes={GRID_SIZES} imgClassName={PICTURE} />
+  );
+  if (p.photos.length < 2) {
+    return <div className="col-start-1 self-start">{photo}</div>;
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Фото: ${p.photos.length}`}
+      onClick={() =>
+        void navigate({
+          to: '/person/$id/photos',
+          params: { id: p.id },
+          search: (s: CatalogSearch) => ({ ...s, n: 1 }),
+          state: true,
+        })
+      }
+      className="group relative col-start-1 block self-start outline-none"
+    >
+      <CardFrame className="block">
+        {photo}
+        <span
+          aria-hidden="true"
+          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-bold text-mauve-50 tabular-nums"
+        >
+          <Images size={14} strokeWidth={2.2} />
+          {p.photos.length}
+        </span>
+      </CardFrame>
+    </button>
   );
 }
 
@@ -118,8 +164,8 @@ function Filmography(props: { works: readonly Item[]; order: 'best' | 'new' }) {
 }
 
 /**
- * The window of a person: the name, the photo with the Latin name, the birth line and the
- * awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
+ * The window of a person: the name, the photo (a button to all the photos) with the Latin
+ * name, the birth line, the links out and the awards; the professions as tabs (and «В кинотеке», the works in the catalog), the
  * filmography in list cards, IMDb's best first or the newest first (the address keeps the
  * order and the tab).
  */
@@ -169,16 +215,18 @@ export function PersonPage(props: {
     <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
       <WindowTitle id="window-title" title={p.name} />
       <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
-        <PersonPhoto
-          person={p}
-          sizes={GRID_SIZES}
-          className="col-start-1 self-start"
-        />
+        <Photo person={p} />
         <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
           <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
-            {p.orig && (
-              <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
-                {p.orig}
+            {/* One row: the links add no height beside the photo. */}
+            {(p.orig || p.links.length > 0) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {p.orig && (
+                  <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+                    {p.orig}
+                  </div>
+                )}
+                <Links links={p.links} />
               </div>
             )}
             {(born || p.place) && (
@@ -192,7 +240,6 @@ export function PersonPage(props: {
                 {p.place && <span className="block lg:inline">{p.place}</span>}
               </div>
             )}
-            {p.tabs[0] && <KnownFor works={p.tabs[0].works} />}
           </div>
           <Awards person={p} />
         </div>

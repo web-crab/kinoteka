@@ -146,5 +146,9 @@ export interface TmdbPerson {
   gender?: number;
   known_for_department?: string;
   /** With append_to_response=external_ids */
-  external_ids?: { imdb_id?: string | null };
+  external_ids?: { imdb_id?: string | null; instagram_id?: string | null };
+  /** The person's own site. */
+  homepage?: string | null;
+  /** With append_to_response=images: all the photos. */
+  images?: { profiles?: { file_path?: string | null }[] };
 }

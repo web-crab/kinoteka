@@ -11,14 +11,22 @@ import { useAwards } from '../../shared/wikidata/queries';
 
 const NO_LIST = { wins: [] as string[], noms: [] as string[] };
 
-const ITEM = 'ml-[25px] list-disc text-sm leading-snug text-mauve-100';
-
-function Lines(props: { names: readonly string[] }) {
+/**
+ * The categories in running text, a few lines instead of a column: the first as written,
+ * the rest in small letters.
+ */
+function Lines(props: { names: readonly string[]; dim?: boolean }) {
   return (
-    <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
-      {props.names.map((name) => (
-        <li key={name} className={ITEM}>
-          {name}
+    <ul
+      className={cx(
+        'm-0 mt-1.5 list-none p-0 text-sm leading-snug',
+        props.dim ? 'text-mauve-300' : 'text-mauve-100',
+      )}
+    >
+      {props.names.map((name, i) => (
+        <li key={name} className="inline">
+          {i > 0 && ', '}
+          {i > 0 ? name.charAt(0).toLowerCase() + name.slice(1) : name}
         </li>
       ))}
     </ul>
@@ -26,7 +34,7 @@ function Lines(props: { names: readonly string[] }) {
 }
 
 /**
- * The Oscars of a film (the Emmys of a series) at the right of the header: the number from
+ * The Oscars of a film (the Emmys of a series) beside the plot: the number from
  * the title's card (the memory's Oscars, OMDb's Emmys: at once), the categories from
  * Wikidata (first time 3–8 s; grey bars until). A series shows the number alone. No number
  * and no entries: no panel.
@@ -57,10 +65,8 @@ export function AwardsPanel(props: {
     <section
       aria-label="Награды"
       className={cx(
-        'relative z-[3] col-span-full rounded-xl border border-mauve-800 bg-mauve-900 lg:flex-none lg:self-start',
-        solo
-          ? 'justify-self-start px-4 py-2.5 lg:ml-auto'
-          : 'px-4 pt-4 pb-2.5 lg:ml-auto lg:w-[280px]',
+        'rounded-xl border border-mauve-800 bg-mauve-900 lg:flex-none',
+        solo ? 'self-start px-4 py-2.5' : 'px-4 py-3.5 lg:w-[320px]',
       )}
     >
       <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
@@ -72,7 +78,7 @@ export function AwardsPanel(props: {
           {Array.from({ length: Math.min(head.count, 4) }, (_, i) => (
             <span
               key={i}
-              className="ml-[25px] block h-4 rounded bg-mauve-800 motion-safe:animate-pulse"
+              className="block h-4 rounded bg-mauve-800 motion-safe:animate-pulse"
               style={{ width: `${70 - i * 8}%` }}
             />
           ))}
@@ -82,11 +88,11 @@ export function AwardsPanel(props: {
           <>
             {head.won && list.wins.length > 0 && <Lines names={list.wins} />}
             {head.won && list.noms.length > 0 && (
-              <div className="mt-2.5 text-sm font-bold text-mauve-300">
+              <div className="mt-3 text-sm font-bold text-mauve-100">
                 {nominationsText(list.noms.length)}
               </div>
             )}
-            {list.noms.length > 0 && <Lines names={list.noms} />}
+            {list.noms.length > 0 && <Lines names={list.noms} dim />}
           </>
         )
       )}

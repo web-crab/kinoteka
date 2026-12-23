@@ -81,7 +81,7 @@ export function createTmdbClient(opts: {
       }),
     person: (id) =>
       get(`/person/${id}`, {
-        append_to_response: 'combined_credits,external_ids',
+        append_to_response: 'combined_credits,external_ids,images',
       }),
     collection: (id) => get(`/collection/${id}`, {}),
     season: (id, season) => get(`/tv/${id}/season/${season}`, {}),

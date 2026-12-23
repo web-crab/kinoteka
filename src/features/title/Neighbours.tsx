@@ -4,9 +4,9 @@ import { useNeighbours } from '../../app/overlay';
 import { cx } from '../../shared/lib/cx';
 
 const ARROW =
-  'grid size-10 flex-none place-items-center rounded-[10px] text-mauve-100 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
+  'grid size-[34px] flex-none place-items-center rounded-[9px] text-mauve-100 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
 /** The place of an arrow the list's end has none for: the other one and the count stay still. */
-const NONE = 'grid size-10 flex-none place-items-center text-mauve-700';
+const NONE = 'grid size-[34px] flex-none place-items-center text-mauve-700';
 
 /**
  * The arrows to the neighbours of the list the window was opened from, and the title's
@@ -31,7 +31,7 @@ export function Neighbours(props: { id: string; className?: string }) {
       role="group"
       aria-label="Соседние в списке"
       className={cx(
-        'flex flex-none items-center rounded-xl border border-mauve-800 bg-mauve-950/90',
+        'flex flex-none items-center rounded-xl border border-mauve-800 bg-mauve-950/90 p-0.5',
         props.className,
       )}
     >

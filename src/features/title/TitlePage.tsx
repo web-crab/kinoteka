@@ -126,13 +126,16 @@ function Facts(props: {
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // A line breaks only after a «·»: the dot never starts a line, a length is never split.
-  const facts = [
-    props.kind,
-    card.years,
+  // Two lines, each of one kind: when and how long; what and from where. A film is not
+  // called one: the other types are. A line breaks only after a «·»: the dot never starts
+  // a line, a length is never split.
+  const facts = [card.years, glued(card.more), glued(data.episode)].filter(
+    Boolean,
+  );
+  const what = [
+    props.kind === KIND_NAMES.film ? '' : props.kind,
+    card.genres,
     data.countries,
-    glued(card.more),
-    glued(data.episode),
   ].filter(Boolean);
   return (
     <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
@@ -155,7 +158,7 @@ function Facts(props: {
           </>
         )}
       </div>
-      {card.genres && <div>{card.genres}</div>}
+      {what.length > 0 && <div>{what.join(`${NBSP}· `)}</div>}
       <div className="flex flex-wrap items-center gap-2">
         <Score value={card.rating} />
         {data.trailer && <TrailerButton media={base.media} id={base.tmdb} />}
@@ -167,7 +170,7 @@ function Facts(props: {
 
 /**
  * The window of a film or a series. The title row comes at once; the header (poster, facts,
- * directors, lists and tags, the awards) and the parts of the collection, the cast, similar
+ * lists and tags), the plot with the directors and the awards beside them and the parts of the collection, the cast, similar
  * titles and the frames come together with TMDB's answer, a skeleton until then. Without an
  * answer (no key, an error) the lists stay: a title can still be saved, or removed and
  * put back.
@@ -289,42 +292,18 @@ export function TitlePage(props: { media: Media; id: number }) {
                 testId="window-poster"
                 className="col-start-1 self-start"
               />
-              <div className="contents lg:col-[2/-1] lg:flex lg:gap-5">
-                <div className="contents lg:flex lg:max-w-[520px] lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-[9px] lg:pt-1">
-                  <Facts
-                    base={base}
-                    kind={KIND_NAMES[mine?.kind ?? base.kind]}
-                    data={data}
-                    card={card}
-                    top={place}
-                  />
-                  <About text={data.overview} className="col-span-full" />
-                  {data.crew.length > 0 && (
-                    <section
-                      aria-label={crewHead}
-                      className="col-span-full mt-1 lg:mt-1.5"
-                    >
-                      <h3 className={HEAD}>{crewHead}</h3>
-                      <div className="flex flex-wrap gap-x-4 gap-y-2">
-                        {data.crew.map((p) => (
-                          <PersonRow
-                            key={p.id}
-                            person={p}
-                            role={data.crewRole}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                  <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
-                    {lists}
-                  </div>
-                </div>
-                <AwardsPanel
-                  media={media}
-                  imdb={data.imdb}
-                  award={card?.award ?? null}
+              {/* Beside the poster: the facts at its top, the lists and tags at its bottom. */}
+              <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
+                <Facts
+                  base={base}
+                  kind={KIND_NAMES[mine?.kind ?? base.kind]}
+                  data={data}
+                  card={card}
+                  top={place}
                 />
+                <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
+                  {lists}
+                </div>
               </div>
             </div>
           ) : (
@@ -343,6 +322,25 @@ export function TitlePage(props: { media: Media; id: number }) {
                   {lists}
                 </div>
               )}
+            </div>
+          )}
+          {/* Under the header: the plot and the makers, the awards at their right. */}
+          {data && base && card && (
+            <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+              <div className="flex min-w-0 flex-1 flex-col gap-6 empty:hidden">
+                <About text={data.overview} />
+                {data.crew.length > 0 && (
+                  <section aria-label={crewHead}>
+                    <h3 className={HEAD}>{crewHead}</h3>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                      {data.crew.map((p) => (
+                        <PersonRow key={p.id} person={p} role={data.crewRole} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+              <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
             </div>
           )}
         </div>

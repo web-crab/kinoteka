@@ -3,7 +3,7 @@ import { plural } from './titleMeta';
 
 // A person's window: the birth line and the order of the works.
 
-export const MONTHS = [
+const MONTHS = [
   'января',
   'февраля',
   'марта',
@@ -71,19 +71,4 @@ export function sortWorks(
       ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byYear(a, b)
       : byYear,
   );
-}
-
-/** How many works «Известен по» names. */
-const KNOWN_FOR = 3;
-
-/**
- * «Известен по»: the three works IMDb scores best among the cards of the person's own
- * profession (`useCards`), TMDB's order on a tie. A work the memory does not hold is not
- * named: there is nothing to tell it is among the best.
- */
-export function knownFor(works: readonly Card[]): Card[] {
-  return sortWorks(
-    works.filter((c) => typeof c.rating === 'number'),
-    'best',
-  ).slice(0, KNOWN_FOR);
 }

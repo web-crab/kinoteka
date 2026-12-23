@@ -25,8 +25,9 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  *     OMDb's answer is the award alone, a Wikidata category comes as shown.
  * 12: a window holds the plot, the trailer and a running series' season with its dated
  *     episodes.
+ * 13: a person's window holds all the photos and the links out.
  */
-export const VERSION = 12;
+export const VERSION = 13;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */

@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { PersonPage } from '../features/person/PersonPage';
+import { PhotoViewer } from '../features/person/Photos';
 import SettingsPage from '../features/settings/SettingsPage';
 import TagsPage from '../features/tags/TagsPage';
 import { StillViewer } from '../features/title/Stills';
@@ -195,6 +196,18 @@ const personRoute = createRoute({
   component: PersonRouteWindow,
 });
 
+/** A person's photos over the person's window: `/person/6384/photos?n=2`. */
+const personPhotosRoute = createRoute({
+  getParentRoute: () => personRoute,
+  path: 'photos',
+  validateSearch: readStills,
+  component: function PersonPhotos() {
+    const { id } = personRoute.useParams();
+    const { n } = personPhotosRoute.useSearch();
+    return <PhotoViewer id={id} n={n || 1} />;
+  },
+});
+
 function PersonRouteWindow(): ReactNode {
   const { id } = personRoute.useParams();
   const { sort, tab } = personRoute.useSearch();
@@ -263,7 +276,7 @@ const routeTree = rootRoute.addChildren([
   windowRoute.addChildren([
     movieRoute.addChildren([sheetsOver(movieRoute), movieStillsRoute]),
     tvRoute.addChildren([sheetsOver(tvRoute), tvStillsRoute]),
-    personRoute.addChildren([sheetsOver(personRoute)]),
+    personRoute.addChildren([sheetsOver(personRoute), personPhotosRoute]),
   ]),
   sheetsOver(rootRoute),
   unknownRoute,

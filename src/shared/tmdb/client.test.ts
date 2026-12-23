@@ -88,11 +88,11 @@ describe('TMDB client', () => {
     expect(url.searchParams.get('language')).toBe('ru-RU');
   });
 
-  it('person asks for combined credits and external ids', async () => {
+  it('person asks for combined credits, external ids and photos', async () => {
     const fetch = recorder();
     await createTmdbClient({ key: 'abc123', fetch }).person(2975);
     expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
-      'combined_credits,external_ids',
+      'combined_credits,external_ids,images',
     );
   });
 

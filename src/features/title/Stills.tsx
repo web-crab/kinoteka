@@ -1,6 +1,7 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Clapperboard, Play, X } from 'lucide-react';
 import {
+  type CSSProperties,
   useEffect,
   useEffectEvent,
   useId,
@@ -9,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { useServices } from '../../app/context';
+import type { ImageSize } from '../../backend/types';
 import { back } from '../../app/overlay';
 import type { CatalogSearch } from '../../shared/domain/place';
 import type { Media } from '../../shared/domain/types';
@@ -136,6 +138,7 @@ export function Stills(props: {
  * shade and the dark halo of the arrow: the stylesheet has no room left for them.
  */
 function Side(props: {
+  label: string;
   next?: boolean;
   /** Over the trailer: a short zone at mid-height, the player's own controls stay free. */
   short?: boolean;
@@ -145,7 +148,7 @@ function Side(props: {
   return (
     <button
       type="button"
-      aria-label={props.next ? 'Следующий кадр' : 'Предыдущий кадр'}
+      aria-label={props.label}
       onClick={props.onClick}
       style={
         props.short
@@ -193,17 +196,67 @@ function Side(props: {
 const playerUrl = (key: string) =>
   `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&hl=ru`;
 
-/**
- * A title's frames over its window, the whole screen, from frame `n` (from 1): a step of
- * history, so Esc, «Закрыть», the browser's and the remote's «Назад» close it. ← and → (keys,
- * and 30 % of the screen at each side) go between frames; a phone swipes them. A title with
- * a trailer has it before the first frame (`n` 0): YouTube's player, there only while the
- * trailer is the open one.
- */
+/** What the viewer calls its pictures, and how it draws them. */
+export interface ViewerKind {
+  /** The dialog: «Кадры». */
+  all: string;
+  /** The strip: «Все кадры». */
+  strip: string;
+  /** One of them: «Кадр». */
+  one: string;
+  prev: string;
+  next: string;
+  /** The classes of a picture of the strip: its height, and its width while not open. */
+  thumb: { height: string; closed: string; open: CSSProperties };
+  /** The big picture's sources and the strip's. */
+  big(url: (size: ImageSize) => string): {
+    src: string;
+    srcSet: string;
+    sizes: string;
+  };
+  small: ImageSize;
+}
+
+const FRAMES: ViewerKind = {
+  all: 'Кадры',
+  strip: 'Все кадры',
+  one: 'Кадр',
+  prev: 'Предыдущий кадр',
+  next: 'Следующий кадр',
+  thumb: { height: 'h-11', closed: 'w-10', open: WIDE },
+  big: (url) => ({
+    src: url('w1280'),
+    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
+    sizes: '100vw',
+  }),
+  small: 'w300',
+};
+
+/** A title's frames, with its trailer before them, over its window. */
 export function StillViewer(props: { media: Media; id: number; n: number }) {
+  const { stills, trailer } = useViewer(props.media, props.id);
+  return (
+    <Viewer kind={FRAMES} pictures={stills} trailer={trailer} n={props.n} />
+  );
+}
+
+/**
+ * Pictures over a window, the whole screen, from picture `n` (from 1): a step of
+ * history, so Esc, «Закрыть», the browser's and the remote's «Назад» close it. ← and → (keys,
+ * and 30 % of the screen at each side) go between them; a phone swipes them. With a trailer,
+ * it comes before the first one (`n` 0): YouTube's player, there only while the trailer is
+ * the open one. A title's frames, a person's photos.
+ */
+export function Viewer(props: {
+  kind: ViewerKind;
+  pictures: readonly string[];
+  trailer?: string;
+  n: number;
+}) {
   const { backend } = useServices();
   const router = useRouter();
-  const { stills, trailer } = useViewer(props.media, props.id);
+  const { kind, pictures: stills } = props;
+  const trailer = props.trailer ?? '';
   /** The slides before the frames: the trailer, when there is one. */
   const lead = trailer ? 1 : 0;
   const of = stills.length + lead;
@@ -281,7 +334,7 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
   return (
     <dialog
       ref={dialogRef}
-      aria-label="Кадры"
+      aria-label={kind.all}
       className="sheet bg-mauve-950"
       onCancel={(e) => {
         e.preventDefault();
@@ -327,12 +380,10 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
             {stills.map((path) => (
               <div
                 key={path}
-                className="grid size-full flex-none place-items-center text-mauve-400"
+                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400"
               >
                 <TmdbImage
-                  src={backend.imageUrl(path, 'w1280')}
-                  srcSet={`${backend.imageUrl(path, 'w780')} 780w, ${backend.imageUrl(path, 'w1280')} 1280w`}
-                  sizes="100vw"
+                  {...kind.big((size) => backend.imageUrl(path, size))}
                   fallback={noPicture}
                   className="size-full object-contain"
                 />
@@ -355,9 +406,14 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
               <X size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
-          {at > 0 && <Side onClick={() => go(at - 1)} />}
+          {at > 0 && <Side label={kind.prev} onClick={() => go(at - 1)} />}
           {at < of - 1 && (
-            <Side next short={at < lead} onClick={() => go(at + 1)} />
+            <Side
+              label={kind.next}
+              next
+              short={at < lead}
+              onClick={() => go(at + 1)}
+            />
           )}
         </div>
         {/* A flex child with auto margins: in the middle while the strip fits, from its start
@@ -365,7 +421,7 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
         <div
           ref={stripRef}
           role="group"
-          aria-label="Все кадры"
+          aria-label={kind.strip}
           className="relative flex flex-none overflow-x-auto px-4 py-2.5 [scrollbar-width:none]"
         >
           <div className="mx-auto flex gap-1">
@@ -396,22 +452,23 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
                 <button
                   key={path}
                   type="button"
-                  aria-label={`Кадр ${i - lead + 1} из ${stills.length}`}
+                  aria-label={`${kind.one} ${i - lead + 1} из ${stills.length}`}
                   aria-current={i === at || undefined}
                   // Only the open one is in the Tab order: the arrows go along the strip.
                   tabIndex={i === at ? 0 : -1}
                   onClick={() => go(i)}
                   // As in Telegram: the open one whole and bright, the others narrow and dim until
                   // the pointer comes; pressed, one gives.
-                  style={i === at ? WIDE : undefined}
+                  style={i === at ? kind.thumb.open : undefined}
                   className={cx(
-                    'group relative grid h-11 flex-none place-items-center overflow-hidden rounded-md text-mauve-400 active:scale-[0.97] motion-safe:transition-transform',
-                    i !== at && 'w-10',
+                    'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 active:scale-[0.97] motion-safe:transition-transform',
+                    kind.thumb.height,
+                    i !== at && kind.thumb.closed,
                   )}
                 >
                   <TmdbImage
-                    src={backend.imageUrl(path, 'w300')}
-                    srcSet={`${backend.imageUrl(path, 'w300')} 300w`}
+                    src={backend.imageUrl(path, kind.small)}
+                    srcSet={`${backend.imageUrl(path, kind.small)} 300w`}
                     sizes="78px"
                     fallback={noPicture}
                     className={cx(
