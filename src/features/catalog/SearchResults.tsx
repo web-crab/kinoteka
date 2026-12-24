@@ -34,7 +34,7 @@ const WIDEST = 5;
 const FOLD = 'mt-4 h-10 px-4 text-sm hover:bg-mauve-900';
 
 /**
- * Own titles of a query: one row of them, as the people over them; «Все N» shows the rest
+ * Own titles of a query: one row of them, as the people under them; «Все N» shows the rest
  * (they may be hundreds: only the rows near the screen are drawn), «Свернуть» folds them.
  */
 function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
@@ -83,7 +83,7 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
 }
 
 /**
- * The people TMDB found first, one row of them; then own titles, one row too; then all of
+ * Own titles first, one row of them; then the people TMDB found, one row too; then all of
  * TMDB's titles, the own ones among them, twenty at a time: «Ещё» asks for the next page. The
  * type applies to both kinds of titles; the tag choice to own titles, and TMDB titles have no
  * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
@@ -151,14 +151,14 @@ export function SearchResults(props: { search: Search }) {
 
   return (
     <>
-      {people.length > 0 && (
-        <Block title="Люди">
-          <PeopleGrid people={people} row />
-        </Block>
-      )}
       {own.length > 0 && (
         <Block title="Добавлено">
           <OwnRow cards={own} onOpen={opened} />
+        </Block>
+      )}
+      {people.length > 0 && (
+        <Block title="Люди">
+          <PeopleGrid people={people} row />
         </Block>
       )}
       {tmdb}
