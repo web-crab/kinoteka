@@ -161,7 +161,13 @@ function Facts(props: {
  * answer (no key, an error) the lists stay: a title can still be saved, or removed and
  * put back.
  */
-export function TitlePage(props: { media: Media; id: number }) {
+export function TitlePage(props: {
+  media: Media;
+  id: number;
+  /** A series: the season of the address, and how to choose another (null: none). */
+  season?: number;
+  onSeason?: (n: number | null) => void;
+}) {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
