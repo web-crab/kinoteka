@@ -1,0 +1,123 @@
+{
+  "season_number": 1,
+  "overview": "Нед Старк становится десницей короля и уезжает в столицу, где идёт тихая борьба за трон. За Узким морем Дейенерис выдают за кхала Дрого, а за Стеной просыпается то, что давно считали сказкой.",
+  "episodes": [],
+  "credits": {
+    "cast": [
+      {
+        "id": 22970,
+        "name": "Питер Динклэйдж",
+        "character": "Tyrion Lannister",
+        "profile_path": "/9CAd7wr8QZyIN0E7nm8v1B6WkGn.jpg"
+      },
+      {
+        "id": 239019,
+        "name": "Кит Харингтон",
+        "character": "Jon Snow",
+        "profile_path": "/iGXlJbExWwZmo9sUDsYuzf4Sv4y.jpg"
+      },
+      {
+        "id": 48,
+        "name": "Шон Бин",
+        "character": "Eddard Stark",
+        "profile_path": "/kTjiABk3TJ3yI0Cto5RsvyT6V3o.jpg"
+      },
+      {
+        "id": 900001,
+        "name": "Марк Эдди",
+        "character": "Robert Baratheon",
+        "profile_path": "/4ao6jitEAxmQDlJheEOKT8lhJI8.jpg"
+      },
+      {
+        "id": 900002,
+        "name": "Ричард Мэдден",
+        "character": "Robb Stark",
+        "profile_path": "/9QQFfVZ6PLe3WVmOL56wGNOnbGL.jpg"
+      },
+      {
+        "id": 12795,
+        "name": "Николай Костер-Вальдау",
+        "character": "Jaime Lannister",
+        "profile_path": "/rpFOERbHkj7GWxkinUNiQ76sSGk.jpg"
+      },
+      {
+        "id": 17286,
+        "name": "Лина Хиди",
+        "character": "Cersei Lannister",
+        "profile_path": "/cDyZLf8ddz0EgoUjpv4jjzy7qxA.jpg"
+      },
+      {
+        "id": 900003,
+        "name": "Мишель Фэйрли",
+        "character": "Catelyn Stark",
+        "profile_path": "/koItqbHoZo23mm6qmH3QoYPg75D.jpg"
+      },
+      {
+        "id": 1223786,
+        "name": "Эмилия Кларк",
+        "character": "Daenerys Targaryen",
+        "profile_path": "/iFY6t7Ux9r70WB7Sp0TTVz6eGtm.jpg"
+      },
+      {
+        "id": 1181313,
+        "name": "Мэйси Уильямс",
+        "character": "Arya Stark",
+        "profile_path": "/zk1rlBVci2fmnFhMezaPpa4kwZF.jpg"
+      },
+      {
+        "id": 900004,
+        "name": "Иэн Глен",
+        "character": "Jorah Mormont",
+        "profile_path": "/d9CKAAiV1HvSnzzmpDzD0mC0HlX.jpg"
+      },
+      {
+        "id": 900005,
+        "name": "Айзек Хэмпстед-Райт",
+        "character": "Bran Stark",
+        "profile_path": "/g6ZreLmGrrOzaUCGVFRNPAWfcso.jpg"
+      },
+      {
+        "id": 900006,
+        "name": "Эйдан Гиллен",
+        "character": "Petyr Baelish",
+        "profile_path": "/fWWRgyJEGjOPcx43CaFiUCWMBLo.jpg"
+      },
+      {
+        "id": 1001657,
+        "name": "Софи Тёрнер",
+        "character": "Sansa Stark",
+        "profile_path": "/8ur4aHFakVCinWk0cvrGO8qAUhv.jpg"
+      },
+      {
+        "id": 900007,
+        "name": "Гарри Ллойд",
+        "character": "Viserys Targaryen",
+        "profile_path": "/qZSf6OzRpDaZdOCX6pynSRp6jVV.jpg"
+      },
+      {
+        "id": 900008,
+        "name": "Рори МакКанн",
+        "character": "Sandor Clegane",
+        "profile_path": "/meEHyiCRXTTCiYQMzP4VEdvEuD0.jpg"
+      },
+      {
+        "id": 900009,
+        "name": "Альфи Аллен",
+        "character": "Theon Greyjoy",
+        "profile_path": "/aF3SyXNd2JfktnYkUvC1tsFHJDu.jpg"
+      },
+      {
+        "id": 900010,
+        "name": "Джек Глисон",
+        "character": "Joffrey Baratheon",
+        "profile_path": "/97NkocCiLUwNzMDYjngSm5soGlN.jpg"
+      },
+      {
+        "id": 117642,
+        "name": "Джейсон Момоа",
+        "character": "Khal Drogo",
+        "profile_path": "/rsdpJXHtKDq4oAlWQyF01N4neBV.jpg"
+      }
+    ]
+  }
+}

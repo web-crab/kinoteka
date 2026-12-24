@@ -234,6 +234,12 @@ describe('fake backend', () => {
       name: 'Лоренс Фишбёрн',
       external_ids: { imdb_id: 'nm0000401' },
     });
+    await expect(tmdb.seasonWindow(1399, 1)).resolves.toMatchObject({
+      season_number: 1,
+    });
+    await expect(tmdb.seasonWindow(1399, 9)).rejects.toMatchObject({
+      status: 404,
+    });
     await expect(tmdb.collection(1)).rejects.toMatchObject({ status: 404 });
   });
 

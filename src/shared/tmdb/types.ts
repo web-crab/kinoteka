@@ -117,6 +117,10 @@ export interface TmdbEpisode {
 /** A season of a series with its episodes, aired and coming. */
 export interface TmdbSeason {
   episodes?: TmdbEpisode[];
+  /** The season's own plot; '' when TMDB has none. */
+  overview?: string;
+  /** With append_to_response=credits: the season's regulars. */
+  credits?: { cast?: TmdbCast[] };
 }
 
 export interface TmdbVideo {

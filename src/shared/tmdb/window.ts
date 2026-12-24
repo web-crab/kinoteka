@@ -176,6 +176,21 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
   return codes.slice(0, 3).map(countryName).join(', ');
 }
 
+/** A season chosen in the series' window: what stands in for the series' own. */
+export interface SeasonWindow {
+  /** '' when the season has no plot of its own. */
+  overview: string;
+  /** All its regulars, the character as sub; [] when none came. */
+  cast: PersonRef[];
+}
+
+export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
+  return {
+    overview: (raw.overview ?? '').trim(),
+    cast: (raw.credits?.cast ?? []).map((p) => ref(p, p.character || '')),
+  };
+}
+
 /** The seasons worth choosing from: two at least, the specials (season 0) left out. */
 function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
   if (media !== 'tv') return [];

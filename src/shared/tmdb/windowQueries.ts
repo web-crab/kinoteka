@@ -11,7 +11,9 @@ import { mapPersonWindow, type PersonWindow } from './person';
 import {
   mapCollection,
   mapSeason,
+  mapSeasonWindow,
   mapTitleWindow,
+  type SeasonWindow,
   type TitleWindow,
 } from './window';
 
@@ -71,6 +73,26 @@ export function titleOptions(
   });
 }
 
+/**
+ * A season chosen in a series' window, mapped: asked when it is chosen, never before.
+ * Kept in memory only (the disk keeps windows, queryCache.ts).
+ */
+export function seasonOptions(
+  tmdb: TmdbClient | null,
+  id: number,
+  season: number | null,
+) {
+  return queryOptions({
+    queryKey: ['tmdb', 'season-window', id, season],
+    queryFn:
+      tmdb && season !== null
+        ? async (): Promise<SeasonWindow> =>
+            mapSeasonWindow(await tmdb.seasonWindow(id, season))
+        : skipToken,
+    staleTime: WEEK,
+  });
+}
+
 /** A person's window, mapped. */
 export function personOptions(tmdb: TmdbClient | null, id: number) {
   return queryOptions({
@@ -91,4 +113,11 @@ export function useTitleWindow(
 
 export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
   return useQuery(personOptions(useTmdb(), id));
+}
+
+export function useSeasonWindow(
+  id: number,
+  season: number | null,
+): UseQueryResult<SeasonWindow> {
+  return useQuery(seasonOptions(useTmdb(), id, season));
 }

@@ -3,7 +3,14 @@ import collectionFixture from '../../backend/fixtures/tmdb/collection-2344.json'
 import movieFixture from '../../backend/fixtures/tmdb/movie-603.json';
 import tvFixture from '../../backend/fixtures/tmdb/tv-1399.json';
 import type { TmdbCollection, TmdbDetails } from './types';
-import { ageOf, mapCollection, mapSeason, mapTitleWindow } from './window';
+import season1 from '../../backend/fixtures/tmdb/tv-1399-season-1.json';
+import {
+  ageOf,
+  mapCollection,
+  mapSeason,
+  mapSeasonWindow,
+  mapTitleWindow,
+} from './window';
 
 const movie = (): TmdbDetails => structuredClone(movieFixture);
 const tv = (): TmdbDetails => structuredClone(tvFixture);
@@ -359,5 +366,27 @@ describe('the seasons of a series', () => {
     const { seasons } = mapTitleWindow(ahead, 'tv');
     expect(seasons.map((s) => s.n)).toEqual([1, 2, 3]);
     expect(seasons[2]).toEqual({ n: 3, year: null, episodes: 0, poster: null });
+  });
+});
+
+describe('a chosen season', () => {
+  it('gives its plot and all its regulars, the character under the name', () => {
+    const w = mapSeasonWindow(season1);
+    expect(w.overview).toMatch(/^Нед Старк/);
+    expect(w.cast).toHaveLength(19);
+    expect(w.cast[2]).toEqual({
+      id: 48,
+      name: 'Шон Бин',
+      photo: '/kTjiABk3TJ3yI0Cto5RsvyT6V3o.jpg',
+      sub: 'Eddard Stark',
+    });
+  });
+
+  it('an empty answer is no plot and no cast', () => {
+    expect(mapSeasonWindow({})).toEqual({ overview: '', cast: [] });
+    expect(mapSeasonWindow({ overview: '  ', credits: {} })).toEqual({
+      overview: '',
+      cast: [],
+    });
   });
 });

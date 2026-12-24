@@ -264,6 +264,9 @@ it("the disk keeps OMDb's answers, awards and opened windows; not searches, the 
   expect(keepOnDisk(q(['tmdb', 'search', 'матрица']), opened)).toBe(false);
   // A new kind of query stays in memory until the disk is told to keep it.
   expect(keepOnDisk(q(['tmdb', 'season', 1399, 1]), opened)).toBe(false);
+  expect(keepOnDisk(q(['tmdb', 'season-window', 1399, 1]), opened)).toBe(
+    false,
+  );
   expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
   // A refetch that failed keeps its answer; a first try that failed has none.
   expect(keepOnDisk(q(['omdb', 'tv', 'tt1'], 'error'), opened)).toBe(true);

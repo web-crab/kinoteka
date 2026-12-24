@@ -26,6 +26,8 @@ import movie603 from './fixtures/tmdb/movie-603.json';
 import person2975 from './fixtures/tmdb/person-2975.json';
 import person6384 from './fixtures/tmdb/person-6384.json';
 import person9340 from './fixtures/tmdb/person-9340.json';
+import season1 from './fixtures/tmdb/tv-1399-season-1.json';
+import season2 from './fixtures/tmdb/tv-1399-season-2.json';
 import searchDune from './fixtures/tmdb/search-dune.json';
 import searchFixture from './fixtures/tmdb/search.json';
 import tv100088 from './fixtures/tmdb/tv-100088.json';
@@ -240,6 +242,11 @@ export function createFakeBackend(
     async season(id, n) {
       if (id !== AIRING.id || n !== AIRING.season) throw notFound();
       return { episodes: airingSeason(new Date()) };
+    },
+    async seasonWindow(id, n) {
+      const found = id === 1399 ? { 1: season1, 2: season2 }[n] : undefined;
+      if (!found) throw notFound();
+      return found;
     },
     async person(id) {
       const found = PEOPLE[id];

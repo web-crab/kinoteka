@@ -22,6 +22,8 @@ export interface TmdbClient {
   collection(id: number): Promise<TmdbCollection>;
   /** A season's episodes with their dates: a running series' schedule. */
   season(id: number, season: number): Promise<TmdbSeason>;
+  /** A season a person chose in the series' window: its plot and its regulars. */
+  seasonWindow(id: number, season: number): Promise<TmdbSeason>;
 }
 
 export class TmdbError extends Error {
@@ -117,5 +119,7 @@ export function createTmdbClient(opts: {
       }),
     collection: (id) => get(`/collection/${id}`, {}),
     season: (id, season) => get(`/tv/${id}/season/${season}`, {}),
+    seasonWindow: (id, season) =>
+      get(`/tv/${id}/season/${season}`, { append_to_response: 'credits' }),
   };
 }
