@@ -33,14 +33,25 @@ export function Seasons(props: {
   const { seasons, chosen } = props;
   const { backend } = useServices();
   const [columns, grid] = useColumns();
-  const [all, setAll] = useState(false);
+  // What the button last said; null till it or a season is pressed.
+  const [all, setAll] = useState<boolean | null>(null);
   const id = useId();
   if (!seasons.length) return null;
-  // All of them till the grid is measured. A chosen season past the first row opens the rest.
+  // All of them till the grid is measured. A chosen season past the first row (a link)
+  // opens the rest, and a choice never folds them: only the button does, so choosing
+  // moves nothing. Folded over the chosen season, the button lets it go.
   const row = columns || seasons.length;
   const hidden =
     chosen !== null && seasons.findIndex((s) => s.n === chosen) >= row;
-  const open = all || hidden;
+  const open = all ?? hidden;
+  const choose = (n: number | null) => {
+    if (open) setAll(true);
+    props.onChoose(n);
+  };
+  const fold = () => {
+    if (open && hidden) props.onChoose(null);
+    setAll(!open);
+  };
   const shown = open ? seasons : seasons.slice(0, row);
   const Icon = open ? ChevronUp : ChevronDown;
   return (
@@ -56,7 +67,7 @@ export function Seasons(props: {
               key={s.n}
               type="button"
               aria-pressed={on}
-              onClick={() => props.onChoose(on ? null : s.n)}
+              onClick={() => choose(on ? null : s.n)}
               className="group flex min-w-0 flex-col gap-1.5 text-left outline-none"
             >
               <CardFrame className={cx(on && 'ring-3 ring-accent')}>
@@ -103,18 +114,18 @@ export function Seasons(props: {
           );
         })}
       </div>
-      {seasons.length > row && !hidden && (
+      {seasons.length > row && (
         <button
           type="button"
-          aria-expanded={all}
+          aria-expanded={open}
           aria-controls={id}
-          onClick={() => setAll(!all)}
+          onClick={fold}
           className={buttonClass(
             'ghost',
             'mt-4 h-10 px-4 text-sm hover:bg-mauve-900',
           )}
         >
-          {all ? (
+          {open ? (
             'Свернуть'
           ) : (
             <span>
