@@ -59,9 +59,9 @@ test("a type's filters and the order of a list live in the address and survive a
   await expect(filters).toHaveCount(0);
   await page.getByRole('link', { name: /^Фильмы/ }).click();
   // They stand open: nothing opens them.
-  await choice('Зрелище').click();
+  await choice('Напряжённое').click();
   await expect(cards(page)).toHaveCount(1);
-  await choice('Зрелище').click();
+  await choice('Напряжённое').click();
   await choice('1990–2014').click();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Недавние' }).click();

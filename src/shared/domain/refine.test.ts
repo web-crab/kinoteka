@@ -12,6 +12,7 @@ import {
   refineCards,
   refineFor,
   sortCards,
+  toneOf,
   writeRefine,
   type Refine,
 } from './refine';
@@ -164,7 +165,21 @@ const MINIONS = card(
   { year: 2022, genres: ['Adventure', 'Animation', 'Comedy'], runtime: 87 },
   { rating: 6.5, top: 240, topKind: 'cartoon' },
 );
-const CARTOONS = [SPIRITED, FLOW, MINIONS];
+const GRAVE = card(
+  'cartoon',
+  24,
+  'Могила светлячков',
+  { year: 1988, genres: ['Animation', 'Drama', 'War'], runtime: 89 },
+  { rating: 8.5 },
+);
+const SPIDER = card(
+  'cartoon',
+  25,
+  'Через вселенные',
+  { year: 2018, genres: ['Action', 'Adventure', 'Animation'], runtime: 117 },
+  { rating: 8.4, award: toAward('oscar', true, 1) },
+);
+const CARTOONS = [SPIRITED, FLOW, MINIONS, GRAVE, SPIDER];
 
 const ARCANE = card(
   'animseries',
@@ -204,43 +219,113 @@ const FRIEREN = card(
   },
   { rating: 8.9 },
 );
-const ANIME = [ARCANE, NARUTO, FRIEREN];
+const RICK = card(
+  'animseries',
+  34,
+  'Рик и Морти',
+  {
+    year: 2013,
+    genres: ['Adventure', 'Animation', 'Comedy'],
+    seasons: 8,
+    episodes: 81,
+  },
+  { rating: 9.1 },
+);
+const ANIME = [ARCANE, NARUTO, FRIEREN, RICK];
 
 const ALL = [...FILMS, ...SERIES, ...CARTOONS, ...ANIME];
 const names = (cards: readonly Card[]) => cards.map((c) => c.item.title);
 const only = (cards: readonly Card[], r: Partial<Refine>) =>
   names(refineCards(cards, { ...NO_REFINE, ...r }, NOW));
 
-describe('the moods of genres', () => {
-  it('one genre of a mood is enough', () => {
-    expect(moodsOf(['Comedy'])).toEqual(['fun']);
-    for (const g of ['Thriller', 'Horror', 'Mystery']) {
-      expect(moodsOf([g])).toEqual(['thrill']);
+describe('the tone of genres', () => {
+  it('a comedy is light, whatever else it is, but for a thriller', () => {
+    expect(toneOf(['Comedy'])).toBe('light');
+    expect(toneOf(['Action', 'Comedy', 'Crime'])).toBe('light');
+    expect(toneOf(['Comedy', 'Fantasy', 'Horror'])).toBe('light');
+    expect(toneOf(['Comedy', 'Drama', 'War'])).toBe('light');
+    expect(toneOf(['Comedy', 'Drama', 'Thriller'])).toBe('tense');
+  });
+
+  it('a show is light; a family film and a musical too, unless a drama or a documentary', () => {
+    for (const g of ['Game-Show', 'Talk-Show', 'Reality-TV']) {
+      expect(toneOf([g])).toBe('light');
     }
-    for (const g of ['Action', 'Adventure', 'Sci-Fi', 'Fantasy']) {
-      expect(moodsOf([g])).toEqual(['show']);
-    }
-    for (const g of ['Biography', 'History', 'War', 'Documentary']) {
-      expect(moodsOf([g])).toEqual(['life']);
+    expect(toneOf(['Adventure', 'Family', 'Fantasy'])).toBe('light');
+    expect(toneOf(['Musical', 'Romance'])).toBe('light');
+    // A family film stays light with a fight in it.
+    expect(toneOf(['Action', 'Adventure', 'Family'])).toBe('light');
+    expect(toneOf(['Biography', 'Drama', 'Family'])).toBe('serious');
+    expect(toneOf(['Drama', 'Musical', 'Romance'])).toBe('serious');
+    expect(toneOf(['Documentary', 'Family'])).toBe('serious');
+  });
+
+  it('tense: a thriller, horror, a mystery, crime, action, war, a western', () => {
+    for (const g of [
+      'Thriller',
+      'Horror',
+      'Mystery',
+      'Crime',
+      'Film-Noir',
+      'Action',
+      'War',
+      'Western',
+    ]) {
+      expect(toneOf(['Drama', g])).toBe('tense');
     }
   });
 
-  it('heartfelt: a drama with a love story or a family one, not either alone', () => {
-    expect(moodsOf(['Drama', 'Romance'])).toEqual(['heart']);
-    expect(moodsOf(['Drama', 'Family'])).toEqual(['heart']);
-    expect(moodsOf(['Drama'])).toEqual([]);
-    expect(moodsOf(['Romance'])).toEqual([]);
-    expect(moodsOf(['Family'])).toEqual([]);
+  it('everything else is serious', () => {
+    for (const genres of [
+      ['Drama'],
+      ['Biography', 'Drama', 'History'],
+      ['Documentary'],
+      ['Adventure', 'Sci-Fi'],
+      ['Drama', 'Fantasy', 'Romance'],
+      ['Drama', 'Sport'],
+      ['Drama', 'Music'],
+      ['Romance'],
+    ]) {
+      expect(toneOf(genres)).toBe('serious');
+    }
   });
 
-  it('a title may fit several, in the row`s order, or none', () => {
-    expect(moodsOf(['Action', 'Comedy', 'Crime'])).toEqual(['fun', 'show']);
-    expect(moodsOf(['Comedy', 'Drama', 'Romance'])).toEqual(['fun', 'heart']);
-    expect(moodsOf(['Drama', 'History', 'Thriller'])).toEqual([
-      'thrill',
-      'life',
+  it('no genres, no tone', () => {
+    expect(toneOf([])).toBeNull();
+  });
+});
+
+describe('the moods of a cartoon', () => {
+  it('for laughs, action, serious; a tale when none of them', () => {
+    expect(moodsOf(['Adventure', 'Animation', 'Comedy'])).toEqual(['fun']);
+    expect(moodsOf(['Action', 'Adventure', 'Animation'])).toEqual(['action']);
+    for (const g of [
+      'Drama',
+      'War',
+      'Crime',
+      'Horror',
+      'Thriller',
+      'Mystery',
+    ]) {
+      expect(moodsOf(['Animation', g])).toEqual(['serious']);
+    }
+    for (const g of ['Biography', 'History', 'Documentary']) {
+      expect(moodsOf(['Animation', g])).toEqual(['serious']);
+    }
+    expect(moodsOf(['Adventure', 'Animation', 'Family'])).toEqual(['tale']);
+    expect(moodsOf(['Animation', 'Fantasy'])).toEqual(['tale']);
+    expect(moodsOf(['Animation'])).toEqual(['tale']);
+  });
+
+  it('a cartoon may fit several, in the row`s order; no genres, none', () => {
+    expect(moodsOf(['Animation', 'Comedy', 'Drama'])).toEqual([
+      'fun',
+      'serious',
     ]);
-    expect(moodsOf(['Crime', 'Drama'])).toEqual([]);
+    expect(moodsOf(['Action', 'Animation', 'Comedy'])).toEqual([
+      'fun',
+      'action',
+    ]);
     expect(moodsOf([])).toEqual([]);
   });
 });
@@ -250,26 +335,36 @@ describe('refineCards', () => {
     expect(refineCards(ALL, NO_REFINE, NOW)).toBe(ALL);
     expect(isRefined(NO_REFINE)).toBe(false);
     expect(countRefined(NO_REFINE)).toBe(0);
-    expect(countRefined({ ...NO_REFINE, mood: 'fun', best: true })).toBe(2);
+    expect(countRefined({ ...NO_REFINE, tone: 'light', best: true })).toBe(2);
   });
 
-  it('a mood: every title with a genre of it', () => {
-    expect(only(FILMS, { mood: 'fun' })).toEqual(['Амели', 'Терминал']);
-    expect(only(FILMS, { mood: 'thrill' })).toEqual(['Челюсти']);
-    expect(only(FILMS, { mood: 'show' })).toEqual([
+  it('a tone: each title has one; a title of no genres has none', () => {
+    expect(only(FILMS, { tone: 'light' })).toEqual(['Амели', 'Терминал']);
+    expect(only(FILMS, { tone: 'tense' })).toEqual([
       'Матрица',
       'Челюсти',
       'Леон',
     ]);
-    expect(only(FILMS, { mood: 'heart' })).toEqual(['Терминал']);
-    expect(only(FILMS, { mood: 'life' })).toEqual(['Пианист']);
-    expect(only(SERIES, { mood: 'thrill' })).toEqual([
+    expect(only(FILMS, { tone: 'serious' })).toEqual(['Пианист']);
+    expect(only(SERIES, { tone: 'tense' })).toEqual([
       'Чернобыль',
+      'Идёт',
       'Без минут',
+    ]);
+    expect(only(SERIES, { tone: 'light' })).toEqual(['Офис']);
+  });
+
+  it('a cartoon`s mood: every cartoon it fits', () => {
+    expect(only(CARTOONS, { mood: 'fun' })).toEqual(['Миньоны']);
+    expect(only(CARTOONS, { mood: 'action' })).toEqual(['Через вселенные']);
+    expect(only(CARTOONS, { mood: 'serious' })).toEqual(['Могила светлячков']);
+    expect(only(CARTOONS, { mood: 'tale' })).toEqual([
+      'Унесённые призраками',
+      'Поток',
     ]);
   });
 
-  it('years: before 1990, 1990–2014, 2015 and later; no year, none of them', () => {
+  it('a film`s years: before 1990, 1990–2014, 2015 and later; no year, none of them', () => {
     expect(only(FILMS, { years: 'old' })).toEqual(['Челюсти']);
     expect(only(FILMS, { years: 'mid' })).toEqual([
       'Матрица',
@@ -278,15 +373,16 @@ describe('refineCards', () => {
       'Терминал',
       'Пианист',
     ]);
-    expect(only(ALL, { years: 'new' })).toEqual([
-      'Чернобыль',
-      'Идёт',
-      'Без минут',
-      'Поток',
-      'Миньоны',
-      'Аркейн',
-      'Фрирен',
+    expect(only(FILMS, { years: 'new' })).toEqual([]);
+  });
+
+  it('a cartoon`s years are its own: before 2010, the 2010s, 2020 and later', () => {
+    expect(only(CARTOONS, { years: 'old' })).toEqual([
+      'Унесённые призраками',
+      'Могила светлячков',
     ]);
+    expect(only(CARTOONS, { years: 'mid' })).toEqual(['Через вселенные']);
+    expect(only(CARTOONS, { years: 'new' })).toEqual(['Поток', 'Миньоны']);
   });
 
   it('a film`s length: up to 1 h 40, up to 2 h 15 (the shorter ones too), longer; unknown, none', () => {
@@ -318,7 +414,11 @@ describe('refineCards', () => {
   it('an animated series` volume by its episodes: IMDb counts a long anime as one season', () => {
     expect(only(ANIME, { volume: 'mini' })).toEqual(['Аркейн']);
     // «До 100 серий» holds the shorter ones too.
-    expect(only(ANIME, { volume: 'some' })).toEqual(['Аркейн', 'Фрирен']);
+    expect(only(ANIME, { volume: 'some' })).toEqual([
+      'Аркейн',
+      'Фрирен',
+      'Рик и Морти',
+    ]);
     expect(only(ANIME, { volume: 'many' })).toEqual(['Наруто']);
   });
 
@@ -343,12 +443,12 @@ describe('refineCards', () => {
     ]);
   });
 
-  it('a cult cartoon: an Oscar or 8.0; a cult animated series: 8.5; their tops do not count', () => {
-    expect(only(CARTOONS, { best: true })).toEqual([
-      'Унесённые призраками',
-      'Поток',
+  it('a cult animated series: 8.5; its top does not count', () => {
+    expect(only(ANIME, { best: true })).toEqual([
+      'Аркейн',
+      'Фрирен',
+      'Рик и Морти',
     ]);
-    expect(only(ANIME, { best: true })).toEqual(['Аркейн', 'Фрирен']);
   });
 
   it('real events: a life or history by IMDb`s genres', () => {
@@ -366,15 +466,20 @@ describe('refineCards', () => {
   });
 
   it('fresh: out in the last five years, this one among them', () => {
-    expect(only(CARTOONS, { fresh: true })).toEqual(['Поток', 'Миньоны']);
+    expect(only(ANIME, { fresh: true })).toEqual(['Фрирен']);
     expect(
-      names(refineCards(CARTOONS, { ...NO_REFINE, fresh: true }, 2027)),
-    ).toEqual(['Поток']);
+      names(refineCards(ANIME, { ...NO_REFINE, fresh: true }, 2029)),
+    ).toEqual([]);
+  });
+
+  it('an animated series for laughs: a comedy by IMDb`s genres', () => {
+    expect(only(ANIME, { funny: true })).toEqual(['Рик и Морти']);
   });
 });
 
 describe('refineFor', () => {
   const FULL: Refine = {
+    tone: 'light',
     mood: 'fun',
     years: 'mid',
     length: 'short',
@@ -384,12 +489,13 @@ describe('refineFor', () => {
     real: true,
     ended: true,
     fresh: true,
+    funny: true,
   };
 
   it('a type keeps the choices of its own rows', () => {
     expect(refineFor(FULL, 'film')).toEqual({
       ...NO_REFINE,
-      mood: 'fun',
+      tone: 'light',
       years: 'mid',
       length: 'short',
       best: true,
@@ -397,7 +503,7 @@ describe('refineFor', () => {
     });
     expect(refineFor(FULL, 'series')).toEqual({
       ...NO_REFINE,
-      mood: 'fun',
+      tone: 'light',
       episode: 'mid',
       volume: 'many',
       best: true,
@@ -405,14 +511,16 @@ describe('refineFor', () => {
     });
     expect(refineFor(FULL, 'cartoon')).toEqual({
       ...NO_REFINE,
-      best: true,
-      fresh: true,
+      mood: 'fun',
+      years: 'mid',
     });
     expect(refineFor(FULL, 'animseries')).toEqual({
       ...NO_REFINE,
       volume: 'many',
       best: true,
       ended: true,
+      fresh: true,
+      funny: true,
     });
   });
 
@@ -424,23 +532,24 @@ describe('refineFor', () => {
 describe('countKinds', () => {
   it('nothing chosen: every type and all of them', () => {
     expect(countKinds(ALL, NO_REFINE, NOW)).toEqual({
-      all: 17,
+      all: 20,
       film: 7,
       series: 4,
-      cartoon: 3,
-      animseries: 3,
+      cartoon: 5,
+      animseries: 4,
     });
   });
 
   it('each type under the choices it keeps; «Всё» is the whole list', () => {
-    // The mood stays for the films and the series, the cartoons have no such row.
-    const r: Refine = { ...NO_REFINE, mood: 'thrill', best: true };
+    // The tone stays for the films and the series; the cartoons have neither it nor
+    // «Признанное», the animated series only the latter.
+    const r: Refine = { ...NO_REFINE, tone: 'tense', best: true };
     expect(countKinds(ALL, r, NOW)).toEqual({
-      all: 17,
-      film: 1,
+      all: 20,
+      film: 3,
       series: 2,
-      cartoon: 2,
-      animseries: 2,
+      cartoon: 5,
+      animseries: 3,
     });
   });
 });
@@ -504,7 +613,7 @@ describe('chipGroups', () => {
 
   it('the films` rows, each choice with how many it leaves', () => {
     expect(labels(FILMS, 'film')).toEqual([
-      'Настроение: Посмеяться 2, Пощекотать нервы 1, Зрелище 3, Душевное 1, Про жизнь 1',
+      'Тон: Лёгкое 2, Напряжённое 3, Серьёзное 1',
       'Эпоха: До 1990 1, 1990–2014 5, 2015+ 0',
       'Хронометраж: До 1 ч 40 мин 1, До 2 ч 15 мин 4, Долгие 2',
       'Ещё: Признанное 4, На реальных событиях 1',
@@ -513,7 +622,7 @@ describe('chipGroups', () => {
 
   it('the series` rows', () => {
     expect(labels(SERIES, 'series')).toEqual([
-      'Настроение: Посмеяться 1, Пощекотать нервы 2, Зрелище 0, Душевное 0, Про жизнь 1',
+      'Тон: Лёгкое 1, Напряжённое 3, Серьёзное 0',
       'Серия: До 30 мин 1, До часа 2, Больше часа 1',
       'Объём: Мини 1, Несколько сезонов 2, 5+ сезонов 1',
       'Ещё: Признанное 3, Завершён 3',
@@ -521,10 +630,14 @@ describe('chipGroups', () => {
   });
 
   it('the cartoons` and the animated series` rows', () => {
-    expect(labels(CARTOONS, 'cartoon')).toEqual(['Ещё: Культовое 2, Свежее 2']);
+    // A cartoon has no switches: no «Ещё».
+    expect(labels(CARTOONS, 'cartoon')).toEqual([
+      'Настроение: Посмеяться 1, Экшен 1, Серьёзное 1, Сказка 2',
+      'Эпоха: До 2010 2, 2010-е 1, 2020+ 2',
+    ]);
     expect(labels(ANIME, 'animseries')).toEqual([
-      'Объём: До 26 серий 1, До 100 серий 2, Больше 100 1',
-      'Ещё: Культовое 2, Завершён 2',
+      'Объём: До 26 серий 1, До 100 серий 3, Больше 100 1',
+      'Ещё: Культовое 3, Завершён 2, Посмеяться 1, Свежее 1',
     ]);
   });
 
@@ -534,14 +647,14 @@ describe('chipGroups', () => {
       { ...RUNNING, facts: { ...RUNNING.facts, runtime: 0 } },
     ];
     expect(rows(bare, 'series').map((g) => g.label)).toEqual([
-      'Настроение',
+      'Тон',
       'Объём',
       'Ещё',
     ]);
     // A choice of it in the address still shows, to be taken off.
     const chosen = { ...NO_REFINE, episode: 'mid' as const };
     expect(rows(bare, 'series', chosen).map((g) => g.label)).toEqual([
-      'Настроение',
+      'Тон',
       'Серия',
       'Объём',
       'Ещё',
@@ -549,23 +662,23 @@ describe('chipGroups', () => {
   });
 
   it('a click chooses a choice alone in its row; a chosen one is taken off', () => {
-    const [mood] = rows(FILMS, 'film');
-    expect(mood!.key).toBe('mood');
-    expect(mood!.chips[0]).toMatchObject({
-      key: 'fun',
+    const [tone] = rows(FILMS, 'film');
+    expect(tone!.key).toBe('tone');
+    expect(tone!.chips[0]).toMatchObject({
+      key: 'light',
       selected: false,
-      next: { ...NO_REFINE, mood: 'fun' },
+      next: { ...NO_REFINE, tone: 'light' },
     });
-    const r: Refine = { ...NO_REFINE, mood: 'fun' };
+    const r: Refine = { ...NO_REFINE, tone: 'light' };
     const [chosen] = rows(FILMS, 'film', r);
     expect(chosen!.chips[0]).toMatchObject({ selected: true, next: NO_REFINE });
-    expect(chosen!.chips[2]!.next).toEqual({ ...NO_REFINE, mood: 'show' });
+    expect(chosen!.chips[2]!.next).toEqual({ ...NO_REFINE, tone: 'serious' });
   });
 
   it('a row counts under the other rows` choices, as if its own were replaced', () => {
-    const r: Refine = { ...NO_REFINE, mood: 'fun', years: 'mid' };
+    const r: Refine = { ...NO_REFINE, tone: 'light', years: 'mid' };
     expect(labels(FILMS, 'film', r)).toEqual([
-      'Настроение: Посмеяться 2, Пощекотать нервы 0, Зрелище 2, Душевное 1, Про жизнь 1',
+      'Тон: Лёгкое 2, Напряжённое 2, Серьёзное 1',
       'Эпоха: До 1990 0, 1990–2014 2, 2015+ 0',
       'Хронометраж: До 1 ч 40 мин 0, До 2 ч 15 мин 2, Долгие 0',
       'Ещё: Признанное 1, На реальных событиях 0',
@@ -591,7 +704,8 @@ describe('the address', () => {
     expect(
       writeRefine(
         {
-          mood: 'heart',
+          tone: 'serious',
+          mood: 'tale',
           years: 'mid',
           length: 'long',
           episode: 'short',
@@ -600,12 +714,14 @@ describe('the address', () => {
           real: true,
           ended: true,
           fresh: true,
+          funny: true,
         },
         'score',
       ),
     ).toEqual({
       by: 'score',
-      mood: 'heart',
+      tone: 'serious',
+      mood: 'tale',
       year: 'mid',
       len: 'long',
       ep: 'short',
@@ -614,16 +730,19 @@ describe('the address', () => {
       real: true,
       ended: true,
       fresh: true,
+      funny: true,
     });
   });
 
   it('reads it back; what it does not know is dropped', () => {
     const r: Refine = {
       ...NO_REFINE,
-      mood: 'life',
+      tone: 'tense',
+      mood: 'action',
       episode: 'long',
       volume: 'some',
       best: true,
+      funny: true,
     };
     expect(readRefine({ ...writeRefine(r, 'length') })).toEqual({
       refine: r,
@@ -632,7 +751,9 @@ describe('the address', () => {
     expect(
       readRefine({
         by: 'name',
+        tone: 'sad',
         mood: 'sad',
+        funny: 'yes',
         year: 1990,
         len: 'ep10',
         ep: 45,
@@ -650,6 +771,10 @@ describe('the address', () => {
       award: true,
     });
     expect(isRefined(refine)).toBe(false);
+    // The five moods the films had before the tone.
+    for (const mood of ['thrill', 'show', 'heart', 'life']) {
+      expect(isRefined(readRefine({ mood }).refine)).toBe(false);
+    }
     expect(refineCards(ALL, refine, NOW)).toBe(ALL);
     expect(writeRefine(refine, 'recent')).toEqual({});
   });

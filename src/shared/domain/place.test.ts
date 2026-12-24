@@ -171,7 +171,7 @@ describe('every list, the filters and the order in the address', () => {
       st: 'later',
       kind: 'film',
       by: 'score',
-      mood: 'fun',
+      tone: 'light',
       genre: 'Comedy',
       year: 'new',
       best: true,
@@ -181,14 +181,14 @@ describe('every list, the filters and the order in the address', () => {
       st: 'later',
       kind: 'film',
       by: 'score',
-      mood: 'fun',
+      tone: 'light',
       year: 'new',
       best: true,
     });
     const place = toPlace(s, LAST);
     expect(place).toEqual({
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, mood: 'fun', years: 'new', best: true },
+      refine: { ...NO_REFINE, tone: 'light', years: 'new', best: true },
       order: 'score',
     });
     expect(toSearch(place)).toEqual(s);
@@ -196,35 +196,53 @@ describe('every list, the filters and the order in the address', () => {
   });
 
   it('an address keeps only the filters its type has; every type at once has none', () => {
-    // «Эпоха» is a row of the films, «Объём» and «Завершён» of the series.
+    // «Эпоха» is a row of the films and of the cartoons, «Объём» and «Завершён» of the
+    // series; the tone is a film's and a series', the mood a cartoon's.
     const raw = {
       st: 'later',
       by: 'year',
+      tone: 'light',
       mood: 'fun',
       year: 'old',
       vol: 'mini',
       ended: true,
+      funny: true,
     };
     const ofSeries = readCatalogSearch({ ...raw, kind: 'series' });
     expect(ofSeries).toEqual({
       st: 'later',
       kind: 'series',
       by: 'year',
-      mood: 'fun',
+      tone: 'light',
       vol: 'mini',
       ended: true,
     });
     expect(toPlace(ofSeries, LAST)).toEqual({
       ...list({ kd: 'series' }),
-      refine: { ...NO_REFINE, mood: 'fun', volume: 'mini', ended: true },
+      refine: { ...NO_REFINE, tone: 'light', volume: 'mini', ended: true },
       order: 'year',
     });
     expect(readCatalogSearch({ ...raw, kind: 'film' })).toEqual({
       st: 'later',
       kind: 'film',
       by: 'year',
+      tone: 'light',
+      year: 'old',
+    });
+    expect(readCatalogSearch({ ...raw, kind: 'cartoon' })).toEqual({
+      st: 'later',
+      kind: 'cartoon',
+      by: 'year',
       mood: 'fun',
       year: 'old',
+    });
+    expect(readCatalogSearch({ ...raw, kind: 'animseries' })).toEqual({
+      st: 'later',
+      kind: 'animseries',
+      by: 'year',
+      vol: 'mini',
+      ended: true,
+      funny: true,
     });
     // The order is every list's.
     expect(readCatalogSearch(raw)).toEqual({ st: 'later', by: 'year' });
@@ -237,7 +255,7 @@ describe('every list, the filters and the order in the address', () => {
   it('another type takes the filters it has with it and leaves the rest', () => {
     const films: CatalogPlace = {
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, mood: 'show', years: 'mid', best: true },
+      refine: { ...NO_REFINE, tone: 'tense', years: 'mid', best: true },
       order: 'score',
     };
     const as = (kd: KindFilter) =>
@@ -246,12 +264,19 @@ describe('every list, the filters and the order in the address', () => {
       st: 'later',
       kind: 'series',
       by: 'score',
-      mood: 'show',
+      tone: 'tense',
       best: true,
     });
+    // «Эпоха» is the cartoons' row too, with marks of its own.
     expect(as('cartoon')).toEqual({
       st: 'later',
       kind: 'cartoon',
+      by: 'score',
+      year: 'mid',
+    });
+    expect(as('animseries')).toEqual({
+      st: 'later',
+      kind: 'animseries',
       by: 'score',
       best: true,
     });
@@ -369,7 +394,9 @@ describe('moves', () => {
           top: 'series',
           by: 'year',
           year: 'old',
+          tone: 'light',
           mood: 'fun',
+          funny: true,
           len: 'short',
           ep: 'mid',
           vol: 'mini',

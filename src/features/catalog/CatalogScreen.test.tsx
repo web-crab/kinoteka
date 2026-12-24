@@ -114,23 +114,23 @@ it("the filters are a type's own and stand open: none on «Всё»; they narrow
   // Nothing to open them with: they are there.
   expect(filters()).toBeVisible();
   expect(screen.queryByRole('button', { name: /^Фильтры/ })).toBeNull();
-  await user.click(tab('Зрелище'));
+  await user.click(tab('Напряжённое'));
   expectCards(['Матрица 1999']);
   expect(screen.getByRole('heading', { name: 'Топчик 3' })).toBeVisible();
   expect(tab('Фильмы 1')).toBeVisible();
   expect(tab('Всё 3')).toBeVisible();
   await user.click(tab('Признанное'));
-  const chosen = { kind: 'film', mood: 'show', best: true };
+  const chosen = { kind: 'film', tone: 'tense', best: true };
   expect(search()).toEqual({ st: 'liked', ...chosen });
   // Another list keeps them.
   await user.click(tab('Напотом 3'));
   expect(search()).toEqual({ st: 'later', ...chosen });
-  // Another type takes those it has: the cartoons have no moods.
-  await user.click(tab(/^Мультфильмы/));
-  expect(search()).toEqual({ st: 'later', kind: 'cartoon', best: true });
+  // Another type takes those it has: an animated series has no tone.
+  await user.click(tab(/^Мультсериалы/));
+  expect(search()).toEqual({ st: 'later', kind: 'animseries', best: true });
   expect(tab('Культовое')).toHaveAttribute('aria-current', 'page');
   await user.click(tab('Сбросить'));
-  expect(search()).toEqual({ st: 'later', kind: 'cartoon' });
+  expect(search()).toEqual({ st: 'later', kind: 'animseries' });
 });
 
 // The browser's spatial navigation takes the nearest thing in the arrow's direction, and a
@@ -156,7 +156,7 @@ it('«Сбросить» is gone once pressed, and the focus with it: the first 
   await user.click(tab('Фильмы 2'));
   await user.click(tab('Признанное'));
   await user.click(tab('Сбросить'));
-  expect(tab('Зрелище')).toHaveFocus();
+  expect(tab('Напряжённое')).toHaveFocus();
 });
 
 it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {

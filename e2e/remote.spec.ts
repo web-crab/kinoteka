@@ -31,10 +31,12 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await press('Enter');
   await expect(cards(page)).toHaveCount(2);
   await press('ArrowDown');
-  await expect(choice('Зрелище')).toBeFocused();
+  await expect(choice('Напряжённое')).toBeFocused();
   // A row ends where it ends: no card far below it.
   await press('ArrowRight');
-  await expect(choice('Зрелище')).toBeFocused();
+  await expect(choice('Серьёзное')).toBeFocused();
+  await press('ArrowRight');
+  await expect(choice('Серьёзное')).toBeFocused();
   // Each ↓ is the next row, wherever its choices stand; under the last one, the cards.
   for (const name of ['1990–2014', 'Долгие', 'Признанное']) {
     await press('ArrowDown');
@@ -49,5 +51,5 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await press('ArrowRight');
   await expect(choice('Сбросить')).toBeFocused();
   await press('Enter');
-  await expect(choice('Зрелище')).toBeFocused();
+  await expect(choice('Напряжённое')).toBeFocused();
 });

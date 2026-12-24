@@ -15,39 +15,98 @@ export const ORDERS: readonly (readonly [Order, string])[] = [
   ['length', 'Короткие'],
 ];
 
-/** What one is in the mood for: told by the genres. */
-export type Mood = 'fun' | 'thrill' | 'show' | 'heart' | 'life';
-
-const MOODS: readonly (readonly [Mood, string])[] = [
-  ['fun', 'Посмеяться'],
-  ['thrill', 'Пощекотать нервы'],
-  ['show', 'Зрелище'],
-  ['heart', 'Душевное'],
-  ['life', 'Про жизнь'],
-];
-
 const has = (genres: readonly string[], ...any: string[]) =>
   any.some((g) => genres.includes(g));
 
-/** A mood by IMDb's genres (three of a title at most): one genre of it is enough. */
-const FITS: Record<Mood, (genres: readonly string[]) => boolean> = {
-  fun: (g) => has(g, 'Comedy'),
-  thrill: (g) => has(g, 'Thriller', 'Horror', 'Mystery'),
-  show: (g) => has(g, 'Action', 'Adventure', 'Sci-Fi', 'Fantasy'),
-  // A drama with a love story or a family one; neither alone.
-  heart: (g) => has(g, 'Drama') && has(g, 'Romance', 'Family'),
-  life: (g) => has(g, 'Biography', 'History', 'War', 'Documentary'),
-};
+/**
+ * The tone of a film or a series, told by IMDb's genres (three of a title at most). Each
+ * title has exactly one, so the three choices split a list between them (the user's call,
+ * 24.12.2026: the five moods before it left a plain drama and a crime drama out).
+ */
+export type Tone = 'light' | 'tense' | 'serious';
+
+const TONES: readonly (readonly [Tone, string])[] = [
+  ['light', 'Лёгкое'],
+  ['tense', 'Напряжённое'],
+  ['serious', 'Серьёзное'],
+];
+
+/** The genres that keep one on edge. */
+const TENSE = [
+  'Thriller',
+  'Horror',
+  'Mystery',
+  'Crime',
+  'Film-Noir',
+  'Action',
+  'War',
+  'Western',
+];
 
 /**
- * The moods IMDb's genres fit, in the row's order: several (an action comedy), or none (a
- * plain drama, a crime drama).
+ * A title's tone, the first that fits:
+ * - light: a comedy, whatever else it is (a crime comedy, a horror one) but a thriller; a
+ *   show; a family film or a musical that is neither a drama nor a documentary;
+ * - tense: a thriller, horror, a mystery, crime, action, war, a western;
+ * - serious: the rest — a drama, a life, history, a documentary, a love story, and the
+ *   adventures, science fiction and fantasy with none of the above.
+ * No genres (the memory does not know the title), no tone.
  */
-export function moodsOf(genres: readonly string[]): Mood[] {
-  return MOODS.map(([mood]) => mood).filter((mood) => FITS[mood](genres));
+export function toneOf(genres: readonly string[]): Tone | null {
+  if (!genres.length) return null;
+  if (has(genres, 'Comedy') && !has(genres, 'Thriller')) return 'light';
+  if (has(genres, 'Game-Show', 'Talk-Show', 'Reality-TV')) return 'light';
+  if (
+    has(genres, 'Family', 'Musical') &&
+    !has(genres, 'Drama', 'Documentary')
+  ) {
+    return 'light';
+  }
+  return has(genres, ...TENSE) ? 'tense' : 'serious';
 }
 
-/** Before 1990, 1990–2014, 2015 and later. */
+/** What a cartoon is like: the tone says little of one, nearly each is an adventure. */
+export type Mood = 'fun' | 'action' | 'serious' | 'tale';
+
+const MOODS: readonly (readonly [Mood, string])[] = [
+  ['fun', 'Посмеяться'],
+  ['action', 'Экшен'],
+  ['serious', 'Серьёзное'],
+  ['tale', 'Сказка'],
+];
+
+/** The genres a cartoon is no light watch with. */
+const HEAVY = [
+  'Drama',
+  'War',
+  'Crime',
+  'Horror',
+  'Thriller',
+  'Mystery',
+  'Biography',
+  'History',
+  'Documentary',
+];
+
+/**
+ * A cartoon's moods by IMDb's genres (two beside «Animation» at most), in the row's order:
+ * for laughs (a comedy), action, serious (a drama, war, crime and the like); several at
+ * once (a comedy drama); a tale when none of them: adventures, a family one, fantasy. No
+ * genres, none.
+ */
+export function moodsOf(genres: readonly string[]): Mood[] {
+  if (!genres.length) return [];
+  const moods: Mood[] = [];
+  if (has(genres, 'Comedy')) moods.push('fun');
+  if (has(genres, 'Action')) moods.push('action');
+  if (has(genres, ...HEAVY)) moods.push('serious');
+  return moods.length ? moods : ['tale'];
+}
+
+/**
+ * Three ages, the marks a type's own. A film: before 1990, 1990–2014, 2015 and later. A
+ * cartoon: before 2010, the 2010s, 2020 and later.
+ */
 export type Years = 'old' | 'mid' | 'new';
 
 const YEARS: readonly (readonly [Years, string])[] = [
@@ -55,9 +114,16 @@ const YEARS: readonly (readonly [Years, string])[] = [
   ['mid', '1990–2014'],
   ['new', '2015+'],
 ];
+const CARTOON_YEARS: readonly (readonly [Years, string])[] = [
+  ['old', 'До 2010'],
+  ['mid', '2010-е'],
+  ['new', '2020+'],
+];
 
-const yearsOf = (year: number): Years =>
-  year < 1990 ? 'old' : year < 2015 ? 'mid' : 'new';
+function yearsOf(year: number, kind: Kind): Years {
+  const [a, b] = kind === 'cartoon' ? [2010, 2020] : [1990, 2015];
+  return year < a ? 'old' : year < b ? 'mid' : 'new';
+}
 
 /**
  * How long: «up to» holds the shorter ones too, as its button says. A film: up to 1 h 40,
@@ -115,11 +181,14 @@ function volumeMatches({ item, facts }: Card, volume: Volume): boolean {
 }
 
 /**
- * What narrows a list of cards beyond its place. One choice of a row at most; the last four
+ * What narrows a list of cards beyond its place. One choice of a row at most; the last five
  * are switches of their own. Each type has its own rows (`FILTERS`): a choice of a row the
  * type has not is no choice (`refineFor`).
  */
 export interface Refine {
+  /** A film's or a series' tone. */
+  tone: Tone | null;
+  /** A cartoon's mood. */
   mood: Mood | null;
   years: Years | null;
   /** A film's length. */
@@ -128,7 +197,7 @@ export interface Refine {
   episode: Length | null;
   /** A series: how much of it there is. */
   volume: Volume | null;
-  /** Acclaimed (`acclaimed`): «Признанное», a cartoon's «Культовое». */
+  /** Acclaimed (`acclaimed`): «Признанное», an animated series' «Культовое». */
   best: boolean;
   /** Real events: a life or history, by IMDb's genres. */
   real: boolean;
@@ -136,9 +205,12 @@ export interface Refine {
   ended: boolean;
   /** Out in the last five years. */
   fresh: boolean;
+  /** For laughs: a comedy by IMDb's genres. */
+  funny: boolean;
 }
 
 export const NO_REFINE: Refine = {
+  tone: null,
   mood: null,
   years: null,
   length: null,
@@ -148,10 +220,11 @@ export const NO_REFINE: Refine = {
   real: false,
   ended: false,
   fresh: false,
+  funny: false,
 };
 
-type RowKey = 'mood' | 'years' | 'length' | 'episode' | 'volume';
-type FlagKey = 'best' | 'real' | 'ended' | 'fresh';
+type RowKey = 'tone' | 'mood' | 'years' | 'length' | 'episode' | 'volume';
+type FlagKey = 'best' | 'real' | 'ended' | 'fresh' | 'funny';
 
 interface Row {
   key: RowKey;
@@ -161,8 +234,9 @@ interface Row {
 
 /**
  * The filters of each type, as the user set them (24.12.2026): the rows, one choice in
- * each, and the switches of «Ещё». A cartoon's audience and style wait for the memory to
- * know them.
+ * each, and the switches of «Ещё». A cartoon has no switches; an animated series has no
+ * mood: most of them are action adventures. A cartoon's audience and style, and telling
+ * an anime, wait for the memory to know them.
  */
 const FILTERS: Record<
   Kind,
@@ -170,7 +244,7 @@ const FILTERS: Record<
 > = {
   film: {
     rows: [
-      { key: 'mood', label: 'Настроение', choices: MOODS },
+      { key: 'tone', label: 'Тон', choices: TONES },
       { key: 'years', label: 'Эпоха', choices: YEARS },
       { key: 'length', label: 'Хронометраж', choices: LENGTHS },
     ],
@@ -181,7 +255,7 @@ const FILTERS: Record<
   },
   series: {
     rows: [
-      { key: 'mood', label: 'Настроение', choices: MOODS },
+      { key: 'tone', label: 'Тон', choices: TONES },
       { key: 'episode', label: 'Серия', choices: EPISODES },
       { key: 'volume', label: 'Объём', choices: SEASONS },
     ],
@@ -191,17 +265,19 @@ const FILTERS: Record<
     ],
   },
   cartoon: {
-    rows: [],
-    flags: [
-      ['best', 'Культовое'],
-      ['fresh', 'Свежее'],
+    rows: [
+      { key: 'mood', label: 'Настроение', choices: MOODS },
+      { key: 'years', label: 'Эпоха', choices: CARTOON_YEARS },
     ],
+    flags: [],
   },
   animseries: {
     rows: [{ key: 'volume', label: 'Объём', choices: EPISODE_COUNTS }],
     flags: [
       ['best', 'Культовое'],
       ['ended', 'Завершён'],
+      ['funny', 'Посмеяться'],
+      ['fresh', 'Свежее'],
     ],
   },
 };
@@ -226,7 +302,10 @@ export function countRefined(r: Refine): number {
 
 export const isRefined = (r: Refine): boolean => countRefined(r) > 0;
 
-/** The score that makes a title acclaimed by itself: series are scored higher than films. */
+/**
+ * The score that makes a title acclaimed by itself: series are scored higher than films. A
+ * cartoon has no such switch on the page (the user took «Культовое» off it, 24.12.2026).
+ */
 const ACCLAIMED: Record<Kind, number> = {
   film: 8,
   cartoon: 8,
@@ -253,8 +332,12 @@ const FRESH_YEARS = 5;
 
 function matches(card: Card, r: Refine, now: number): boolean {
   const { item, facts } = card;
-  if (r.mood && !FITS[r.mood](facts.genres)) return false;
-  if (r.years && (facts.year === null || yearsOf(facts.year) !== r.years)) {
+  if (r.tone && toneOf(facts.genres) !== r.tone) return false;
+  if (r.mood && !moodsOf(facts.genres).includes(r.mood)) return false;
+  if (
+    r.years &&
+    (facts.year === null || yearsOf(facts.year, item.kind) !== r.years)
+  ) {
     return false;
   }
   if (
@@ -278,6 +361,7 @@ function matches(card: Card, r: Refine, now: number): boolean {
   if (r.fresh && !(facts.year !== null && facts.year > now - FRESH_YEARS)) {
     return false;
   }
+  if (r.funny && !has(facts.genres, 'Comedy')) return false;
   return true;
 }
 
@@ -417,6 +501,7 @@ export function chipGroups(
 /** A choice and an order in an address: only what is chosen. */
 export interface RefineSearch {
   by?: Exclude<Order, 'recent'>;
+  tone?: Tone;
   mood?: Mood;
   year?: Years;
   len?: Length;
@@ -428,10 +513,12 @@ export interface RefineSearch {
   real?: true;
   ended?: true;
   fresh?: true;
+  funny?: true;
 }
 
 export const REFINE_KEYS = [
   'by',
+  'tone',
   'mood',
   'year',
   'len',
@@ -441,11 +528,13 @@ export const REFINE_KEYS = [
   'real',
   'ended',
   'fresh',
+  'funny',
 ] as const satisfies readonly (keyof RefineSearch)[];
 
 export function writeRefine(r: Refine, order: Order): RefineSearch {
   const s: RefineSearch = {};
   if (order !== 'recent') s.by = order;
+  if (r.tone) s.tone = r.tone;
   if (r.mood) s.mood = r.mood;
   if (r.years) s.year = r.years;
   if (r.length) s.len = r.length;
@@ -455,6 +544,7 @@ export function writeRefine(r: Refine, order: Order): RefineSearch {
   if (r.real) s.real = true;
   if (r.ended) s.ended = true;
   if (r.fresh) s.fresh = true;
+  if (r.funny) s.funny = true;
   return s;
 }
 
@@ -465,7 +555,8 @@ const oneOf = <T extends string>(
 
 /**
  * The choice and the order of a parsed address; what it does not know is dropped, the
- * choices of the filters before these among it («light», a series of one season).
+ * choices of the filters before these among it (the five moods of a film, a series of one
+ * season).
  */
 export function readRefine(raw: Record<string, unknown>): {
   refine: Refine;
@@ -474,6 +565,7 @@ export function readRefine(raw: Record<string, unknown>): {
   return {
     order: oneOf(ORDERS, raw.by) ?? 'recent',
     refine: {
+      tone: oneOf(TONES, raw.tone),
       mood: oneOf(MOODS, raw.mood),
       years: oneOf(YEARS, raw.year),
       length: oneOf(LENGTHS, raw.len),
@@ -483,6 +575,7 @@ export function readRefine(raw: Record<string, unknown>): {
       real: raw.real === true,
       ended: raw.ended === true,
       fresh: raw.fresh === true,
+      funny: raw.funny === true,
     },
   };
 }
