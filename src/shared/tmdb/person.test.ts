@@ -141,21 +141,23 @@ describe('mapPersonWindow', () => {
     ]);
   });
 
-  it('whose book, comic or characters it was is the author, not the screenwriter', () => {
-    expect(tabsOf('Novel', 'Comic Book', 'Characters')).toEqual([['Автор', 3]]);
+  it('whose book it was is the author, not the screenwriter; comics and characters make no tab', () => {
+    expect(tabsOf('Novel', 'Book', 'Comic Book', 'Characters')).toEqual([
+      ['Автор книг', 2],
+    ]);
   });
 
   it('to TMDB an author is a writer too: the fuller of the two tabs goes first', () => {
     const directed = ['Director', 'Director', 'Director'];
     expect(tabsOf(...directed, 'Novel', 'Novel', 'Writer')).toEqual([
-      ['Автор', 2],
+      ['Автор книг', 2],
       ['Режиссёр', 3],
       ['Сценарист', 1],
     ]);
     expect(tabsOf(...directed, 'Novel', 'Writer', 'Writer')).toEqual([
       ['Сценарист', 2],
       ['Режиссёр', 3],
-      ['Автор', 1],
+      ['Автор книг', 1],
     ]);
   });
 

@@ -41,25 +41,12 @@ export interface PersonWindow {
   known: Record<string, Item>;
 }
 
-/** The tabs besides the roles and the jobs of each; an author is of any source, not a book alone. */
+/** The tabs besides the roles and the jobs of each. */
 const CREW_TABS = [
   { key: 'Creator', name: 'Создатель', jobs: ['Creator'] },
   { key: 'Directing', name: 'Режиссёр', jobs: DIRECTING },
   { key: 'Writing', name: 'Сценарист', jobs: [...SCRIPT, ...HEAD] },
-  {
-    key: 'Author',
-    name: 'Автор',
-    jobs: [
-      ...BOOK,
-      'Author',
-      'Short Story',
-      'Comic Book',
-      'Graphic Novel',
-      'Theatre Play',
-      'Characters',
-      'Original Story',
-    ],
-  },
+  { key: 'Author', name: 'Автор книг', jobs: BOOK },
 ];
 
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
