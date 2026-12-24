@@ -1,7 +1,7 @@
 // Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops and «Всё», the Oscars, all by TMDB id. Runs once a month in
-// the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it is, without
-// npm packages.
+// and seasons, the four tops and «Всё», the Oscars and Golden Globes, all by TMDB id. Runs
+// once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it
+// is, without npm packages.
 //
 //   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
 //   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the .tsv.gz>
@@ -33,6 +33,12 @@ import {
   type Title,
 } from '../src/shared/memory/build.ts';
 import {
+  gatherGlobes,
+  keepGlobes,
+  packGlobes,
+  type GlobeEntry,
+} from '../src/shared/memory/globes.ts';
+import {
   askWikidata,
   buildMemoryFile,
   fillTop,
@@ -48,7 +54,7 @@ import {
   readLinks,
   toAsk,
 } from '../src/shared/memory/links.ts';
-import type { TopEntry } from '../src/shared/memory/memory.ts';
+import type { MemoryFile, TopEntry } from '../src/shared/memory/memory.ts';
 
 const DATASETS = 'https://datasets.imdbws.com/';
 /** Places a top asks TMDB for: 250 and some for the titles TMDB does not know. */
@@ -183,15 +189,35 @@ console.log(
   `\n«Оскары»: ${categories.length} категорий, ${Object.keys(oscars).length} фильмов, ${took()}`,
 );
 
-// IMDb → TMDB: the rated titles and the Oscar films, asked once and kept between months.
+// The Golden Globes. The Wikipedia is not to stop the month's scores: when it fails, last
+// month's Globes stay in the file.
+let globes: GlobeEntry[] | null = null;
+try {
+  const { ceremonies, read, entries } = await gatherGlobes(
+    new Date().getUTCFullYear(),
+    fetch,
+  );
+  globes = entries;
+  console.log(
+    `«Глобусы»: ${ceremonies} церемоний, ${entries.length} из ${read} записей с номером IMDb, ${took()}`,
+  );
+} catch (e) {
+  console.log(`«Глобусы»: не вышло (${String(e)}), остаётся прошлый месяц`);
+}
+
+// IMDb → TMDB: the rated titles and those with prizes, asked once and kept between months.
 const links = readLinks(
   existsSync(linksPath) ? JSON.parse(await readFile(linksPath, 'utf8')) : null,
 );
 const kept = new Set(titles.map((t) => t.imdb));
 const wanted = [
   ...titles.filter((t) => t.votes >= MIN_VOTES),
-  ...Object.keys(oscars)
-    .map(Number)
+  ...[
+    ...new Set([
+      ...Object.keys(oscars).map(Number),
+      ...(globes ?? []).map((e) => e.imdb),
+    ]),
+  ]
     .filter((imdb) => !kept.has(imdb))
     .map((imdb) => ({ imdb, type: 'movie', year: '' })),
 ];
@@ -222,12 +248,16 @@ if (noTmdb) {
   );
 }
 
+const last = (
+  existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
+) as Partial<MemoryFile>;
 const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
   links,
   episodes,
   oscars,
+  globes: keepGlobes(globes && packGlobes(globes, links), last.globes),
   tops,
 });
 const text = JSON.stringify(file);
