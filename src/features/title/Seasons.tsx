@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Clapperboard } from 'lucide-react';
+import { Clapperboard } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useServices } from '../../app/context';
 import { plural } from '../../shared/domain/titleMeta';
@@ -6,7 +6,7 @@ import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
 import type { Season } from '../../shared/tmdb/window';
 import { SECTION_HEAD } from '../../shared/ui/Block';
-import { buttonClass } from '../../shared/ui/buttonClass';
+import { FoldButton } from '../../shared/ui/FoldButton';
 import { PEOPLE_SIZES } from '../../shared/ui/grid';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
@@ -53,7 +53,6 @@ export function Seasons(props: {
     setAll(!open);
   };
   const shown = open ? seasons : seasons.slice(0, row);
-  const Icon = open ? ChevronUp : ChevronDown;
   return (
     <section aria-label="Сезоны" className="relative z-[3] mt-7">
       <h3 className={SECTION_HEAD}>Сезоны</h3>
@@ -115,25 +114,12 @@ export function Seasons(props: {
         })}
       </div>
       {seasons.length > row && (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
+        <FoldButton
+          open={open}
+          count={seasons.length}
+          controls={id}
           onClick={fold}
-          className={buttonClass(
-            'ghost',
-            'mt-4 h-10 px-4 text-sm hover:bg-mauve-900',
-          )}
-        >
-          {open ? (
-            'Свернуть'
-          ) : (
-            <span>
-              Все <span className="text-mauve-400">{seasons.length}</span>
-            </span>
-          )}
-          <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
-        </button>
+        />
       )}
     </section>
   );

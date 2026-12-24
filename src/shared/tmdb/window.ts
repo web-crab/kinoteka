@@ -21,10 +21,6 @@ export interface Episode {
   finale?: true;
 }
 
-/**
- * What the window of a film or a series shows beyond its catalog record. Years, length,
- * genres and the score are the title's card's, from the IMDb memory (`useTitleCard`).
- */
 /** A season of a series, as its poster in the window shows it. */
 export interface Season {
   n: number;
@@ -34,6 +30,10 @@ export interface Season {
   poster: string | null;
 }
 
+/**
+ * What the window of a film or a series shows beyond its catalog record. Years, length,
+ * genres and the score are the title's card's, from the IMDb memory (`useTitleCard`).
+ */
 export interface TitleWindow {
   item: Item;
   /** The frame behind the header; '' without one. */

@@ -303,8 +303,8 @@ export function TitlePage(props: {
 
       {data && (
         <div className={PAGE}>
-          {/* Under the header: the plot, the awards at its right; then the makers, cards
-              as the cast's. */}
+          {/* Under the header: a series' seasons; the plot, the awards at its right; then
+              the makers, cards as the cast's. */}
           <Seasons
             seasons={data.seasons}
             chosen={chosen}

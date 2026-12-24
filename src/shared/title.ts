@@ -96,7 +96,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   };
 }
 
-/** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
 /**
  * The season chosen in a series' window: its plot and regulars. null while none is chosen,
  * while it is on its way and when it did not come: the series' own stay on the screen.
@@ -108,6 +107,7 @@ export function useSeason(
   return useSeasonWindow(id, season).data ?? null;
 }
 
+/** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
 export function useStills(media: Media, id: number): readonly string[] {
   return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
 }
