@@ -45,6 +45,15 @@ export interface TmdbCrew extends TmdbPersonRef {
   job?: string;
 }
 
+/** A season in a series' details: no episodes, the poster and the count alone. */
+export interface TmdbSeasonRef {
+  season_number: number;
+  /** null: no day yet. */
+  air_date?: string | null;
+  episode_count?: number;
+  poster_path?: string | null;
+}
+
 export interface TmdbDetails extends TmdbListItem {
   /** A film's IMDb id */
   imdb_id?: string | null;
@@ -52,6 +61,8 @@ export interface TmdbDetails extends TmdbListItem {
   external_ids?: { imdb_id?: string | null };
   runtime?: number | null;
   number_of_seasons?: number;
+  /** A series: its seasons, the specials as season 0 among them. */
+  seasons?: TmdbSeasonRef[];
   number_of_episodes?: number;
   production_countries?: { iso_3166_1: string }[];
   /** A series: «Returning Series», «Ended», «Canceled», «In Production»… */

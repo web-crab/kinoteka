@@ -25,6 +25,15 @@ export interface Episode {
  * What the window of a film or a series shows beyond its catalog record. Years, length,
  * genres and the score are the title's card's, from the IMDb memory (`useTitleCard`).
  */
+/** A season of a series, as its poster in the window shows it. */
+export interface Season {
+  n: number;
+  /** null: no day yet. */
+  year: number | null;
+  episodes: number;
+  poster: string | null;
+}
+
 export interface TitleWindow {
   item: Item;
   /** The frame behind the header; '' without one. */
@@ -62,6 +71,8 @@ export interface TitleWindow {
    * for a film or a series with nothing ahead.
    */
   episodes: Episode[];
+  /** A series' seasons by number, the specials left out; [] for a film or one season. */
+  seasons: Season[];
 }
 
 function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
@@ -165,6 +176,21 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
   return codes.slice(0, 3).map(countryName).join(', ');
 }
 
+/** The seasons worth choosing from: two at least, the specials (season 0) left out. */
+function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
+  if (media !== 'tv') return [];
+  const seasons = (raw.seasons ?? [])
+    .filter((s) => s.season_number > 0)
+    .sort((a, b) => a.season_number - b.season_number)
+    .map((s) => ({
+      n: s.season_number,
+      year: Number(s.air_date?.slice(0, 4)) || null,
+      episodes: s.episode_count ?? 0,
+      poster: s.poster_path || null,
+    }));
+  return seasons.length > 1 ? seasons : [];
+}
+
 export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
   const item = toItem(raw, media);
   const crew =
@@ -209,6 +235,7 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     trailer: trailerOf(raw.videos?.results ?? []),
     season: next ? next.season : null,
     episodes: [...(last ? [last] : []), ...(next ? [next] : [])],
+    seasons: seasonsOf(raw, media),
   };
 }
 

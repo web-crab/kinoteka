@@ -35,8 +35,9 @@ describe('mapTitleWindow', () => {
     expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
-    // Years, length, genres and the score are the card's, from the IMDb memory.
-    for (const key of ['rating', 'facts', 'genres', 'runtime', 'seasons']) {
+    // Years, length, genres and the score are the card's, from the IMDb memory (the
+    // count of seasons too: `seasons` here is their posters).
+    for (const key of ['rating', 'facts', 'genres', 'runtime']) {
       expect(w).not.toHaveProperty(key);
     }
   });
@@ -320,5 +321,43 @@ describe('the plot, the trailer and the schedule', () => {
       { season: 3, episode: 6, date: '2027-01-03' },
       { season: 3, episode: 7, date: '2027-01-10', finale: true },
     ]);
+  });
+});
+
+describe('the seasons of a series', () => {
+  const tv = tvFixture as TmdbDetails;
+  const season = (n: number, air_date: string | null = '2020-01-01') => ({
+    season_number: n,
+    air_date,
+    episode_count: n === 3 ? 0 : 8,
+    poster_path: null,
+  });
+
+  it('come in order, the specials left out', () => {
+    const w = mapTitleWindow(tv, 'tv');
+    expect(w.seasons.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(w.seasons[0]).toEqual({
+      n: 1,
+      year: 2011,
+      episodes: 10,
+      poster: '/uJf2z3T3SbaAElNnR8A6EaPPZHj.jpg',
+    });
+    expect(w.seasons[7]!.poster).toBeNull();
+  });
+
+  it('are none for a film and for a series of one season', () => {
+    expect(
+      mapTitleWindow(movieFixture as TmdbDetails, 'movie').seasons,
+    ).toEqual([]);
+    expect(
+      mapTitleWindow({ ...tv, seasons: [season(0), season(1)] }, 'tv').seasons,
+    ).toEqual([]);
+  });
+
+  it('a season with no day yet has no year', () => {
+    const ahead = { ...tv, seasons: [season(2), season(1), season(3, null)] };
+    const { seasons } = mapTitleWindow(ahead, 'tv');
+    expect(seasons.map((s) => s.n)).toEqual([1, 2, 3]);
+    expect(seasons[2]).toEqual({ n: 3, year: null, episodes: 0, poster: null });
   });
 });
