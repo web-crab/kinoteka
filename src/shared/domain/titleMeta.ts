@@ -226,8 +226,6 @@ export function genreNames(listed: readonly string[]): string[] {
   return named.sort((a, b) => rank(a) - rank(b)).map((g) => GENRE_NAMES[g]!);
 }
 
-/** Genres in lower case: «Фантастика, боевик». */
-export function genresText(genres: readonly string[]): string {
-  const text = genres.join(', ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+/** A string with its first letter upper case: «фантастика, боевик» → «Фантастика, боевик». */
+export const capital = (s: string): string =>
+  s.charAt(0).toUpperCase() + s.slice(1);

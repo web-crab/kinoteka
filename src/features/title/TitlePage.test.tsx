@@ -317,7 +317,7 @@ it('without a TMDB key: the title row, a hint and the lists, no header', async (
 it("a director's photo that fails with CORS loads again without it, then gives way to a person's icon", async () => {
   await renderApp({ path: '/movie/603', images: 'cdn' });
   const lana = await within(win()).findByRole('link', {
-    name: 'Лана Вачовски',
+    name: /Лана Вачовски/,
   });
   const box = within(lana).getByTestId('person-photo');
   const img = () => box.querySelector('img');
@@ -337,7 +337,7 @@ it('a person opens one window deeper', async () => {
   });
   await user.click(
     await within(win()).findByRole('link', {
-      name: 'Лана Вачовски',
+      name: /Лана Вачовски/,
     }),
   );
   await waitFor(() =>

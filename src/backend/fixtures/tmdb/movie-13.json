@@ -14,7 +14,11 @@
   ],
   "credits": {
     "cast": [{ "id": 31, "name": "Том Хэнкс", "character": "Форрест Гамп" }],
-    "crew": [{ "id": 24, "name": "Роберт Земекис", "job": "Director" }]
+    "crew": [
+      { "id": 24, "name": "Роберт Земекис", "job": "Director" },
+      { "id": 27, "name": "Эрик Рот", "job": "Screenplay" },
+      { "id": 26, "name": "Уинстон Грум", "job": "Novel" }
+    ]
   },
   "recommendations": { "results": [] },
   "similar": { "results": [] },

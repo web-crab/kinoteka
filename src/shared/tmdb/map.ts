@@ -21,16 +21,52 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
   };
 }
 
-/** What a person is known for, as a line under the face; nothing for the rarer crafts. */
+/**
+ * What a person is known for, as a line under the face, and the names of the roles in `JOBS`;
+ * nothing for the rarer crafts.
+ */
 export const DEPARTMENTS = new Map([
   ['Acting', 'Актёр'],
+  ['Creator', 'Создатель'],
   ['Directing', 'Режиссёр'],
   ['Writing', 'Сценарист'],
+  ['Author', 'Автор'],
   ['Production', 'Продюсер'],
   ['Sound', 'Композитор'],
   ['Camera', 'Оператор'],
   ['Editing', 'Монтажёр'],
 ]);
+
+/**
+ * A person's tabs and which of TMDB's jobs go to each; a title's window takes its directors
+ * from here too, its writers and authors have a rule of their own (`writers.ts`). Not by TMDB's departments: Writing holds
+ * storyboards, songs and a cartoon's whole story team («Story») too, up to thirty people.
+ * «Series Director» and «Series Composition» are the director and the head writer of an
+ * anime, whose creators TMDB rarely names. An author is whose book, comic or characters
+ * the title is made from.
+ */
+export const JOBS = {
+  Creator: ['Creator'],
+  Directing: ['Director', 'Series Director'],
+  Writing: [
+    'Screenplay',
+    'Writer',
+    'Teleplay',
+    'Scenario Writer',
+    'Series Composition',
+  ],
+  Author: [
+    'Author',
+    'Novel',
+    'Book',
+    'Short Story',
+    'Comic Book',
+    'Graphic Novel',
+    'Theatre Play',
+    'Characters',
+    'Original Story',
+  ],
+};
 
 function departmentOf(r: TmdbListItem): string {
   const dep = r.known_for_department ?? '';

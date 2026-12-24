@@ -20,22 +20,41 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 const WEEK = 7 * DAY;
 
-/** The season a running series airs: its dated episodes; the details' two when it fails. */
-async function withSeason(
+/**
+ * The window with what a series' seasons give: the writers of the last aired one (of the
+ * first while none has aired) and the dated episodes of the one that airs, mostly the same
+ * season and one answer. A season that fails leaves the creators and the details' two
+ * episodes, and only until the next open.
+ */
+async function windowOf(
   tmdb: TmdbClient,
+  media: Media,
   id: number,
-  window: TitleWindow,
 ): Promise<TitleWindow> {
-  if (window.season === null) return window;
-  const episodes = await tmdb
-    .season(id, window.season)
-    .then(mapSeason, () => null);
-  return episodes?.length ? { ...window, episodes } : window;
+  const raw = await tmdb.details(media, id);
+  if (media === 'movie') return mapTitleWindow(raw, media);
+  const ask = (n: number) => tmdb.season(id, n).catch(() => undefined);
+  const last =
+    raw.last_episode_to_air?.season_number ||
+    raw.next_episode_to_air?.season_number;
+  const made = last ? await ask(last) : undefined;
+  const window = mapTitleWindow(raw, media, made);
+  const airs =
+    window.season === null || window.season === last
+      ? made
+      : await ask(window.season);
+  const episodes = window.season !== null && airs ? mapSeason(airs) : [];
+  const failed = (last && !made) || (window.season !== null && !airs);
+  return {
+    ...window,
+    ...(episodes.length ? { episodes } : {}),
+    ...(failed ? { incomplete: true as const } : {}),
+  };
 }
 
 /**
  * A title's window in one query: the details, mapped, with the films of its collection by
- * date, and the episodes of the season a running series airs. A collection that fails
+ * date, and what a series' seasons give (`windowOf`). A collection that fails
  * leaves «Все части» out, not the window, and only until the next open. A series with
  * episodes ahead is asked again in a day: their days move.
  */
@@ -48,22 +67,16 @@ export function titleOptions(
     queryKey: ['tmdb', 'title', media, id],
     queryFn: tmdb
       ? async (): Promise<TitleWindow> => {
-          const window = await withSeason(
-            tmdb,
-            id,
-            mapTitleWindow(await tmdb.details(media, id), media),
-          );
+          const window = await windowOf(tmdb, media, id);
           if (!window.collection) return window;
           const parts = await tmdb
             .collection(window.collection.id)
             .then(mapCollection, () => null);
-          return parts
-            ? { ...window, parts }
-            : { ...window, partsFailed: true };
+          return parts ? { ...window, parts } : { ...window, incomplete: true };
         }
       : skipToken,
     staleTime: (query) =>
-      query.state.data?.partsFailed
+      query.state.data?.incomplete
         ? 0
         : query.state.data?.season != null
           ? DAY

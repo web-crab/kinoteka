@@ -1,6 +1,6 @@
-import { countryName, runtimeText } from '../domain/titleMeta';
+import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
-import { isMedia, toItem, type PersonRef } from './map';
+import { isMedia, JOBS, toItem, type PersonRef } from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -10,6 +10,7 @@ import type {
   TmdbSeason,
   TmdbVideo,
 } from './types';
+import { movieWriters, seasonWriters } from './writers';
 
 /** An episode of a running series with its day. */
 export interface Episode {
@@ -38,9 +39,8 @@ export interface TitleWindow {
   /** «18+»; '' when TMDB knows no mark. */
   age: string;
   imdb: string | null;
-  /** Directors of a film, creators of a series. */
+  /** The makers (`crewOf`), the roles as sub: «Режиссёр, сценарист». */
   crew: PersonRef[];
-  crewRole: 'Режиссёр' | 'Создатель';
   /** The first 14 (two rows of seven), the character as sub. */
   cast: PersonRef[];
   /** Recommendations, then similar, without repeats: up to 40, a page of each. */
@@ -48,8 +48,8 @@ export interface TitleWindow {
   collection: { id: number; name: string } | null;
   /** The films of the collection by date, the open one too; [] without one. */
   parts: Item[];
-  /** The collection did not come: the window is asked again on the next open. */
-  partsFailed?: true;
+  /** The collection or a season did not come: the window is asked again on the next open. */
+  incomplete?: true;
   /** The plot in Russian; '' when TMDB has none. */
   overview: string;
   /** YouTube's id of the trailer; '' without one. */
@@ -145,6 +145,41 @@ const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   sub,
 });
 
+/**
+ * The makers, each once with the roles: a series' creators, the directors, the writers and
+ * the author of the book (`writers.ts`: a film's by its credits, a series' by a season).
+ */
+function crewOf(
+  raw: TmdbDetails,
+  media: Media,
+  season: TmdbSeason | undefined,
+): PersonRef[] {
+  const crew = raw.credits?.crew ?? [];
+  const writers =
+    media === 'movie'
+      ? movieWriters(crew)
+      : season
+        ? seasonWriters(season)
+        : [];
+  const makers = new Map<number, { person: TmdbPersonRef; roles: string[] }>();
+  const add = (person: TmdbPersonRef, role: string) => {
+    const roles = makers.get(person.id)?.roles ?? [];
+    if (!roles.includes(role)) roles.push(role);
+    makers.set(person.id, { person, roles });
+  };
+  for (const p of raw.created_by ?? []) add(p, 'Создатель');
+  for (const c of crew) {
+    if (JOBS.Directing.includes(c.job ?? '')) add(c, 'Режиссёр');
+  }
+  for (const w of writers) add(w, w.role);
+  return [...makers.values()].map(({ person, roles }) => {
+    // «Создатель» and «Автор книги» only for who neither directed nor wrote it, one of the two.
+    const did = roles.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
+    const shown = did.length ? did : roles.slice(-1);
+    return ref(person, capital(shown.join(', ').toLowerCase()));
+  });
+}
+
 function episodeOf(raw: TmdbDetails, media: Media): string {
   if (media === 'movie') return '';
   // TMDB often leaves the usual length empty: then the last episode's, else the next one's.
@@ -165,12 +200,14 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
   return codes.slice(0, 3).map(countryName).join(', ');
 }
 
-export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
+/** The window by the details and, for a series, the season whose writers it names. */
+export function mapTitleWindow(
+  raw: TmdbDetails,
+  media: Media,
+  made?: TmdbSeason,
+): TitleWindow {
   const item = toItem(raw, media);
-  const crew =
-    media === 'movie'
-      ? (raw.credits?.crew ?? []).filter((c) => c.job === 'Director')
-      : (raw.created_by ?? []);
+  const crew = crewOf(raw, media, made);
   const seen = new Set<number>();
   const similar = [
     ...(raw.recommendations?.results ?? []),
@@ -195,8 +232,7 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     episode: episodeOf(raw, media),
     age: ageOf(raw, media),
     imdb,
-    crew: crew.map((p) => ref(p)),
-    crewRole: media === 'movie' ? 'Режиссёр' : 'Создатель',
+    crew,
     cast: (raw.credits?.cast ?? [])
       .slice(0, 14)
       .map((p) => ref(p, p.character || '')),

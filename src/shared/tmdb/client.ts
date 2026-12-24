@@ -116,6 +116,9 @@ export function createTmdbClient(opts: {
         append_to_response: 'combined_credits,external_ids,images',
       }),
     collection: (id) => get(`/collection/${id}`, {}),
-    season: (id, season) => get(`/tv/${id}/season/${season}`, {}),
+    season: (id, season) =>
+      get(`/tv/${id}/season/${season}`, {
+        append_to_response: 'aggregate_credits',
+      }),
   };
 }

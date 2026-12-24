@@ -140,17 +140,76 @@ describe('TMDB queries', () => {
     expect(result.current.data?.episodes.map((e) => e.episode)).toEqual([4, 5]);
   });
 
-  it('an ended series and a film ask for no season', async () => {
+  it('an ended series asks for its last season: its writers; a film for none', async () => {
     const { services, wrapper } = setup();
     const season = vi.spyOn(
       services.backend.tmdb(services.config.get())!,
       'season',
     );
+    const film = renderHook(() => useTitleWindow('movie', 603), { wrapper });
+    await waitFor(() => expect(film.result.current.data).toBeTruthy());
+    expect(season).not.toHaveBeenCalled();
     const { result } = renderHook(() => useTitleWindow('tv', 1399), {
       wrapper,
     });
     await waitFor(() => expect(result.current.data).toBeTruthy());
-    expect(season).not.toHaveBeenCalled();
+    expect(season.mock.calls).toEqual([[1399, 8]]);
+    expect(result.current.data?.crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Сценарист'],
+      ['Д. Б. Уайсс', 'Сценарист'],
+      ['Джордж Р. Р. Мартин', 'Автор книги'],
+    ]);
+    expect(result.current.data?.season).toBeNull();
+    expect(result.current.data?.episodes).toEqual([]);
+  });
+
+  it('before a new season the writers are of the last aired one, the episodes of the new', async () => {
+    const { services, wrapper } = setup();
+    const tmdb = services.backend.tmdb(services.config.get())!;
+    const raw = await tmdb.details('tv', 1399);
+    vi.spyOn(tmdb, 'details').mockResolvedValue({
+      ...raw,
+      next_episode_to_air: {
+        air_date: '2030-01-01',
+        season_number: 9,
+        episode_number: 1,
+      },
+    });
+    const last = await tmdb.season(1399, 8);
+    const season = vi.spyOn(tmdb, 'season').mockImplementation(async (_, n) =>
+      n === 8
+        ? last
+        : {
+            episodes: [
+              { air_date: '2030-01-01', season_number: 9, episode_number: 1 },
+              { air_date: '2030-01-08', season_number: 9, episode_number: 2 },
+            ],
+          },
+    );
+    const { result } = renderHook(() => useTitleWindow('tv', 1399), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data?.episodes).toHaveLength(2));
+    expect(season).toHaveBeenCalledTimes(2);
+    expect(result.current.data?.crew[0]?.sub).toBe('Сценарист');
+  });
+
+  it('a season that failed leaves the creators, and is asked again on the next open', async () => {
+    const { services, wrapper } = setup();
+    const tmdb = services.backend.tmdb(services.config.get())!;
+    vi.spyOn(tmdb, 'season').mockRejectedValueOnce(new Error('down'));
+    const first = renderHook(() => useTitleWindow('tv', 1399), { wrapper });
+    await waitFor(() =>
+      expect(first.result.current.data?.crew.map((p) => p.sub)).toEqual([
+        'Создатель',
+        'Создатель',
+      ]),
+    );
+    first.unmount();
+    const again = renderHook(() => useTitleWindow('tv', 1399), { wrapper });
+    await waitFor(() =>
+      expect(again.result.current.data?.crew).toHaveLength(3),
+    );
   });
 
   it('a person window is kept mapped', async () => {
