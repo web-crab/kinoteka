@@ -19,11 +19,11 @@ export interface Card {
    * «1999, 2 ч 16 мин», «2021–2024, 2 сез., 18 сер.»; the years alone without them.
    */
   line: string;
-  /** The line under it: «Боевик, фантастика»; '' none. */
+  /** The line under it, the most telling genre: «Фантастика»; '' none. */
   genreLine: string;
   /** The line's years, for the window: «1999», «2021–2024». */
   years: string;
-  /** The line's genres, for the window: «боевик, фантастика»; '' none. */
+  /** All the genres, for the window: «фантастика, боевик»; '' none. */
   genres: string;
   /** IMDb's score, the lists sort by it. Null: not in the memory («—»); undefined: no memory. */
   rating: number | null | undefined;
@@ -89,7 +89,7 @@ export function toCard(
   return {
     item,
     line: [years, more(true)].filter(Boolean).join(', '),
-    genreLine: genresText(genres),
+    genreLine: genresText(genres.slice(0, 1)),
     years,
     genres: genres.join(', '),
     rating: memory ? (row ? row.score10 / 10 : null) : undefined,

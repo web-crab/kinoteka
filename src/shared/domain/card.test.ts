@@ -28,9 +28,9 @@ describe('toCard', () => {
     expect(toCard(MATRIX, memory)).toEqual({
       item: MATRIX,
       line: '1999, 2 ч 16 мин',
-      genreLine: 'Боевик, фантастика',
+      genreLine: 'Фантастика',
       years: '1999',
-      genres: 'боевик, фантастика',
+      genres: 'фантастика, боевик',
       rating: 8.7,
       top: 118,
       topKind: 'film',
@@ -45,9 +45,9 @@ describe('toCard', () => {
   it('a series: its years, seasons and episodes short on the card, in words for the window; its IMDb id for the Emmys', () => {
     expect(toCard(ARCANE, memory)).toMatchObject({
       line: '2021–2024, 2 сез., 18 сер.',
-      genreLine: 'Боевик, приключения',
+      genreLine: 'Приключения',
       years: '2021–2024',
-      genres: 'боевик, приключения',
+      genres: 'приключения, боевик',
       top: 3,
       award: null,
       more: '2 сезона, 18 серий',

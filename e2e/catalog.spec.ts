@@ -52,7 +52,7 @@ test('a card shows the years and genres, not the type or the country', async ({
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),
   ).toHaveAccessibleName(
-    /^Интерстеллар 2014, 2 ч 49 мин Приключения, драма рейтинг/,
+    /^Интерстеллар 2014, 2 ч 49 мин Фантастика рейтинг/,
   );
   await statusTab(page, 'Топчик').click();
   await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
