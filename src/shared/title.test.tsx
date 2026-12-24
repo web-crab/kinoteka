@@ -199,7 +199,7 @@ it("another season chosen before the first came: never the first one's cast", as
   rerender({ n: 2 });
   expect(result.current).toBeNull();
   await waitFor(() =>
-    expect(result.current).toEqual({ overview: '', cast: [] }),
+    expect(result.current).toEqual({ overview: '', cast: [], writers: [] }),
   );
   await act(() => new Promise((r) => setTimeout(r, 20)));
   expect(result.current?.cast).toEqual([]);

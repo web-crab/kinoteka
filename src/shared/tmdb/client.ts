@@ -123,6 +123,8 @@ export function createTmdbClient(opts: {
         append_to_response: 'aggregate_credits',
       }),
     seasonWindow: (id, season) =>
-      get(`/tv/${id}/season/${season}`, { append_to_response: 'credits' }),
+      get(`/tv/${id}/season/${season}`, {
+        append_to_response: 'credits,aggregate_credits',
+      }),
   };
 }

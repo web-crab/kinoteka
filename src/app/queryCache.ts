@@ -29,7 +29,7 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  * 19: an award goes without its text.
  * 20: a window's makers hold their roles, a series' writers are of its season; a person's
  *     tabs go by jobs.
- * 21: a series' window holds its seasons.
+ * 21: a series' window holds its seasons, and its creators and directors apart.
  */
 export const VERSION = 21;
 /** Of the windows (films, people) the disk keeps the ones opened last. */

@@ -4,8 +4,10 @@ import movieFixture from '../../backend/fixtures/tmdb/movie-603.json';
 import tvFixture from '../../backend/fixtures/tmdb/tv-1399.json';
 import type { TmdbCollection, TmdbDetails, TmdbSeason } from './types';
 import season1 from '../../backend/fixtures/tmdb/tv-1399-season-1.json';
+import season8 from '../../backend/fixtures/tmdb/tv-1399-season-8.json';
 import {
   ageOf,
+  crewWith,
   mapCollection,
   mapSeason,
   mapSeasonWindow,
@@ -469,11 +471,39 @@ describe('a chosen season', () => {
     });
   });
 
-  it('an empty answer is no plot and no cast', () => {
-    expect(mapSeasonWindow({})).toEqual({ overview: '', cast: [] });
-    expect(mapSeasonWindow({ overview: '  ', credits: {} })).toEqual({
-      overview: '',
-      cast: [],
-    });
+  it('an empty answer is no plot, no cast and no writers', () => {
+    const none = { overview: '', cast: [], writers: [] };
+    expect(mapSeasonWindow({})).toEqual(none);
+    expect(mapSeasonWindow({ overview: '  ', credits: {} })).toEqual(none);
+  });
+
+  it('gives its writers: who wrote half of its episodes, the author of the book', () => {
+    expect(
+      mapSeasonWindow(season1).writers.map((w) => [w.name, w.roles]),
+    ).toEqual([
+      ['Сценарист первого сезона', ['Сценарист']],
+      ['Джордж Р. Р. Мартин', ['Автор книги']],
+    ]);
+  });
+
+  it("its writers stand among the makers in place of the series' own", () => {
+    const series = mapTitleWindow(tv(), 'tv', season8);
+    expect(series.crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Сценарист'],
+      ['Д. Б. Уайсс', 'Сценарист'],
+      ['Джордж Р. Р. Мартин', 'Автор книги'],
+    ]);
+    const crew = crewWith(series.heads, mapSeasonWindow(season1).writers);
+    // The creators wrote less than half of this one.
+    expect(crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Создатель'],
+      ['Д. Б. Уайсс', 'Создатель'],
+      ['Сценарист первого сезона', 'Сценарист'],
+      ['Джордж Р. Р. Мартин', 'Автор книги'],
+    ]);
+  });
+
+  it('a film keeps no heads apart: nothing chooses its season', () => {
+    expect(mapTitleWindow(movie(), 'movie').heads).toEqual([]);
   });
 });

@@ -13,7 +13,7 @@ import { capital } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
-import type { TitleWindow } from '../../shared/tmdb/window';
+import { crewWith, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
@@ -180,6 +180,12 @@ export function TitlePage(props: {
   const season = useSeason(id, chosen);
   const overview = season?.overview || data?.overview || '';
   const cast = season?.cast.length ? season.cast : (data?.cast ?? []);
+  // Its writers stand among the makers; a season nobody is known to have written keeps
+  // the series' own.
+  const crew =
+    data && season?.writers.length
+      ? crewWith(data.heads, season.writers)
+      : (data?.crew ?? []);
   const [passed, sentinel] = usePassed();
   // The top the card found the title in: of its type, or of the other type of its kind
   // on TMDB when IMDb counts it otherwise (a cartoon or not).
@@ -316,10 +322,10 @@ export function TitlePage(props: {
               />
             </div>
           )}
-          {data.crew.length > 0 && (
+          {crew.length > 0 && (
             <section aria-label="Создатели" className="relative mt-8">
               <h3 className={HEAD}>Создатели</h3>
-              <PeopleGrid people={data.crew} />
+              <PeopleGrid people={crew} />
             </section>
           )}
           <Schedule episodes={coming} />

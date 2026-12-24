@@ -136,6 +136,16 @@ describe('TMDB client', () => {
     expect(url.searchParams.get('language')).toBe('ru-RU');
   });
 
+  it('a chosen season asks for its regulars and who made its episodes', async () => {
+    const fetch = recorder();
+    await createTmdbClient({ key: 'abc123', fetch }).seasonWindow(1399, 1);
+    const url = urlOf(fetch, 0);
+    expect(url.pathname).toBe('/3/tv/1399/season/1');
+    expect(url.searchParams.get('append_to_response')).toBe(
+      'credits,aggregate_credits',
+    );
+  });
+
   it('person asks for combined credits, external ids and photos', async () => {
     const fetch = recorder();
     await createTmdbClient({ key: 'abc123', fetch }).person(2975);

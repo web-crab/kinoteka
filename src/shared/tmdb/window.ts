@@ -32,6 +32,14 @@ export interface Season {
   poster: string | null;
 }
 
+/** Who made a title, with what they did in it: «Режиссёр», «Сценарист». */
+export interface Maker {
+  id: number;
+  name: string;
+  photo: string;
+  roles: string[];
+}
+
 /**
  * What the window of a film or a series shows beyond its catalog record. Years, length,
  * genres and the score are the title's card's, from the IMDb memory (`useTitleCard`).
@@ -51,6 +59,11 @@ export interface TitleWindow {
   imdb: string | null;
   /** The makers (`crewOf`), the roles as sub: «Режиссёр, сценарист». */
   crew: PersonRef[];
+  /**
+   * A series' creators and directors, the writers left out: a chosen season puts its own
+   * to them (`crewWith`). [] for a film.
+   */
+  heads: Maker[];
   /** The first 14 (two rows of seven), the character as sub. */
   cast: PersonRef[];
   /** Recommendations, then similar, without repeats: up to 40, a page of each. */
@@ -157,38 +170,48 @@ const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   sub,
 });
 
+const maker = (p: TmdbPersonRef, role: string): Maker => ({
+  id: p.id,
+  name: p.name,
+  photo: p.profile_path || '',
+  roles: [role],
+});
+
+/** A title's creators (a series') and directors. */
+function headsOf(raw: TmdbDetails): Maker[] {
+  return [
+    ...(raw.created_by ?? []).map((p) => maker(p, 'Создатель')),
+    ...(raw.credits?.crew ?? [])
+      .filter((c) => DIRECTING.includes(c.job ?? ''))
+      .map((c) => maker(c, 'Режиссёр')),
+  ];
+}
+
+/** The writers and the author of the book: a film's by its credits, a series' by a season. */
+const writersOf = (found: ReturnType<typeof seasonWriters>): Maker[] =>
+  found.map((w) => maker(w, w.role));
+
 /**
- * The makers, each once with the roles: a series' creators, the directors, the writers and
- * the author of the book (`writers.ts`: a film's by its credits, a series' by a season).
+ * The makers, each once with the roles as sub: the creators and directors, then the writers
+ * and the author of the book (`writers.ts`).
  */
-function crewOf(
-  raw: TmdbDetails,
-  media: Media,
-  season: TmdbSeason,
+export function crewWith(
+  heads: readonly Maker[],
+  writers: readonly Maker[],
 ): PersonRef[] {
-  const crew = raw.credits?.crew ?? [];
-  const makers = new Map<
-    number,
-    { person: TmdbPersonRef; roles: Set<string> }
-  >();
-  const add = (person: TmdbPersonRef, role: string) => {
-    const maker = makers.get(person.id) ?? { person, roles: new Set() };
-    maker.roles.add(role);
-    makers.set(person.id, maker);
-  };
-  for (const p of raw.created_by ?? []) add(p, 'Создатель');
-  for (const c of crew) {
-    if (DIRECTING.includes(c.job ?? '')) add(c, 'Режиссёр');
+  const makers = new Map<number, Maker>();
+  for (const m of [...heads, ...writers]) {
+    const known = makers.get(m.id);
+    makers.set(m.id, {
+      ...m,
+      roles: [...new Set([...(known?.roles ?? []), ...m.roles])],
+    });
   }
-  const writers =
-    media === 'movie' ? movieWriters(crew) : seasonWriters(season);
-  for (const w of writers) add(w, w.role);
-  return [...makers.values()].map(({ person, roles }) => {
+  return [...makers.values()].map(({ roles, ...person }) => {
     // «Создатель» and «Автор книги» only for who neither directed nor wrote it, one of the two.
-    const all = [...roles];
-    const did = all.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
-    const shown = did.length ? did : all.slice(-1);
-    return ref(person, capital(shown.join(', ').toLowerCase()));
+    const did = roles.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
+    const shown = did.length ? did : roles.slice(-1);
+    return { ...person, sub: capital(shown.join(', ').toLowerCase()) };
   });
 }
 
@@ -218,12 +241,15 @@ export interface SeasonWindow {
   overview: string;
   /** All its regulars, the character as sub; [] when none came. */
   cast: PersonRef[];
+  /** Who wrote it and the author of its book (`seasonWriters`); [] when nobody is known. */
+  writers: Maker[];
 }
 
 export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
   return {
     overview: (raw.overview ?? '').trim(),
     cast: (raw.credits?.cast ?? []).map((p) => ref(p, p.character || '')),
+    writers: writersOf(seasonWriters(raw)),
   };
 }
 
@@ -249,7 +275,15 @@ export function mapTitleWindow(
   season: TmdbSeason = {},
 ): TitleWindow {
   const item = toItem(raw, media);
-  const crew = crewOf(raw, media, season);
+  const heads = headsOf(raw);
+  const crew = crewWith(
+    heads,
+    writersOf(
+      media === 'movie'
+        ? movieWriters(raw.credits?.crew ?? [])
+        : seasonWriters(season),
+    ),
+  );
   const seen = new Set<number>();
   const similar = [
     ...(raw.recommendations?.results ?? []),
@@ -275,6 +309,7 @@ export function mapTitleWindow(
     age: ageOf(raw, media),
     imdb,
     crew,
+    heads: media === 'tv' ? heads : [],
     cast: (raw.credits?.cast ?? [])
       .slice(0, 14)
       .map((p) => ref(p, p.character || '')),

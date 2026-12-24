@@ -21,6 +21,9 @@ const cast = () => within(win()).getByRole('region', { name: 'В ролях' });
 /** In the cast of season 1, not among the series' own. */
 const ONLY_SEASON = 'Шон Бин';
 const ONLY_SERIES = 'Дейенерис Таргариен';
+const makers = () => within(win()).getByRole('region', { name: 'Создатели' });
+/** Wrote half of season 1, none of the series' last one. */
+const SEASON_WRITER = 'Сценарист первого сезона';
 
 /** The app at an address, every season asked of TMDB counted. */
 async function open(path: string, fail = false) {
@@ -128,4 +131,25 @@ it('the arrow to a neighbour of the list drops the season', async () => {
     expect(router.state.location.pathname).not.toBe('/tv/94605'),
   );
   expect(router.state.location.search).toEqual({ st: 'liked' });
+});
+
+it("a season chosen: its writers among the makers; let go, the series' own again", async () => {
+  const { user } = await open('/tv/1399');
+  await user.click(await season(1));
+  expect(await within(makers()).findByText(SEASON_WRITER)).toBeVisible();
+  // Who made the series stays, whatever the season.
+  expect(within(makers()).getByText('Дэвид Бениофф')).toBeVisible();
+  await user.click(await season(1));
+  await waitFor(() =>
+    expect(within(makers()).queryByText(SEASON_WRITER)).toBeNull(),
+  );
+  expect(within(makers()).getByText('Дэвид Бениофф')).toBeVisible();
+});
+
+it('a season without writers leaves the makers of the series', async () => {
+  const { asked } = await open('/tv/1399?season=2');
+  await waitFor(() => expect(asked).toHaveBeenCalledWith(1399, 2));
+  expect(
+    await within(makers()).findByText('Джордж Р. Р. Мартин'),
+  ).toBeVisible();
 });
