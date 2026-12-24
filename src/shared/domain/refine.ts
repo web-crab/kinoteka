@@ -181,7 +181,7 @@ const FILTERS: Record<
   },
   series: {
     rows: [
-      { key: 'mood', label: 'Формат', choices: MOODS },
+      { key: 'mood', label: 'Настроение', choices: MOODS },
       { key: 'episode', label: 'Серия', choices: EPISODES },
       { key: 'volume', label: 'Объём', choices: SEASONS },
     ],

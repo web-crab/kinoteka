@@ -1,12 +1,5 @@
-import { ArrowDownUp, Check, SlidersHorizontal, X } from 'lucide-react';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type Ref,
-} from 'react';
+import { ArrowDownUp, Check } from 'lucide-react';
+import { useEffect, useRef, type KeyboardEvent, type Ref } from 'react';
 import { useCatalogPlace } from '../../app/context';
 import { tagLabel } from '../../shared/domain/filters';
 import { KIND_FILTERS, statusInfo } from '../../shared/domain/labels';
@@ -37,22 +30,22 @@ const onPlate = (open: boolean) =>
 
 /** A quiet word among the buttons: «Сбросить». */
 const QUIET =
-  'inline-flex h-[34px] flex-none items-center rounded-[10px] px-3 text-sm font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-8 flex-none items-center rounded-[10px] px-3 text-sm font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform';
 
 /** A choice of the filters: a pill on the page itself, light when chosen. */
 const CHIP =
-  'inline-flex h-9 flex-none items-center rounded-full bg-mauve-900 px-3.5 text-sm font-semibold whitespace-nowrap text-mauve-100';
+  'inline-flex h-8 flex-none items-center rounded-full bg-mauve-900 px-3.5 text-sm font-semibold whitespace-nowrap text-mauve-100';
 const CHIP_LIVE =
   'hover:bg-mauve-800 active:scale-[0.97] current:bg-mauve-100 current:text-mauve-950 motion-safe:transition-transform';
 
 /**
- * The remote's arrows over the head, a grid of rows: the types with the buttons, then the
- * rows of the open filters, or the labels of the chosen. The browser's spatial navigation
- * takes the nearest thing in the arrow's direction, and on a TV's wide screen that is a
- * card: → from the last type missed the buttons, ↓ from a type missed the filters, ↓ in
- * them skipped a row whose choices stand aside. Here ← and → walk a row, which ends at its
- * right end; ↓ and ↑ go to the next row, to its stop nearest by where it starts. Out of the
- * grid (up, down from the last row, left of a row) the browser decides.
+ * The remote's arrows over the head, a grid of rows: the types with the order, then the
+ * rows of the filters. The browser's spatial navigation takes the nearest thing in the
+ * arrow's direction, and on a TV's wide screen that is a card: → from the last type missed
+ * the order, ↓ from a type missed the filters, ↓ in them skipped a row whose choices stand
+ * aside. Here ← and → walk a row, which ends at its right end; ↓ and ↑ go to the next row,
+ * to its stop nearest by where it starts. Out of the grid (up, down from the last row, left
+ * of a row) the browser decides.
  */
 function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
   // An open menu walks itself: its ↓ is not the row's.
@@ -203,17 +196,15 @@ function Reset(props: { className?: string }) {
 }
 
 /**
- * The filters, open: a row of choices per group on the page itself, the group's name in
- * capitals before it, hairlines between the rows; «Сбросить» ends the last one.
+ * The filters: a row of choices per group on the page itself, the group's name in capitals
+ * before it, hairlines between the rows; «Сбросить» ends the last one.
  */
-function FilterPanel({
-  id,
+function Filters({
   ref,
   onKeyDown,
   groups,
   chosen,
 }: {
-  id: string;
   ref: Ref<HTMLDivElement>;
   onKeyDown: (e: KeyboardEvent) => void;
   groups: readonly ChipGroup[];
@@ -221,7 +212,6 @@ function FilterPanel({
 }) {
   return (
     <div
-      id={id}
       ref={ref}
       onKeyDown={onKeyDown}
       role="group"
@@ -233,7 +223,7 @@ function FilterPanel({
           key={group.key}
           role="group"
           aria-label={group.label}
-          className="grid items-center gap-x-3 gap-y-2 border-t border-mauve-800 py-2.5 lg:grid-cols-[150px_minmax(0,1fr)]"
+          className="grid items-center gap-x-3 gap-y-2 border-t border-mauve-800 py-2 lg:grid-cols-[150px_minmax(0,1fr)]"
         >
           <p className="m-0 text-xs font-semibold tracking-[0.06em] text-mauve-400 uppercase">
             {group.label}
@@ -250,57 +240,11 @@ function FilterPanel({
   );
 }
 
-/** A chosen choice with its row: two rows may name a choice alike. */
-interface PickedChip {
-  id: string;
-  chip: Chip;
-}
-
-/** The filters, closed: what is chosen, each to take off by itself, and «Сбросить». */
-function Picked({
-  ref,
-  onKeyDown,
-  chips,
-}: {
-  ref: Ref<HTMLDivElement>;
-  onKeyDown: (e: KeyboardEvent) => void;
-  chips: readonly PickedChip[];
-}) {
-  const here = useCatalogPlace();
-  return (
-    <div
-      ref={ref}
-      onKeyDown={onKeyDown}
-      role="group"
-      aria-label="Выбранные фильтры"
-      className="-mt-2 mb-5 flex flex-wrap items-center gap-1.5"
-    >
-      {chips.map(({ id, chip }) => (
-        <PlaceLink
-          key={id}
-          to={withRefine(here, chip.next)}
-          className="inline-flex h-8 flex-none items-center gap-1.5 rounded-full bg-mauve-900/80 pr-2.5 pl-3 text-[13px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-900 active:scale-[0.97] motion-safe:transition-transform"
-        >
-          {chip.label}
-          <X
-            size={13}
-            strokeWidth={2.2}
-            aria-hidden="true"
-            className="flex-none text-mauve-500"
-          />
-        </PlaceLink>
-      ))}
-      <Reset />
-    </div>
-  );
-}
-
 /**
  * Over a list's grid: its title with how many titles the list holds (neither the type nor
- * the filters change it), under it the type as a switch and, at the right, the filters'
- * button and the order; then the filters when open, or what is chosen of them when closed.
- * The filters are a type's own: every type at once («Всё») has none, and no button. On a
- * phone the bottom bar names a plain list, so its title shows only at 0, where an empty
+ * the filters change it), under it the type as a switch and, at the right, the order; then
+ * the filters, always open. They are a type's own: every type at once («Всё») has none. On
+ * a phone the bottom bar names a plain list, so its title shows only at 0, where an empty
  * page needs it to say why; a tag's list is named here alone.
  */
 export function ListHead(props: {
@@ -311,35 +255,22 @@ export function ListHead(props: {
 }) {
   const here = useCatalogPlace();
   const { groups } = props;
-  const picked: PickedChip[] = groups.flatMap((g) =>
-    g.chips
-      .filter((c) => c.selected)
-      .map((chip) => ({ id: `${g.key}:${chip.key}`, chip })),
+  const chosen = groups.reduce(
+    (n, g) => n + g.chips.filter((c) => c.selected).length,
+    0,
   );
-  // Closed at first, whatever the address chooses: the chosen ones stand under the row.
-  // Then as left, from list to list and from type to type.
-  const [open, setOpen] = useState(false);
-  const panel = useId();
   // A remote walks by where things stand, and with the focus lost it starts from the top of
-  // the page. Opened, the filters take the focus to their first choice: the button stands at
-  // the right, the choices at the left, and ↓ from it would pass them by. A choice taken
-  // off under the focus (a label, «Сбросить») is gone with it: the focus goes to the first
-  // one left, or back to the button.
-  const button = useRef<HTMLButtonElement>(null);
-  const under = useRef<HTMLDivElement>(null);
-  const was = useRef({ open, chosen: picked.length });
+  // the page. A choice taken off under the focus is gone with it («Сбросить», once pressed):
+  // the first choice of the filters takes the focus.
+  const filters = useRef<HTMLDivElement>(null);
+  const was = useRef(chosen);
   useEffect(() => {
-    const first = under.current?.querySelector('a');
     const active = document.activeElement;
-    if (open && !was.current.open) first?.focus();
-    else if (
-      picked.length < was.current.chosen &&
-      (!active || active === document.body)
-    ) {
-      (first ?? button.current)?.focus();
+    if (chosen < was.current && (!active || active === document.body)) {
+      filters.current?.querySelector('a')?.focus();
     }
-    was.current = { open, chosen: picked.length };
-  }, [open, picked.length]);
+    was.current = chosen;
+  }, [chosen]);
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const onKeyDown = (e: KeyboardEvent) => {
@@ -347,11 +278,9 @@ export function ListHead(props: {
       ...(el?.querySelectorAll<HTMLElement>(what) ?? []),
     ];
     const rows = [
-      // The buttons alone at the right: the links of the order's open menu hang under it.
+      // The order's button alone: the links of its open menu hang under it.
       [...stops(types.current, 'a'), ...stops(tools.current, 'button')],
-      ...(open
-        ? [...(under.current?.children ?? [])].map((row) => stops(row, 'a'))
-        : [stops(under.current, 'a')]),
+      ...[...(filters.current?.children ?? [])].map((row) => stops(row, 'a')),
     ];
     walk(
       e,
@@ -376,54 +305,18 @@ export function ListHead(props: {
         >
           <KindSwitch counts={props.kinds} />
         </div>
-        <div
-          ref={tools}
-          className="flex w-full items-center gap-2 lg:ml-auto lg:w-auto lg:flex-none"
-        >
-          {groups.length > 0 && (
-            <span className={cx(PLATE, 'inline-flex flex-none')}>
-              <button
-                ref={button}
-                type="button"
-                aria-expanded={open}
-                aria-controls={panel}
-                onClick={() => setOpen((o) => !o)}
-                className={onPlate(open)}
-              >
-                <SlidersHorizontal
-                  size={16}
-                  strokeWidth={2.2}
-                  aria-hidden="true"
-                  className="flex-none text-mauve-400"
-                />
-                Фильтры
-                {picked.length > 0 && (
-                  <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-extrabold text-mauve-950">
-                    {picked.length}
-                  </span>
-                )}
-              </button>
-            </span>
-          )}
-          <span className="ml-auto lg:ml-0">
-            <OrderMenu />
-          </span>
+        <div ref={tools} className="ml-auto flex-none">
+          <OrderMenu />
         </div>
       </div>
-      {groups.length > 0 &&
-        (open ? (
-          <FilterPanel
-            id={panel}
-            ref={under}
-            onKeyDown={onKeyDown}
-            groups={groups}
-            chosen={picked.length > 0}
-          />
-        ) : (
-          picked.length > 0 && (
-            <Picked ref={under} onKeyDown={onKeyDown} chips={picked} />
-          )
-        ))}
+      {groups.length > 0 && (
+        <Filters
+          ref={filters}
+          onKeyDown={onKeyDown}
+          groups={groups}
+          chosen={chosen > 0}
+        />
+      )}
     </>
   );
 }

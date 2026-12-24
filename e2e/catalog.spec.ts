@@ -52,15 +52,17 @@ test("a type's filters and the order of a list live in the address and survive a
   await page.goto('');
   await login(page);
   await statusTab(page, 'Топчик').click();
-  const filters = page.getByRole('button', { name: /^Фильтры/ });
+  const filters = page.getByRole('group', { name: 'Фильтры' });
+  const choice = (name: string) =>
+    filters.getByRole('link', { name, exact: true });
   // The filters are a type's own: every type at once has none.
   await expect(filters).toHaveCount(0);
   await page.getByRole('link', { name: /^Фильмы/ }).click();
-  await filters.click();
-  await page.getByRole('link', { name: 'Зрелище', exact: true }).click();
+  // They stand open: nothing opens them.
+  await choice('Зрелище').click();
   await expect(cards(page)).toHaveCount(1);
-  await page.getByRole('link', { name: 'Зрелище', exact: true }).click();
-  await page.getByRole('link', { name: '1990–2014', exact: true }).click();
+  await choice('Зрелище').click();
+  await choice('1990–2014').click();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Недавние' }).click();
   await page.getByRole('link', { name: 'Лучшие' }).click();
@@ -68,11 +70,8 @@ test("a type's filters and the order of a list live in the address and survive a
   await page.reload();
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
-  // A choice in the address: the filters are closed, what is chosen stands under the row.
-  const picked = page.getByRole('group', { name: 'Выбранные фильтры' });
-  await expect(picked.getByRole('link', { name: '1990–2014' })).toBeVisible();
-  await picked.getByRole('link', { name: 'Сбросить' }).click();
-  await expect(picked).toHaveCount(0);
+  await expect(choice('1990–2014')).toHaveAttribute('aria-current', 'page');
+  await choice('Сбросить').click();
   await expect(page).toHaveURL(/kind=film/);
   await expect(page).not.toHaveURL(/year=/);
 });
@@ -84,9 +83,7 @@ test('a card shows the years and genres, not the type or the country', async ({
   await login(page);
   await expect(
     cards(page).filter({ hasText: 'Интерстеллар' }),
-  ).toHaveAccessibleName(
-    /^Интерстеллар 2014, 2 ч 49 мин Фантастика рейтинг/,
-  );
+  ).toHaveAccessibleName(/^Интерстеллар 2014, 2 ч 49 мин Фантастика рейтинг/);
   await statusTab(page, 'Топчик').click();
   await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
     /^Аркейн 2021–2024/,

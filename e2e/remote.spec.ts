@@ -8,7 +8,7 @@ test.use({
   viewport: { width: 1920, height: 1080 },
 });
 
-test("the remote walks a list's head by rows: along the types to «Фильтры», down the open filters row by row to the cards", async ({
+test("the remote walks a list's head by rows: along the types to the order, down the filters row by row to the cards", async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'a TV is a big screen');
@@ -19,23 +19,20 @@ test("the remote walks a list's head by rows: along the types to «Фильтр�
   const choice = (name: string) =>
     page.getByRole('link', { name, exact: true });
   const lastType = page.getByRole('link', { name: /^Мультсериалы/ });
-  const filters = page.getByRole('button', { name: /^Фильтры/ });
 
-  // The types end far from the buttons at the right, and the third card stands nearer.
+  // The types end far from the order at the right, and the third card stands nearer.
   await lastType.focus();
   await press('ArrowRight');
   await expect(page.getByRole('button', { name: 'Недавние' })).toBeFocused();
   await press('ArrowLeft');
   await expect(lastType).toBeFocused();
+  // A type has filters: from a type ↓ is their first row, not the card under the type.
   await page.getByRole('link', { name: /^Фильмы/ }).focus();
   await press('Enter');
   await expect(cards(page)).toHaveCount(2);
-  await lastType.focus();
-  await press('ArrowRight');
-  await expect(filters).toBeFocused();
-  // Opened, the filters take the focus. A row ends where it ends: no card far below it.
-  await press('Enter');
+  await press('ArrowDown');
   await expect(choice('Зрелище')).toBeFocused();
+  // A row ends where it ends: no card far below it.
   await press('ArrowRight');
   await expect(choice('Зрелище')).toBeFocused();
   // Each ↓ is the next row, wherever its choices stand; under the last one, the cards.
@@ -45,24 +42,12 @@ test("the remote walks a list's head by rows: along the types to «Фильтр�
   }
   await press('ArrowDown');
   await expect(cards(page).first()).toBeFocused();
-  // From any type ↓ is the filters' first row, not the card under the type.
-  await page.getByRole('link', { name: /^Всё/ }).focus();
-  await press('ArrowDown');
-  await expect(choice('Зрелище')).toBeFocused();
-  // Chosen and closed: the labels of the chosen are the row under the types.
-  await press('Enter');
   await press('ArrowUp');
+  await expect(choice('Признанное')).toBeFocused();
+  // «Сбросить» ends the last row; pressed, it is gone, and the first choice has the focus.
+  await press('Enter');
   await press('ArrowRight');
-  await expect(filters).toBeFocused();
+  await expect(choice('Сбросить')).toBeFocused();
   await press('Enter');
-  await expect(filters).toBeFocused();
-  // ↓ is the row's stop nearest to the button: its last one.
-  const chosen = page.getByRole('group', { name: 'Выбранные фильтры' });
-  await press('ArrowDown');
-  await expect(chosen.getByRole('link', { name: 'Сбросить' })).toBeFocused();
-  await press('ArrowLeft');
-  await expect(chosen.getByRole('link', { name: 'Зрелище' })).toBeFocused();
-  // Taken off, the label is gone, and its row with it: the focus is the button's.
-  await press('Enter');
-  await expect(filters).toBeFocused();
+  await expect(choice('Зрелище')).toBeFocused();
 });

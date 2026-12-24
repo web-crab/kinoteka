@@ -513,7 +513,7 @@ describe('chipGroups', () => {
 
   it('the series` rows', () => {
     expect(labels(SERIES, 'series')).toEqual([
-      'Формат: Посмеяться 1, Пощекотать нервы 2, Зрелище 0, Душевное 0, Про жизнь 1',
+      'Настроение: Посмеяться 1, Пощекотать нервы 2, Зрелище 0, Душевное 0, Про жизнь 1',
       'Серия: До 30 мин 1, До часа 2, Больше часа 1',
       'Объём: Мини 1, Несколько сезонов 2, 5+ сезонов 1',
       'Ещё: Признанное 3, Завершён 3',
@@ -534,14 +534,14 @@ describe('chipGroups', () => {
       { ...RUNNING, facts: { ...RUNNING.facts, runtime: 0 } },
     ];
     expect(rows(bare, 'series').map((g) => g.label)).toEqual([
-      'Формат',
+      'Настроение',
       'Объём',
       'Ещё',
     ]);
     // A choice of it in the address still shows, to be taken off.
     const chosen = { ...NO_REFINE, episode: 'mid' as const };
     expect(rows(bare, 'series', chosen).map((g) => g.label)).toEqual([
-      'Формат',
+      'Настроение',
       'Серия',
       'Объём',
       'Ещё',
