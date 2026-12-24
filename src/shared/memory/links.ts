@@ -76,7 +76,8 @@ export function toAsk<T extends Asked>(
   return out;
 }
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export const sleep = (ms: number) =>
+  new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * TMDB's `/find` by an IMDb id, raw. A v4 token (starts with eyJ) goes as Bearer, a v3 key

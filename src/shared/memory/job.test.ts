@@ -188,10 +188,9 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
     episodes: 73,
   });
   expect(memory.title({ media: 'movie', tmdb: 1399 })).toBeNull();
-  expect(memory.oscar({ media: 'movie', tmdb: 603 })).toMatchObject({
-    won: true,
-    count: 4,
-  });
+  expect(memory.awards({ media: 'movie', tmdb: 603 })).toMatchObject([
+    { name: 'oscar', won: true, count: 4 },
+  ]);
   expect(Object.keys(file.oscars)).toEqual(['603']);
   expect(memory.tops.film[0]!.id).toBe('movie:278');
   expect(memory.tops.all.map((i) => i.id)).toEqual(['movie:278']);

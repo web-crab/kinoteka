@@ -1,6 +1,7 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
 import { toAward, type Award } from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
+import type { PrizesFile } from './prizes';
 import {
   readRow,
   unpackTitles,
@@ -34,6 +35,8 @@ export interface MemoryFile {
   titles: Record<Media, PackedTitles>;
   /** TMDB id of a film → [Oscars won, nominations]. */
   oscars: Record<string, [number, number]>;
+  /** The Golden Globes and the Annies; a file built before 24.12.2026 has none. */
+  prizes?: Partial<PrizesFile>;
   /** The 250 best of each type, and of all (`all`): places of the four, the best first. */
   tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
@@ -49,10 +52,10 @@ export interface Memory {
    */
   title(title: Title): TitleRow | null;
   /**
-   * A film's Oscars as a card shows them: the wins, else the nominations; null without
-   * any. Apart from `title`: a short film has its Oscars, but no row.
+   * A title's Oscars (films), Golden Globes and Annies: of each the wins, else the
+   * nominations. Apart from `title`: a short film has its Oscars, but no row.
    */
-  oscar(title: Title): Award | null;
+  awards(title: Title): readonly Award[];
   /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
   tops: Record<KindFilter, Item[]>;
   /** A title's place in a top by its whole id, the first 1; null outside it. */
@@ -81,6 +84,24 @@ function isFile(raw: unknown): raw is MemoryFile {
     KINDS.every((k) => Array.isArray(tops[k])) &&
     Array.isArray(tops.all)
   );
+}
+
+/** A title's Globes or Annies with their categories; null without any. */
+function prizeOf(
+  name: 'globe' | 'annie',
+  prizes: MemoryFile['prizes'],
+  title: Title,
+): Award | null {
+  const prize = prizes?.[name];
+  const key = `${title.media === 'movie' ? 'm' : 't'}${title.tmdb}`;
+  const [won = [], lost = []] = prize?.titles?.[key] ?? [];
+  if (!prize || !(won.length || lost.length)) return null;
+  const names = (cats: readonly number[]) =>
+    cats.flatMap((i) => prize.cats[i] ?? []);
+  return {
+    ...toAward(name, won.length > 0, won.length || lost.length),
+    categories: { wins: names(won), noms: names(lost) },
+  };
 }
 
 const toRecord = (e: TopEntry, kind: Kind): Item => {
@@ -121,12 +142,16 @@ export function readMemory(raw: unknown): Memory | null {
   const places = new Map<KindFilter, Map<string, number>>();
   return {
     title: (title) => readRow(tables[title.media], title.tmdb),
-    oscar(title) {
+    awards(title) {
       const [won, nominated] = (title.media === 'movie' &&
         oscars[title.tmdb]) || [0, 0];
-      if (won) return toAward('oscar', true, won);
-      if (nominated) return toAward('oscar', false, nominated);
-      return null;
+      const oscar =
+        won || nominated ? toAward('oscar', won > 0, won || nominated) : null;
+      return [
+        oscar,
+        prizeOf('globe', raw.prizes, title),
+        prizeOf('annie', raw.prizes, title),
+      ].filter((a) => a !== null);
     },
     tops,
     place(top, title) {

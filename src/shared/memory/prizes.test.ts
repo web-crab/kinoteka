@@ -1,0 +1,129 @@
+import { expect, test, vi } from 'vitest';
+import type { Links } from './links';
+import {
+  imdbOfItems,
+  itemsOf,
+  keepPrize,
+  numbered,
+  packPrize,
+  type PrizeFile,
+} from './prizes';
+
+test("a link's Wikidata item: through a redirect, but not into a part of a page", async () => {
+  const send = vi.fn<typeof fetch>(async () =>
+    Response.json({
+      query: {
+        normalized: [{ from: 'arcane', to: 'Arcane' }],
+        redirects: [
+          { from: 'Arcane', to: 'Arcane (TV series)' },
+          { from: 'Pilot', to: 'Some Series', tofragment: 'Episodes' },
+        ],
+        pages: [
+          {
+            title: 'Arcane (TV series)',
+            pageprops: { wikibase_item: 'Q1' },
+          },
+          { title: 'Some Series', pageprops: { wikibase_item: 'Q2' } },
+          { title: 'Nothing', missing: true },
+        ],
+      },
+    }),
+  );
+  const items = await itemsOf(
+    ['arcane', 'Pilot', 'Nothing'],
+    'test',
+    send,
+    async () => {},
+  );
+  expect([...items]).toEqual([['arcane', 'Q1']]);
+});
+
+test('too many requests: waits as the Wikipedia says and asks again', async () => {
+  const wait = vi.fn(async () => {});
+  const send = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      new Response('', { status: 429, headers: { 'Retry-After': '7' } }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        query: { pages: [{ title: 'A', pageprops: { wikibase_item: 'Q1' } }] },
+      }),
+    );
+  expect([...(await itemsOf(['A'], 'test', send, wait))]).toEqual([
+    ['A', 'Q1'],
+  ]);
+  expect(wait).toHaveBeenCalledWith(7000);
+});
+
+test("Wikidata's numbers: a person's left out, the first of two stays", async () => {
+  const ask = async () =>
+    'item,imdb\r\nhttp://www.wikidata.org/entity/Q1,tt0133093\r\nhttp://www.wikidata.org/entity/Q1,tt9\r\nhttp://www.wikidata.org/entity/Q2,nm0000206\r\n';
+  expect([...(await imdbOfItems(['Q1', 'Q2'], ask))]).toEqual([['Q1', 133093]]);
+});
+
+test('entries by IMDb number: a link that is no title takes its namesake of the ceremony', () => {
+  const entry = (page: string, name: string, won = false) => ({
+    page,
+    name,
+    won,
+    category: 'Сценарий',
+  });
+  const known: Record<string, number> = { 'Dragon (film)': 1 };
+  expect(
+    numbered(
+      [
+        [entry('Dragon (film)', 'Dragon', true), entry('Dragon', 'Dragon')],
+        // Another ceremony: another film may bear the name.
+        [entry('Dragon', 'Dragon')],
+      ],
+      (page) => known[page],
+    ),
+  ).toEqual([
+    { imdb: 1, won: true, category: 'Сценарий' },
+    { imdb: 1, won: false, category: 'Сценарий' },
+  ]);
+});
+
+test('the file: by TMDB id, films and series apart, a title TMDB does not know left out', () => {
+  const links: Links = new Map([
+    [1, { media: 'movie', tmdb: 603 }],
+    [2, { media: 'tv', tmdb: 603 }],
+    [3, null],
+  ]);
+  const e = (imdb: number, won: boolean, category: string) => ({
+    imdb,
+    won,
+    category,
+  });
+  expect(
+    packPrize(
+      [
+        e(1, true, 'Песня'),
+        e(1, false, 'Музыка'),
+        e(2, false, 'Песня'),
+        e(3, true, 'Музыка'),
+      ],
+      links,
+    ),
+  ).toEqual({
+    cats: ['Песня', 'Музыка'],
+    titles: { m603: [[0], [1]], t603: [[], [0]] },
+  });
+});
+
+test("last month's prize stays when the new one failed or lost its titles", () => {
+  const prize = (n: number): PrizeFile => ({
+    cats: ['Песня'],
+    titles: Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [`m${i}`, [[0], []]]),
+    ),
+  });
+  const last = prize(10);
+  expect(keepPrize(null, last)).toBe(last);
+  expect(keepPrize(prize(3), last)).toBe(last);
+  const next = prize(9);
+  expect(keepPrize(next, last)).toBe(next);
+  expect(keepPrize(next, undefined)).toBe(next);
+  expect(keepPrize(null, undefined)).toBeUndefined();
+});

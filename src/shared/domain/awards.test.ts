@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { nominationsText, toAward } from './awards';
+import { nominationsText, toAward, toAwards } from './awards';
 
 it('a won award with its count and the right ending', () => {
   const oscars = (count: number) => toAward('oscar', true, count).text;
@@ -20,4 +20,26 @@ it('nominations without a win', () => {
   expect(toAward('emmy', false, 3).text).toBe('3 номинации на «Эмми»');
   expect(toAward('oscar', false, 7).text).toBe('7 номинаций на «Оскар»');
   expect(nominationsText(5)).toBe('5 номинаций');
+});
+
+it('the prizes together: the wins of all; nominations only when nothing was won', () => {
+  const awards = toAwards([
+    toAward('oscar', true, 7),
+    toAward('globe', true, 5),
+    toAward('annie', false, 3),
+  ]);
+  expect(awards).toMatchObject({
+    won: true,
+    count: 12,
+    text: '7 «Оскаров», 5 «Золотых глобусов»',
+  });
+  expect(awards?.list).toHaveLength(3);
+  expect(
+    toAwards([toAward('oscar', false, 2), toAward('globe', false, 3)]),
+  ).toMatchObject({
+    won: false,
+    count: 5,
+    text: '2 номинации на «Оскар», 3 номинации на «Золотой глобус»',
+  });
+  expect(toAwards([])).toBeNull();
 });

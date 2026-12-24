@@ -1,7 +1,7 @@
 import { KINDS, mediaOf } from '../memory/build';
 import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
-import type { Award } from './awards';
+import { toAwards, type Award, type Awards } from './awards';
 import {
   genreNames,
   genresText,
@@ -31,7 +31,8 @@ export interface Card {
   top: number | null;
   /** The top `top` is a place of, where its window's plate leads; null outside them. */
   topKind: KindFilter | null;
-  award: Award | null;
+  /** All its prizes together; null without any, or while the Emmys are asked. */
+  awards: Awards | null;
   /** A film's length or a series' seasons, for the window: «2 ч 16 мин», «8 сезонов, 73 серии»; '' none. */
   more: string;
   /**
@@ -95,7 +96,7 @@ export function toCard(
     rating: memory ? (row ? row.score10 / 10 : null) : undefined,
     top,
     topKind,
-    award: memory?.oscar(item) ?? null,
+    awards: toAwards(memory?.awards(item) ?? []),
     more: more(),
     status: options.status,
     imdb: row?.imdb ? imdbId(row.imdb) : '',
@@ -103,8 +104,12 @@ export function toCard(
   };
 }
 
-/** The card with a series' Emmys from OMDb; the memory's Oscars stay. */
-export function withEmmy(card: Card, emmy: Award | null): Card {
-  if (!emmy || card.award) return card;
-  return { ...card, award: emmy };
+/**
+ * The card with a series' Emmys from OMDb, before the memory's prizes. Undefined, the answer
+ * is still to come: no awards till then, or the number would jump.
+ */
+export function withEmmy(card: Card, emmy: Award | null | undefined): Card {
+  if (emmy === undefined) return card.awards ? { ...card, awards: null } : card;
+  if (!emmy) return card;
+  return { ...card, awards: toAwards([emmy, ...(card.awards?.list ?? [])]) };
 }

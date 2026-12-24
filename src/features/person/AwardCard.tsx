@@ -2,7 +2,7 @@ import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import { AWARD_NAMES } from '../../shared/domain/awards';
 import type { Item } from '../../shared/domain/types';
-import { Statuette } from '../../shared/ui/Statuette';
+import { Wreath } from '../../shared/ui/Laurels';
 import { Poster } from '../../shared/ui/Poster';
 import type { AwardEntry } from '../../shared/wikidata/map';
 
@@ -26,7 +26,7 @@ export function AwardCard(props: {
         <span
           className={`flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
         >
-          <Statuette award={award.name} size={16} nomination={!award.won} />
+          <Wreath nomination={!award.won} />
           {award.won
             ? AWARD_NAMES[award.name]
             : `номинация на ${AWARD_NAMES[award.name]}`}{' '}

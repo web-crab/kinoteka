@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { readMemory } from '../memory/memory';
-import { toAward } from './awards';
+import { toAward, toAwards } from './awards';
 import { toCard, withEmmy } from './card';
 import type { Item } from './types';
 
@@ -34,7 +34,7 @@ describe('toCard', () => {
       rating: 8.7,
       top: 118,
       topKind: 'film',
-      award: { name: 'oscar', won: true, count: 4, text: '4 «Оскара»' },
+      awards: toAwards([toAward('oscar', true, 4)]),
       more: '2 ч 16 мин',
       status: undefined,
       imdb: '',
@@ -49,7 +49,7 @@ describe('toCard', () => {
       years: '2021–2024',
       genres: 'приключения, боевик',
       top: 3,
-      award: null,
+      awards: null,
       more: '2 сезона, 18 серий',
       imdb: 'tt11126994',
     });
@@ -93,7 +93,7 @@ describe('toCard', () => {
       genres: '',
       top: null,
       topKind: null,
-      award: null,
+      awards: null,
       more: '',
     };
     expect(toCard(item(55931), memory)).toMatchObject({
@@ -104,10 +104,13 @@ describe('toCard', () => {
   });
 });
 
-it("withEmmy: a series' Emmys; the memory's Oscars stay; no answer, the same card", () => {
+it("withEmmy: a series' Emmys with the memory's prizes; no awards while OMDb is asked; none, the same card", () => {
   const emmy = toAward('emmy', true, 8);
+  const globe = toAward('globe', true, 2);
   const arcane = toCard(ARCANE, memory);
-  expect(withEmmy(arcane, emmy).award).toBe(emmy);
-  expect(withEmmy(arcane, null)).toBe(arcane);
-  expect(withEmmy(toCard(MATRIX, memory), emmy).award?.name).toBe('oscar');
+  const prized = { ...arcane, awards: toAwards([globe]) };
+  expect(withEmmy(arcane, emmy).awards).toEqual(toAwards([emmy]));
+  expect(withEmmy(prized, emmy).awards).toEqual(toAwards([emmy, globe]));
+  expect(withEmmy(prized, undefined).awards).toBeNull();
+  expect(withEmmy(prized, null)).toBe(prized);
 });
