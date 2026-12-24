@@ -1,0 +1,17 @@
+/* Без теней, фильтров, масок, скруглений и прозрачности. Рамка фокуса — обводкой. */
+main *,
+main *::before {
+  box-shadow: none;
+  filter: none;
+  backdrop-filter: none;
+  mask: none;
+  background-image: none;
+  border-radius: 0;
+  opacity: 1;
+}
+main [class*='bg-mauve-950/85'] {
+  background-color: var(--color-mauve-950);
+}
+main a:focus-visible {
+  outline: 3px solid var(--color-accent);
+}
