@@ -1,4 +1,4 @@
-import { cards, expect, login, test } from './fixtures';
+import { cards, choice, expect, filters, login, test } from './fixtures';
 
 // The TV's remote: the browser's own spatial navigation moves the focus with the arrows. It
 // takes the nearest thing in the arrow's direction, and a TV's screen is wide: what stands
@@ -16,9 +16,8 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await login(page);
   await expect(cards(page)).toHaveCount(3);
   const press = (key: string) => page.keyboard.press(key);
-  const filters = page.getByRole('group', { name: 'Фильтры' });
-  const choice = (name: string) =>
-    filters.getByRole('link', { name, exact: true });
+  // What the row has to press, in its order: a chip that would leave nothing is no stop.
+  const stops = filters(page).locator('a:visible');
   const focused = page.locator(':focus');
   const lastType = page.getByRole('link', { name: /^Мультсериалы/ });
 
@@ -33,24 +32,29 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await press('Enter');
   await expect(cards(page)).toHaveCount(2);
   await press('ArrowDown');
-  await expect(choice('Напряжённый')).toBeFocused();
+  await expect(stops.first()).toBeFocused();
   // → goes chip by chip, over those that are not to be pressed, and the row ends where it
   // ends: no card far below it.
-  for (const name of ['Серьёзный', 'Признан', '1990–2014', '1990–2014']) {
+  const last = (await stops.count()) - 1;
+  expect(last).toBeGreaterThan(1);
+  for (let i = 1; i <= last; i++) {
     await press('ArrowRight');
-    await expect(choice(name)).toBeFocused();
+    await expect(stops.nth(i)).toBeFocused();
   }
+  await press('ArrowRight');
+  await expect(stops.nth(last)).toBeFocused();
   // Under the row, the cards; over them, the row.
   await press('ArrowDown');
   await expect(cards(page).and(focused)).toHaveCount(1);
   await press('ArrowUp');
-  await expect(filters.locator('a').and(focused)).toHaveCount(1);
+  await expect(stops.and(focused)).toHaveCount(1);
   // «Сбросить» ends the row; pressed, it is gone, and the first choice has the focus.
-  await choice('Признан').focus();
+  await choice(page, 'Признан').focus();
   await press('Enter');
-  await press('ArrowRight');
-  await press('ArrowRight');
-  await expect(choice('Сбросить')).toBeFocused();
+  await expect(choice(page, 'Сбросить')).toBeVisible();
+  for (let i = await stops.count(); i > 0; i--) await press('ArrowRight');
+  await expect(choice(page, 'Сбросить')).toBeFocused();
   await press('Enter');
-  await expect(choice('Напряжённый')).toBeFocused();
+  await expect(choice(page, 'Сбросить')).toBeHidden();
+  await expect(stops.first()).toBeFocused();
 });

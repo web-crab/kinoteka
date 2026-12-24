@@ -1,4 +1,4 @@
-import { cards, expect, login, statusTab, test } from './fixtures';
+import { cards, choice, expect, login, statusTab, test } from './fixtures';
 
 test('search → add to Топчик → visible in the tab', async ({ page }) => {
   await page.goto('');
@@ -52,17 +52,14 @@ test("a type's filters and the order of a list live in the address and survive a
   await page.goto('');
   await login(page);
   await statusTab(page, 'Топчик').click();
-  const filters = page.getByRole('group', { name: 'Фильтры' });
-  const choice = (name: string) =>
-    filters.getByRole('link', { name, exact: true });
   // Nothing opens them: they are there. Every type at once has the two any title fits.
-  await choice('Напряжённый').click();
+  await choice(page, 'Напряжённый').click();
   await expect(cards(page)).toHaveCount(2);
   // A type keeps the tone and has more of its own.
   await page.getByRole('link', { name: /^Фильмы/ }).click();
   await expect(cards(page)).toHaveCount(1);
-  await choice('Напряжённый').click();
-  await choice('1990–2014').click();
+  await choice(page, 'Напряжённый').click();
+  await choice(page, '1990–2014').click();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Недавние' }).click();
   await page.getByRole('link', { name: 'Лучшие' }).click();
@@ -70,8 +67,11 @@ test("a type's filters and the order of a list live in the address and survive a
   await page.reload();
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
-  await expect(choice('1990–2014')).toHaveAttribute('aria-current', 'page');
-  await choice('Сбросить').click();
+  await expect(choice(page, '1990–2014')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await choice(page, 'Сбросить').click();
   await expect(page).toHaveURL(/kind=film/);
   await expect(page).not.toHaveURL(/year=/);
 });

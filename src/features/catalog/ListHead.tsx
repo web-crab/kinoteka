@@ -1,11 +1,5 @@
 import { ArrowDownUp, Check } from 'lucide-react';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type KeyboardEvent,
-  type RefObject,
-} from 'react';
+import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { useCatalogPlace } from '../../app/context';
 import { tagLabel } from '../../shared/domain/filters';
 import { KIND_FILTERS, statusInfo } from '../../shared/domain/labels';
@@ -19,6 +13,7 @@ import {
   type CatalogPlace,
 } from '../../shared/domain/place';
 import {
+  isRefined,
   NO_REFINE,
   ORDERS,
   type Chip,
@@ -39,9 +34,12 @@ const orderClass = (open: boolean) =>
       : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
   );
 
-/** A quiet word after the chips: «Сбросить». */
-const QUIET =
-  'h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400';
+/**
+ * A quiet word after the chips: «Сбросить». On a wide screen its padding hangs over the
+ * page's edge, as the order's does: the films' whole row has room with it at 1440 px.
+ */
+const RESET =
+  'inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:-mr-3';
 
 /**
  * A choice of the filters. The chips of a group stand close, their inner corners cut and
@@ -89,17 +87,17 @@ function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
   to.focus();
 }
 
-/** What the list is called: its tag, or its list. */
-function nameOf(place: CatalogPlace): string {
-  const tag = tagOf(place);
-  return tag === null ? statusInfo(place.view.st).name : tagLabel(tag);
-}
+/** What is on the page of a part of the head: a filter the row goes without is no stop. */
+const stops = (el: Element | null, what: string) =>
+  [...(el?.querySelectorAll<HTMLElement>(what) ?? [])].filter(
+    (stop) => stop.getClientRects().length > 0,
+  );
 
 /** The stops as the rows they stand in: a row that wraps is as many as it has lines. */
-function lines(stops: readonly HTMLElement[]) {
+function lines(all: readonly HTMLElement[]) {
   const rows: HTMLElement[][] = [];
   let top: number | undefined;
-  for (const el of stops) {
+  for (const el of all) {
     const y = Math.round(el.getBoundingClientRect().top);
     if (y !== top) rows.push([]);
     top = y;
@@ -107,14 +105,24 @@ function lines(stops: readonly HTMLElement[]) {
   }
   return rows;
 }
+
+/** What the list is called: its tag, or its list. */
+function nameOf(place: CatalogPlace): string {
+  const tag = tagOf(place);
+  return tag === null ? statusInfo(place.view.st).name : tagLabel(tag);
+}
+
 /**
  * The type as words on a hairline, each with how many titles it would show; a coral line
  * under the chosen one, on the hairline. A link to another type is this place with that
  * type: the address takes the filters it has. A word has no padding, so the focus' ring is
  * drawn wider than it (`before`): the site's own would touch the letters.
  */
-function KindSwitch(props: { counts: Record<KindFilter, number> }) {
-  const here = useCatalogPlace();
+function KindSwitch(props: {
+  here: CatalogPlace;
+  counts: Record<KindFilter, number>;
+}) {
+  const { here } = props;
   return (
     <div
       role="group"
@@ -155,13 +163,12 @@ function KindSwitch(props: { counts: Record<KindFilter, number> }) {
 }
 
 /** The order of the list, in the address. */
-function OrderMenu() {
-  const here = useCatalogPlace();
+function OrderMenu(props: { here: CatalogPlace }) {
+  const { here } = props;
   const order = orderOf(here);
   return (
     <Dropdown
       name="Порядок"
-      right
       label={
         <>
           <ArrowDownUp
@@ -175,36 +182,32 @@ function OrderMenu() {
       }
       className={orderClass}
     >
-      {(close) =>
-        ORDERS.map(([o, name]) => (
-          <span key={o} className="contents" onClick={close}>
-            <PlaceLink
-              to={withRefine(here, refineOf(here), o)}
-              current={o === order}
-              className="flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-800 active:scale-[0.98] current:text-accent motion-safe:transition-transform"
-            >
-              <span className="flex-1">{name}</span>
-              {o === order && (
-                <Check size={16} strokeWidth={2.2} aria-hidden="true" />
-              )}
-            </PlaceLink>
-          </span>
-        ))
-      }
+      {ORDERS.map(([o, name]) => (
+        <PlaceLink
+          key={o}
+          to={withRefine(here, refineOf(here), o)}
+          current={o === order}
+          className="flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-800 active:scale-[0.98] current:text-accent motion-safe:transition-transform"
+        >
+          <span className="flex-1">{name}</span>
+          {o === order && (
+            <Check size={16} strokeWidth={2.2} aria-hidden="true" />
+          )}
+        </PlaceLink>
+      ))}
     </Dropdown>
   );
 }
 
 /** A choice: a link to the list with it, or without it; nothing to press when it leaves nothing. */
-function ChipLink(props: { chip: Chip }) {
-  const here = useCatalogPlace();
+function ChipLink(props: { here: CatalogPlace; chip: Chip }) {
   const { chip } = props;
   if (!chip.count && !chip.selected) {
     return <span className={cx(CHIP, CHIP_EMPTY)}>{chip.label}</span>;
   }
   return (
     <PlaceLink
-      to={withRefine(here, chip.next)}
+      to={withRefine(props.here, chip.next)}
       current={chip.selected}
       className={cx(CHIP, CHIP_LIVE)}
     >
@@ -214,125 +217,51 @@ function ChipLink(props: { chip: Chip }) {
 }
 
 /**
- * «Сбросить», after the chips: the list with no filters, its type and order as they are.
- * With nothing chosen a wide screen still lays it out, aside, to know the room it will
- * take (`useFit`).
- */
-function Reset(props: { chosen: boolean }) {
-  const here = useCatalogPlace();
-  if (!props.chosen) {
-    return (
-      <span
-        aria-hidden="true"
-        className={cx(QUIET, 'invisible absolute top-0 left-0 hidden lg:flex')}
-      >
-        Сбросить
-      </span>
-    );
-  }
-  return (
-    <PlaceLink
-      to={withRefine(here, NO_REFINE)}
-      className={cx(
-        QUIET,
-        'inline-flex hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform',
-      )}
-    >
-      Сбросить
-    </PlaceLink>
-  );
-}
-
-/**
- * One row where it can be. A wide screen that has no room for the whole row puts away the
- * groups it can go without (`spare`: «На реальных событиях»), unless one is chosen; what
- * still does not fit goes to a second line. A row that scrolls sideways (a phone) shows
- * them all. «Сбросить» has its room whether it is there or not: a choice made must not
- * push a group out. Put away, a group is still laid out (`data-off`: out of the row, not
- * seen, no stop of the focus), so its width is known when there is room again. `what` is
- * the row's content: it is fitted again when that changes.
- */
-function useFit(row: RefObject<HTMLDivElement | null>, what: string) {
-  useLayoutEffect(() => {
-    const el = row.current;
-    // jsdom lays nothing out: every group is there.
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const fit = () => {
-      const style = getComputedStyle(el);
-      const gap = parseFloat(style.columnGap) || 0;
-      const groups = [...el.children].filter(
-        (child): child is HTMLElement =>
-          child instanceof HTMLElement && child.role === 'group',
-      );
-      const reset = [...el.children].find((child) => child.role !== 'group');
-      const room =
-        el.clientWidth -
-        (reset instanceof HTMLElement ? reset.offsetWidth + gap : 0);
-      let width =
-        groups.reduce((n, g) => n + g.offsetWidth, 0) +
-        gap * (groups.length - 1);
-      for (const g of groups.reverse()) {
-        const off =
-          style.overflowX === 'visible' &&
-          width > room &&
-          g.hasAttribute('data-spare') &&
-          !g.querySelector('[aria-current]');
-        g.toggleAttribute('data-off', off);
-        if (off) width -= g.offsetWidth + gap;
-      }
-    };
-    fit();
-    // The page's width, and the chips' own when the font comes.
-    const observer = new ResizeObserver(fit);
-    observer.observe(el);
-    for (const child of el.children) observer.observe(child);
-    return () => observer.disconnect();
-  }, [row, what]);
-}
-
-/**
- * The filters: one row of chips on the page itself, a group one choice is made of close
- * together, «Сбросить» after them. A phone scrolls the row sideways.
+ * The filters: one row of chips on the page itself, the chips of a filter close together;
+ * after them «Сбросить», while something is chosen: the list with no filters, its type and
+ * order as they are. A wide screen wraps what the row has no room for. A filter it can go
+ * without (`spare`: «На реальных событиях») is there from the page's width of a 1440 px
+ * screen, where the films' row has room for it, or when it is chosen. A phone scrolls the
+ * row sideways, every filter in it.
  */
 function Filters({
   ref,
-  onKeyDown,
+  here,
   groups,
-  chosen,
 }: {
   ref: RefObject<HTMLDivElement | null>;
-  onKeyDown: (e: KeyboardEvent) => void;
+  here: CatalogPlace;
   groups: readonly ChipGroup[];
-  chosen: boolean;
 }) {
-  useFit(
-    ref,
-    groups
-      .map((g) => g.key + g.chips.map((c) => (c.selected ? '+' : '-')).join(''))
-      .join(' '),
-  );
   return (
     <div
       ref={ref}
-      onKeyDown={onKeyDown}
       role="group"
       aria-label="Фильтры"
-      className="relative -mx-4 -mt-1 mb-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:flex-wrap lg:overflow-visible lg:p-0"
+      className="-mx-4 -mt-1 mb-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:flex-wrap lg:overflow-visible lg:p-0"
     >
       {groups.map((group) => (
         <div
           key={group.key}
           role="group"
           aria-label={group.label}
-          data-spare={group.spare || undefined}
-          className="flex flex-none gap-0.5 data-off:invisible data-off:absolute data-off:top-0 data-off:left-0"
+          className={cx(
+            'flex flex-none gap-0.5',
+            group.spare &&
+              !group.chips.some((chip) => chip.selected) &&
+              'lg:@max-[1144px]:hidden',
+          )}
         >
           {group.chips.map((chip) => (
-            <ChipLink key={chip.key} chip={chip} />
+            <ChipLink key={chip.key} here={here} chip={chip} />
           ))}
         </div>
       ))}
-      <Reset chosen={chosen} />
+      {isRefined(refineOf(here)) && (
+        <PlaceLink to={withRefine(here, NO_REFINE)} className={RESET}>
+          Сбросить
+        </PlaceLink>
+      )}
     </div>
   );
 }
@@ -353,77 +282,57 @@ export function ListHead(props: {
 }) {
   const here = useCatalogPlace();
   const { groups } = props;
-  const chosen = groups.reduce(
-    (n, g) => n + g.chips.filter((c) => c.selected).length,
-    0,
-  );
+  const types = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  const filters = useRef<HTMLDivElement>(null);
   // A remote walks by where things stand, and with the focus lost it starts from the top of
   // the page. A choice taken off under the focus is gone with it («Сбросить», once pressed):
   // the first choice of the filters takes the focus.
-  const filters = useRef<HTMLDivElement>(null);
+  const chosen = Object.keys(refineOf(here)).length;
   const was = useRef(chosen);
   useEffect(() => {
     const active = document.activeElement;
     if (chosen < was.current && (!active || active === document.body)) {
-      filters.current
-        ?.querySelector<HTMLElement>(':scope > :not([data-off]) a')
-        ?.focus();
+      stops(filters.current, 'a')[0]?.focus();
     }
     was.current = chosen;
   }, [chosen]);
-  const types = useRef<HTMLDivElement>(null);
-  const tools = useRef<HTMLDivElement>(null);
-  const onKeyDown = (e: KeyboardEvent) => {
-    const stops = (el: Element | null, what: string) => [
-      ...(el?.querySelectorAll<HTMLElement>(what) ?? []),
-    ];
-    const rows = [
+  const onKeyDown = (e: KeyboardEvent) =>
+    walk(e, [
       // The order's button alone: the links of its open menu hang under it.
       [...stops(types.current, 'a'), ...stops(tools.current, 'button')],
-      // The chips of the groups that are there (`useFit`), then «Сбросить».
-      ...lines(
-        stops(filters.current, ':scope > :not([data-off]) a, :scope > a'),
-      ),
-    ];
-    walk(
-      e,
-      rows.filter((row) => row.length > 0),
-    );
-  };
-  const plain = listOf(here) !== null;
+      // The chips, then «Сбросить».
+      ...lines(stops(filters.current, 'a')),
+    ]);
   return (
     <>
       <PlaceTitle
         name={nameOf(here)}
         count={props.count}
-        className={cx(plain && props.count > 0 && 'hidden lg:block')}
+        className={cx(
+          listOf(here) !== null && props.count > 0 && 'hidden lg:block',
+        )}
       />
-      <div
-        className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap"
-        onKeyDown={onKeyDown}
-      >
-        {/* The room at the sides is for the focus' ring: a row that scrolls cuts it. */}
-        <div
-          ref={types}
-          className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
-        >
-          <KindSwitch counts={props.kinds} />
+      <div onKeyDown={onKeyDown}>
+        <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
+          {/* The room at the sides is for the focus' ring: a row that scrolls cuts it. */}
+          <div
+            ref={types}
+            className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
+          >
+            <KindSwitch here={here} counts={props.kinds} />
+          </div>
+          <div
+            ref={tools}
+            className="ml-auto flex flex-none items-center pt-2 lg:border-b lg:border-mauve-800 lg:pt-0"
+          >
+            <OrderMenu here={here} />
+          </div>
         </div>
-        <div
-          ref={tools}
-          className="ml-auto flex flex-none items-center pt-2 lg:border-b lg:border-mauve-800 lg:pt-0"
-        >
-          <OrderMenu />
-        </div>
+        {groups.length > 0 && (
+          <Filters ref={filters} here={here} groups={groups} />
+        )}
       </div>
-      {groups.length > 0 && (
-        <Filters
-          ref={filters}
-          onKeyDown={onKeyDown}
-          groups={groups}
-          chosen={chosen > 0}
-        />
-      )}
     </>
   );
 }

@@ -18,8 +18,7 @@ import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
 /** Arcane's card, as a screen reader hears it. */
-const ARCANE =
-  'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
+const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 /** The titles' cards: the links of the grid, not the type and the filters over it. */
 const cards = () =>
   within(main())
@@ -145,16 +144,6 @@ it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its ch
   expect(second).toHaveFocus();
   await user.keyboard('{ArrowUp}{ArrowUp}');
   expect(button).toHaveFocus();
-});
-
-// A remote walks by where things stand: with the focus lost it starts from the top of the page.
-it('«Сбросить» is gone once pressed, and the focus with it: the first choice of the filters takes it', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
-  await user.click(tab('Фильмы 2'));
-  await user.click(tab(ACCLAIMED));
-  await user.click(tab('Сбросить'));
-  // «Лёгкий» stands first, but nothing in the list is light: it is not to be pressed.
-  expect(tab(TENSE)).toHaveFocus();
 });
 
 it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {

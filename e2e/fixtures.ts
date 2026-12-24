@@ -33,6 +33,14 @@ export async function login(page: Page) {
 export const statusTab = (page: Page, name: string) =>
   page.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
 
+/** The filters' row over a list. */
+export const filters = (page: Page) =>
+  page.getByRole('group', { name: 'Фильтры' });
+
+/** A choice of the filters by its words, or «Сбросить» after them. */
+export const choice = (page: Page, name: string) =>
+  filters(page).getByRole('link', { name, exact: true });
+
 /** The titles' cards of the page: not the type, the filters and the order over a list. */
 export const cards = (page: Page) =>
   page.getByRole('main').locator('a[href*="/movie/"], a[href*="/tv/"]');

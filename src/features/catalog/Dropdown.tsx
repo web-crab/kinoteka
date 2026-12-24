@@ -5,27 +5,23 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { cx } from '../../shared/lib/cx';
 
 /**
- * A button with a menu of choices under it. A computer: a panel under the button; a phone:
- * a panel at the bottom of the screen, over the lists' bar. No step of history: Esc, a
- * click elsewhere or the focus leaving close it. `children` gets `close`: a menu with one
- * choice closes on it, one with several stays open. Closed, it leaves the focus on its
- * button. A remote's ↓ and ↑ walk the button and the choices.
+ * A button with a menu of choices, links, under it. A computer: a panel under the button's
+ * right edge (the button stands at the right of the page); a phone: a panel at the bottom
+ * of the screen, over the lists' bar. No step of history: a choice made, Esc, a click
+ * elsewhere or the focus leaving close it. Closed, it leaves the focus on its button. A
+ * remote's ↓ and ↑ walk the button and the choices.
  */
 export function Dropdown(props: {
   /** What the menu chooses, for a screen reader and the phone's panel: «Порядок». */
   name: string;
   /** The button's text. */
   label: ReactNode;
-  /** The panel under the button's right edge, for a button at the right of the page. */
-  right?: boolean;
-  /** The plate the button stands on. */
-  frame?: string;
   /** The button's look, lit while its menu is open. */
   className: (open: boolean) => string;
-  children: (close: () => void) => ReactNode;
+  /** The choices: links. */
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -91,7 +87,7 @@ export function Dropdown(props: {
   return (
     <div
       ref={rootRef}
-      className={cx('relative flex-none', props.frame)}
+      className="relative flex-none"
       onKeyDown={onKeyDown}
       onBlur={(e) => {
         const to = e.relatedTarget;
@@ -113,15 +109,17 @@ export function Dropdown(props: {
           ref={menuRef}
           role="group"
           aria-label={props.name}
-          className={cx(
-            'fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5',
-            props.right ? 'lg:right-0' : 'lg:left-0',
-          )}
+          onClick={(e) => {
+            if (e.target instanceof Element && e.target.closest('a')) {
+              setOpen(false);
+            }
+          }}
+          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5"
         >
           <p className="m-0 px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
             {props.name}
           </p>
-          {props.children(() => setOpen(false))}
+          {props.children}
         </div>
       )}
     </div>
