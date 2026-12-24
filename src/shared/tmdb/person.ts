@@ -1,47 +1,47 @@
 import type { Item } from '../domain/types';
 import { BOOK, DIRECTING, HEAD, SCRIPT } from './jobs';
-import { isActing, isMedia, toItem } from './map';
+import { isActing, isMedia, sexOf, toItem, type Sex } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
-  /** «Acting» or a key of `CREW_TABS`. */
+  /** «Acting» или ключ из `CREW_TABS`. */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
-  /** The works as catalog records, in TMDB's order. */
+  /** Работы записями каталога, в порядке TMDB. */
   works: Item[];
 }
 
-/** A link out of a person's window. */
+/** Ссылка наружу из окна человека. */
 export interface PersonLink {
   name: string;
   url: string;
 }
 
-/** What the window of a person shows. */
+/** Что показывает окно человека. */
 export interface PersonWindow {
   id: number;
   name: string;
-  /** The Latin name from also_known_as; '' without one. */
+  /** Имя латиницей из also_known_as; '' — нет. */
   orig: string;
   photo: string;
   birthday: string;
   deathday: string;
-  /** TMDB's gender 1: «Актриса», «умерла». */
-  female: boolean;
+  /** «Актриса», «умерла» и заглушка вместо фото; undefined — TMDB не знает. */
+  sex: Sex | undefined;
   place: string;
   imdb: string | null;
-  /** All the photos, the main one first; [] without any. */
+  /** Все фото, главное первым; [] — ни одного. */
   photos: string[];
-  /** The person elsewhere: IMDb, Instagram, the own site. */
+  /** Человек в других местах: IMDb, Instagram, свой сайт. */
   links: PersonLink[];
-  /** By the number of works, the person's own profession first. */
+  /** По числу работ, своя профессия первой. */
   tabs: PersonTab[];
-  /** 'movie:15765' → the work as the credits give it: an award card's poster and title. */
+  /** 'movie:15765' → работа, какой её дают титры: постер и название для карточки награды. */
   known: Record<string, Item>;
 }
 
-/** The tabs besides the roles and the jobs of each. */
+/** Вкладки помимо ролей и работы каждой. */
 const CREW_TABS = [
   { key: 'Creator', name: 'Создатель', jobs: ['Creator'] },
   { key: 'Directing', name: 'Режиссёр', jobs: DIRECTING },
@@ -59,8 +59,8 @@ function latinName(raw: TmdbPerson): string {
   return latin.find((n) => words(n) === words(raw.name)) ?? latin[0] ?? '';
 }
 
-// A tab holds the works of `known`, not copies: the window, in memory and on the disk,
-// keeps each work once.
+// Во вкладке — работы из `known`, а не копии: окно, в памяти и на диске, держит каждую
+// работу один раз.
 function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   const tabs = new Map<string, PersonTab & { seen: Set<string> }>();
   const add = (key: string, name: string, x: TmdbCredit) => {
@@ -75,7 +75,7 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
     tab.seen.add(item.id);
     tab.works.push(item);
   };
-  const actor = raw.gender === 1 ? 'Актриса' : 'Актёр';
+  const actor = sexOf(raw.gender) === 'woman' ? 'Актриса' : 'Актёр';
   for (const x of raw.combined_credits?.cast ?? []) {
     if (isActing(x)) add('Acting', actor, x);
   }
@@ -91,7 +91,7 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
       works: tab.works,
     }))
     .sort((a, b) => b.works.length - a.works.length);
-  // To TMDB an author is a writer too: the fuller of the two tabs goes first.
+  // Для TMDB автор — тоже сценарист: первой идёт вкладка, где работ больше.
   const own = list.findIndex(
     (t) =>
       (t.key === 'Author' ? 'Writing' : t.key) === raw.known_for_department,
@@ -111,7 +111,7 @@ function photosOf(raw: TmdbPerson): string[] {
 const IMDB_ID = /^nm\d+$/;
 const INSTAGRAM_ID = /^[\w.]+$/;
 
-// Only what is surely a page of the web: TMDB's fields are typed in by anyone.
+// Только то, что точно страница в сети: поля TMDB заполняет кто угодно.
 function linksOf(raw: TmdbPerson): PersonLink[] {
   const links: PersonLink[] = [];
   const imdb = raw.external_ids?.imdb_id ?? '';
@@ -147,7 +147,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     photo: raw.profile_path || '',
     birthday: raw.birthday || '',
     deathday: raw.deathday || '',
-    female: raw.gender === 1,
+    sex: sexOf(raw.gender),
     place: raw.place_of_birth || '',
     imdb: raw.external_ids?.imdb_id || null,
     photos: photosOf(raw),

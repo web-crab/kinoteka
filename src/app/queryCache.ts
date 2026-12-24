@@ -10,34 +10,34 @@ import { idle } from '../shared/lib/idle';
 
 const MONTH = 30 * 24 * 60 * 60 * 1000;
 /**
- * Raised when what a mapper returns changes, its fields or its values (OMDb's answer, a
- * window, awards): a copy written by the older code is then not read. Forgotten, the old
- * copy shows old answers for up to a month, or breaks the screen; a test guards it.
- * 5: a window holds its stills.
- * 6: no TMDB scores: a card's brief, a window and a list record go without them; no TMDB tops.
- * 7: a card holds TMDB's brief alone, OMDb's answer is a query of its own; a person's works
- *    go without TMDB's popularity.
- * 8: OMDb's answer goes without the IMDb id and score: the memory holds them.
- * 9: no cards: the memory gives what a card shows; a person's works are plain records.
- * 10: a window holds TMDB's countries and episode time alone: years, length and genres
- *     are its card's, from the memory.
- * 11: records go without the description, which nothing shows; an award holds its text,
- *     OMDb's answer is the award alone, a Wikidata category comes as shown.
- * 12: a window holds the plot, the trailer and a running series' season with its dated
- *     episodes.
- * 13: a person's window holds all the photos and the links out.
- * 19: an award goes without its text.
- * 20: a window's makers hold their roles, a series' writers are of its season; a person's
- *     tabs go by jobs.
- * 21: a series' window holds its seasons, and its creators and directors apart.
+ * Растёт, когда меняется то, что возвращает маппер, поля или значения (ответ OMDb, окно,
+ * награды): копию, записанную прежним кодом, тогда не читают. Забыли поднять — старая копия
+ * до месяца показывает старое или ломает экран; за этим следит тест.
+ * 5: в окне — кадры.
+ * 6: оценок TMDB нет: ни у карточки, ни у окна, ни у записи списка; топов TMDB нет.
+ * 7: в карточке — только сведения TMDB, ответ OMDb — отдельный запрос; работы человека —
+ *    без популярности TMDB.
+ * 8: ответ OMDb — без номера и оценки IMDb: они в памяти.
+ * 9: карточек нет: что они показывают, даёт память; работы человека — простые записи.
+ * 10: в окне от TMDB только страны и длина серии: годы, длительность и жанры — у карточки,
+ *     из памяти.
+ * 11: записи без описания, его нигде не видно; у награды — её текст, ответ OMDb — только
+ *     награда, категория Wikidata — уже как на экране.
+ * 12: в окне — описание, трейлер и сезон идущего сериала с датами серий.
+ * 13: в окне человека — все фото и ссылки наружу.
+ * 19: награда без своего текста.
+ * 20: у создателей в окне — роли, сценаристы сериала — из его сезона; вкладки человека —
+ *     по работам.
+ * 21: в окне сериала — его сезоны, создатели и режиссёры отдельно.
+ * 22: у людей — пол: по нему заглушка вместо фото.
  */
-export const VERSION = 21;
-/** Of the windows (films, people) the disk keeps the ones opened last. */
+export const VERSION = 22;
+/** Из окон (фильмов, людей) диск хранит открытые последними. */
 const WINDOWS = 20;
-/** A change is saved a second after it. */
+/** Правка сохраняется через секунду после неё. */
 const DELAY = 1000;
 
-/** Where the copy lives: IndexedDB through idb-keyval; a stand-in in tests. */
+/** Где лежит копия: IndexedDB через idb-keyval; в тестах — подмена. */
 export interface DiskStore {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
@@ -49,16 +49,16 @@ const indexedDb: DiskStore = { get, set, del };
 interface Saved {
   version: number;
   state: DehydratedState;
-  /** The windows opened last, the newest at the end: their queryHash. */
+  /** Окна, открытые последними, новое в конце: их queryHash. */
   opened: string[];
 }
 
 const isWindow = (key: readonly unknown[]) =>
   key[0] === 'tmdb' && (key[1] === 'title' || key[1] === 'person');
 
-// What lasts: OMDb's answers (a series' Emmys), awards and windows. A search changes with every letter and stays in
-// memory, as does any new kind of query until it is named here. The IMDb memory has a
-// place of its own on the disk (src/shared/memory/store.ts).
+// Что хранится: ответы OMDb («Эмми» сериала), награды и окна. Поиск меняется с каждой
+// буквой и остаётся в памяти, как и любой новый вид запроса, пока его не назовут здесь. У
+// памяти IMDb своё место на диске (src/shared/memory/store.ts).
 const isKept = (key: readonly unknown[]) =>
   key[0] === 'omdb' ||
   (key[0] === 'wikidata' && key[1] === 'awards') ||
@@ -67,9 +67,9 @@ const isKept = (key: readonly unknown[]) =>
 const young = (updatedAt: number) => Date.now() - updatedAt < MONTH;
 
 /**
- * What the disk keeps: OMDb's answers, awards and the windows opened last, answered less
- * than a month ago. A window only fetched ahead, on a hover or a focus, stays in memory.
- * A refetch that failed (no network) still holds its last answer: that answer is kept.
+ * Что хранит диск: ответы OMDb, награды и окна, открытые последними, не старше месяца.
+ * Окно, загруженное только заранее, по наведению или фокусу, остаётся в памяти. Упавший
+ * повторный запрос (нет сети) держит последний ответ: его и храним.
  */
 export const keepOnDisk = (query: Query, opened: readonly string[]): boolean =>
   isKept(query.queryKey) &&
@@ -78,8 +78,9 @@ export const keepOnDisk = (query: Query, opened: readonly string[]): boolean =>
   young(query.state.dataUpdatedAt);
 
 /**
- * The cache as the disk keeps it. A failed refetch goes as its last answer, without the
- * error: read back, it shows that answer and is asked again (it stays invalidated).
+ * Кэш, каким его хранит диск. Упавший повторный запрос уходит последним ответом, без
+ * ошибки: прочитанный обратно, он показывает этот ответ и спрашивается снова (остаётся
+ * устаревшим).
  */
 export function forDisk(
   client: QueryClient,
@@ -103,11 +104,10 @@ export function forDisk(
 }
 
 /**
- * The query cache on the disk, under `${prefix}cache`. `restore` reads it before any query
- * runs (services.restored), so windows and awards come from it; from then on it saves a
- * change a second after it, when the browser is idle: never inside a hover or a render.
- * When the page goes to the background (another tab, the phone locked), what waits is
- * written at once.
+ * Кэш запросов на диске, под `${prefix}cache`. `restore` читает его до первого запроса
+ * (services.restored), и окна с наградами берутся из него; дальше правка сохраняется через
+ * секунду, когда браузер свободен: не посреди наведения или отрисовки. Когда страница уходит
+ * в фон (другая вкладка, телефон заблокирован), всё, что ждёт, пишется сразу.
  */
 export function diskCache(
   client: QueryClient,
@@ -138,17 +138,17 @@ export function diskCache(
           );
           hydrate(client, { ...saved.state, queries });
         }
-        // The old copy, the whole cache as one string: after the read, which the first
-        // frame waits for.
+        // Старая копия, весь кэш одной строкой: после чтения, которого ждёт первый
+        // кадр.
         store.del(`${prefix}tmdb`).catch(() => {});
       } catch {
-        // No IndexedDB (a private window): the cache starts empty.
+        // Нет IndexedDB (приватное окно): кэш начинается пустым.
       }
       client.getQueryCache().subscribe((event) => {
         const { query } = event;
         if (event.type === 'observerAdded' && isWindow(query.queryKey)) {
-          // A window opened: the newest of those the disk keeps, even with nothing
-          // fetched (its data came on a hover or from the disk).
+          // Окно открылось: оно новейшее из хранимых, даже если ничего не загружалось
+          // (данные пришли по наведению или с диска).
           if (opened.at(-1) === query.queryHash) return;
           opened = [
             ...opened.filter((hash) => hash !== query.queryHash),
@@ -174,7 +174,7 @@ export function diskCache(
       try {
         await store.del(key);
       } catch {
-        // IndexedDB unavailable: nothing was saved.
+        // IndexedDB недоступна: ничего и не сохранялось.
       }
     },
   };

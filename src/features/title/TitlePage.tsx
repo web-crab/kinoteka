@@ -60,7 +60,7 @@ function Bars(props: { lines: number; testId?: string }) {
   );
 }
 
-/** «★ 8.7 IMDb» from the memory; «— IMDb», muted, for a title it does not hold; nothing without a memory. */
+/** «★ 8.7 IMDb» из памяти; приглушённое «— IMDb», если фильма в ней нет; без памяти — ничего. */
 function Score(props: { value: number | null | undefined }) {
   const { value } = props;
   if (value === undefined) return null;
@@ -91,10 +91,10 @@ function Score(props: { value: number | null | undefined }) {
 }
 
 const NBSP = '\u00a0';
-/** Words that stay on one line: «2 ч 16 мин», «серия ≈ 45 мин». */
+/** Слова, которые не разрываются: «2 ч 16 мин», «серия ≈ 45 мин». */
 const glued = (text: string) => text.replaceAll(' ', NBSP);
 
-/** «HDRezka ↗»: the search of the mirror the catalog keeps, in a new tab. */
+/** «HDRezka ↗»: поиск на зеркале из каталога, в новой вкладке. */
 function RezkaLink(props: { title: string }) {
   const href = rezkaSearch(rezkaOf(useCatalog().catalog), props.title);
   return href ? <OutLink href={href}>HDRezka</OutLink> : null;
@@ -109,8 +109,7 @@ function Facts(props: {
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // A line of each kind: the years and the countries; the type and the length; the
-  // genres. A length is never split.
+  // Каждому своя строка: годы и страны; тип и длина; жанры. Длина не разрывается.
   const when = [card.years, data.countries].filter(Boolean);
   const what = [props.kind, glued(card.more), glued(data.episode)].filter(
     Boolean,
@@ -127,7 +126,7 @@ function Facts(props: {
       {props.top ? (
         <TopPlate top={props.top} className="inline-flex lg:hidden" />
       ) : null}
-      {/* The age beside the original name; beside the years of a title without one. */}
+      {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="text-base leading-tight font-semibold text-mauve-100 lg:text-[17px]">
@@ -154,17 +153,15 @@ function Facts(props: {
 }
 
 /**
- * The window of a film or a series. The title row comes at once; the header (poster, facts,
- * lists and tags), the plot with the awards beside it, the makers, the parts of the
- * collection, the cast, similar titles and the frames come together with TMDB's answer, a
- * skeleton until then. Without an
- * answer (no key, an error) the lists stay: a title can still be saved, or removed and
- * put back.
+ * Окно фильма или сериала. Строка названия есть сразу; шапка (постер, сведения, списки и
+ * теги), описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры
+ * приходят вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
+ * остаются: фильм всё равно можно сохранить или убрать и вернуть.
  */
 export function TitlePage(props: {
   media: Media;
   id: number;
-  /** A series: the season of the address, and how to choose another (null: none). */
+  /** У сериала — сезон из адреса и как выбрать другой (null — никакой). */
   season?: number;
   onSeason?: (n: number | null) => void;
 }) {
@@ -174,14 +171,14 @@ export function TitlePage(props: {
   const nav = useOverlay();
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     useTitle(media, id, nav.item);
-  // The season of the address, when the series has it: once it comes, its plot, cast and
-  // writers stand in for the series' own.
+  // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
+  // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
   const [passed, sentinel] = usePassed();
-  // The top the card found the title in: of its type, or of the other type of its kind
-  // on TMDB when IMDb counts it otherwise (a cartoon or not).
+  // Топ, в котором фильм нашла карточка: своего типа или соседнего, если IMDb считает его
+  // иначе, чем TMDB (мультфильм или нет).
   const place =
     card?.top && card.topKind
       ? { place: card.top, kind: card.topKind, id }
@@ -203,10 +200,10 @@ export function TitlePage(props: {
       commitMessage.remove(mine.title),
     );
     services.notify('Удалено');
-    // The window stays; the basket goes away with the record.
+    // Окно остаётся; корзина исчезает вместе с записью.
     document.getElementById('window-title')?.focus({ preventScroll: true });
   };
-  // The basket at the right of the tags' row, level with the poster's bottom.
+  // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
@@ -218,7 +215,7 @@ export function TitlePage(props: {
           <TrashButton onConfirm={remove} />
         </div>
       )}
-      {/* Gone up out of sight: the sticky bar takes over. */}
+      {/* Уехало вверх, за край: его сменяет липкая полоса. */}
       <span
         ref={sentinel}
         aria-hidden="true"
@@ -233,8 +230,8 @@ export function TitlePage(props: {
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} className="max-lg:hidden" />
       </StickyBar>
-      {/* The frame starts at the window's top edge, behind the title row and the header,
-          and spans the window: on a very wide screen the page stands in its middle. */}
+      {/* Кадр начинается у верхнего края окна, за названием и шапкой, и занимает всю его
+          ширину: на очень широком экране страница стоит посередине. */}
       <div className="relative">
         {data?.backdrop && (
           <div aria-hidden="true" className="window-backdrop">
@@ -256,12 +253,15 @@ export function TitlePage(props: {
           {data && base && card ? (
             <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
               <Poster
-                item={base}
+                item={{
+                  poster: base.poster,
+                  kind: mine?.kind ?? base.kind,
+                }}
                 sizes={GRID_SIZES}
                 testId="window-poster"
                 className="col-start-1 self-start"
               />
-              {/* Beside the poster: the facts at its top, the lists and tags at its bottom. */}
+              {/* Рядом с постером: сведения у верха, списки и теги у низа. */}
               <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
                 <Facts
                   base={base}
@@ -298,10 +298,11 @@ export function TitlePage(props: {
 
       {data && shown && (
         <div className={PAGE}>
-          {/* Under the header: a series' seasons; the plot, the awards at its right; then
-              the makers, cards as the cast's. */}
+          {/* Под шапкой: сезоны сериала; описание, справа от него награды; затем создатели,
+              карточками, как актёры. */}
           <Seasons
             seasons={data.seasons}
+            kind={mine?.kind ?? base?.kind ?? data.item.kind}
             chosen={chosen}
             onChoose={(n) => props.onSeason?.(n)}
           />

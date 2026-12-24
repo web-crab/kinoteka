@@ -7,15 +7,14 @@ import { Poster } from '../../shared/ui/Poster';
 import type { AwardEntry } from '../../shared/wikidata/map';
 
 /**
- * An Oscar or an Emmy of a person: the work's poster (from the person's own credits, or a
- * clapperboard in its place), the award and the year, the category in up to two lines; the work's
- * title for a screen reader alone. A link to the work when Wikidata knows its TMDB number;
- * else plain text. On a computer the card is as tall as the strip: the poster grows with it,
- * the category takes up to four lines.
+ * «Оскар» или «Эмми» человека: постер работы (из его же титров, иначе заглушка), награда и
+ * год, категория до двух строк; название работы — только для программы чтения с экрана.
+ * Ссылка на работу, если Wikidata знает её номер TMDB, иначе просто текст. На компьютере
+ * карточка высотой с ленту: постер растёт вместе с ней, категория — до четырёх строк.
  */
 export function AwardCard(props: {
   award: AwardEntry;
-  /** The work's record from the person's credits (`usePersonAwards`). */
+  /** Запись работы из титров человека (`usePersonAwards`). */
   item: Item | undefined;
 }) {
   const { award, item } = props;
@@ -36,14 +35,19 @@ export function AwardCard(props: {
         {!award.won && (
           <span className="text-mauve-400 text-xs">Номинация</span>
         )}
-        {/* The poster shows the work; a screen reader hears its title. */}
+        {/* Работу показывает постер; программа чтения с экрана слышит название. */}
         {work && <span className="sr-only">«{work.title}»</span>}
       </span>
-      {/* First on screen, last for a screen reader and in the text. */}
+      {/* На экране первый, для программы чтения с экрана и в тексте — последний. */}
       <Poster
-        item={item ?? { poster: '' }}
+        item={
+          item ?? {
+            poster: '',
+            kind: work?.media === 'tv' ? 'series' : 'film',
+          }
+        }
         sizes="(min-width: 1024px) 160px, 56px"
-        className="-order-1 w-14 flex-none self-start rounded-lg! text-[11px] leading-tight lg:w-auto lg:self-stretch"
+        className="-order-1 w-14 flex-none self-start rounded-lg! lg:w-auto lg:self-stretch"
       />
     </>
   );

@@ -1,34 +1,34 @@
-import { Clapperboard } from 'lucide-react';
 import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
 import type { Item } from '../domain/types';
 import { cx } from '../lib/cx';
-import { NO_PICTURE, TmdbImage } from './TmdbImage';
+import { Placeholder } from './Placeholder';
+import { TmdbImage } from './TmdbImage';
 
-/** w780 only goes to big screens with dense pixels: a TV, a 4K monitor. */
+/** w780 достаётся только большим экранам с плотными пикселями: телевизору, монитору 4K. */
 const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500', 'w780'];
 
 /**
- * A 2:3 poster; without a picture, or when it won't load, a clapperboard in its place: the
- * title already stands beside it. Decorative: the card names the title. The caller sets the
- * width.
+ * Постер 2:3; нет картинки или она не загрузилась — на её месте заглушка по типу записи:
+ * название и так стоит рядом. Украшение: запись называет карточка. Ширину задаёт тот, кто
+ * вызывает.
  */
 export function Poster(props: {
-  item: Pick<Item, 'poster'>;
+  item: Pick<Item, 'poster' | 'kind'>;
   sizes: string;
   className?: string;
   imgClassName?: string;
   testId?: string;
 }) {
   const { backend } = useServices();
-  const { poster } = props.item;
-  const none = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
+  const { poster, kind } = props.item;
+  const none = <Placeholder of={kind} className={props.imgClassName} />;
   return (
     <span
       aria-hidden="true"
       data-testid={props.testId}
       className={cx(
-        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400',
+        'relative block aspect-[2/3] overflow-hidden rounded-xl bg-mauve-800',
         props.className,
       )}
     >

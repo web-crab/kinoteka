@@ -1,31 +1,33 @@
-import { UserRound } from 'lucide-react';
 import { useServices } from '../../app/context';
 import { cx } from '../lib/cx';
 import type { PersonRef } from '../tmdb/map';
-import { NO_PICTURE, TmdbImage } from './TmdbImage';
+import { Placeholder } from './Placeholder';
+import { TmdbImage } from './TmdbImage';
 
 /**
- * A person's photo in the 2:3 shape TMDB gives it, so the whole picture shows. Without a photo,
- * or when it won't load, a person's icon in its place. Decorative: the name stands beside it.
- * The caller sets the width.
+ * Фото человека 2:3, как его даёт TMDB, поэтому видно целиком. Нет фото или оно не
+ * загрузилось — на его месте заглушка по полу. Украшение: имя стоит рядом. Ширину задаёт
+ * тот, кто вызывает.
  */
 export function PersonPhoto(props: {
-  person: Pick<PersonRef, 'photo'>;
+  person: Pick<PersonRef, 'photo' | 'sex'>;
   sizes: string;
   className?: string;
   imgClassName?: string;
 }) {
   const { backend } = useServices();
-  const { photo } = props.person;
-  const none = <UserRound strokeWidth={2.2} className={NO_PICTURE} />;
-  // TMDB sizes of people: 185×278, then 421×632.
+  const { photo, sex } = props.person;
+  const none = (
+    <Placeholder of={sex ?? 'person'} className={props.imgClassName} />
+  );
+  // Размеры людей у TMDB: 185×278, затем 421×632.
   const small = backend.imageUrl(photo, 'w185');
   return (
     <span
       aria-hidden="true"
       data-testid="person-photo"
       className={cx(
-        'relative grid aspect-[2/3] place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400',
+        'relative block aspect-[2/3] overflow-hidden rounded-xl bg-mauve-800',
         props.className,
       )}
     >

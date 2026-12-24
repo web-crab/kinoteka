@@ -54,7 +54,7 @@ interface Copy {
 const copyOf = (store: Store) =>
   store.data.get('kt-dev.cache') as Copy | undefined;
 
-/** The keys on the disk, as 'omdb:tv:tt603'. */
+/** Ключи на диске, в виде 'omdb:tv:tt603'. */
 const saved = (store: Store) =>
   copyOf(store)?.state.queries.map((q) => q.queryKey.join(':')) ?? [];
 
@@ -62,7 +62,7 @@ const savedData = (store: Store, key: string) =>
   copyOf(store)?.state.queries.find((q) => q.queryKey.join(':') === key)?.state
     .data;
 
-/** The page goes to the background: another tab, the phone locked. */
+/** Страница уходит в фон: другая вкладка, телефон заблокирован. */
 function hidePage() {
   Object.defineProperty(document, 'visibilityState', {
     configurable: true,
@@ -71,7 +71,7 @@ function hidePage() {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-/** A window opens and closes: its query gets an observer for a moment. */
+/** Окно открылось и закрылось: у его запроса на миг есть наблюдатель. */
 async function openWindow(client: QueryClient, id: number) {
   const stop = new QueryObserver(client, {
     queryKey: ['tmdb', 'title', 'movie', id],
@@ -137,11 +137,11 @@ it('a window only fetched ahead writes nothing; once opened it is on the disk, a
   const queryKey = ['tmdb', 'title', 'movie', 603];
   let answers = 0;
   const queryFn = async () => ({ title: 'Матрица', answer: ++answers });
-  // A hover or a focus: the router's loader fetches the window ahead.
+  // Наведение или фокус: загрузчик роутера берёт окно заранее.
   await client.query({ queryKey, queryFn });
   await vi.advanceTimersByTimeAsync(1100);
   expect(store.set).not.toHaveBeenCalled();
-  // The window opens: the data is there and fresh, nothing is asked again.
+  // Окно открывается: данные есть и свежие, ничего не спрашивается снова.
   const stop = new QueryObserver(client, {
     queryKey,
     queryFn,
@@ -153,7 +153,7 @@ it('a window only fetched ahead writes nothing; once opened it is on the disk, a
     answer: 1,
   });
   stop();
-  // A week later its answer is focused again: the window is fetched anew and stays.
+  // Через неделю на него снова фокус: окно загружается заново и остаётся.
   await client.query({ queryKey, queryFn, staleTime: 0 });
   await vi.advanceTimersByTimeAsync(1100);
   expect(savedData(store, 'tmdb:title:movie:603')).toEqual({
@@ -169,7 +169,7 @@ it('of the windows, the disk keeps the twenty opened last, a window opened again
   await diskCache(client, 'kt-dev.', store).restore();
   client.setQueryData(['omdb', 'tv', 'tt1'], answer);
   for (let id = 0; id < 20; id++) await openWindow(client, id);
-  // Opened again: the data is fresh, nothing is fetched.
+  // Открыто снова: данные свежие, ничего не загружается.
   await openWindow(client, 0);
   for (let id = 20; id < 25; id++) await openWindow(client, id);
   await vi.advanceTimersByTimeAsync(1100);
@@ -189,7 +189,7 @@ it('the opened windows are remembered with the copy', async () => {
   await diskCache(first, 'kt-dev.', store).restore();
   for (let id = 0; id < 20; id++) await openWindow(first, id);
   await vi.advanceTimersByTimeAsync(1100);
-  // The next start: one more window opened pushes out the oldest, not the others.
+  // Следующий запуск: ещё одно открытое окно вытесняет самое старое, а не другие.
   const next = new QueryClient();
   await diskCache(next, 'kt-dev.', store).restore();
   await openWindow(next, 20);
@@ -208,7 +208,7 @@ it('a refetch that failed keeps the last answer on the disk, to be asked again',
   await diskCache(client, 'kt-dev.', store).restore();
   const queryKey = ['omdb', 'tv', 'tt1399'];
   client.setQueryData(queryKey, answer);
-  // No network: the answer stays on screen, its refetch fails.
+  // Сети нет: ответ остаётся на экране, повторный запрос падает.
   await client
     .query({ queryKey, queryFn: () => Promise.reject(new Error('offline')) })
     .catch(() => {});
@@ -263,13 +263,11 @@ it("the disk keeps OMDb's answers, awards and opened windows; not searches, the 
   expect(keepOnDisk(q(['tmdb', 'person', 1]), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'title', 'movie', 2]), opened)).toBe(false);
   expect(keepOnDisk(q(['tmdb', 'search', 'матрица']), opened)).toBe(false);
-  // A new kind of query stays in memory until the disk is told to keep it.
+  // Новый вид запроса остаётся в памяти, пока диску не велят его хранить.
   expect(keepOnDisk(q(['tmdb', 'season', 1399, 1]), opened)).toBe(false);
-  expect(keepOnDisk(q(['tmdb', 'season-window', 1399, 1]), opened)).toBe(
-    false,
-  );
+  expect(keepOnDisk(q(['tmdb', 'season-window', 1399, 1]), opened)).toBe(false);
   expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
-  // A refetch that failed keeps its answer; a first try that failed has none.
+  // Упавший повторный запрос держит свой ответ; у упавшего первого ответа нет.
   expect(keepOnDisk(q(['omdb', 'tv', 'tt1'], 'error'), opened)).toBe(true);
   expect(
     keepOnDisk(q(['omdb', 'tv', 'tt1'], 'error', DAY, false), opened),
@@ -310,7 +308,7 @@ it('an answer older than a month is not read back', async () => {
   expect(client.getQueryData(['omdb', 'tv', 'tt1'])).toBeUndefined();
 });
 
-/** A short fingerprint of a text (FNV-1a). */
+/** Короткий отпечаток текста (FNV-1a). */
 function fingerprint(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -330,9 +328,8 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     mapPersonWindow(person2975 as TmdbPerson),
     awardsOf(awards603 as WikidataAnswer),
   ];
-  // Changed what a mapper returns, its fields or its values? Raise VERSION in
-  // queryCache.ts, so a copy written by the older code is not read, and put the new
-  // fingerprint under it.
+  // Поменяли, что возвращает маппер, поля или значения? Поднимите VERSION в queryCache.ts,
+  // чтобы копию прежнего кода не читали, и впишите под ним новый отпечаток.
   const FINGERPRINTS: Record<number, string> = {
     5: 'f28cc395',
     6: 'aa83cc1a',
@@ -346,6 +343,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     19: 'f697bc61',
     20: '8284d716',
     21: '4acd5366',
+    22: '194e6567',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
