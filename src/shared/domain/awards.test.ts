@@ -22,3 +22,12 @@ it('the prizes together: the wins of all; nominations only when nothing was won'
   });
   expect(toAwards([])).toBeNull();
 });
+
+it('the prizes won stand before the ones only nominated for, else in their order', () => {
+  const awards = toAwards([
+    toAward('oscar', false, 1),
+    toAward('globe', true, 1),
+    toAward('annie', true, 2),
+  ]);
+  expect(awards?.list.map((a) => a.name)).toEqual(['globe', 'annie', 'oscar']);
+});

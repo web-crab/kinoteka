@@ -28,6 +28,7 @@ export interface Awards {
   count: number;
   /** What is counted, for a screen reader: «Оскар 7, Золотой глобус 5», «номинации: Оскар 2». */
   text: string;
+  /** The prizes won, then the ones only nominated for. */
   list: readonly Award[];
 }
 
@@ -42,7 +43,7 @@ export function toAwards(list: readonly Award[]): Awards | null {
     text:
       (won ? '' : 'номинации: ') +
       counted.map((a) => `${AWARD_NAMES[a.name]} ${a.count}`).join(', '),
-    list,
+    list: [...counted, ...list.filter((a) => a.won !== won)],
   };
 }
 
