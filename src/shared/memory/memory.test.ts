@@ -101,9 +101,9 @@ test('the Golden Globes and the Annies after the Oscars, with their categories; 
       categories: { wins: ['Музыка'], noms: ['Песня', 'Песня'] },
     },
   ]);
-  expect(memory.awards(series(94605)).map((a) => a.text)).toEqual([
-    '1 номинация на «Золотой глобус»',
-    '1 «Энни»',
+  expect(memory.awards(series(94605))).toMatchObject([
+    toAward('globe', false, 1),
+    toAward('annie', true, 1),
   ]);
 });
 
