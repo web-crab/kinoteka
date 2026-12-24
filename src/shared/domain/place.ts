@@ -13,59 +13,58 @@ import {
 import type { Kind, KindFilter, Status, View } from './types';
 
 /**
- * The catalog in the address: a list, a tag's list or the search, the type and the query;
- * or the 250 best by IMDb's score, of a type or of all.
+ * Каталог в адресе: список, список тега или поиск, тип и запрос; или 250 лучших по оценке
+ * IMDb — одного типа или всех.
  */
 export interface CatalogSearch extends RefineSearch {
   st?: Status;
-  /** Absent for «Всё». */
+  /** У «Всё» его нет. */
   kind?: Kind;
-  /** A tag's list: one tag, written as a list of one, as the tags that narrowed a list were. */
+  /** Список тега: один тег, но списком из одного, как писались теги, сужавшие список. */
   tag?: string[];
-  /** The search's query; its presence without a list is the search. */
+  /** Запрос поиска; есть он, а списка нет — это поиск. */
   q?: string;
-  /** The top of a type, or of all («Всё»); with it the rest says nothing. */
+  /** Топ типа или общий («Всё»); с ним остальное ничего не значит. */
   top?: KindFilter;
 }
 
 /**
- * Where the catalog is. On the search, in the top, on the home page and in a tag's list
- * `view.st` is the last list, which they do not show. The type (`view.kd`) is one for the
- * lists, the search and the top: a top's type is the catalog's, and stays when the top is
- * left.
+ * Где сейчас каталог. В поиске, топе, на главной и в списке тега `view.st` — последний
+ * список, на экране его нет. Тип (`view.kd`) один у списков, поиска и топа: тип топа — тип
+ * каталога и остаётся, когда из топа ушли.
  */
 export interface CatalogPlace {
   view: View;
   searching: boolean;
-  /** The search's query; '' on its first page and on a list. */
+  /** Запрос поиска; '' — на его первой странице и в списке. */
   q: string;
-  /** The 250 best of a type or of all by IMDb's score; absent elsewhere. */
+  /** 250 лучших типа или всех по оценке IMDb; вне топа его нет. */
   top?: KindFilter;
-  /** A tag's list: the titles that carry the tag, whatever their list; one tag at a time. */
+  /** Список тега: записи с ним из всех списков; тег один. */
   tag?: string;
   /**
-   * What narrows a list beyond its type; absent: nothing. Lists only, and only the filters
-   * the list's type has (`refineFor`).
+   * Чем список сужен, кроме типа; нет — ничем. Только у списков и только фильтры, которые
+   * есть у типа (`refineFor`).
    */
   refine?: Refine;
-  /** The order of a list; absent: the last changed first. Lists only. */
+  /** Порядок списка; нет — сначала изменённые последними. Только у списков. */
   order?: Order;
-  /** The home page, the shelves: the bare address. `view` is the last list, which it does not show. */
+  /** Главная с полками: пустой адрес. `view` — последний список, на ней его нет. */
   home?: true;
 }
 
 export const refineOf = (p: CatalogPlace): Refine => p.refine ?? NO_REFINE;
 export const orderOf = (p: CatalogPlace): Order => p.order ?? 'recent';
 
-/** A choice and an order as an address spells them: only what is chosen. */
+/** Выбор и порядок, как их пишет адрес: только выбранное. */
 const writeRefine = (refine: Refine, order: Order): RefineSearch => ({
   ...(order !== 'recent' && { by: order }),
   ...refine,
 });
 
 /**
- * A place with other filters and order: absent when nothing is chosen. Of the filters, only
- * those the place's type has stay.
+ * Место с другими фильтрами и порядком; ничего не выбрано — их нет. Из фильтров остаются
+ * только те, что есть у типа места.
  */
 export function withRefine(
   p: CatalogPlace,
@@ -84,7 +83,7 @@ export function withRefine(
   };
 }
 
-/** The catalog's part of a parsed address: what it knows, nothing else. */
+/** Часть каталога в разобранном адресе: только то, что он знает. */
 export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   const s: CatalogSearch = {};
   if (isStatus(raw.st)) s.st = raw.st;
@@ -93,17 +92,17 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
     ? raw.tag.find((t): t is string => typeof t === 'string')
     : undefined;
   if (tag !== undefined) s.tag = [tag];
-  // A query of digits or `true` comes parsed: it is still text.
+  // Запрос из цифр или `true` приходит разобранным: это всё равно текст.
   if (raw.q !== undefined && raw.q !== null && typeof raw.q !== 'object') {
     s.q = String(raw.q as string | number | boolean);
   }
   if (isKindFilter(raw.top)) s.top = raw.top;
   const order = ORDERS.find(([o]) => o === raw.by)?.[0] ?? 'recent';
-  // The filters are a type's own: an address keeps those its type has.
+  // Фильтры у каждого типа свои: в адресе остаются те, что есть у его типа.
   return { ...s, ...writeRefine(refineFor(raw, s.kind ?? 'all'), order) };
 }
 
-/** The place an address shows; a bare address shows the home page. */
+/** Место, которое показывает адрес; пустой — главную. */
 export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   if (s.top) {
     return {
@@ -121,8 +120,8 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   if (s.st === undefined && s.kind === undefined && tag === undefined) {
     return { view: last, searching: false, q: '', home: true };
   }
-  // A tag is a list of its own, whatever list the address names with it: the last one
-  // stays under it.
+  // Тег — сам себе список, какой бы список ни назвал адрес рядом с ним: под ним остаётся
+  // последний.
   const place: CatalogPlace =
     tag === undefined
       ? { view: { st: s.st ?? DEFAULT_VIEW.st, kd }, searching: false, q: '' }
@@ -130,7 +129,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   return withRefine(place, s, s.by ?? 'recent');
 }
 
-/** The address of a place, written out in full. */
+/** Адрес места, полностью. */
 export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.top) return { top: p.top };
   if (p.home) return {};
@@ -138,18 +137,18 @@ export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.tag !== undefined) s.tag = [p.tag];
   else if (!p.searching) s.st = p.view.st;
   if (p.view.kd !== 'all') s.kind = p.view.kd;
-  // An empty query is the search's first page.
+  // Пустой запрос — первая страница поиска.
   if (p.searching) s.q = p.q;
   else Object.assign(s, writeRefine(refineOf(p), orderOf(p)));
   return s;
 }
 
-/** An address with the catalog's part replaced; a window's own part (a person's order) stays. */
+/** Адрес с заменённой частью каталога; часть окна (порядок у человека) остаётся. */
 export function withCatalog(
   prev: Record<string, unknown>,
   next: CatalogSearch,
 ): Record<string, unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the catalog's part goes
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- часть каталога уходит
   const { st, kind, tag, q, top, ...own } = prev;
   for (const key of REFINE_KEYS) delete own[key];
   return { ...own, ...next };
@@ -158,22 +157,22 @@ export function withCatalog(
 export const sameView = (a: View, b: View): boolean =>
   a.st === b.st && a.kd === b.kd;
 
-/** A list or a tag's list: what has a grid under a head of its own. */
+/** Список или список тега: то, у чего сетка под своей шапкой. */
 const isList = (p: CatalogPlace): boolean => !(p.searching || p.top || p.home);
 
-/** The list on screen; none on the home page, on the search, in the top and in a tag's list. */
+/** Список на экране; на главной, в поиске, топе и списке тега его нет. */
 export function listOf(p: CatalogPlace): Status | null {
   return isList(p) && p.tag === undefined ? p.view.st : null;
 }
 
-/** The tag whose list is on screen; null on a list and anywhere else. */
+/** Тег, чей список на экране; в обычном списке и везде ещё — null. */
 export const tagOf = (p: CatalogPlace): string | null => p.tag ?? null;
 
-/** The filters and the order of a list go with it to another one; elsewhere there are none. */
+/** Фильтры и порядок переходят из списка в список; в других местах их нет. */
 const onList = (p: CatalogPlace, list: CatalogPlace): CatalogPlace =>
   isList(p) ? withRefine(list, refineOf(p), orderOf(p)) : list;
 
-/** A list: one at a time. The type, the filters and the order stay; a tag's list is left. */
+/** Список, один. Тип, фильтры и порядок остаются; со списка тега уводит. */
 export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
   return onList(p, {
     view: { st, kd: p.view.kd },
@@ -183,34 +182,34 @@ export function pickList(p: CatalogPlace, st: Status): CatalogPlace {
 }
 
 /**
- * A tag: a list like any other, of the titles that carry it, whatever their list. The
- * list left stays under it, as under the search.
+ * Тег: такой же список, из записей с ним, в каком бы списке они ни были. Прежний список
+ * остаётся под ним, как под поиском.
  */
 export function pickTag(p: CatalogPlace, tag: string): CatalogPlace {
   return onList(p, { view: p.view, searching: false, q: '', tag });
 }
 
 /**
- * The same place of another type: a top of that type, the search of it, or the list with
- * the filters that type has.
+ * То же место с другим типом: его топ, его поиск или список — в том же порядке, но без
+ * фильтров: они только у того типа, где их выбрали. Открытый тип остаётся как есть.
  */
 export function pickKind(p: CatalogPlace, kd: KindFilter): CatalogPlace {
-  return p.top
-    ? pickTop(p, kd)
-    : withRefine({ ...p, view: { ...p.view, kd } }, refineOf(p));
+  if (p.top) return pickTop(p, kd);
+  if (p.view.kd === kd) return p;
+  return withRefine({ ...p, view: { ...p.view, kd } }, NO_REFINE);
 }
 
-/** The home page; the list under it stays, for the search and the tops. */
+/** Главная; список под ней остаётся — для поиска и топов. */
 export function pickHome(p: CatalogPlace): CatalogPlace {
   return { view: p.view, searching: false, q: '', home: true };
 }
 
-/** The top of a type or of all, the catalog's type from then on; the list under it stays. */
+/** Топ типа или общий, с ним меняется тип каталога; список под ним остаётся. */
 export function pickTop(p: CatalogPlace, kind: KindFilter): CatalogPlace {
   return { view: { ...p.view, kd: kind }, searching: false, q: '', top: kind };
 }
 
-/** The search for a query, of the place's type; the list under it stays. */
+/** Поиск по запросу, с типом места; список под ним остаётся. */
 export function searchFor(p: CatalogPlace, q: string): CatalogPlace {
   return { view: p.view, searching: true, q };
 }

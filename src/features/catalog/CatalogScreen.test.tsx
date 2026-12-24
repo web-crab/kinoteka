@@ -22,6 +22,11 @@ const main = () => screen.getByRole('main');
 /** Карточка «Аркейна», как её слышит программа чтения с экрана. */
 const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
+/** Тип над списком. */
+const kind = (name: string | RegExp) => screen.getByRole('tab', { name });
+/** Чип фильтра; имя — с числом фильмов. */
+const chip = (name: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
 /** Два чипа фильтров, какими их находят тесты. */
 const TENSE = 'Напряжённый';
 const ACCLAIMED = 'Признан';
@@ -48,10 +53,10 @@ it('shows status tabs with counts', async () => {
 
 it('a type narrows the list, but every list keeps counting all its titles', async () => {
   const { user } = await renderApp();
-  const kinds = screen.getByRole('group', { name: 'Тип' });
-  expect(within(kinds).getAllByRole('link')).toHaveLength(5);
-  await user.click(tab('Мультфильмы 2'));
-  expect(tab('Мультфильмы 2')).toHaveAttribute('aria-current', 'page');
+  const kinds = screen.getByRole('tablist', { name: 'Тип' });
+  expect(within(kinds).getAllByRole('tab')).toHaveLength(5);
+  await user.click(kind('Мультфильмы 2'));
+  expect(kind('Мультфильмы 2')).toHaveAttribute('aria-selected', 'true');
   expect(cards()).toHaveLength(2);
   expect(tab('Напотом 3')).toBeVisible();
   expect(tab('Топчик 3')).toBeVisible();
@@ -99,31 +104,30 @@ it('the order is in the address: the best first, then back to the last changed f
   expect(router.state.location.search).toEqual({ st: 'liked' });
 });
 
-it("the filters are a type's own, a row always there, and «Всё» has the two any title fits: they narrow the list and the types' counts, the title keeps counting the list", async () => {
+it("the filters are a type's own, a row always there, and «Всё» has the two any title fits: they narrow the open type alone, the title and the other types keep counting the list", async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
   const search = () => router.state.location.search;
   // Их ничто не открывает: они есть, как только есть память, и над всеми типами сразу тоже.
   expect(await screen.findByRole('group', { name: 'Фильтры' })).toBeVisible();
-  await user.click(tab(TENSE));
+  await user.click(chip(TENSE));
   expect(search()).toEqual({ st: 'liked', tone: 'tense' });
   expectCards(['Матрица 1999', 'Аркейн 2021–2024']);
   expect(screen.getByRole('heading', { name: 'Топчик 3' })).toBeVisible();
-  expect(tab('Всё 2')).toBeVisible();
-  // Тип оставляет тон, который у него тоже есть.
-  await user.click(tab('Фильмы 1'));
-  expectCards(['Матрица 1999']);
-  await user.click(tab(ACCLAIMED));
+  expect(kind('Всё 2')).toBeVisible();
+  // Соседний тип о выборе не знает: ни его счётчик, ни его список.
+  await user.click(kind('Фильмы 2'));
+  expect(search()).toEqual({ st: 'liked', kind: 'film' });
+  expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
+  await user.click(chip(TENSE));
+  await user.click(chip(ACCLAIMED));
   const chosen = { kind: 'film', tone: 'tense', best: true };
   expect(search()).toEqual({ st: 'liked', ...chosen });
   // Другой список их оставляет.
   await user.click(tab('Напотом 3'));
   expect(search()).toEqual({ st: 'later', ...chosen });
-  // Другой тип берёт то, что у него есть: у мультсериала тона нет.
-  await user.click(tab(/^Мультсериалы/));
-  expect(search()).toEqual({ st: 'later', kind: 'animseries', best: true });
-  expect(tab(ACCLAIMED)).toHaveAttribute('aria-current', 'page');
+  expect(chip(ACCLAIMED)).toHaveAttribute('aria-pressed', 'true');
   await user.click(tab('Сбросить'));
-  expect(search()).toEqual({ st: 'later', kind: 'animseries' });
+  expect(search()).toEqual({ st: 'later', kind: 'film' });
 });
 
 // Пространственная навигация браузера берёт ближайшее в сторону стрелки, а карточка под
@@ -240,12 +244,12 @@ it('types count what the place holds: a list, or a tag in every list', async () 
     'Мультфильмы 0',
     'Мультсериалы 1',
   ]) {
-    expect(tab(name)).toBeVisible();
+    expect(kind(name)).toBeVisible();
   }
   await user.click(tab('С друзьями 2'));
-  expect(tab('Всё 2')).toBeVisible();
-  expect(tab('Фильмы 1')).toBeVisible();
-  await user.click(tab('Мультфильмы 1'));
+  expect(kind('Всё 2')).toBeVisible();
+  expect(kind('Фильмы 1')).toBeVisible();
+  await user.click(kind('Мультфильмы 1'));
   expectCards(['Напотом Унесённые призраками 2001']);
   // Списки и теги считают всё своё, какой бы тип ни был выбран.
   expect(tab('Топчик 3')).toBeVisible();
