@@ -1,8 +1,17 @@
-import { cards, choice, expect, filters, login, test } from './fixtures';
+import {
+  cards,
+  choice,
+  expect,
+  filters,
+  kindTab,
+  login,
+  reset,
+  test,
+} from './fixtures';
 
-// The TV's remote: the browser's own spatial navigation moves the focus with the arrows. It
-// takes the nearest thing in the arrow's direction, and a TV's screen is wide: what stands
-// far along a row loses to a card under it.
+// Пульт телевизора: фокус стрелками двигает пространственная навигация самого браузера. Она
+// берёт ближайшее в сторону стрелки, а экран телевизора широкий: далёкое в своём ряду
+// проигрывает карточке под ним.
 test.use({
   launchOptions: { args: ['--enable-spatial-navigation'] },
   viewport: { width: 1920, height: 1080 },
@@ -16,25 +25,25 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await login(page);
   await expect(cards(page)).toHaveCount(3);
   const press = (key: string) => page.keyboard.press(key);
-  // What the row has to press, in its order: a chip that would leave nothing is no stop.
-  const stops = filters(page).locator('a:visible');
+  // Что в ряду нажимается, по порядку: чип, который ничего не оставит, — не остановка.
+  const stops = filters(page).locator('a:visible, button:enabled:visible');
   const focused = page.locator(':focus');
-  const lastType = page.getByRole('link', { name: /^Мультсериалы/ });
+  const lastType = kindTab(page, 'Мультсериалы');
 
-  // The types end far from the order at the right, and the third card stands nearer.
+  // Типы кончаются далеко от порядка справа, третья карточка ближе.
   await lastType.focus();
   await press('ArrowRight');
   await expect(page.getByRole('button', { name: 'Недавние' })).toBeFocused();
   await press('ArrowLeft');
   await expect(lastType).toBeFocused();
-  // From a type ↓ is the filters' row, not the card under the type.
-  await page.getByRole('link', { name: /^Фильмы/ }).focus();
+  // С типа ↓ — ряд фильтров, а не карточка под типом.
+  await kindTab(page, 'Фильмы').focus();
   await press('Enter');
   await expect(cards(page)).toHaveCount(2);
   await press('ArrowDown');
   await expect(stops.first()).toBeFocused();
-  // → goes chip by chip, over those that are not to be pressed, and the row ends where it
-  // ends: no card far below it.
+  // → идёт по чипам мимо тех, что не нажимаются, и на конце ряда останавливается: не
+  // уходит в карточку далеко под ним.
   const last = (await stops.count()) - 1;
   expect(last).toBeGreaterThan(1);
   for (let i = 1; i <= last; i++) {
@@ -43,18 +52,18 @@ test("the remote walks a list's head by rows: along the types to the order, down
   }
   await press('ArrowRight');
   await expect(stops.nth(last)).toBeFocused();
-  // Under the row, the cards; over them, the row.
+  // Под рядом — карточки, над ними — ряд.
   await press('ArrowDown');
   await expect(cards(page).and(focused)).toHaveCount(1);
   await press('ArrowUp');
   await expect(stops.and(focused)).toHaveCount(1);
-  // «Сбросить» ends the row; pressed, it is gone, and the first choice has the focus.
+  // «Сбросить» — конец ряда; нажатое, исчезает, и фокус у первого чипа.
   await choice(page, 'Признан').focus();
   await press('Enter');
-  await expect(choice(page, 'Сбросить')).toBeVisible();
+  await expect(reset(page)).toBeVisible();
   for (let i = await stops.count(); i > 0; i--) await press('ArrowRight');
-  await expect(choice(page, 'Сбросить')).toBeFocused();
+  await expect(reset(page)).toBeFocused();
   await press('Enter');
-  await expect(choice(page, 'Сбросить')).toBeHidden();
+  await expect(reset(page)).toBeHidden();
   await expect(stops.first()).toBeFocused();
 });

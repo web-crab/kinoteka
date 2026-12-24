@@ -95,7 +95,6 @@ const FILTER_KEYS = [
   'ep',
   'vol',
   'best',
-  'real',
   'ended',
 ] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
@@ -129,8 +128,6 @@ interface Filter {
    * they know of stays, its choices that fit nothing among them.
    */
   known: (card: Card) => boolean;
-  /** Shown only where the row has room for it: the user's «если влезет». */
-  spare?: true;
 }
 
 const hasGenres = ({ facts }: Card) => facts.genres.length > 0;
@@ -164,8 +161,8 @@ const BEST: Filter = {
 const SHORT_FILM: Filter = {
   key: 'len',
   label: 'Длина',
-  choices: [['short', 'До 1 ч 40 мин']],
-  which: ({ facts }) => (upTo(facts.runtime, 100) ? 'short' : null),
+  choices: [['short', 'До 2 ч']],
+  which: ({ facts }) => (upTo(facts.runtime, 120) ? 'short' : null),
   known: hasMinutes,
 };
 
@@ -211,16 +208,6 @@ const CARTOON_YEARS: Filter = {
   known: hasYear,
 };
 
-/** Real events: a life or history, by IMDb's genres. */
-const REAL: Filter = {
-  key: 'real',
-  label: 'На реальных событиях',
-  choices: [[true, 'На реальных событиях']],
-  which: ({ facts }) => has(facts.genres, 'History', 'Biography') || null,
-  known: hasGenres,
-  spare: true,
-};
-
 /** How much of a series there is: one season. */
 const MINI: Filter = {
   key: 'vol',
@@ -264,7 +251,7 @@ const ENDED: Filter = {
  */
 const FILTERS: Record<KindFilter, readonly Filter[]> = {
   all: [TONE, BEST],
-  film: [TONE, BEST, SHORT_FILM, FILM_YEARS, REAL],
+  film: [TONE, BEST, SHORT_FILM, FILM_YEARS],
   series: [TONE, BEST, MINI, SHORT_EPISODES, ENDED],
   cartoon: [BEST, CARTOON_YEARS],
   animseries: [BEST, EPISODES, ENDED],
@@ -305,20 +292,18 @@ export function refineCards(
 }
 
 /**
- * How many cards each type would show: its own, and «Всё» all of them, under the choices
- * the type keeps (`refineFor`). The counts of a type's tabs.
+ * Счётчики вкладок типов: у открытого — сколько карточек оставил выбор, у остальных — все
+ * их карточки («Всё» — весь список): фильтры соседних вкладок не касаются.
  */
 export function countKinds(
   cards: readonly Card[],
-  r: Refine = NO_REFINE,
+  r: Refine,
+  open: KindFilter,
 ): Record<KindFilter, number> {
   return Object.fromEntries(
     KIND_FILTERS.map(([kind]) => {
-      const kept = refineFor(r, kind);
-      const shown = cards.filter(
-        (c) => kindMatches(c.item, kind) && matches(c, kept, kind),
-      );
-      return [kind, shown.length];
+      const own = cards.filter((c) => kindMatches(c.item, kind));
+      return [kind, (kind === open ? refineCards(own, r, kind) : own).length];
     }),
   ) as Record<KindFilter, number>;
 }
@@ -370,8 +355,6 @@ export interface ChipGroup {
   key: FilterKey;
   /** What it chooses, for a screen reader: «Тон»; a switch's own words. */
   label: string;
-  /** The row goes without it where it has no room for it. */
-  spare: boolean;
   chips: Chip[];
 }
 
@@ -395,7 +378,6 @@ export function chipGroups(
       return {
         key: f.key,
         label: f.label,
-        spare: f.spare === true,
         chips: f.choices.map(([value, label]) => {
           const selected = r[f.key] === value;
           return {

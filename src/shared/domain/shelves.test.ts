@@ -154,14 +154,14 @@ describe('the shelves of the home page', () => {
     expect(build(many(2)).carousel).toEqual([]);
   });
 
-  it('short films: up to 1 h 40, no series, the best first; counted and linked to «Напотом»', () => {
+  it('short films: up to 2 h, no series, the best first; counted and linked to «Напотом»', () => {
     const short = [
-      card({ minutes: 100, rating: 6 }),
+      card({ minutes: 120, rating: 6 }),
       card({ minutes: 80, rating: 8 }),
       card({ minutes: 95, rating: 7 }),
     ];
     const rest = [
-      card({ minutes: 101 }),
+      card({ minutes: 121 }),
       card({ minutes: 0 }),
       card({ minutes: 45, kind: 'series' }),
     ];

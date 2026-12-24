@@ -1,9 +1,9 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
 /**
- * Only the preview server answers: any other address is cut off. The loader of index.html
- * (src/app/loader.ts) is not drawn: it holds the page for its first seconds, and a click
- * under it waits, or is retried with the page scrolled elsewhere.
+ * Отвечает только сервер предпросмотра: любой другой адрес отрезан. Загрузчик из index.html
+ * (src/app/loader.ts) не рисуется: он держит страницу первые секунды, и щелчок под ним ждёт
+ * или повторяется, когда страница уже прокручена.
  */
 export const test = base.extend({
   context: async ({ context }, provide) => {
@@ -22,7 +22,7 @@ export const test = base.extend({
 
 export { expect };
 
-/** Logs in with the password of the test login file. */
+/** Входит с паролем тестового файла входа. */
 export async function login(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Вход' });
   await dialog.getByLabel('Пароль').fill('kinoteka-test');
@@ -33,14 +33,22 @@ export async function login(page: Page) {
 export const statusTab = (page: Page, name: string) =>
   page.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
 
-/** The filters' row over a list. */
+/** Тип над списком. */
+export const kindTab = (page: Page, name: string) =>
+  page.getByRole('tab', { name: new RegExp(`^${name} \\d+$`) });
+
+/** Ряд фильтров над списком. */
 export const filters = (page: Page) =>
   page.getByRole('group', { name: 'Фильтры' });
 
-/** A choice of the filters by its words, or «Сбросить» after them. */
+/** Чип фильтра по его словам; в имени кнопки за ними — число фильмов. */
 export const choice = (page: Page, name: string) =>
-  filters(page).getByRole('link', { name, exact: true });
+  filters(page).getByRole('button').filter({ hasText: name });
 
-/** The titles' cards of the page: not the type, the filters and the order over a list. */
+/** «Сбросить» после чипов. */
+export const reset = (page: Page) =>
+  filters(page).getByRole('link', { name: 'Сбросить' });
+
+/** Карточки записей на странице: не тип, не фильтры и не порядок над списком. */
 export const cards = (page: Page) =>
   page.getByRole('main').locator('a[href*="/movie/"], a[href*="/tv/"]');

@@ -82,7 +82,7 @@ const JAWS = film(
 const LEON = film(
   4,
   'Леон',
-  { year: 1994, genres: ['Action', 'Crime', 'Drama'], runtime: 100 },
+  { year: 1994, genres: ['Action', 'Crime', 'Drama'], runtime: 120 },
   { rating: 7.9, top: 200, topKind: 'film' },
 );
 const TERMINAL = film(
@@ -254,7 +254,7 @@ const FRIEREN = card(
     seasons: 2,
     episodes: 38,
   },
-  // In its top, past the first hundred.
+  // В своём топе, но ниже первой сотни.
   { rating: 8.9, top: 140, topKind: 'animseries' },
 );
 const RICK = card(
@@ -273,7 +273,7 @@ const ANIME = [ARCANE, NARUTO, FRIEREN, RICK];
 
 const ALL = [...FILMS, ...SERIES, ...CARTOONS, ...ANIME];
 const names = (cards: readonly Card[]) => cards.map((c) => c.item.title);
-/** The titles a choice leaves of a type's list. */
+/** Названия, которые выбор оставляет в списке типа. */
 const only = (cards: readonly Card[], kind: KindFilter, r: Refine) =>
   names(refineCards(cards, r, kind));
 
@@ -292,7 +292,7 @@ describe('the tone of genres', () => {
     }
     expect(toneOf(['Adventure', 'Family', 'Fantasy'])).toBe('light');
     expect(toneOf(['Musical', 'Romance'])).toBe('light');
-    // A family film stays light with a fight in it.
+    // Семейный фильм остаётся лёгким и с драками.
     expect(toneOf(['Action', 'Adventure', 'Family'])).toBe('light');
     expect(toneOf(['Biography', 'Drama', 'Family'])).toBe('serious');
     expect(toneOf(['Drama', 'Musical', 'Romance'])).toBe('serious');
@@ -397,7 +397,7 @@ describe('refineCards', () => {
     ]);
   });
 
-  it('a short film: up to 1 h 40; unknown, not one', () => {
+  it('a short film: up to 2 h; unknown, not one', () => {
     expect(only(FILMS, 'film', { len: 'short' })).toEqual(['Леон']);
   });
 
@@ -410,7 +410,7 @@ describe('refineCards', () => {
   });
 
   it('an animated series by its episodes: fewer than 30, 30 and more; unknown, neither', () => {
-    // IMDb counts a long anime as one season: «Наруто», 220 episodes of one.
+    // Длинное аниме у IMDb — один сезон: у «Наруто» в нём 220 серий.
     expect(only(ANIME, 'animseries', { vol: 'few' })).toEqual(['Аркейн']);
     expect(only(ANIME, 'animseries', { vol: 'many' })).toEqual([
       'Наруто',
@@ -426,7 +426,7 @@ describe('refineCards', () => {
   });
 
   it('an acclaimed film: a place in the films` top or a prize won; a score alone is not enough', () => {
-    // «Леон» by its place; «Терминал» by a Golden Globe; «Амели» has 8.3 and nominations.
+    // «Леон» — по месту, «Терминал» — по «Глобусу»; у «Амели» 8.3 и одни номинации.
     expect(only(FILMS, 'film', { best: true })).toEqual([
       'Матрица',
       'Челюсти',
@@ -436,8 +436,8 @@ describe('refineCards', () => {
   });
 
   it('an acclaimed series: a place in the series` top; an Emmy does not count', () => {
-    // An Emmy («Идёт») is known only of the cards the screen has shown: the list would
-    // change under the eyes.
+    // «Эмми» («Идёт») известен только у показанных карточек: список менялся бы на
+    // глазах.
     expect(only(SERIES, 'series', { best: true })).toEqual([
       'Чернобыль',
       'Без минут',
@@ -445,7 +445,7 @@ describe('refineCards', () => {
   });
 
   it('an acclaimed cartoon or animated series: the first hundred of its top, or a prize', () => {
-    // Their tops go low: the 250th cartoon has 6.9 («Миньоны», the 240th, is out).
+    // Их топы уходят низко: у 250-го мультфильма 6.9 («Миньоны», 240-е, не в счёт).
     expect(only(CARTOONS, 'cartoon', { best: true })).toEqual([
       'Унесённые призраками',
       'Поток',
@@ -456,10 +456,6 @@ describe('refineCards', () => {
       'Аркейн',
       'Наруто',
     ]);
-  });
-
-  it('real events: a life or history by IMDb`s genres', () => {
-    expect(only(FILMS, 'film', { real: true })).toEqual(['Пианист']);
   });
 
   it('a series that has ended', () => {
@@ -482,7 +478,7 @@ describe('refineCards', () => {
 });
 
 describe('refineFor', () => {
-  // Every filter's choice at once, as an address may spell them.
+  // Выбор всех фильтров разом, каким его может написать адрес.
   const FULL = {
     tone: 'light',
     year: 'mid',
@@ -490,7 +486,6 @@ describe('refineFor', () => {
     ep: 'short',
     vol: 'mini',
     best: true,
-    real: true,
     ended: true,
   };
 
@@ -500,7 +495,6 @@ describe('refineFor', () => {
       best: true,
       len: 'short',
       year: 'mid',
-      real: true,
     });
     expect(refineFor(FULL, 'series')).toStrictEqual({
       tone: 'light',
@@ -509,7 +503,7 @@ describe('refineFor', () => {
       ep: 'short',
       ended: true,
     });
-    // A film's middle years are no cartoon's; one season says nothing of an animated series.
+    // Средних лет фильма у мультфильма нет; один сезон о мультсериале ничего не говорит.
     expect(refineFor(FULL, 'cartoon')).toStrictEqual({ best: true });
     expect(refineFor(FULL, 'animseries')).toStrictEqual({
       best: true,
@@ -517,20 +511,12 @@ describe('refineFor', () => {
     });
   });
 
-  it('a choice two types share goes from one to the other', () => {
-    const r: Refine = { year: 'old', vol: 'many' };
-    expect(refineFor(r, 'film')).toStrictEqual({ year: 'old' });
-    expect(refineFor(r, 'cartoon')).toStrictEqual({ year: 'old' });
-    expect(refineFor(r, 'animseries')).toStrictEqual({ vol: 'many' });
-    expect(refineFor(r, 'series')).toStrictEqual({});
-  });
-
   it('every type at once keeps the tone and «Признан»', () => {
     expect(refineFor(FULL, 'all')).toStrictEqual({ tone: 'light', best: true });
   });
 
   it('what an address spells and no filter knows is no choice: nothing is chosen', () => {
-    // The values of the filters before these among them: a film up to 2 h 15, a genre.
+    // Среди них значения прежних фильтров: фильм до 2 ч 15, жанр, реальные события.
     const raw = {
       tone: 'sad',
       year: 1990,
@@ -538,7 +524,7 @@ describe('refineFor', () => {
       ep: 45,
       vol: 'huge',
       best: 'yes',
-      real: 1,
+      real: true,
       ended: undefined,
       genre: 'Comedy',
     };
@@ -557,7 +543,7 @@ describe('refineFor', () => {
 
 describe('countKinds', () => {
   it('nothing chosen: every type and all of them', () => {
-    expect(countKinds(ALL, NO_REFINE)).toEqual({
+    expect(countKinds(ALL, NO_REFINE, 'film')).toEqual({
       all: 21,
       film: 7,
       series: 4,
@@ -566,16 +552,11 @@ describe('countKinds', () => {
     });
   });
 
-  it('each type under the choices it keeps, every type at once among them', () => {
-    // The tone stays for the films, the series and «Всё»; the cartoons and the animated
-    // series keep «Признан» alone.
-    expect(countKinds(ALL, { tone: 'tense', best: true })).toEqual({
-      all: 8,
-      film: 3,
-      series: 2,
-      cartoon: 4,
-      animseries: 2,
-    });
+  it('the choices narrow the open type alone: the others count all they hold', () => {
+    const r: Refine = { tone: 'tense', best: true };
+    const whole = { all: 21, film: 7, series: 4, cartoon: 6, animseries: 4 };
+    expect(countKinds(ALL, r, 'film')).toEqual({ ...whole, film: 3 });
+    expect(countKinds(ALL, r, 'all')).toEqual({ ...whole, all: 8 });
   });
 });
 
@@ -629,7 +610,7 @@ describe('chipGroups', () => {
     kind: KindFilter,
     r: Refine = NO_REFINE,
   ) => chipGroups(cards, r, kind);
-  /** The row as the address names it: each filter with its choices and their counts. */
+  /** Ряд словами адреса: каждый фильтр с вариантами и их счётчиками. */
   const row = (cards: readonly Card[], kind: KindFilter, r?: Refine) =>
     groups(cards, kind, r).map(
       (g) =>
@@ -644,17 +625,7 @@ describe('chipGroups', () => {
       'best: true 4',
       'len: short 1',
       'year: old 1, mid 5, new 0',
-      'real: true 1',
     ]);
-  });
-
-  it('«На реальных событиях» is the one to go where the row has no room for it', () => {
-    const spare = (cards: readonly Card[], kind: KindFilter) =>
-      groups(cards, kind)
-        .filter((g) => g.spare)
-        .map((g) => g.key);
-    expect(spare(FILMS, 'film')).toEqual(['real']);
-    expect(spare(SERIES, 'series')).toEqual([]);
   });
 
   it('the series` chips', () => {
@@ -692,7 +663,7 @@ describe('chipGroups', () => {
       facts: { ...c.facts, runtime: 0 },
     }));
     expect(keys(bare, 'series')).toEqual(['tone', 'best', 'vol', 'ended']);
-    // A choice of it in the address still shows, to be taken off.
+    // Её выбор из адреса всё же виден: иначе его не снять.
     expect(keys(bare, 'series', { ep: 'short' })).toEqual([
       'tone',
       'best',
@@ -700,9 +671,9 @@ describe('chipGroups', () => {
       'ep',
       'ended',
     ]);
-    // A title the memory does not hold: only that it is not acclaimed is known.
+    // Записи нет в памяти: известно только, что она не «Признан».
     expect(keys([UNKNOWN], 'film')).toEqual(['best']);
-    // No memory at all, or an empty list: no filters.
+    // Памяти нет совсем или список пуст: фильтров нет.
     expect(keys([{ ...UNKNOWN, rating: undefined }], 'film')).toEqual([]);
     expect(keys([], 'film')).toEqual([]);
   });
@@ -713,7 +684,6 @@ describe('chipGroups', () => {
       'best: true 0',
       'len: short 0',
       'year: old 0, mid 1, new 0',
-      'real: true 0',
     ]);
   });
 
@@ -733,18 +703,16 @@ describe('chipGroups', () => {
       'best: true 1',
       'len: short 0',
       'year: old 0, mid 2, new 0',
-      'real: true 0',
     ]);
   });
 
   it('a switch is turned on and off by itself', () => {
     const r: Refine = { best: true };
-    const [, best, short, , real] = groups(FILMS, 'film', r);
+    const [, best, short] = groups(FILMS, 'film', r);
     expect(best!.chips).toHaveLength(1);
     expect(best!.chips[0]!.selected).toBe(true);
     expect(best!.chips[0]!.next).toStrictEqual({});
-    expect(real!.chips[0]!.next).toStrictEqual({ best: true, real: true });
-    // A group of one choice is a switch too.
+    // Группа из одного варианта — тоже переключатель.
     expect(short!.chips[0]!.selected).toBe(false);
     expect(short!.chips[0]!.next).toStrictEqual({ best: true, len: 'short' });
   });

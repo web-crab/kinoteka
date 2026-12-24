@@ -1,14 +1,20 @@
+import { useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp, Check } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { useCatalogPlace } from '../../app/context';
 import { tagLabel } from '../../shared/domain/filters';
-import { KIND_FILTERS, statusInfo } from '../../shared/domain/labels';
+import {
+  isKindFilter,
+  KIND_FILTERS,
+  statusInfo,
+} from '../../shared/domain/labels';
 import {
   listOf,
   orderOf,
   pickKind,
   refineOf,
   tagOf,
+  toSearch,
   withRefine,
   type CatalogPlace,
 } from '../../shared/domain/place';
@@ -16,16 +22,17 @@ import {
   isRefined,
   NO_REFINE,
   ORDERS,
-  type Chip,
   type ChipGroup,
 } from '../../shared/domain/refine';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { FilterChips } from '../../shared/ui/FilterChips';
+import { Tabs } from '../../shared/ui/Tabs';
 import { Dropdown } from './Dropdown';
 import { PlaceLink } from './PlaceLink';
 import { PlaceTitle } from './PlaceTitle';
 
-/** The order's button, a word on the types' line: lit from inside while its menu is open. */
+/** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
 const orderClass = (open: boolean) =>
   cx(
     '-mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
@@ -35,35 +42,22 @@ const orderClass = (open: boolean) =>
   );
 
 /**
- * A quiet word after the chips: «Сбросить». On a wide screen its padding hangs over the
- * page's edge, as the order's does: the films' whole row has room with it at 1440 px.
+ * Тихое слово после чипов: «Сбросить». На широком экране его отступ выходит за край
+ * страницы, как у кнопки порядка.
  */
 const RESET =
   'inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:-mr-3';
 
 /**
- * A choice of the filters. The chips of a group stand close, their inner corners cut and
- * the group's two ends round, so a group reads as one thing and a chip alone is a pill;
- * the chosen one is light and keeps the shape of its place.
- */
-const CHIP =
-  'inline-flex h-10 flex-none items-center rounded-[7px] px-3 text-[15px] font-semibold whitespace-nowrap first:rounded-l-full first:pl-3.5 last:rounded-r-full last:pr-3.5';
-const CHIP_LIVE =
-  'bg-mauve-900 text-mauve-100 hover:bg-mauve-800 active:scale-[0.97] current:bg-mauve-100 current:text-mauve-950 motion-safe:transition-transform';
-/** A choice that would leave nothing: an outline, nothing to press. */
-const CHIP_EMPTY = 'border border-mauve-800 text-mauve-500';
-
-/**
- * The remote's arrows over the head, its rows: the types with the order, then the filters
- * (two rows of them where a narrow window wraps the chips). The browser's spatial
- * navigation takes the nearest thing in the arrow's direction, and on a TV's wide screen
- * that is a card: → from the last type missed the order, ↓ from the order missed the
- * filters. Here ← and → walk a row, which ends at its right end; ↓ and ↑ go to the next
- * row, to its stop nearest by where it starts. Out of the rows (up, down from the filters,
- * left of a row) the browser decides.
+ * Стрелки пульта в шапке, её ряды: типы с порядком, под ними чипы (в узком окне их ряд
+ * переносится, и рядов два). Пространственная навигация браузера берёт ближайшее в сторону
+ * стрелки, а на широком экране телевизора это карточка: → с последнего типа не попадала в
+ * порядок, ↓ с порядка — в фильтры. Здесь ← и → идут по ряду до его правого конца, ↓ и ↑ —
+ * в соседний ряд, к ближайшему по началу. За краями (вверх, вниз с чипов, влево от ряда)
+ * решает браузер.
  */
 function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
-  // An open menu walks itself: its ↓ is not the row's.
+  // Открытое меню ходит само: его ↓ — не дело ряда.
   if (e.defaultPrevented) return;
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const at = document.activeElement;
@@ -87,13 +81,16 @@ function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
   to.focus();
 }
 
-/** What is on the page of a part of the head: a filter the row goes without is no stop. */
+/** Остановки пульта: всё, что нажимается и видно; выключенный чип — не остановка. */
+const CHOICE = 'a, button:enabled';
+
+/** Видимые на странице остановки части шапки. */
 const stops = (el: Element | null, what: string) =>
   [...(el?.querySelectorAll<HTMLElement>(what) ?? [])].filter(
     (stop) => stop.getClientRects().length > 0,
   );
 
-/** The stops as the rows they stand in: a row that wraps is as many as it has lines. */
+/** Остановки рядами, как они стоят: перенесённый ряд — столько рядов, сколько в нём строк. */
 function lines(all: readonly HTMLElement[]) {
   const rows: HTMLElement[][] = [];
   let top: number | undefined;
@@ -106,63 +103,44 @@ function lines(all: readonly HTMLElement[]) {
   return rows;
 }
 
-/** What the list is called: its tag, or its list. */
+/** Как называется место: тег или список. */
 function nameOf(place: CatalogPlace): string {
   const tag = tagOf(place);
   return tag === null ? statusInfo(place.view.st).name : tagLabel(tag);
 }
 
-/**
- * The type as words on a hairline, each with how many titles it would show; a coral line
- * under the chosen one, on the hairline. A link to another type is this place with that
- * type: the address takes the filters it has. A word has no padding, so the focus' ring is
- * drawn wider than it (`before`): the site's own would touch the letters.
- */
+/** Идёт в место каталога из кнопки: заменяет адрес, как `PlaceLink`, без шага истории. */
+function useGoTo() {
+  const navigate = useNavigate();
+  return (to: CatalogPlace) =>
+    void navigate({ to: '/', search: toSearch(to), replace: true });
+}
+
+/** Типы вкладками, у каждой счётчик; панель рисует `CatalogScreen`. */
 function KindSwitch(props: {
   here: CatalogPlace;
   counts: Record<KindFilter, number>;
 }) {
   const { here } = props;
+  const goTo = useGoTo();
   return (
-    <div
-      role="group"
-      aria-label="Тип"
-      className="flex w-max min-w-full gap-6 border-b border-mauve-800"
-    >
-      {KIND_FILTERS.map(([kd, name]) => {
-        const on = here.view.kd === kd;
-        return (
-          <PlaceLink
-            key={kd}
-            to={pickKind(here, kd)}
-            current={on}
-            className={cx(
-              'relative -mb-px inline-flex h-12 flex-none items-center text-[15px] font-semibold whitespace-nowrap outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-1.5 before:rounded-[9px] focus-visible:before:ring-2 focus-visible:before:ring-accent active:scale-[0.97] motion-safe:transition-transform',
-              on
-                ? 'text-mauve-50 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
-                : 'text-mauve-400 hover:text-mauve-100',
-            )}
-          >
-            {/* One run of text: the count stands on the name's line. */}
-            <span>
-              {name}{' '}
-              <i
-                className={cx(
-                  'ml-0.5 text-[13px] not-italic',
-                  on ? 'text-mauve-400' : 'text-mauve-500',
-                )}
-              >
-                {props.counts[kd]}
-              </i>
-            </span>
-          </PlaceLink>
-        );
-      })}
-    </div>
+    <Tabs
+      idPrefix="kind"
+      label="Тип"
+      tabs={KIND_FILTERS.map(([key, name]) => ({
+        key,
+        name,
+        count: props.counts[key],
+      }))}
+      value={here.view.kd}
+      onChange={(key) => {
+        if (isKindFilter(key)) goTo(pickKind(here, key));
+      }}
+    />
   );
 }
 
-/** The order of the list, in the address. */
+/** Порядок списка, в адресе. */
 function OrderMenu(props: { here: CatalogPlace }) {
   const { here } = props;
   const order = orderOf(here);
@@ -199,30 +177,10 @@ function OrderMenu(props: { here: CatalogPlace }) {
   );
 }
 
-/** A choice: a link to the list with it, or without it; nothing to press when it leaves nothing. */
-function ChipLink(props: { here: CatalogPlace; chip: Chip }) {
-  const { chip } = props;
-  if (!chip.count && !chip.selected) {
-    return <span className={cx(CHIP, CHIP_EMPTY)}>{chip.label}</span>;
-  }
-  return (
-    <PlaceLink
-      to={withRefine(props.here, chip.next)}
-      current={chip.selected}
-      className={cx(CHIP, CHIP_LIVE)}
-    >
-      {chip.label}
-    </PlaceLink>
-  );
-}
-
 /**
- * The filters: one row of chips on the page itself, the chips of a filter close together;
- * after them «Сбросить», while something is chosen: the list with no filters, its type and
- * order as they are. A wide screen wraps what the row has no room for. A filter it can go
- * without (`spare`: «На реальных событиях») is there from the page's width of a 1440 px
- * screen, where the films' row has room for it, or when it is chosen. A phone scrolls the
- * row sideways, every filter in it.
+ * Фильтры: ряд чипов прямо на странице, после них «Сбросить», пока что-то выбрано: список
+ * без фильтров, тип и порядок те же. На широком экране ряд переносится, на телефоне
+ * листается вбок.
  */
 function Filters({
   ref,
@@ -233,51 +191,35 @@ function Filters({
   here: CatalogPlace;
   groups: readonly ChipGroup[];
 }) {
+  const goTo = useGoTo();
   return (
-    <div
+    <FilterChips
       ref={ref}
-      role="group"
-      aria-label="Фильтры"
-      className="-mx-4 -mt-1 mb-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:flex-wrap lg:overflow-visible lg:p-0"
+      label="Фильтры"
+      groups={groups}
+      onToggle={(chip) => goTo(withRefine(here, chip.next))}
+      className="-mx-4 -mt-1 mb-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] max-lg:flex-nowrap lg:mx-0 lg:mt-0 lg:mb-5 lg:overflow-visible lg:p-0"
     >
-      {groups.map((group) => (
-        <div
-          key={group.key}
-          role="group"
-          aria-label={group.label}
-          className={cx(
-            'flex flex-none gap-0.5',
-            group.spare &&
-              !group.chips.some((chip) => chip.selected) &&
-              'lg:@max-[1144px]:hidden',
-          )}
-        >
-          {group.chips.map((chip) => (
-            <ChipLink key={chip.key} here={here} chip={chip} />
-          ))}
-        </div>
-      ))}
       {isRefined(refineOf(here)) && (
         <PlaceLink to={withRefine(here, NO_REFINE)} className={RESET}>
           Сбросить
         </PlaceLink>
       )}
-    </div>
+    </FilterChips>
   );
 }
 
 /**
- * Over a list's grid: its title with how many titles the list holds (neither the type nor
- * the filters change it), under it the types as words on a hairline and, at its right end,
- * the order; then the filters, one row of chips, always there. They are a type's own:
- * every type at once («Всё») has the two that fit any title. On a phone the bottom bar
- * names a plain list, so its title shows only at 0, where an empty page needs it to say
- * why; a tag's list is named here alone.
+ * Шапка над сеткой списка: название со счётчиком всего списка (ни тип, ни фильтры его не
+ * меняют), под ним вкладки типов и справа порядок, ниже фильтры типа одним рядом, всегда на
+ * странице; у «Всё» — два, которые подходят любой записи. На телефоне список уже назван
+ * нижней полосой, и название видно только при нуле: пустая страница объясняет себя сама;
+ * список тега назван только здесь.
  */
 export function ListHead(props: {
   count: number;
   kinds: Record<KindFilter, number>;
-  /** The chips of the list's type, in the order of their row. */
+  /** Чипы типа по порядку ряда. */
   groups: readonly ChipGroup[];
 }) {
   const here = useCatalogPlace();
@@ -285,24 +227,23 @@ export function ListHead(props: {
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
-  // A remote walks by where things stand, and with the focus lost it starts from the top of
-  // the page. A choice taken off under the focus is gone with it («Сбросить», once pressed):
-  // the first choice of the filters takes the focus.
+  // Пульт ходит от места фокуса, а потеряв его, начинает с верха страницы. Нажатое
+  // «Сбросить» исчезает вместе с фокусом: его берёт первый чип.
   const chosen = Object.keys(refineOf(here)).length;
   const was = useRef(chosen);
   useEffect(() => {
     const active = document.activeElement;
     if (chosen < was.current && (!active || active === document.body)) {
-      stops(filters.current, 'a')[0]?.focus();
+      stops(filters.current, CHOICE)[0]?.focus();
     }
     was.current = chosen;
   }, [chosen]);
   const onKeyDown = (e: KeyboardEvent) =>
     walk(e, [
-      // The order's button alone: the links of its open menu hang under it.
-      [...stops(types.current, 'a'), ...stops(tools.current, 'button')],
-      // The chips, then «Сбросить».
-      ...lines(stops(filters.current, 'a')),
+      // От порядка — только кнопка: ссылки его открытого меню висят под ней.
+      [...stops(types.current, CHOICE), ...stops(tools.current, 'button')],
+      // Чипы, за ними «Сбросить».
+      ...lines(stops(filters.current, CHOICE)),
     ]);
   return (
     <>
@@ -315,7 +256,7 @@ export function ListHead(props: {
       />
       <div onKeyDown={onKeyDown}>
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
-          {/* The room at the sides is for the focus' ring: a row that scrolls cuts it. */}
+          {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
           <div
             ref={types}
             className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
@@ -324,7 +265,7 @@ export function ListHead(props: {
           </div>
           <div
             ref={tools}
-            className="ml-auto flex flex-none items-center pt-2 lg:border-b lg:border-mauve-800 lg:pt-0"
+            className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
           >
             <OrderMenu here={here} />
           </div>
