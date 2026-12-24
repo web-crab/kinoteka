@@ -24,6 +24,8 @@ export interface Facts {
   episodes: number;
   /** The last year of an ended series, null while it runs, undefined when unknown. */
   ended: number | null | undefined;
+  /** The age it is for, years: 0, 6, 12, 16, 18; null unknown (the memory knows the animated ones'). */
+  age: number | null;
 }
 
 /** What a title's card shows, ready to draw. */
@@ -125,6 +127,7 @@ export function toCard(
       seasons: row?.seasons ?? 0,
       episodes: row?.episodes ?? 0,
       ended: row?.ended,
+      age: row?.age ?? null,
     },
   };
 }

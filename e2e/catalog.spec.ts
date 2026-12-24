@@ -55,13 +55,13 @@ test("a type's filters and the order of a list live in the address and survive a
   const filters = page.getByRole('group', { name: 'Фильтры' });
   const choice = (name: string) =>
     filters.getByRole('link', { name, exact: true });
-  // The filters are a type's own: every type at once has none.
-  await expect(filters).toHaveCount(0);
+  // Nothing opens them: they are there. Every type at once has the two any title fits.
+  await choice('Напряжённый').click();
+  await expect(cards(page)).toHaveCount(2);
+  // A type keeps the tone and has more of its own.
   await page.getByRole('link', { name: /^Фильмы/ }).click();
-  // They stand open: nothing opens them.
-  await choice('Напряжённое').click();
   await expect(cards(page)).toHaveCount(1);
-  await choice('Напряжённое').click();
+  await choice('Напряжённый').click();
   await choice('1990–2014').click();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Недавние' }).click();

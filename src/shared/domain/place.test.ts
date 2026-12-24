@@ -195,18 +195,18 @@ describe('every list, the filters and the order in the address', () => {
     expect(toPlace({ st: 'later' }, LAST)).toEqual(list({}));
   });
 
-  it('an address keeps only the filters its type has; every type at once has none', () => {
-    // «Эпоха» is a row of the films and of the cartoons, «Объём» and «Завершён» of the
-    // series; the tone is a film's and a series', the mood a cartoon's.
+  it('an address keeps only the filters its type has', () => {
+    // «Эпоха» is the films' and the cartoons', «Мини» the series', «Завершён» the series'
+    // and the animated series', the age a cartoon's and an animated series'; the tone is a
+    // film's, a series' and every type's at once.
     const raw = {
       st: 'later',
       by: 'year',
       tone: 'light',
-      mood: 'fun',
+      age: 'six',
       year: 'old',
       vol: 'mini',
       ended: true,
-      funny: true,
     };
     const ofSeries = readCatalogSearch({ ...raw, kind: 'series' });
     expect(ofSeries).toEqual({
@@ -233,21 +233,26 @@ describe('every list, the filters and the order in the address', () => {
       st: 'later',
       kind: 'cartoon',
       by: 'year',
-      mood: 'fun',
+      age: 'six',
       year: 'old',
     });
+    // One season says nothing of an animated series: its volume is its episodes.
     expect(readCatalogSearch({ ...raw, kind: 'animseries' })).toEqual({
       st: 'later',
       kind: 'animseries',
       by: 'year',
-      vol: 'mini',
+      age: 'six',
       ended: true,
-      funny: true,
     });
-    // The order is every list's.
-    expect(readCatalogSearch(raw)).toEqual({ st: 'later', by: 'year' });
+    // Every type at once: the tone (and «Признан»); the order is every list's.
+    expect(readCatalogSearch(raw)).toEqual({
+      st: 'later',
+      by: 'year',
+      tone: 'light',
+    });
     expect(toPlace(readCatalogSearch(raw), LAST)).toEqual({
       ...list({}),
+      refine: { ...NO_REFINE, tone: 'light' },
       order: 'year',
     });
   });
@@ -267,12 +272,12 @@ describe('every list, the filters and the order in the address', () => {
       tone: 'tense',
       best: true,
     });
-    // «Эпоха» is the cartoons' row too, with marks of its own.
+    // «Эпоха» is the cartoons' too, with marks of its own: a film's middle years are none.
     expect(as('cartoon')).toEqual({
       st: 'later',
       kind: 'cartoon',
       by: 'score',
-      year: 'mid',
+      best: true,
     });
     expect(as('animseries')).toEqual({
       st: 'later',
@@ -280,7 +285,12 @@ describe('every list, the filters and the order in the address', () => {
       by: 'score',
       best: true,
     });
-    expect(as('all')).toEqual({ st: 'later', by: 'score' });
+    expect(as('all')).toEqual({
+      st: 'later',
+      by: 'score',
+      tone: 'tense',
+      best: true,
+    });
   });
 
   it('an order without a list is still the home page, which has none', () => {
@@ -395,15 +405,13 @@ describe('moves', () => {
           by: 'year',
           year: 'old',
           tone: 'light',
-          mood: 'fun',
-          funny: true,
+          age: 'six',
           len: 'short',
-          ep: 'mid',
+          ep: 'short',
           vol: 'mini',
           best: true,
           real: true,
           ended: true,
-          fresh: true,
         },
         { kind: 'film', q: 'мат' },
       ),

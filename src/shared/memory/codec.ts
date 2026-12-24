@@ -55,6 +55,8 @@ export interface TitleRow {
   /** A series: seasons and episodes aired; 0 unknown. */
   seasons?: number;
   episodes?: number;
+  /** The age it is for, one of `AGES`; absent unknown. The animated titles alone have it. */
+  age?: number;
 }
 
 /**
@@ -74,6 +76,8 @@ export interface PackedTitles {
   ended?: string;
   seasons?: string;
   episodes?: string;
+  /** The age a title is for and one more (0+ is 1), an empty place for none. Since December 2026. */
+  age?: string;
 }
 
 // The printable ASCII signs without «"» and «\»: nothing JSON has to escape, 93 of them,
@@ -83,10 +87,20 @@ const SIGNS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i))
   .join('');
 const LOWEST = 10;
 
-const NUMBERS = ['runtime', 'imdb', 'ended', 'seasons', 'episodes'] as const;
+const NUMBERS = [
+  'runtime',
+  'imdb',
+  'ended',
+  'seasons',
+  'episodes',
+  'age',
+] as const;
 type NumberField = (typeof NUMBERS)[number];
 
 const number36 = (n: number | null | undefined) => (n ? n.toString(36) : '');
+/** What a column keeps of a title: its number; of the age one more, 0 being an age too. */
+const kept = (row: TitleRow, field: NumberField) =>
+  field === 'age' ? row.age !== undefined && row.age + 1 : row[field];
 
 /** Titles in any order; a column for each field the titles have. */
 export function packTitles(rows: readonly TitleRow[]): PackedTitles {
@@ -115,7 +129,9 @@ export function packTitles(rows: readonly TitleRow[]): PackedTitles {
   };
   for (const field of NUMBERS) {
     if (sorted.some((r) => r[field] !== undefined)) {
-      packed[field] = sorted.map((r) => number36(r[field])).join(',');
+      packed[field] = sorted
+        .map((r) => number36(kept(r, field) || 0))
+        .join(',');
     }
   }
   return packed;
@@ -216,7 +232,8 @@ export function readRow(table: TitleTable, id: number): TitleRow | null {
     if (!column) continue;
     const v = column[i]!;
     if (field === 'ended') row.ended = v || null;
-    else row[field] = v;
+    else if (field !== 'age') row[field] = v;
+    else if (v) row.age = v - 1;
   }
   return row;
 }

@@ -22,12 +22,6 @@ export const SEGMENTS =
   'gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5';
 
 /**
- * The same switch on a plate with no frame: the colour a button has under the pointer,
- * thinner. The head of a list: the type, the filters' button, the order.
- */
-export const PLATE = 'gap-0.5 rounded-xl bg-mauve-900/80 p-[3px]';
-
-/**
  * A button of a switch: the lists of a title, a person's jobs. The chosen one is lit by its
  * caller; another lights up under the pointer, as a row of the left column, and gives when pressed.
  */

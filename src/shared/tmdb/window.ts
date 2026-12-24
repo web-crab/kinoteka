@@ -1,5 +1,6 @@
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
+import { ageOfMarks } from '../memory/ages';
 import { DIRECTING } from './jobs';
 import { isMedia, toItem, type PersonRef } from './map';
 import type {
@@ -124,40 +125,13 @@ function trailerOf(videos: readonly TmdbVideo[]): string {
   return found[0]?.key ?? '';
 }
 
-// American marks in Russian terms (films, then series).
-const US_AGE: Record<string, string> = {
-  G: '0+',
-  PG: '6+',
-  'PG-13': '12+',
-  R: '18+',
-  'NC-17': '18+',
-  'TV-Y': '0+',
-  'TV-G': '0+',
-  'TV-Y7': '6+',
-  'TV-PG': '6+',
-  'TV-14': '16+',
-  'TV-MA': '18+',
-};
-
-function marks(raw: TmdbDetails, media: Media, country: string): string[] {
-  if (media === 'movie') {
-    const found = raw.release_dates?.results?.find(
-      (r) => r.iso_3166_1 === country,
-    );
-    return (found?.release_dates ?? []).map((d) => d.certification ?? '');
-  }
-  const found = raw.content_ratings?.results?.find(
-    (r) => r.iso_3166_1 === country,
-  );
-  return found ? [found.rating ?? ''] : [];
-}
-
-/** The Russian age mark, else the American one translated; '' without either. */
+/**
+ * The age mark: the Russian one, else the American one translated (`ageOfMarks`, the same
+ * the memory keeps of the animated titles); '' without either.
+ */
 export function ageOf(raw: TmdbDetails, media: Media): string {
-  const ru = marks(raw, media, 'RU').find((m) => /^\d+\+$/.test(m.trim()));
-  if (ru) return ru.trim();
-  const us = marks(raw, media, 'US').find((m) => US_AGE[m.trim()]);
-  return us ? (US_AGE[us.trim()] ?? '') : '';
+  const age = ageOfMarks(raw, media);
+  return age === null ? '' : `${age}+`;
 }
 
 /** As many frames as a strip of them shows. */

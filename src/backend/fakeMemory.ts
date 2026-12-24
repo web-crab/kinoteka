@@ -25,7 +25,8 @@ import topFixture from './fixtures/tmdb/top.json';
 // The memory the fake data repo holds, built as the monthly build builds it: what IMDb's
 // datasets say of the fixture titles (imdb.json: type, years, minutes, genres, seasons, and
 // the TMDB id the build learns from TMDB's /find), their scores and Oscars as OMDb gives
-// them (omdb.json), the tops of top.json. «Аниматрица» is a video on IMDb: not remembered.
+// them (omdb.json), the tops of top.json, the ages of the animated ones as TMDB would mark
+// them. «Аниматрица» is a video on IMDb: not remembered.
 // The dev server's big catalog adds its 41 titles and the Golden Globes of all
 // (fixtures/dev); the tops stay the same.
 
@@ -42,6 +43,8 @@ interface ImdbFixture {
   genres: string;
   seasons?: number;
   episodes?: number;
+  /** The age TMDB marks an animated title with, as the build asks it (`ages.ts`). */
+  age?: number;
 }
 
 const SMALL = {
@@ -137,6 +140,11 @@ export function fakeMemoryFile(big = false): MemoryFile {
     titles,
     links: new Map(
       Object.entries(known).map(([id, f]) => [imdbNumber(id)!, linkOf(f)]),
+    ),
+    ages: new Map(
+      Object.values(known).flatMap((f) =>
+        f.age === undefined ? [] : [[f.tmdb, f.age]],
+      ),
     ),
     episodes: new Map(
       Object.entries(known).flatMap(([id, f]) =>

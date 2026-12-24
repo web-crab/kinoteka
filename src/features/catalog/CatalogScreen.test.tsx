@@ -26,6 +26,9 @@ const cards = () =>
     .queryAllByRole('link')
     .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
+/** Two chips of the filters, as the tests find them. */
+const TENSE = 'Напряжённый';
+const ACCLAIMED = 'Признан';
 
 const startsWith = (name: string) =>
   new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,| |$)`);
@@ -105,21 +108,20 @@ it('the order is in the address: the best first, then back to the last changed f
   expect(router.state.location.search).toEqual({ st: 'liked' });
 });
 
-it("the filters are a type's own and stand open: none on «Всё»; they narrow the type's list and its tab, the title keeps counting the list", async () => {
+it("the filters are a type's own, a row always there, and «Всё» has the two any title fits: they narrow the list and the types' counts, the title keeps counting the list", async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
-  const filters = () => screen.queryByRole('group', { name: 'Фильтры' });
   const search = () => router.state.location.search;
-  expect(filters()).toBeNull();
-  await user.click(tab('Фильмы 2'));
-  // Nothing to open them with: they are there.
-  expect(filters()).toBeVisible();
-  expect(screen.queryByRole('button', { name: /^Фильтры/ })).toBeNull();
-  await user.click(tab('Напряжённое'));
-  expectCards(['Матрица 1999']);
+  // Nothing opens them: they are there once the memory is, over every type at once too.
+  expect(await screen.findByRole('group', { name: 'Фильтры' })).toBeVisible();
+  await user.click(tab(TENSE));
+  expect(search()).toEqual({ st: 'liked', tone: 'tense' });
+  expectCards(['Матрица 1999', 'Аркейн 2021–2024']);
   expect(screen.getByRole('heading', { name: 'Топчик 3' })).toBeVisible();
-  expect(tab('Фильмы 1')).toBeVisible();
-  expect(tab('Всё 3')).toBeVisible();
-  await user.click(tab('Признанное'));
+  expect(tab('Всё 2')).toBeVisible();
+  // A type keeps the tone it has too.
+  await user.click(tab('Фильмы 1'));
+  expectCards(['Матрица 1999']);
+  await user.click(tab(ACCLAIMED));
   const chosen = { kind: 'film', tone: 'tense', best: true };
   expect(search()).toEqual({ st: 'liked', ...chosen });
   // Another list keeps them.
@@ -128,7 +130,7 @@ it("the filters are a type's own and stand open: none on «Всё»; they narrow
   // Another type takes those it has: an animated series has no tone.
   await user.click(tab(/^Мультсериалы/));
   expect(search()).toEqual({ st: 'later', kind: 'animseries', best: true });
-  expect(tab('Культовое')).toHaveAttribute('aria-current', 'page');
+  expect(tab(ACCLAIMED)).toHaveAttribute('aria-current', 'page');
   await user.click(tab('Сбросить'));
   expect(search()).toEqual({ st: 'later', kind: 'animseries' });
 });
@@ -154,9 +156,10 @@ it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its ch
 it('«Сбросить» is gone once pressed, and the focus with it: the first choice of the filters takes it', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.click(tab('Фильмы 2'));
-  await user.click(tab('Признанное'));
+  await user.click(tab(ACCLAIMED));
   await user.click(tab('Сбросить'));
-  expect(tab('Напряжённое')).toHaveFocus();
+  // «Лёгкий» stands first, but nothing in the list is light: it is not to be pressed.
+  expect(tab(TENSE)).toHaveFocus();
 });
 
 it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {

@@ -39,7 +39,8 @@
     "type": "movie",
     "year": "2001",
     "runtime": 125,
-    "genres": "Adventure,Animation,Family"
+    "genres": "Adventure,Animation,Family",
+    "age": 12
   },
   "tt0328832": {
     "tmdb": "m55931",
@@ -53,7 +54,8 @@
     "type": "movie",
     "year": "2004",
     "runtime": 119,
-    "genres": "Adventure,Animation,Family"
+    "genres": "Adventure,Animation,Family",
+    "age": 6
   },
   "tt0816692": {
     "tmdb": "m157336",
@@ -90,6 +92,7 @@
     "runtime": 40,
     "genres": "Action,Adventure,Animation",
     "seasons": 2,
-    "episodes": 18
+    "episodes": 18,
+    "age": 16
   }
 }

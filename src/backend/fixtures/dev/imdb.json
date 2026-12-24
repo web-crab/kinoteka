@@ -18,7 +18,8 @@
     "type": "movie",
     "year": "1988",
     "runtime": 86,
-    "genres": "Animation,Family,Fantasy"
+    "genres": "Animation,Family,Fantasy",
+    "age": 0
   },
   "tt0103064": {
     "tmdb": "m280",
@@ -42,7 +43,8 @@
     "type": "movie",
     "year": "1994",
     "runtime": 89,
-    "genres": "Animation,Drama,Family"
+    "genres": "Animation,Drama,Family",
+    "age": 0
   },
   "tt0110413": {
     "tmdb": "m101",
@@ -70,7 +72,8 @@
     "type": "movie",
     "year": "1997",
     "runtime": 134,
-    "genres": "Adventure,Animation,Fantasy"
+    "genres": "Adventure,Animation,Fantasy",
+    "age": 12
   },
   "tt0120689": {
     "tmdb": "m497",
@@ -101,7 +104,8 @@
     "runtime": 24,
     "genres": "Action,Adventure,Animation",
     "seasons": 1,
-    "episodes": 26
+    "episodes": 26,
+    "age": 16
   },
   "tt0468569": {
     "tmdb": "m155",
@@ -125,21 +129,24 @@
     "runtime": 24,
     "genres": "Animation,Mystery,Sci-Fi",
     "seasons": 1,
-    "episodes": 37
+    "episodes": 37,
+    "age": 16
   },
   "tt0910970": {
     "tmdb": "m10681",
     "type": "movie",
     "year": "2008",
     "runtime": 98,
-    "genres": "Animation,Family,Sci-Fi"
+    "genres": "Animation,Family,Sci-Fi",
+    "age": 0
   },
   "tt1049413": {
     "tmdb": "m14160",
     "type": "movie",
     "year": "2009",
     "runtime": 96,
-    "genres": "Animation,Comedy,Family"
+    "genres": "Animation,Comedy,Family",
+    "age": 6
   },
   "tt1160419": {
     "tmdb": "m438631",
@@ -200,7 +207,8 @@
     "type": "movie",
     "year": "2017",
     "runtime": 105,
-    "genres": "Animation,Family,Fantasy"
+    "genres": "Animation,Family,Fantasy",
+    "age": 6
   },
   "tt2560140": {
     "tmdb": "t1429",
@@ -210,7 +218,8 @@
     "runtime": 24,
     "genres": "Animation,Fantasy,Sci-Fi",
     "seasons": 4,
-    "episodes": 94
+    "episodes": 94,
+    "age": 18
   },
   "tt2582802": {
     "tmdb": "m244786",
@@ -226,7 +235,8 @@
     "runtime": 23,
     "genres": "Animation,Comedy,Sci-Fi",
     "seasons": 8,
-    "episodes": 81
+    "episodes": 81,
+    "age": 18
   },
   "tt3032476": {
     "tmdb": "t60059",
@@ -269,7 +279,8 @@
     "type": "movie",
     "year": "2018",
     "runtime": 117,
-    "genres": "Action,Adventure,Animation"
+    "genres": "Action,Adventure,Animation",
+    "age": 6
   },
   "tt5753856": {
     "tmdb": "t70523",

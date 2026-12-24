@@ -196,3 +196,39 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   expect(memory.tops.film[0]!.id).toBe('movie:278');
   expect(memory.tops.all.map((i) => i.id)).toEqual(['movie:278']);
 });
+
+test('the ages gathered from TMDB go to the titles by their TMDB id; a title without a mark has none', () => {
+  const file = buildMemoryFile({
+    date: '2026-12-01',
+    titles: [
+      { ...title(245429), genres: ['Adventure', 'Animation', 'Family'] },
+      { ...title(96283), genres: ['Animation', 'Comedy', 'Family'] },
+      { ...title(95327), genres: ['Animation', 'Drama', 'War'] },
+      { ...title(11126994), type: 'tvSeries', genres: ['Action', 'Animation'] },
+    ],
+    links: new Map([
+      [245429, { media: 'movie', tmdb: 129 }],
+      [96283, { media: 'movie', tmdb: 8392 }],
+      [95327, { media: 'movie', tmdb: 12477 }],
+      [11126994, { media: 'tv', tmdb: 94605 }],
+    ]),
+    ages: new Map([
+      ['m129', 12],
+      ['m8392', 0],
+      ['m12477', null],
+      ['t94605', 16],
+      // A film of the same number as the series is another title.
+      ['m94605', 6],
+    ]),
+    episodes: new Map(),
+    oscars: {},
+    tops: { film: [], series: [], cartoon: [], animseries: [], all: [] },
+  });
+  const memory = readMemory(JSON.parse(JSON.stringify(file)))!;
+  expect(memory.title({ media: 'movie', tmdb: 129 })?.age).toBe(12);
+  expect(memory.title({ media: 'movie', tmdb: 8392 })?.age).toBe(0);
+  expect(memory.title({ media: 'movie', tmdb: 12477 })).not.toHaveProperty(
+    'age',
+  );
+  expect(memory.title({ media: 'tv', tmdb: 94605 })?.age).toBe(16);
+});
