@@ -13,6 +13,7 @@ import {
   statSync,
   symlinkSync,
 } from 'node:fs';
+import { Resolver } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -112,12 +113,29 @@ function openTunnel() {
     console.log('[perf] туннель закрыт');
     stop(1);
   });
+  let host = '';
   tunnel.stderr.on('data', (chunk) => {
-    const found = /https:\/\/[\w-]+\.trycloudflare\.com/.exec(String(chunk));
-    if (!found || tunnelUrl) return;
-    tunnelUrl = found[0];
-    console.log(`[perf] туннель ${tunnelUrl}`);
+    const found = /https:\/\/([\w-]+\.trycloudflare\.com)/.exec(String(chunk));
+    if (!found || host) return;
+    host = found[1];
+    void named(host).then(() => {
+      tunnelUrl = `https://${host}`;
+      console.log(`[perf] туннель ${tunnelUrl} — можно открывать`);
+    });
   });
+}
+
+/**
+ * Имя туннеля появляется в DNS не сразу. Спросить раньше — и роутер запомнит, что его нет:
+ * телевизор тогда не откроет адрес. Поэтому ждём его у DNS Cloudflare, мимо роутера.
+ */
+async function named(host) {
+  const dns = new Resolver();
+  dns.setServers(['1.1.1.1']);
+  for (let i = 0; i < 60; i++) {
+    if (await dns.resolve4(host).catch(() => null)) return;
+    await new Promise((done) => setTimeout(done, 1000));
+  }
 }
 
 let stopping = false;
