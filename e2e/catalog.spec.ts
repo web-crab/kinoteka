@@ -1,4 +1,13 @@
-import { cards, choice, expect, login, statusTab, test } from './fixtures';
+import {
+  cards,
+  choice,
+  expect,
+  kindTab,
+  login,
+  reset,
+  statusTab,
+  test,
+} from './fixtures';
 
 test('search → add to Топчик → visible in the tab', async ({ page }) => {
   await page.goto('');
@@ -52,13 +61,11 @@ test("a type's filters and the order of a list live in the address and survive a
   await page.goto('');
   await login(page);
   await statusTab(page, 'Топчик').click();
-  // Nothing opens them: they are there. Every type at once has the two any title fits.
+  // Их ничто не открывает: они уже есть. У всех типов сразу — два, что подходят любой записи.
   await choice(page, 'Напряжённый').click();
   await expect(cards(page)).toHaveCount(2);
-  // A type keeps the tone and has more of its own.
-  await page.getByRole('link', { name: /^Фильмы/ }).click();
-  await expect(cards(page)).toHaveCount(1);
-  await choice(page, 'Напряжённый').click();
+  // Другой тип открывается без них, у него свои.
+  await kindTab(page, 'Фильмы').click();
   await choice(page, '1990–2014').click();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Недавние' }).click();
@@ -68,10 +75,10 @@ test("a type's filters and the order of a list live in the address and survive a
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
   await expect(choice(page, '1990–2014')).toHaveAttribute(
-    'aria-current',
-    'page',
+    'aria-pressed',
+    'true',
   );
-  await choice(page, 'Сбросить').click();
+  await reset(page).click();
   await expect(page).toHaveURL(/kind=film/);
   await expect(page).not.toHaveURL(/year=/);
 });
@@ -117,15 +124,15 @@ test('on the poster: the score and the top place at the upper left, the award at
   expect(poster.y + poster.height - (award.y + award.height)).toBeLessThan(
     near,
   );
-  // No pointer needed: the length is under the title.
+  // Наводить не нужно: длина стоит под названием.
   await expect(card.getByText('1999, 2 ч 16 мин')).toBeVisible();
 
-  // A title not in the catalog: «Напотом» in its poster's upper right corner.
+  // Записи нет в каталоге: «Напотом» в правом верхнем углу её постера.
   const found = page.getByRole('region', { name: 'Все результаты' });
   const later = found.getByRole('button', {
     name: 'Напотом: Матрица: Перезагрузка',
   });
-  // Away from the cards: under the pointer a poster's picture grows.
+  // Прочь от карточек: под указателем картинка постера растёт.
   await page.mouse.move(0, 0);
   const corner = (await later.boundingBox())!;
   const its = (await found
@@ -135,7 +142,7 @@ test('on the poster: the score and the top place at the upper left, the award at
     1,
   );
   expect(Math.abs(corner.y - its.y)).toBeLessThan(1);
-  // A press saves the title and opens no window.
+  // Нажатие сохраняет запись и не открывает окна.
   await later.click();
   await expect(later).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -1,62 +1,75 @@
+import type { ReactNode, Ref } from 'react';
 import { cx } from '../lib/cx';
 
 export interface FilterChip {
   key: string;
-  name: string;
-  /** How many titles the chip would leave; zero — nothing to find, the chip is off. */
+  label: string;
+  /** Сколько записей оставит чип; ноль — искать нечего, чип выключен. */
   count: number;
+  selected: boolean;
+}
+
+export interface FilterChipGroup {
+  key: string;
+  /** Что выбирает группа, для программы чтения с экрана: «Тон». */
+  label: string;
+  chips: readonly FilterChip[];
 }
 
 /**
- * Chips of filters, for a future screen: each inner list is one filter («Настроение»,
- * «Годы»), its options stand 2 px apart and share one rounded outline; a filter of one
- * option is a lone pill. Any number of chips may be chosen (`aria-pressed`); the chosen
- * one is light with dark text.
+ * Чипы фильтров. Группа — один фильтр («Тон», «Эпоха»): её чипы стоят в 2 px друг от друга
+ * и вместе закруглены; фильтр из одного варианта — отдельная пилюля. Выбранный чип
+ * светлый, с тёмным текстом (`aria-pressed`).
  *
- * A chip that would find nothing (`count` 0) is drawn as an outline and cannot be pressed:
- * a remote and Tab pass it. A chosen one stays pressable whatever its count, or it could
- * not be taken off.
- *
- * The row wraps; where it must stay one line, the caller wraps it in
- * `max-w-full overflow-x-auto` and passes `className="flex-nowrap"`.
+ * Чип, который ничего не найдёт (`count` 0), темнее остальных и не нажимается: ни наведения,
+ * ни нажатия, пульт и Tab его обходят. Выбранный нажимается с любым числом, иначе его было
+ * бы не снять.
  */
-export function FilterChips(props: {
-  /** What the chips filter, for a screen reader: «Фильтры». */
+export function FilterChips<G extends FilterChipGroup>({
+  ref,
+  ...props
+}: {
+  ref?: Ref<HTMLDivElement>;
+  /** Что это за ряд, для программы чтения с экрана: «Фильтры». */
   label: string;
-  groups: readonly (readonly FilterChip[])[];
-  /** The keys of the chosen chips. */
-  value: ReadonlySet<string>;
-  onToggle(key: string): void;
+  groups: readonly G[];
+  onToggle(chip: G['chips'][number]): void;
   className?: string;
+  /** Что стоит в ряду после чипов: «Сбросить». */
+  children?: ReactNode;
 }) {
   return (
     <div
+      ref={ref}
       role="group"
       aria-label={props.label}
       className={cx('flex flex-wrap items-center gap-2', props.className)}
     >
-      {props.groups.map((chips) => (
-        <div key={chips[0]?.key} className="inline-flex flex-none gap-0.5">
-          {chips.map((c) => {
-            const on = props.value.has(c.key);
-            return (
-              <button
-                key={c.key}
-                type="button"
-                aria-pressed={on}
-                disabled={c.count === 0 && !on}
-                onClick={() => props.onToggle(c.key)}
-                className="group inline-flex h-10 flex-none items-center gap-[7px] rounded-md bg-mauve-900 px-[15px] text-[15px] font-semibold whitespace-nowrap text-mauve-100 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] not-aria-pressed:hover:bg-mauve-800 active:scale-[0.97] disabled:cursor-default disabled:bg-transparent disabled:font-medium disabled:text-mauve-600 disabled:shadow-[inset_0_0_0_1px_var(--color-mauve-800)] aria-pressed:bg-mauve-100 aria-pressed:text-mauve-950 motion-safe:transition-transform"
-              >
-                {c.name}
-                <i className="text-[13px] font-medium text-mauve-500 not-italic tabular-nums group-disabled:text-mauve-700 group-aria-pressed:text-mauve-600">
-                  {c.count}
-                </i>
-              </button>
-            );
-          })}
+      {props.groups.map((group) => (
+        <div
+          key={group.key}
+          role="group"
+          aria-label={group.label}
+          className="inline-flex flex-none gap-0.5"
+        >
+          {group.chips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              aria-pressed={chip.selected}
+              disabled={chip.count === 0 && !chip.selected}
+              onClick={() => props.onToggle(chip)}
+              className="group inline-flex h-10 flex-none items-center gap-[7px] rounded-md bg-mauve-900 px-[15px] text-[15px] font-semibold whitespace-nowrap text-mauve-100 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-800 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:text-mauve-950 motion-safe:transition-transform"
+            >
+              {chip.label}{' '}
+              <i className="text-[13px] font-medium text-mauve-500 not-italic tabular-nums group-disabled:text-mauve-700 group-aria-pressed:text-mauve-600">
+                {chip.count}
+              </i>
+            </button>
+          ))}
         </div>
       ))}
+      {props.children}
     </div>
   );
 }
