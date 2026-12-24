@@ -48,7 +48,7 @@ function CatalogList() {
   );
   const refine = refineOf(place);
   const ofKind = all.filter((c) => kindMatches(c.item, kd));
-  const cards = sortCards(refineCards(ofKind, refine), orderOf(place));
+  const cards = sortCards(refineCards(ofKind, refine, kd), orderOf(place));
   return (
     <>
       <ListHead

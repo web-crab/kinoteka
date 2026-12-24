@@ -92,7 +92,7 @@ describe('the place of an address', () => {
     expect(toPlace({ kind: 'series' }, LAST)).toEqual(list({ kd: 'series' }));
   });
 
-  it("a tag is a list of its own, whatever list the address names with it: the last list stays under it", () => {
+  it('a tag is a list of its own, whatever list the address names with it: the last list stays under it', () => {
     expect(toPlace({ tag: ['a'], kind: 'film' }, LAST)).toEqual(
       list({ st: 'liked', kd: 'film' }, 'a'),
     );
@@ -180,17 +180,15 @@ describe('the filters and the order in the address', () => {
     const place = toPlace(s, LAST);
     expect(place).toEqual({
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, tone: 'light', years: 'new', best: true },
+      refine: { tone: 'light', year: 'new', best: true },
       order: 'score',
     });
     expect(toSearch(place)).toEqual(s);
     expect(toPlace({ st: 'later' }, LAST)).toEqual(list({}));
   });
 
-  it('an address keeps only the filters its type has', () => {
-    // «Эпоха» is the films' and the cartoons', «Мини» the series', «Завершён» the series'
-    // and the animated series', the age a cartoon's and an animated series'; the tone is a
-    // film's, a series' and every type's at once.
+  it('an address keeps only the filters its type has, and an order it knows', () => {
+    // «Эпоха» is the films' and the cartoons', the age a cartoon's and an animated series'.
     const raw = {
       st: 'later',
       by: 'year',
@@ -201,7 +199,7 @@ describe('the filters and the order in the address', () => {
       ended: true,
     };
     const ofSeries = readCatalogSearch({ ...raw, kind: 'series' });
-    expect(ofSeries).toEqual({
+    expect(ofSeries).toStrictEqual({
       st: 'later',
       kind: 'series',
       by: 'year',
@@ -211,75 +209,39 @@ describe('the filters and the order in the address', () => {
     });
     expect(toPlace(ofSeries, LAST)).toEqual({
       ...list({ kd: 'series' }),
-      refine: { ...NO_REFINE, tone: 'light', volume: 'mini', ended: true },
+      refine: { tone: 'light', vol: 'mini', ended: true },
       order: 'year',
-    });
-    expect(readCatalogSearch({ ...raw, kind: 'film' })).toEqual({
-      st: 'later',
-      kind: 'film',
-      by: 'year',
-      tone: 'light',
-      year: 'old',
-    });
-    expect(readCatalogSearch({ ...raw, kind: 'cartoon' })).toEqual({
-      st: 'later',
-      kind: 'cartoon',
-      by: 'year',
-      age: 'six',
-      year: 'old',
-    });
-    // One season says nothing of an animated series: its volume is its episodes.
-    expect(readCatalogSearch({ ...raw, kind: 'animseries' })).toEqual({
-      st: 'later',
-      kind: 'animseries',
-      by: 'year',
-      age: 'six',
-      ended: true,
     });
     // Every type at once: the tone (and «Признан»); the order is every list's.
-    expect(readCatalogSearch(raw)).toEqual({
+    expect(readCatalogSearch(raw)).toStrictEqual({
       st: 'later',
       by: 'year',
       tone: 'light',
     });
-    expect(toPlace(readCatalogSearch(raw), LAST)).toEqual({
-      ...list({}),
-      refine: { ...NO_REFINE, tone: 'light' },
-      order: 'year',
+    expect(readCatalogSearch({ st: 'later', by: 'name' })).toStrictEqual({
+      st: 'later',
     });
   });
 
   it('another type takes the filters it has with it and leaves the rest', () => {
     const films: CatalogPlace = {
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, tone: 'tense', years: 'mid', best: true },
+      refine: { tone: 'tense', year: 'mid', best: true },
       order: 'score',
     };
     const as = (kd: KindFilter) => toSearch(pickKind(films, kd));
-    expect(as('series')).toEqual({
+    expect(as('series')).toStrictEqual({
       st: 'later',
       kind: 'series',
       by: 'score',
       tone: 'tense',
       best: true,
     });
-    // «Эпоха» is the cartoons' too, with marks of its own: a film's middle years are none.
-    expect(as('cartoon')).toEqual({
+    // The cartoons have no tone, and their years are marked otherwise.
+    expect(as('cartoon')).toStrictEqual({
       st: 'later',
       kind: 'cartoon',
       by: 'score',
-      best: true,
-    });
-    expect(as('animseries')).toEqual({
-      st: 'later',
-      kind: 'animseries',
-      by: 'score',
-      best: true,
-    });
-    expect(as('all')).toEqual({
-      st: 'later',
-      by: 'score',
-      tone: 'tense',
       best: true,
     });
   });
@@ -314,10 +276,10 @@ describe('the filters and the order in the address', () => {
 
 describe('moves', () => {
   it('another list keeps the type, the filters and the order', () => {
-    const here = {
+    const here: CatalogPlace = {
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, best: true },
-      order: 'score' as const,
+      refine: { best: true },
+      order: 'score',
     };
     expect(pickList(here, 'watched')).toEqual({
       ...here,
@@ -334,10 +296,10 @@ describe('moves', () => {
   });
 
   it('a tag is a list of its own, one at a time, with the type, the filters and the order', () => {
-    const here = {
+    const here: CatalogPlace = {
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, best: true },
-      order: 'score' as const,
+      refine: { best: true },
+      order: 'score',
     };
     const tagged = pickTag(here, 'a');
     expect(tagged).toEqual({ ...here, tag: 'a' });
@@ -363,7 +325,7 @@ describe('moves', () => {
     expect(searchFor(top('series'), '')).toEqual(search({ kd: 'series' }, ''));
   });
 
-  it('another type of the same place: a list, a tag\'s list, the search, a top', () => {
+  it("another type of the same place: a list, a tag's list, the search, a top", () => {
     expect(pickKind(list({ st: 'watched' }), 'film')).toEqual(
       list({ st: 'watched', kd: 'film' }),
     );

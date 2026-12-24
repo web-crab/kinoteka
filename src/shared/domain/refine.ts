@@ -1,6 +1,7 @@
 import type { Card } from './card';
+import { kindMatches } from './filters';
 import { KIND_FILTERS } from './labels';
-import type { Kind, KindFilter } from './types';
+import type { KindFilter } from './types';
 
 /**
  * The order of a list of cards. `recent` is the order the list comes in: a catalog list
@@ -20,16 +21,9 @@ const has = (genres: readonly string[], ...any: string[]) =>
 
 /**
  * The tone of a title, told by IMDb's genres (three of a title at most). Each title has
- * exactly one, so the three choices split a list between them (the user's call,
- * 24.12.2026: the five moods before it left a plain drama and a crime drama out).
+ * exactly one, so the three choices split a list between them.
  */
-export type Tone = 'light' | 'tense' | 'serious';
-
-const TONES: readonly (readonly [Tone, string])[] = [
-  ['light', 'Лёгкий'],
-  ['tense', 'Напряжённый'],
-  ['serious', 'Серьёзный'],
-];
+type Tone = 'light' | 'tense' | 'serious';
 
 /** The genres that keep one on edge. */
 const TENSE = [
@@ -66,13 +60,7 @@ export function toneOf(genres: readonly string[]): Tone | null {
 }
 
 /** Whom a cartoon or an animated series is for. */
-export type Age = 'kids' | 'six' | 'adult';
-
-const AGES: readonly (readonly [Age, string])[] = [
-  ['kids', 'Малышам'],
-  ['six', '6+'],
-  ['adult', '18+'],
-];
+type Age = 'kids' | 'six' | 'adult';
 
 /**
  * Whom a title is for by its age mark (`Facts.age`): the little ones (0+), six and older
@@ -83,205 +71,6 @@ export function ageOf(age: number | null): Age | null {
   if (age < 6) return 'kids';
   return age < 16 ? 'six' : 'adult';
 }
-
-/**
- * The years, the marks a type's own. A film: before 1990, 1990–2014, 2015 and later. A
- * cartoon: before 2000, the 2000s, the 2010s, 2020 and later.
- */
-export type Years = 'old' | 'mid' | 'new' | '00s' | '10s';
-
-const YEARS: readonly (readonly [Years, string])[] = [
-  ['old', 'До 1990'],
-  ['mid', '1990–2014'],
-  ['new', '2015+'],
-];
-const CARTOON_YEARS: readonly (readonly [Years, string])[] = [
-  ['old', 'До 2000'],
-  ['00s', '2000-е'],
-  ['10s', '2010-е'],
-  ['new', '2020+'],
-];
-
-function yearsOf(year: number, kind: Kind): Years {
-  if (kind !== 'cartoon')
-    return year < 1990 ? 'old' : year < 2015 ? 'mid' : 'new';
-  if (year < 2000) return 'old';
-  return year < 2010 ? '00s' : year < 2020 ? '10s' : 'new';
-}
-
-/** Short: a film up to 1 h 40, a series of episodes up to half an hour. */
-export type Length = 'short';
-
-const LENGTHS: readonly (readonly [Length, string])[] = [
-  ['short', 'До 1 ч 40 мин'],
-];
-const EPISODES: readonly (readonly [Length, string])[] = [
-  ['short', 'Серии до 30 мин'],
-];
-
-/** Known minutes up to a mark. */
-const upTo = (minutes: number, mark: number) => minutes > 0 && minutes <= mark;
-
-/**
- * How much of a series there is. A series: one season («Мини»). An animated series by its
- * episodes, fewer than 30 or 30 and more: IMDb counts a long anime as one season (220
- * episodes of one, on the datasets of December 2026).
- */
-export type Volume = 'mini' | 'few' | 'many';
-
-const SEASONS: readonly (readonly [Volume, string])[] = [['mini', 'Мини']];
-const EPISODE_COUNTS: readonly (readonly [Volume, string])[] = [
-  ['few', 'До 30 серий'],
-  ['many', '30+ серий'],
-];
-
-function volumeMatches({ item, facts }: Card, volume: Volume): boolean {
-  if (item.media !== 'tv') return false;
-  if (volume === 'mini') return facts.seasons === 1;
-  if (!facts.episodes) return false;
-  return volume === 'few' ? facts.episodes < 30 : facts.episodes >= 30;
-}
-
-/**
- * What narrows a list of cards beyond its place: one choice of a group at most, and the
- * switches. Each type has its own (`FILTERS`): a choice the type has not is no choice
- * (`refineFor`).
- */
-export interface Refine {
-  tone: Tone | null;
-  /** Whom a cartoon or an animated series is for. */
-  age: Age | null;
-  years: Years | null;
-  /** A film: a short one. */
-  length: Length | null;
-  /** A series: of short episodes. */
-  episode: Length | null;
-  /** A series: how much of it there is. */
-  volume: Volume | null;
-  /** Acclaimed (`acclaimed`): «Признан». */
-  best: boolean;
-  /** Real events: a life or history, by IMDb's genres. */
-  real: boolean;
-  /** A series that has ended. */
-  ended: boolean;
-}
-
-export const NO_REFINE: Refine = {
-  tone: null,
-  age: null,
-  years: null,
-  length: null,
-  episode: null,
-  volume: null,
-  best: false,
-  real: false,
-  ended: false,
-};
-
-type ChoiceKey = 'tone' | 'age' | 'years' | 'length' | 'episode' | 'volume';
-type FlagKey = 'best' | 'real' | 'ended';
-
-/**
- * A chip or a few joined ones of the filters' row: a group one choice is made of (a group
- * of one choice is a switch), or a switch of its own (`flag`).
- */
-interface Part {
-  key: ChoiceKey | FlagKey;
-  /** What the group chooses, for a screen reader. */
-  label: string;
-  choices: readonly (readonly [string, string])[];
-  flag: boolean;
-  /** Shown only where the row has room for it: the user's «если влезет». */
-  spare?: boolean;
-}
-
-const group = (
-  key: ChoiceKey,
-  label: string,
-  choices: Part['choices'],
-): Part => ({ key, label, choices, flag: false });
-const flag = (key: FlagKey, label: string, spare = false): Part => ({
-  key,
-  label,
-  choices: [[key, label]],
-  flag: true,
-  spare,
-});
-
-const TONE = group('tone', 'Тон', TONES);
-const AGE = group('age', 'Возраст', AGES);
-const BEST = flag('best', 'Признан');
-const ENDED = flag('ended', 'Завершён');
-
-/**
- * The filters of each type in the order of their row, as the user set them (24.12.2026):
- * what tells the titles apart most comes first, «Признан» second in every type. Every type
- * at once has the two that fit any title.
- */
-const FILTERS: Record<KindFilter, readonly Part[]> = {
-  all: [TONE, BEST],
-  film: [
-    TONE,
-    BEST,
-    group('length', 'Длина', LENGTHS),
-    group('years', 'Эпоха', YEARS),
-    flag('real', 'На реальных событиях', true),
-  ],
-  series: [
-    TONE,
-    BEST,
-    group('volume', 'Объём', SEASONS),
-    group('episode', 'Серия', EPISODES),
-    ENDED,
-  ],
-  cartoon: [AGE, BEST, group('years', 'Эпоха', CARTOON_YEARS)],
-  animseries: [AGE, BEST, group('volume', 'Объём', EPISODE_COUNTS), ENDED],
-};
-
-/**
- * Whether a card carries what a filter reads. A group none of the list's cards knows of is
- * left out of the row (the memory has no ages yet, or no minutes of an episode); one they
- * know of stays, its choices that fit nothing among them.
- */
-const KNOWN: Record<ChoiceKey | FlagKey, (card: Card) => boolean> = {
-  tone: ({ facts }) => facts.genres.length > 0,
-  age: ({ facts }) => facts.age !== null,
-  years: ({ facts }) => facts.year !== null,
-  length: ({ item, facts }) => item.media === 'movie' && facts.runtime > 0,
-  episode: ({ item, facts }) => item.media === 'tv' && facts.runtime > 0,
-  volume: ({ item, facts }) =>
-    item.media === 'tv' && (facts.seasons > 0 || facts.episodes > 0),
-  // A place in a top and the prizes are the memory's: without it nothing is known.
-  best: ({ rating }) => rating !== undefined,
-  real: ({ facts }) => facts.genres.length > 0,
-  ended: ({ item, facts }) => item.media === 'tv' && facts.ended !== undefined,
-};
-
-/** A choice of a part made, the group's other one replaced; and taken off. */
-const put = (r: Refine, part: Part, value: string): Refine =>
-  ({ ...r, [part.key]: part.flag ? true : value }) as Refine;
-const off = (r: Refine, part: Part): Refine =>
-  ({ ...r, [part.key]: NO_REFINE[part.key] }) as Refine;
-const chosen = (r: Refine, part: Part, value: string): boolean =>
-  part.flag ? r[part.key] === true : r[part.key] === value;
-
-/** The choice a type keeps: that of its own groups and switches. */
-export function refineFor(r: Refine, kind: KindFilter): Refine {
-  let kept = NO_REFINE;
-  for (const part of FILTERS[kind]) {
-    for (const [value] of part.choices) {
-      if (chosen(r, part, value)) kept = put(kept, part, value);
-    }
-  }
-  return kept;
-}
-
-/** How many choices are made. */
-export function countRefined(r: Refine): number {
-  return Object.values(r).filter(Boolean).length;
-}
-
-export const isRefined = (r: Refine): boolean => countRefined(r) > 0;
 
 /**
  * How far down a top a place still tells: the tops of cartoons and of animated series go
@@ -311,37 +100,234 @@ function acclaimed(card: Card): boolean {
   );
 }
 
-function matches(card: Card, r: Refine): boolean {
-  const { item, facts } = card;
-  if (r.tone && toneOf(facts.genres) !== r.tone) return false;
-  if (r.age && ageOf(facts.age) !== r.age) return false;
-  if (
-    r.years &&
-    (facts.year === null || yearsOf(facts.year, item.kind) !== r.years)
-  ) {
-    return false;
-  }
-  if (r.length && !(item.media === 'movie' && upTo(facts.runtime, 100))) {
-    return false;
-  }
-  if (r.episode && !(item.media === 'tv' && upTo(facts.runtime, 30))) {
-    return false;
-  }
-  if (r.volume && !volumeMatches(card, r.volume)) return false;
-  if (r.best && !acclaimed(card)) return false;
-  if (r.real && !has(facts.genres, 'History', 'Biography')) return false;
-  if (r.ended && !(item.media === 'tv' && typeof facts.ended === 'number')) {
-    return false;
-  }
-  return true;
+/** The filters' names, in the address too. */
+const FILTER_KEYS = [
+  'tone',
+  'age',
+  'year',
+  'len',
+  'ep',
+  'vol',
+  'best',
+  'real',
+  'ended',
+] as const;
+type FilterKey = (typeof FILTER_KEYS)[number];
+
+/**
+ * What narrows a list of cards beyond its place, as the address spells it: the choice made
+ * of a filter, `true` of a switch. Only what is chosen is there, and only of the filters
+ * the list's type has (`refineFor`).
+ */
+export type Refine = Partial<Record<FilterKey, string | true>>;
+
+export const NO_REFINE: Refine = {};
+
+export const isRefined = (r: Refine): boolean => Object.keys(r).length > 0;
+
+/**
+ * A filter: a chip of the row or a few joined ones, of which one is chosen. A filter of one
+ * choice is a switch.
+ */
+interface Filter {
+  key: FilterKey;
+  /** What it chooses, for a screen reader. */
+  label: string;
+  /** Its choices in the row's order: the value in the address and the chip's words. */
+  choices: readonly (readonly [value: string | true, label: string])[];
+  /** Which of the choices a card is; null: none of them. */
+  which: (card: Card) => string | true | null;
+  /**
+   * Whether a card carries what the filter reads. A filter none of a list's cards knows of
+   * is left out of the row (the memory has no ages yet, or no minutes of an episode); one
+   * they know of stays, its choices that fit nothing among them.
+   */
+  known: (card: Card) => boolean;
+  /** Shown only where the row has room for it: the user's «если влезет». */
+  spare?: true;
 }
 
-/** The cards a choice leaves, in their order; the same list when nothing is chosen. */
+const hasGenres = ({ facts }: Card) => facts.genres.length > 0;
+const hasYear = ({ facts }: Card) => facts.year !== null;
+/** A film's minutes, a series' minutes of an episode. */
+const hasMinutes = ({ facts }: Card) => facts.runtime > 0;
+/** Known minutes up to a mark. */
+const upTo = (minutes: number, mark: number) => minutes > 0 && minutes <= mark;
+
+const TONE: Filter = {
+  key: 'tone',
+  label: 'Тон',
+  choices: [
+    ['light', 'Лёгкий'],
+    ['tense', 'Напряжённый'],
+    ['serious', 'Серьёзный'],
+  ],
+  which: ({ facts }) => toneOf(facts.genres),
+  known: hasGenres,
+};
+
+const AGE: Filter = {
+  key: 'age',
+  label: 'Возраст',
+  choices: [
+    ['kids', 'Малышам'],
+    ['six', '6+'],
+    ['adult', '18+'],
+  ],
+  which: ({ facts }) => ageOf(facts.age),
+  known: ({ facts }) => facts.age !== null,
+};
+
+const BEST: Filter = {
+  key: 'best',
+  label: 'Признан',
+  choices: [[true, 'Признан']],
+  which: (card) => acclaimed(card) || null,
+  // A place in a top and the prizes are the memory's: without it nothing is known.
+  known: ({ rating }) => rating !== undefined,
+};
+
+const SHORT_FILM: Filter = {
+  key: 'len',
+  label: 'Длина',
+  choices: [['short', 'До 1 ч 40 мин']],
+  which: ({ facts }) => (upTo(facts.runtime, 100) ? 'short' : null),
+  known: hasMinutes,
+};
+
+const SHORT_EPISODES: Filter = {
+  key: 'ep',
+  label: 'Серия',
+  choices: [['short', 'Серии до 30 мин']],
+  which: ({ facts }) => (upTo(facts.runtime, 30) ? 'short' : null),
+  known: hasMinutes,
+};
+
+/** The years of a film. */
+const FILM_YEARS: Filter = {
+  key: 'year',
+  label: 'Эпоха',
+  choices: [
+    ['old', 'До 1990'],
+    ['mid', '1990–2014'],
+    ['new', '2015+'],
+  ],
+  which: ({ facts: { year } }) => {
+    if (year === null) return null;
+    return year < 1990 ? 'old' : year < 2015 ? 'mid' : 'new';
+  },
+  known: hasYear,
+};
+
+/** The years of a cartoon: marks of its own under the same name. */
+const CARTOON_YEARS: Filter = {
+  key: 'year',
+  label: 'Эпоха',
+  choices: [
+    ['old', 'До 2000'],
+    ['00s', '2000-е'],
+    ['10s', '2010-е'],
+    ['new', '2020+'],
+  ],
+  which: ({ facts: { year } }) => {
+    if (year === null) return null;
+    if (year < 2000) return 'old';
+    return year < 2010 ? '00s' : year < 2020 ? '10s' : 'new';
+  },
+  known: hasYear,
+};
+
+/** Real events: a life or history, by IMDb's genres. */
+const REAL: Filter = {
+  key: 'real',
+  label: 'На реальных событиях',
+  choices: [[true, 'На реальных событиях']],
+  which: ({ facts }) => has(facts.genres, 'History', 'Biography') || null,
+  known: hasGenres,
+  spare: true,
+};
+
+/** How much of a series there is: one season. */
+const MINI: Filter = {
+  key: 'vol',
+  label: 'Объём',
+  choices: [['mini', 'Мини']],
+  which: ({ facts }) => (facts.seasons === 1 ? 'mini' : null),
+  known: ({ facts }) => facts.seasons > 0,
+};
+
+/**
+ * How much of an animated series there is, by its episodes: IMDb counts a long anime as one
+ * season (220 episodes of one, on the datasets of December 2026).
+ */
+const EPISODES: Filter = {
+  key: 'vol',
+  label: 'Объём',
+  choices: [
+    ['few', 'До 30 серий'],
+    ['many', '30+ серий'],
+  ],
+  which: ({ facts: { episodes } }) => {
+    if (!episodes) return null;
+    return episodes < 30 ? 'few' : 'many';
+  },
+  known: ({ facts }) => facts.episodes > 0,
+};
+
+/** A series that has ended. */
+const ENDED: Filter = {
+  key: 'ended',
+  label: 'Завершён',
+  choices: [[true, 'Завершён']],
+  which: ({ facts }) => typeof facts.ended === 'number' || null,
+  known: ({ facts }) => facts.ended !== undefined,
+};
+
+/**
+ * The filters of each type in the order of their row, as the user set them (24.12.2026):
+ * what tells the titles apart most comes first, «Признан» second in every type. Every type
+ * at once has the two that fit any title.
+ */
+const FILTERS: Record<KindFilter, readonly Filter[]> = {
+  all: [TONE, BEST],
+  film: [TONE, BEST, SHORT_FILM, FILM_YEARS, REAL],
+  series: [TONE, BEST, MINI, SHORT_EPISODES, ENDED],
+  cartoon: [AGE, BEST, CARTOON_YEARS],
+  animseries: [AGE, BEST, EPISODES, ENDED],
+};
+
+/**
+ * The choice a type keeps: of each of its filters, the one that is its own. It reads a
+ * parsed address as well: what no filter of the type knows is no choice.
+ */
+export function refineFor(
+  r: Partial<Record<FilterKey, unknown>>,
+  kind: KindFilter,
+): Refine {
+  const kept: Refine = {};
+  for (const f of FILTERS[kind]) {
+    const choice = f.choices.find(([value]) => value === r[f.key]);
+    if (choice) kept[f.key] = choice[0];
+  }
+  return kept;
+}
+
+/** Whether a card fits every choice made of a type's filters. */
+const matches = (card: Card, r: Refine, kind: KindFilter): boolean =>
+  FILTERS[kind].every(
+    (f) => r[f.key] === undefined || f.which(card) === r[f.key],
+  );
+
+/**
+ * The cards of a type's list a choice leaves, in their order; the same list when nothing
+ * is chosen.
+ */
 export function refineCards(
   cards: readonly Card[],
   r: Refine,
+  kind: KindFilter,
 ): readonly Card[] {
-  return isRefined(r) ? cards.filter((c) => matches(c, r)) : cards;
+  return isRefined(r) ? cards.filter((c) => matches(c, r, kind)) : cards;
 }
 
 /**
@@ -352,18 +338,15 @@ export function countKinds(
   cards: readonly Card[],
   r: Refine = NO_REFINE,
 ): Record<KindFilter, number> {
-  const counts = Object.fromEntries(
-    KIND_FILTERS.map(([kd]) => [kd, 0]),
+  return Object.fromEntries(
+    KIND_FILTERS.map(([kind]) => {
+      const kept = refineFor(r, kind);
+      const shown = cards.filter(
+        (c) => kindMatches(c.item, kind) && matches(c, kept, kind),
+      );
+      return [kind, shown.length];
+    }),
   ) as Record<KindFilter, number>;
-  for (const [kind] of KIND_FILTERS) {
-    const kept = refineFor(r, kind);
-    for (const card of cards) {
-      if ((kind === 'all' || card.item.kind === kind) && matches(card, kept)) {
-        counts[kind]++;
-      }
-    }
-  }
-  return counts;
 }
 
 /** A film's minutes; a series after every film, by its episodes; unknown last. */
@@ -398,18 +381,19 @@ export function sortCards(
 
 /** A choice as a button: what it would leave, and the choice a click makes. */
 export interface Chip {
+  /** Its value in the address. */
   key: string;
   label: string;
-  /** How many cards the list shows with it chosen, in place of its group's choice. */
+  /** How many cards the list shows with it chosen, in place of its filter's choice. */
   count: number;
   selected: boolean;
   /** The choice with it, or without it when it is chosen. */
   next: Refine;
 }
 
-/** A group of the row: a few chips one is chosen of, or one chip, a switch. */
+/** A filter in the row: a few chips one is chosen of, or one chip, a switch. */
 export interface ChipGroup {
-  key: ChoiceKey | FlagKey;
+  key: FilterKey;
   /** What it chooses, for a screen reader: «Тон»; a switch's own words. */
   label: string;
   /** The row goes without it where it has no room for it. */
@@ -419,110 +403,43 @@ export interface ChipGroup {
 
 /**
  * The filters' row of a type over its cards, in the row's order: every choice with how
- * many cards it would leave under the other groups' choices; one that would leave none
- * keeps its place, so the row is the same in every list. A group the cards know nothing of
- * (`KNOWN`) is left out, unless a choice of it is made: that one must be there to take off.
+ * many cards it would leave under the other filters' choices; one that would leave none
+ * keeps its place, so the row is the same in every list. A filter the cards know nothing of
+ * is left out, unless a choice of it is made: that one must be there to take off.
  */
 export function chipGroups(
   cards: readonly Card[],
   r: Refine,
   kind: KindFilter,
 ): ChipGroup[] {
-  const count = (next: Refine) =>
-    cards.reduce((n, c) => n + (matches(c, next) ? 1 : 0), 0);
   return FILTERS[kind]
-    .filter(
-      (part) =>
-        cards.some(KNOWN[part.key]) ||
-        part.choices.some(([value]) => chosen(r, part, value)),
-    )
-    .map((part) => ({
-      key: part.key,
-      label: part.label,
-      spare: part.spare === true,
-      chips: part.choices.map(([value, label]) => {
-        const selected = chosen(r, part, value);
-        return {
-          key: value,
-          label,
-          selected,
-          count: count(put(r, part, value)),
-          next: selected ? off(r, part) : put(r, part, value),
-        };
-      }),
-    }));
+    .filter((f) => r[f.key] !== undefined || cards.some(f.known))
+    .map((f) => {
+      // What the other filters leave: each chip counts its own cards among those.
+      const others = refineFor({ ...r, [f.key]: undefined }, kind);
+      const left = cards.filter((c) => matches(c, others, kind));
+      return {
+        key: f.key,
+        label: f.label,
+        spare: f.spare === true,
+        chips: f.choices.map(([value, label]) => {
+          const selected = r[f.key] === value;
+          return {
+            key: String(value),
+            label,
+            selected,
+            count: left.filter((c) => f.which(c) === value).length,
+            next: selected ? others : { ...others, [f.key]: value },
+          };
+        }),
+      };
+    });
 }
 
 /** A choice and an order in an address: only what is chosen. */
-export interface RefineSearch {
+export interface RefineSearch extends Refine {
   by?: Exclude<Order, 'recent'>;
-  tone?: Tone;
-  age?: Age;
-  year?: Years;
-  /** A short film. */
-  len?: Length;
-  /** Short episodes. */
-  ep?: Length;
-  vol?: Volume;
-  /** Acclaimed (`top` is the catalog's place). */
-  best?: true;
-  real?: true;
-  ended?: true;
 }
 
-export const REFINE_KEYS = [
-  'by',
-  'tone',
-  'age',
-  'year',
-  'len',
-  'ep',
-  'vol',
-  'best',
-  'real',
-  'ended',
-] as const satisfies readonly (keyof RefineSearch)[];
-
-export function writeRefine(r: Refine, order: Order): RefineSearch {
-  const s: RefineSearch = {};
-  if (order !== 'recent') s.by = order;
-  if (r.tone) s.tone = r.tone;
-  if (r.age) s.age = r.age;
-  if (r.years) s.year = r.years;
-  if (r.length) s.len = r.length;
-  if (r.episode) s.ep = r.episode;
-  if (r.volume) s.vol = r.volume;
-  if (r.best) s.best = true;
-  if (r.real) s.real = true;
-  if (r.ended) s.ended = true;
-  return s;
-}
-
-const oneOf = <T extends string>(
-  choices: readonly (readonly [T, string])[],
-  raw: unknown,
-): T | null => choices.find(([c]) => c === raw)?.[0] ?? null;
-
-/**
- * The choice and the order of a parsed address; what it does not know is dropped, the
- * choices of the filters before these among it (a cartoon's mood, a film up to 2 h 15).
- */
-export function readRefine(raw: Record<string, unknown>): {
-  refine: Refine;
-  order: Order;
-} {
-  return {
-    order: oneOf(ORDERS, raw.by) ?? 'recent',
-    refine: {
-      tone: oneOf(TONES, raw.tone),
-      age: oneOf(AGES, raw.age),
-      years: oneOf([...YEARS, ...CARTOON_YEARS], raw.year),
-      length: oneOf(LENGTHS, raw.len),
-      episode: oneOf(EPISODES, raw.ep),
-      volume: oneOf([...SEASONS, ...EPISODE_COUNTS], raw.vol),
-      best: raw.best === true,
-      real: raw.real === true,
-      ended: raw.ended === true,
-    },
-  };
-}
+/** The address's names of a choice and an order. */
+export const REFINE_KEYS = ['by', ...FILTER_KEYS] as const;

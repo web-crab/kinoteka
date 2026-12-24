@@ -3,10 +3,9 @@ import { isKindFilter, isStatus } from './labels';
 import {
   isRefined,
   NO_REFINE,
-  readRefine,
+  ORDERS,
   REFINE_KEYS,
   refineFor,
-  writeRefine,
   type Order,
   type Refine,
   type RefineSearch,
@@ -45,8 +44,8 @@ export interface CatalogPlace {
   /** A tag's list: the titles that carry the tag, whatever their list; one tag at a time. */
   tag?: string;
   /**
-   * What narrows a list beyond its type and tags; absent: nothing. Lists only, and only
-   * the filters the list's type has (`refineFor`): every type at once has none.
+   * What narrows a list beyond its type; absent: nothing. Lists only, and only the filters
+   * the list's type has (`refineFor`).
    */
   refine?: Refine;
   /** The order of a list; absent: the last changed first. Lists only. */
@@ -57,6 +56,12 @@ export interface CatalogPlace {
 
 export const refineOf = (p: CatalogPlace): Refine => p.refine ?? NO_REFINE;
 export const orderOf = (p: CatalogPlace): Order => p.order ?? 'recent';
+
+/** A choice and an order as an address spells them: only what is chosen. */
+const writeRefine = (refine: Refine, order: Order): RefineSearch => ({
+  ...(order !== 'recent' && { by: order }),
+  ...refine,
+});
 
 /**
  * A place with other filters and order: absent when nothing is chosen. Of the filters, only
@@ -93,9 +98,9 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
     s.q = String(raw.q as string | number | boolean);
   }
   if (isKindFilter(raw.top)) s.top = raw.top;
+  const order = ORDERS.find(([o]) => o === raw.by)?.[0] ?? 'recent';
   // The filters are a type's own: an address keeps those its type has.
-  const { refine, order } = readRefine(raw);
-  return { ...s, ...writeRefine(refineFor(refine, s.kind ?? 'all'), order) };
+  return { ...s, ...writeRefine(refineFor(raw, s.kind ?? 'all'), order) };
 }
 
 /** The place an address shows; a bare address shows the home page. */
@@ -116,14 +121,13 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
   if (s.st === undefined && s.kind === undefined && tag === undefined) {
     return { view: last, searching: false, q: '', home: true };
   }
-  const { refine, order } = readRefine({ ...s });
   // A tag is a list of its own, whatever list the address names with it: the last one
   // stays under it.
   const place: CatalogPlace =
     tag === undefined
       ? { view: { st: s.st ?? DEFAULT_VIEW.st, kd }, searching: false, q: '' }
       : { view: { st: last.st, kd }, searching: false, q: '', tag };
-  return withRefine(place, refine, order);
+  return withRefine(place, s, s.by ?? 'recent');
 }
 
 /** The address of a place, written out in full. */
@@ -155,8 +159,7 @@ export const sameView = (a: View, b: View): boolean =>
   a.st === b.st && a.kd === b.kd;
 
 /** A list or a tag's list: what has a grid under a head of its own. */
-const isList = (p: CatalogPlace): boolean =>
-  !(p.searching || p.top || p.home);
+const isList = (p: CatalogPlace): boolean => !(p.searching || p.top || p.home);
 
 /** The list on screen; none on the home page, on the search, in the top and in a tag's list. */
 export function listOf(p: CatalogPlace): Status | null {
