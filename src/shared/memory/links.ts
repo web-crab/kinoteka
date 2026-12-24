@@ -3,7 +3,7 @@
 // once per title (`/find`), and the answers are kept in the data repo (imdb-tmdb.json):
 // a month later only the new titles are asked. Node runs this file as it is.
 import type { Media } from '../domain/types.ts';
-import { imdbId } from './codec.ts';
+import { imdbId, titleKey } from './codec.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 
@@ -47,7 +47,7 @@ export function linksFile(links: Links): LinksFile {
   const out: Record<string, string> = {};
   for (const imdb of [...links.keys()].sort((a, b) => a - b)) {
     const link = links.get(imdb);
-    out[imdb] = link ? `${link.media === 'movie' ? 'm' : 't'}${link.tmdb}` : '';
+    out[imdb] = link ? titleKey(link) : '';
   }
   return { v: 1, links: out };
 }

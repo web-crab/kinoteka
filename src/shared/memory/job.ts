@@ -5,8 +5,8 @@ import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
 import { tmdbFind, type Links } from './links.ts';
-import type { MemoryFile, TopEntry } from './memory.ts';
 import type { GlobesFile } from './globes.ts';
+import type { MemoryFile, TopEntry } from './memory.ts';
 
 const WIKIDATA = 'https://query.wikidata.org/sparql';
 /** Wikidata asks a script to name itself. */

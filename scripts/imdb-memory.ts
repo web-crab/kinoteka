@@ -1,7 +1,7 @@
 // Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops and «Всё», the Oscars and Golden Globes, all by TMDB id. Runs once a month in
-// the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it is, without
-// npm packages.
+// and seasons, the four tops and «Всё», the Oscars and Golden Globes, all by TMDB id. Runs
+// once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it
+// is, without npm packages.
 //
 //   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
 //   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the .tsv.gz>
@@ -33,7 +33,12 @@ import {
   type Title,
 } from '../src/shared/memory/build.ts';
 import {
-  AGENT,
+  gatherGlobes,
+  keepGlobes,
+  packGlobes,
+  type GlobeEntry,
+} from '../src/shared/memory/globes.ts';
+import {
   askWikidata,
   buildMemoryFile,
   fillTop,
@@ -50,15 +55,6 @@ import {
   toAsk,
 } from '../src/shared/memory/links.ts';
 import type { MemoryFile, TopEntry } from '../src/shared/memory/memory.ts';
-import {
-  imdbOfItems,
-  itemsOf,
-  keepGlobes,
-  numbered,
-  packGlobes,
-  readCeremonies,
-  type PrizeEntry,
-} from '../src/shared/memory/globes.ts';
 
 const DATASETS = 'https://datasets.imdbws.com/';
 /** Places a top asks TMDB for: 250 and some for the titles TMDB does not know. */
@@ -195,24 +191,15 @@ console.log(
 
 // The Golden Globes. The Wikipedia is not to stop the month's scores: when it fails, last
 // month's Globes stay in the file.
-let globes: PrizeEntry[] | null = null;
+let globes: GlobeEntry[] | null = null;
 try {
-  const ceremonies = await readCeremonies(
+  const { ceremonies, read, entries } = await gatherGlobes(
     new Date().getUTCFullYear(),
-    AGENT,
     fetch,
   );
-  const items = await itemsOf(
-    ceremonies.flat().map((e) => e.page),
-    AGENT,
-    fetch,
-  );
-  const numbers = await imdbOfItems(items.values(), (q) =>
-    askWikidata(q, fetch),
-  );
-  globes = numbered(ceremonies, (page) => numbers.get(items.get(page) ?? ''));
+  globes = entries;
   console.log(
-    `«Глобусы»: ${ceremonies.length} церемоний, ${globes.length} из ${ceremonies.flat().length} записей с номером IMDb, ${took()}`,
+    `«Глобусы»: ${ceremonies} церемоний, ${entries.length} из ${read} записей с номером IMDb, ${took()}`,
   );
 } catch (e) {
   console.log(`«Глобусы»: не вышло (${String(e)}), остаётся прошлый месяц`);

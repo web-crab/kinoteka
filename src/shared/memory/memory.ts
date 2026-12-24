@@ -4,6 +4,7 @@ import { KINDS, mediaOf, type TopRef } from './build';
 import type { GlobesFile } from './globes';
 import {
   readRow,
+  titleKey,
   unpackTitles,
   type PackedTitles,
   type TitleRow,
@@ -88,8 +89,7 @@ function isFile(raw: unknown): raw is MemoryFile {
 
 /** A title's Globes with their categories; null without any. */
 function globesOf(globes: MemoryFile['globes'], title: Title): Award | null {
-  const key = `${title.media === 'movie' ? 'm' : 't'}${title.tmdb}`;
-  const [won = [], lost = []] = globes?.titles?.[key] ?? [];
+  const [won = [], lost = []] = globes?.titles?.[titleKey(title)] ?? [];
   if (!globes || !(won.length || lost.length)) return null;
   const names = (cats: readonly number[]) =>
     cats.flatMap((i) => globes.cats[i] ?? []);

@@ -1,13 +1,14 @@
-// The Golden Globes for the memory file: the ceremonies' pages from the
-// Wikipedia, their links into IMDb numbers through Wikidata, by TMDB id in the end. With the
-// fetch it is given: tests give a stand-in. Node runs this file as it is.
+// The Golden Globes for the memory file: the ceremonies' pages from the Wikipedia, their
+// links into IMDb numbers through Wikidata, by TMDB id in the end. With the fetch it is
+// given: tests give a stand-in. Node runs this file as it is.
 import {
   ceremonyPages,
   norm,
   readCeremony,
   type CeremonyEntry,
 } from './ceremonies.ts';
-import { imdbNumber } from './codec.ts';
+import { imdbNumber, titleKey } from './codec.ts';
+import { AGENT, askWikidata } from './job.ts';
 import { sleep, type Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
@@ -21,23 +22,20 @@ export interface GlobesFile {
 }
 
 /** A win or a nomination of a title by its IMDb number. */
-export interface PrizeEntry {
+export interface GlobeEntry {
   imdb: number;
   won: boolean;
   category: string;
 }
 
 interface WikiAnswer {
-  query?: {
-    normalized?: { from: string; to: string }[];
-    redirects?: { from: string; to: string; tofragment?: string }[];
-    pages?: {
-      title: string;
-      missing?: boolean;
-      revisions?: { slots: { main: { content: string } } }[];
-      pageprops?: { wikibase_item?: string };
-    }[];
-  };
+  normalized?: { from: string; to: string }[];
+  redirects?: { from: string; to: string; tofragment?: string }[];
+  pages?: {
+    title: string;
+    revisions?: { slots: { main: { content: string } } }[];
+    pageprops?: { wikibase_item?: string };
+  }[];
 }
 
 function chunks<T>(list: readonly T[], size: number): T[][] {
@@ -49,51 +47,51 @@ function chunks<T>(list: readonly T[], size: number): T[][] {
 /** Between two questions: the Wikipedia refuses a script that asks without a break. */
 const PAUSE = 1500;
 
-type Wait = (ms: number) => Promise<void>;
-
-async function askWikipedia(
+type AskWikipedia = (
   titles: readonly string[],
   params: Record<string, string>,
-  agent: string,
+) => Promise<WikiAnswer>;
+
+/** The Wikipedia's answers about pages by their names. */
+export function wikipedia(
   send: typeof fetch,
-  wait: Wait,
-): Promise<NonNullable<WikiAnswer['query']>> {
-  const url = new URL(WIKIPEDIA);
-  url.search = new URLSearchParams({
-    action: 'query',
-    format: 'json',
-    formatversion: '2',
-    redirects: '1',
-    titles: titles.join('|'),
-    ...params,
-  }).toString();
-  await wait(PAUSE);
-  let r = await send(url.href, { headers: { 'User-Agent': agent } });
-  // Too many requests: waits as told, else longer each time.
-  for (let tries = 1; r.status === 429 && tries <= 6; tries++) {
-    await wait((Number(r.headers.get('Retry-After')) || 5 * tries) * 1000);
-    r = await send(url.href, { headers: { 'User-Agent': agent } });
-  }
-  if (!r.ok) throw new Error(`Wikipedia: ${r.status}`);
-  return ((await r.json()) as WikiAnswer).query ?? {};
+  wait: (ms: number) => Promise<void> = sleep,
+): AskWikipedia {
+  return async (titles, params) => {
+    const url = new URL(WIKIPEDIA);
+    url.search = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      formatversion: '2',
+      redirects: '1',
+      titles: titles.join('|'),
+      ...params,
+    }).toString();
+    const init = { headers: { 'User-Agent': AGENT } };
+    await wait(PAUSE);
+    let r = await send(url.href, init);
+    // Too many requests: waits as told, else longer each time.
+    for (let tries = 1; r.status === 429 && tries <= 6; tries++) {
+      await wait((Number(r.headers.get('Retry-After')) || 5 * tries) * 1000);
+      r = await send(url.href, init);
+    }
+    if (!r.ok) throw new Error(`Wikipedia: ${r.status}`);
+    return ((await r.json()) as { query?: WikiAnswer }).query ?? {};
+  };
 }
 
 /** Every ceremony's entries up to the year's; a page not written yet gives none. */
-export async function readCeremonies(
+async function readCeremonies(
   year: number,
-  agent: string,
-  send: typeof fetch,
-  wait: Wait = sleep,
+  ask: AskWikipedia,
 ): Promise<CeremonyEntry[][]> {
   const out: CeremonyEntry[][] = [];
   for (const titles of chunks(ceremonyPages(year), 20)) {
-    const { pages = [] } = await askWikipedia(
-      titles,
-      { prop: 'revisions', rvprop: 'content', rvslots: 'main' },
-      agent,
-      send,
-      wait,
-    );
+    const { pages = [] } = await ask(titles, {
+      prop: 'revisions',
+      rvprop: 'content',
+      rvslots: 'main',
+    });
     for (const page of pages) {
       const text = page.revisions?.[0]?.slots.main.content;
       if (text) out.push(readCeremony(text));
@@ -108,9 +106,7 @@ export async function readCeremonies(
  */
 export async function itemsOf(
   names: Iterable<string>,
-  agent: string,
-  send: typeof fetch,
-  wait: Wait = sleep,
+  ask: AskWikipedia,
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   for (const titles of chunks([...new Set(names)], 50)) {
@@ -118,13 +114,10 @@ export async function itemsOf(
       normalized = [],
       redirects = [],
       pages = [],
-    } = await askWikipedia(
-      titles,
-      { prop: 'pageprops', ppprop: 'wikibase_item' },
-      agent,
-      send,
-      wait,
-    );
+    } = await ask(titles, {
+      prop: 'pageprops',
+      ppprop: 'wikibase_item',
+    });
     const next = new Map(normalized.map((n) => [n.from, n.to]));
     const moved = new Map(redirects.map((r) => [r.from, r]));
     const items = new Map(
@@ -166,7 +159,7 @@ export async function imdbOfItems(
 export function numbered(
   ceremonies: readonly (readonly CeremonyEntry[])[],
   imdbOf: (page: string) => number | undefined,
-): PrizeEntry[] {
+): GlobeEntry[] {
   return ceremonies.flatMap((entries) => {
     const byName = new Map<string, number>();
     for (const e of entries) {
@@ -180,9 +173,30 @@ export function numbered(
   });
 }
 
+/** All the Globes up to the year's ceremony; `read` counts the entries before the numbering. */
+export async function gatherGlobes(
+  year: number,
+  send: typeof fetch,
+): Promise<{ ceremonies: number; read: number; entries: GlobeEntry[] }> {
+  const ask = wikipedia(send);
+  const ceremonies = await readCeremonies(year, ask);
+  const read = ceremonies.flat();
+  const items = await itemsOf(
+    read.map((e) => e.page),
+    ask,
+  );
+  const numbers = await imdbOfItems(items.values(), (q) =>
+    askWikidata(q, send),
+  );
+  const entries = numbered(ceremonies, (page) =>
+    numbers.get(items.get(page) ?? ''),
+  );
+  return { ceremonies: ceremonies.length, read: read.length, entries };
+}
+
 /** The Globes for the file: by TMDB id, a title TMDB does not know left out. */
 export function packGlobes(
-  entries: readonly PrizeEntry[],
+  entries: readonly GlobeEntry[],
   links: Links,
 ): GlobesFile {
   const cats: string[] = [];
@@ -192,8 +206,7 @@ export function packGlobes(
     if (!link) continue;
     let cat = cats.indexOf(category);
     if (cat < 0) cat = cats.push(category) - 1;
-    const key = `${link.media === 'movie' ? 'm' : 't'}${link.tmdb}`;
-    (titles[key] ??= [[], []])[won ? 0 : 1].push(cat);
+    (titles[titleKey(link)] ??= [[], []])[won ? 0 : 1].push(cat);
   }
   return { cats, titles };
 }

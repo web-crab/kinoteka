@@ -12,6 +12,21 @@ const LONG_STEM = 'M12 21.2A8.6 9.2 0 0 0 18.19 5.61';
 const colour = (nomination?: boolean) =>
   nomination ? 'text-mauve-400' : 'text-accent';
 
+function Drawing(props: { stem: string }) {
+  return (
+    <>
+      <path d={LEAVES} fill="currentColor" />
+      <path
+        d={props.stem}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.2}
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
 function Branch(props: { left?: boolean }) {
   return (
     <svg
@@ -22,14 +37,7 @@ function Branch(props: { left?: boolean }) {
         props.left && '-scale-x-100',
       )}
     >
-      <path d={LEAVES} fill="currentColor" />
-      <path
-        d={STEM}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.2}
-        strokeLinecap="round"
-      />
+      <Drawing stem={STEM} />
     </svg>
   );
 }
@@ -49,19 +57,6 @@ export function Laurels(props: { children: ReactNode; nomination?: boolean }) {
   );
 }
 
-const HALF = (
-  <>
-    <path d={LEAVES} fill="currentColor" />
-    <path
-      d={LONG_STEM}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.2}
-      strokeLinecap="round"
-    />
-  </>
-);
-
 /** The whole wreath, the sign of one award without a number; grey for a nomination. */
 export function Wreath(props: { nomination?: boolean }) {
   return (
@@ -70,8 +65,10 @@ export function Wreath(props: { nomination?: boolean }) {
       viewBox="-2 0 28 24"
       className={cx('h-4 w-[19px] flex-none', colour(props.nomination))}
     >
-      {HALF}
-      <g transform="translate(24 0) scale(-1 1)">{HALF}</g>
+      <Drawing stem={LONG_STEM} />
+      <g transform="translate(24 0) scale(-1 1)">
+        <Drawing stem={LONG_STEM} />
+      </g>
     </svg>
   );
 }

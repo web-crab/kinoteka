@@ -6,6 +6,7 @@ import {
   keepGlobes,
   numbered,
   packGlobes,
+  wikipedia,
   type GlobesFile,
 } from './globes';
 
@@ -31,9 +32,7 @@ test("a link's Wikidata item: through a redirect, but not into a part of a page"
   );
   const items = await itemsOf(
     ['arcane', 'Pilot', 'Nothing'],
-    'test',
-    send,
-    async () => {},
+    wikipedia(send, async () => {}),
   );
   expect([...items]).toEqual([['arcane', 'Q1']]);
 });
@@ -50,7 +49,7 @@ test('too many requests: waits as the Wikipedia says and asks again', async () =
         query: { pages: [{ title: 'A', pageprops: { wikibase_item: 'Q1' } }] },
       }),
     );
-  expect([...(await itemsOf(['A'], 'test', send, wait))]).toEqual([
+  expect([...(await itemsOf(['A'], wikipedia(send, wait)))]).toEqual([
     ['A', 'Q1'],
   ]);
   expect(wait).toHaveBeenCalledWith(7000);

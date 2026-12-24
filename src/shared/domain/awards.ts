@@ -7,16 +7,13 @@ export const AWARD_NAMES: Record<AwardName, string> = {
   globe: 'Золотой глобус',
 };
 
-/**
- * One prize of a title: the Oscars and the Golden Globes are the memory's, the
- * Primetime Emmys of a series OMDb's.
- */
+/** One prize of a title: a series' Primetime Emmys are OMDb's, the others the memory's. */
 export interface Award {
   name: AwardName;
   /** true: won `count`; false: nominated `count` times and never won. */
   won: boolean;
   count: number;
-  /** The Globes: won, and nominated without a win. */
+  /** The Globes', and the Oscars' in the window: won, and nominated without a win. */
   categories?: { wins: readonly string[]; noms: readonly string[] };
 }
 
@@ -34,15 +31,17 @@ export interface Awards {
 /** The prizes together: the wins alone when there is any; null without prizes. */
 export function toAwards(list: readonly Award[]): Awards | null {
   if (!list.length) return null;
-  const won = list.some((a) => a.won);
-  const counted = list.filter((a) => a.won === won);
+  const wins = list.filter((a) => a.won);
+  const lost = list.filter((a) => !a.won);
+  const won = wins.length > 0;
+  const counted = won ? wins : lost;
   return {
     won,
     count: counted.reduce((sum, a) => sum + a.count, 0),
     text:
       (won ? '' : 'номинации: ') +
       counted.map((a) => `${AWARD_NAMES[a.name]} ${a.count}`).join(', '),
-    list: [...counted, ...list.filter((a) => a.won !== won)],
+    list: [...wins, ...lost],
   };
 }
 

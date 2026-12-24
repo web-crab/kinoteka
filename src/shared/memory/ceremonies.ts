@@ -1,7 +1,7 @@
-// The Golden Globes from the ceremonies' pages of the English Wikipedia:
-// neither Wikidata nor OMDb holds them whole. The pages differ by year (a table of cells,
-// a heading a category, winners alone), but in each a category is followed by its entries,
-// the winner in bold. No imports with paths of the site: Node runs this file as it is.
+// The Golden Globes from the ceremonies' pages of the English Wikipedia: neither Wikidata
+// nor OMDb holds them whole. The pages differ by year (a table of cells, a heading a
+// category, winners alone), but in each a category is followed by its entries, the winner in
+// bold. No imports with paths of the site: Node runs this file as it is.
 
 /** A win or a nomination of a title. */
 export interface CeremonyEntry {
@@ -28,12 +28,15 @@ export function ceremonyPages(year: number): string[] {
   );
 }
 
-const GENRE = (s: string) =>
+const genreOf = (s: string) =>
   /musical|comedy/i.test(s)
     ? ' (комедия или мюзикл)'
     : /drama/i.test(s)
       ? ' (драма)'
       : '';
+
+const MINI = /mini-?series|limited|made for tele|television film/i;
+const byGender = (s: string) => (/actress/i.test(s) ? 'Женская' : 'Мужская');
 
 /** Checked in order: the first that fits names the category. Null: not a title's award. */
 const CATEGORIES: [RegExp, string | null | ((s: string) => string)][] = [
@@ -53,23 +56,16 @@ const CATEGORIES: [RegExp, string | null | ((s: string) => string)][] = [
   [/cinematography/i, 'Операторская работа'],
   [
     /supporting act(or|ress)|act(or|ress).*supporting/i,
-    (s) => `${/actress/i.test(s) ? 'Женская' : 'Мужская'} роль второго плана`,
+    (s) => `${byGender(s)} роль второго плана`,
   ],
   [
     /act(or|ress)/i,
     (s) =>
-      `${/actress/i.test(s) ? 'Женская' : 'Мужская'} роль${
-        /mini-?series|limited|made for tele|television film/i.test(s)
-          ? ' (мини-сериал или телефильм)'
-          : GENRE(s)
-      }`,
+      `${byGender(s)} роль${MINI.test(s) ? ' (мини-сериал или телефильм)' : genreOf(s)}`,
   ],
-  [
-    /mini-?series|limited|made for tele|television film/i,
-    'Мини-сериал или телефильм',
-  ],
-  [/television|tv|series/i, (s) => `Сериал${GENRE(s)}`],
-  [/picture|film/i, (s) => `Фильм${GENRE(s)}`],
+  [MINI, 'Мини-сериал или телефильм'],
+  [/television|tv|series/i, (s) => `Сериал${genreOf(s)}`],
+  [/picture|film/i, (s) => `Фильм${genreOf(s)}`],
 ];
 
 /** A category in Russian by its English name; null when it is not a title's award. */
@@ -88,16 +84,29 @@ const clean = (text: string) =>
     .replace(/<\/?(?:big|small|br|center)[^>]*>/gi, '');
 
 const LINK = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/;
+
+/** The first link of a text: its page and the words it shows. */
+function linkIn(text: string): { page: string; name: string } | null {
+  const [, page, name] = LINK.exec(text) ?? [];
+  return page ? { page: page.trim(), name: name ?? page } : null;
+}
+
 /** The heading's own words and where its link leads: «Actor» is told by the link. */
 function nameOf(heading: string): string {
-  const link = LINK.exec(heading);
-  if (link && /award/i.test(link[1]!)) return link[1]!;
+  const link = linkIn(heading);
+  if (link && /award/i.test(link.page)) return link.page;
   return heading.replace(new RegExp(LINK, 'g'), (_, p, t) => t ?? p).trim();
 }
 
 /** A cell without its attributes: «valign="top" | text» → «text». */
 const cellText = (cell: string) =>
   cell.replace(/^[^[{|]*=[^[{|]*\|/, '').trim();
+
+/** «{{Award category|#F9EFAA|Best Director}}» → «Best Director». */
+function ownCategory(text: string): string | null {
+  const own = /\{\{Award category\|[^|]*\|(.+?)\}\}/i.exec(text);
+  return own && nameOf(own[1]!);
+}
 
 /** A title's name to compare by: no quotes, no case. */
 export const norm = (s: string) =>
@@ -118,13 +127,15 @@ function namedIn(entry: string): string[] {
 const OTHER =
   /multiple|most |presenter|ceremony|broadcast|reference|see also|external|wins by|statistic|breakdown|notes|memoriam|performers|gallery|controvers|reception|trailer/i;
 
+/** A category with its entries as the page writes them. */
 interface Group {
   category: string;
+  /** Under «Winners»: the page names no nominees and marks nobody. */
+  winnersAlone: boolean;
   entries: { deep: boolean; bold: boolean; text: string }[];
 }
 
-/** Every win and nomination of a ceremony's page, in its order. */
-export function readCeremony(text: string): CeremonyEntry[] {
+function readGroups(text: string): Group[] {
   const lines = clean(text).split('\n');
   const groups: Group[] = [];
   let group: Group | null = null;
@@ -139,7 +150,7 @@ export function readCeremony(text: string): CeremonyEntry[] {
   let over = '';
   const start = (name: string) => {
     const category = categoryOf(name);
-    group = category ? { category, entries: [] } : null;
+    group = category ? { category, winnersAlone, entries: [] } : null;
     if (group) groups.push(group);
   };
   const add = (entry: string, deep: boolean) => {
@@ -192,41 +203,43 @@ export function readCeremony(text: string): CeremonyEntry[] {
     } else if (line.startsWith('|')) {
       cell++;
       const body = cellText(line.slice(1));
-      const own = /\{\{Award category\|[^|]*\|(.+?)\}\}/i.exec(body);
-      if (own) start(nameOf(own[1]!));
+      const own = ownCategory(body);
+      if (own) start(own);
       else if (heads.length) start(heads[Math.min(cell, heads.length - 1)]!);
       else group = null;
       if (!own && body.startsWith("'''")) add(body, false);
     } else if (/^\{\{Award category/i.test(line)) {
-      const own = /\{\{Award category\|[^|]*\|(.+?)\}\}/i.exec(line);
-      if (own) start(nameOf(own[1]!));
+      const own = ownCategory(line);
+      if (own) start(own);
     } else if (/^[*:]/.test(line)) {
       add(line.replace(/^[*:\s]+/, ''), /^[*:]{2}/.test(line));
     } else if (line.startsWith("'''")) add(line, false);
   }
+  return groups;
+}
 
-  // «Monsters, Inc.» in quotes, without a link: the page links it elsewhere.
+/** Every win and nomination of a ceremony's page, in its order. */
+export function readCeremony(text: string): CeremonyEntry[] {
+  const groups = readGroups(text);
+  // A title in quotes, without a link: the page links it elsewhere.
   const pages = new Map<string, string>();
-  for (const g of groups) {
-    for (const e of g.entries) {
-      for (const part of namedIn(e.text)) {
-        const link = LINK.exec(part);
-        if (link) {
-          const key = norm(link[2] ?? link[1]!);
-          if (!pages.has(key)) pages.set(key, link[1]!.trim());
-        }
-      }
+  for (const { text } of groups.flatMap((g) => g.entries)) {
+    for (const part of namedIn(text)) {
+      const link = linkIn(part);
+      const key = link && norm(link.name);
+      if (key && !pages.has(key)) pages.set(key, link.page);
     }
   }
-  return groups.flatMap(({ category, entries }) => {
+  return groups.flatMap(({ category, winnersAlone, entries }) => {
     const marked = entries.some((e) => e.bold);
     const nested = entries.some((e) => e.deep);
     return entries.flatMap((e) => {
       const won = marked ? e.bold : winnersAlone || (nested && !e.deep);
       for (const part of namedIn(e.text)) {
-        const link = LINK.exec(part);
-        const name = link ? (link[2] ?? link[1]!) : part;
-        const page = link ? link[1]!.trim() : pages.get(norm(part));
+        const { page, name } = linkIn(part) ?? {
+          page: pages.get(norm(part)),
+          name: part,
+        };
         if (page) return [{ won, category, page, name }];
       }
       return [];
