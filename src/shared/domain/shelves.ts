@@ -3,26 +3,26 @@ import { tagLabel } from './filters';
 import type { CatalogPlace } from './place';
 import type { Kind } from './types';
 
-/** A shelf of the home page: a row of cards under a name. */
+/** Полка главной: ряд карточек под названием. */
 export interface Shelf {
-  /** Its own on the page: `short`, `tag:вдвоём`. */
+  /** Свой у каждой полки страницы: `short`, `tag:вдвоём`. */
   key: string;
-  /** «Давно ждут»; a tag's shelf: the tag, as it is shown. */
+  /** «Давно ждут»; у полки тега — тег, как он показан. */
   name: string;
-  /** How many titles fit it, where its name leads to them all. */
+  /** Сколько записей подходит — там, где название ведёт ко всем. */
   count?: number;
   cards: readonly Card[];
-  /** The list its titles are from: «Напотом», or a tag's own. */
+  /** Список, откуда записи: «Напотом» или список тега. */
   to?: CatalogPlace;
 }
 
-/** The home page: the carousel of titles at random, and the shelves under it. */
+/** Главная: карусель случайных записей и полки под ней. */
 export interface HomePage {
   carousel: readonly Card[];
   shelves: Shelf[];
 }
 
-/** A row: two films, a series, a cartoon and an animated series. */
+/** Ряд: два фильма, сериал, мультфильм и мультсериал. */
 const ROW: readonly Kind[] = [
   'film',
   'film',
@@ -30,22 +30,22 @@ const ROW: readonly Kind[] = [
   'cartoon',
   'animseries',
 ];
-/** Whose title takes the place of a type the list has not, the first that has one. */
+/** Кто занимает место типа, которого в списке нет: первый, у кого есть запись. */
 const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
-/** The titles of «Последнее». */
+/** Сколько записей в «Последнем». */
 const LATEST = 5;
-/** A list of fewer titles is not shown: neither a shelf nor the carousel. */
+/** Список короче не показывается: ни полкой, ни каруселью. */
 const SHELF_MIN = 3;
-/** The shelves of tags at most: the fullest ones. */
+/** Больше полок тегов не бывает: берутся самые полные. */
 const TAG_SHELVES = 3;
-/** A short film, in minutes: «до 1 ч 45». */
-const SHORT = 105;
+/** Короткий фильм, в минутах: «до 1 ч 40», как у чипа длины в `refine.ts`. */
+const SHORT = 100;
 
-/** By IMDb's score, a title without one last; equal ones stay as they came. */
+/** По оценке IMDb, без оценки — в конце; равные остаются как пришли. */
 const byScore = (cards: readonly Card[]): Card[] =>
   [...cards].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
 
-/** «Напотом»; with a tag, the tag's list over it. */
+/** «Напотом»; с тегом — список тега поверх него. */
 const later = (tag?: string): CatalogPlace => ({
   view: { st: 'later', kd: 'all' },
   searching: false,
@@ -54,13 +54,13 @@ const later = (tag?: string): CatalogPlace => ({
 });
 
 /**
- * The home page, in its order: the carousel, titles of «Напотом» at random (the top 250
- * where it lacks a type), then ready answers to «what to watch» from «Напотом» (`later`,
- * its cards as the list has them) and the top 250 of all without the catalog's titles
- * (`unseen`, in the top's order). The carousel and each row are `ROW` by type, the first
- * of each in the list's order; a title stands on the page once while its list has others.
- * «Последнее» alone is its list as it is: the five added last. `minutes` is a film's length, 0 unknown; `chance` a title's place in the
- * order of chance, by its id, the same while the page is open.
+ * Главная по порядку: карусель — случайные записи «Напотом» (чего нет по типу — из
+ * топ-250), затем готовые ответы на «что посмотреть» из «Напотом» (`later`, карточки в
+ * порядке списка) и общего топ-250 без записей каталога (`unseen`, в порядке топа).
+ * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка; запись
+ * стоит на странице один раз, пока в её списке есть другие. Только «Последнее» — список
+ * как есть: пять добавленных последними. `minutes` — длина фильма, 0 — неизвестна;
+ * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
  */
 export function shelves(from: {
   later: readonly Card[];
@@ -75,7 +75,7 @@ export function shelves(from: {
     .filter((c) => added(c))
     .sort((a, b) => added(a).localeCompare(added(b)));
 
-  /** A row of the list: the titles not on the page yet, then, where they end, the others. */
+  /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
   const row = (all: readonly Card[]): Card[] => {
     const taken = new Set<Card>();
     const take = (pool: readonly Card[], kinds: readonly Kind[]) => {
@@ -118,7 +118,7 @@ export function shelves(from: {
 
   const byChance = (cards: readonly Card[]) =>
     [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
-  // In the page's order: each takes its titles before the ones under it.
+  // В порядке страницы: каждый берёт записи раньше тех, кто ниже.
   const pool = [...byChance(from.later), ...byChance(from.unseen)];
   const carousel = pool.length < SHELF_MIN ? [] : row(pool);
   for (const c of carousel) shown.add(c.item.id);
@@ -130,7 +130,7 @@ export function shelves(from: {
       : []),
     ...shelf(
       'short',
-      'Короткие: до 1 ч 45',
+      'Короткие: до 1 ч 40',
       best.filter(
         (c) =>
           c.item.media === 'movie' && minutes(c) > 0 && minutes(c) <= SHORT,

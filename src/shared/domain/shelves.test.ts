@@ -4,7 +4,7 @@ import { shelves, type Shelf } from './shelves';
 import type { Item, Kind } from './types';
 
 let n = 0;
-/** A card of «Напотом»: only what the shelves read. */
+/** Карточка «Напотом»: только то, что читают полки. */
 function card(
   over: Partial<Pick<Card, 'rating' | 'top'>> & {
     kind?: Kind;
@@ -38,7 +38,7 @@ function card(
 }
 
 const minutes = (c: Card) => (c.item.minutes as number | undefined) ?? 0;
-/** The order of chance in the tests: as the cards were made. */
+/** Случайный порядок в тестах: как карточки созданы. */
 const asMade = (id: string) => Number(id.split(':')[1]);
 const build = (later: Card[], unseen: Card[] = []) =>
   shelves({ later, unseen, minutes, chance: asMade });
@@ -74,7 +74,7 @@ describe('the shelves of the home page', () => {
     );
     expect(shelf.count).toBeUndefined();
     expect(shelf.to).toBeUndefined();
-    // Fewer than three: no shelf.
+    // Меньше трёх — полки нет.
     expect(find(build(later.slice(0, 2)), 'latest')).toBeUndefined();
   });
 
@@ -94,7 +94,7 @@ describe('the shelves of the home page', () => {
       'cartoon',
       'animseries',
     ]);
-    // The first of each type, as the list has them.
+    // Первые каждого типа, в порядке списка.
     expect(ids(row)).toEqual(
       [top[4]!, top[5]!, top[2]!, top[1]!, top[0]!].map((c) => c.item.id),
     );
@@ -154,14 +154,14 @@ describe('the shelves of the home page', () => {
     expect(build(many(2)).carousel).toEqual([]);
   });
 
-  it('short films: up to 1 h 45, no series, the best first; counted and linked to «Напотом»', () => {
+  it('short films: up to 1 h 40, no series, the best first; counted and linked to «Напотом»', () => {
     const short = [
-      card({ minutes: 105, rating: 6 }),
+      card({ minutes: 100, rating: 6 }),
       card({ minutes: 80, rating: 8 }),
       card({ minutes: 95, rating: 7 }),
     ];
     const rest = [
-      card({ minutes: 106 }),
+      card({ minutes: 101 }),
       card({ minutes: 0 }),
       card({ minutes: 45, kind: 'series' }),
     ];
@@ -182,7 +182,7 @@ describe('the shelves of the home page', () => {
     expect(shelf.cards.every((c) => c.item.added)).toBe(true);
     expect(shelf.count).toBeUndefined();
     expect(shelf.to).toBeUndefined();
-    // The oldest first; a title the page shows above gives way to one it does not.
+    // Сначала самые старые; запись, уже показанная выше, уступает место непоказанной.
     const twelve = [12, 1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((d) =>
       card({ added: day(d) }),
     );
@@ -190,7 +190,7 @@ describe('the shelves of the home page', () => {
       later: twelve,
       unseen: [],
       minutes,
-      // The carousel takes the newest five too: days 12 to 8.
+      // Карусель тоже берёт пять самых новых: дни с 12-го по 8-й.
       chance: (id) => twelve.findIndex((c) => c.item.id === id) % 2,
     });
     expect(find(page, 'waiting')!.cards.map((c) => c.item.added)).toEqual(
@@ -207,7 +207,7 @@ describe('the shelves of the home page', () => {
     ];
     const page = build(later);
     const tags = page.shelves.filter((s) => s.key.startsWith('tag:'));
-    // A tag is shown with a capital letter; its name leads to its list, of every list.
+    // Тег показан с заглавной буквы; название ведёт в его список, по всей кинотеке.
     expect(tags.map((s) => [s.name, s.count])).toEqual([
       ['Вдвоём', 4],
       ['Лёгкое', 3],
