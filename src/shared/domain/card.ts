@@ -80,7 +80,6 @@ export function toCard(
 ): Card {
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);
-  const [firstGenre] = genres;
   const years = yearsOf(item.year, row?.ended);
   const more = (short?: boolean) =>
     row?.seasons
@@ -90,7 +89,7 @@ export function toCard(
   return {
     item,
     line: [years, more(true)].filter(Boolean).join(', '),
-    genreLine: firstGenre ? capital(firstGenre) : '',
+    genreLine: capital(genres[0] ?? ''),
     years,
     genres: genres.join(', '),
     rating: memory ? (row ? row.score10 / 10 : null) : undefined,

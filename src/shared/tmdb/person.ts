@@ -1,9 +1,10 @@
 import type { Item } from '../domain/types';
-import { DEPARTMENTS, isActing, isMedia, JOBS, toItem } from './map';
+import { BOOK, DIRECTING, HEAD, SCRIPT } from './jobs';
+import { isActing, isMedia, toItem } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
-  /** As in `DEPARTMENTS`: «Acting», «Directing»… */
+  /** «Acting» or a key of `CREW_TABS`. */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
@@ -40,6 +41,27 @@ export interface PersonWindow {
   known: Record<string, Item>;
 }
 
+/** The tabs besides the roles and the jobs of each; an author is of any source, not a book alone. */
+const CREW_TABS = [
+  { key: 'Creator', name: 'Создатель', jobs: ['Creator'] },
+  { key: 'Directing', name: 'Режиссёр', jobs: DIRECTING },
+  { key: 'Writing', name: 'Сценарист', jobs: [...SCRIPT, ...HEAD] },
+  {
+    key: 'Author',
+    name: 'Автор',
+    jobs: [
+      ...BOOK,
+      'Author',
+      'Short Story',
+      'Comic Book',
+      'Graphic Novel',
+      'Theatre Play',
+      'Characters',
+      'Original Story',
+    ],
+  },
+];
+
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
 const words = (s: string) => s.trim().split(/\s+/).length;
 
@@ -70,9 +92,9 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   for (const x of raw.combined_credits?.cast ?? []) {
     if (isActing(x)) add('Acting', actor, x);
   }
-  for (const [role, jobs] of Object.entries(JOBS)) {
+  for (const { key, name, jobs } of CREW_TABS) {
     for (const x of raw.combined_credits?.crew ?? []) {
-      if (jobs.includes(x.job ?? '')) add(role, DEPARTMENTS.get(role)!, x);
+      if (jobs.includes(x.job ?? '')) add(key, name, x);
     }
   }
   const list = [...tabs.values()]

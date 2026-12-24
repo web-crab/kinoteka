@@ -1,8 +1,6 @@
+import { BOOK, HEAD, SCRIPT } from './jobs';
 import type { TmdbCrew, TmdbPersonRef, TmdbSeason } from './types';
 
-// TMDB's jobs, the whole string.
-/** The script itself. */
-const SCRIPT = ['Screenplay', 'Writer', 'Teleplay', 'Scenario Writer'];
 /** When nobody has the script. */
 const SPARE = [
   'Story',
@@ -14,14 +12,10 @@ const SPARE = [
 ];
 /** «The story too»: tells one from a crowd. */
 const STORY = ['Story', 'Screenstory'];
-/** The head writer of an anime, written down for the season. */
-const HEAD = ['Series Composition'];
-/** The book the title is made from. */
-const BOOK = ['Novel', 'Book'];
 /** More is a crowd. */
 const MAX = 4;
 
-export type Writer = TmdbPersonRef & { role: 'Сценарист' | 'Автор книги' };
+type Writer = TmdbPersonRef & { role: 'Сценарист' | 'Автор книги' };
 
 /** The writers, then the authors of the book: a writer is not repeated, a crowd of authors is nobody. */
 function withRoles(writers: TmdbPersonRef[], book: TmdbPersonRef[]): Writer[] {

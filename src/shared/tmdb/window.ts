@@ -1,6 +1,7 @@
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
-import { isMedia, JOBS, toItem, type PersonRef } from './map';
+import { DIRECTING } from './jobs';
+import { isMedia, toItem, type PersonRef } from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -152,30 +153,30 @@ const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
 function crewOf(
   raw: TmdbDetails,
   media: Media,
-  season: TmdbSeason | undefined,
+  season: TmdbSeason,
 ): PersonRef[] {
   const crew = raw.credits?.crew ?? [];
-  const writers =
-    media === 'movie'
-      ? movieWriters(crew)
-      : season
-        ? seasonWriters(season)
-        : [];
-  const makers = new Map<number, { person: TmdbPersonRef; roles: string[] }>();
+  const makers = new Map<
+    number,
+    { person: TmdbPersonRef; roles: Set<string> }
+  >();
   const add = (person: TmdbPersonRef, role: string) => {
-    const roles = makers.get(person.id)?.roles ?? [];
-    if (!roles.includes(role)) roles.push(role);
-    makers.set(person.id, { person, roles });
+    const maker = makers.get(person.id) ?? { person, roles: new Set() };
+    maker.roles.add(role);
+    makers.set(person.id, maker);
   };
   for (const p of raw.created_by ?? []) add(p, 'Создатель');
   for (const c of crew) {
-    if (JOBS.Directing.includes(c.job ?? '')) add(c, 'Режиссёр');
+    if (DIRECTING.includes(c.job ?? '')) add(c, 'Режиссёр');
   }
+  const writers =
+    media === 'movie' ? movieWriters(crew) : seasonWriters(season);
   for (const w of writers) add(w, w.role);
   return [...makers.values()].map(({ person, roles }) => {
     // «Создатель» and «Автор книги» only for who neither directed nor wrote it, one of the two.
-    const did = roles.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
-    const shown = did.length ? did : roles.slice(-1);
+    const all = [...roles];
+    const did = all.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
+    const shown = did.length ? did : all.slice(-1);
     return ref(person, capital(shown.join(', ').toLowerCase()));
   });
 }
@@ -204,10 +205,10 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
 export function mapTitleWindow(
   raw: TmdbDetails,
   media: Media,
-  made?: TmdbSeason,
+  season: TmdbSeason = {},
 ): TitleWindow {
   const item = toItem(raw, media);
-  const crew = crewOf(raw, media, made);
+  const crew = crewOf(raw, media, season);
   const seen = new Set<number>();
   const similar = [
     ...(raw.recommendations?.results ?? []),

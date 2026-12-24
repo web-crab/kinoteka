@@ -39,17 +39,12 @@ async function windowOf(
     raw.next_episode_to_air?.season_number;
   const made = last ? await ask(last) : undefined;
   const window = mapTitleWindow(raw, media, made);
-  const airs =
-    window.season === null || window.season === last
-      ? made
-      : await ask(window.season);
-  const episodes = window.season !== null && airs ? mapSeason(airs) : [];
-  const failed = (last && !made) || (window.season !== null && !airs);
-  return {
-    ...window,
-    ...(episodes.length ? { episodes } : {}),
-    ...(failed ? { incomplete: true as const } : {}),
-  };
+  const failed = last && !made ? { incomplete: true as const } : {};
+  if (window.season === null) return { ...window, ...failed };
+  const airs = window.season === last ? made : await ask(window.season);
+  if (!airs) return { ...window, incomplete: true };
+  const episodes = mapSeason(airs);
+  return { ...window, ...failed, ...(episodes.length ? { episodes } : {}) };
 }
 
 /**
