@@ -28,7 +28,7 @@ export function ToastViewport(props: { sheetId?: string }) {
       role="status"
       data-visible={visible}
       className={cx(
-        'pointer-events-none fixed left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-semibold text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
+        'pointer-events-none fixed left-1/2 z-30 max-w-[90vw] -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
         // Over the catalog's bottom bar on a phone; a sheet covers that bar.
         props.sheetId
           ? 'bottom-[calc(20px+env(safe-area-inset-bottom))]'

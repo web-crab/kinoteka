@@ -24,17 +24,18 @@ export function AwardCard(props: {
     <>
       <span className="flex min-w-0 flex-col gap-1 lg:w-48 lg:flex-none">
         <span
-          className={`flex items-center gap-1.5 text-[13px] font-bold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
+          className={`flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
         >
           <Wreath nomination={!award.won} />
-          {award.won
-            ? AWARD_NAMES[award.name]
-            : `номинация на ${AWARD_NAMES[award.name]}`}{' '}
-          <span className="font-semibold text-mauve-400">{award.year}</span>
+          {AWARD_NAMES[award.name]}{' '}
+          <span className="font-medium text-mauve-400">{award.year}</span>
         </span>{' '}
-        <span className="line-clamp-2 text-sm leading-snug font-bold text-mauve-100 lg:line-clamp-4">
+        <span className="line-clamp-2 text-sm leading-snug text-mauve-100 lg:line-clamp-4">
           {award.category}
         </span>{' '}
+        {!award.won && (
+          <span className="text-mauve-400 text-xs">Номинация</span>
+        )}
         {/* The poster shows the work; a screen reader hears its title. */}
         {work && <span className="sr-only">«{work.title}»</span>}
       </span>

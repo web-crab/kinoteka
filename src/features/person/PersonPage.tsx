@@ -98,7 +98,7 @@ function Photo(props: { person: PersonWindow }) {
         {photo}
         <span
           aria-hidden="true"
-          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-bold text-mauve-50 tabular-nums"
+          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-medium text-mauve-50 tabular-nums"
         >
           <Images size={14} strokeWidth={2.2} />
           {p.photos.length}
@@ -218,12 +218,12 @@ export function PersonPage(props: {
           <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
             {/* As a title's original name. */}
             {p.orig && (
-              <div className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+              <div className="text-base leading-tight font-semibold text-mauve-100 lg:text-[17px]">
                 {p.orig}
               </div>
             )}
             {born && <div>{born}</div>}
-            {p.place && <div>{p.place}</div>}
+            {p.place && <div className="text-mauve-400">{p.place}</div>}
             <Links links={p.links} className="flex lg:hidden" />
           </div>
           <Awards person={p} />
@@ -247,7 +247,7 @@ export function PersonPage(props: {
                 <span className="text-mauve-500">{current.count}</span>
               </h3>
             )}
-            <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-mauve-400">
+            <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-mauve-400">
               <ArrowDownUp size={16} strokeWidth={2.2} aria-hidden="true" />
               <select
                 aria-label="Порядок"
@@ -255,7 +255,7 @@ export function PersonPage(props: {
                 onChange={(e) =>
                   props.onOrder(e.target.value === 'new' ? 'new' : 'best')
                 }
-                className="cursor-pointer bg-transparent text-sm font-semibold text-mauve-300"
+                className="cursor-pointer bg-transparent text-sm font-medium text-mauve-300"
               >
                 <option value="best">Сначала лучшие</option>
                 <option value="new">Сначала новые</option>

@@ -22,7 +22,7 @@ export function TopTiles() {
           className="flex-none text-accent"
         />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-[15px] leading-tight font-bold text-mauve-100">
+          <span className="truncate text-[15px] leading-tight font-medium text-mauve-100">
             Топ-250
           </span>{' '}
           <span className="truncate text-[13px] leading-tight text-mauve-400">

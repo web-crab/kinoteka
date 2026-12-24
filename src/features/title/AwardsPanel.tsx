@@ -16,8 +16,8 @@ function Num(props: { children: number; won: boolean }) {
   return (
     <span
       className={cx(
-        'font-bold tabular-nums',
-        props.won ? 'text-accent' : 'text-mauve-300',
+        'font-semibold tabular-nums',
+        props.won ? 'text-accent' : 'text-mauve-500',
       )}
     >
       {props.children}
@@ -64,7 +64,7 @@ function Prize(props: { award: Award; loading: boolean }) {
     <div className="mt-3 border-t border-mauve-800 pt-2.5">
       <div
         className={cx(
-          'text-sm font-bold',
+          'text-sm font-semibold',
           award.won ? 'text-mauve-50' : 'text-mauve-400',
         )}
       >
@@ -84,7 +84,7 @@ function Prize(props: { award: Award; loading: boolean }) {
       )}
       {wins.length > 0 && <Lines names={wins} won />}
       {award.won && noms.length > 0 && (
-        <div className="mt-2 text-sm font-bold text-mauve-400">
+        <div className="mt-2 text-sm font-semibold text-mauve-400">
           Номинации <Num won={false}>{noms.length}</Num>
         </div>
       )}
@@ -126,7 +126,7 @@ export function AwardsPanel(props: {
       aria-label="Награды"
       className="rounded-xl border border-mauve-800 bg-mauve-900 px-4 py-3.5 lg:ml-auto lg:w-[320px] lg:flex-none"
     >
-      <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
+      <div className="flex items-center gap-2 text-[15px] font-semibold text-mauve-50">
         Награды
         <Laurels nomination={!awards.won}>{awards.count}</Laurels>
       </div>

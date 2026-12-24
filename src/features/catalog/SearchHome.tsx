@@ -57,7 +57,7 @@ export function SearchHome() {
           <button
             type="button"
             aria-label="Очистить историю"
-            className="text-sm font-semibold text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+            className="text-sm font-medium text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
             onClick={clear}
           >
             Очистить
@@ -79,7 +79,7 @@ export function SearchHome() {
             <li key={q} className="group relative">
               <button
                 type="button"
-                className="flex h-10 w-full items-center gap-3 rounded-lg bg-mauve-900 pr-10 pl-3 text-left text-[15px] font-semibold text-mauve-300 hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform"
+                className="flex h-10 w-full items-center gap-3 rounded-lg bg-mauve-900 pr-10 pl-3 text-left text-[15px] font-medium text-mauve-300 hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform"
                 onClick={() => searchFor(q)}
               >
                 <History

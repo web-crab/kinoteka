@@ -97,7 +97,7 @@ export function Seasons(props: {
               </CardFrame>{' '}
               <span
                 className={cx(
-                  'truncate text-sm leading-tight font-bold',
+                  'truncate text-sm leading-tight font-semibold',
                   chosen !== null && !on && 'text-mauve-300',
                 )}
               >

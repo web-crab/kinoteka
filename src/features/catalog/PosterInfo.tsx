@@ -9,7 +9,7 @@ export const GOOD = 7;
 
 /** A plate, 22 px high, its middle 17 px from the poster's top: the corner's icon is on its line. */
 const CHIP = cx(
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-bold text-mauve-50 tabular-nums',
+  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-medium text-mauve-50 tabular-nums',
   ON_POSTER_SHADOW,
   ON_POSTER_EDGE,
 );

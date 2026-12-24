@@ -45,7 +45,7 @@ export function SearchBox() {
         defaultValue={q}
         onClick={(e) => open(e.currentTarget.value)}
         onChange={(e) => open(e.currentTarget.value)}
-        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base max-lg:placeholder-shown:pr-2 placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
+        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base max-lg:placeholder-shown:pr-2 placeholder:text-mauve-400 focus-visible:outline-offset-[-2px] lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-medium lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {/* Shown while the field has text: the browser knows, the field is its own. */}
       <button

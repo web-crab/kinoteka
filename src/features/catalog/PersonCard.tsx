@@ -24,13 +24,13 @@ export function PersonCard(props: { person: PersonRef }) {
           imgClassName={PICTURE}
         />
       </CardFrame>{' '}
-      <span className="truncate text-sm leading-tight font-bold">
+      <span className="truncate text-sm leading-tight font-semibold">
         {person.name}
       </span>
       {person.sub && (
         <>
           {' '}
-          <span className="-mt-0.5 line-clamp-3 text-sm leading-tight text-mauve-400">
+          <span className="-mt-0.5 line-clamp-2 text-sm leading-tight text-mauve-400">
             {person.sub}
           </span>
         </>

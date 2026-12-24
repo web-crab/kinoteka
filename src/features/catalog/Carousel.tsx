@@ -69,10 +69,10 @@ function Slide(props: {
         </span>
         <span className="flex min-w-0 items-center gap-2.5 text-sm text-mauve-100">
           {typeof rating === 'number' && (
-            <span className="inline-flex flex-none items-center gap-1 font-bold tabular-nums">
+            <span className="inline-flex flex-none items-center gap-1 font-semibold tabular-nums">
               <Star
                 aria-hidden="true"
-                size="0.9em"
+                size="1em"
                 strokeWidth={1}
                 className={cx(
                   'fill-current',

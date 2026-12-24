@@ -1,14 +1,14 @@
 /**
- * A card's years: a film's year; an ended series «2011–2019», a running one «2022–…».
- * A series that ended the year it began is «2012–2012»: a range says it is a series.
+ * A card's years: a film's year; an ended series «2011–2019», a running one «с 2022».
+ * A series that ended the year it began: the year once.
  * `ended` is the last year of an ended series, null while it runs, undefined when unknown.
  */
 export function yearsOf(
   year: string,
   ended: number | null | undefined,
 ): string {
-  if (!year || ended === undefined) return year;
-  return `${year}–${ended ?? '…'}`;
+  if (!year || ended === undefined || String(ended) === year) return year;
+  return ended === null ? `с ${year}` : `${year}–${ended}`;
 }
 
 // Short names where the browser's are long, and countries that are gone (TMDB keeps them).
@@ -66,7 +66,7 @@ export function runtimeText(min: number | null | undefined): string {
 
 /**
  * «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. `short`,
- * on a card: «8 сез., 73 сер.».
+ * on a card: the episodes alone, «73 серии»; without them «8 сез.».
  */
 export function seasonsText(
   seasons: number,
@@ -74,11 +74,10 @@ export function seasonsText(
   short = false,
 ): string {
   if (!seasons) return '';
-  const s = short
-    ? `${seasons} сез.`
-    : plural(seasons, 'сезон', 'сезона', 'сезонов');
-  if (!episodes) return s;
-  return `${s}, ${short ? `${episodes} сер.` : plural(episodes, 'серия', 'серии', 'серий')}`;
+  const e = episodes && plural(episodes, 'серия', 'серии', 'серий');
+  if (short) return e || `${seasons} сез.`;
+  const s = plural(seasons, 'сезон', 'сезона', 'сезонов');
+  return e ? `${s}, ${e}` : s;
 }
 
 // IMDb's genres (src/shared/memory/codec.ts) in Russian, lower case as TMDB names them.

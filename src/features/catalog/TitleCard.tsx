@@ -1,4 +1,3 @@
-import { Eye } from 'lucide-react';
 import { useRef } from 'react';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
@@ -16,27 +15,17 @@ import { PosterInfo } from './PosterInfo';
 /** A line under the title: as tall when empty, so the cards of a row are as tall. */
 const LINE = 'min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400';
 
-/** Over the poster of the title open now, its plates too: a dark veil and «Вы здесь» in the middle. */
+/** Over the poster of the title open now, its plates too: a dark veil. */
 function Here() {
   return (
-    <span className="absolute inset-0 z-[3] grid place-items-center rounded-xl bg-mauve-950/70">
-      <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-mauve-700 bg-mauve-900 px-3 text-sm font-bold whitespace-nowrap text-mauve-100 max-[480px]:h-7 max-[480px]:gap-1 max-[480px]:px-2 max-[480px]:text-xs">
-        <Eye
-          size={16}
-          strokeWidth={2.2}
-          aria-hidden="true"
-          className="flex-none max-[480px]:size-3.5"
-        />
-        Вы здесь
-      </span>
-    </span>
+    <span className="absolute inset-0 z-[3] grid place-items-center rounded-xl bg-mauve-950/70" />
   );
 }
 
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
  * It draws the card `useCards` made, all of it without a pointer (a TV, a phone): the title;
- * under it the years and a film's length or a series' seasons («2 сез., 18 сер.»), then
+ * under it the years and a film's length or a series' episodes («18 серий»), then
  * the genres; on the poster the score and the award, the top place, and where the list shows
  * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). Its
  * one request: a series' Emmys, once the card is in sight (`useEmmy`).
@@ -77,7 +66,7 @@ export function TitleCard(props: {
         className={cx(
           'group relative flex flex-col gap-1.5 text-left outline-none',
           // The open title: the title and the lines under it dimmed (the poster's frame is
-          // the last child and carries «Вы здесь»).
+          // the last child and carries the veil of «here»).
           props.current && '*:not-last:opacity-60',
           // The corner, beside the link, keeps its light: it names the list.
           dimmed &&
@@ -86,7 +75,7 @@ export function TitleCard(props: {
         onOpen={() => props.onOpen?.(item)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-        <span className="truncate text-sm leading-tight font-bold">
+        <span className="truncate text-sm leading-tight font-semibold">
           {item.title}
         </span>{' '}
         <span className={cx('-mt-0.5', LINE)}>{card.line}</span>{' '}

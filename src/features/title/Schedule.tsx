@@ -28,7 +28,7 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
             key={`${e.season}-${e.episode}`}
             className={cx(
               'flex items-baseline justify-between gap-4 border-b border-mauve-800 py-2 text-sm lg:text-[15px]',
-              i === 0 ? 'font-bold text-mauve-50' : 'text-mauve-300',
+              i === 0 ? 'font-medium text-mauve-50' : 'text-mauve-300',
             )}
           >
             <span className="min-w-0">
@@ -47,10 +47,7 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
             </span>
             <span className="flex-none text-right whitespace-nowrap tabular-nums">
               {dayText(e.date, today)}
-              <span className="font-semibold text-mauve-400">
-                {' '}
-                · {inDays(e.date, today)}
-              </span>
+              <span className="text-mauve-400"> · {inDays(e.date, today)}</span>
             </span>
           </li>
         ))}

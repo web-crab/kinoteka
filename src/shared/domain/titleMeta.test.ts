@@ -17,12 +17,12 @@ describe('years on a card', () => {
     expect(yearsOf('2011', 2019)).toBe('2011–2019');
   });
 
-  it('a series that ended the year it began: the year twice, so it reads as a series', () => {
-    expect(yearsOf('2012', 2012)).toBe('2012–2012');
+  it('a series that ended the year it began: the year once', () => {
+    expect(yearsOf('2012', 2012)).toBe('2012');
   });
 
   it('a running series: «с» and the first year', () => {
-    expect(yearsOf('2022', null)).toBe('2022–…');
+    expect(yearsOf('2022', null)).toBe('с 2022');
   });
 
   it('no first year: nothing', () => {
@@ -67,9 +67,12 @@ describe('the panel of a card', () => {
     expect(seasonsText(2, 21)).toBe('2 сезона, 21 серия');
     expect(seasonsText(3, 0)).toBe('3 сезона');
     expect(seasonsText(0, 10)).toBe('');
-    // A narrow card: «сез.» and «сер.», whatever the number.
-    expect(seasonsText(8, 73, true)).toBe('8 сез., 73 сер.');
-    expect(seasonsText(1, 1, true)).toBe('1 сез., 1 сер.');
+    // A card: the episodes alone, the word in full; the seasons only without them.
+    expect(seasonsText(8, 73, true)).toBe('73 серии');
+    expect(seasonsText(1, 5, true)).toBe('5 серий');
+    expect(seasonsText(1, 1, true)).toBe('1 серия');
+    expect(seasonsText(3, 0, true)).toBe('3 сез.');
+    expect(seasonsText(1, 0, true)).toBe('1 сез.');
     expect(seasonsText(3, 0, true)).toBe('3 сез.');
   });
 

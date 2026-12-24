@@ -59,7 +59,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
           Введите пароль один раз — этот браузер запомнит вход.
         </p>
         {backend.testPassword && (
-          <p className="m-0 mt-1 text-[13px] font-bold text-mauve-300">
+          <p className="m-0 mt-1 text-[13px] font-semibold text-mauve-300">
             Тестовый режим — пароль: {backend.testPassword}
           </p>
         )}

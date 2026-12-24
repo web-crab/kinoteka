@@ -205,8 +205,8 @@ describe('the shelves of the home page', () => {
       card({ tags: ['вдвоём', 'редкий'] }),
     ];
     const page = build(later);
-    const tags = page.shelves.filter((s) => s.tag);
-    expect(tags.map((s) => [s.tag, s.count])).toEqual([
+    const tags = page.shelves.filter((s) => s.key.startsWith('tag:'));
+    expect(tags.map((s) => [s.name, s.count])).toEqual([
       ['вдвоём', 4],
       ['лёгкое', 3],
     ]);
@@ -225,8 +225,8 @@ describe('the shelves of the home page', () => {
     ];
     expect(
       build(later)
-        .shelves.filter((s) => s.tag)
-        .map((s) => s.tag),
+        .shelves.filter((s) => s.key.startsWith('tag:'))
+        .map((s) => s.name),
     ).toEqual(['b', 'd', 'c']);
   });
 

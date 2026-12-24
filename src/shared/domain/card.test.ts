@@ -53,7 +53,7 @@ describe('toCard', () => {
 
   it('a series: its years, seasons and episodes short on the card, in words for the window; its IMDb id for the Emmys', () => {
     expect(toCard(ARCANE, memory)).toMatchObject({
-      line: '2021–2024, 2 сез., 18 сер.',
+      line: '2021–2024, 18 серий',
       genreLine: 'Приключения',
       years: '2021–2024',
       genres: 'приключения, боевик',
@@ -114,23 +114,19 @@ describe('toCard', () => {
 });
 
 it("a series' minutes are an episode's: the filters read them, the card never shows them as its length", () => {
+  const shown = (card: { line: string; more: string }) => card.line + card.more;
   // «Во все тяжкие» of the fixtures: 45 minutes an episode.
   const series = item(1396, { media: 'tv', kind: 'series', year: '2008' });
-  expect(toCard(series, memory)).toMatchObject({
-    line: '2008–2013, 5 сез., 62 сер.',
-    more: '5 сезонов, 62 серии',
-    facts: { runtime: 45, seasons: 5, episodes: 62 },
-  });
+  const card = toCard(series, memory);
+  expect(card.facts).toMatchObject({ runtime: 45, seasons: 5, episodes: 62 });
+  expect(shown(card)).not.toContain('мин');
   // The seasons unknown: still no minutes in their place.
-  const bare = {
+  const bare = toCard(series, {
     ...memory,
     title: () => ({ id: 1, score10: 80, genres: [], runtime: 45, ended: null }),
-  };
-  expect(toCard(series, bare)).toMatchObject({
-    line: '2008–…',
-    more: '',
-    facts: { runtime: 45 },
   });
+  expect(bare.facts.runtime).toBe(45);
+  expect(shown(bare)).not.toContain('мин');
 });
 
 it('the age a title is for is the memory`s: the animated ones have it, the little ones` is 0', () => {
