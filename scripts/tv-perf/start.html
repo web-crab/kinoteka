@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кинотека · замер на ТВ</title>
+    <style>
+      html {
+        background: #0c090c;
+        color: #f3eef3;
+        color-scheme: dark;
+      }
+      body {
+        font:
+          28px/1.4 system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 48px 80px;
+      }
+      h1 {
+        font-size: 46px;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 8px 0;
+        color: #c9bfc9;
+        max-width: 1400px;
+      }
+      .row {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin: 24px 0;
+      }
+      button,
+      a.b {
+        font:
+          700 30px/1 system-ui,
+          sans-serif;
+        color: #fff;
+        background: #2a222a;
+        border: 3px solid #4a3f4a;
+        border-radius: 16px;
+        padding: 22px 34px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .main {
+        background: #ff5a4e !important;
+        border-color: #ff5a4e !important;
+      }
+      button:focus,
+      a.b:focus {
+        outline: 5px solid #fff;
+        outline-offset: 4px;
+      }
+      small {
+        color: #8f838f;
+        font-size: 22px;
+      }
+      #state {
+        font-weight: 700;
+        color: #fff;
+      }
+      .real-only,
+      .fake-only {
+        display: none;
+      }
+      html.real .real-only,
+      html.fake .fake-only {
+        display: block;
+      }
+      html.real .row.real-only,
+      html.fake .row.fake-only {
+        display: flex;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Замер Кинотеки на телевизоре</h1>
+    <p id="state"></p>
+    <div class="real-only">
+      <p>
+        <b>1.</b> «Войти» — откроется Кинотека, войдите своим паролем. Потом
+        «Назад» на пульте вернёт сюда.
+      </p>
+      <p>
+        <b>2.</b> «Начать замер» — и не трогайте пульт
+        <span class="minutes"></span>. Страница сама пройдёт все варианты на
+        вашем каталоге. Ничего не меняет, постеры каждый раз грузятся как
+        впервые.
+      </p>
+      <p>
+        <b>3.</b> Полистайте варианты сами, если хотите сравнить на глаз, —
+        ссылки внизу. В самом конце «Стереть ключи»: этот временный адрес
+        забудет ваш вход и закроется.
+      </p>
+    </div>
+    <p class="fake-only">
+      Тестовые данные: проверка сценария, <span class="minutes"></span>.
+    </p>
+    <div class="row">
+      <a class="b real-only" id="login">Войти</a>
+      <button id="go">Начать замер</button>
+      <button id="erase" class="real-only">Стереть ключи</button>
+    </div>
+    <div class="row" id="variants"></div>
+    <small id="ua"></small>
+    <script>
+      (function () {
+        var STAND = window.__stand;
+        var MODE = STAND.mode;
+        var keys = Object.keys(STAND.variants);
+        var minutes = Math.ceil(
+          (STAND.rounds * keys.length * (20 + 15 * STAND.steps.length)) / 60,
+        );
+        document.querySelectorAll('.minutes').forEach(function (e) {
+          e.textContent = 'минут ' + minutes;
+        });
+        keys.forEach(function (k) {
+          var a = document.createElement('a');
+          a.className = 'b';
+          a.href = '/' + k + '/' + STAND.start;
+          a.textContent = STAND.variants[k].name;
+          document.getElementById('variants').appendChild(a);
+        });
+        document.documentElement.className = MODE;
+        var KEY = 'kt-perf.run';
+        var state = document.getElementById('state');
+        var go = document.getElementById('go');
+        var login = document.getElementById('login');
+        login.href = '/' + keys[0] + '/';
+        var run = null;
+        try {
+          run = JSON.parse(localStorage.getItem(KEY) || 'null');
+        } catch (e) {}
+        // Only whether a sign-in is there: the keys themselves are not read.
+        var signedIn =
+          MODE === 'fake' || localStorage.getItem('kt.cfg') !== null;
+        var done = /done=/.test(location.search);
+        if (done)
+          state.textContent =
+            'Готово, спасибо! Результаты у меня. Полистайте варианты сами или жмите «Стереть ключи».';
+        else if (MODE === 'real' && !signedIn)
+          state.textContent = 'Сначала войдите.';
+        else if (run && run.i < run.plan.length)
+          state.textContent =
+            'Прошлый замер не дошёл до конца. «Начать замер» — заново.';
+        else if (MODE === 'real')
+          state.textContent = 'Вход есть — можно начинать.';
+        (MODE === 'real' && !signedIn
+          ? login
+          : done && MODE === 'real'
+            ? document.getElementById('erase')
+            : go
+        ).classList.add('main');
+        (MODE === 'real' && !signedIn
+          ? login
+          : done && MODE === 'real'
+            ? document.getElementById('erase')
+            : go
+        ).focus();
+        var info = {
+          ua: navigator.userAgent,
+          screen:
+            innerWidth +
+            '×' +
+            innerHeight +
+            ' (экран ' +
+            screen.width +
+            '×' +
+            screen.height +
+            ')',
+          dpr: devicePixelRatio,
+          cores: navigator.hardwareConcurrency,
+          memory: navigator.deviceMemory,
+        };
+        document.getElementById('ua').textContent =
+          info.ua + ' · ' + info.screen + ' · dpr ' + info.dpr;
+        function post(obj) {
+          obj.mode = MODE;
+          var x = new XMLHttpRequest();
+          x.open('POST', '/__perf/log', true);
+          x.send(JSON.stringify(obj));
+        }
+        go.addEventListener('click', function () {
+          if (MODE === 'real' && localStorage.getItem('kt.cfg') === null) {
+            state.textContent = 'Сначала войдите: кнопка «Войти».';
+            return;
+          }
+          var plan = [];
+          // Чётный круг — в обратном порядке: прогрев телевизора не помогает последним.
+          for (var round = 1; round <= STAND.rounds; round++)
+            (round % 2 ? keys : keys.slice().reverse()).forEach(function (b) {
+              plan.push({ build: b, round: round });
+            });
+          var r = { id: Date.now(), rounds: STAND.rounds, plan: plan, i: 0 };
+          localStorage.setItem(KEY, JSON.stringify(r));
+          info.kind = 'start';
+          info.run = r.id;
+          info.variants = STAND.variants;
+          info.steps = STAND.steps;
+          post(info);
+          state.textContent = 'Начинаю…';
+          setTimeout(function () {
+            location.href = '/' + plan[0].build + '/' + STAND.start;
+          }, 500);
+        });
+        document.getElementById('erase').addEventListener('click', function () {
+          for (var i = localStorage.length - 1; i >= 0; i--) {
+            var k = localStorage.key(i);
+            if (k && (k.indexOf('kt.') === 0 || k.indexOf('kt-perf.') === 0))
+              localStorage.removeItem(k);
+          }
+          try {
+            indexedDB.deleteDatabase('keyval-store');
+          } catch (e) {}
+          post({ kind: 'erased' });
+          state.textContent =
+            'Ключи и кэш стёрты. Адрес закрывается, вкладку можно закрыть.';
+        });
+      })();
+    </script>
+  </body>
+</html>

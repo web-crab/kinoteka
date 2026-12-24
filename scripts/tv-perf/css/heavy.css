@@ -1,0 +1,14 @@
+/* Проверка самого замера: если и этот вариант не медленнее, замер эффектов не видит. */
+main [class*='shadow-[0_2px_8px'] {
+  --tw-shadow: 0 6px 28px rgb(0 0 0 / 0.8);
+  backdrop-filter: blur(10px);
+}
+main a > span:has(> span > img)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.8), transparent);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to top, #000, transparent 60%);
+}
