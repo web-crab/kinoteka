@@ -60,8 +60,8 @@ export interface TitleWindow {
   /** The makers (`crewOf`), the roles as sub: «Режиссёр, сценарист». */
   crew: PersonRef[];
   /**
-   * A series' creators and directors, the writers left out: a chosen season puts its own
-   * to them (`crewWith`). [] for a film.
+   * The creators and directors, the writers left out: a chosen season puts its own to
+   * them (`withSeason`).
    */
   heads: Maker[];
   /** The first 14 (two rows of seven), the character as sub. */
@@ -187,15 +187,11 @@ function headsOf(raw: TmdbDetails): Maker[] {
   ];
 }
 
-/** The writers and the author of the book: a film's by its credits, a series' by a season. */
-const writersOf = (found: ReturnType<typeof seasonWriters>): Maker[] =>
-  found.map((w) => maker(w, w.role));
-
 /**
  * The makers, each once with the roles as sub: the creators and directors, then the writers
  * and the author of the book (`writers.ts`).
  */
-export function crewWith(
+function crewWith(
   heads: readonly Maker[],
   writers: readonly Maker[],
 ): PersonRef[] {
@@ -249,7 +245,24 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
   return {
     overview: (raw.overview ?? '').trim(),
     cast: (raw.credits?.cast ?? []).map((p) => ref(p, p.character || '')),
-    writers: writersOf(seasonWriters(raw)),
+    writers: seasonWriters(raw).map((w) => maker(w, w.role)),
+  };
+}
+
+/**
+ * What the window shows with a season chosen: its plot, cast and writers in place of the
+ * series' own. Whatever the season lacks, or all of it while none came, stays the series'.
+ */
+export function withSeason(
+  window: TitleWindow,
+  season: SeasonWindow | null,
+): Pick<TitleWindow, 'overview' | 'cast' | 'crew'> {
+  return {
+    overview: season?.overview || window.overview,
+    cast: season?.cast.length ? season.cast : window.cast,
+    crew: season?.writers.length
+      ? crewWith(window.heads, season.writers)
+      : window.crew,
   };
 }
 
@@ -276,13 +289,13 @@ export function mapTitleWindow(
 ): TitleWindow {
   const item = toItem(raw, media);
   const heads = headsOf(raw);
+  const writers =
+    media === 'movie'
+      ? movieWriters(raw.credits?.crew ?? [])
+      : seasonWriters(season);
   const crew = crewWith(
     heads,
-    writersOf(
-      media === 'movie'
-        ? movieWriters(raw.credits?.crew ?? [])
-        : seasonWriters(season),
-    ),
+    writers.map((w) => maker(w, w.role)),
   );
   const seen = new Set<number>();
   const similar = [
@@ -309,7 +322,7 @@ export function mapTitleWindow(
     age: ageOf(raw, media),
     imdb,
     crew,
-    heads: media === 'tv' ? heads : [],
+    heads,
     cast: (raw.credits?.cast ?? [])
       .slice(0, 14)
       .map((p) => ref(p, p.character || '')),

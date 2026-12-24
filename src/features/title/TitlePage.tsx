@@ -13,7 +13,7 @@ import { capital } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
-import { crewWith, type TitleWindow } from '../../shared/tmdb/window';
+import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
@@ -174,18 +174,11 @@ export function TitlePage(props: {
   const nav = useOverlay();
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     useTitle(media, id, nav.item);
-  // The season of the address, when the series has it: its plot and cast stand in for the
-  // series' own once they come; an empty or a failed answer leaves the series'.
+  // The season of the address, when the series has it: once it comes, its plot, cast and
+  // writers stand in for the series' own.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
-  const overview = season?.overview || data?.overview || '';
-  const cast = season?.cast.length ? season.cast : (data?.cast ?? []);
-  // Its writers stand among the makers; a season nobody is known to have written keeps
-  // the series' own.
-  const crew =
-    data && season?.writers.length
-      ? crewWith(data.heads, season.writers)
-      : (data?.crew ?? []);
+  const shown = data && withSeason(data, season);
   const [passed, sentinel] = usePassed();
   // The top the card found the title in: of its type, or of the other type of its kind
   // on TMDB when IMDb counts it otherwise (a cartoon or not).
@@ -303,7 +296,7 @@ export function TitlePage(props: {
         </div>
       </div>
 
-      {data && (
+      {data && shown && (
         <div className={PAGE}>
           {/* Under the header: a series' seasons; the plot, the awards at its right; then
               the makers, cards as the cast's. */}
@@ -314,7 +307,7 @@ export function TitlePage(props: {
           />
           {base && card && (
             <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-              <About text={overview} />
+              <About text={shown.overview} />
               <AwardsPanel
                 media={media}
                 imdb={data.imdb}
@@ -322,10 +315,10 @@ export function TitlePage(props: {
               />
             </div>
           )}
-          {crew.length > 0 && (
+          {shown.crew.length > 0 && (
             <section aria-label="Создатели" className="relative mt-8">
               <h3 className={HEAD}>Создатели</h3>
-              <PeopleGrid people={crew} />
+              <PeopleGrid people={shown.crew} />
             </section>
           )}
           <Schedule episodes={coming} />
@@ -335,10 +328,10 @@ export function TitlePage(props: {
             current={itemId}
             replace
           />
-          {cast.length > 0 && (
+          {shown.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
               <h3 className={HEAD}>В ролях</h3>
-              <PeopleGrid people={cast} />
+              <PeopleGrid people={shown.cast} />
             </section>
           )}
           <CatalogGrid name="Похожее" cards={similar} dimSeen />

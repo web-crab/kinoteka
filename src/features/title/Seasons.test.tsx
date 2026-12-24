@@ -145,11 +145,3 @@ it("a season chosen: its writers among the makers; let go, the series' own again
   );
   expect(within(makers()).getByText('Дэвид Бениофф')).toBeVisible();
 });
-
-it('a season without writers leaves the makers of the series', async () => {
-  const { asked } = await open('/tv/1399?season=2');
-  await waitFor(() => expect(asked).toHaveBeenCalledWith(1399, 2));
-  expect(
-    await within(makers()).findByText('Джордж Р. Р. Мартин'),
-  ).toBeVisible();
-});

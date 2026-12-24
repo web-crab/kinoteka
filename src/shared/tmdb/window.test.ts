@@ -7,11 +7,11 @@ import season1 from '../../backend/fixtures/tmdb/tv-1399-season-1.json';
 import season8 from '../../backend/fixtures/tmdb/tv-1399-season-8.json';
 import {
   ageOf,
-  crewWith,
   mapCollection,
   mapSeason,
   mapSeasonWindow,
   mapTitleWindow,
+  withSeason,
 } from './window';
 
 const movie = (): TmdbDetails => structuredClone(movieFixture);
@@ -493,7 +493,7 @@ describe('a chosen season', () => {
       ['Д. Б. Уайсс', 'Сценарист'],
       ['Джордж Р. Р. Мартин', 'Автор книги'],
     ]);
-    const crew = crewWith(series.heads, mapSeasonWindow(season1).writers);
+    const { crew } = withSeason(series, mapSeasonWindow(season1));
     // The creators wrote less than half of this one.
     expect(crew.map((p) => [p.name, p.sub])).toEqual([
       ['Дэвид Бениофф', 'Создатель'],
@@ -503,7 +503,21 @@ describe('a chosen season', () => {
     ]);
   });
 
-  it('a film keeps no heads apart: nothing chooses its season', () => {
-    expect(mapTitleWindow(movie(), 'movie').heads).toEqual([]);
+  it("what a season lacks stays the series': no season, an empty one", () => {
+    const series = mapTitleWindow(tv(), 'tv', season8);
+    const own = {
+      overview: series.overview,
+      cast: series.cast,
+      crew: series.crew,
+    };
+    expect(withSeason(series, null)).toEqual(own);
+    expect(withSeason(series, mapSeasonWindow({}))).toEqual(own);
+  });
+
+  it("a season's plot and cast stand in for the series' own", () => {
+    const season = mapSeasonWindow(season1);
+    const shown = withSeason(mapTitleWindow(tv(), 'tv', season8), season);
+    expect(shown.overview).toBe(season.overview);
+    expect(shown.cast).toBe(season.cast);
   });
 });
