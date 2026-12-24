@@ -3,8 +3,8 @@
 // from the site.
 import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
-import { imdbId, packTitles, titleKey, type TitleRow } from './codec.ts';
-import { tmdbFind, type Ages, type Links } from './links.ts';
+import { imdbId, packTitles, type TitleRow } from './codec.ts';
+import { tmdbFind, type Links } from './links.ts';
 import type { GlobesFile } from './globes.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
@@ -107,8 +107,6 @@ export function buildMemoryFile(parts: {
   date: string;
   titles: Iterable<Title>;
   links: Links;
-  /** The ages TMDB marks the animated titles with (`ages.ts`). */
-  ages?: Ages;
   /** A series' IMDb number → [seasons, episodes] aired. */
   episodes: ReadonlyMap<number, readonly [number, number]>;
   /** IMDb number → [won, nominated]. */
@@ -139,8 +137,6 @@ export function buildMemoryFile(parts: {
         episodes,
       });
     }
-    const age = parts.ages?.get(titleKey(link));
-    if (typeof age === 'number') row.age = age;
     rows[link.media].set(link.tmdb, row);
   }
   const oscars: Record<string, [number, number]> = {};

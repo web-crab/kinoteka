@@ -48,24 +48,6 @@ test('series survive packing: the IMDb id, the year it ended or none, seasons an
   for (const row of SERIES) expect(readRow(table, row.id)).toEqual(row);
 });
 
-test('the age a title is for survives packing: 0 is an age, no age is none', () => {
-  const rows: TitleRow[] = [
-    { id: 12, score10: 82, genres: ['Animation'], runtime: 100, age: 0 },
-    { id: 129, score10: 86, genres: ['Animation'], runtime: 125, age: 12 },
-    { id: 603, score10: 87, genres: ['Action'], runtime: 136 },
-    { id: 12477, score10: 85, genres: ['Animation'], runtime: 89, age: 18 },
-  ];
-  const packed = packTitles(rows);
-  expect(packed.age).toBe('1,d,,j');
-  const table = unpackTitles(packed);
-  for (const row of rows) expect(readRow(table, row.id)).toEqual(row);
-  // A file built before the ages has no such column, and its titles no age.
-  expect(packTitles(FILMS).age).toBeUndefined();
-  expect(
-    readRow(unpackTitles(packTitles(FILMS)), FILMS[0]!.id),
-  ).not.toHaveProperty('age');
-});
-
 /** Thousands of titles: ids a step of one to tens of thousands apart, every field varied. */
 function many(series: boolean): TitleRow[] {
   const rows: TitleRow[] = [];

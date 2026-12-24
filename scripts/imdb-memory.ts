@@ -1,18 +1,16 @@
 // Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops and «Всё», the Oscars and Golden Globes, the ages TMDB marks
-// the animated titles with, all by TMDB id. Runs once a month in the catalog's data repo
-// (scripts/imdb-memory.yml); Node 24 runs it as it is, without npm packages.
+// and seasons, the four tops and «Всё», the Oscars and Golden Globes, all by TMDB id. Runs
+// once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it
+// is, without npm packages.
 //
 //   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
 //   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the .tsv.gz>
 //
-// --links: the IMDb → TMDB links kept between months (read and written back), and with
-// them the ages of the animated titles. The first run asks TMDB about every rated title,
-// some 210 thousand, for about an hour and a half, and about the age of each animated one,
-// some ten thousand, for a few minutes; a month later only the new ones. --no-tmdb: no
-// links asked, the tops with IMDb's English names and no TMDB ids, to look at them on real
-// data without a TMDB key. --from: the datasets from a folder instead of
-// datasets.imdbws.com.
+// --links: the IMDb → TMDB links kept between months (read and written back). The first
+// run asks TMDB about every rated title, some 210 thousand, for about an hour and a half;
+// a month later only the new ones. --no-tmdb: no links asked, the tops with IMDb's English
+// names and no TMDB ids, to look at them on real data without a TMDB key. --from: the
+// datasets from a folder instead of datasets.imdbws.com.
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -21,7 +19,6 @@ import { Readable } from 'node:stream';
 import type { ReadableStream as WebStream } from 'node:stream/web';
 import { createGunzip } from 'node:zlib';
 import type { Kind } from '../src/shared/domain/types.ts';
-import { readAges, tmdbAge } from '../src/shared/memory/ages.ts';
 import {
   KINDS,
   MIN_VOTES,
@@ -30,7 +27,6 @@ import {
   readBasics,
   readEpisode,
   readRatings,
-  remembered,
   tallyEpisodes,
   rankTop,
   topOfAll,
@@ -50,10 +46,10 @@ import {
   OSCAR_CATEGORIES,
   oscarQueries,
 } from '../src/shared/memory/job.ts';
-import { imdbId, titleKey } from '../src/shared/memory/codec.ts';
+import { imdbId } from '../src/shared/memory/codec.ts';
 import {
-  askAll,
   findLink,
+  linkAll,
   linksFile,
   readLinks,
   toAsk,
@@ -210,13 +206,9 @@ try {
 }
 
 // IMDb → TMDB: the rated titles and those with prizes, asked once and kept between months.
-// The ages are kept in the same file, and are read here: saving the links saves them too.
-const linked: unknown = existsSync(linksPath)
-  ? JSON.parse(await readFile(linksPath, 'utf8'))
-  : null;
-const links = readLinks(linked);
-const ages = readAges(linked);
-const thisYear = new Date().getUTCFullYear();
+const links = readLinks(
+  existsSync(linksPath) ? JSON.parse(await readFile(linksPath, 'utf8')) : null,
+);
 const kept = new Set(titles.map((t) => t.imdb));
 const wanted = [
   ...titles.filter((t) => t.votes >= MIN_VOTES),
@@ -229,18 +221,18 @@ const wanted = [
     .filter((imdb) => !kept.has(imdb))
     .map((imdb) => ({ imdb, type: 'movie', year: '' })),
 ];
-const asking = noTmdb ? [] : toAsk(wanted, (t) => links.get(t.imdb), thisYear);
+const asking = noTmdb ? [] : toAsk(wanted, links, new Date().getUTCFullYear());
 console.log(
   `\nСвязи IMDb → TMDB: ${links.size} известно, спрашиваю ${asking.length}, ${took()}`,
 );
 // Kept every 10 000 answers too: a run cut short by the job's time limit keeps what it
 // learned, and the job commits it; the next run asks only the rest.
 const saveLinks = () =>
-  writeFileSync(linksPath, JSON.stringify(linksFile(links, ages)) + '\n');
-const { failed } = await askAll(
+  writeFileSync(linksPath, JSON.stringify(linksFile(links)) + '\n');
+const { failed } = await linkAll(
   asking,
+  links,
   (t) => findLink(t.imdb, t.type, key, fetch),
-  (t, link) => links.set(t.imdb, link),
   20,
   (done, total) => {
     saveLinks();
@@ -256,37 +248,6 @@ if (noTmdb) {
   );
 }
 
-// The ages of the animated titles the memory keeps (a list's «Малышам», «6+», «18+»): asked
-// once each, kept with the links. A title TMDB fails to answer about is asked next month.
-const animated = new Map(
-  remembered(titles)
-    .filter((t) => t.genres.includes('Animation'))
-    .flatMap((t) => {
-      const link = links.get(t.imdb);
-      return link ? [[titleKey(link), { ...link, year: t.year }] as const] : [];
-    }),
-);
-const askingAges = noTmdb
-  ? []
-  : toAsk(animated.values(), (t) => ages.get(titleKey(t)), thisYear);
-console.log(
-  `\nВозраст мультфильмов и мультсериалов: ${animated.size} в памяти, спрашиваю ${askingAges.length}, ${took()}`,
-);
-const aged = await askAll(
-  askingAges,
-  (t) => tmdbAge(t, key, fetch),
-  (t, age) => ages.set(titleKey(t), age),
-);
-if (!noTmdb) {
-  saveLinks();
-  const marked = [...animated.keys()].filter(
-    (k) => typeof ages.get(k) === 'number',
-  ).length;
-  console.log(
-    `  возраст известен у ${marked} из ${animated.size}, не ответил TMDB: ${aged.failed} (спрошу в следующий раз), ${took()}`,
-  );
-}
-
 const last = (
   existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
 ) as Partial<MemoryFile>;
@@ -294,7 +255,6 @@ const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
   links,
-  ages,
   episodes,
   oscars,
   globes: keepGlobes(globes && packGlobes(globes, links), last.globes),

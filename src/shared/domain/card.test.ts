@@ -46,7 +46,6 @@ describe('toCard', () => {
         seasons: 0,
         episodes: 0,
         ended: undefined,
-        age: null,
       },
     });
   });
@@ -127,18 +126,6 @@ it("a series' minutes are an episode's: the filters read them, the card never sh
   });
   expect(bare.facts.runtime).toBe(45);
   expect(shown(bare)).not.toContain('мин');
-});
-
-it('the age a title is for is the memory`s: the animated ones have it, the little ones` is 0', () => {
-  const cartoon = item(129, { kind: 'cartoon', year: '2001' });
-  const aged = (age?: number) => ({
-    ...memory,
-    title: () => ({ id: 129, score10: 86, genres: ['Animation'], age }),
-  });
-  expect(toCard(cartoon, aged(12)).facts.age).toBe(12);
-  expect(toCard(cartoon, aged(0)).facts.age).toBe(0);
-  expect(toCard(cartoon, aged()).facts.age).toBeNull();
-  expect(toCard(cartoon, null).facts.age).toBeNull();
 });
 
 it("withEmmy: a series' Emmys with the memory's prizes; no awards while OMDb is asked; none, the same card", () => {

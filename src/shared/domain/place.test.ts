@@ -188,12 +188,11 @@ describe('the filters and the order in the address', () => {
   });
 
   it('an address keeps only the filters its type has, and an order it knows', () => {
-    // «Эпоха» is the films' and the cartoons', the age a cartoon's and an animated series'.
+    // «Эпоха» is the films' and the cartoons'.
     const raw = {
       st: 'later',
       by: 'year',
       tone: 'light',
-      age: 'six',
       year: 'old',
       vol: 'mini',
       ended: true,
@@ -357,7 +356,6 @@ describe('moves', () => {
           by: 'year',
           year: 'old',
           tone: 'light',
-          age: 'six',
           len: 'short',
           ep: 'short',
           vol: 'mini',

@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import {
-  askAll,
   findLink,
+  linkAll,
   linksFile,
   readLinks,
   tmdbFind,
@@ -47,9 +47,7 @@ test('asked: titles never asked, and new ones TMDB did not know yet', () => {
     { imdb: 3, year: '2019', type: 'movie' },
     { imdb: 4, year: '1999', type: 'tvSeries' },
   ];
-  expect(
-    toAsk(titles, (t) => links.get(t.imdb), 2026).map((t) => t.imdb),
-  ).toEqual([2, 4]);
+  expect(toAsk(titles, links, 2026).map((t) => t.imdb)).toEqual([2, 4]);
 });
 
 test('find: a film among the movies, a series among the series; a v3 key as api_key', async () => {
@@ -113,12 +111,7 @@ test('linking many: some at a time; a failed ask leaves the title unlinked, to b
     return t.imdb === 2 ? null : { media: 'movie' as const, tmdb: t.imdb * 10 };
   };
   const titles = [1, 2, 3, 4, 5, 6].map((imdb) => ({ imdb, type: 'movie' }));
-  const result = await askAll(
-    titles,
-    find,
-    (t, link) => links.set(t.imdb, link),
-    2,
-  );
+  const result = await linkAll(titles, links, find, 2);
   expect(result).toEqual({ asked: 6, failed: 1 });
   expect(most).toBe(2);
   expect(links.get(1)).toEqual({ media: 'movie', tmdb: 10 });

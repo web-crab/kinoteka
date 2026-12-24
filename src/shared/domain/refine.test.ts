@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { toAward, toAwards } from './awards';
 import type { Card, Facts } from './card';
 import {
-  ageOf,
   chipGroups,
   countKinds,
   isRefined,
@@ -36,7 +35,6 @@ const card = (
       seasons: 0,
       episodes: 0,
       ended: undefined,
-      age: null,
       ...facts,
     },
     ...over,
@@ -158,7 +156,6 @@ const SPIRITED = card(
     year: 2001,
     genres: ['Adventure', 'Animation', 'Family'],
     runtime: 125,
-    age: 12,
   },
   {
     rating: 8.6,
@@ -171,7 +168,7 @@ const FLOW = card(
   'cartoon',
   22,
   'Поток',
-  { year: 2024, genres: ['Adventure', 'Animation'], runtime: 85, age: 6 },
+  { year: 2024, genres: ['Adventure', 'Animation'], runtime: 85 },
   {
     rating: 7.9,
     top: 60,
@@ -187,7 +184,6 @@ const MINIONS = card(
     year: 2022,
     genres: ['Adventure', 'Animation', 'Comedy'],
     runtime: 87,
-    age: 6,
   },
   { rating: 6.5, top: 240, topKind: 'cartoon' },
 );
@@ -195,7 +191,7 @@ const GRAVE = card(
   'cartoon',
   24,
   'Могила светлячков',
-  { year: 1988, genres: ['Animation', 'Drama', 'War'], runtime: 89, age: 16 },
+  { year: 1988, genres: ['Animation', 'Drama', 'War'], runtime: 89 },
   { rating: 8.5 },
 );
 const SPIDER = card(
@@ -206,7 +202,6 @@ const SPIDER = card(
     year: 2018,
     genres: ['Action', 'Adventure', 'Animation'],
     runtime: 117,
-    age: 6,
   },
   { rating: 8.4, awards: toAwards([toAward('oscar', true, 1)]) },
 );
@@ -218,7 +213,6 @@ const TOTORO = card(
     year: 1988,
     genres: ['Animation', 'Family', 'Fantasy'],
     runtime: 86,
-    age: 0,
   },
   { rating: 8.1, top: 15, topKind: 'cartoon' },
 );
@@ -234,7 +228,6 @@ const ARCANE = card(
     seasons: 2,
     episodes: 18,
     ended: 2024,
-    age: 16,
   },
   { rating: 9.0, top: 12, topKind: 'animseries' },
 );
@@ -248,7 +241,6 @@ const NARUTO = card(
     seasons: 1,
     episodes: 220,
     ended: 2007,
-    age: 12,
   },
   { rating: 8.4, top: 90, topKind: 'animseries' },
 );
@@ -261,7 +253,6 @@ const FRIEREN = card(
     genres: ['Adventure', 'Animation', 'Drama'],
     seasons: 2,
     episodes: 38,
-    age: 12,
   },
   // In its top, past the first hundred.
   { rating: 8.9, top: 140, topKind: 'animseries' },
@@ -275,7 +266,6 @@ const RICK = card(
     genres: ['Adventure', 'Animation', 'Comedy'],
     seasons: 8,
     episodes: 81,
-    age: 18,
   },
   { rating: 9.1 },
 );
@@ -344,17 +334,6 @@ describe('the tone of genres', () => {
   });
 });
 
-describe('whom a cartoon is for', () => {
-  it('the little ones, six and older, grown-ups; no age, none', () => {
-    expect(ageOf(0)).toBe('kids');
-    expect(ageOf(6)).toBe('six');
-    expect(ageOf(12)).toBe('six');
-    expect(ageOf(16)).toBe('adult');
-    expect(ageOf(18)).toBe('adult');
-    expect(ageOf(null)).toBeNull();
-  });
-});
-
 describe('refineCards', () => {
   it('nothing chosen: the same list', () => {
     expect(refineCards(ALL, NO_REFINE, 'all')).toBe(ALL);
@@ -387,27 +366,6 @@ describe('refineCards', () => {
       'Поток',
       'Фрирен',
     ]);
-  });
-
-  it('whom a cartoon is for; an unknown age, no one', () => {
-    expect(only(CARTOONS, 'cartoon', { age: 'kids' })).toEqual([
-      'Мой сосед Тоторо',
-    ]);
-    expect(only(CARTOONS, 'cartoon', { age: 'six' })).toEqual([
-      'Унесённые призраками',
-      'Поток',
-      'Миньоны',
-      'Через вселенные',
-    ]);
-    expect(only(CARTOONS, 'cartoon', { age: 'adult' })).toEqual([
-      'Могила светлячков',
-    ]);
-    expect(only(ANIME, 'animseries', { age: 'adult' })).toEqual([
-      'Аркейн',
-      'Рик и Морти',
-    ]);
-    const ageless = card('cartoon', 27, 'Без метки');
-    expect(only([ageless], 'cartoon', { age: 'kids' })).toEqual([]);
   });
 
   it('a film`s years: before 1990, 1990–2014, 2015 and later; no year, none of them', () => {
@@ -527,7 +485,6 @@ describe('refineFor', () => {
   // Every filter's choice at once, as an address may spell them.
   const FULL = {
     tone: 'light',
-    age: 'six',
     year: 'mid',
     len: 'short',
     ep: 'short',
@@ -553,12 +510,8 @@ describe('refineFor', () => {
       ended: true,
     });
     // A film's middle years are no cartoon's; one season says nothing of an animated series.
-    expect(refineFor(FULL, 'cartoon')).toStrictEqual({
-      age: 'six',
-      best: true,
-    });
+    expect(refineFor(FULL, 'cartoon')).toStrictEqual({ best: true });
     expect(refineFor(FULL, 'animseries')).toStrictEqual({
-      age: 'six',
       best: true,
       ended: true,
     });
@@ -580,7 +533,6 @@ describe('refineFor', () => {
     // The values of the filters before these among them: a film up to 2 h 15, a genre.
     const raw = {
       tone: 'sad',
-      age: 12,
       year: 1990,
       len: 'mid',
       ep: 45,
@@ -717,12 +669,10 @@ describe('chipGroups', () => {
 
   it('the cartoons` and the animated series` chips', () => {
     expect(row(CARTOONS, 'cartoon')).toEqual([
-      'age: kids 1, six 4, adult 1',
       'best: true 4',
       'year: old 2, 00s 1, 10s 1, new 2',
     ]);
     expect(row(ANIME, 'animseries')).toEqual([
-      'age: kids 0, six 2, adult 2',
       'best: true 2',
       'vol: few 1, many 3',
       'ended: true 2',
@@ -736,17 +686,19 @@ describe('chipGroups', () => {
     ]);
   });
 
-  it('a group the list`s cards know nothing of is left out: the memory has no ages yet', () => {
-    const ageless = CARTOONS.map((c) => ({
+  it('a group the list`s cards know nothing of is left out: the memory has no minutes of an episode yet', () => {
+    const bare = SERIES.map((c) => ({
       ...c,
-      facts: { ...c.facts, age: null },
+      facts: { ...c.facts, runtime: 0 },
     }));
-    expect(keys(ageless, 'cartoon')).toEqual(['best', 'year']);
+    expect(keys(bare, 'series')).toEqual(['tone', 'best', 'vol', 'ended']);
     // A choice of it in the address still shows, to be taken off.
-    expect(keys(ageless, 'cartoon', { age: 'six' })).toEqual([
-      'age',
+    expect(keys(bare, 'series', { ep: 'short' })).toEqual([
+      'tone',
       'best',
-      'year',
+      'vol',
+      'ep',
+      'ended',
     ]);
     // A title the memory does not hold: only that it is not acclaimed is known.
     expect(keys([UNKNOWN], 'film')).toEqual(['best']);

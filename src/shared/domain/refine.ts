@@ -59,19 +59,6 @@ export function toneOf(genres: readonly string[]): Tone | null {
   return has(genres, ...TENSE) ? 'tense' : 'serious';
 }
 
-/** Whom a cartoon or an animated series is for. */
-type Age = 'kids' | 'six' | 'adult';
-
-/**
- * Whom a title is for by its age mark (`Facts.age`): the little ones (0+), six and older
- * (6+ and 12+), grown-ups (16+ and 18+). No mark, no one.
- */
-export function ageOf(age: number | null): Age | null {
-  if (age === null) return null;
-  if (age < 6) return 'kids';
-  return age < 16 ? 'six' : 'adult';
-}
-
 /**
  * How far down a top a place still tells: the tops of cartoons and of animated series go
  * low (their 250th places are 6.9 and 7.8, the memory of December 2026: nearly every known
@@ -103,7 +90,6 @@ function acclaimed(card: Card): boolean {
 /** The filters' names, in the address too. */
 const FILTER_KEYS = [
   'tone',
-  'age',
   'year',
   'len',
   'ep',
@@ -139,7 +125,7 @@ interface Filter {
   which: (card: Card) => string | true | null;
   /**
    * Whether a card carries what the filter reads. A filter none of a list's cards knows of
-   * is left out of the row (the memory has no ages yet, or no minutes of an episode); one
+   * is left out of the row (the memory has no minutes of an episode yet); one
    * they know of stays, its choices that fit nothing among them.
    */
   known: (card: Card) => boolean;
@@ -164,18 +150,6 @@ const TONE: Filter = {
   ],
   which: ({ facts }) => toneOf(facts.genres),
   known: hasGenres,
-};
-
-const AGE: Filter = {
-  key: 'age',
-  label: 'Возраст',
-  choices: [
-    ['kids', 'Малышам'],
-    ['six', '6+'],
-    ['adult', '18+'],
-  ],
-  which: ({ facts }) => ageOf(facts.age),
-  known: ({ facts }) => facts.age !== null,
 };
 
 const BEST: Filter = {
@@ -285,15 +259,15 @@ const ENDED: Filter = {
 
 /**
  * The filters of each type in the order of their row, as the user set them (24.12.2026):
- * what tells the titles apart most comes first, «Признан» second in every type. Every type
+ * what tells the titles apart most comes first, «Признан» right after the tone. Every type
  * at once has the two that fit any title.
  */
 const FILTERS: Record<KindFilter, readonly Filter[]> = {
   all: [TONE, BEST],
   film: [TONE, BEST, SHORT_FILM, FILM_YEARS, REAL],
   series: [TONE, BEST, MINI, SHORT_EPISODES, ENDED],
-  cartoon: [AGE, BEST, CARTOON_YEARS],
-  animseries: [AGE, BEST, EPISODES, ENDED],
+  cartoon: [BEST, CARTOON_YEARS],
+  animseries: [BEST, EPISODES, ENDED],
 };
 
 /**
