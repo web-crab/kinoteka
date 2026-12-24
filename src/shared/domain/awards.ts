@@ -1,15 +1,14 @@
-export type AwardName = 'oscar' | 'emmy' | 'globe' | 'annie';
+export type AwardName = 'oscar' | 'emmy' | 'globe';
 
 /** As the site names them: no quotes and no endings, the number stands after: «Оскар 11». */
 export const AWARD_NAMES: Record<AwardName, string> = {
   oscar: 'Оскар',
   emmy: 'Эмми',
   globe: 'Золотой глобус',
-  annie: 'Энни',
 };
 
 /**
- * One prize of a title: the Oscars, the Golden Globes and the Annies are the memory's, the
+ * One prize of a title: the Oscars and the Golden Globes are the memory's, the
  * Primetime Emmys of a series OMDb's.
  */
 export interface Award {
@@ -17,7 +16,7 @@ export interface Award {
   /** true: won `count`; false: nominated `count` times and never won. */
   won: boolean;
   count: number;
-  /** The Globes and the Annies: won, and nominated without a win. */
+  /** The Globes: won, and nominated without a win. */
   categories?: { wins: readonly string[]; noms: readonly string[] };
 }
 

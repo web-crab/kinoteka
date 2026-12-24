@@ -1,7 +1,7 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
 import { toAward, type Award } from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
-import type { PrizesFile } from './prizes';
+import type { GlobesFile } from './globes';
 import {
   readRow,
   unpackTitles,
@@ -35,8 +35,8 @@ export interface MemoryFile {
   titles: Record<Media, PackedTitles>;
   /** TMDB id of a film → [Oscars won, nominations]. */
   oscars: Record<string, [number, number]>;
-  /** The Golden Globes and the Annies; a file built before 24.12.2026 has none. */
-  prizes?: Partial<PrizesFile>;
+  /** The Golden Globes; a file built before 24.12.2026 has none. */
+  globes?: GlobesFile;
   /** The 250 best of each type, and of all (`all`): places of the four, the best first. */
   tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
@@ -52,7 +52,7 @@ export interface Memory {
    */
   title(title: Title): TitleRow | null;
   /**
-   * A title's Oscars (films), Golden Globes and Annies: of each the wins, else the
+   * A title's Oscars (films) and Golden Globes: of each the wins, else the
    * nominations. Apart from `title`: a short film has its Oscars, but no row.
    */
   awards(title: Title): readonly Award[];
@@ -86,20 +86,15 @@ function isFile(raw: unknown): raw is MemoryFile {
   );
 }
 
-/** A title's Globes or Annies with their categories; null without any. */
-function prizeOf(
-  name: 'globe' | 'annie',
-  prizes: MemoryFile['prizes'],
-  title: Title,
-): Award | null {
-  const prize = prizes?.[name];
+/** A title's Globes with their categories; null without any. */
+function globesOf(globes: MemoryFile['globes'], title: Title): Award | null {
   const key = `${title.media === 'movie' ? 'm' : 't'}${title.tmdb}`;
-  const [won = [], lost = []] = prize?.titles?.[key] ?? [];
-  if (!prize || !(won.length || lost.length)) return null;
+  const [won = [], lost = []] = globes?.titles?.[key] ?? [];
+  if (!globes || !(won.length || lost.length)) return null;
   const names = (cats: readonly number[]) =>
-    cats.flatMap((i) => prize.cats[i] ?? []);
+    cats.flatMap((i) => globes.cats[i] ?? []);
   return {
-    ...toAward(name, won.length > 0, won.length || lost.length),
+    ...toAward('globe', won.length > 0, won.length || lost.length),
     categories: { wins: names(won), noms: names(lost) },
   };
 }
@@ -147,11 +142,7 @@ export function readMemory(raw: unknown): Memory | null {
         oscars[title.tmdb]) || [0, 0];
       const oscar =
         won || nominated ? toAward('oscar', won > 0, won || nominated) : null;
-      return [
-        oscar,
-        prizeOf('globe', raw.prizes, title),
-        prizeOf('annie', raw.prizes, title),
-      ].filter((a) => a !== null);
+      return [oscar, globesOf(raw.globes, title)].filter((a) => a !== null);
     },
     tops,
     place(top, title) {

@@ -1,4 +1,4 @@
-// The Golden Globes and the Annies for the memory file: the ceremonies' pages from the
+// The Golden Globes for the memory file: the ceremonies' pages from the
 // Wikipedia, their links into IMDb numbers through Wikidata, by TMDB id in the end. With the
 // fetch it is given: tests give a stand-in. Node runs this file as it is.
 import {
@@ -6,23 +6,19 @@ import {
   norm,
   readCeremony,
   type CeremonyEntry,
-  type PrizeName,
 } from './ceremonies.ts';
 import { imdbNumber } from './codec.ts';
 import { sleep, type Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
-export const PRIZES: readonly PrizeName[] = ['globe', 'annie'];
-
-/** One prize in the memory file: categories by their place in `cats`. */
-export interface PrizeFile {
+/** The Globes in the memory file: categories by their place in `cats`. */
+export interface GlobesFile {
   /** In Russian, as shown: «Фильм (драма)». */
   cats: string[];
   /** «m603» a film, «t1399» a series → [won, nominated and not won]. */
   titles: Record<string, [number[], number[]]>;
 }
-export type PrizesFile = Record<PrizeName, PrizeFile>;
 
 /** A win or a nomination of a title by its IMDb number. */
 export interface PrizeEntry {
@@ -84,14 +80,13 @@ async function askWikipedia(
 
 /** Every ceremony's entries up to the year's; a page not written yet gives none. */
 export async function readCeremonies(
-  prize: PrizeName,
   year: number,
   agent: string,
   send: typeof fetch,
   wait: Wait = sleep,
 ): Promise<CeremonyEntry[][]> {
   const out: CeremonyEntry[][] = [];
-  for (const titles of chunks(ceremonyPages(prize, year), 20)) {
+  for (const titles of chunks(ceremonyPages(year), 20)) {
     const { pages = [] } = await askWikipedia(
       titles,
       { prop: 'revisions', rvprop: 'content', rvslots: 'main' },
@@ -101,7 +96,7 @@ export async function readCeremonies(
     );
     for (const page of pages) {
       const text = page.revisions?.[0]?.slots.main.content;
-      if (text) out.push(readCeremony(prize, text));
+      if (text) out.push(readCeremony(text));
     }
   }
   return out;
@@ -185,13 +180,13 @@ export function numbered(
   });
 }
 
-/** A prize for the file: by TMDB id, a title TMDB does not know left out. */
-export function packPrize(
+/** The Globes for the file: by TMDB id, a title TMDB does not know left out. */
+export function packGlobes(
   entries: readonly PrizeEntry[],
   links: Links,
-): PrizeFile {
+): GlobesFile {
   const cats: string[] = [];
-  const titles: PrizeFile['titles'] = {};
+  const titles: GlobesFile['titles'] = {};
   for (const { imdb, won, category } of entries) {
     const link = links.get(imdb);
     if (!link) continue;
@@ -204,14 +199,14 @@ export function packPrize(
 }
 
 /**
- * The prize to write: the new one, or last month's when the new holds far fewer titles
+ * The Globes to write: the new ones, or last month's when the new hold far fewer titles
  * (the Wikipedia did not answer, or its pages changed their shape).
  */
-export function keepPrize(
-  next: PrizeFile | null,
-  last: PrizeFile | undefined,
-): PrizeFile | undefined {
-  const size = (p: PrizeFile) => Object.keys(p.titles).length;
+export function keepGlobes(
+  next: GlobesFile | null,
+  last: GlobesFile | undefined,
+): GlobesFile | undefined {
+  const size = (p: GlobesFile) => Object.keys(p.titles).length;
   if (!next) return last;
   return last && size(next) < size(last) * 0.8 ? last : next;
 }

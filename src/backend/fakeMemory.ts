@@ -11,13 +11,13 @@ import { imdbNumber } from '../shared/memory/codec';
 import { buildMemoryFile } from '../shared/memory/job';
 import type { Link } from '../shared/memory/links';
 import type { MemoryFile, TopEntry } from '../shared/memory/memory';
-import type { PrizesFile } from '../shared/memory/prizes';
+import type { GlobesFile } from '../shared/memory/globes';
 import { omdbAward } from '../shared/omdb/map';
 import type { OmdbTitle } from '../shared/omdb/client';
 import type { TmdbListItem } from '../shared/tmdb/types';
 import devImdb from './fixtures/dev/imdb.json';
 import devOmdb from './fixtures/dev/omdb.json';
-import devPrizes from './fixtures/dev/prizes.json';
+import devGlobes from './fixtures/dev/globes.json';
 import imdbFixture from './fixtures/imdb.json';
 import omdbFixture from './fixtures/omdb.json';
 import topFixture from './fixtures/tmdb/top.json';
@@ -26,7 +26,7 @@ import topFixture from './fixtures/tmdb/top.json';
 // datasets say of the fixture titles (imdb.json: type, years, minutes, genres, seasons, and
 // the TMDB id the build learns from TMDB's /find), their scores and Oscars as OMDb gives
 // them (omdb.json), the tops of top.json. «Аниматрица» is a video on IMDb: not remembered.
-// The dev server's big catalog adds its 41 titles and the Golden Globes and Annies of all
+// The dev server's big catalog adds its 41 titles and the Golden Globes of all
 // (fixtures/dev); the tops stay the same.
 
 /** OMDb's answers of the fixtures; the site reads only the awards, the fake memory the score too. */
@@ -145,7 +145,7 @@ export function fakeMemoryFile(big = false): MemoryFile {
     ),
     oscars,
     // JSON knows no pairs: the lists of a title are always two.
-    prizes: big ? (devPrizes as unknown as PrizesFile) : undefined,
+    globes: big ? (devGlobes as unknown as GlobesFile) : undefined,
     // «Всё»: the four in turn, a place of each: «Аркейн» 12th, «Унесённые призраками» 43rd.
     tops: { ...four, all: topOfAll(four, (_, place) => -place) },
   });

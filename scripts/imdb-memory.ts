@@ -1,5 +1,5 @@
 // Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops and «Всё», the Oscars, Golden Globes and Annies, all by TMDB id. Runs once a month in
+// and seasons, the four tops and «Всё», the Oscars and Golden Globes, all by TMDB id. Runs once a month in
 // the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it is, without
 // npm packages.
 //
@@ -53,13 +53,12 @@ import type { MemoryFile, TopEntry } from '../src/shared/memory/memory.ts';
 import {
   imdbOfItems,
   itemsOf,
-  keepPrize,
+  keepGlobes,
   numbered,
-  packPrize,
-  PRIZES,
+  packGlobes,
   readCeremonies,
   type PrizeEntry,
-} from '../src/shared/memory/prizes.ts';
+} from '../src/shared/memory/globes.ts';
 
 const DATASETS = 'https://datasets.imdbws.com/';
 /** Places a top asks TMDB for: 250 and some for the titles TMDB does not know. */
@@ -194,35 +193,29 @@ console.log(
   `\n«Оскары»: ${categories.length} категорий, ${Object.keys(oscars).length} фильмов, ${took()}`,
 );
 
-// The Golden Globes and the Annies. The Wikipedia is not to stop the month's scores: when it
-// fails, last month's prizes stay in the file.
-const prizes = new Map<(typeof PRIZES)[number], PrizeEntry[]>();
-for (const prize of PRIZES) {
-  try {
-    const ceremonies = await readCeremonies(
-      prize,
-      new Date().getUTCFullYear(),
-      AGENT,
-      fetch,
-    );
-    const items = await itemsOf(
-      ceremonies.flat().map((e) => e.page),
-      AGENT,
-      fetch,
-    );
-    const numbers = await imdbOfItems(items.values(), (q) =>
-      askWikidata(q, fetch),
-    );
-    const entries = numbered(ceremonies, (page) =>
-      numbers.get(items.get(page) ?? ''),
-    );
-    prizes.set(prize, entries);
-    console.log(
-      `${prize}: ${ceremonies.length} церемоний, ${entries.length} из ${ceremonies.flat().length} записей с номером IMDb, ${took()}`,
-    );
-  } catch (e) {
-    console.log(`${prize}: не вышло (${String(e)}), остаётся прошлый месяц`);
-  }
+// The Golden Globes. The Wikipedia is not to stop the month's scores: when it fails, last
+// month's Globes stay in the file.
+let globes: PrizeEntry[] | null = null;
+try {
+  const ceremonies = await readCeremonies(
+    new Date().getUTCFullYear(),
+    AGENT,
+    fetch,
+  );
+  const items = await itemsOf(
+    ceremonies.flat().map((e) => e.page),
+    AGENT,
+    fetch,
+  );
+  const numbers = await imdbOfItems(items.values(), (q) =>
+    askWikidata(q, fetch),
+  );
+  globes = numbered(ceremonies, (page) => numbers.get(items.get(page) ?? ''));
+  console.log(
+    `«Глобусы»: ${ceremonies.length} церемоний, ${globes.length} из ${ceremonies.flat().length} записей с номером IMDb, ${took()}`,
+  );
+} catch (e) {
+  console.log(`«Глобусы»: не вышло (${String(e)}), остаётся прошлый месяц`);
 }
 
 // IMDb → TMDB: the rated titles and those with prizes, asked once and kept between months.
@@ -235,7 +228,7 @@ const wanted = [
   ...[
     ...new Set([
       ...Object.keys(oscars).map(Number),
-      ...[...prizes.values()].flat().map((e) => e.imdb),
+      ...(globes ?? []).map((e) => e.imdb),
     ]),
   ]
     .filter((imdb) => !kept.has(imdb))
@@ -277,16 +270,7 @@ const file = buildMemoryFile({
   links,
   episodes,
   oscars,
-  prizes: Object.fromEntries(
-    PRIZES.flatMap((prize) => {
-      const entries = prizes.get(prize);
-      const kept = keepPrize(
-        entries ? packPrize(entries, links) : null,
-        last.prizes?.[prize],
-      );
-      return kept ? [[prize, kept]] : [];
-    }),
-  ),
+  globes: keepGlobes(globes && packGlobes(globes, links), last.globes),
   tops,
 });
 const text = JSON.stringify(file);

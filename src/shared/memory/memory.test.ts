@@ -83,15 +83,12 @@ test('the Oscars of a film: the wins, else the nominations', () => {
   expect(memory.awards(series(603))).toEqual([]);
 });
 
-test('the Golden Globes and the Annies after the Oscars, with their categories; films and series apart', () => {
+test('the Golden Globes after the Oscars, with their categories; films and series apart', () => {
   const memory = readMemory({
     ...structuredClone(FILE),
-    prizes: {
-      globe: {
-        cats: ['Песня', 'Музыка'],
-        titles: { m603: [[1], [0, 0]], t94605: [[], [0]] },
-      },
-      annie: { cats: ['Сценарий'], titles: { t94605: [[0], []] } },
+    globes: {
+      cats: ['Песня', 'Музыка'],
+      titles: { m603: [[1], [0, 0]], t94605: [[], [0]] },
     },
   })!;
   expect(memory.awards(film(603))).toEqual([
@@ -103,7 +100,6 @@ test('the Golden Globes and the Annies after the Oscars, with their categories; 
   ]);
   expect(memory.awards(series(94605))).toMatchObject([
     toAward('globe', false, 1),
-    toAward('annie', true, 1),
   ]);
 });
 

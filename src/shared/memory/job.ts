@@ -6,7 +6,7 @@ import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
 import { tmdbFind, type Links } from './links.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
-import type { PrizesFile } from './prizes.ts';
+import type { GlobesFile } from './globes.ts';
 
 const WIKIDATA = 'https://query.wikidata.org/sparql';
 /** Wikidata asks a script to name itself. */
@@ -111,7 +111,7 @@ export function buildMemoryFile(parts: {
   episodes: ReadonlyMap<number, readonly [number, number]>;
   /** IMDb number → [won, nominated]. */
   oscars: Record<string, [number, number]>;
-  prizes?: Partial<PrizesFile>;
+  globes?: GlobesFile;
   tops: MemoryFile['tops'];
 }): MemoryFile {
   const rows: Record<Media, Map<number, TitleRow>> = {
@@ -151,7 +151,7 @@ export function buildMemoryFile(parts: {
       tv: packTitles([...rows.tv.values()]),
     },
     oscars,
-    ...(parts.prizes && { prizes: parts.prizes }),
+    ...(parts.globes && { globes: parts.globes }),
     tops: parts.tops,
   };
 }
