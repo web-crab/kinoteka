@@ -78,7 +78,7 @@ it("saving an OMDb key: a series' card on screen gets its Emmy at once", async (
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
     await within(main()).findByRole('link', {
-      name: `${ARCANE} 8 «Эмми»`,
+      name: `${ARCANE} Эмми 8`,
     }),
   ).toBeVisible();
 });

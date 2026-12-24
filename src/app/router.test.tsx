@@ -342,7 +342,7 @@ describe('cards are links', () => {
     await renderApp({ path: '/person/2975' });
     const awards = await screen.findByRole('region', { name: 'Награды' });
     expect(
-      await within(awards).findByRole('link', { name: /^«Эмми» 1997/ }),
+      await within(awards).findByRole('link', { name: /^Эмми 1997/ }),
     ).toHaveAttribute('href', '/kinoteka/movie/133958');
   });
 });

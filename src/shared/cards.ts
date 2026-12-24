@@ -39,12 +39,18 @@ function omdbOptions(omdb: OmdbClient | null, media: Media, imdb: string) {
   });
 }
 
-function useEmmyOf(media: Media, imdb: string, seen: boolean): Award | null {
+/** Undefined: OMDb is still to answer. Without a key, a number or the network: null. */
+function useEmmyOf(
+  media: Media,
+  imdb: string,
+  seen: boolean,
+): Award | null | undefined {
   const omdb = useOmdb();
-  const answer = useQuery(
+  const { data, fetchStatus } = useQuery(
     omdbOptions(seen && imdb ? omdb : null, media, imdb),
-  ).data;
-  return answer?.award ?? null;
+  );
+  if (data) return data.award;
+  return omdb && imdb && fetchStatus !== 'paused' ? undefined : null;
 }
 
 const NO_ITEMS: readonly Item[] = [];
