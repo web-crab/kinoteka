@@ -46,7 +46,7 @@ export interface TitleRow {
   score10: number;
   /** IMDb's genres, up to three, alphabetical. */
   genres: readonly string[];
-  /** A film: minutes; 0 unknown. */
+  /** Minutes: a film's, an episode's of a series; 0 unknown. A file built before 24.12.2026 has the films' alone. */
   runtime?: number;
   /** A series: the IMDb number («tt» left out), for OMDb's Emmys. */
   imdb?: number;
@@ -68,7 +68,6 @@ export interface PackedTitles {
   scores: string;
   /** A letter a genre (`GENRES`), the titles by commas. */
   genres: string;
-  /** Films. */
   runtime?: string;
   /** Series. */
   imdb?: string;

@@ -5,6 +5,7 @@ import {
   NO_REFINE,
   readRefine,
   REFINE_KEYS,
+  refineFor,
   writeRefine,
   type Order,
   type Refine,
@@ -42,7 +43,10 @@ export interface CatalogPlace {
   q: string;
   /** The 250 best of a type or of all by IMDb's score; absent elsewhere. */
   top?: KindFilter;
-  /** What narrows a list beyond its type and tags; absent: nothing. Lists only. */
+  /**
+   * What narrows a list beyond its type and tags; absent: nothing. Lists only, and only
+   * the filters the list's type has (`refineFor`): every type at once has none.
+   */
   refine?: Refine;
   /** The order of a list; absent: the last changed first. Lists only. */
   order?: Order;
@@ -53,18 +57,22 @@ export interface CatalogPlace {
 export const refineOf = (p: CatalogPlace): Refine => p.refine ?? NO_REFINE;
 export const orderOf = (p: CatalogPlace): Order => p.order ?? 'recent';
 
-/** A place with other filters and order: absent when nothing is chosen. */
+/**
+ * A place with other filters and order: absent when nothing is chosen. Of the filters, only
+ * those the place's type has stay.
+ */
 export function withRefine(
   p: CatalogPlace,
   refine: Refine,
   order: Order = orderOf(p),
 ): CatalogPlace {
+  const kept = refineFor(refine, p.view.kd);
   return {
     view: p.view,
     searching: p.searching,
     q: p.q,
     ...(p.top && { top: p.top }),
-    ...(isRefined(refine) && { refine }),
+    ...(isRefined(kept) && { refine: kept }),
     ...(order !== 'recent' && { order }),
   };
 }
@@ -84,8 +92,9 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
     s.q = String(raw.q as string | number | boolean);
   }
   if (isKindFilter(raw.top)) s.top = raw.top;
+  // The filters are a type's own: an address keeps those its type has.
   const { refine, order } = readRefine(raw);
-  return { ...s, ...writeRefine(refine, order) };
+  return { ...s, ...writeRefine(refineFor(refine, s.kind ?? 'all'), order) };
 }
 
 /** The place an address shows; a bare address shows the home page. */
@@ -134,7 +143,12 @@ export function toSearch(p: CatalogPlace): CatalogSearch {
   else if (p.view.nt) s.notag = true;
   // An empty query is the search's first page.
   if (p.searching) s.q = p.q;
-  else Object.assign(s, writeRefine(refineOf(p), orderOf(p)));
+  // A link to another type is this place with that type: it takes the filters the type has.
+  else
+    Object.assign(
+      s,
+      writeRefine(refineFor(refineOf(p), p.view.kd), orderOf(p)),
+    );
   return s;
 }
 

@@ -165,12 +165,13 @@ describe('every list, the filters and the order in the address', () => {
     expect(sameView(place.view, { ...place.view, all: false })).toBe(false);
   });
 
-  it('a list keeps its filters and its order; nothing chosen writes nothing', () => {
+  it('a list of a type keeps its filters and its order; nothing chosen writes nothing', () => {
     // A genre is what an old address may still carry: there is no such filter.
     const s = readCatalogSearch({
       st: 'later',
+      kind: 'film',
       by: 'score',
-      mood: 'light',
+      mood: 'fun',
       genre: 'Comedy',
       year: 'new',
       best: true,
@@ -178,19 +179,83 @@ describe('every list, the filters and the order in the address', () => {
     });
     expect(s).toEqual({
       st: 'later',
+      kind: 'film',
       by: 'score',
-      mood: 'light',
+      mood: 'fun',
       year: 'new',
       best: true,
     });
     const place = toPlace(s, LAST);
     expect(place).toEqual({
-      ...list({}),
-      refine: { ...NO_REFINE, mood: 'light', years: 'new', top: true },
+      ...list({ kd: 'film' }),
+      refine: { ...NO_REFINE, mood: 'fun', years: 'new', best: true },
       order: 'score',
     });
     expect(toSearch(place)).toEqual(s);
     expect(toPlace({ st: 'later' }, LAST)).toEqual(list({}));
+  });
+
+  it('an address keeps only the filters its type has; every type at once has none', () => {
+    // «Эпоха» is a row of the films, «Объём» and «Завершён» of the series.
+    const raw = {
+      st: 'later',
+      by: 'year',
+      mood: 'fun',
+      year: 'old',
+      vol: 'mini',
+      ended: true,
+    };
+    const ofSeries = readCatalogSearch({ ...raw, kind: 'series' });
+    expect(ofSeries).toEqual({
+      st: 'later',
+      kind: 'series',
+      by: 'year',
+      mood: 'fun',
+      vol: 'mini',
+      ended: true,
+    });
+    expect(toPlace(ofSeries, LAST)).toEqual({
+      ...list({ kd: 'series' }),
+      refine: { ...NO_REFINE, mood: 'fun', volume: 'mini', ended: true },
+      order: 'year',
+    });
+    expect(readCatalogSearch({ ...raw, kind: 'film' })).toEqual({
+      st: 'later',
+      kind: 'film',
+      by: 'year',
+      mood: 'fun',
+      year: 'old',
+    });
+    // The order is every list's.
+    expect(readCatalogSearch(raw)).toEqual({ st: 'later', by: 'year' });
+    expect(toPlace(readCatalogSearch(raw), LAST)).toEqual({
+      ...list({}),
+      order: 'year',
+    });
+  });
+
+  it('another type takes the filters it has with it and leaves the rest', () => {
+    const films: CatalogPlace = {
+      ...list({ kd: 'film' }),
+      refine: { ...NO_REFINE, mood: 'show', years: 'mid', best: true },
+      order: 'score',
+    };
+    const as = (kd: KindFilter) =>
+      toSearch({ ...films, view: { ...films.view, kd } });
+    expect(as('series')).toEqual({
+      st: 'later',
+      kind: 'series',
+      by: 'score',
+      mood: 'show',
+      best: true,
+    });
+    expect(as('cartoon')).toEqual({
+      st: 'later',
+      kind: 'cartoon',
+      by: 'score',
+      best: true,
+    });
+    expect(as('all')).toEqual({ st: 'later', by: 'score' });
   });
 
   it('an order without a list is still the home page, which has none', () => {
@@ -227,7 +292,7 @@ describe('moves', () => {
   it('another list keeps the type, the filters and the order', () => {
     const here = {
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, top: true },
+      refine: { ...NO_REFINE, best: true },
       order: 'score' as const,
     };
     expect(pickList(here, 'watched')).toEqual({
@@ -247,7 +312,7 @@ describe('moves', () => {
   it('a tag is a list of its own, one at a time, with the type, the filters and the order', () => {
     const here = {
       ...list({ kd: 'film' }),
-      refine: { ...NO_REFINE, top: true },
+      refine: { ...NO_REFINE, best: true },
       order: 'score' as const,
     };
     const tagged = pickTag(here, 'a');
@@ -304,7 +369,14 @@ describe('moves', () => {
           top: 'series',
           by: 'year',
           year: 'old',
-          mood: 'heavy',
+          mood: 'fun',
+          len: 'short',
+          ep: 'mid',
+          vol: 'mini',
+          best: true,
+          real: true,
+          ended: true,
+          fresh: true,
         },
         { kind: 'film', q: 'мат' },
       ),

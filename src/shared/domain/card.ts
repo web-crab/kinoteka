@@ -17,7 +17,7 @@ export interface Facts {
   year: number | null;
   /** IMDb's genres, all of them, as IMDb names them. */
   genres: readonly string[];
-  /** A film's minutes; 0 unknown. */
+  /** A film's minutes, a series' minutes an episode; 0 unknown. */
   runtime: number;
   /** A series' seasons and episodes; 0 unknown. */
   seasons: number;
@@ -97,9 +97,10 @@ export function toCard(
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);
   const years = yearsOf(item.year, row?.ended);
+  // A series' minutes are an episode's: never its length.
   const more = (short?: boolean) =>
-    row?.seasons
-      ? seasonsText(row.seasons, row.episodes ?? 0, short)
+    item.media === 'tv'
+      ? seasonsText(row?.seasons ?? 0, row?.episodes ?? 0, short)
       : runtimeText(row?.runtime);
   const [top, topKind] = placeOf(item, memory, options.top);
   return {

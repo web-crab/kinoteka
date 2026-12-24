@@ -112,6 +112,26 @@ describe('toCard', () => {
   });
 });
 
+it("a series' minutes are an episode's: the filters read them, the card never shows them as its length", () => {
+  // «Во все тяжкие» of the fixtures: 45 minutes an episode.
+  const series = item(1396, { media: 'tv', kind: 'series', year: '2008' });
+  expect(toCard(series, memory)).toMatchObject({
+    line: '2008–2013, 5 сез., 62 сер.',
+    more: '5 сезонов, 62 серии',
+    facts: { runtime: 45, seasons: 5, episodes: 62 },
+  });
+  // The seasons unknown: still no minutes in their place.
+  const bare = {
+    ...memory,
+    title: () => ({ id: 1, score10: 80, genres: [], runtime: 45, ended: null }),
+  };
+  expect(toCard(series, bare)).toMatchObject({
+    line: '2008–…',
+    more: '',
+    facts: { runtime: 45 },
+  });
+});
+
 it("withEmmy: a series' Emmys; the memory's Oscars stay; no answer, the same card", () => {
   const emmy = toAward('emmy', true, 8);
   const arcane = toCard(ARCANE, memory);

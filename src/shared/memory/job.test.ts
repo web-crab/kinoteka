@@ -177,11 +177,12 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
     genres: ['Action', 'Sci-Fi'],
     runtime: 136,
   });
-  // A series: no minutes (IMDb's are an episode's), the years, seasons, and its IMDb number.
+  // A series: an episode's minutes (IMDb's), the years, seasons, and its IMDb number.
   expect(memory.title({ media: 'tv', tmdb: 1399 })).toEqual({
     id: 1399,
     score10: 92,
     genres: ['Action', 'Adventure', 'Drama'],
+    runtime: 57,
     imdb: 944947,
     ended: 2019,
     seasons: 8,

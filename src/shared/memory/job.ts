@@ -119,13 +119,14 @@ export function buildMemoryFile(parts: {
   for (const t of remembered(parts.titles)) {
     const link = parts.links.get(t.imdb);
     if (!link || rows[link.media].has(link.tmdb)) continue;
+    // The minutes: a film's, or an episode's of a series (the «Серия» filter).
     const row: TitleRow = {
       id: link.tmdb,
       score10: t.score10,
       genres: t.genres,
+      runtime: t.runtime,
     };
-    if (link.media === 'movie') row.runtime = t.runtime;
-    else {
+    if (link.media === 'tv') {
       const [seasons, episodes] = parts.episodes.get(t.imdb) ?? [0, 0];
       Object.assign(row, {
         imdb: t.imdb,

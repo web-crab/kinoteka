@@ -46,13 +46,20 @@ test('a tag is a list of its own: its titles of every list; a list leaves it', a
   await expect(friends).not.toHaveAttribute('aria-current');
 });
 
-test('filters and the order of a list live in the address and survive a reload', async ({
+test("a type's filters and the order of a list live in the address and survive a reload", async ({
   page,
 }) => {
   await page.goto('');
   await login(page);
   await statusTab(page, 'Топчик').click();
-  await page.getByRole('button', { name: 'Фильтры' }).click();
+  const filters = page.getByRole('button', { name: /^Фильтры/ });
+  // The filters are a type's own: every type at once has none.
+  await expect(filters).toHaveCount(0);
+  await page.getByRole('link', { name: /^Фильмы/ }).click();
+  await filters.click();
+  await page.getByRole('link', { name: 'Зрелище', exact: true }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await page.getByRole('link', { name: 'Зрелище', exact: true }).click();
   await page.getByRole('link', { name: '1990–2014', exact: true }).click();
   await expect(cards(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Недавние' }).click();
@@ -61,12 +68,13 @@ test('filters and the order of a list live in the address and survive a reload',
   await page.reload();
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
-  // A choice in the address: the filters are open.
-  await expect(
-    page.getByRole('link', { name: '1990–2014', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('link', { name: 'Сбросить' }).click();
-  await expect(cards(page)).toHaveCount(3);
+  // A choice in the address: the filters are closed, what is chosen stands under the row.
+  const picked = page.getByRole('group', { name: 'Выбранные фильтры' });
+  await expect(picked.getByRole('link', { name: '1990–2014' })).toBeVisible();
+  await picked.getByRole('link', { name: 'Сбросить' }).click();
+  await expect(picked).toHaveCount(0);
+  await expect(page).toHaveURL(/kind=film/);
+  await expect(page).not.toHaveURL(/year=/);
 });
 
 test('a card shows the years and genres, not the type or the country', async ({

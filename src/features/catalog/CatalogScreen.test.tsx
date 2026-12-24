@@ -96,42 +96,88 @@ it('the order is in the address: the best first, then back to the last changed f
   await user.click(tab('Лучшие'));
   expectCards(['Аркейн 2021–2024', 'Бойцовский клуб 1999', 'Матрица 1999']);
   expect(router.state.location.search).toEqual({ st: 'liked', by: 'score' });
-  // One choice: the menu is gone.
+  // One choice: the menu is gone, and the focus is back on its button.
   expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Лучшие' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Лучшие' }));
   await user.click(tab('Недавние'));
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
   expect(router.state.location.search).toEqual({ st: 'liked' });
 });
 
-it('filters narrow the list, its count and the counts of its types; the type changes neither; «Сбросить» clears them', async () => {
+it("the filters are a type's own: none on «Всё»; they narrow the type's list and its tab, the title keeps counting the list", async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
-  await user.click(screen.getByRole('button', { name: 'Фильтры' }));
-  await user.click(tab('1990–2014'));
-  expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
-  expect(tab('Всё 2')).toBeVisible();
-  expect(tab('Мультсериалы 0')).toBeVisible();
-  await user.click(tab('С наградами'));
+  const filters = () => screen.queryByRole('button', { name: /^Фильтры/ });
+  const search = () => router.state.location.search;
+  expect(filters()).toBeNull();
+  await user.click(tab('Фильмы 2'));
+  await user.click(filters()!);
+  await user.click(tab('Зрелище'));
   expectCards(['Матрица 1999']);
-  expect(router.state.location.search).toEqual({
-    st: 'liked',
-    year: 'mid',
-    award: true,
-  });
-  await user.click(tab('Сериалы 0'));
-  expect(cards()).toHaveLength(0);
-  expect(screen.getByRole('heading', { name: 'Топчик 1' })).toBeVisible();
-  await user.click(tab('Всё 1'));
+  expect(screen.getByRole('heading', { name: 'Топчик 3' })).toBeVisible();
+  expect(tab('Фильмы 1')).toBeVisible();
+  expect(tab('Всё 3')).toBeVisible();
+  await user.click(tab('Признанное'));
+  const chosen = { kind: 'film', mood: 'show', best: true };
+  expect(search()).toEqual({ st: 'liked', ...chosen });
   // Another list keeps them.
   await user.click(tab('Напотом 3'));
-  expect(router.state.location.search).toMatchObject({
-    st: 'later',
-    award: true,
-  });
-  await user.click(tab('Топчик 3'));
+  expect(search()).toEqual({ st: 'later', ...chosen });
+  // Another type takes those it has: the cartoons have no moods.
+  await user.click(tab(/^Мультфильмы/));
+  expect(search()).toEqual({ st: 'later', kind: 'cartoon', best: true });
+  // Closed, the filters leave what is chosen under the row, each to take off.
+  await user.click(filters()!);
+  const picked = () =>
+    screen.queryByRole('group', { name: 'Выбранные фильтры' });
+  await user.click(within(picked()!).getByRole('link', { name: 'Культовое' }));
+  expect(search()).toEqual({ st: 'later', kind: 'cartoon' });
+  expect(picked()).toBeNull();
+  await user.click(filters()!);
+  await user.click(tab('Культовое'));
   await user.click(tab('Сбросить'));
-  expect(cards()).toHaveLength(3);
-  expect(router.state.location.search).toEqual({ st: 'liked' });
+  expect(search()).toEqual({ st: 'later', kind: 'cartoon' });
+});
+
+// The browser's spatial navigation takes the nearest thing in the arrow's direction, and a
+// card under the open menu is nearer than the menu's next choice: ↓ left the menu.
+it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its choices", async () => {
+  const { user } = await renderApp({ view: { st: 'liked' } });
+  const button = screen.getByRole('button', { name: 'Недавние' });
+  await user.click(button);
+  const [first, second] = within(
+    screen.getByRole('group', { name: 'Порядок' }),
+  ).getAllByRole('link');
+  await user.keyboard('{ArrowDown}');
+  expect(first).toHaveFocus();
+  await user.keyboard('{ArrowDown}');
+  expect(second).toHaveFocus();
+  await user.keyboard('{ArrowUp}{ArrowUp}');
+  expect(button).toHaveFocus();
+});
+
+// A remote walks by where things stand: with the focus lost it starts from the top of the page.
+it('the filters keep the focus of a remote: opened, they take it to the first choice; a choice taken off under it hands it on', async () => {
+  const { user } = await renderApp({ view: { st: 'liked' } });
+  const filters = () => screen.getByRole('button', { name: /^Фильтры/ });
+  const panel = () => screen.getByRole('group', { name: 'Фильтры' });
+  const picked = () => screen.getByRole('group', { name: 'Выбранные фильтры' });
+  const pill = (name: string) => within(picked()).getByRole('link', { name });
+  await user.click(tab('Фильмы 2'));
+  // The button stands at the right, the choices at the left: ↓ from it would pass them by.
+  await user.click(filters());
+  expect(panel()).toContainElement(document.activeElement as HTMLElement);
+  await user.click(tab('Зрелище'));
+  await user.click(tab('Признанное'));
+  await user.click(tab('Сбросить'));
+  expect(panel()).toContainElement(document.activeElement as HTMLElement);
+  await user.click(tab('Зрелище'));
+  await user.click(tab('Признанное'));
+  await user.click(filters());
+  await user.click(pill('Зрелище'));
+  expect(pill('Признанное')).toHaveFocus();
+  await user.click(pill('Признанное'));
+  expect(filters()).toHaveFocus();
 });
 
 it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {

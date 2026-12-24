@@ -2,7 +2,6 @@ import { useMatch } from '@tanstack/react-router';
 import type { MouseEvent } from 'react';
 import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
-import type { Card } from '../../shared/domain/card';
 import { useWide } from '../../shared/lib/useWide';
 import {
   queriesOf,
@@ -30,31 +29,31 @@ import { ListHead } from './ListHead';
 import { usePlace } from './usePlace';
 
 /**
- * A list: its head (the title, the type, the filters, the order) and its cards. The cards
- * of the place of every type are narrowed by the filters (the title and the types count
- * those), then by the type (the filters count those), and put in order: all of it over
- * cards, in memory.
+ * A list: its head (the title, the type, the filters, the order) and its cards. The title
+ * counts the cards of the place of every type. The filters are the type's own
+ * (`refineFor`): its cards are narrowed by them and put in order, the type's tab counts
+ * what they leave, the other tabs what their own types would show. All of it over cards,
+ * in memory.
  */
 function CatalogList() {
   const { catalog } = useCatalog();
   const place = useCatalogPlace();
   const { view } = place;
   const refine = refineOf(place);
-  const ofKind = (cards: readonly Card[]) =>
-    view.kd === 'all' ? cards : cards.filter((c) => c.item.kind === view.kd);
   // A tag's list holds titles of every list: each card says which.
   const { cards: all } = useCards(
     visibleItems(catalog, { ...view, kd: 'all' }),
     { status: view.all === true },
   );
-  const refined = refineCards(all, refine);
-  const cards = sortCards(ofKind(refined), orderOf(place));
+  const ofKind =
+    view.kd === 'all' ? all : all.filter((c) => c.item.kind === view.kd);
+  const cards = sortCards(refineCards(ofKind, refine), orderOf(place));
   return (
     <>
       <ListHead
-        count={refined.length}
-        kinds={countKinds(refined)}
-        groups={chipGroups(ofKind(all), refine)}
+        count={all.length}
+        kinds={countKinds(all, refine)}
+        groups={chipGroups(ofKind, refine, view.kd)}
       />
       {cards.length ? (
         <CatalogGrid cards={cards} long />
