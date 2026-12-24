@@ -112,28 +112,66 @@ describe('mapPersonWindow', () => {
     for (const w of works) expect(w).toBe(p.known[w.id]);
   });
 
-  it('only the actor, the director and the writer: no other crew work', () => {
+  /** The tabs of a writer who did these jobs, each on a title of its own. */
+  const tabsOf = (...jobs: string[]) => {
     const r = raw();
-    const crew = r.combined_credits!.crew!;
-    const job = (department: string, job: string, id: number) => ({
-      ...crew[1]!,
-      id,
-      department,
-      job,
-    });
-    crew.push(
-      job('Directing', 'Assistant Director', 11),
-      job('Sound', 'Original Music Composer', 12),
-      job('Camera', 'Director of Photography', 13),
-      job('Writing', 'Screenplay', 14),
-      job('Writing', 'Novel', 15),
-    );
-    const p = mapPersonWindow(r);
-    expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
-      ['Актёр', 6],
-      ['Сценарист', 2],
-      ['Режиссёр', 1],
+    r.known_for_department = 'Writing';
+    const credit = r.combined_credits!.crew![1]!;
+    r.combined_credits = {
+      crew: jobs.map((job, i) => ({ ...credit, id: i + 1, job })),
+    };
+    return mapPersonWindow(r).tabs.map((t) => [t.name, t.works.length]);
+  };
+
+  it("the jobs of a title's makers are the tabs, by the same roles", () => {
+    expect(
+      tabsOf(
+        'Screenplay',
+        'Writer',
+        'Teleplay',
+        'Series Composition',
+        'Director',
+        'Series Director',
+        'Creator',
+      ),
+    ).toEqual([
+      ['Сценарист', 4],
+      ['Режиссёр', 2],
+      ['Создатель', 1],
     ]);
+  });
+
+  it('whose book it was is the author, not the screenwriter; comics and characters make no tab', () => {
+    expect(tabsOf('Novel', 'Book', 'Comic Book', 'Characters')).toEqual([
+      ['Автор книг', 2],
+    ]);
+  });
+
+  it('to TMDB an author is a writer too: the fuller of the two tabs goes first', () => {
+    const directed = ['Director', 'Director', 'Director'];
+    expect(tabsOf(...directed, 'Novel', 'Novel', 'Writer')).toEqual([
+      ['Автор книг', 2],
+      ['Режиссёр', 3],
+      ['Сценарист', 1],
+    ]);
+    expect(tabsOf(...directed, 'Novel', 'Writer', 'Writer')).toEqual([
+      ['Сценарист', 2],
+      ['Режиссёр', 3],
+      ['Автор книг', 1],
+    ]);
+  });
+
+  it('no other crew work', () => {
+    expect(
+      tabsOf(
+        'Assistant Director',
+        'Original Music Composer',
+        'Director of Photography',
+        'Story',
+        'Storyboard',
+        'Lyricist',
+      ),
+    ).toEqual([]);
   });
 
   it('the Latin name that matches the name, not the longest', () => {

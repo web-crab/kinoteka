@@ -335,7 +335,7 @@ describe('cards are links', () => {
     const film = await renderApp({ path: '/movie/603' });
     expect(
       await within(await win('Матрица')).findByRole('link', {
-        name: 'Лана Вачовски',
+        name: /Лана Вачовски/,
       }),
     ).toHaveAttribute('href', '/kinoteka/person/9340');
     film.unmount();

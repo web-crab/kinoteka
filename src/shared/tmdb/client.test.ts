@@ -125,11 +125,14 @@ describe('TMDB client', () => {
     );
   });
 
-  it('season asks /tv/:id/season/:n in Russian', async () => {
+  it('season asks /tv/:id/season/:n in Russian, with who made its episodes', async () => {
     const fetch = recorder();
     await createTmdbClient({ key: 'abc123', fetch }).season(100088, 3);
     const url = urlOf(fetch, 0);
     expect(url.pathname).toBe('/3/tv/100088/season/3');
+    expect(url.searchParams.get('append_to_response')).toBe(
+      'aggregate_credits',
+    );
     expect(url.searchParams.get('language')).toBe('ru-RU');
   });
 

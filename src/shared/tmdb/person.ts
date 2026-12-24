@@ -1,9 +1,10 @@
 import type { Item } from '../domain/types';
-import { DEPARTMENTS, isActing, isMedia, toItem } from './map';
+import { BOOK, DIRECTING, HEAD, SCRIPT } from './jobs';
+import { isActing, isMedia, toItem } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
-  /** TMDB's department: «Acting», «Directing»… */
+  /** «Acting» or a key of `CREW_TABS`. */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
@@ -40,10 +41,13 @@ export interface PersonWindow {
   known: Record<string, Item>;
 }
 
-/** Besides the roles, a person's window shows only the directing and the writing. */
-const isTabWork = (x: TmdbCredit) =>
-  x.department === 'Writing' ||
-  (x.department === 'Directing' && x.job === 'Director');
+/** The tabs besides the roles and the jobs of each. */
+const CREW_TABS = [
+  { key: 'Creator', name: 'Создатель', jobs: ['Creator'] },
+  { key: 'Directing', name: 'Режиссёр', jobs: DIRECTING },
+  { key: 'Writing', name: 'Сценарист', jobs: [...SCRIPT, ...HEAD] },
+  { key: 'Author', name: 'Автор книг', jobs: BOOK },
+];
 
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
 const words = (s: string) => s.trim().split(/\s+/).length;
@@ -75,11 +79,10 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   for (const x of raw.combined_credits?.cast ?? []) {
     if (isActing(x)) add('Acting', actor, x);
   }
-  for (const x of raw.combined_credits?.crew ?? []) {
-    const dep = x.department ?? '';
-    const name = DEPARTMENTS.get(dep);
-    if (!name || !isTabWork(x)) continue;
-    add(dep, name, x);
+  for (const { key, name, jobs } of CREW_TABS) {
+    for (const x of raw.combined_credits?.crew ?? []) {
+      if (jobs.includes(x.job ?? '')) add(key, name, x);
+    }
   }
   const list = [...tabs.values()]
     .map((tab): PersonTab => ({
@@ -88,7 +91,11 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
       works: tab.works,
     }))
     .sort((a, b) => b.works.length - a.works.length);
-  const own = list.findIndex((t) => t.key === raw.known_for_department);
+  // To TMDB an author is a writer too: the fuller of the two tabs goes first.
+  const own = list.findIndex(
+    (t) =>
+      (t.key === 'Author' ? 'Writing' : t.key) === raw.known_for_department,
+  );
   if (own > 0) list.unshift(...list.splice(own, 1));
   return list;
 }

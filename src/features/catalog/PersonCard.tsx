@@ -30,7 +30,7 @@ export function PersonCard(props: { person: PersonRef }) {
       {person.sub && (
         <>
           {' '}
-          <span className="-mt-0.5 truncate text-sm leading-tight text-mauve-400">
+          <span className="-mt-0.5 line-clamp-3 text-sm leading-tight text-mauve-400">
             {person.sub}
           </span>
         </>

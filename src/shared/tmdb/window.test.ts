@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import collectionFixture from '../../backend/fixtures/tmdb/collection-2344.json';
 import movieFixture from '../../backend/fixtures/tmdb/movie-603.json';
 import tvFixture from '../../backend/fixtures/tmdb/tv-1399.json';
-import type { TmdbCollection, TmdbDetails } from './types';
+import type { TmdbCollection, TmdbDetails, TmdbSeason } from './types';
 import season1 from '../../backend/fixtures/tmdb/tv-1399-season-1.json';
 import {
   ageOf,
@@ -29,16 +29,15 @@ describe('mapTitleWindow', () => {
         id: 9340,
         name: 'Лана Вачовски',
         photo: '/4nE4ttPQBuw1virOz0LYT08c1Vm.jpg',
-        sub: '',
+        sub: 'Режиссёр, сценарист',
       },
       {
         id: 9339,
         name: 'Лилли Вачовски',
         photo: '/rCScAjSpeKA19BLNR07MqNNeeTT.jpg',
-        sub: '',
+        sub: 'Режиссёр, сценарист',
       },
     ]);
-    expect(w.crewRole).toBe('Режиссёр');
     expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
@@ -54,11 +53,99 @@ describe('mapTitleWindow', () => {
     expect(w.countries).toBe('США');
     expect(w.episode).toBe('серия ≈ 1 ч');
     expect(w.age).toBe('18+');
-    expect(w.crewRole).toBe('Создатель');
-    expect(w.crew.map((p) => p.name)).toEqual(['Дэвид Бениофф', 'Д. Б. Уайсс']);
+    expect(w.crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Создатель'],
+      ['Д. Б. Уайсс', 'Создатель'],
+    ]);
     expect(w.imdb).toBe('tt0944947');
     expect(w.collection).toBeNull();
     expect(w.backdrop).toBe('');
+  });
+
+  /** The makers in the window: a name and the roles under it. */
+  const makers = (
+    raw: TmdbDetails,
+    media: 'movie' | 'tv',
+    season?: TmdbSeason,
+  ) => mapTitleWindow(raw, media, season).crew.map((p) => [p.name, p.sub]);
+  const did = (id: number, name: string, job: string) => ({ id, name, job });
+
+  it('the makers of a film: the directors, then who wrote the script, each once', () => {
+    const raw = movie();
+    raw.credits = {
+      crew: [
+        did(3, 'Сценарист', 'Screenplay'),
+        did(2, 'Оба', 'Writer'),
+        did(1, 'Режиссёр', 'Director'),
+        did(2, 'Оба', 'Director'),
+        did(2, 'Оба', 'Screenplay'),
+      ],
+    };
+    expect(makers(raw, 'movie')).toEqual([
+      ['Режиссёр', 'Режиссёр'],
+      ['Оба', 'Режиссёр, сценарист'],
+      ['Сценарист', 'Сценарист'],
+    ]);
+  });
+
+  it('the author of the book comes last', () => {
+    const raw = movie();
+    raw.credits = {
+      crew: [
+        did(3, 'Роулинг', 'Novel'),
+        did(2, 'Сценарист', 'Screenplay'),
+        did(1, 'Режиссёр', 'Director'),
+      ],
+    };
+    expect(makers(raw, 'movie')).toEqual([
+      ['Режиссёр', 'Режиссёр'],
+      ['Сценарист', 'Сценарист'],
+      ['Роулинг', 'Автор книги'],
+    ]);
+  });
+
+  it('who directed it is not named the author of the book too', () => {
+    const raw = movie();
+    raw.credits = {
+      crew: [did(1, 'Кинг', 'Novel'), did(1, 'Кинг', 'Director')],
+    };
+    expect(makers(raw, 'movie')).toEqual([['Кинг', 'Режиссёр']]);
+  });
+
+  it('a series: its creators, named so only without another role, the directors, then the writers of the season', () => {
+    const raw = tv();
+    // The credits of a series name few of its writers: the season's do.
+    raw.credits = {
+      crew: [did(7, 'Режиссёр', 'Director'), did(8, 'Не отсюда', 'Writer')],
+    };
+    const season = {
+      episodes: [{ air_date: '2019-04-14' }],
+      aggregate_credits: {
+        crew: [
+          [9, 'Сценарист', 'Teleplay'] as const,
+          [raw.created_by![0]!.id, 'Дэвид Бениофф', 'Writer'] as const,
+          [10, 'Мартин', 'Novel'] as const,
+        ].map(([id, name, job]) => ({
+          id,
+          name,
+          jobs: [{ job, episode_count: 1 }],
+        })),
+      },
+    };
+    expect(makers(raw, 'tv', season)).toEqual([
+      ['Дэвид Бениофф', 'Сценарист'],
+      ['Д. Б. Уайсс', 'Создатель'],
+      ['Режиссёр', 'Режиссёр'],
+      ['Сценарист', 'Сценарист'],
+      ['Мартин', 'Автор книги'],
+    ]);
+  });
+
+  it('an anime names its chief director', () => {
+    const raw = tv();
+    raw.created_by = [];
+    raw.credits = { crew: [did(1, 'Главный режиссёр', 'Series Director')] };
+    expect(makers(raw, 'tv')).toEqual([['Главный режиссёр', 'Режиссёр']]);
   });
 
   it('no more than three countries, in Russian', () => {

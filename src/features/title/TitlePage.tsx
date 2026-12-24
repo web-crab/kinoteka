@@ -9,6 +9,7 @@ import {
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
+import { capital } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
@@ -40,9 +41,6 @@ import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
 import { TrailerButton } from './Trailer';
 import { TrashButton } from './TrashButton';
-
-/** The heading over two directors or creators. */
-const MANY = { Режиссёр: 'Режиссёры', Создатель: 'Создатели' } as const;
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -117,7 +115,7 @@ function Facts(props: {
   const what = [props.kind, glued(card.more), glued(data.episode)].filter(
     Boolean,
   );
-  const genres = card.genres.charAt(0).toUpperCase() + card.genres.slice(1);
+  const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
     <span className="inline-flex flex-none rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-100">
@@ -189,8 +187,6 @@ export function TitlePage(props: {
     card?.top && card.topKind
       ? { place: card.top, kind: card.topKind, id }
       : null;
-  const crewHead =
-    data && (data.crew.length > 1 ? MANY[data.crewRole] : data.crewRole);
   const now = () => new Date().toISOString();
   const pick =
     base &&
@@ -321,8 +317,8 @@ export function TitlePage(props: {
             </div>
           )}
           {data.crew.length > 0 && (
-            <section aria-label={crewHead} className="relative mt-8">
-              <h3 className={HEAD}>{crewHead}</h3>
+            <section aria-label="Создатели" className="relative mt-8">
+              <h3 className={HEAD}>Создатели</h3>
               <PeopleGrid people={data.crew} />
             </section>
           )}

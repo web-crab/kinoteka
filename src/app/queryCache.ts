@@ -26,10 +26,12 @@ const MONTH = 30 * 24 * 60 * 60 * 1000;
  * 12: a window holds the plot, the trailer and a running series' season with its dated
  *     episodes.
  * 13: a person's window holds all the photos and the links out.
- * 19: an award goes without its text (14–18 are taken by another branch).
- * 20: a series' window holds its seasons.
+ * 19: an award goes without its text.
+ * 20: a window's makers hold their roles, a series' writers are of its season; a person's
+ *     tabs go by jobs.
+ * 21: a series' window holds its seasons.
  */
-export const VERSION = 20;
+export const VERSION = 21;
 /** Of the windows (films, people) the disk keeps the ones opened last. */
 const WINDOWS = 20;
 /** A change is saved a second after it. */

@@ -121,6 +121,12 @@ export interface TmdbSeason {
   overview?: string;
   /** With append_to_response=credits: the season's regulars. */
   credits?: { cast?: TmdbCast[] };
+  /** With append_to_response=aggregate_credits: who made how many of the episodes. */
+  aggregate_credits?: {
+    crew?: (TmdbPersonRef & {
+      jobs: { job: string; episode_count: number }[];
+    })[];
+  };
 }
 
 export interface TmdbVideo {
@@ -144,9 +150,8 @@ export interface TmdbCollection {
 /** A title in a person's combined credits. */
 export interface TmdbCredit extends TmdbListItem {
   character?: string;
+  /** A crew credit: «Director», «Screenplay», «Novel»… */
   job?: string;
-  /** A crew credit: «Directing», «Production», «Writing»… */
-  department?: string;
 }
 
 export interface TmdbPerson {

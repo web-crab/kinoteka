@@ -1,0 +1,38 @@
+{
+  "episodes": [
+    { "air_date": "2019-04-14", "season_number": 8, "episode_number": 1 },
+    { "air_date": "2019-04-21", "season_number": 8, "episode_number": 2 },
+    { "air_date": "2019-04-28", "season_number": 8, "episode_number": 3 },
+    { "air_date": "2019-05-05", "season_number": 8, "episode_number": 4 },
+    { "air_date": "2019-05-12", "season_number": 8, "episode_number": 5 },
+    { "air_date": "2019-05-19", "season_number": 8, "episode_number": 6 }
+  ],
+  "aggregate_credits": {
+    "crew": [
+      {
+        "id": 9813,
+        "name": "Дэвид Бениофф",
+        "profile_path": "/xvNN5huL0X8yJ7h3IZfGG4O2zBD.jpg",
+        "jobs": [{ "job": "Writer", "episode_count": 4 }]
+      },
+      {
+        "id": 228068,
+        "name": "Д. Б. Уайсс",
+        "profile_path": "/6Wt006TIQoDSSnl0YaKihfn3w7K.jpg",
+        "jobs": [{ "job": "Writer", "episode_count": 4 }]
+      },
+      {
+        "id": 1,
+        "name": "Сценарист одной серии",
+        "profile_path": null,
+        "jobs": [{ "job": "Writer", "episode_count": 1 }]
+      },
+      {
+        "id": 237053,
+        "name": "Джордж Р. Р. Мартин",
+        "profile_path": null,
+        "jobs": [{ "job": "Novel", "episode_count": 6 }]
+      }
+    ]
+  }
+}

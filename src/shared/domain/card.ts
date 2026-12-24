@@ -3,8 +3,8 @@ import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
 import { toAwards, type Award, type Awards } from './awards';
 import {
+  capital,
   genreNames,
-  genresText,
   runtimeText,
   seasonsText,
   yearsOf,
@@ -90,7 +90,7 @@ export function toCard(
   return {
     item,
     line: [years, more(true)].filter(Boolean).join(', '),
-    genreLine: genresText(genres.slice(0, 1)),
+    genreLine: capital(genres[0] ?? ''),
     years,
     genres: genres.join(', '),
     rating: memory ? (row ? row.score10 / 10 : null) : undefined,
