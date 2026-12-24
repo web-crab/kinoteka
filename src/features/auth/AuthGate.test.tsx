@@ -4,6 +4,7 @@ import { FAKE_PASSWORD, seedFakeRemote } from '../../backend/fake';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
 import {
+  cards,
   createTestServices,
   renderApp,
   TEST_CFG,
@@ -81,14 +82,7 @@ it('the test password logs in and refreshes', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
   await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
   expect(await screen.findByText('Вход выполнен')).toBeVisible();
-  await waitFor(() =>
-    // The cards of the list: the type and the filters over them are links too.
-    expect(
-      within(screen.getByRole('main'))
-        .getAllByRole('link')
-        .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? '')),
-    ).toHaveLength(3),
-  );
+  await waitFor(() => expect(cards()).toHaveLength(3));
   expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();
 });
 

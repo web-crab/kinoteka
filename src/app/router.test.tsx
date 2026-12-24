@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderApp } from '../test/renderApp';
+import { cards as cardLinks, renderApp } from '../test/renderApp';
 import type { AppRouter } from './router';
 
 afterEach(() => vi.restoreAllMocks());
@@ -341,17 +341,11 @@ describe('cards are links', () => {
 });
 
 describe('the arrows to the neighbours of the list', () => {
+  /** The windows of the list's cards, in its order. */
   const cards = () =>
-    within(screen.getByRole('main'))
-      .getAllByRole('link')
-      .map((a) => a.getAttribute('href') ?? '')
-      .filter((href) => /\/(movie|tv)\/\d+/.test(href))
-      .map((href) => /\/(?:movie|tv)\/\d+/.exec(href)![0]);
-  /** The cards of the list on screen, in its order. */
-  const cardLinks = () =>
-    within(screen.getByRole('main'))
-      .getAllByRole('link')
-      .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
+    cardLinks().map(
+      (a) => /\/(?:movie|tv)\/\d+/.exec(a.getAttribute('href') ?? '')![0],
+    );
   const next = () =>
     screen.findByRole('button', { name: 'Следующая в списке' });
   const prev = () =>

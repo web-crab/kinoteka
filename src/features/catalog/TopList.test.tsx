@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  cards,
   createTestServices,
   renderApp,
   renderAppWith,
@@ -20,11 +21,6 @@ const type = (name: string | RegExp) =>
   within(types()).getByRole('link', {
     name: typeof name === 'string' ? new RegExp(`^${name}( \\d+)?$`) : name,
   });
-/** The cards of the main part, in order: links to a window. */
-const cards = () =>
-  within(main())
-    .queryAllByRole('link')
-    .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
 
 afterEach(() => {
   vi.restoreAllMocks();

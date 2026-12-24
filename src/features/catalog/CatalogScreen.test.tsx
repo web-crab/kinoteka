@@ -9,6 +9,7 @@ import { expect, it, vi } from 'vitest';
 import type { OmdbTitle } from '../../shared/omdb/client';
 import { OmdbError } from '../../shared/omdb/client';
 import {
+  cards,
   createTestServices,
   renderApp,
   renderAppWith,
@@ -19,11 +20,6 @@ import { seeEverything } from '../../test/seeAll';
 const main = () => screen.getByRole('main');
 /** Arcane's card, as a screen reader hears it. */
 const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
-/** The titles' cards: the links of the grid, not the type and the filters over it. */
-const cards = () =>
-  within(main())
-    .queryAllByRole('link')
-    .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
 /** Two chips of the filters, as the tests find them. */
 const TENSE = 'Напряжённый';

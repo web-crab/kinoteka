@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../app/App';
 import { createAppRouter } from '../app/router';
@@ -10,6 +10,12 @@ import { fix } from '../shared/domain/catalog';
 import { toSearch } from '../shared/domain/place';
 import type { Catalog, Cfg, Item, View } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
+
+/** The titles' cards of the page: its links to a window, not the types and filters over them. */
+export const cards = () =>
+  within(screen.getByRole('main'))
+    .queryAllByRole('link')
+    .filter((a) => /\/(movie|tv)\/\d+/.test(a.getAttribute('href') ?? ''));
 
 /** The keys inside the fake login file. */
 export const TEST_CFG: Cfg = {
