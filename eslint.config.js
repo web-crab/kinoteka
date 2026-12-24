@@ -13,6 +13,8 @@ export default defineConfig([
     'playwright-report',
     'test-results',
     '.superpowers',
+    // Other sessions' working copies live there: each has a tsconfig of its own.
+    '.claude',
   ]),
   {
     files: ['**/*.{ts,tsx}'],
