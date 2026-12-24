@@ -8,7 +8,7 @@ import { fix, toggleTag } from '../../shared/domain/catalog';
 import { packTitles } from '../../shared/memory/codec';
 import { searchResults } from '../../shared/tmdb/map';
 import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
-import { expectNoPhoto } from '../../test/photo';
+import { expectPlaceholder } from '../../test/photo';
 import {
   createTestServices,
   renderApp,
@@ -25,7 +25,7 @@ const itemOf = (
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
 const STATUS_NAMES = ['Напотом', 'Топчик', 'Смотрено', 'Брошено'];
 
-/** The fixture catalog without the Matrix: its window is one of a title not saved yet. */
+/** Каталог фикстур без «Матрицы»: её окно — окно ещё не сохранённого фильма. */
 function withoutMatrix() {
   const catalog = fix(structuredClone(fixture));
   catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
@@ -102,7 +102,7 @@ it('«Похожее» opens its title a step of history above the window', asyn
 
 it('«Похожее» hides the parts of the collection and the titles of the catalog', async () => {
   await renderApp({ path: '/movie/603' });
-  // TMDB's similar titles: «Перезагрузка» and «Революция» (the collection), «Терминатор 2».
+  // Похожее от TMDB: «Перезагрузка» и «Революция» (коллекция), «Терминатор 2».
   const similar = await within(win()).findByRole('region', {
     name: 'Похожее',
   });
@@ -132,7 +132,7 @@ it("«Похожее»: IMDb's best score first, a title the memory does not kno
   const similar = await within(win()).findByRole('region', {
     name: 'Похожее',
   });
-  // 8.8, 8.7, 8.2; «Терминатор 2» is not in the fake memory.
+  // 8.8, 8.7, 8.2; «Терминатора 2» в фейковой памяти нет.
   const links = within(similar).getAllByRole('link');
   expect(links).toHaveLength(4);
   [
@@ -154,7 +154,7 @@ it('a title the memory does not hold: «— IMDb», muted, and OMDb is not asked
   });
   await renderAppWith(services, { path: '/movie/603' });
   const score = (await within(win()).findByText('IMDb')).parentElement!;
-  // A screen reader hears «без оценки».
+  // Программа чтения с экрана слышит «без оценки».
   expect(score).toHaveTextContent(/^—без оценки IMDb$/);
   expect(within(score).getByText('—')).toHaveClass('text-mauve-400');
   expect(asked).not.toHaveBeenCalled();
@@ -277,7 +277,7 @@ it('404 keeps the window usable: the title can be saved, removed and saved again
 });
 
 it("removed without TMDB's answer, a title keeps its name and lists and goes back as it was removed", async () => {
-  // A direct link: no record in history.state, TMDB answers 404.
+  // Прямая ссылка: записи в history.state нет, TMDB отвечает 404.
   const { user, services } = await renderApp({ path: '/movie/550' });
   expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
   services.catalog.change(toggleTag('movie:550', 'пересмотреть', false), '');
@@ -311,10 +311,10 @@ it('without a TMDB key: the title row, a hint and the lists, no header', async (
   ).toBeVisible();
 });
 
-// TMDB's CDN answers with Access-Control-Allow-Origin only a request that has Origin, and says
-// no Vary: Origin, for a year: a picture the old site loaded without CORS (people at w185, the
-// size of a director's photo) fails with CORS from the browser's cache.
-it("a director's photo that fails with CORS loads again without it, then gives way to a person's icon", async () => {
+// CDN TMDB отвечает с Access-Control-Allow-Origin только на запрос с Origin и не пишет Vary:
+// Origin, на год: картинка, которую старый сайт загрузил без CORS (люди в w185, размер фото
+// режиссёра), с CORS из кэша браузера падает.
+it("a director's photo that fails with CORS loads again without it, then gives way to a placeholder", async () => {
   await renderApp({ path: '/movie/603', images: 'cdn' });
   const lana = await within(win()).findByRole('link', {
     name: /Лана Вачовски/,
@@ -327,7 +327,7 @@ it("a director's photo that fails with CORS loads again without it, then gives w
   expect(img()).toHaveAttribute('src', src);
   expect(img()).not.toHaveAttribute('crossorigin');
   fireEvent.error(img()!);
-  expectNoPhoto(box);
+  expectPlaceholder(box, 'person');
 });
 
 it('a person opens one window deeper', async () => {

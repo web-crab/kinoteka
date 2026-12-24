@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import search from '../../backend/fixtures/tmdb/search.json';
-import { isActing, searchResults, toItem } from './map';
+import { isActing, searchResults, sexOf, toItem } from './map';
 
 const searchItems = (r: Parameters<typeof searchResults>[0]) =>
   searchResults(r).items;
@@ -26,10 +26,23 @@ describe('search', () => {
         id: 6384,
         name: 'Киану Ривз',
         photo: '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg',
+        sex: 'man',
         sub: 'Актёр',
       },
-      { id: 9340, name: 'Лана Вачовски', photo: '', sub: 'Режиссёр' },
-      { id: 9339, name: 'Лилли Вачовски', photo: '', sub: 'Режиссёр' },
+      {
+        id: 9340,
+        name: 'Лана Вачовски',
+        photo: '',
+        sex: 'woman',
+        sub: 'Режиссёр',
+      },
+      {
+        id: 9339,
+        name: 'Лилли Вачовски',
+        photo: '',
+        sex: 'woman',
+        sub: 'Режиссёр',
+      },
     ]);
   });
 
@@ -55,6 +68,16 @@ describe('search', () => {
     expect(person('Editing')).toBe('Монтажёр');
     expect(person('Lighting')).toBe('');
     expect(person()).toBe('');
+  });
+
+  it('knows a woman and a man; no gender or a non-binary person is neither', () => {
+    expect([1, 2, 3, 0, undefined].map(sexOf)).toEqual([
+      'woman',
+      'man',
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('turns a TMDB result into a catalog item', () => {
@@ -107,7 +130,7 @@ describe('self appearances', () => {
   });
 });
 
-/** TMDB's own score, in its raw answers; the site never reads it. */
+/** Своя оценка TMDB в его сырых ответах; сайт её не читает. */
 const TMDB_SCORE = { vote_average: 7.06, vote_count: 11050, popularity: 92.5 };
 
 describe('no TMDB score', () => {

@@ -1,45 +1,47 @@
-import { Clapperboard } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useServices } from '../../app/context';
 import { plural } from '../../shared/domain/titleMeta';
+import type { Kind } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
 import type { Season } from '../../shared/tmdb/window';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { PEOPLE_SIZES } from '../../shared/ui/grid';
-import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
+import { Placeholder } from '../../shared/ui/Placeholder';
+import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
 
 /**
- * The seasons' grid: small posters, four in a row on a phone, then the columns of the
- * people's grid (`PEOPLE`) and its gaps.
+ * Сетка сезонов: мелкие постеры, на телефоне четыре в ряд, дальше — колонки сетки людей
+ * (`PEOPLE`) и её зазоры.
  */
 const GRID =
   'grid grid-cols-4 gap-2.5 @min-[444px]:gap-3 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
 
-const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
-
 /**
- * The seasons of a series as posters under the window's header: one row, the rest under
- * «Все N». A press chooses a season (the window then shows its plot and cast), a press on
- * the chosen one lets it go. With one chosen the others are dimmed.
+ * Сезоны сериала постерами под шапкой окна: один ряд, остальные по «Все N». Нажатие
+ * выбирает сезон (окно показывает его описание и состав), нажатие на выбранный снимает
+ * выбор. Пока один выбран, остальные приглушены. Сезону без постера — заглушка по типу
+ * сериала.
  */
 export function Seasons(props: {
   seasons: readonly Season[];
+  kind: Kind;
   chosen: number | null;
   onChoose: (n: number | null) => void;
 }) {
   const { seasons, chosen } = props;
   const { backend } = useServices();
   const [columns, grid] = useColumns();
-  // What the button last said; null till it or a season is pressed.
+  // Что кнопка сказала последним; null, пока не нажали её или сезон.
   const [all, setAll] = useState<boolean | null>(null);
   const id = useId();
   if (!seasons.length) return null;
-  // All of them till the grid is measured. A chosen season past the first row (a link)
-  // opens the rest, and a choice never folds them: only the button does, so choosing
-  // moves nothing. Folded over the chosen season, the button lets it go.
+  const noPicture = <Placeholder of={props.kind} className={PICTURE} />;
+  // Все, пока сетка не измерена. Выбранный сезон за первым рядом (по ссылке) открывает
+  // остальные, а выбор их не сворачивает: это делает только кнопка, и от выбора ничего не
+  // сдвигается. Свернув выбранный сезон, кнопка снимает выбор.
   const row = columns || seasons.length;
   const hidden =
     chosen !== null && seasons.findIndex((s) => s.n === chosen) >= row;
@@ -73,7 +75,7 @@ export function Seasons(props: {
                 <span
                   aria-hidden="true"
                   className={cx(
-                    'relative isolate grid aspect-[2/3] w-full place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400 transition-opacity duration-200',
+                    'relative isolate block aspect-[2/3] w-full overflow-hidden rounded-xl bg-mauve-800 transition-opacity duration-200',
                     chosen !== null &&
                       !on &&
                       'opacity-60 group-hover:opacity-90',

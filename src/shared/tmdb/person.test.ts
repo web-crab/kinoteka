@@ -80,7 +80,9 @@ describe('mapPersonWindow', () => {
   it('an actress tab is «Актриса»', () => {
     const r = raw();
     r.gender = 1;
-    expect(mapPersonWindow(r).tabs[0]!.name).toBe('Актриса');
+    const p = mapPersonWindow(r);
+    expect(p.sex).toBe('woman');
+    expect(p.tabs[0]!.name).toBe('Актриса');
   });
 
   it('talk shows and «Self» are not roles', () => {
@@ -112,7 +114,7 @@ describe('mapPersonWindow', () => {
     for (const w of works) expect(w).toBe(p.known[w.id]);
   });
 
-  /** The tabs of a writer who did these jobs, each on a title of its own. */
+  /** Вкладки сценариста с этими работами, каждая — на своей записи. */
   const tabsOf = (...jobs: string[]) => {
     const r = raw();
     r.known_for_department = 'Writing';

@@ -1,7 +1,7 @@
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
 import { DIRECTING } from './jobs';
-import { isMedia, toItem, type PersonRef } from './map';
+import { isMedia, sexOf, toItem, type PersonRef, type Sex } from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -13,79 +13,80 @@ import type {
 } from './types';
 import { movieWriters, seasonWriters } from './writers';
 
-/** An episode of a running series with its day. */
+/** Серия сериала, который ещё выходит, и её день. */
 export interface Episode {
   season: number;
   episode: number;
-  /** «2026-12-28»: the day of the first showing, where the series is made. */
+  /** «2026-12-28»: день первого показа там, где сериал снимают. */
   date: string;
-  /** The last one of its season. */
+  /** Последняя в своём сезоне. */
   finale?: true;
 }
 
-/** A season of a series, as its poster in the window shows it. */
+/** Сезон сериала, каким его показывает постер в окне. */
 export interface Season {
   n: number;
-  /** null: no day yet. */
+  /** null: дня ещё нет. */
   year: number | null;
   episodes: number;
   poster: string | null;
 }
 
-/** Who made a title, with what they did in it: «Режиссёр», «Сценарист». */
+/** Кто сделал фильм или сериал и кем там был: «Режиссёр», «Сценарист». */
 export interface Maker {
   id: number;
   name: string;
   photo: string;
+  sex: Sex | undefined;
   roles: string[];
 }
 
 /**
- * What the window of a film or a series shows beyond its catalog record. Years, length,
- * genres and the score are the title's card's, from the IMDb memory (`useTitleCard`).
+ * Что окно фильма или сериала показывает сверх записи каталога. Годы, длительность, жанры
+ * и оценка — у карточки, из памяти IMDb (`useTitleCard`).
  */
 export interface TitleWindow {
   item: Item;
-  /** The frame behind the header; '' without one. */
+  /** Кадр за шапкой; '' — нет. */
   backdrop: string;
-  /** Frames of the title without words on them, up to 20, the header's one left out. */
+  /** Кадры без надписей, до 20, без того, что в шапке. */
   stills: string[];
-  /** «США, Австралия»: up to three; '' none. */
+  /** «США, Австралия»: до трёх; '' — нет. */
   countries: string;
-  /** A series' episode: «серия ≈ 45 мин»; '' unknown or a film. */
+  /** Серия сериала: «серия ≈ 45 мин»; '' — неизвестно или это фильм. */
   episode: string;
-  /** «18+»; '' when TMDB knows no mark. */
+  /** «18+»; '' — TMDB отметки не знает. */
   age: string;
   imdb: string | null;
-  /** The makers (`crewOf`), the roles as sub: «Режиссёр, сценарист». */
+  /** Создатели (`crewWith`), роли — в sub: «Режиссёр, сценарист». */
   crew: PersonRef[];
   /**
-   * The creators and directors, the writers left out: a chosen season puts its own to
-   * them (`withSeason`).
+   * Создатели сериала и режиссёры, без сценаристов: выбранный сезон добавляет к ним своих
+   * (`withSeason`).
    */
   heads: Maker[];
-  /** The first 14 (two rows of seven), the character as sub. */
+  /** Первые 14 (два ряда по семь), персонаж — в sub. */
   cast: PersonRef[];
-  /** Recommendations, then similar, without repeats: up to 40, a page of each. */
+  /** Рекомендации, затем похожие, без повторов: до 40, по странице тех и других. */
   similar: Item[];
   collection: { id: number; name: string } | null;
-  /** The films of the collection by date, the open one too; [] without one. */
+  /** Фильмы коллекции по датам, открытый тоже; [] — коллекции нет. */
   parts: Item[];
-  /** The collection or a season did not come: the window is asked again on the next open. */
+  /** Коллекция или сезон не пришли: при следующем открытии окно спросят снова. */
   incomplete?: true;
-  /** The plot in Russian; '' when TMDB has none. */
+  /** Описание по-русски; '' — у TMDB его нет. */
   overview: string;
-  /** YouTube's id of the trailer; '' without one. */
+  /** Номер трейлера на YouTube; '' — нет. */
   trailer: string;
-  /** A series that still airs: the season of its next episode; null otherwise. */
+  /** Сериал, который ещё выходит: сезон следующей серии; иначе null. */
   season: number | null;
   /**
-   * That season's dated episodes, aired and coming, in order (`comingEpisodes` reads what
-   * is ahead today); the last and the next one alone when the season did not come; []
-   * for a film or a series with nothing ahead.
+   * Серии этого сезона с датами, вышедшие и будущие, по порядку (что впереди сегодня, читает
+   * `comingEpisodes`); сезон не пришёл — только последняя и следующая; [] у фильма и у
+   * сериала, у которого впереди ничего нет.
    */
   episodes: Episode[];
-  /** A series' seasons by number, the specials left out; [] for a film or one season. */
+  /** Сезоны сериала по номерам, без спецматериалов; [] у фильма и у одного сезона. */
   seasons: Season[];
 }
 
@@ -99,14 +100,14 @@ function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
   };
 }
 
-/** A season's episodes that have a day, in order. */
+/** Серии сезона, у которых есть день, по порядку. */
 export function mapSeason(raw: TmdbSeason): Episode[] {
   return (raw.episodes ?? []).flatMap((e) => episodeRef(e) ?? []);
 }
 
 /**
- * The trailer: YouTube's alone (the viewer embeds its player); a trailer before a teaser,
- * then Russian before any other language, then the studio's own.
+ * Трейлер: только с YouTube (просмотрщик встраивает его плеер); трейлер раньше тизера,
+ * затем русский раньше других языков, затем от самой студии.
  */
 function trailerOf(videos: readonly TmdbVideo[]): string {
   const rank = (v: TmdbVideo) =>
@@ -124,7 +125,7 @@ function trailerOf(videos: readonly TmdbVideo[]): string {
   return found[0]?.key ?? '';
 }
 
-// American marks in Russian terms (films, then series).
+// Американские отметки по-русски (фильмы, затем сериалы).
 const US_AGE: Record<string, string> = {
   G: '0+',
   PG: '6+',
@@ -152,7 +153,7 @@ function marks(raw: TmdbDetails, media: Media, country: string): string[] {
   return found ? [found.rating ?? ''] : [];
 }
 
-/** The Russian age mark, else the American one translated; '' without either. */
+/** Русская возрастная отметка, иначе переведённая американская; '' — нет ни той, ни другой. */
 export function ageOf(raw: TmdbDetails, media: Media): string {
   const ru = marks(raw, media, 'RU').find((m) => /^\d+\+$/.test(m.trim()));
   if (ru) return ru.trim();
@@ -160,13 +161,14 @@ export function ageOf(raw: TmdbDetails, media: Media): string {
   return us ? (US_AGE[us.trim()] ?? '') : '';
 }
 
-/** As many frames as a strip of them shows. */
+/** Сколько кадров показывает их лента. */
 const STILLS = 20;
 
 const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   id: p.id,
   name: p.name,
   photo: p.profile_path || '',
+  sex: sexOf(p.gender),
   sub,
 });
 
@@ -174,10 +176,11 @@ const maker = (p: TmdbPersonRef, role: string): Maker => ({
   id: p.id,
   name: p.name,
   photo: p.profile_path || '',
+  sex: sexOf(p.gender),
   roles: [role],
 });
 
-/** A title's creators (a series') and directors. */
+/** Создатели сериала и режиссёры. */
 function headsOf(raw: TmdbDetails): Maker[] {
   return [
     ...(raw.created_by ?? []).map((p) => maker(p, 'Создатель')),
@@ -188,8 +191,8 @@ function headsOf(raw: TmdbDetails): Maker[] {
 }
 
 /**
- * The makers, each once with the roles as sub: the creators and directors, then the writers
- * and the author of the book (`writers.ts`).
+ * Создатели, каждый один раз, роли — в sub: создатели сериала и режиссёры, затем
+ * сценаристы и автор книги (`writers.ts`).
  */
 function crewWith(
   heads: readonly Maker[],
@@ -204,7 +207,7 @@ function crewWith(
     });
   }
   return [...makers.values()].map(({ roles, ...person }) => {
-    // «Создатель» and «Автор книги» only for who neither directed nor wrote it, one of the two.
+    // «Создатель» и «Автор книги» — только кто не режиссёр и не сценарист, одно из двух.
     const did = roles.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
     const shown = did.length ? did : roles.slice(-1);
     return { ...person, sub: capital(shown.join(', ').toLowerCase()) };
@@ -213,7 +216,7 @@ function crewWith(
 
 function episodeOf(raw: TmdbDetails, media: Media): string {
   if (media === 'movie') return '';
-  // TMDB often leaves the usual length empty: then the last episode's, else the next one's.
+  // Обычная длина у TMDB часто пуста: тогда длина последней серии, иначе следующей.
   const episode =
     raw.episode_run_time?.[0] ||
     raw.last_episode_to_air?.runtime ||
@@ -231,13 +234,13 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
   return codes.slice(0, 3).map(countryName).join(', ');
 }
 
-/** A season chosen in the series' window: what stands in for the series' own. */
+/** Сезон, выбранный в окне сериала: что встаёт на место сериального. */
 export interface SeasonWindow {
-  /** '' when the season has no plot of its own. */
+  /** '' — своего описания у сезона нет. */
   overview: string;
-  /** All its regulars, the character as sub; [] when none came. */
+  /** Весь постоянный состав, персонаж — в sub; [] — не пришёл. */
   cast: PersonRef[];
-  /** Who wrote it and the author of its book (`seasonWriters`); [] when nobody is known. */
+  /** Кто его написал и автор книги (`seasonWriters`); [] — неизвестно. */
   writers: Maker[];
 }
 
@@ -250,8 +253,8 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
 }
 
 /**
- * What the window shows with a season chosen: its plot, cast and writers in place of the
- * series' own. Whatever the season lacks, or all of it while none came, stays the series'.
+ * Что показывает окно с выбранным сезоном: его описание, состав и сценаристов вместо
+ * сериальных. Чего у сезона нет (или он весь ещё не пришёл), остаётся от сериала.
  */
 export function withSeason(
   window: TitleWindow,
@@ -266,7 +269,7 @@ export function withSeason(
   };
 }
 
-/** The seasons worth choosing from: two at least, the specials (season 0) left out. */
+/** Сезоны, из которых есть что выбрать: хотя бы два, без спецматериалов (сезон 0). */
 function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
   if (media !== 'tv') return [];
   const seasons = (raw.seasons ?? [])
@@ -281,7 +284,7 @@ function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
   return seasons.length > 1 ? seasons : [];
 }
 
-/** The window by the details and, for a series, the season whose writers it names. */
+/** Окно по ответу TMDB, а у сериала — и по сезону, чьих сценаристов оно называет. */
 export function mapTitleWindow(
   raw: TmdbDetails,
   media: Media,
@@ -341,7 +344,7 @@ export function mapTitleWindow(
 
 const dateOf = (x: TmdbListItem) => x.release_date || '9999';
 
-/** The films of a collection, the first one first. */
+/** Фильмы коллекции, первый — первым. */
 export function mapCollection(raw: TmdbCollection): Item[] {
   return [...(raw.parts ?? [])]
     .sort((a, b) => dateOf(a).localeCompare(dateOf(b)))

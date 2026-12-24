@@ -1,16 +1,16 @@
-/** TMDB answers: only the fields the site reads. */
+/** Ответы TMDB: только поля, которые читает сайт. */
 export interface TmdbGenre {
   id: number;
   name: string;
 }
 
-/** A film, series or person in search results and lists. */
+/** Фильм, сериал или человек в выдаче поиска и списках. */
 export interface TmdbListItem {
   id: number;
   media_type?: string;
   title?: string;
   name?: string;
-  /** A person: the photo, what they are known for, 1 for a woman. */
+  /** Человек: фото, чем известен, пол (1 — женщина, 2 — мужчина, 0 — не указан). */
   profile_path?: string | null;
   known_for_department?: string;
   gender?: number;
@@ -26,7 +26,7 @@ export interface TmdbListItem {
 
 export interface TmdbSearchResponse {
   results: TmdbListItem[];
-  /** The page of the answer, from 1, and how many there are; one without them. */
+  /** Страница ответа, с 1, и сколько их; без них — одна. */
   page?: number;
   total_pages?: number;
 }
@@ -35,6 +35,7 @@ export interface TmdbPersonRef {
   id: number;
   name: string;
   profile_path?: string | null;
+  gender?: number;
 }
 
 export interface TmdbCast extends TmdbPersonRef {
@@ -45,27 +46,27 @@ export interface TmdbCrew extends TmdbPersonRef {
   job?: string;
 }
 
-/** A season in a series' details: no episodes, the poster and the count alone. */
+/** Сезон в ответе о сериале: без серий, только постер и их число. */
 export interface TmdbSeasonRef {
   season_number: number;
-  /** null: no day yet. */
+  /** null: дня ещё нет. */
   air_date?: string | null;
   episode_count?: number;
   poster_path?: string | null;
 }
 
 export interface TmdbDetails extends TmdbListItem {
-  /** A film's IMDb id */
+  /** Номер фильма в IMDb. */
   imdb_id?: string | null;
-  /** A series' IMDb id, with append_to_response=external_ids */
+  /** Номер сериала в IMDb, с append_to_response=external_ids. */
   external_ids?: { imdb_id?: string | null };
   runtime?: number | null;
   number_of_seasons?: number;
-  /** A series: its seasons, the specials as season 0 among them. */
+  /** У сериала — его сезоны, среди них спецматериалы, сезон 0. */
   seasons?: TmdbSeasonRef[];
   number_of_episodes?: number;
   production_countries?: { iso_3166_1: string }[];
-  /** A series: «Returning Series», «Ended», «Canceled», «In Production»… */
+  /** У сериала: «Returning Series», «Ended», «Canceled», «In Production»… */
   status?: string;
   last_air_date?: string | null;
   created_by?: TmdbPersonRef[];
@@ -74,38 +75,37 @@ export interface TmdbDetails extends TmdbListItem {
   similar?: { results?: TmdbListItem[] };
   backdrop_path?: string | null;
   belongs_to_collection?: { id: number; name: string } | null;
-  /** A series: minutes of an episode, the usual length first; often empty. */
+  /** У сериала — минуты серии, обычная длина первой; часто пусто. */
   episode_run_time?: number[];
-  /** A series: the episode aired last and the one coming next; their minutes stand in for an empty episode_run_time. */
+  /** У сериала — последняя вышедшая серия и следующая; их минуты заменяют пустой episode_run_time. */
   last_episode_to_air?: TmdbEpisode | null;
-  /** Its date and season are the series' schedule: what comes next. */
+  /** Её дата и сезон — расписание сериала: что впереди. */
   next_episode_to_air?: TmdbEpisode | null;
-  /** The plot in the language asked for; '' when TMDB has none in it. */
+  /** Описание на языке запроса; '' — на нём у TMDB нет. */
   overview?: string;
-  /** With append_to_response=videos: trailers and other clips, mostly on YouTube. */
+  /** С append_to_response=videos: трейлеры и другие ролики, чаще на YouTube. */
   videos?: { results?: TmdbVideo[] };
-  /** A film's age marks by country, with append_to_response=release_dates */
+  /** Возрастные отметки фильма по странам, с append_to_response=release_dates. */
   release_dates?: {
     results?: {
       iso_3166_1: string;
       release_dates?: { certification?: string }[];
     }[];
   };
-  /** A series' age marks by country, with append_to_response=content_ratings */
+  /** Возрастные отметки сериала по странам, с append_to_response=content_ratings. */
   content_ratings?: { results?: { iso_3166_1: string; rating?: string }[] };
   /**
-   * With append_to_response=images: the frames of the title. A frame with a language has
-   * the title written on it.
+   * С append_to_response=images: кадры. На кадре с языком написано название.
    */
   images?: {
     backdrops?: { file_path: string; iso_639_1?: string | null }[];
   };
 }
 
-/** An episode of a series: in a season's list, or the last and the next one of the details. */
+/** Серия сериала: в списке сезона либо последняя и следующая из ответа о сериале. */
 export interface TmdbEpisode {
   runtime?: number | null;
-  /** «2026-12-28»; empty or null while no day is set. */
+  /** «2026-12-28»; пусто или null, пока дня нет. */
   air_date?: string | null;
   season_number?: number;
   episode_number?: number;
@@ -114,14 +114,14 @@ export interface TmdbEpisode {
   episode_type?: string;
 }
 
-/** A season of a series with its episodes, aired and coming. */
+/** Сезон сериала с его сериями, вышедшими и будущими. */
 export interface TmdbSeason {
   episodes?: TmdbEpisode[];
-  /** The season's own plot; '' when TMDB has none. */
+  /** Своё описание сезона; '' — у TMDB нет. */
   overview?: string;
-  /** With append_to_response=credits: the season's regulars. */
+  /** С append_to_response=credits: постоянный состав сезона. */
   credits?: { cast?: TmdbCast[] };
-  /** With append_to_response=aggregate_credits: who made how many of the episodes. */
+  /** С append_to_response=aggregate_credits: кто сделал сколько серий. */
   aggregate_credits?: {
     crew?: (TmdbPersonRef & {
       jobs: { job: string; episode_count: number }[];
@@ -130,7 +130,7 @@ export interface TmdbSeason {
 }
 
 export interface TmdbVideo {
-  /** YouTube's id of the clip. */
+  /** Номер ролика на YouTube. */
   key: string;
   /** «YouTube», «Vimeo». */
   site?: string;
@@ -140,17 +140,17 @@ export interface TmdbVideo {
   iso_639_1?: string | null;
 }
 
-/** A collection: the films of one series («Матрица»), in no set order. */
+/** Коллекция: фильмы одной серии («Матрица»), без определённого порядка. */
 export interface TmdbCollection {
   id: number;
   name: string;
   parts?: TmdbListItem[];
 }
 
-/** A title in a person's combined credits. */
+/** Фильм или сериал в общих титрах человека. */
 export interface TmdbCredit extends TmdbListItem {
   character?: string;
-  /** A crew credit: «Director», «Screenplay», «Novel»… */
+  /** Работа за кадром: «Director», «Screenplay», «Novel»… */
   job?: string;
 }
 
@@ -163,15 +163,15 @@ export interface TmdbPerson {
   biography?: string;
   combined_credits?: { cast?: TmdbCredit[]; crew?: TmdbCredit[] };
   deathday?: string | null;
-  /** Other spellings of the name: the Latin one among them. */
+  /** Другие написания имени, среди них — латиницей. */
   also_known_as?: string[];
-  /** 1 for a woman */
+  /** 1 — женщина, 2 — мужчина, 0 — не указан. */
   gender?: number;
   known_for_department?: string;
-  /** With append_to_response=external_ids */
+  /** С append_to_response=external_ids. */
   external_ids?: { imdb_id?: string | null; instagram_id?: string | null };
-  /** The person's own site. */
+  /** Свой сайт человека. */
   homepage?: string | null;
-  /** With append_to_response=images: all the photos. */
+  /** С append_to_response=images: все фото. */
   images?: { profiles?: { file_path?: string | null }[] };
 }

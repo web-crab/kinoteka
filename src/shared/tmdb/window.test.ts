@@ -43,8 +43,8 @@ describe('mapTitleWindow', () => {
     expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
-    // Years, length, genres and the score are the card's, from the IMDb memory (the
-    // count of seasons too: `seasons` here is their posters).
+    // Годы, длительность, жанры и оценка — у карточки, из памяти IMDb (и число сезонов:
+    // `seasons` здесь — их постеры).
     for (const key of ['rating', 'facts', 'genres', 'runtime']) {
       expect(w).not.toHaveProperty(key);
     }
@@ -64,13 +64,30 @@ describe('mapTitleWindow', () => {
     expect(w.backdrop).toBe('');
   });
 
-  /** The makers in the window: a name and the roles under it. */
+  /** Создатели в окне: имя и роли под ним. */
   const makers = (
     raw: TmdbDetails,
     media: 'movie' | 'tv',
     season?: TmdbSeason,
   ) => mapTitleWindow(raw, media, season).crew.map((p) => [p.name, p.sub]);
   const did = (id: number, name: string, job: string) => ({ id, name, job });
+
+  it('the cast and the makers carry their sex: a picture in place of a photo goes by it', () => {
+    const raw = movie();
+    raw.credits = {
+      cast: [
+        { id: 1, name: 'Актриса', gender: 1 },
+        { id: 2, name: 'Кто-то', gender: 0 },
+      ],
+      crew: [
+        { id: 3, name: 'Режиссёр', gender: 2, job: 'Director' },
+        { id: 4, name: 'Сценарист', gender: 1, job: 'Writer' },
+      ],
+    };
+    const w = mapTitleWindow(raw, 'movie');
+    expect(w.cast.map((p) => p.sex)).toEqual(['woman', undefined]);
+    expect(w.crew.map((p) => p.sex)).toEqual(['man', 'woman']);
+  });
 
   it('the makers of a film: the directors, then who wrote the script, each once', () => {
     const raw = movie();
@@ -116,7 +133,7 @@ describe('mapTitleWindow', () => {
 
   it('a series: its creators, named so only without another role, the directors, then the writers of the season', () => {
     const raw = tv();
-    // The credits of a series name few of its writers: the season's do.
+    // Титры сериала называют мало сценаристов: они в титрах сезона.
     raw.credits = {
       crew: [did(7, 'Режиссёр', 'Director'), did(8, 'Не отсюда', 'Writer')],
     };
@@ -494,7 +511,7 @@ describe('a chosen season', () => {
       ['Джордж Р. Р. Мартин', 'Автор книги'],
     ]);
     const { crew } = withSeason(series, mapSeasonWindow(season1));
-    // The creators wrote less than half of this one.
+    // Создатели сериала написали меньше половины этого сезона.
     expect(crew.map((p) => [p.name, p.sub])).toEqual([
       ['Дэвид Бениофф', 'Создатель'],
       ['Д. Б. Уайсс', 'Создатель'],

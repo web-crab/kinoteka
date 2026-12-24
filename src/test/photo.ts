@@ -1,16 +1,12 @@
 import { expect } from 'vitest';
 
-/** The box of a person's photo: 2:3, as TMDB gives the pictures. */
-export function expectPhotoShape(box: HTMLElement) {
-  expect(box).toHaveClass('aspect-[2/3]');
-  expect(box).not.toHaveClass('aspect-square');
-  expect(box).not.toHaveClass('rounded-full');
-}
+/** Заглушка на месте постера или фото: 'film', 'woman'…; undefined — стоит картинка TMDB. */
+export const placeholderIn = (box: Element) =>
+  box.querySelector<HTMLElement>('img[data-placeholder]')?.dataset.placeholder;
 
-/** A person without a photo, or whose photo won't load: a person's icon, no letter, no picture. */
-export function expectNoPhoto(box: HTMLElement) {
-  expectPhotoShape(box);
-  expect(box.querySelector('img')).toBeNull();
-  expect(box.querySelector('svg.lucide-user-round')).not.toBeNull();
+/** Картинки TMDB нет: вместо неё одна заглушка `of`, без текста. */
+export function expectPlaceholder(box: HTMLElement, of: string) {
+  expect(box.querySelectorAll('img')).toHaveLength(1);
+  expect(placeholderIn(box)).toBe(of);
   expect(box).toHaveTextContent('');
 }

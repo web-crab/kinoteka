@@ -4,7 +4,7 @@ import type { TmdbCredit, TmdbListItem, TmdbSearchResponse } from './types';
 
 export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
-/** A TMDB film or series as a catalog item; the kind comes from genre_ids or genres. */
+/** Фильм или сериал TMDB как запись каталога; тип — по genre_ids или genres. */
 export function toItem(raw: TmdbListItem, media?: Media): Item {
   const m = media ?? (raw.media_type === 'tv' ? 'tv' : 'movie');
   const genres = raw.genre_ids ?? raw.genres?.map((g) => g.id) ?? [];
@@ -21,7 +21,13 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
   };
 }
 
-/** What a person is known for, as a line under the face; nothing for the rarer crafts. */
+export type Sex = 'man' | 'woman';
+
+/** Пол по числу TMDB: 1 — женщина, 2 — мужчина; не указан или другой — undefined. */
+export const sexOf = (gender: number | undefined): Sex | undefined =>
+  gender === 1 ? 'woman' : gender === 2 ? 'man' : undefined;
+
+/** Чем человек известен, строкой под лицом; у редких профессий — ничего. */
 const DEPARTMENTS = new Map([
   ['Acting', 'Актёр'],
   ['Directing', 'Режиссёр'],
@@ -34,11 +40,11 @@ const DEPARTMENTS = new Map([
 
 function departmentOf(r: TmdbListItem): string {
   const dep = r.known_for_department ?? '';
-  if (dep === 'Acting' && r.gender === 1) return 'Актриса';
+  if (dep === 'Acting' && sexOf(r.gender) === 'woman') return 'Актриса';
   return DEPARTMENTS.get(dep) ?? '';
 }
 
-/** A search split in two: films and series, then people, each in TMDB order. */
+/** Выдача поиска надвое: фильмы и сериалы, затем люди, те и другие в порядке TMDB. */
 export function searchResults(resp: TmdbSearchResponse): {
   items: Item[];
   people: PersonRef[];
@@ -52,6 +58,7 @@ export function searchResults(resp: TmdbSearchResponse): {
         id: r.id,
         name: r.name || '',
         photo: r.profile_path || '',
+        sex: sexOf(r.gender),
         sub: departmentOf(r),
       });
     }
@@ -63,15 +70,17 @@ export interface PersonRef {
   id: number;
   name: string;
   photo: string;
+  /** undefined: TMDB не знает; решает, какая заглушка встанет вместо фото. */
+  sex: Sex | undefined;
   sub: string;
 }
 
-// Talk shows (10767) and news (10763) are appearances, not roles.
+// Ток-шоу (10767) и новости (10763) — появления, а не роли.
 const SHOW_GENRES = [10763, 10767];
-// «Self», «Himself (voice)», «Сам себя»… but not «Саманта» or «Selfridge».
+// «Self», «Himself (voice)», «Сам себя»…, но не «Саманта» и не «Selfridge».
 const SELF = /^(himself|herself|self|себя|сама?)(?![\p{L}])/iu;
 
-/** A role, not an appearance: no talk show or news, no «Self». */
+/** Роль, а не появление: не ток-шоу, не новости, не «Self». */
 export const isActing = (x: TmdbCredit): boolean =>
   !(x.genre_ids ?? []).some((g) => SHOW_GENRES.includes(g)) &&
   !SELF.test(x.character || '');

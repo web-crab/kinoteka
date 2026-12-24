@@ -6,35 +6,35 @@ import { usePersonWindow } from './tmdb/windowQueries';
 import type { AwardEntry } from './wikidata/map';
 import { useAwards } from './wikidata/queries';
 
-/** A tab of a person's window: a profession, or «Добавлено». */
+/** Вкладка окна человека: профессия или «Добавлено». */
 export interface PersonTabView {
   key: string;
   name: string;
   count: number;
-  /** The works as catalog records, in TMDB's order. */
+  /** Работы записями каталога, в порядке TMDB. */
   works: readonly Item[];
 }
 
-/** All a person's window shows but the awards, ready to draw. */
+/** Всё, что показывает окно человека, кроме наград, готовое к показу. */
 export interface Person {
-  /** TMDB's answer: none until it comes, or after an error. */
+  /** Ответ TMDB: нет, пока не пришёл или после ошибки. */
   person: PersonWindow | undefined;
-  /** TMDB's error text. */
+  /** Текст ошибки TMDB. */
   error: string | null;
-  /** The professions by the number of works, then «Добавлено» when the catalog has any. */
+  /** Профессии по числу работ, затем «Добавлено», если в каталоге что-то есть. */
   tabs: readonly PersonTabView[];
-  /** «30 июля 1961, 65 лет»; '' without a date. */
+  /** «30 июля 1961, 65 лет»; '' — даты нет. */
   born: string;
 }
 
 const NO_TABS: readonly PersonTabView[] = [];
 
-/** The key of the tab of the works in the catalog. */
+/** Ключ вкладки с работами из каталога. */
 export const IN_CATALOG = 'catalog';
 
 /**
- * The window of a person. The works become cards where they are drawn (`useCards`), one
- * tab at a time: a well-known actor has hundreds.
+ * Окно человека. Работы становятся карточками там, где их рисуют (`useCards`), по одной
+ * вкладке: у известного актёра их сотни.
  */
 export function usePerson(id: number): Person {
   const answer = usePersonWindow(id);
@@ -65,19 +65,19 @@ export function usePerson(id: number): Person {
     person: p,
     error,
     tabs,
-    born: bornText(p.birthday, p.deathday, new Date(), p.female),
+    born: bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman'),
   };
 }
 
-/** An award of a person with its work's record from the person's credits: its poster. */
+/** Награда человека и запись её работы из его титров: оттуда постер. */
 export interface PersonAward {
   award: AwardEntry;
   item: Item | undefined;
 }
 
 /**
- * The Oscars and Emmys of a person, from Wikidata (first time 3–8 s): asked apart, so the
- * window does not draw again when they come.
+ * «Оскары» и «Эмми» человека, из Wikidata (первый раз 3–8 с): отдельным запросом, чтобы
+ * окно не рисовалось заново, когда они придут.
  */
 export function usePersonAwards(person: PersonWindow): PersonAward[] {
   const list = useAwards(person.imdb).data ?? [];

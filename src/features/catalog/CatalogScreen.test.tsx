@@ -15,13 +15,14 @@ import {
   renderAppWith,
   TEST_CFG,
 } from '../../test/renderApp';
+import { expectPlaceholder, placeholderIn } from '../../test/photo';
 import { seeEverything } from '../../test/seeAll';
 
 const main = () => screen.getByRole('main');
-/** Arcane's card, as a screen reader hears it. */
+/** Карточка «Аркейна», как её слышит программа чтения с экрана. */
 const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
-/** Two chips of the filters, as the tests find them. */
+/** Два чипа фильтров, какими их находят тесты. */
 const TENSE = 'Напряжённый';
 const ACCLAIMED = 'Признан';
 
@@ -31,7 +32,7 @@ const startsWith = (name: string) =>
 function expectCards(names: string[]) {
   const list = cards();
   expect(list).toHaveLength(names.length);
-  // The title and the year; what the memory adds (genres, the score, the place) may follow.
+  // Название и год; дальше может идти то, что добавляет память (жанры, оценка, место).
   names.forEach((name, i) =>
     expect(list[i]).toHaveAccessibleName(startsWith(name)),
   );
@@ -65,9 +66,9 @@ it('lists the section newest first', async () => {
 it('a tag is a list of its own, one at a time: its titles of every list; a list leaves it', async () => {
   const { user, services } = await renderApp();
   await user.click(tab('Топчик 3'));
-  // Tags count the whole catalog, whatever the list.
+  // Теги считают весь каталог, какой бы список ни был открыт.
   await user.click(tab('С друзьями 2'));
-  // Each card says which list it is in.
+  // Каждая карточка говорит, в каком она списке.
   expectCards([
     'Топчик Бойцовский клуб 1999',
     'Напотом Унесённые призраками 2001',
@@ -89,7 +90,7 @@ it('the order is in the address: the best first, then back to the last changed f
   await user.click(tab('Лучшие'));
   expectCards(['Аркейн 2021–2024', 'Бойцовский клуб 1999', 'Матрица 1999']);
   expect(router.state.location.search).toEqual({ st: 'liked', by: 'score' });
-  // One choice: the menu is gone, and the focus is back on its button.
+  // Выбор сделан: меню нет, фокус вернулся на его кнопку.
   expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Лучшие' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Лучшие' }));
@@ -101,23 +102,23 @@ it('the order is in the address: the best first, then back to the last changed f
 it("the filters are a type's own, a row always there, and «Всё» has the two any title fits: they narrow the list and the types' counts, the title keeps counting the list", async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
   const search = () => router.state.location.search;
-  // Nothing opens them: they are there once the memory is, over every type at once too.
+  // Их ничто не открывает: они есть, как только есть память, и над всеми типами сразу тоже.
   expect(await screen.findByRole('group', { name: 'Фильтры' })).toBeVisible();
   await user.click(tab(TENSE));
   expect(search()).toEqual({ st: 'liked', tone: 'tense' });
   expectCards(['Матрица 1999', 'Аркейн 2021–2024']);
   expect(screen.getByRole('heading', { name: 'Топчик 3' })).toBeVisible();
   expect(tab('Всё 2')).toBeVisible();
-  // A type keeps the tone it has too.
+  // Тип оставляет тон, который у него тоже есть.
   await user.click(tab('Фильмы 1'));
   expectCards(['Матрица 1999']);
   await user.click(tab(ACCLAIMED));
   const chosen = { kind: 'film', tone: 'tense', best: true };
   expect(search()).toEqual({ st: 'liked', ...chosen });
-  // Another list keeps them.
+  // Другой список их оставляет.
   await user.click(tab('Напотом 3'));
   expect(search()).toEqual({ st: 'later', ...chosen });
-  // Another type takes those it has: an animated series has no tone.
+  // Другой тип берёт то, что у него есть: у мультсериала тона нет.
   await user.click(tab(/^Мультсериалы/));
   expect(search()).toEqual({ st: 'later', kind: 'animseries', best: true });
   expect(tab(ACCLAIMED)).toHaveAttribute('aria-current', 'page');
@@ -125,8 +126,8 @@ it("the filters are a type's own, a row always there, and «Всё» has the two
   expect(search()).toEqual({ st: 'later', kind: 'animseries' });
 });
 
-// The browser's spatial navigation takes the nearest thing in the arrow's direction, and a
-// card under the open menu is nearer than the menu's next choice: ↓ left the menu.
+// Пространственная навигация браузера берёт ближайшее в сторону стрелки, а карточка под
+// открытым меню ближе следующего пункта меню: ↓ уводила из меню.
 it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its choices", async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   const button = screen.getByRole('button', { name: 'Недавние' });
@@ -142,21 +143,21 @@ it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its ch
   expect(button).toHaveFocus();
 });
 
-it('a title without year and updated renders and goes last; without a poster it shows a clapperboard', async () => {
+it('a title without year and updated renders and goes last; without a poster it shows a placeholder of its kind', async () => {
   await renderApp();
   const list = cards();
   const castle = list.at(-1)!;
   expect(castle).toHaveAccessibleName('Ходячий замок');
-  // The title stands under the card once, not again in the poster's place.
+  // Название стоит под карточкой один раз, на месте постера его нет.
   expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(1);
-  expect(castle.querySelector('img')).toBeNull();
-  expect(castle.querySelector('svg.lucide-clapperboard')).not.toBeNull();
+  expect(castle.querySelectorAll('img')).toHaveLength(1);
+  expect(placeholderIn(castle)).toBe('cartoon');
 });
 
-// TMDB's CDN answers with Access-Control-Allow-Origin only a request that has Origin, and says
-// no Vary: Origin, for a year: a poster the old site loaded without CORS (w342, w185) fails with
-// CORS from the browser's cache. A screen without dense pixels, a TV, asks for exactly those.
-it('a poster that fails with CORS loads again without it, then gives way to a clapperboard', async () => {
+// CDN TMDB отвечает с Access-Control-Allow-Origin только на запрос с Origin и не пишет Vary:
+// Origin, на год: постер, который старый сайт загрузил без CORS (w342, w185), с CORS из кэша
+// браузера падает. Экран без плотных пикселей, телевизор, просит именно эти размеры.
+it('a poster that fails with CORS loads again without it, then gives way to a placeholder', async () => {
   const { user } = await renderApp({ images: 'cdn' });
   await user.click(tab('Топчик 3'));
   const card = cards()[0]!;
@@ -170,9 +171,7 @@ it('a poster that fails with CORS loads again without it, then gives way to a cl
   expect(img()).toHaveAttribute('srcset', srcset);
   expect(img()).not.toHaveAttribute('crossorigin');
   fireEvent.error(img()!);
-  expect(img()).toBeNull();
-  expect(box.querySelector('svg.lucide-clapperboard')).not.toBeNull();
-  expect(box).toHaveTextContent('');
+  expectPlaceholder(box, 'film');
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {
@@ -210,7 +209,7 @@ it('the search is a place like a list: no list and no tag is current', async () 
   expect(search).toHaveFocus();
   await user.type(search, 'мат');
   await user.click(tab('Смотрено 2'));
-  // The field keeps its text for a return to the search; the list is no search.
+  // Поле держит текст до возврата в поиск; список — не поиск.
   expect(search).toHaveValue('мат');
   expect(tab('Смотрено 2')).toHaveAttribute('aria-current', 'page');
   await user.click(search);
@@ -248,7 +247,7 @@ it('types count what the place holds: a list, or a tag in every list', async () 
   expect(tab('Фильмы 1')).toBeVisible();
   await user.click(tab('Мультфильмы 1'));
   expectCards(['Напотом Унесённые призраками 2001']);
-  // The lists and the tags count all they hold, whatever the type.
+  // Списки и теги считают всё своё, какой бы тип ни был выбран.
   expect(tab('Топчик 3')).toBeVisible();
   expect(tab('С друзьями 2')).toBeVisible();
 });
@@ -276,7 +275,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
     () => new Promise((resolve) => answers.push(resolve)),
   );
   await renderAppWith(services);
-  // The films are in the memory: only the series asks OMDb.
+  // Фильмы — в памяти: OMDb спрашивает только сериал.
   await waitFor(() => expect(answers).toHaveLength(1));
   expect(
     await within(main()).findByRole('link', {
