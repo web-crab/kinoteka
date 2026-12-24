@@ -48,7 +48,7 @@ test('the top: from the left column on a computer, the search page on a phone; i
   // No list is current, a tag's list neither.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
   await expect(
-    page.getByRole('navigation', { name: 'Теги' }).locator('[aria-current]'),
+    page.getByRole('navigation', { name: 'Списки' }).locator('[aria-current]'),
   ).toHaveCount(0);
 
   const forrest = page

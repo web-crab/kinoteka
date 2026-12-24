@@ -1,7 +1,6 @@
 import { ArrowDownUp, Check } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { useCatalogPlace } from '../../app/context';
-import { tagLabel } from '../../shared/domain/filters';
 import { KIND_FILTERS, statusInfo } from '../../shared/domain/labels';
 import {
   listOf,
@@ -23,7 +22,7 @@ import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { Dropdown } from './Dropdown';
 import { PlaceLink } from './PlaceLink';
-import { PlaceTitle } from './PlaceTitle';
+import { ListTitle } from './ListTitle';
 
 /** The order's button, a word on the types' line: lit from inside while its menu is open. */
 const orderClass = (open: boolean) =>
@@ -104,12 +103,6 @@ function lines(all: readonly HTMLElement[]) {
     rows.at(-1)?.push(el);
   }
   return rows;
-}
-
-/** What the list is called: its tag, or its list. */
-function nameOf(place: CatalogPlace): string {
-  const tag = tagOf(place);
-  return tag === null ? statusInfo(place.view.st).name : tagLabel(tag);
 }
 
 /**
@@ -282,6 +275,7 @@ export function ListHead(props: {
 }) {
   const here = useCatalogPlace();
   const { groups } = props;
+  const title = useRef<HTMLDivElement>(null);
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
@@ -299,6 +293,8 @@ export function ListHead(props: {
   }, [chosen]);
   const onKeyDown = (e: KeyboardEvent) =>
     walk(e, [
+      // «⋯» своего списка; у поля и вопроса на его месте — их кнопки.
+      ...lines(stops(title.current, 'button')),
       // The order's button alone: the links of its open menu hang under it.
       [...stops(types.current, 'a'), ...stops(tools.current, 'button')],
       // The chips, then «Сбросить».
@@ -306,14 +302,17 @@ export function ListHead(props: {
     ]);
   return (
     <>
-      <PlaceTitle
-        name={nameOf(here)}
-        count={props.count}
-        className={cx(
-          listOf(here) !== null && props.count > 0 && 'hidden lg:block',
-        )}
-      />
       <div onKeyDown={onKeyDown}>
+        <div ref={title}>
+          <ListTitle
+            tag={tagOf(here)}
+            name={statusInfo(here.view.st).name}
+            count={props.count}
+            className={cx(
+              listOf(here) !== null && props.count > 0 && 'hidden lg:block',
+            )}
+          />
+        </div>
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
           {/* The room at the sides is for the focus' ring: a row that scrolls cuts it. */}
           <div

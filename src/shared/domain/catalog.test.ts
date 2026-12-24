@@ -4,6 +4,7 @@ import {
   addTag,
   allTags,
   cleanTag,
+  createTag,
   commitMessage,
   deleteTag,
   fix,
@@ -160,6 +161,29 @@ describe('recipes', () => {
     expect(c.items[0]!.tags).toEqual(['new', 'old']);
   });
 
+  it('createTag adds an empty list once; tags found only on items keep their place', () => {
+    const c: Catalog = { items: [{ ...matrix, tags: ['a'] }], tags: [] };
+    createTag('new')(c);
+    createTag('new')(c);
+    createTag('a')(c);
+    expect(c.tags).toEqual(['a', 'new']);
+    expect(c.items[0]!.tags).toEqual(['a']);
+  });
+
+  it('a list stays, empty and in its place, when its last title leaves it or the catalog', () => {
+    const c: Catalog = {
+      items: [
+        { ...matrix, tags: ['a', 'b'] },
+        { ...arcane, tags: ['c'] },
+      ],
+      tags: [],
+    };
+    toggleTag('movie:603', 'a', false)(c);
+    expect(allTags(c)).toEqual(['a', 'b', 'c']);
+    removeItem('movie:603')(c);
+    expect(allTags(c)).toEqual(['a', 'b', 'c']);
+  });
+
   it('renameTag merges into an existing tag', () => {
     const c: Catalog = {
       items: [
@@ -211,6 +235,7 @@ describe('commitMessage', () => {
     expect(commitMessage.tag(true, 'tag', 'Матрица')).toBe('+#tag: Матрица');
     expect(commitMessage.tag(false, 'tag', 'Матрица')).toBe('-#tag: Матрица');
     expect(commitMessage.remove('Матрица')).toBe('delete: Матрица');
+    expect(commitMessage.createTag('a')).toBe('new #a');
     expect(commitMessage.renameTag('a', 'b')).toBe('rename #a → #b');
     expect(commitMessage.deleteTag('a')).toBe('delete #a');
   });

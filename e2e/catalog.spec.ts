@@ -46,6 +46,50 @@ test('a tag is a list of its own: its titles of every list; a list leaves it', a
   await expect(friends).not.toHaveAttribute('aria-current');
 });
 
+test('own lists: a new one from the navigation, filled from a window, renamed and deleted; its title stays', async ({
+  page,
+}) => {
+  await page.goto('?st=liked');
+  await login(page);
+  const own = (name: string) => page.getByRole('link', { name, exact: true });
+  const press = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click();
+  const field = page.getByRole('textbox', { name: 'Название списка' });
+
+  await press('Добавить список');
+  await field.fill('Под ёлку');
+  await field.press('Enter');
+  await expect(own('Под ёлку 0')).toHaveAttribute('aria-current', 'page');
+  // Новый — последний в ряду телефона: ряд сам долистал до него.
+  await expect(own('Под ёлку 0')).toBeInViewport({ ratio: 1 });
+
+  await statusTab(page, 'Топчик').click();
+  await cards(page).first().click();
+  await press('Список');
+  await press('Под ёлку');
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: 'Под ёлку', exact: true })
+    .click();
+  await expect(cards(page)).toHaveCount(1);
+
+  await press('Изменить список');
+  await press('Переименовать');
+  await field.fill('Праздники');
+  await press('Сохранить');
+  await expect(own('Праздники 1')).toHaveAttribute('aria-current', 'page');
+  await page.reload();
+  await expect(cards(page)).toHaveCount(1);
+
+  await press('Изменить список');
+  await press('Удалить список');
+  await press('Удалить');
+  await expect(own('Праздники 1')).toHaveCount(0);
+  await statusTab(page, 'Топчик').click();
+  await expect(cards(page)).toHaveCount(3);
+});
+
 test("a type's filters and the order of a list live in the address and survive a reload", async ({
   page,
 }) => {

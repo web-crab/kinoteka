@@ -8,8 +8,7 @@ import { renderApp, TEST_CFG } from '../../test/renderApp';
 import { seeEverything } from '../../test/seeAll';
 
 /** Arcane's card, as a screen reader hears it. */
-const ARCANE =
-  'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
+const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
 
@@ -128,19 +127,6 @@ it('export downloads kinoteka-<date>.json', async () => {
   const [name, text] = vi.mocked(downloadText).mock.calls[0]!;
   expect(name).toMatch(/^kinoteka-\d{4}-\d{2}-\d{2}\.json$/);
   expect(JSON.parse(text)).toEqual(services.catalog.get().catalog);
-});
-
-it('«Теги» opens the tag manager one sheet deeper', async () => {
-  const { user, router } = await renderApp({
-    path: '/settings',
-    beneath: ['/'],
-  });
-  const dialog = await page();
-  await user.click(within(dialog).getByRole('button', { name: 'Теги' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/tags'));
-  expect(router.state.location.state.__TSR_index).toBe(2);
-  await user.click(await screen.findByRole('button', { name: 'Закрыть' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
 });
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {

@@ -247,8 +247,12 @@ it('a sheet is an address too; Esc on it goes one step back', async () => {
 });
 
 it('a direct link to a sheet over a window: closing the sheet leaves the window as it was', async () => {
-  const { router } = await renderApp({ path: '/person/2975/tags?sort=new' });
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+  const { router } = await renderApp({
+    path: '/person/2975/settings?sort=new',
+  });
+  expect(
+    await screen.findByRole('heading', { name: 'Настройки' }),
+  ).toBeVisible();
   expect(await win('Лоренс Фишбёрн')).toBeInTheDocument();
   act(() => {
     document
@@ -263,6 +267,23 @@ it('a direct link to a sheet over a window: closing the sheet leaves the window 
     }),
   );
   expect(await win('Лоренс Фишбёрн')).toBeVisible();
+});
+
+it('the old addresses of the tags sheet lead to what was under it', async () => {
+  const sheet = await renderApp({ path: '/tags?st=liked' });
+  expect(at(sheet.router)).toEqual({
+    path: '/',
+    search: { st: 'liked' },
+    step: 0,
+  });
+  sheet.unmount();
+  const { router } = await renderApp({ path: '/movie/603/tags?st=liked' });
+  expect(at(router)).toEqual({
+    path: '/movie/603',
+    search: { st: 'liked' },
+    step: 0,
+  });
+  expect(await win('Матрица')).toBeVisible();
 });
 
 describe('cards are links', () => {

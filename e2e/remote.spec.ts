@@ -58,3 +58,35 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await expect(choice(page, 'Сбросить')).toBeHidden();
   await expect(stops.first()).toBeFocused();
 });
+
+test('the remote reaches «⋯» of an own list from its types and walks its menu and its question', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto(`?tag=${encodeURIComponent('["с друзьями"]')}`);
+  await login(page);
+  await expect(cards(page)).toHaveCount(2);
+  const press = (key: string) => page.keyboard.press(key);
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+
+  await page.getByRole('link', { name: /^Всё/ }).focus();
+  await press('ArrowUp');
+  await expect(button('Изменить список')).toBeFocused();
+  await press('ArrowDown');
+  await expect(page.getByRole('main').locator('a:focus')).toHaveCount(1);
+  await button('Изменить список').focus();
+  await press('Enter');
+  await press('ArrowDown');
+  await expect(button('Переименовать')).toBeFocused();
+  await press('ArrowDown');
+  await expect(button('Удалить список')).toBeFocused();
+  await press('Enter');
+  // Вопрос начинается с «Отмена»: лишнее нажатие ничего не удалит.
+  await expect(button('Отмена')).toBeFocused();
+  await press('ArrowLeft');
+  await expect(button('Удалить')).toBeFocused();
+  await press('ArrowRight');
+  await press('Enter');
+  await expect(button('Изменить список')).toBeFocused();
+});

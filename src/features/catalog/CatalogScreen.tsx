@@ -58,15 +58,21 @@ function CatalogList() {
       />
       {cards.length ? (
         <CatalogGrid cards={cards} long />
-      ) : (
-        // An empty list, or a choice that matches nothing, says nothing: the counts do.
-        // Only an empty catalog has a message.
-        !catalog.items.length && (
-          <EmptyState title="Кинотека пуста">
-            Начните печатать название в поиске сверху, выберите фильм и список,
-            в который его положить.
+      ) : // Пустой список и выбор без совпадений молчат: всё говорят счётчики. Слова есть у
+      // пустого каталога и у пустого своего списка: новый открывается таким, и отсюда не
+      // видно, как его наполнить.
+      catalog.items.length ? (
+        tag !== undefined &&
+        !all.length && (
+          <EmptyState title="В списке пусто">
+            Откройте фильм или сериал из кинотеки и нажмите «+ Список».
           </EmptyState>
         )
+      ) : (
+        <EmptyState title="Кинотека пуста">
+          Начните печатать название в поиске сверху, выберите фильм и список, в
+          который его положить.
+        </EmptyState>
       )}
     </>
   );

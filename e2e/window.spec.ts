@@ -75,8 +75,8 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   );
   await expect(page.getByRole('status')).toHaveText('«Матрица» → Смотрено');
 
-  await win.getByRole('button', { name: 'Тег', exact: true }).click();
-  const menu = page.getByRole('group', { name: 'Теги фильма' });
+  await win.getByRole('button', { name: 'Список', exact: true }).click();
+  const menu = page.getByRole('group', { name: 'Списки записи' });
   // The focus on the first chip, in no field: a TV brings up no keyboard.
   await expect(
     menu.getByRole('button', { name: 'пересмотреть' }),
@@ -153,20 +153,6 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
   await expect(faces).toHaveCount(14);
   await win.getByRole('button', { name: 'Свернуть' }).click();
   await expect(faces).toHaveCount(6);
-});
-
-test('the tags sheet from the menu opens with no field in focus', async ({
-  page,
-}) => {
-  const win = await openMatrix(page);
-  await win.getByRole('button', { name: 'Тег', exact: true }).click();
-  await page
-    .getByRole('group', { name: 'Теги фильма' })
-    .getByRole('button', { name: 'Изменить теги…' })
-    .click();
-  const sheet = page.getByRole('dialog', { name: 'Теги' });
-  // The dialog focuses its first field, and a TV brings up the keyboard for it.
-  await expect(sheet.getByRole('heading', { name: 'Теги' })).toBeFocused();
 });
 
 test('on a computer the window stands right of the left column, which still works', async ({

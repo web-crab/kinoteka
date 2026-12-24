@@ -5,33 +5,32 @@ import type { AppRouter } from './router';
 
 declare module '@tanstack/history' {
   interface HistoryState {
-    /** The record behind a title, from its card: the window has the name at once. */
+    /** Запись с карточки: у окна сразу есть название. */
     item?: Item;
     /**
-     * The whole ids of the list a title's card was in, in its order: the window's arrows
-     * go to its neighbours.
+     * Полные id списка, где была карточка, по его порядку: стрелки окна ведут к соседям.
      */
     list?: readonly string[];
   }
 }
 
-/** The window of a film, a series or a person. */
+/** Окно фильма, сериала или человека. */
 export interface WindowTo {
   to: '/movie/$id' | '/tv/$id' | '/person/$id';
   params: { id: number };
 }
 
-/** A sheet: over the window on screen, if there is one, else over the catalog. */
+/** Лист: поверх открытого окна, а без него — поверх каталога. */
 export interface SheetTo {
-  to: '/tags' | '/settings';
+  to: '/settings';
 }
 
-/** A window or a sheet over the catalog. */
+/** Окно или лист поверх каталога. */
 export type Overlay = WindowTo | SheetTo;
 
 const isSheet = (to: Overlay): to is SheetTo => !('params' in to);
 
-/** The window of a film or a series. */
+/** Окно фильма или сериала. */
 export function titleTo(item: Pick<Item, 'media' | 'tmdb'>): WindowTo {
   return {
     to: item.media === 'tv' ? '/tv/$id' : '/movie/$id',
@@ -39,18 +38,21 @@ export function titleTo(item: Pick<Item, 'media' | 'tmdb'>): WindowTo {
   };
 }
 
-/** A window's address without the base: `/movie/603`. */
+/** Адрес окна без базового пути: `/movie/603`. */
 export const windowPath = (to: WindowTo): string =>
   to.to.replace('$id', String(to.params.id));
 
-/** The window of a person. */
+/** Окно человека. */
 export const personTo = (id: number): WindowTo => ({
   to: '/person/$id',
   params: { id },
 });
 
-/** The window an address shows, under a sheet too: `/movie/603` of `/movie/603/tags`. */
-function windowAt(pathname: string): WindowTo | undefined {
+/**
+ * Окно, которое показывает адрес, и под листом тоже: `/movie/603` из
+ * `/movie/603/settings`.
+ */
+export function windowAt(pathname: string): WindowTo | undefined {
   const found = /^\/(movie|tv|person)\/(\d+)(\/|$)/.exec(pathname);
   if (!found) return undefined;
   return {
@@ -59,13 +61,15 @@ function windowAt(pathname: string): WindowTo | undefined {
   };
 }
 
-/** What a step over a window keeps of the window's: its record and its list. */
+/** Что шаг поверх окна сохраняет от окна: его запись и его список. */
 const carried = (state: { item?: Item; list?: readonly string[] }) => ({
   ...(state.item ? { item: state.item } : {}),
   ...(state.list ? { list: state.list } : {}),
 });
 
-/** Where a sheet opens: over the window on screen, which keeps its search and record. */
+/**
+ * Где откроется лист: поверх открытого окна, у которого остаются его параметры и запись.
+ */
 function sheetNext(router: AppRouter, to: SheetTo) {
   const { pathname, state } = router.state.location;
   const under = windowAt(pathname);
@@ -79,9 +83,9 @@ function sheetNext(router: AppRouter, to: SheetTo) {
 }
 
 /**
- * Opens a window or a sheet one step of history above the screen, over the catalog's place
- * as it is; with `replace`, a window in place of the one on screen, on its step. The address
- * already shown adds no step. Reads the router only when called: a card subscribes to nothing.
+ * Открывает окно или лист шагом истории над экраном, поверх места каталога как есть; с
+ * `replace` — окно на месте открытого, на его шаге. Уже открытый адрес шага не добавляет.
+ * Роутер читается только при вызове: карточка ни на что не подписана.
  */
 export function useOpen() {
   const router = useRouter();
@@ -98,14 +102,14 @@ export function useOpen() {
           state: carried({ item, list: opts.list }),
           replace: opts.replace,
         };
-    // publicHref: a built location's href has the base, the current one's has not.
+    // publicHref: в href собранного адреса базовый путь есть, в текущем — нет.
     const here = router.state.location.publicHref;
     if (router.buildLocation(next).publicHref === here) return;
     void router.navigate(next);
   };
 }
 
-/** The catalog at its place: a step of its own, or in place of this one. */
+/** Каталог на своём месте: отдельным шагом или вместо этого. */
 export const toCatalog = (
   router: AppRouter,
   opts: { replace?: boolean } = {},
@@ -117,8 +121,8 @@ export const toCatalog = (
   });
 
 /**
- * One step back, as the browser's «Назад». On the first step (a link opened the app here)
- * there is none: a sheet over a window gives way to the window, anything else to the catalog.
+ * Один шаг назад, как «Назад» браузера. На первом шаге (сюда привела ссылка) его нет:
+ * лист над окном сменяется окном, всё остальное — каталогом.
  */
 export function back(router: AppRouter): void {
   if (router.history.canGoBack()) {
@@ -139,17 +143,17 @@ export function back(router: AppRouter): void {
   });
 }
 
-/** The neighbours of a title in the list its window was opened from. */
+/** Соседи записи в списке, откуда открыто её окно. */
 export interface Neighbours {
-  /** The title's place in the list, from 1, and the list's length. */
+  /** Место записи в списке, с 1, и длина списка. */
   at: number;
   of: number;
-  /** The whole ids of the titles before and after it; none at the list's ends. */
+  /** Полные id записей до и после; на краях списка их нет. */
   prev?: string;
   next?: string;
 }
 
-/** A title's neighbours in a list of whole ids; null when the list does not hold it. */
+/** Соседи записи в списке полных id; null — в списке её нет. */
 export function neighboursOf(
   list: readonly string[] | undefined,
   id: string,
@@ -159,7 +163,7 @@ export function neighboursOf(
   return { at: i + 1, of: list.length, prev: list[i - 1], next: list[i + 1] };
 }
 
-/** `movie:603` as a window. */
+/** `movie:603` как окно. */
 function windowOf(id: string): WindowTo | undefined {
   const found = /^(movie|tv):(\d+)$/.exec(id);
   return found
@@ -168,10 +172,9 @@ function windowOf(id: string): WindowTo | undefined {
 }
 
 /**
- * The arrows of a title's window: its neighbours in the list its card was in (none for a
- * window a link from outside opened), and the way to one — in place of this window, on
- * its step of history, the list going along: «Назад» and Esc still close the window.
- * `ahead` loads a neighbour before the arrow is pressed.
+ * Стрелки окна записи: её соседи в списке, где была карточка (у окна по внешней ссылке их
+ * нет), и переход к соседу — на месте этого окна, на его шаге истории, вместе со списком:
+ * «Назад» и Esc по-прежнему закрывают окно. `ahead` загружает соседа до нажатия.
  */
 export function useNeighbours(id: string) {
   const router = useRouter();
@@ -200,7 +203,7 @@ export function useNeighbours(id: string) {
   };
 }
 
-/** The step of history on screen: the record its card passed, and the way back. */
+/** Шаг истории на экране: запись с карточки и путь назад. */
 export function useOverlay() {
   const router = useRouter();
   const item = useLocation({ select: (l) => l.state.item });

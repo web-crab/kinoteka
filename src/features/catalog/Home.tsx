@@ -5,8 +5,9 @@ import { Carousel } from './Carousel';
 import { ShelfRow } from './Shelf';
 
 /**
- * The home page, where the logo leads: titles at random in a carousel, under it «Напотом»
- * as shelves, ready answers to «what to watch», and the top 250 not in the catalog. It shows every type and tag.
+ * Главная, куда ведёт логотип: случайные записи каруселью, под ней «Напотом» полками,
+ * готовые ответы на «что посмотреть», и топ-250 без своих записей. Типа у неё нет, своих
+ * списков среди полок тоже: они в колонке.
  */
 export function Home() {
   const { catalog } = useCatalog();

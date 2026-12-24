@@ -2,40 +2,38 @@ import { Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useOpen } from '../../app/overlay';
 import {
   addTag,
   allTags,
   cleanTag,
   commitMessage,
+  findTag,
   toggleTag,
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { tagLabel } from '../../shared/domain/filters';
 
-/** A tag's chip: the title's under the lists and the menu's, one size. */
+/** Чип списка: у записи под статусами и в меню, одного размера. */
 const CHIP =
   'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * The tags of a saved title: its chips and «+ Тег». A chip is a link to the tag's own list:
- * every title of the catalog with it, a step of the catalog over the window. «+ Тег» opens
- * a menu with every tag of the catalog as a chip, lit when on the title, and «+ Новый тег»,
- * which turns into a field. No field takes the focus by itself: on a TV it brings up the
- * keyboard. The menu is no step of history: Esc, a click or Tab elsewhere in the window
- * close it alone; «Назад» leaves the window, menu and all.
- * A computer: under the button, 380 px; a phone: a panel at the bottom of the screen.
+ * Свои списки сохранённой записи (в данных — теги): чипы и «+ Список». Чип — ссылка на сам
+ * список, шаг каталога над окном. «+ Список» открывает меню: все списки чипами, горят те,
+ * где запись уже есть, и «+ Новый список», который превращается в поле. Само поле фокус не
+ * берёт: на телевизоре выехала бы клавиатура. Меню — не шаг истории: Esc, щелчок и Tab в
+ * другом месте окна закрывают только его, «Назад» уводит из окна вместе с меню.
+ * На компьютере — под кнопкой, 380 px, на телефоне — панель у нижнего края экрана.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const openSheet = useOpen();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
-  // Where the focus goes once the menu is drawn: a tag's chip, or «Новый тег» (null).
+  // Куда уйдёт фокус, когда меню нарисуется: на чип списка или на «Новый список» (null).
   const [aim, setAim] = useState<{ tag: string | null } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
@@ -52,10 +50,10 @@ export function TagMenu(props: { item: Item }) {
       commitMessage.tag(on, tag, item.title),
     );
   };
-  // A name the catalog has, in any case, puts that tag on; a new one is made first.
+  // Имя, которое в каталоге есть в любом регистре, кладёт в тот список; новый сперва создаётся.
   const submit = () => {
     if (!name) return;
-    const same = tags.find((t) => t.toLowerCase() === name.toLowerCase());
+    const same = findTag(catalog, name);
     if (!same) {
       services.catalog.change(
         addTag(item.id, name),
@@ -82,8 +80,8 @@ export function TagMenu(props: { item: Item }) {
     (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
   }, [aim]);
 
-  // A click or Tab elsewhere in the window closes the menu. Not the left column: its click
-  // closes the window, menu included, by itself.
+  // Щелчок или Tab в другом месте окна закрывает меню. Не левая колонка: её щелчок сам
+  // закрывает окно вместе с меню.
   useEffect(() => {
     if (!open) return;
     const outside = (target: EventTarget | null) =>
@@ -93,8 +91,8 @@ export function TagMenu(props: { item: Item }) {
     const onDown = (e: PointerEvent) => {
       if (outside(e.target)) close();
     };
-    // Esc, wherever the focus is (it may fall to the page): the field first, then the
-    // menu, never the window.
+    // Esc, где бы ни был фокус (он мог уйти на страницу): сперва поле, потом меню, окно —
+    // никогда.
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -113,7 +111,7 @@ export function TagMenu(props: { item: Item }) {
     };
   });
 
-  // A menu closed with the focus lost (it was in the menu, or on the page): back to «+ Тег».
+  // Меню закрылось, и фокус пропал (был в меню или на странице): назад на «+ Список».
   const wasOpen = useRef(false);
   useEffect(() => {
     const active = document.activeElement;
@@ -123,7 +121,7 @@ export function TagMenu(props: { item: Item }) {
     wasOpen.current = open;
   }, [open]);
 
-  // Each opening starts on the first chip, with no field.
+  // Каждый раз меню открывается на первом чипе и без поля.
   const openMenu = () => {
     if (open) return;
     setAdding(false);
@@ -167,13 +165,13 @@ export function TagMenu(props: { item: Item }) {
         className={cx(CHIP, 'bg-mauve-900 text-mauve-300')}
       >
         <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-        Тег
+        Список
       </button>
       {open && (
         <div
           data-menu
           role="group"
-          aria-label="Теги фильма"
+          aria-label="Списки записи"
           className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-xl border border-mauve-800 bg-mauve-950 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-lg shadow-black/50 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-xl lg:pb-3"
         >
           {tags.length > 0 && (
@@ -220,8 +218,8 @@ export function TagMenu(props: { item: Item }) {
               >
                 <input
                   autoFocus
-                  aria-label="Название тега"
-                  placeholder="Название тега"
+                  aria-label="Название списка"
+                  placeholder="Название списка"
                   autoComplete="off"
                   enterKeyHint="done"
                   maxLength={30}
@@ -238,30 +236,18 @@ export function TagMenu(props: { item: Item }) {
                 </button>
               </form>
             ) : (
-              <>
-                <button
-                  ref={addRef}
-                  type="button"
-                  onClick={() => setAdding(true)}
-                  className={cx(
-                    CHIP,
-                    'border border-dashed border-accent/50 text-accent hover:bg-mauve-900',
-                  )}
-                >
-                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-                  Новый тег
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    openSheet({ to: '/tags' });
-                  }}
-                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-accent hover:bg-mauve-900"
-                >
-                  Изменить теги…
-                </button>
-              </>
+              <button
+                ref={addRef}
+                type="button"
+                onClick={() => setAdding(true)}
+                className={cx(
+                  CHIP,
+                  'border border-dashed border-accent/50 text-accent hover:bg-mauve-900',
+                )}
+              >
+                <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                Новый список
+              </button>
             )}
           </div>
         </div>

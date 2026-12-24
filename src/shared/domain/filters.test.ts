@@ -28,9 +28,9 @@ describe('sections', () => {
   });
 
   it('shows the titles of a list, of its type, newest first', () => {
-    expect(visibleItems(c, { st: 'liked', kd: 'all' }).map((i) => i.id)).toEqual(
-      ['movie:603', 'movie:550', 'tv:94605'],
-    );
+    expect(
+      visibleItems(c, { st: 'liked', kd: 'all' }).map((i) => i.id),
+    ).toEqual(['movie:603', 'movie:550', 'tv:94605']);
     expect(
       visibleItems(c, { st: 'liked', kd: 'film' }).map((i) => i.id),
     ).toEqual(['movie:603', 'movie:550']);
@@ -47,10 +47,11 @@ describe('sections', () => {
     ).toEqual(['movie:129']);
   });
 
-  it('tags as lists: every tag in use with its titles of the whole catalog; shown with a capital letter', () => {
+  it('tags as lists: every one, an empty one too, with its titles of the whole catalog; shown with a capital letter', () => {
     expect(tagLists(c)).toEqual([
       { tag: 'пересмотреть', count: 2 },
       { tag: 'с друзьями', count: 2 },
+      { tag: 'однажды', count: 0 },
     ]);
     expect(tagLabel('с друзьями')).toBe('С друзьями');
     expect(tagLabel('')).toBe('');
@@ -135,9 +136,7 @@ describe('the types of the search', () => {
     // It stays among TMDB's until the next query, and the catalog's own search finds it too.
     const saved = searchCatalog(items, 'друзь', 'all')[0]!;
     const found = [...tmdb, { ...saved, status: undefined, tags: undefined }];
-    expect(kindCounts(c, 'друзь', found)).toEqual(
-      kindCounts(c, 'друзь', tmdb),
-    );
+    expect(kindCounts(c, 'друзь', found)).toEqual(kindCounts(c, 'друзь', tmdb));
   });
 
   it("on the search's first page: only its recent titles", () => {

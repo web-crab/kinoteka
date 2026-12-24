@@ -7,22 +7,22 @@ import { renderApp } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
-const NEW = 'Новый тег';
-const FIELD = 'Название тега';
+const NEW = 'Новый список';
+const FIELD = 'Название списка';
 const ADD = 'Добавить';
 
 const win = () => screen.getByRole('dialog');
 const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
   services.catalog.get().catalog.items.find((i) => i.id === 'movie:603')
     ?.tags ?? [];
-const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
-const plus = () => within(win()).getByRole('button', { name: 'Тег' });
+const menu = () => screen.queryByRole('group', { name: 'Списки записи' });
+const plus = () => within(win()).getByRole('button', { name: 'Список' });
 /** A tag of the title: its chip under the lists, a link; the menu's of the same name is a button. */
 const filmChip = (name: string) => within(win()).queryByRole('link', { name });
 const pressed = (el: HTMLElement) => el.getAttribute('aria-pressed');
 
 /** The header with the tags comes with TMDB's answer. */
-const loaded = () => within(win()).findByRole('button', { name: 'Тег' });
+const loaded = () => within(win()).findByRole('button', { name: 'Список' });
 
 async function openMenu(user: Awaited<ReturnType<typeof renderApp>>['user']) {
   await user.click(await loaded());
@@ -51,7 +51,7 @@ it("chips show only this title's tags", async () => {
   expect(menu()).toBeNull();
 });
 
-it('«+ Тег» opens every tag of the catalog, pressed as on the title; the focus on the first, no field', async () => {
+it('«+ Список» opens every tag of the catalog, pressed as on the title; the focus on the first, no field', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   expect(pressed(m.getByRole('button', { name: 'Пересмотреть' }))).toBe('true');
@@ -97,7 +97,7 @@ it('a chip toggles at once and the menu stays', async () => {
   expect(filmChip('Пересмотреть')).toBeNull();
 });
 
-it('«Новый тег» shows the field; Enter creates the tag and puts it on the title', async () => {
+it('«Новый список» shows the field; Enter creates the tag and puts it on the title', async () => {
   const { user, services, backend } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);
   await user.click(m.getByRole('button', { name: NEW }));
@@ -172,7 +172,7 @@ it('Esc with focus outside the menu still closes only the menu', async () => {
   await waitFor(() => expect(plus()).toHaveFocus());
 });
 
-it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
+it('Esc closes only the menu and focus returns to «+ Список»', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.keyboard('{Escape}');
@@ -192,28 +192,6 @@ it('the menu is no step of history: «Назад» leaves the window', async () 
   act(() => router.history.back());
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(at(router)).toEqual({ path: '/', step: 0 });
-});
-
-it('«Изменить теги…» opens the tags sheet over the title; «Назад» returns to it', async () => {
-  const { user, router } = await renderApp({
-    path: '/movie/603',
-    beneath: ['/'],
-  });
-  const m = await openMenu(user);
-  await user.click(m.getByRole('button', { name: 'Изменить теги…' }));
-  // The sheet is a step of its own, over the window.
-  await waitFor(() =>
-    expect(at(router)).toEqual({
-      path: '/movie/603/tags',
-      step: 2,
-    }),
-  );
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
-  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
-  act(() => router.history.back());
-  expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
-  expect(at(router)).toEqual({ path: '/movie/603', step: 1 });
-  expect(menu()).toBeNull();
 });
 
 it('a left-column click with the menu open lands on the catalog', async () => {

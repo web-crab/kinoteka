@@ -5,23 +5,25 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { cx } from '../../shared/lib/cx';
 
 /**
- * A button with a menu of choices, links, under it. A computer: a panel under the button's
- * right edge (the button stands at the right of the page); a phone: a panel at the bottom
- * of the screen, over the lists' bar. No step of history: a choice made, Esc, a click
- * elsewhere or the focus leaving close it. Closed, it leaves the focus on its button. A
- * remote's ↓ and ↑ walk the button and the choices.
+ * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под краем кнопки, на
+ * телефоне — панель у нижнего края экрана, поверх полосы списков. Не шаг истории: закрывают
+ * сделанный выбор, Esc, щелчок мимо и ушедший фокус. Закрывшись, меню оставляет фокус на
+ * кнопке. ↓ и ↑ пульта ходят по кнопке и пунктам.
  */
 export function Dropdown(props: {
-  /** What the menu chooses, for a screen reader and the phone's panel: «Порядок». */
+  /** О чём меню, для чтения с экрана и для панели телефона: «Порядок». */
   name: string;
-  /** The button's text. */
+  /** Текст кнопки. */
   label: ReactNode;
-  /** The button's look, lit while its menu is open. */
+  /** Вид кнопки: она горит, пока меню открыто. */
   className: (open: boolean) => string;
-  /** The choices: links. */
+  /** Пункты: ссылки или кнопки. */
   children: ReactNode;
+  /** Каким краем панель стоит под кнопкой на компьютере; обычно правым. */
+  align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export function Dropdown(props: {
         setOpen(false);
       }
     };
-    // Esc closes the menu alone, wherever the focus is.
+    // Esc закрывает только меню, где бы ни был фокус.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -50,8 +52,8 @@ export function Dropdown(props: {
     };
   }, [open]);
 
-  // A choice made closes the menu under the focus, and the focus is gone with its link: a
-  // remote would start again from the top of the page. Back to the button.
+  // Сделанный выбор закрывает меню под фокусом, и фокус пропадает вместе с пунктом: пульт
+  // начал бы с верха страницы. Возвращаем его кнопке.
   const wasOpen = useRef(false);
   useEffect(() => {
     const active = document.activeElement;
@@ -61,10 +63,9 @@ export function Dropdown(props: {
     wasOpen.current = open;
   }, [open]);
 
-  // The remote's arrows in the open menu. The browser's spatial navigation takes the nearest
-  // thing in the arrow's direction, and a card under the menu is nearer than the menu's next
-  // choice: ↓ from the first one left the menu, and closed it. Here ↓ and ↑ walk the button
-  // and the choices; ← and → on a choice go nowhere.
+  // Стрелки пульта в открытом меню. Браузер берёт ближайшее в сторону стрелки, а карточка под
+  // меню ближе следующего пункта: ↓ с первого уводила из меню и закрывала его. Здесь ↓ и ↑
+  // ходят по кнопке и пунктам, ← и → с пункта никуда не ведут.
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const stops = [
@@ -110,11 +111,14 @@ export function Dropdown(props: {
           role="group"
           aria-label={props.name}
           onClick={(e) => {
-            if (e.target instanceof Element && e.target.closest('a')) {
+            if (e.target instanceof Element && e.target.closest('a, button')) {
               setOpen(false);
             }
           }}
-          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5"
+          className={cx(
+            'fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5',
+            props.align === 'left' ? 'lg:left-0' : 'lg:right-0',
+          )}
         >
           <p className="m-0 px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
             {props.name}

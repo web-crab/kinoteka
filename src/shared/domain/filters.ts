@@ -3,7 +3,7 @@ import { isKindFilter, isStatus, KIND_FILTERS, STATUSES } from './labels';
 import { capital } from './titleMeta';
 import type { Catalog, Item, KindFilter, Status, View } from './types';
 
-/** Lower case, ё → е: how the catalog is searched. */
+/** Строчные буквы, ё → е: так ищут в каталоге. */
 export function normalize(s: string | undefined): string {
   return String(s ?? '')
     .toLowerCase()
@@ -14,7 +14,7 @@ export function kindMatches(item: Item, kd: KindFilter): boolean {
   return kd === 'all' || item.kind === kd;
 }
 
-/** Every title of each list: the type narrows what a list shows, not its count. */
+/** Все записи каждого списка: тип сужает то, что список показывает, а не его счётчик. */
 export function countByStatus(items: readonly Item[]): Record<Status, number> {
   const counts = Object.fromEntries(STATUSES.map((s) => [s.key, 0])) as Record<
     Status,
@@ -27,10 +27,9 @@ export function countByStatus(items: readonly Item[]): Record<Status, number> {
 }
 
 /**
- * How many titles of each type the search holds: the catalog's matches of the query, then
- * `extra` without them (TMDB's titles of the query, or the recent titles of the search's
- * first page): a title saved from TMDB's stays among those until the next query, and counts
- * once, as the catalog's record.
+ * Сколько записей каждого типа в поиске: найденные в каталоге, затем `extra` без них
+ * (найденное TMDB или недавние с первой страницы поиска). Добавленная оттуда запись стоит
+ * среди них до следующего запроса и считается один раз, как запись каталога.
  */
 export function kindCounts(
   c: Catalog,
@@ -48,7 +47,7 @@ export function kindCounts(
   ) as Record<KindFilter, number>;
 }
 
-/** How many of the titles carry each tag. */
+/** Сколько записей с каждым тегом. */
 export function tagCounts(items: readonly Item[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const i of items) {
@@ -58,22 +57,20 @@ export function tagCounts(items: readonly Item[]): Map<string, number> {
 }
 
 /**
- * Tags as lists of their own: every tag in use with how many titles of the whole catalog
- * carry it. Like a list's count, neither the place nor the type changes it.
+ * Списки пользователя, пустые тоже, и сколько в каждом записей всего каталога. Ни место,
+ * ни тип счётчик не меняют.
  */
 export function tagLists(c: Catalog): { tag: string; count: number }[] {
   const counts = tagCounts(c.items.filter((i) => i.status));
-  return allTags(c)
-    .map((tag) => ({ tag, count: counts.get(tag) ?? 0 }))
-    .filter((f) => f.count > 0);
+  return allTags(c).map((tag) => ({ tag, count: counts.get(tag) ?? 0 }));
 }
 
-/** A tag as it is shown: with a capital letter. The catalog keeps it as it was typed. */
+/** Имя списка на экране: с заглавной буквы. Каталог хранит его, как ввели. */
 export const tagLabel = capital;
 
 export const DEFAULT_VIEW: View = { st: 'later', kd: 'all' };
 
-/** A stored view; what one kept before (the tags that narrowed a list) is left out. */
+/** Сохранённый вид; то, что он хранил раньше (теги, сужавшие список), отбрасывается. */
 export function normalizeView(raw: unknown): View {
   const obj =
     typeof raw === 'object' && raw !== null
@@ -86,8 +83,8 @@ export function normalizeView(raw: unknown): View {
 }
 
 /**
- * The titles of the view's list and type, the last changed first. With a tag: the titles
- * that carry it, whatever their list.
+ * Записи списка и типа, сначала изменённые последними. С тегом — все записи с ним, какой
+ * бы у них ни был статус.
  */
 export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
   return c.items
@@ -100,7 +97,7 @@ export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
     .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
 }
 
-/** Own titles matching the query in the title, the original title or a tag. */
+/** Свои записи, у которых запрос есть в названии, в оригинальном названии или в имени списка. */
 export function searchCatalog(
   items: readonly Item[],
   query: string,

@@ -3,7 +3,7 @@ import type { Catalog, Item, Kind, Media, Recipe, Status } from './types';
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Normalize a catalog read from storage or GitHub; unknown fields are kept. */
+/** Приводит в порядок каталог из хранилища или с GitHub; незнакомые поля остаются. */
 export function fix(raw: unknown): Catalog {
   const obj = isObject(raw) ? raw : {};
   const items = Array.isArray(obj.items)
@@ -14,7 +14,7 @@ export function fix(raw: unknown): Catalog {
     : [];
   return {
     ...obj,
-    // Old copies kept animated series as 'cartoon'.
+    // Старые копии хранили мультсериалы как 'cartoon'.
     items: items.map((i) =>
       i.kind === 'cartoon' && i.media === 'tv'
         ? { ...i, kind: 'animseries' }
@@ -24,10 +24,9 @@ export function fix(raw: unknown): Catalog {
   };
 }
 
-/** Every tag: the saved list first (keeps tags not used yet), then any found on items. */
 const ids = new WeakMap<Catalog, Map<string, Item>>();
 
-/** A record by id: one map per catalog (a change makes a new catalog), not a search per card. */
+/** Запись по id: одна карта на каталог (правка делает новый каталог), а не поиск на каждую карточку. */
 export function itemOf(c: Catalog, id: string): Item | undefined {
   let map = ids.get(c);
   if (!map) {
@@ -37,10 +36,20 @@ export function itemOf(c: Catalog, id: string): Item | undefined {
   return map.get(id);
 }
 
+/**
+ * Имена всех списков пользователя. В данных и в коде список — тег (`tags`): так он назывался
+ * до 25.12.2026, и формат файла прежний. Сначала сохранённые (среди них пустые), потом
+ * найденные только на записях.
+ */
 export function allTags(c: Catalog): string[] {
   return [
     ...new Set([...(c.tags ?? []), ...c.items.flatMap((i) => i.tags ?? [])]),
   ];
+}
+
+/** Список с этим именем, как бы ни отличался регистр: «Однажды» — это «однажды». */
+export function findTag(c: Catalog, name: string): string | undefined {
+  return allTags(c).find((t) => t.toLowerCase() === name.toLowerCase());
 }
 
 export function cleanTag(input: string): string {
@@ -77,10 +86,26 @@ export function setStatus(
   };
 }
 
+/**
+ * Список живёт, пока его не удалят: перед тем как запись уйдёт из него или из каталога,
+ * имена, которые держались только на записях, ложатся в сохранённые.
+ */
+function keepTags(c: Catalog): void {
+  c.tags = allTags(c);
+}
+
+/** Новый пустой список; такой уже есть — ничего. */
+export function createTag(tag: string): Recipe {
+  return (c) => {
+    c.tags = [...new Set([...allTags(c), tag])];
+  };
+}
+
 export function toggleTag(id: string, tag: string, on: boolean): Recipe {
   return (c) => {
     const x = find(c, id);
     if (!x) return;
+    keepTags(c);
     x.tags = (x.tags ?? []).filter((t) => t !== tag);
     if (on) x.tags.push(tag);
   };
@@ -98,11 +123,12 @@ export function addTag(id: string, tag: string): Recipe {
 
 export function removeItem(id: string): Recipe {
   return (c) => {
+    keepTags(c);
     c.items = c.items.filter((i) => i.id !== id);
   };
 }
 
-/** Rename a tag; renaming into an existing tag merges the two. */
+/** Переименовывает список; имя другого списка объединяет их в один. */
 export function renameTag(from: string, to: string): Recipe {
   const swap = (t: string) => (t === from ? to : t);
   return (c) => {
@@ -114,6 +140,7 @@ export function renameTag(from: string, to: string): Recipe {
   };
 }
 
+/** Удаляет список; записи остаются в каталоге. */
 export function deleteTag(tag: string): Recipe {
   return (c) => {
     c.tags = c.tags.filter((t) => t !== tag);
@@ -123,12 +150,13 @@ export function deleteTag(tag: string): Recipe {
   };
 }
 
-/** Commit messages in kinoteka-data, as the old site wrote them. */
+/** Сообщения коммитов в kinoteka-data, как их писал старый сайт. */
 export const commitMessage = {
   status: (statusName: string, title: string) => `${statusName}: ${title}`,
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
   remove: (title: string) => `delete: ${title}`,
+  createTag: (tag: string) => `new #${tag}`,
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   deleteTag: (tag: string) => `delete #${tag}`,
   rezka: (host: string) => `rezka: ${host || '—'}`,
