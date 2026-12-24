@@ -3,10 +3,7 @@
 // and the answers are kept with the links in the data repo (imdb-tmdb.json): a month later
 // only the new titles are asked. Node runs this file as it is.
 import type { Media } from '../domain/types.ts';
-import { titleKey } from './codec.ts';
-import { askAll, tmdbGet, type Ages, type Link } from './links.ts';
-
-export type { Ages };
+import { tmdbGet, type Ages, type Link } from './links.ts';
 
 /** American marks in Russian terms: films, then series. */
 const US_AGE = new Map([
@@ -24,7 +21,7 @@ const US_AGE = new Map([
 ]);
 
 /** TMDB's age marks of a title by country, as its answers carry them. */
-export interface AgeMarks {
+interface AgeMarks {
   /** A film's: `/movie/{id}/release_dates`, or appended to the film. */
   release_dates?: {
     results?: {
@@ -80,30 +77,11 @@ export function readAges(raw: unknown): Ages {
   return ages;
 }
 
-/**
- * The titles to ask TMDB about: those never asked, and those it had no mark of when they
- * were new (this year or the last): a mark comes with a release.
- */
-export function agesToAsk<T extends Link & { year?: string }>(
-  titles: Iterable<T>,
-  ages: Ages,
-  thisYear: number,
-): T[] {
-  const out: T[] = [];
-  for (const t of titles) {
-    const known = ages.get(titleKey(t));
-    if (known === undefined) out.push(t);
-    else if (known === null && Number(t.year) >= thisYear - 1) out.push(t);
-  }
-  return out;
-}
-
 /** A title's age as TMDB marks it: a film's releases, a series' ratings; null without a mark. */
 export async function tmdbAge(
   link: Link,
   key: string,
   send: typeof fetch,
-  wait?: (ms: number) => Promise<void>,
 ): Promise<number | null> {
   const film = link.media === 'movie';
   const body = (await tmdbGet(
@@ -113,26 +91,9 @@ export async function tmdbAge(
     {},
     key,
     send,
-    wait,
   )) as { results?: [] };
   return ageOfMarks(
     film ? { release_dates: body } : { content_ratings: body },
     link.media,
   );
 }
-
-/** Every title's age asked and put into `ages`; a failed ask leaves the title to the next month. */
-export const ageAll = <T extends Link>(
-  titles: readonly T[],
-  ages: Ages,
-  ask: (title: T) => Promise<number | null>,
-  atOnce?: number,
-  report?: (done: number, total: number) => void,
-) =>
-  askAll(
-    titles,
-    ask,
-    (t, age) => void ages.set(titleKey(t), age),
-    atOnce,
-    report,
-  );

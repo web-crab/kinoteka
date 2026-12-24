@@ -55,7 +55,7 @@ export interface TitleRow {
   /** A series: seasons and episodes aired; 0 unknown. */
   seasons?: number;
   episodes?: number;
-  /** The age it is for, one of `AGES`; absent unknown. The animated titles alone have it. */
+  /** The age it is for, years («12+» is 12, «0+» is 0); absent unknown. The animated titles alone have it. */
   age?: number;
 }
 

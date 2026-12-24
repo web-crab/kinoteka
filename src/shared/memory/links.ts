@@ -71,26 +71,21 @@ export function linksFile(links: Links, ages?: Ages): LinksFile {
   return file;
 }
 
-interface Asked {
-  imdb: number;
-  type: string;
-  year?: string;
-}
-
 /**
- * The titles to ask TMDB about: those never asked, and those it did not know when they
- * were new (this year or the last), since TMDB adds new titles as they come.
+ * The titles to ask TMDB about: those never asked (`known` has nothing of them), and those
+ * it had no answer about (null) when they were new (this year or the last): TMDB adds new
+ * titles, and their age marks, as they come.
  */
-export function toAsk<T extends Asked>(
+export function toAsk<T extends { year?: string }>(
   titles: Iterable<T>,
-  links: Links,
+  known: (title: T) => unknown,
   thisYear: number,
 ): T[] {
   const out: T[] = [];
   for (const t of titles) {
-    const known = links.get(t.imdb);
-    if (known === undefined) out.push(t);
-    else if (known === null && Number(t.year) >= thisYear - 1) out.push(t);
+    const answer = known(t);
+    if (answer === undefined) out.push(t);
+    else if (answer === null && Number(t.year) >= thisYear - 1) out.push(t);
   }
   return out;
 }
@@ -202,19 +197,3 @@ export async function askAll<T, A>(
   await Promise.all(Array.from({ length: atOnce }, worker));
   return { asked: titles.length, failed };
 }
-
-/** Every title's link asked and put into `links`. */
-export const linkAll = <T extends { imdb: number }>(
-  titles: readonly T[],
-  links: Links,
-  find: (title: T) => Promise<Link | null>,
-  atOnce?: number,
-  report?: (done: number, total: number) => void,
-) =>
-  askAll(
-    titles,
-    find,
-    (t, link) => void links.set(t.imdb, link),
-    atOnce,
-    report,
-  );
