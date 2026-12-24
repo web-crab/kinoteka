@@ -164,8 +164,8 @@ const BEST: Filter = {
 const SHORT_FILM: Filter = {
   key: 'len',
   label: 'Длина',
-  choices: [['short', 'До 1 ч 40 мин']],
-  which: ({ facts }) => (upTo(facts.runtime, 100) ? 'short' : null),
+  choices: [['short', 'До 2 ч']],
+  which: ({ facts }) => (upTo(facts.runtime, 120) ? 'short' : null),
   known: hasMinutes,
 };
 

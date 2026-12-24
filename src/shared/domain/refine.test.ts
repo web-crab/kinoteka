@@ -82,7 +82,7 @@ const JAWS = film(
 const LEON = film(
   4,
   'Леон',
-  { year: 1994, genres: ['Action', 'Crime', 'Drama'], runtime: 100 },
+  { year: 1994, genres: ['Action', 'Crime', 'Drama'], runtime: 120 },
   { rating: 7.9, top: 200, topKind: 'film' },
 );
 const TERMINAL = film(
@@ -397,7 +397,7 @@ describe('refineCards', () => {
     ]);
   });
 
-  it('a short film: up to 1 h 40; unknown, not one', () => {
+  it('a short film: up to 2 h; unknown, not one', () => {
     expect(only(FILMS, 'film', { len: 'short' })).toEqual(['Леон']);
   });
 

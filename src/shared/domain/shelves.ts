@@ -38,8 +38,8 @@ const LATEST = 5;
 const SHELF_MIN = 3;
 /** Больше полок тегов не бывает: берутся самые полные. */
 const TAG_SHELVES = 3;
-/** Короткий фильм, в минутах: «до 1 ч 40», как у чипа длины в `refine.ts`. */
-const SHORT = 100;
+/** Короткий фильм, в минутах: «до 2 ч», как у чипа длины в `refine.ts`. */
+const SHORT = 120;
 
 /** По оценке IMDb, без оценки — в конце; равные остаются как пришли. */
 const byScore = (cards: readonly Card[]): Card[] =>
@@ -130,7 +130,7 @@ export function shelves(from: {
       : []),
     ...shelf(
       'short',
-      'Короткие: до 1 ч 40',
+      'Короткие: до 2 ч',
       best.filter(
         (c) =>
           c.item.media === 'movie' && minutes(c) > 0 && minutes(c) <= SHORT,
