@@ -13,7 +13,8 @@ import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
 import type { TitleWindow } from '../../shared/tmdb/window';
-import { useTitle } from '../../shared/title';
+import { pickSeason } from '../../shared/domain/season';
+import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
@@ -32,6 +33,7 @@ import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { Neighbours } from './Neighbours';
 import { Schedule } from './Schedule';
+import { Seasons } from './Seasons';
 import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
@@ -174,6 +176,12 @@ export function TitlePage(props: {
   const nav = useOverlay();
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     useTitle(media, id, nav.item);
+  // The season of the address, when the series has it: its plot and cast stand in for the
+  // series' own once they come; an empty or a failed answer leaves the series'.
+  const chosen = pickSeason(props.season, data?.seasons ?? []);
+  const season = useSeason(id, chosen);
+  const overview = season?.overview || data?.overview || '';
+  const cast = season?.cast.length ? season.cast : (data?.cast ?? []);
   const [passed, sentinel] = usePassed();
   // The top the card found the title in: of its type, or of the other type of its kind
   // on TMDB when IMDb counts it otherwise (a cartoon or not).
@@ -297,9 +305,14 @@ export function TitlePage(props: {
         <div className={PAGE}>
           {/* Under the header: the plot, the awards at its right; then the makers, cards
               as the cast's. */}
+          <Seasons
+            seasons={data.seasons}
+            chosen={chosen}
+            onChoose={(n) => props.onSeason?.(n)}
+          />
           {base && card && (
             <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-              <About text={data.overview} />
+              <About text={overview} />
               <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
             </div>
           )}
@@ -316,10 +329,10 @@ export function TitlePage(props: {
             current={itemId}
             replace
           />
-          {data.cast.length > 0 && (
+          {cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
               <h3 className={HEAD}>В ролях</h3>
-              <PeopleGrid people={data.cast} />
+              <PeopleGrid people={cast} />
             </section>
           )}
           <CatalogGrid name="Похожее" cards={similar} dimSeen />

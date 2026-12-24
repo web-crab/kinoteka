@@ -190,7 +190,7 @@ it('a chosen season: its plot and cast once they come, asked once', async () => 
   expect(asked).toHaveBeenCalledTimes(1);
 });
 
-it('another season chosen before the first came: never the first one\'s cast', async () => {
+it("another season chosen before the first came: never the first one's cast", async () => {
   const { wrapper } = seasons();
   const { result, rerender } = renderHook(({ n }) => useSeason(1399, n), {
     wrapper,
@@ -198,7 +198,9 @@ it('another season chosen before the first came: never the first one\'s cast', a
   });
   rerender({ n: 2 });
   expect(result.current).toBeNull();
-  await waitFor(() => expect(result.current).toEqual({ overview: '', cast: [] }));
+  await waitFor(() =>
+    expect(result.current).toEqual({ overview: '', cast: [] }),
+  );
   await act(() => new Promise((r) => setTimeout(r, 20)));
   expect(result.current?.cast).toEqual([]);
 });
