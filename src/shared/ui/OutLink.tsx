@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 /** A chip of a window's header: the score, «Трейлер», a link out. */
 export const CHIP =
-  'inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 no-underline hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-8 items-center gap-[5px] rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-medium text-mauve-50 no-underline hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform';
 
 /** «IMDb ↗», «HDRezka ↗»: a link out of the site, in a new tab. */
 export function OutLink(props: { href: string; children: ReactNode }) {
@@ -16,8 +16,8 @@ export function OutLink(props: { href: string; children: ReactNode }) {
     >
       {props.children}
       <ExternalLink
-        size={13}
-        strokeWidth={2.2}
+        size={14}
+        strokeWidth={2.6}
         aria-hidden="true"
         className="flex-none text-mauve-400"
       />

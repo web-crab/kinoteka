@@ -1,4 +1,4 @@
-import { ChevronRight, Hash } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { Shelf } from '../../shared/domain/shelves';
 import { cx } from '../../shared/lib/cx';
 import { PlaceLink } from './PlaceLink';
@@ -26,14 +26,6 @@ export function ShelfRow(props: { shelf: Shelf }) {
   const { shelf } = props;
   const name = (
     <>
-      {shelf.tag && (
-        <Hash
-          aria-hidden="true"
-          size={18}
-          strokeWidth={2.2}
-          className="-mr-0.5 flex-none text-accent"
-        />
-      )}
       <span className="truncate">{shelf.name}</span>
       {shelf.count !== undefined && (
         <>
@@ -46,7 +38,7 @@ export function ShelfRow(props: { shelf: Shelf }) {
   const head = 'inline-flex max-w-full items-center gap-1.5 align-top';
   return (
     <section aria-label={shelf.name}>
-      <h3 className="m-0 mb-3 text-lg leading-tight font-bold text-mauve-100">
+      <h3 className="m-0 mb-3 leading-tight font-semibold text-mauve-100">
         {shelf.to ? (
           <PlaceLink
             to={shelf.to}

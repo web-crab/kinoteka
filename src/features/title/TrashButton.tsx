@@ -23,7 +23,7 @@ export function TrashButton(props: { onConfirm(): void }) {
         props.onConfirm();
       }}
       className={cx(
-        'flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-[10px] border bg-mauve-950/85 text-sm font-bold active:scale-[0.97] motion-safe:transition-transform',
+        'flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-[10px] border bg-mauve-950/85 text-sm font-semibold active:scale-[0.97] motion-safe:transition-transform',
         armed
           ? 'border-accent px-3 text-accent'
           : 'border-mauve-800 text-mauve-400 hover:text-mauve-200',

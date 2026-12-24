@@ -14,7 +14,7 @@ import { cx } from '../../shared/lib/cx';
 
 /** A tag's chip: the title's under the lists and the menu's, one size. */
 const CHIP =
-  'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
  * The tags of a saved title: its chips and «+ Тег». A chip or «+ Тег» opens a menu with
@@ -231,7 +231,7 @@ export function TagMenu(props: { item: Item }) {
                 <button
                   type="submit"
                   disabled={!name}
-                  className="h-8 rounded-lg bg-accent px-3 text-sm font-bold text-mauve-950 active:scale-[0.97] disabled:opacity-50 motion-safe:transition-transform"
+                  className="h-8 rounded-lg bg-accent px-3 text-sm font-semibold text-mauve-950 active:scale-[0.97] disabled:opacity-50 motion-safe:transition-transform"
                 >
                   Добавить
                 </button>
@@ -256,7 +256,7 @@ export function TagMenu(props: { item: Item }) {
                     close();
                     openSheet({ to: '/tags' });
                   }}
-                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-bold whitespace-nowrap text-accent hover:bg-mauve-900"
+                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-accent hover:bg-mauve-900"
                 >
                   Изменить теги…
                 </button>

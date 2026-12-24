@@ -62,7 +62,7 @@ export function Header(props: { place: Place; inert?: boolean }) {
             <Dice className="-my-2 max-lg:w-9 lg:ml-auto" />
           </div>
           {backend.mode === 'fake' && (
-            <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-mauve-300 lg:inline">
+            <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-mauve-300 lg:inline">
               Тестовые данные
             </span>
           )}

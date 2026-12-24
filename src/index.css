@@ -7,7 +7,7 @@
   /* The one color of our own: the old site's coral accent (action, link, focus, logo). */
   --color-accent: #ff5a4e;
   --font-display: Unbounded, sans-serif;
-  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-sans: 'Golos Text', system-ui, sans-serif;
 }
 
 /* Base styles of the old site (lines 18, 22–30 of e9c42f6:index.html), dark only. */

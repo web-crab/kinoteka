@@ -65,7 +65,7 @@ function Score(props: { value: number | null | undefined }) {
   const { value } = props;
   if (value === undefined) return null;
   return (
-    <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-bold text-mauve-50 tabular-nums">
+    <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-medium text-mauve-50 tabular-nums">
       <Star
         size={14}
         strokeWidth={1}
@@ -85,7 +85,7 @@ function Score(props: { value: number | null | undefined }) {
       ) : (
         <span>{value.toFixed(1)}</span>
       )}{' '}
-      <small className="text-xs font-bold text-mauve-400">IMDb</small>
+      <small className="text-xs font-semibold text-mauve-400">IMDb</small>
     </span>
   );
 }
@@ -118,7 +118,7 @@ function Facts(props: {
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
-    <span className="inline-flex flex-none rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-100">
+    <span className="inline-flex flex-none rounded-md border-2 border-mauve-100/20 px-[5px] text-[13px] leading-5 font-semibold text-mauve-100">
       {data.age}
     </span>
   );
@@ -130,7 +130,7 @@ function Facts(props: {
       {/* The age beside the original name; beside the years of a title without one. */}
       {hasOrig && (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-base leading-tight font-bold text-mauve-100 lg:text-[17px]">
+          <span className="text-base leading-tight font-semibold text-mauve-100 lg:text-[17px]">
             {orig}
           </span>
           {age}

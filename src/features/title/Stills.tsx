@@ -90,7 +90,7 @@ export function Stills(props: {
                 {i === row - 1 && of > row && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 grid place-items-center bg-mauve-950/70 text-xl font-bold text-mauve-50"
+                    className="absolute inset-0 grid place-items-center bg-mauve-950/70 text-xl font-medium text-mauve-50"
                   >
                     +{of - row}
                   </span>
@@ -307,7 +307,7 @@ export function Viewer(props: {
           {/* The top row lies under the sides, «Закрыть» over them. */}
           <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">
             {of > 0 && (
-              <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-bold text-mauve-100 tabular-nums">
+              <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-semibold text-mauve-100 tabular-nums">
                 {at + 1} / {of}
               </span>
             )}

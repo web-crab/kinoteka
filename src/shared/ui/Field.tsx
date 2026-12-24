@@ -9,7 +9,7 @@ export function Field({
   const hintId = useId();
   return (
     <>
-      <label className="mt-3.5 block text-sm font-semibold">
+      <label className="mt-3.5 block text-sm font-medium">
         {label}
         <input
           aria-describedby={hint ? hintId : undefined}

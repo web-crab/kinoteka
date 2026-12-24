@@ -8,8 +8,6 @@ export interface Shelf {
   key: string;
   /** «Давно ждут»; a tag's shelf: the tag. */
   name: string;
-  /** The tag of a tag's shelf. */
-  tag?: string;
   /** How many titles fit it, where its name leads to them all. */
   count?: number;
   cards: readonly Card[];
@@ -97,14 +95,12 @@ export function shelves(from: {
     key: string,
     name: string,
     all: readonly Card[],
-    more: Pick<Shelf, 'to' | 'tag'> = {},
+    to?: Shelf['to'],
   ): Shelf[] => {
     if (all.length < SHELF_MIN) return [];
     const cards = row(all);
     for (const c of cards) shown.add(c.item.id);
-    return [
-      { key, name, cards, ...(more.to && { count: all.length }), ...more },
-    ];
+    return [{ key, name, cards, to, ...(to && { count: all.length }) }];
   };
 
   const best = byScore(from.later);
@@ -136,7 +132,7 @@ export function shelves(from: {
         (c) =>
           c.item.media === 'movie' && minutes(c) > 0 && minutes(c) <= SHORT,
       ),
-      { to: later() },
+      later(),
     ),
     ...shelf('waiting', 'Давно ждут', dated),
     ...[...tags]
@@ -144,7 +140,7 @@ export function shelves(from: {
       .sort((a, b) => b[1].length - a[1].length)
       .slice(0, TAG_SHELVES)
       .flatMap(([tag, of]) =>
-        shelf(`tag:${tag}`, tag, of, { tag, to: later({ tg: [tag] }) }),
+        shelf(`tag:${tag}`, tag, of, later({ tg: [tag] })),
       ),
     ...shelf('top', 'Из топ-250', from.unseen),
   ];

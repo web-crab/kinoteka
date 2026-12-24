@@ -7,7 +7,7 @@ import { GRID } from './grid';
 /**
  * The header's columns: the grid of cards under it, the poster in its first column as
  * wide as a card, the rest beside it. Over the cards below it: the tag menu hangs over
- * them, and the «Вы здесь» veil is z-3.
+ * them, and the veil of the open title is z-3.
  */
 export const WINDOW_HEADER = `relative z-[4] ${GRID}`;
 
@@ -30,12 +30,12 @@ export function TopPlate(props: { top: TopRef; className?: string }) {
       search={{ top: kind }}
       hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
-      className={`h-8 flex-none items-center gap-1.5 rounded-full border border-mauve-800 bg-mauve-950/85 px-3 text-sm font-bold whitespace-nowrap text-mauve-50 tabular-nums hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform ${props.className ?? 'inline-flex'}`}
+      className={`h-8 flex-none items-center gap-1.5 rounded-full border border-mauve-800 bg-mauve-950/85 px-3 text-sm font-semibold whitespace-nowrap text-mauve-50 tabular-nums hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform ${props.className ?? 'inline-flex'}`}
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
         {place}{' '}
-        <small className="text-xs font-bold text-mauve-400">в топ-250</small>
+        <small className="text-xs font-medium text-mauve-400">в топ-250</small>
       </span>
       <span className="sr-only">{place}-е место в топ-250 IMDb</span>
     </Link>

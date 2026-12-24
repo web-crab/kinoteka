@@ -57,7 +57,7 @@ export function Neighbours(props: { id: string; className?: string }) {
       )}
     >
       <Arrow to={neighbours.prev} go={go} ahead={ahead} />
-      <span className="hidden min-w-14 px-1 text-center text-sm font-bold text-mauve-100 tabular-nums lg:inline">
+      <span className="hidden min-w-14 px-1 text-center text-sm font-semibold text-mauve-100 tabular-nums lg:inline">
         {neighbours.at} из {neighbours.of}
       </span>
       <Arrow to={neighbours.next} next go={go} ahead={ahead} />

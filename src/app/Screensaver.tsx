@@ -124,7 +124,7 @@ function Layer(props: {
         <span className="relative block font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
           {item.title}
         </span>
-        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-semibold text-mauve-200 tabular-nums">
+        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-medium text-mauve-200 tabular-nums">
           {typeof card.rating === 'number' && (
             <span className="flex items-center gap-[0.35em]">
               <Star
@@ -140,7 +140,7 @@ function Layer(props: {
           <span>{[card.years, card.more].filter(Boolean).join(', ')}</span>
         </span>
         {card.genreLine && (
-          <span className="relative mt-[0.35em] block text-[clamp(14px,1.25vw,22px)] font-semibold text-mauve-400">
+          <span className="relative mt-[0.35em] block text-[clamp(14px,1.25vw,22px)] font-medium text-mauve-400">
             {card.genreLine}
           </span>
         )}

@@ -43,7 +43,7 @@ export function PersonTabs(props: {
             {t.name}{' '}
             <i
               className={cx(
-                'font-semibold not-italic',
+                'font-medium not-italic',
                 on
                   ? 'text-mauve-300'
                   : 'text-mauve-500 group-hover:text-mauve-400',

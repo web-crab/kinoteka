@@ -8,11 +8,11 @@ import type { Place } from './usePlace';
 
 /** The caption of a group in the left column; there is none on a phone. */
 export const GROUP_LABEL =
-  'm-0 hidden px-3 pb-1 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:block';
+  'm-0 hidden px-3 pb-1 text-xs font-medium tracking-wide text-mauve-400 uppercase lg:block';
 
 /** A filter: a short tab on a phone, a full-width row in the left column. */
 export const FILTER_BUTTON =
-  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-semibold text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-900';
+  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-900';
 
 /**
  * The label and the count of a filter button: side by side on a phone, apart in a row.
