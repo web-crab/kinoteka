@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
-import { normalizeView, pruneView } from '../shared/domain/filters';
+import { normalizeView } from '../shared/domain/filters';
 import { readRecent, type Recent } from '../shared/domain/recent';
 import type { Cfg, View } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
@@ -94,7 +94,6 @@ export function createServices(
   };
   syncRemote();
   config.subscribe(syncRemote);
-  catalog.subscribe(() => view.set((v) => pruneView(v, catalog.get().catalog)));
 
   const queryClient = new QueryClient({
     defaultOptions: {

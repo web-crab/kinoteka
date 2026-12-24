@@ -7,7 +7,7 @@ import { visibleItems } from '../../shared/domain/filters';
 import type { View } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 
-const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
+const LATER: View = { st: 'later', kd: 'all' };
 
 /**
  * The dice by the logo: opens the window of a title of «Напотом» at random, any type,

@@ -1,7 +1,7 @@
 import { useCatalog, useCatalogPlace } from '../../app/context';
 import { kindCounts } from '../../shared/domain/filters';
 import { KIND_FILTERS } from '../../shared/domain/labels';
-import { pickTop } from '../../shared/domain/place';
+import { pickKind } from '../../shared/domain/place';
 import { useTopCounts } from '../../shared/memory/queries';
 import { PlaceLink } from './PlaceLink';
 import type { Place } from './usePlace';
@@ -45,15 +45,15 @@ export function FilterLabel(props: {
 }
 
 /**
- * Types with how many titles each would show in the list, the search or its recent titles.
+ * Types with how many titles each would show in the search or among its recent titles.
  * In a top the same type picks the top, with how many titles that top holds.
  */
 export function KindTabs(props: { place: Place }) {
   const { catalog } = useCatalog();
   const here = useCatalogPlace();
   const { view, top } = here;
-  const { q, extra, searching } = props.place;
-  const counts = kindCounts(catalog, view, q, extra, searching);
+  const { q, extra } = props.place;
+  const counts = kindCounts(catalog, q, extra);
   const topCounts = useTopCounts();
   return (
     <div
@@ -65,7 +65,7 @@ export function KindTabs(props: { place: Place }) {
       {KIND_FILTERS.map(([kd, name]) => (
         <PlaceLink
           key={kd}
-          to={top ? pickTop(here, kd) : { ...here, view: { ...view, kd } }}
+          to={pickKind(here, kd)}
           current={view.kd === kd}
           className={`${FILTER_BUTTON} rounded-[10px] current:bg-accent/20 current:text-accent`}
         >

@@ -6,9 +6,9 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { useCatalog } from '../app/context';
-import { kindMatches, searchCatalog, tagsMatch } from './domain/filters';
+import { kindMatches, searchCatalog } from './domain/filters';
 import { splitYear } from './domain/query';
-import type { Item, View } from './domain/types';
+import type { Item, KindFilter } from './domain/types';
 import { useDebounced } from './lib/useDebounced';
 import { useTmdb } from './sources';
 import type { TmdbClient } from './tmdb/client';
@@ -69,7 +69,7 @@ export interface Search {
    * would belong to another query, so they stay empty until then.
    */
   current: boolean;
-  /** Own titles of the query, the type and the tags. */
+  /** Own titles of the query and the type. */
   own: readonly Item[];
   /**
    * All of TMDB's titles of the query, of any type, an own one as the catalog has it: what
@@ -94,7 +94,7 @@ export interface Search {
  * typing (a query asked before, back from a list, shows at once). A year at the end of the
  * query («дюна 1984») also goes to TMDB apart from the text: the titles of that year first.
  */
-export function useSearch(q: string, view: View): Search {
+export function useSearch(q: string, kd: KindFilter): Search {
   const { catalog } = useCatalog();
   const tmdb = useTmdb();
   const client = useQueryClient();
@@ -114,14 +114,9 @@ export function useSearch(q: string, view: View): Search {
   return {
     query,
     current,
-    own: searchCatalog(catalog.items, query, view.kd).filter((i) =>
-      tagsMatch(i, view),
-    ),
+    own: searchCatalog(catalog.items, query, kd),
     items,
-    // «Без тегов» keeps TMDB's titles, which have no tags, not an own one with tags.
-    found: items.filter(
-      (i) => kindMatches(i, view.kd) && (!mine.has(i.id) || tagsMatch(i, view)),
-    ),
+    found: items.filter((i) => kindMatches(i, kd)),
     people: current && enabled ? (answer.data?.people ?? []) : [],
     more:
       current && enabled && answer.hasNextPage

@@ -98,27 +98,17 @@ it('«Назад» brings the query of its step back to the field', async () => 
   await waitFor(() => expect(searchbox()).toHaveValue('мат'));
 });
 
-it("the last list is the one left for the search; a tag's list is a last list too", async () => {
+it("the last list is the one left for the search; it stays under a tag's list too", async () => {
   const { user, services } = await renderApp({ view: { st: 'liked' } });
   await user.click(link(/^Смотрено \d+$/));
   await waitFor(() => expect(services.view.get().st).toBe('watched'));
   await user.type(searchbox(), 'мат');
-  expect(services.view.get()).toEqual({
-    st: 'watched',
-    kd: 'all',
-    tg: [],
-    nt: false,
-  });
+  expect(services.view.get()).toEqual({ st: 'watched', kd: 'all' });
   await user.click(await screen.findByRole('link', { name: /^Пересмотреть/ }));
   await waitFor(() =>
-    expect(services.view.get()).toEqual({
-      st: 'watched',
-      kd: 'all',
-      tg: ['пересмотреть'],
-      nt: false,
-      all: true,
-    }),
+    expect(link(/^Пересмотреть/)).toHaveAttribute('aria-current', 'page'),
   );
+  expect(services.view.get()).toEqual({ st: 'watched', kd: 'all' });
 });
 
 it('a window is an address of its own; the catalog beneath keeps its place', async () => {

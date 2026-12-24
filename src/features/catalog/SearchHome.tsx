@@ -6,7 +6,7 @@ import {
   useServices,
 } from '../../app/context';
 import { useCards } from '../../shared/cards';
-import { kindMatches, tagsMatch } from '../../shared/domain/filters';
+import { kindMatches } from '../../shared/domain/filters';
 import {
   addTitle,
   EMPTY_RECENT,
@@ -24,8 +24,8 @@ import { useSearchFor } from './useSearchFor';
 
 /**
  * The search page before a query: the ways into the IMDb tops, the last queries (from the
- * data file: the same on every device), then the titles last opened from the search here, as ordinary cards with the status the catalog gives them now. The type and the
- * tags narrow those titles, as they narrow a list.
+ * data file: the same on every device), then the titles last opened from the search here, as ordinary cards with the status the catalog gives them now. The type
+ * narrows those titles, as it narrows a list.
  */
 export function SearchHome() {
   const searchFor = useSearchFor();
@@ -42,8 +42,8 @@ export function SearchHome() {
     }
   };
   const titles = useCards(
-    recentTitles(catalog.items, recent.titles).filter(
-      (i) => kindMatches(i, view.kd) && tagsMatch(i, view),
+    recentTitles(catalog.items, recent.titles).filter((i) =>
+      kindMatches(i, view.kd),
     ),
     { status: true },
   ).cards;

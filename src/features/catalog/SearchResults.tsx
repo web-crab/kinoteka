@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { useCatalogPlace, useCfg, useRecent } from '../../app/context';
+import { useCfg, useRecent } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Card } from '../../shared/domain/card';
@@ -74,12 +74,9 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
 /**
  * Own titles first, one row of them; then the people TMDB found, one row too; then all of
  * TMDB's titles, the own ones among them, twenty at a time: «Ещё» asks for the next page. The
- * type applies to both kinds of titles; the tag choice to own titles, and TMDB titles have no
- * tags: a chosen tag hides them, «Без тегов» keeps them. People stay whatever the type and
- * the tags.
+ * type applies to both kinds of titles; people stay whatever the type.
  */
 export function SearchResults(props: { search: Search }) {
-  const { view } = useCatalogPlace();
   const hasKey = useCfg().tmdb !== '';
   const [, setRecent] = useRecent();
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
@@ -89,9 +86,7 @@ export function SearchResults(props: { search: Search }) {
   const found = useCards(search.found, { status: true }).cards;
 
   let tmdb: ReactNode = null;
-  if (view.tg.length) {
-    tmdb = null;
-  } else if (!found.length && people.length) {
+  if (!found.length && people.length) {
     // TMDB found people only: no titles block says «Пока ничего» under them.
     tmdb = null;
   } else if (!hasKey) {

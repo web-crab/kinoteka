@@ -85,12 +85,7 @@ it('a tag is a list of its own, one at a time: its titles of every list; a list 
   await user.click(tab('Напотом 3'));
   expect(tab('Пересмотреть 2')).not.toHaveAttribute('aria-current');
   expect(cards()).toHaveLength(3);
-  expect(services.view.get()).toEqual({
-    st: 'later',
-    kd: 'all',
-    tg: [],
-    nt: false,
-  });
+  expect(services.view.get()).toEqual({ st: 'later', kd: 'all' });
 });
 
 it('the order is in the address: the best first, then back to the last changed first', async () => {

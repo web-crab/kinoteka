@@ -85,27 +85,29 @@ it('an unchanged or empty name saves nothing', async () => {
   expect(services.catalog.get().catalog.tags).toContain('однажды');
 });
 
-it('rename updates the tag filter selection', async () => {
+it("a tag renamed under its open list: the address keeps the old name, and the last list shows", async () => {
   const { user, services } = await renderApp({
-    path: '/tags',
-    view: { st: 'later', tg: ['с друзьями'] },
+    path: `/tags?tag=${encodeURIComponent('["с друзьями"]')}`,
+    view: { st: 'liked' },
   });
+  const list = (name: RegExp) => screen.getByRole('link', { name });
+  expect(list(/^С друзьями 2$/)).toHaveAttribute('aria-current', 'page');
   const form = await row('с друзьями');
   const input = within(form).getByRole('textbox', { name: 'Название тега' });
   await user.clear(input);
   await user.type(input, 'друзья{Enter}');
-  expect(services.view.get().tg).toEqual(['друзья']);
   expect(
     services.catalog.get().catalog.items.find((i) => i.id === 'movie:129')
       ?.tags,
   ).toEqual(['друзья']);
+  await waitFor(() =>
+    expect(list(/^Топчик 3$/)).toHaveAttribute('aria-current', 'page'),
+  );
+  expect(list(/^Друзья 2$/)).not.toHaveAttribute('aria-current');
 });
 
 it('delete asks with the count first', async () => {
-  const { user, services, backend } = await renderApp({
-    path: '/tags',
-    view: { st: 'liked', tg: ['с друзьями'] },
-  });
+  const { user, services, backend } = await renderApp({ path: '/tags' });
   const friends = await row('с друзьями');
   await user.click(within(friends).getByRole('button', { name: 'Удалить' }));
   await user.click(
@@ -117,7 +119,6 @@ it('delete asks with the count first', async () => {
       .get()
       .catalog.items.some((i) => i.tags?.includes('с друзьями')),
   ).toBe(false);
-  expect(services.view.get().tg).toEqual([]);
   expect(await screen.findByText('Тег «с друзьями» удалён')).toBeVisible();
 
   const once = await row('однажды');

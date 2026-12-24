@@ -12,6 +12,7 @@ import { KIND_FILTERS, statusInfo } from '../../shared/domain/labels';
 import {
   listOf,
   orderOf,
+  pickKind,
   refineOf,
   tagOf,
   withRefine,
@@ -88,12 +89,10 @@ function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
   to.focus();
 }
 
-/** What the list is called: its tag, its list, or the whole catalog. */
+/** What the list is called: its tag, or its list. */
 function nameOf(place: CatalogPlace): string {
   const tag = tagOf(place);
-  if (tag !== null) return tagLabel(tag);
-  const list = listOf(place);
-  return list ? statusInfo(list).name : 'Вся кинотека';
+  return tag === null ? statusInfo(place.view.st).name : tagLabel(tag);
 }
 
 /** The stops as the rows they stand in: a row that wraps is as many as it has lines. */
@@ -127,7 +126,7 @@ function KindSwitch(props: { counts: Record<KindFilter, number> }) {
         return (
           <PlaceLink
             key={kd}
-            to={{ ...here, view: { ...here.view, kd } }}
+            to={pickKind(here, kd)}
             current={on}
             className={cx(
               'relative -mb-px inline-flex h-12 flex-none items-center text-[15px] font-semibold whitespace-nowrap outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-1.5 before:rounded-[9px] focus-visible:before:ring-2 focus-visible:before:ring-accent active:scale-[0.97] motion-safe:transition-transform',

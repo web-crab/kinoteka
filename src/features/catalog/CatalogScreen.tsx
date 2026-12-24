@@ -8,7 +8,7 @@ import {
   queryMessage,
   rememberQuery,
 } from '../../shared/domain/recent';
-import { visibleItems } from '../../shared/domain/filters';
+import { kindMatches, visibleItems } from '../../shared/domain/filters';
 import { orderOf, refineOf } from '../../shared/domain/place';
 import {
   chipGroups,
@@ -38,22 +38,23 @@ import { usePlace } from './usePlace';
 function CatalogList() {
   const { catalog } = useCatalog();
   const place = useCatalogPlace();
-  const { view } = place;
-  const refine = refineOf(place);
-  // A tag's list holds titles of every list: each card says which.
+  const { st, kd } = place.view;
+  const { tag } = place;
+  // The titles of every type: the head counts them all. A tag's list holds titles of
+  // every list: each card says which.
   const { cards: all } = useCards(
-    visibleItems(catalog, { ...view, kd: 'all' }),
-    { status: view.all === true },
+    visibleItems(catalog, { st, kd: 'all' }, tag),
+    { status: tag !== undefined },
   );
-  const ofKind =
-    view.kd === 'all' ? all : all.filter((c) => c.item.kind === view.kd);
+  const refine = refineOf(place);
+  const ofKind = all.filter((c) => kindMatches(c.item, kd));
   const cards = sortCards(refineCards(ofKind, refine), orderOf(place));
   return (
     <>
       <ListHead
         count={all.length}
         kinds={countKinds(all, refine)}
-        groups={chipGroups(ofKind, refine, view.kd)}
+        groups={chipGroups(ofKind, refine, kd)}
       />
       {cards.length ? (
         <CatalogGrid cards={cards} long />

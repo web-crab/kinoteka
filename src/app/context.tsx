@@ -1,8 +1,9 @@
 /* eslint-disable react-refresh/only-export-components -- the provider and its hooks belong together */
 import { rootRouteId, useSearch } from '@tanstack/react-router';
 import { createContext, use, type ReactNode } from 'react';
-import { pruneView } from '../shared/domain/filters';
+import { allTags } from '../shared/domain/catalog';
 import {
+  pickList,
   readCatalogSearch,
   toPlace,
   type CatalogPlace,
@@ -43,10 +44,11 @@ export function useRecent(): [
 }
 
 /**
- * Where the catalog is, by the address: the list or the search, the type, the tags and the
- * query. A bare address shows the home page. Tags the catalog no longer has are left out.
- * Only the catalog's own part of the address counts: a window's (the person's order) leaves
- * the catalog under it as it was.
+ * Where the catalog is, by the address: a list, a tag's list or the search, the type and
+ * the query. A bare address shows the home page. A tag the catalog no longer has (deleted
+ * or renamed under its open list) is no list: the last one shows. Only the catalog's own
+ * part of the address counts: a window's (the person's order) leaves the catalog under it
+ * as it was.
  */
 export function useCatalogPlace(): CatalogPlace {
   const search = useSearch({
@@ -57,8 +59,9 @@ export function useCatalogPlace(): CatalogPlace {
   const last = useStore(useServices().view);
   const { catalog } = useCatalog();
   const place = toPlace(search, last);
-  const view = pruneView(place.view, catalog);
-  return view === place.view ? place : { ...place, view };
+  return place.tag === undefined || allTags(catalog).includes(place.tag)
+    ? place
+    : pickList(place, place.view.st);
 }
 
 export function useCatalog(): CatalogState {

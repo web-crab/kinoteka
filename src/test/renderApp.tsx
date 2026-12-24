@@ -45,13 +45,7 @@ export function createTestServices(seed: Seed = {}) {
   if (seed.view) {
     storage.setItem(
       'kt-dev.view',
-      JSON.stringify({
-        st: 'later',
-        kd: 'all',
-        tg: [],
-        nt: false,
-        ...seed.view,
-      }),
+      JSON.stringify({ st: 'later', kd: 'all', ...seed.view }),
     );
   }
   const backend = createFakeBackend({

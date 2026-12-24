@@ -17,7 +17,7 @@ import { titleOptions } from './tmdb/windowQueries';
  */
 const SEED = Math.floor(Math.random() * 2 ** 32);
 
-const LATER: View = { st: 'later', kd: 'all', tg: [], nt: false };
+const LATER: View = { st: 'later', kd: 'all' };
 
 export interface Home {
   /** The carousel: titles at random; none until the memory has been read. */

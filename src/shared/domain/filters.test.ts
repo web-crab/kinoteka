@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from './catalog';
-import type { Item, View } from './types';
+import type { Item } from './types';
 import {
   countByStatus,
   kindCounts,
   normalizeView,
-  pruneView,
-  renameInView,
   searchCatalog,
+  tagCounts,
   tagLabel,
   tagLists,
   visibleItems,
@@ -28,41 +27,24 @@ describe('sections', () => {
     });
   });
 
-  it('shows titles that have all selected tags, newest first', () => {
+  it('shows the titles of a list, of its type, newest first', () => {
+    expect(visibleItems(c, { st: 'liked', kd: 'all' }).map((i) => i.id)).toEqual(
+      ['movie:603', 'movie:550', 'tv:94605'],
+    );
     expect(
-      visibleItems(c, {
-        st: 'liked',
-        kd: 'all',
-        tg: ['пересмотреть', 'с друзьями'],
-        nt: false,
-      }).map((i) => i.id),
-    ).toEqual(['movie:550']);
-    expect(
-      visibleItems(c, { st: 'liked', kd: 'all', tg: [], nt: false }).map(
-        (i) => i.id,
-      ),
-    ).toEqual(['movie:603', 'movie:550', 'tv:94605']);
+      visibleItems(c, { st: 'liked', kd: 'film' }).map((i) => i.id),
+    ).toEqual(['movie:603', 'movie:550']);
   });
 
   it('a tag is a list of its own: its titles of every list, newest first', () => {
-    const all = { st: 'liked', kd: 'all', nt: false, all: true } as const;
+    const friends = 'с друзьями';
     expect(
-      visibleItems(c, { ...all, tg: ['с друзьями'] }).map((i) => i.id),
+      visibleItems(c, { st: 'liked', kd: 'all' }, friends).map((i) => i.id),
     ).toEqual(['movie:550', 'movie:129']);
-    // A list narrows it, the type too.
+    // The type narrows it, as it does a list.
     expect(
-      visibleItems(c, { ...all, all: false, tg: ['с друзьями'] }).map(
-        (i) => i.id,
-      ),
-    ).toEqual(['movie:550']);
-    expect(
-      visibleItems(c, { ...all, kd: 'cartoon', tg: ['с друзьями'] }).map(
-        (i) => i.id,
-      ),
+      visibleItems(c, { st: 'liked', kd: 'cartoon' }, friends).map((i) => i.id),
     ).toEqual(['movie:129']);
-    // «Без тегов» of every list; no tags at all: the whole catalog.
-    expect(visibleItems(c, { ...all, tg: [], nt: true })).toHaveLength(6);
-    expect(visibleItems(c, { ...all, tg: [] })).toHaveLength(9);
   });
 
   it('tags as lists: every tag in use with its titles of the whole catalog; shown with a capital letter', () => {
@@ -74,10 +56,20 @@ describe('sections', () => {
     expect(tagLabel('')).toBe('');
   });
 
+  it('counts the titles of each tag, a title without a list among them', () => {
+    const loose = { ...items[0]!, id: 'movie:1', status: undefined };
+    expect(tagCounts([...items, loose]).get('пересмотреть')).toBe(3);
+    // A tag's list holds only the titles that are in a list.
+    expect(tagLists({ ...c, items: [...items, loose] })[0]).toEqual({
+      tag: 'пересмотреть',
+      count: 2,
+    });
+  });
+
   it('puts a title without updated last', () => {
-    expect(
-      visibleItems(c, { st: 'later', kd: 'all', tg: [], nt: false }).at(-1)!.id,
-    ).toBe('movie:4935');
+    expect(visibleItems(c, { st: 'later', kd: 'all' }).at(-1)!.id).toBe(
+      'movie:4935',
+    );
   });
 });
 
@@ -112,107 +104,50 @@ describe('view', () => {
     expect(normalizeView({ st: 'liked', kd: 'all' })).toEqual({
       st: 'liked',
       kd: 'all',
-      tg: [],
-      nt: false,
     });
-    expect(normalizeView({ st: 'bogus', kd: 1, tg: 'x', nt: 'yes' })).toEqual({
+    expect(normalizeView({ st: 'bogus', kd: 1 })).toEqual({
       st: 'later',
       kd: 'all',
-      tg: [],
-      nt: false,
     });
-    expect(normalizeView(null)).toEqual({
-      st: 'later',
-      kd: 'all',
-      tg: [],
-      nt: false,
-    });
-    expect(normalizeView({ nt: true }).nt).toBe(true);
-    expect(normalizeView({ tg: ['a'], all: true }).all).toBe(true);
-    expect(normalizeView({ all: 'yes' })).not.toHaveProperty('all');
-    // «Без тегов» and a tag exclude each other: a tag wins.
-    expect(normalizeView({ tg: ['a'], nt: true })).toMatchObject({
-      tg: ['a'],
-      nt: false,
-    });
-  });
-
-  it('drops deleted tags and renames selected ones', () => {
+    expect(normalizeView(null)).toEqual({ st: 'later', kd: 'all' });
+    // The tag choice a view kept before, when tags narrowed a list, is left out.
     expect(
-      pruneView(
-        { st: 'liked', kd: 'all', tg: ['однажды', 'gone'], nt: false },
-        c,
-      ).tg,
-    ).toEqual(['однажды']);
-    expect(
-      renameInView(
-        { st: 'liked', kd: 'all', tg: ['a', 'b'], nt: false },
-        'a',
-        'b',
-      ).tg,
-    ).toEqual(['b']);
+      normalizeView({ st: 'liked', kd: 'film', tg: ['a'], nt: true }),
+    ).toEqual({ st: 'liked', kd: 'film' });
   });
 });
 
-describe('places, types and «Без тегов»', () => {
-  const view = (v: Partial<View> = {}): View => ({
-    st: 'liked',
-    kd: 'all',
-    tg: [],
-    nt: false,
-    ...v,
-  });
-  // A TMDB title: not in the catalog, so without tags.
+describe('the types of the search', () => {
+  // A TMDB title: not in the catalog.
   const tmdb: Item[] = [{ ...items[3]!, id: 'movie:1', title: 'Другой фильм' }];
 
-  it('«Без тегов» keeps only titles without tags', () => {
-    expect(visibleItems(c, view({ nt: true })).map((i) => i.id)).toEqual([
-      'tv:94605',
-    ]);
-  });
-
-  it('counts each type in the place; the tag choice does not change them', () => {
-    expect(kindCounts(c, view())).toEqual({
+  it('counts the own matches of the query and the TMDB titles', () => {
+    expect(kindCounts(c, 'друзь', tmdb)).toEqual({
       all: 3,
       film: 2,
       series: 0,
-      cartoon: 0,
-      animseries: 1,
-    });
-    expect(kindCounts(c, view({ tg: ['с друзьями'] }))).toEqual(
-      kindCounts(c, view()),
-    );
-    expect(kindCounts(c, view({ nt: true }))).toEqual(kindCounts(c, view()));
-  });
-
-  it('in a search the place is the own matches and the TMDB titles', () => {
-    expect(kindCounts(c, view(), 'друзь', tmdb)).toMatchObject({
-      all: 3,
-      film: 2,
       cartoon: 1,
+      animseries: 0,
     });
-    expect(
-      kindCounts(c, view({ tg: ['с друзьями'] }), 'друзь', tmdb),
-    ).toMatchObject({ all: 3, film: 2, cartoon: 1 });
   });
 
   it("a title saved from TMDB's of the search counts once", () => {
     // It stays among TMDB's until the next query, and the catalog's own search finds it too.
     const saved = searchCatalog(items, 'друзь', 'all')[0]!;
     const found = [...tmdb, { ...saved, status: undefined, tags: undefined }];
-    expect(kindCounts(c, view(), 'друзь', found)).toEqual(
-      kindCounts(c, view(), 'друзь', tmdb),
+    expect(kindCounts(c, 'друзь', found)).toEqual(
+      kindCounts(c, 'друзь', tmdb),
     );
   });
 
-  it('on the empty search page the place is only the recent titles', () => {
-    // Матрица (a film tagged «пересмотреть») from the catalog, and a TMDB title.
+  it("on the search's first page: only its recent titles", () => {
+    // «Матрица» from the catalog, and a TMDB title.
     const recent = [items[0]!, ...tmdb];
-    expect(kindCounts(c, view(), '', recent, true)).toMatchObject({
+    expect(kindCounts(c, '', recent)).toMatchObject({
       all: 2,
       film: 2,
       animseries: 0,
     });
-    expect(kindCounts(c, view(), '', [], true).all).toBe(0);
+    expect(kindCounts(c, '', []).all).toBe(0);
   });
 });

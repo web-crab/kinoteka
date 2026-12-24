@@ -21,7 +21,7 @@ export function usePlace(): Place {
   const { catalog } = useCatalog();
   const [recent] = useRecent();
   const { searching, q, view } = useCatalogPlace();
-  const search = useSearch(q, view);
+  const search = useSearch(q, view.kd);
   const typed = q.trim() !== '';
   let extra: readonly Item[] = [];
   if (searching)

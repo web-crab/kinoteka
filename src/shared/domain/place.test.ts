@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   listOf,
   pickHome,
+  pickKind,
   pickList,
   pickTag,
   pickTop,
@@ -17,21 +18,23 @@ import {
 import { NO_REFINE } from './refine';
 import type { KindFilter, View } from './types';
 
-const LAST: View = { st: 'liked', kd: 'film', tg: ['x'], nt: false };
+const LAST: View = { st: 'liked', kd: 'film' };
 
-const list = (view: Partial<View>): CatalogPlace => ({
-  view: { st: 'later', kd: 'all', tg: [], nt: false, ...view },
+/** A list; with a tag, the tag's list over it. */
+const list = (view: Partial<View>, tag?: string): CatalogPlace => ({
+  view: { st: 'later', kd: 'all', ...view },
   searching: false,
   q: '',
+  ...(tag !== undefined && { tag }),
 });
 const search = (view: Partial<View>, q: string): CatalogPlace => ({
-  view: { st: 'liked', kd: 'all', tg: [], nt: false, ...view },
+  view: { st: 'liked', kd: 'all', ...view },
   searching: true,
   q,
 });
 /** A top: its type is the catalog's. */
 const top = (kind: KindFilter, view: Partial<View> = {}): CatalogPlace => ({
-  view: { st: 'liked', tg: [], nt: false, ...view, kd: kind },
+  view: { st: 'liked', ...view, kd: kind },
   searching: false,
   q: '',
   top: kind,
@@ -47,11 +50,11 @@ describe('the address', () => {
         q: 'мат',
         x: 1,
       }),
-    ).toEqual({ st: 'liked', kind: 'film', tag: ['a', 'b'], q: 'мат' });
+    ).toEqual({ st: 'liked', kind: 'film', tag: ['a'], q: 'мат' });
     // «Всё» is no kind of its own: the address says it by having none.
-    expect(
-      readCatalogSearch({ st: 'nope', kind: 'all', tag: 'x', notag: 'true' }),
-    ).toEqual({});
+    expect(readCatalogSearch({ st: 'nope', kind: 'all', tag: 'x' })).toEqual(
+      {},
+    );
     // A query of digits comes parsed as a number.
     expect(readCatalogSearch({ q: 42 })).toEqual({ q: '42' });
   });
@@ -69,13 +72,6 @@ describe('the address', () => {
     expect(readCatalogSearch({ top: 'movie' })).toEqual({});
     expect(readCatalogSearch({ top: true })).toEqual({});
   });
-
-  it('«Без тегов» only without tags', () => {
-    expect(readCatalogSearch({ notag: true })).toEqual({ notag: true });
-    expect(readCatalogSearch({ notag: true, tag: ['a'] })).toEqual({
-      tag: ['a'],
-    });
-  });
 });
 
 describe('the place of an address', () => {
@@ -88,23 +84,27 @@ describe('the place of an address', () => {
     });
   });
 
-  it('a list with its type; a list has no query; a tag is its own list, one of them', () => {
+  it('a list with its type; a list has no query', () => {
     expect(toPlace({ st: 'watched', kind: 'film', q: 'мат' }, LAST)).toEqual(
       list({ st: 'watched', kd: 'film' }),
-    );
-    expect(toPlace({ st: 'watched', tag: ['a', 'b'] }, LAST)).toEqual(
-      list({ st: 'liked', tg: ['a'], all: true }),
-    );
-    expect(toPlace({ tag: ['a'], notag: true }, LAST)).toEqual(
-      list({ st: 'liked', tg: ['a'], all: true }),
     );
     // Without a list the type alone shows the first list.
     expect(toPlace({ kind: 'series' }, LAST)).toEqual(list({ kd: 'series' }));
   });
 
-  it('a query without a list is the search, an empty one its first page', () => {
-    expect(toPlace({ q: 'мат', kind: 'film', notag: true }, LAST)).toEqual(
-      search({ kd: 'film', nt: true }, 'мат'),
+  it("a tag is a list of its own, whatever list the address names with it: the last list stays under it", () => {
+    expect(toPlace({ tag: ['a'], kind: 'film' }, LAST)).toEqual(
+      list({ st: 'liked', kd: 'film' }, 'a'),
+    );
+    // An address of the tags that narrowed a list.
+    expect(toPlace({ st: 'watched', tag: ['a'] }, LAST)).toEqual(
+      list({ st: 'liked' }, 'a'),
+    );
+  });
+
+  it('a query without a list is the search, an empty one its first page; it has no tag', () => {
+    expect(toPlace({ q: 'мат', kind: 'film', tag: ['a'] }, LAST)).toEqual(
+      search({ kd: 'film' }, 'мат'),
     );
     expect(toPlace({ q: '' }, LAST)).toEqual(search({}, ''));
   });
@@ -125,24 +125,23 @@ describe('the place of an address', () => {
   });
 
   it('the top is written as the top alone', () => {
-    expect(toSearch(top('series', { tg: ['a'] }))).toEqual({
-      top: 'series',
-    });
+    expect(toSearch(top('series'))).toEqual({ top: 'series' });
   });
 
-  it('the list on screen: none on the search and in the top', () => {
+  it("the list on screen: none on the search, in the top and in a tag's list", () => {
     expect(listOf(list({ st: 'watched' }))).toBe('watched');
+    expect(listOf(list({ st: 'watched' }, 'a'))).toBeNull();
     expect(listOf(search({}, 'мат'))).toBeNull();
     expect(listOf(top('film'))).toBeNull();
   });
 
   it('writes a place out in full', () => {
-    expect(toSearch(list(LAST))).toEqual({
-      st: 'liked',
+    expect(toSearch(list(LAST))).toEqual({ st: 'liked', kind: 'film' });
+    // A tag's list: its tag, and no list.
+    expect(toSearch(list({ kd: 'film' }, 'x'))).toEqual({
       kind: 'film',
       tag: ['x'],
     });
-    expect(toSearch(list({ nt: true }))).toEqual({ st: 'later', notag: true });
     // An empty query is the search's first page.
     expect(toSearch(search({ kd: 'cartoon' }, ''))).toEqual({
       kind: 'cartoon',
@@ -151,20 +150,13 @@ describe('the place of an address', () => {
   });
 
   it('views are the same when they show the same', () => {
-    expect(sameView(LAST, { ...LAST, tg: ['x'] })).toBe(true);
-    expect(sameView(LAST, { ...LAST, tg: [] })).toBe(false);
+    expect(sameView(LAST, { ...LAST })).toBe(true);
     expect(sameView(LAST, { ...LAST, st: 'watched' })).toBe(false);
+    expect(sameView(LAST, { ...LAST, kd: 'all' })).toBe(false);
   });
 });
 
-describe('every list, the filters and the order in the address', () => {
-  it('«st=all» is every list: the last list stays under it', () => {
-    const place = toPlace(readCatalogSearch({ st: 'all', tag: ['a'] }), LAST);
-    expect(place).toEqual(list({ st: 'liked', tg: ['a'], all: true }));
-    expect(toSearch(place)).toEqual({ st: 'all', tag: ['a'] });
-    expect(sameView(place.view, { ...place.view, all: false })).toBe(false);
-  });
-
+describe('the filters and the order in the address', () => {
   it('a list of a type keeps its filters and its order; nothing chosen writes nothing', () => {
     // A genre is what an old address may still carry: there is no such filter.
     const s = readCatalogSearch({
@@ -263,8 +255,7 @@ describe('every list, the filters and the order in the address', () => {
       refine: { ...NO_REFINE, tone: 'tense', years: 'mid', best: true },
       order: 'score',
     };
-    const as = (kd: KindFilter) =>
-      toSearch({ ...films, view: { ...films.view, kd } });
+    const as = (kd: KindFilter) => toSearch(pickKind(films, kd));
     expect(as('series')).toEqual({
       st: 'later',
       kind: 'series',
@@ -302,11 +293,9 @@ describe('every list, the filters and the order in the address', () => {
     });
   });
 
-  it("from the home page a tag is its list alone, none of the last list's tags", () => {
-    const home = toPlace({}, { st: 'liked', kd: 'all', tg: ['b'], nt: false });
-    expect(pickTag(home, 'a')).toEqual(
-      list({ st: 'liked', tg: ['a'], all: true }),
-    );
+  it("from the home page a tag's list and a list", () => {
+    const home = toPlace({}, { st: 'liked', kd: 'all' });
+    expect(pickTag(home, 'a')).toEqual(list({ st: 'liked' }, 'a'));
     expect(pickList(home, 'later')).toEqual(list({}));
   });
 
@@ -336,10 +325,10 @@ describe('moves', () => {
     });
     // The same list stays as it is.
     expect(pickList(list({}), 'later')).toEqual(list({}));
-    // From the search: the list, without the query and the search's tags.
-    expect(pickList(search({ tg: ['a'] }, 'мат'), 'later')).toEqual(list({}));
+    // From the search: the list, without the query.
+    expect(pickList(search({}, 'мат'), 'later')).toEqual(list({}));
     // From the top: the list, even the one under it, of the top's type.
-    expect(pickList(top('film', { st: 'later', tg: ['a'] }), 'later')).toEqual(
+    expect(pickList(top('film', { st: 'later' }), 'later')).toEqual(
       list({ kd: 'film' }),
     );
   });
@@ -351,46 +340,47 @@ describe('moves', () => {
       order: 'score' as const,
     };
     const tagged = pickTag(here, 'a');
-    expect(tagged).toEqual({
-      ...here,
-      view: { ...here.view, tg: ['a'], all: true },
-    });
+    expect(tagged).toEqual({ ...here, tag: 'a' });
     expect(listOf(tagged)).toBeNull();
     expect(tagOf(tagged)).toBe('a');
     expect(tagOf(here)).toBeNull();
     // Another tag takes its place; a list leaves it.
-    expect(pickTag(tagged, 'b').view).toEqual({ ...tagged.view, tg: ['b'] });
+    expect(pickTag(tagged, 'b')).toEqual({ ...here, tag: 'b' });
     expect(pickList(tagged, 'watched')).toEqual({
       ...here,
       view: { ...here.view, st: 'watched' },
     });
     // From the search: the tag's list, without the query.
-    expect(pickTag(search({}, 'м'), 'a')).toEqual(
-      list({ st: 'liked', tg: ['a'], all: true }),
-    );
+    expect(pickTag(search({}, 'м'), 'a')).toEqual(list({ st: 'liked' }, 'a'));
   });
 
   it("the type is one for the lists, the search and the top: a top's type is the catalog's", () => {
-    const here = list({ kd: 'film', tg: ['a'] });
-    expect(pickTop(here, 'series')).toEqual(
-      top('series', { st: 'later', tg: ['a'] }),
+    // A top leaves a tag's list too: the list under it stays.
+    expect(pickTop(list({ kd: 'film' }, 'a'), 'series')).toEqual(
+      top('series', { st: 'later' }),
     );
     expect(pickTop(top('series'), 'cartoon')).toEqual(top('cartoon'));
-    expect(searchFor(top('series', { tg: ['a'] }), '')).toEqual(
-      search({ kd: 'series' }, ''),
-    );
+    expect(searchFor(top('series'), '')).toEqual(search({ kd: 'series' }, ''));
   });
 
-  it('a query opens the search; the tags go when the place changes', () => {
-    expect(searchFor(list({ kd: 'film', tg: ['a'] }), 'мат')).toEqual(
+  it('another type of the same place: a list, a tag\'s list, the search, a top', () => {
+    expect(pickKind(list({ st: 'watched' }), 'film')).toEqual(
+      list({ st: 'watched', kd: 'film' }),
+    );
+    expect(pickKind(list({}, 'a'), 'series')).toEqual(
+      list({ kd: 'series' }, 'a'),
+    );
+    expect(pickKind(search({}, 'мат'), 'cartoon')).toEqual(
+      search({ kd: 'cartoon' }, 'мат'),
+    );
+    expect(pickKind(top('film'), 'series')).toEqual(top('series'));
+  });
+
+  it("a query opens the search, of the place's type; a tag's list is left", () => {
+    expect(searchFor(list({ kd: 'film' }, 'a'), 'мат')).toEqual(
       search({ st: 'later', kd: 'film' }, 'мат'),
     );
-    // Within the results they stay; between the first page and the results they go.
-    expect(searchFor(search({ tg: ['a'] }, 'м'), 'ма')).toEqual(
-      search({ tg: ['a'] }, 'ма'),
-    );
-    expect(searchFor(search({ tg: ['a'] }, ''), 'м')).toEqual(search({}, 'м'));
-    expect(searchFor(search({ tg: ['a'] }, 'м'), '')).toEqual(search({}, ''));
+    expect(searchFor(search({}, 'м'), 'ма')).toEqual(search({}, 'ма'));
   });
 
   it("the catalog's part of an address replaces its own, a window's part stays", () => {
@@ -434,8 +424,8 @@ describe('the home page', () => {
   });
 
   it('is one step from a list, the search and a top; the last list stays under it', () => {
-    expect(pickHome(list({ st: 'watched', kd: 'film', tg: ['a'] }))).toEqual({
-      view: { st: 'watched', kd: 'film', tg: ['a'], nt: false },
+    expect(pickHome(list({ st: 'watched', kd: 'film' }, 'a'))).toEqual({
+      view: { st: 'watched', kd: 'film' },
       searching: false,
       q: '',
       home: true,
@@ -445,9 +435,9 @@ describe('the home page', () => {
     expect(pickHome(top('film')).top).toBeUndefined();
   });
 
-  it('a list from it starts without the tag choice, of the last type', () => {
+  it('a list from it is of the last type', () => {
     expect(pickList(home, 'liked')).toEqual({
-      view: { st: 'liked', kd: 'film', tg: [], nt: false },
+      view: { st: 'liked', kd: 'film' },
       searching: false,
       q: '',
     });

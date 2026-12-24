@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './card';
 import { shelves, type Shelf } from './shelves';
-import type { Item, Kind, View } from './types';
+import type { Item, Kind } from './types';
 
 let n = 0;
 /** A card of «Напотом»: only what the shelves read. */
@@ -48,10 +48,11 @@ const ids = (cards: readonly Card[] | undefined) =>
   cards?.map((c) => c.item.id);
 const kinds = (cards: readonly Card[] | undefined) =>
   cards?.map((c) => c.item.kind);
-const laterPlace = (view: Partial<View> = {}) => ({
-  view: { st: 'later', kd: 'all', tg: [], nt: false, ...view },
+const laterPlace = (tag?: string) => ({
+  view: { st: 'later', kd: 'all' },
   searching: false,
   q: '',
+  ...(tag !== undefined && { tag }),
 });
 const many = (count: number, over: Parameters<typeof card>[0] = {}) =>
   Array.from({ length: count }, () => card(over));
@@ -206,11 +207,12 @@ describe('the shelves of the home page', () => {
     ];
     const page = build(later);
     const tags = page.shelves.filter((s) => s.key.startsWith('tag:'));
+    // A tag is shown with a capital letter; its name leads to its list, of every list.
     expect(tags.map((s) => [s.name, s.count])).toEqual([
-      ['вдвоём', 4],
-      ['лёгкое', 3],
+      ['Вдвоём', 4],
+      ['Лёгкое', 3],
     ]);
-    expect(tags[0]!.to).toEqual(laterPlace({ tg: ['вдвоём'] }));
+    expect(tags[0]!.to).toEqual(laterPlace('вдвоём'));
     expect(new Set(page.shelves.map((s) => s.key)).size).toBe(
       page.shelves.length,
     );
@@ -226,8 +228,8 @@ describe('the shelves of the home page', () => {
     expect(
       build(later)
         .shelves.filter((s) => s.key.startsWith('tag:'))
-        .map((s) => s.name),
-    ).toEqual(['b', 'd', 'c']);
+        .map((s) => s.key),
+    ).toEqual(['tag:b', 'tag:d', 'tag:c']);
   });
 
   it('the top 250 not in the catalog: in the order of the top; no count, no link', () => {

@@ -5,8 +5,7 @@ import { expect, it } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { removeItem, setStatus } from './domain/catalog';
-import { DEFAULT_VIEW } from './domain/filters';
-import type { Cfg, View } from './domain/types';
+import type { Cfg, KindFilter } from './domain/types';
 import { useSearch } from './search';
 
 // The fixture catalog holds «Матрица» (603, «Топчик»), not its sequels.
@@ -22,8 +21,8 @@ function setup(cfg: Partial<Cfg> = {}) {
   return { services, wrapper };
 }
 
-const search = (q: string, view: View = DEFAULT_VIEW) =>
-  renderHook(() => useSearch(q, view), { wrapper: setup().wrapper });
+const search = (q: string, kd: KindFilter = 'all') =>
+  renderHook(() => useSearch(q, kd), { wrapper: setup().wrapper });
 
 it("TMDB's titles and its people, once the answer comes; own titles at once", async () => {
   const { result } = search('ри');
@@ -48,9 +47,7 @@ it("an own title TMDB finds stays among TMDB's, in its place, as the catalog has
 
 it("a title saved from TMDB's results stays in its place among them, and joins own titles", async () => {
   const { services, wrapper } = setup();
-  const { result } = renderHook(() => useSearch('ри', DEFAULT_VIEW), {
-    wrapper,
-  });
+  const { result } = renderHook(() => useSearch('ри', 'all'), { wrapper });
   await waitFor(() => expect(result.current.current).toBe(true));
   const order = result.current.found.map((i) => i.id);
   const reloaded = result.current.found.find((i) => i.id === 'movie:604')!;
@@ -69,7 +66,7 @@ it("a title saved from TMDB's results stays in its place among them, and joins o
 });
 
 it('the type narrows own and found titles alike; the filters still count all of TMDB', async () => {
-  const { result } = search('ри', { ...DEFAULT_VIEW, kd: 'cartoon' });
+  const { result } = search('ри', 'cartoon');
   await waitFor(() => expect(result.current.current).toBe(true));
   expect(result.current.items).toHaveLength(3);
   expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']);
@@ -82,9 +79,7 @@ it('without a TMDB key and for one letter TMDB is not asked: own titles alone', 
     [{}, 'м'],
   ] as const) {
     const { services, wrapper } = setup(cfg);
-    const { result } = renderHook(() => useSearch(q, DEFAULT_VIEW), {
-      wrapper,
-    });
+    const { result } = renderHook(() => useSearch(q, 'all'), { wrapper });
     expect(result.current).toMatchObject({
       current: true,
       items: [],

@@ -1,17 +1,18 @@
 import type { Card } from './card';
+import { tagLabel } from './filters';
 import type { CatalogPlace } from './place';
-import type { Kind, View } from './types';
+import type { Kind } from './types';
 
 /** A shelf of the home page: a row of cards under a name. */
 export interface Shelf {
   /** Its own on the page: `short`, `tag:вдвоём`. */
   key: string;
-  /** «Давно ждут»; a tag's shelf: the tag. */
+  /** «Давно ждут»; a tag's shelf: the tag, as it is shown. */
   name: string;
   /** How many titles fit it, where its name leads to them all. */
   count?: number;
   cards: readonly Card[];
-  /** The whole list, where the catalog has one that shows the same. */
+  /** The list its titles are from: «Напотом», or a tag's own. */
   to?: CatalogPlace;
 }
 
@@ -44,10 +45,12 @@ const SHORT = 105;
 const byScore = (cards: readonly Card[]): Card[] =>
   [...cards].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
 
-const later = (view: Partial<View> = {}): CatalogPlace => ({
-  view: { st: 'later', kd: 'all', tg: [], nt: false, ...view },
+/** «Напотом»; with a tag, the tag's list over it. */
+const later = (tag?: string): CatalogPlace => ({
+  view: { st: 'later', kd: 'all' },
   searching: false,
   q: '',
+  ...(tag !== undefined && { tag }),
 });
 
 /**
@@ -140,7 +143,7 @@ export function shelves(from: {
       .sort((a, b) => b[1].length - a[1].length)
       .slice(0, TAG_SHELVES)
       .flatMap(([tag, of]) =>
-        shelf(`tag:${tag}`, tag, of, later({ tg: [tag] })),
+        shelf(`tag:${tag}`, tagLabel(tag), of, later(tag)),
       ),
     ...shelf('top', 'Из топ-250', from.unseen),
   ];

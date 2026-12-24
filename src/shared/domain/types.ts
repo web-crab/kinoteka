@@ -28,17 +28,10 @@ export interface Catalog {
   [extra: string]: unknown;
 }
 
+/** A list and the type: what the catalog shows, or what it showed last. */
 export interface View {
   st: Status;
   kd: KindFilter;
-  tg: string[];
-  /** «Без тегов»: only titles without tags; never together with tg. */
-  nt: boolean;
-  /**
-   * Every list at once: a tag is a list of its own, its titles come from all of them.
-   * `st` is then the last list, which nothing shows.
-   */
-  all?: boolean;
 }
 
 export interface Cfg {

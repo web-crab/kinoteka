@@ -1,5 +1,6 @@
 import { allTags } from './catalog';
 import { isKindFilter, isStatus, KIND_FILTERS, STATUSES } from './labels';
+import { capital } from './titleMeta';
 import type { Catalog, Item, KindFilter, Status, View } from './types';
 
 /** Lower case, ё → е: how the catalog is searched. */
@@ -13,7 +14,7 @@ export function kindMatches(item: Item, kd: KindFilter): boolean {
   return kd === 'all' || item.kind === kd;
 }
 
-/** Every title of each list: the type and the tags narrow what a list shows, not its count. */
+/** Every title of each list: the type narrows what a list shows, not its count. */
 export function countByStatus(items: readonly Item[]): Record<Status, number> {
   const counts = Object.fromEntries(STATUSES.map((s) => [s.key, 0])) as Record<
     Status,
@@ -25,50 +26,20 @@ export function countByStatus(items: readonly Item[]): Record<Status, number> {
   return counts;
 }
 
-/** In the list of the view, or in any list when it shows them all. */
-const inList = (item: Item, view: View): boolean =>
-  view.all ? Boolean(item.status) : item.status === view.st;
-
-const sectionOf = (c: Catalog, view: View) =>
-  c.items.filter((i) => inList(i, view) && kindMatches(i, view.kd));
-
-/** The selected tags (all of them), or «Без тегов». */
-export function tagsMatch(item: Item, view: View): boolean {
-  if (view.nt) return !item.tags?.length;
-  return view.tg.every((t) => item.tags?.includes(t));
-}
-
 /**
- * The titles of the place, any kind: the own ones (the matches of a query, none on the empty
- * search page, else the current list), then `extra` without them: a title saved from TMDB's
- * stays among those until the next query, and counts once, as the catalog's record.
- */
-function placeOf(
-  c: Catalog,
-  view: View,
-  q: string,
-  extra: readonly Item[],
-  searching: boolean,
-): Item[] {
-  let own: Item[] = [];
-  if (q.trim()) own = searchCatalog(c.items, q, 'all');
-  else if (!searching) own = c.items.filter((i) => inList(i, view));
-  const ids = new Set(own.map((i) => i.id));
-  return [...own, ...extra.filter((i) => !ids.has(i.id))];
-}
-
-/**
- * How many titles of each type the place holds; the tag choice does not change them.
- * `extra` are the TMDB titles of a search, or the recent titles of the empty search page.
+ * How many titles of each type the search holds: the catalog's matches of the query, then
+ * `extra` without them (TMDB's titles of the query, or the recent titles of the search's
+ * first page): a title saved from TMDB's stays among those until the next query, and counts
+ * once, as the catalog's record.
  */
 export function kindCounts(
   c: Catalog,
-  view: View,
-  q = '',
-  extra: readonly Item[] = [],
-  searching = false,
+  q: string,
+  extra: readonly Item[],
 ): Record<KindFilter, number> {
-  const place = placeOf(c, view, q, extra, searching);
+  const own = searchCatalog(c.items, q, 'all');
+  const ids = new Set(own.map((i) => i.id));
+  const place = [...own, ...extra.filter((i) => !ids.has(i.id))];
   return Object.fromEntries(
     KIND_FILTERS.map(([kd]) => [
       kd,
@@ -77,69 +48,55 @@ export function kindCounts(
   ) as Record<KindFilter, number>;
 }
 
-/** Whether tags, or «Без тегов», narrow the view. */
-export const isTagged = (v: View): boolean => v.tg.length > 0 || v.nt;
-
-/** Clears the tag choice, and with it the tag's own list: the view is its last list again. */
-export const withoutTags = (v: View): View =>
-  isTagged(v) ? { st: v.st, kd: v.kd, tg: [], nt: false } : v;
+/** How many of the titles carry each tag. */
+export function tagCounts(items: readonly Item[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const i of items) {
+    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  return counts;
+}
 
 /**
  * Tags as lists of their own: every tag in use with how many titles of the whole catalog
  * carry it. Like a list's count, neither the place nor the type changes it.
  */
 export function tagLists(c: Catalog): { tag: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const i of c.items) {
-    if (!i.status) continue;
-    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
-  }
+  const counts = tagCounts(c.items.filter((i) => i.status));
   return allTags(c)
     .map((tag) => ({ tag, count: counts.get(tag) ?? 0 }))
     .filter((f) => f.count > 0);
 }
 
 /** A tag as it is shown: with a capital letter. The catalog keeps it as it was typed. */
-export const tagLabel = (tag: string): string =>
-  tag.charAt(0).toUpperCase() + tag.slice(1);
+export const tagLabel = capital;
 
-export const DEFAULT_VIEW: View = { st: 'later', kd: 'all', tg: [], nt: false };
+export const DEFAULT_VIEW: View = { st: 'later', kd: 'all' };
 
+/** A stored view; what one kept before (the tags that narrowed a list) is left out. */
 export function normalizeView(raw: unknown): View {
   const obj =
     typeof raw === 'object' && raw !== null
       ? (raw as Record<string, unknown>)
       : {};
-  const tg = Array.isArray(obj.tg)
-    ? [...new Set(obj.tg.filter((t): t is string => typeof t === 'string'))]
-    : [];
   return {
     st: isStatus(obj.st) ? obj.st : DEFAULT_VIEW.st,
     kd: isKindFilter(obj.kd) ? obj.kd : DEFAULT_VIEW.kd,
-    tg,
-    nt: obj.nt === true && tg.length === 0,
-    ...(obj.all === true && { all: true }),
   };
 }
 
-/** Removes deleted tags from the selection; returns the same view when nothing changes. */
-export function pruneView(view: View, c: Catalog): View {
-  const all = allTags(c);
-  const tg = view.tg.filter((t) => all.includes(t));
-  return tg.length === view.tg.length ? view : { ...view, tg };
-}
-
-export function renameInView(view: View, from: string, to: string): View {
-  return {
-    ...view,
-    tg: [...new Set(view.tg.map((t) => (t === from ? to : t)))],
-  };
-}
-
-/** The list of the view, or every list, of its type and under its tags; newest first. */
-export function visibleItems(c: Catalog, view: View): Item[] {
-  return sectionOf(c, view)
-    .filter((i) => tagsMatch(i, view))
+/**
+ * The titles of the view's list and type, the last changed first. With a tag: the titles
+ * that carry it, whatever their list.
+ */
+export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
+  return c.items
+    .filter((i) =>
+      tag === undefined
+        ? i.status === view.st
+        : i.status !== undefined && i.tags?.includes(tag),
+    )
+    .filter((i) => kindMatches(i, view.kd))
     .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
 }
 

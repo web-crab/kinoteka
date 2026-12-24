@@ -7,21 +7,11 @@ import {
   deleteTag,
   renameTag,
 } from '../../shared/domain/catalog';
-import { renameInView } from '../../shared/domain/filters';
+import { tagCounts } from '../../shared/domain/filters';
 import { plural } from '../../shared/domain/titleMeta';
-import type { Item } from '../../shared/domain/types';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
 import { NavRow } from '../../shared/ui/NavRow';
-
-/** How many titles carry each tag. */
-function countTags(items: readonly Item[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const i of items) {
-    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
-  }
-  return counts;
-}
 
 function TagRow(props: {
   tag: string;
@@ -52,9 +42,6 @@ function TagRow(props: {
           return;
         }
         const to = same ?? name;
-        // The last list first: the catalog change prunes names it does not know. An address
-        // keeps the old name, and its choice loses the tag.
-        services.view.set((v) => renameInView(v, tag, to));
         services.catalog.change(
           renameTag(tag, to),
           commitMessage.renameTag(tag, to),
@@ -104,7 +91,7 @@ const takeFocus = (el: HTMLElement | null) => el?.setAttribute('autofocus', '');
 export default function TagsPage() {
   const { catalog } = useCatalog();
   const tags = allTags(catalog);
-  const counts = countTags(catalog.items);
+  const counts = tagCounts(catalog.items);
   return (
     <>
       <h2

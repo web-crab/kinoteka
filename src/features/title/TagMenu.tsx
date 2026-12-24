@@ -163,7 +163,7 @@ export function TagMenu(props: { item: Item }) {
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={() => openMenu()}
+        onClick={openMenu}
         className={cx(CHIP, 'bg-mauve-900 text-mauve-300')}
       >
         <Plus size={15} strokeWidth={2.2} aria-hidden="true" />

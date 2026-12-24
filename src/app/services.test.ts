@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
-import { deleteTag, toggleTag } from '../shared/domain/catalog';
+import { toggleTag } from '../shared/domain/catalog';
 import type { Cfg, Item } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createServices } from './services';
@@ -73,12 +73,7 @@ describe('createServices', () => {
       repo: 'web-crab/kinoteka-data',
       omdb: '',
     });
-    expect(services.view.get()).toEqual({
-      st: 'liked',
-      kd: 'cartoon',
-      tg: [],
-      nt: false,
-    });
+    expect(services.view.get()).toEqual({ st: 'liked', kd: 'cartoon' });
     expect(services.catalog.get().catalog).toEqual({ items: [], tags: [] });
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -94,12 +89,7 @@ describe('createServices', () => {
       repo: 'web-crab/kinoteka-data',
       omdb: '',
     });
-    expect(services.view.get()).toEqual({
-      st: 'later',
-      kd: 'all',
-      tg: [],
-      nt: false,
-    });
+    expect(services.view.get()).toEqual({ st: 'later', kd: 'all' });
   });
 
   it("a new OMDb key drops OMDb's answers without an IMDb answer, and only those: they are asked anew", () => {
@@ -177,17 +167,6 @@ describe('createServices', () => {
     expect(JSON.parse(storage.getItem('kt-dev.cfg')!)).toMatchObject({
       tmdb: 'new',
     });
-  });
-
-  it('drops deleted tags from the view', async () => {
-    const { services } = fakeServices({
-      st: 'liked',
-      kd: 'all',
-      tg: ['однажды', 'пересмотреть'],
-    });
-    services.catalog.change(deleteTag('однажды'), 'delete #однажды');
-    expect(services.view.get().tg).toEqual(['пересмотреть']);
-    await services.catalog.idle();
   });
 
   it('switching config switches the catalog remote', async () => {
