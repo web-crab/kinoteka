@@ -25,7 +25,7 @@ function Here() {
 /**
  * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
  * It draws the card `useCards` made, all of it without a pointer (a TV, a phone): the title;
- * under it the years and a film's length or a series' seasons («2 сез., 18 сер.»), then
+ * under it the years and a film's length or a series' episodes («18 серий»), then
  * the genres; on the poster the score and the award, the top place, and where the list shows
  * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). Its
  * one request: a series' Emmys, once the card is in sight (`useEmmy`).

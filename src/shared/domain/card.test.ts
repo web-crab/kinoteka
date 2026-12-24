@@ -44,7 +44,7 @@ describe('toCard', () => {
 
   it('a series: its years, seasons and episodes short on the card, in words for the window; its IMDb id for the Emmys', () => {
     expect(toCard(ARCANE, memory)).toMatchObject({
-      line: '2021–2024, 2 сез., 18 сер.',
+      line: '2021–2024, 18 серий',
       genreLine: 'Приключения',
       years: '2021–2024',
       genres: 'приключения, боевик',

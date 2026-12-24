@@ -16,7 +16,8 @@ export interface Card {
   item: Item;
   /**
    * Under the title: the years, a film's length or a series' seasons and episodes, short:
-   * «1999, 2 ч 16 мин», «2021–2024, 2 сез., 18 сер.»; the years alone without them.
+   * «1999, 2 ч 16 мин», «2021–2024, 18 серий»; the years alone without
+   * them.
    */
   line: string;
   /** The line under it, the most telling genre: «Фантастика»; '' none. */

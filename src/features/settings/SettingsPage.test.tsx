@@ -9,7 +9,7 @@ import { seeEverything } from '../../test/seeAll';
 
 /** Arcane's card, as a screen reader hears it. */
 const ARCANE =
-  'Аркейн 2021–2024, 2 сез., 18 сер. Приключения рейтинг 9.0 № 3 в топе';
+  'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
 
