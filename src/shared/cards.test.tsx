@@ -104,7 +104,7 @@ it("useEmmy: a series' Emmys once it is in sight; a film asks nothing", async ()
   await new Promise((r) => setTimeout(r, 20));
   expect(omdb).not.toHaveBeenCalled();
   rerender({ seen: true });
-  await waitFor(() => expect(result.current[0]!.award?.text).toBe('8 «Эмми»'));
+  await waitFor(() => expect(result.current[0]!.awards?.text).toBe('Эмми 8'));
   expect(omdb.mock.calls).toEqual([['tt11126994']]);
 });
 
@@ -114,6 +114,6 @@ it("useTitleCard: the window's card, its Emmys at once; none without a record", 
     renderHook(() => useTitleCard(undefined), { wrapper }).result.current,
   ).toBeNull();
   const { result } = renderHook(() => useTitleCard(ARCANE), { wrapper });
-  await waitFor(() => expect(result.current?.award?.text).toBe('8 «Эмми»'));
+  await waitFor(() => expect(result.current?.awards?.text).toBe('Эмми 8'));
   expect(result.current?.top).toBe(3);
 });

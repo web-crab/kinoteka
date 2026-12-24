@@ -9,11 +9,13 @@ import {
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
+import { capital } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
-import type { TitleWindow } from '../../shared/tmdb/window';
-import { useTitle } from '../../shared/title';
+import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
+import { pickSeason } from '../../shared/domain/season';
+import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
@@ -32,15 +34,13 @@ import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { Neighbours } from './Neighbours';
 import { Schedule } from './Schedule';
+import { Seasons } from './Seasons';
 import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
 import { TrailerButton } from './Trailer';
 import { TrashButton } from './TrashButton';
-
-/** The heading over two directors or creators. */
-const MANY = { Режиссёр: 'Режиссёры', Создатель: 'Создатели' } as const;
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -115,7 +115,7 @@ function Facts(props: {
   const what = [props.kind, glued(card.more), glued(data.episode)].filter(
     Boolean,
   );
-  const genres = card.genres.charAt(0).toUpperCase() + card.genres.slice(1);
+  const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
     <span className="inline-flex flex-none rounded-md border-[1.5px] border-mauve-400 px-[5px] text-[13px] leading-5 font-bold text-mauve-100">
@@ -161,13 +161,24 @@ function Facts(props: {
  * answer (no key, an error) the lists stay: a title can still be saved, or removed and
  * put back.
  */
-export function TitlePage(props: { media: Media; id: number }) {
+export function TitlePage(props: {
+  media: Media;
+  id: number;
+  /** A series: the season of the address, and how to choose another (null: none). */
+  season?: number;
+  onSeason?: (n: number | null) => void;
+}) {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
   const nav = useOverlay();
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     useTitle(media, id, nav.item);
+  // The season of the address, when the series has it: once it comes, its plot, cast and
+  // writers stand in for the series' own.
+  const chosen = pickSeason(props.season, data?.seasons ?? []);
+  const season = useSeason(id, chosen);
+  const shown = data && withSeason(data, season);
   const [passed, sentinel] = usePassed();
   // The top the card found the title in: of its type, or of the other type of its kind
   // on TMDB when IMDb counts it otherwise (a cartoon or not).
@@ -175,8 +186,6 @@ export function TitlePage(props: { media: Media; id: number }) {
     card?.top && card.topKind
       ? { place: card.top, kind: card.topKind, id }
       : null;
-  const crewHead =
-    data && (data.crew.length > 1 ? MANY[data.crewRole] : data.crewRole);
   const now = () => new Date().toISOString();
   const pick =
     base &&
@@ -287,20 +296,29 @@ export function TitlePage(props: { media: Media; id: number }) {
         </div>
       </div>
 
-      {data && (
+      {data && shown && (
         <div className={PAGE}>
-          {/* Under the header: the plot, the awards at its right; then the makers, cards
-              as the cast's. */}
+          {/* Under the header: a series' seasons; the plot, the awards at its right; then
+              the makers, cards as the cast's. */}
+          <Seasons
+            seasons={data.seasons}
+            chosen={chosen}
+            onChoose={(n) => props.onSeason?.(n)}
+          />
           {base && card && (
             <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-              <About text={data.overview} />
-              <AwardsPanel media={media} imdb={data.imdb} award={card.award} />
+              <About text={shown.overview} />
+              <AwardsPanel
+                media={media}
+                imdb={data.imdb}
+                awards={card.awards}
+              />
             </div>
           )}
-          {data.crew.length > 0 && (
-            <section aria-label={crewHead} className="relative mt-8">
-              <h3 className={HEAD}>{crewHead}</h3>
-              <PeopleGrid people={data.crew} />
+          {shown.crew.length > 0 && (
+            <section aria-label="Создатели" className="relative mt-8">
+              <h3 className={HEAD}>Создатели</h3>
+              <PeopleGrid people={shown.crew} />
             </section>
           )}
           <Schedule episodes={coming} />
@@ -310,10 +328,10 @@ export function TitlePage(props: { media: Media; id: number }) {
             current={itemId}
             replace
           />
-          {data.cast.length > 0 && (
+          {shown.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
               <h3 className={HEAD}>В ролях</h3>
-              <PeopleGrid people={data.cast} />
+              <PeopleGrid people={shown.cast} />
             </section>
           )}
           <CatalogGrid name="Похожее" cards={similar} dimSeen />

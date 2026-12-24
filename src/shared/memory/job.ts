@@ -5,11 +5,12 @@ import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
 import { tmdbFind, type Links } from './links.ts';
+import type { GlobesFile } from './globes.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
 const WIKIDATA = 'https://query.wikidata.org/sparql';
 /** Wikidata asks a script to name itself. */
-const AGENT = 'kinoteka-memory/1 (personal film catalog; monthly)';
+export const AGENT = 'kinoteka-memory/1 (personal film catalog; monthly)';
 
 interface Found {
   id: number;
@@ -110,6 +111,7 @@ export function buildMemoryFile(parts: {
   episodes: ReadonlyMap<number, readonly [number, number]>;
   /** IMDb number → [won, nominated]. */
   oscars: Record<string, [number, number]>;
+  globes?: GlobesFile;
   tops: MemoryFile['tops'];
 }): MemoryFile {
   const rows: Record<Media, Map<number, TitleRow>> = {
@@ -150,6 +152,7 @@ export function buildMemoryFile(parts: {
       tv: packTitles([...rows.tv.values()]),
     },
     oscars,
+    ...(parts.globes && { globes: parts.globes }),
     tops: parts.tops,
   };
 }

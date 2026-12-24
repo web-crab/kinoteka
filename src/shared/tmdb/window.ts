@@ -1,5 +1,6 @@
-import { countryName, runtimeText } from '../domain/titleMeta';
+import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
+import { DIRECTING } from './jobs';
 import { isMedia, toItem, type PersonRef } from './map';
 import type {
   TmdbCollection,
@@ -10,6 +11,7 @@ import type {
   TmdbSeason,
   TmdbVideo,
 } from './types';
+import { movieWriters, seasonWriters } from './writers';
 
 /** An episode of a running series with its day. */
 export interface Episode {
@@ -19,6 +21,23 @@ export interface Episode {
   date: string;
   /** The last one of its season. */
   finale?: true;
+}
+
+/** A season of a series, as its poster in the window shows it. */
+export interface Season {
+  n: number;
+  /** null: no day yet. */
+  year: number | null;
+  episodes: number;
+  poster: string | null;
+}
+
+/** Who made a title, with what they did in it: «Режиссёр», «Сценарист». */
+export interface Maker {
+  id: number;
+  name: string;
+  photo: string;
+  roles: string[];
 }
 
 /**
@@ -38,9 +57,13 @@ export interface TitleWindow {
   /** «18+»; '' when TMDB knows no mark. */
   age: string;
   imdb: string | null;
-  /** Directors of a film, creators of a series. */
+  /** The makers (`crewOf`), the roles as sub: «Режиссёр, сценарист». */
   crew: PersonRef[];
-  crewRole: 'Режиссёр' | 'Создатель';
+  /**
+   * The creators and directors, the writers left out: a chosen season puts its own to
+   * them (`withSeason`).
+   */
+  heads: Maker[];
   /** The first 14 (two rows of seven), the character as sub. */
   cast: PersonRef[];
   /** Recommendations, then similar, without repeats: up to 40, a page of each. */
@@ -48,8 +71,8 @@ export interface TitleWindow {
   collection: { id: number; name: string } | null;
   /** The films of the collection by date, the open one too; [] without one. */
   parts: Item[];
-  /** The collection did not come: the window is asked again on the next open. */
-  partsFailed?: true;
+  /** The collection or a season did not come: the window is asked again on the next open. */
+  incomplete?: true;
   /** The plot in Russian; '' when TMDB has none. */
   overview: string;
   /** YouTube's id of the trailer; '' without one. */
@@ -62,6 +85,8 @@ export interface TitleWindow {
    * for a film or a series with nothing ahead.
    */
   episodes: Episode[];
+  /** A series' seasons by number, the specials left out; [] for a film or one season. */
+  seasons: Season[];
 }
 
 function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
@@ -145,6 +170,47 @@ const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   sub,
 });
 
+const maker = (p: TmdbPersonRef, role: string): Maker => ({
+  id: p.id,
+  name: p.name,
+  photo: p.profile_path || '',
+  roles: [role],
+});
+
+/** A title's creators (a series') and directors. */
+function headsOf(raw: TmdbDetails): Maker[] {
+  return [
+    ...(raw.created_by ?? []).map((p) => maker(p, 'Создатель')),
+    ...(raw.credits?.crew ?? [])
+      .filter((c) => DIRECTING.includes(c.job ?? ''))
+      .map((c) => maker(c, 'Режиссёр')),
+  ];
+}
+
+/**
+ * The makers, each once with the roles as sub: the creators and directors, then the writers
+ * and the author of the book (`writers.ts`).
+ */
+function crewWith(
+  heads: readonly Maker[],
+  writers: readonly Maker[],
+): PersonRef[] {
+  const makers = new Map<number, Maker>();
+  for (const m of [...heads, ...writers]) {
+    const known = makers.get(m.id);
+    makers.set(m.id, {
+      ...m,
+      roles: [...new Set([...(known?.roles ?? []), ...m.roles])],
+    });
+  }
+  return [...makers.values()].map(({ roles, ...person }) => {
+    // «Создатель» and «Автор книги» only for who neither directed nor wrote it, one of the two.
+    const did = roles.filter((r) => r === 'Режиссёр' || r === 'Сценарист');
+    const shown = did.length ? did : roles.slice(-1);
+    return { ...person, sub: capital(shown.join(', ').toLowerCase()) };
+  });
+}
+
 function episodeOf(raw: TmdbDetails, media: Media): string {
   if (media === 'movie') return '';
   // TMDB often leaves the usual length empty: then the last episode's, else the next one's.
@@ -165,12 +231,72 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
   return codes.slice(0, 3).map(countryName).join(', ');
 }
 
-export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
+/** A season chosen in the series' window: what stands in for the series' own. */
+export interface SeasonWindow {
+  /** '' when the season has no plot of its own. */
+  overview: string;
+  /** All its regulars, the character as sub; [] when none came. */
+  cast: PersonRef[];
+  /** Who wrote it and the author of its book (`seasonWriters`); [] when nobody is known. */
+  writers: Maker[];
+}
+
+export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
+  return {
+    overview: (raw.overview ?? '').trim(),
+    cast: (raw.credits?.cast ?? []).map((p) => ref(p, p.character || '')),
+    writers: seasonWriters(raw).map((w) => maker(w, w.role)),
+  };
+}
+
+/**
+ * What the window shows with a season chosen: its plot, cast and writers in place of the
+ * series' own. Whatever the season lacks, or all of it while none came, stays the series'.
+ */
+export function withSeason(
+  window: TitleWindow,
+  season: SeasonWindow | null,
+): Pick<TitleWindow, 'overview' | 'cast' | 'crew'> {
+  return {
+    overview: season?.overview || window.overview,
+    cast: season?.cast.length ? season.cast : window.cast,
+    crew: season?.writers.length
+      ? crewWith(window.heads, season.writers)
+      : window.crew,
+  };
+}
+
+/** The seasons worth choosing from: two at least, the specials (season 0) left out. */
+function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
+  if (media !== 'tv') return [];
+  const seasons = (raw.seasons ?? [])
+    .filter((s) => s.season_number > 0)
+    .sort((a, b) => a.season_number - b.season_number)
+    .map((s) => ({
+      n: s.season_number,
+      year: Number(s.air_date?.slice(0, 4)) || null,
+      episodes: s.episode_count ?? 0,
+      poster: s.poster_path || null,
+    }));
+  return seasons.length > 1 ? seasons : [];
+}
+
+/** The window by the details and, for a series, the season whose writers it names. */
+export function mapTitleWindow(
+  raw: TmdbDetails,
+  media: Media,
+  season: TmdbSeason = {},
+): TitleWindow {
   const item = toItem(raw, media);
-  const crew =
+  const heads = headsOf(raw);
+  const writers =
     media === 'movie'
-      ? (raw.credits?.crew ?? []).filter((c) => c.job === 'Director')
-      : (raw.created_by ?? []);
+      ? movieWriters(raw.credits?.crew ?? [])
+      : seasonWriters(season);
+  const crew = crewWith(
+    heads,
+    writers.map((w) => maker(w, w.role)),
+  );
   const seen = new Set<number>();
   const similar = [
     ...(raw.recommendations?.results ?? []),
@@ -195,8 +321,8 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     episode: episodeOf(raw, media),
     age: ageOf(raw, media),
     imdb,
-    crew: crew.map((p) => ref(p)),
-    crewRole: media === 'movie' ? 'Режиссёр' : 'Создатель',
+    crew,
+    heads,
     cast: (raw.credits?.cast ?? [])
       .slice(0, 14)
       .map((p) => ref(p, p.character || '')),
@@ -209,6 +335,7 @@ export function mapTitleWindow(raw: TmdbDetails, media: Media): TitleWindow {
     trailer: trailerOf(raw.videos?.results ?? []),
     season: next ? next.season : null,
     episodes: [...(last ? [last] : []), ...(next ? [next] : [])],
+    seasons: seasonsOf(raw, media),
   };
 }
 

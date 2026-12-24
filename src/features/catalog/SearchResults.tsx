@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useCatalogPlace, useCfg, useRecent } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -12,6 +12,7 @@ import { PeopleGrid } from './PeopleGrid';
 import { PlaceTitle } from './PlaceTitle';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
+import { FoldButton } from '../../shared/ui/FoldButton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
@@ -31,7 +32,6 @@ function Block(props: { title: string; children: ReactNode }) {
 
 /** The most columns the grid of titles has. */
 const WIDEST = 5;
-const FOLD = 'mt-4 h-10 px-4 text-sm hover:bg-mauve-900';
 
 /**
  * Own titles of a query: one row of them, as the people under them; «Все N» shows the rest
@@ -44,7 +44,6 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
   // Till the grid is measured (before the first paint), no more than its widest row: own
   // titles of one letter are hundreds.
   const row = columns || Math.min(cards.length, WIDEST);
-  const Icon = all ? ChevronUp : ChevronDown;
   return (
     <>
       {all ? (
@@ -62,21 +61,11 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
         </div>
       )}
       {cards.length > row && (
-        <button
-          type="button"
-          aria-expanded={all}
+        <FoldButton
+          open={all}
+          count={cards.length}
           onClick={() => setAll(!all)}
-          className={buttonClass('ghost', FOLD)}
-        >
-          {all ? (
-            'Свернуть'
-          ) : (
-            <span>
-              Все <span className="text-mauve-400">{cards.length}</span>
-            </span>
-          )}
-          <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
-        </button>
+        />
       )}
     </>
   );

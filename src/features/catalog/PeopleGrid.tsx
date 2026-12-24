@@ -1,8 +1,7 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useColumns } from '../../shared/lib/useColumns';
 import type { PersonRef } from '../../shared/tmdb/map';
-import { buttonClass } from '../../shared/ui/buttonClass';
+import { FoldButton } from '../../shared/ui/FoldButton';
 import { PEOPLE } from '../../shared/ui/grid';
 import { PersonCard } from './PersonCard';
 
@@ -24,7 +23,6 @@ export function PeopleGrid(props: {
   let rows = people.length;
   if (columns) rows = props.row ? columns : Math.max(2 * columns, 6);
   const shown = all ? people : people.slice(0, rows);
-  const Icon = all ? ChevronUp : ChevronDown;
   return (
     <>
       <div ref={grid} id={id} className={PEOPLE}>
@@ -33,25 +31,12 @@ export function PeopleGrid(props: {
         ))}
       </div>
       {people.length > rows && (
-        <button
-          type="button"
-          aria-expanded={all}
-          aria-controls={id}
+        <FoldButton
+          open={all}
+          count={people.length}
+          controls={id}
           onClick={() => setAll(!all)}
-          className={buttonClass(
-            'ghost',
-            'mt-4 h-10 px-4 text-sm hover:bg-mauve-900',
-          )}
-        >
-          {all ? (
-            'Свернуть'
-          ) : (
-            <span>
-              Все <span className="text-mauve-400">{people.length}</span>
-            </span>
-          )}
-          <Icon size={16} strokeWidth={2.2} aria-hidden="true" />
-        </button>
+        />
       )}
     </>
   );

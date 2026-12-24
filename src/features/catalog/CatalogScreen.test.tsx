@@ -275,7 +275,7 @@ it("without an OMDb key a card shows the memory's IMDb score and Oscars, a serie
   await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
   expect(
     await within(main()).findByRole('link', {
-      name: 'Матрица 1999, 2 ч 16 мин Фантастика рейтинг 8.7 № 118 в топе 4 «Оскара»',
+      name: 'Матрица 1999, 2 ч 16 мин Фантастика рейтинг 8.7 № 118 в топе Оскар 4',
     }),
   ).toBeVisible();
   expect(
@@ -310,7 +310,7 @@ it("a series' card: the score at once from the memory, the Emmy when OMDb has an
   );
   expect(
     await within(main()).findByRole('link', {
-      name: `${ARCANE} 2 «Эмми»`,
+      name: `${ARCANE} Эмми 2`,
     }),
   ).toBeVisible();
 });

@@ -6,6 +6,7 @@ import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
 import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import person2975 from '../backend/fixtures/tmdb/person-2975.json';
 import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
+import season1399 from '../backend/fixtures/tmdb/tv-1399-season-8.json';
 import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
 import type { OmdbTitle } from '../shared/omdb/client';
 import { omdbAward } from '../shared/omdb/map';
@@ -264,6 +265,9 @@ it("the disk keeps OMDb's answers, awards and opened windows; not searches, the 
   expect(keepOnDisk(q(['tmdb', 'search', 'матрица']), opened)).toBe(false);
   // A new kind of query stays in memory until the disk is told to keep it.
   expect(keepOnDisk(q(['tmdb', 'season', 1399, 1]), opened)).toBe(false);
+  expect(keepOnDisk(q(['tmdb', 'season-window', 1399, 1]), opened)).toBe(
+    false,
+  );
   expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
   // A refetch that failed keeps its answer; a first try that failed has none.
   expect(keepOnDisk(q(['omdb', 'tv', 'tt1'], 'error'), opened)).toBe(true);
@@ -321,7 +325,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
   const kept = [
     { award: omdbAward((omdbTitles as Record<string, OmdbTitle>).tt0133093!) },
     mapTitleWindow(film, 'movie'),
-    mapTitleWindow(series, 'tv'),
+    mapTitleWindow(series, 'tv', season1399),
     mapCollection(collection2344 as TmdbCollection),
     mapPersonWindow(person2975 as TmdbPerson),
     awardsOf(awards603 as WikidataAnswer),
@@ -339,6 +343,9 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     11: '84c8b7c4',
     12: 'ebb6a9d1',
     13: '79177a79',
+    19: 'f697bc61',
+    20: '8284d716',
+    21: '4acd5366',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });

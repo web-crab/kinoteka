@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toAward } from './awards';
+import { toAward, toAwards } from './awards';
 import type { Card, Facts } from './card';
 import {
   chipGroups,
@@ -34,7 +34,7 @@ const card = (
     rating: null,
     top: null,
     topKind: null,
-    award: null,
+    awards: null,
     facts: {
       year: null,
       genres: [],
@@ -64,19 +64,27 @@ const MATRIX = film(
   1,
   'Матрица',
   { year: 1999, genres: ['Action', 'Sci-Fi'], runtime: 136 },
-  { rating: 8.7, top: 118, topKind: 'film', award: toAward('oscar', true, 4) },
+  {
+    rating: 8.7,
+    top: 118,
+    topKind: 'film',
+    awards: toAwards([toAward('oscar', true, 4)]),
+  },
 );
 const AMELIE = film(
   2,
   'Амели',
   { year: 2001, genres: ['Comedy', 'Romance'], runtime: 122 },
-  { rating: 8.3, award: toAward('oscar', false, 5) },
+  { rating: 8.3, awards: toAwards([toAward('oscar', false, 5)]) },
 );
 const JAWS = film(
   3,
   'Челюсти',
   { year: 1975, genres: ['Adventure', 'Thriller'], runtime: 124 },
-  { rating: 7.9, award: toAward('oscar', true, 3) },
+  {
+    rating: 7.9,
+    awards: toAwards([toAward('globe', true, 1), toAward('oscar', true, 3)]),
+  },
 );
 const LEON = film(
   4,
@@ -88,7 +96,10 @@ const TERMINAL = film(
   5,
   'Терминал',
   { year: 2004, genres: ['Comedy', 'Drama', 'Romance'], runtime: 128 },
-  { rating: 7.4, award: toAward('oscar', false, 1) },
+  {
+    rating: 7.4,
+    awards: toAwards([toAward('globe', true, 1), toAward('oscar', false, 1)]),
+  },
 );
 const PIANIST = film(
   6,
@@ -110,7 +121,12 @@ const CHERNOBYL = series(
     episodes: 5,
     ended: 2019,
   },
-  { rating: 9.3, top: 3, topKind: 'series', award: toAward('emmy', true, 10) },
+  {
+    rating: 9.3,
+    top: 3,
+    topKind: 'series',
+    awards: toAwards([toAward('emmy', true, 10)]),
+  },
 );
 const OFFICE = series(
   12,
@@ -129,7 +145,7 @@ const RUNNING = series(
   13,
   'Идёт',
   { year: 2022, genres: ['Crime', 'Drama'], runtime: 55, seasons: 3 },
-  { rating: 8.4, award: toAward('emmy', true, 2) },
+  { rating: 8.4, awards: toAwards([toAward('emmy', true, 2)]) },
 );
 const NO_MINUTES = series(
   14,
@@ -144,7 +160,12 @@ const SPIRITED = card(
   21,
   'Унесённые призраками',
   { year: 2001, genres: ['Adventure', 'Animation', 'Family'], runtime: 125 },
-  { rating: 8.6, top: 1, topKind: 'cartoon', award: toAward('oscar', true, 1) },
+  {
+    rating: 8.6,
+    top: 1,
+    topKind: 'cartoon',
+    awards: toAwards([toAward('oscar', true, 1)]),
+  },
 );
 const FLOW = card(
   'cartoon',
@@ -155,7 +176,7 @@ const FLOW = card(
     rating: 7.9,
     top: 60,
     topKind: 'cartoon',
-    award: toAward('oscar', true, 1),
+    awards: toAwards([toAward('oscar', true, 1)]),
   },
 );
 const MINIONS = card(
@@ -177,7 +198,7 @@ const SPIDER = card(
   25,
   'Через вселенные',
   { year: 2018, genres: ['Action', 'Adventure', 'Animation'], runtime: 117 },
-  { rating: 8.4, award: toAward('oscar', true, 1) },
+  { rating: 8.4, awards: toAwards([toAward('oscar', true, 1)]) },
 );
 const CARTOONS = [SPIRITED, FLOW, MINIONS, GRAVE, SPIDER];
 
@@ -423,8 +444,8 @@ describe('refineCards', () => {
   });
 
   it('an acclaimed film: an Oscar won, a place in the films` top, or 8.0', () => {
-    // «Амели» by its score, «Челюсти» by the Oscar, «Леон» by the place; a nomination
-    // alone («Терминал») is not enough.
+    // «Амели» by its score, «Челюсти» by the Oscar among its prizes, «Леон» by the place;
+    // a nomination is not enough, nor is a Golden Globe won beside it («Терминал»).
     expect(only(FILMS, { best: true })).toEqual([
       'Матрица',
       'Амели',

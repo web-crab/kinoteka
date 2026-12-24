@@ -317,11 +317,12 @@ const ACCLAIMED: Record<Kind, number> = {
  * Acclaimed: an Oscar won, a place in the top of films or of series, or a high score. The
  * tops of cartoons and of animated series do not count: their 250th places are 6.9 and
  * 7.8 (the memory of December 2026), nearly every known one stands there. Nor does an
- * Emmy: it is known only of the cards the screen has shown.
+ * Emmy: it is known only of the cards the screen has shown. Nor a Golden Globe: the user
+ * named the Oscar.
  */
 function acclaimed(card: Card): boolean {
   if ((card.rating ?? 0) >= ACCLAIMED[card.item.kind]) return true;
-  if (card.award?.name === 'oscar' && card.award.won) return true;
+  if (card.awards?.list.some((a) => a.name === 'oscar' && a.won)) return true;
   return (
     card.top !== null && (card.topKind === 'film' || card.topKind === 'series')
   );

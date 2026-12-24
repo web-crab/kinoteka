@@ -22,7 +22,7 @@ export function toItem(raw: TmdbListItem, media?: Media): Item {
 }
 
 /** What a person is known for, as a line under the face; nothing for the rarer crafts. */
-export const DEPARTMENTS = new Map([
+const DEPARTMENTS = new Map([
   ['Acting', 'Актёр'],
   ['Directing', 'Режиссёр'],
   ['Writing', 'Сценарист'],

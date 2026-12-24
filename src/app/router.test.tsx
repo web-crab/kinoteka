@@ -338,14 +338,14 @@ describe('cards are links', () => {
     const film = await renderApp({ path: '/movie/603' });
     expect(
       await within(await win('Матрица')).findByRole('link', {
-        name: 'Лана Вачовски',
+        name: /Лана Вачовски/,
       }),
     ).toHaveAttribute('href', '/kinoteka/person/9340');
     film.unmount();
     await renderApp({ path: '/person/2975' });
     const awards = await screen.findByRole('region', { name: 'Награды' });
     expect(
-      await within(awards).findByRole('link', { name: /^«Эмми» 1997/ }),
+      await within(awards).findByRole('link', { name: /^Эмми 1997/ }),
     ).toHaveAttribute('href', '/kinoteka/movie/133958');
   });
 });

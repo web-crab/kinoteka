@@ -145,11 +145,10 @@ describe('fake memory', () => {
     });
     // «Аниматрица» is a video on IMDb: the memory keeps no films of video.
     expect(memory.title({ media: 'movie', tmdb: 55931 })).toBeNull();
-    expect(memory.oscar({ media: 'movie', tmdb: 13 })).toMatchObject({
-      won: true,
-      count: 6,
-    });
-    expect(memory.oscar({ media: 'tv', tmdb: 1399 })).toBeNull();
+    expect(memory.awards({ media: 'movie', tmdb: 13 })).toMatchObject([
+      { name: 'oscar', won: true, count: 6 },
+    ]);
+    expect(memory.awards({ media: 'tv', tmdb: 1399 })).toEqual([]);
     expect(memory.tops.film).toHaveLength(250);
     expect(memory.tops.film[117]).toMatchObject({ id: 'movie:603' });
     expect(memory.tops.cartoon[10]).toMatchObject({ id: 'movie:129' });
@@ -233,6 +232,12 @@ describe('fake backend', () => {
     await expect(tmdb.person(2975)).resolves.toMatchObject({
       name: 'Лоренс Фишбёрн',
       external_ids: { imdb_id: 'nm0000401' },
+    });
+    await expect(tmdb.seasonWindow(1399, 1)).resolves.toMatchObject({
+      season_number: 1,
+    });
+    await expect(tmdb.seasonWindow(1399, 9)).rejects.toMatchObject({
+      status: 404,
     });
     await expect(tmdb.collection(1)).rejects.toMatchObject({ status: 404 });
   });

@@ -16,6 +16,7 @@ import { Trailer } from '../features/title/Trailer';
 import SettingsPage from '../features/settings/SettingsPage';
 import TagsPage from '../features/tags/TagsPage';
 import { StillViewer } from '../features/title/Stills';
+import { readSeason, type SeasonSearch } from '../shared/domain/season';
 import { TitlePage } from '../features/title/TitlePage';
 import { readCatalogSearch } from '../shared/domain/place';
 import { tmdbOf } from '../shared/sources';
@@ -126,15 +127,31 @@ const tvRoute = createRoute({
   getParentRoute: () => windowRoute,
   path: 'tv/$id',
   params: tmdbId,
+  validateSearch: readSeason,
   remountDeps,
   loader: titleLoader('tv'),
   component: TvWindow,
 });
 
 function TvWindow(): ReactNode {
+  const { season } = tvRoute.useSearch();
+  const navigate = tvRoute.useNavigate();
+  // The season is no step of history, like a person's tab: «Назад» leaves the window.
+  const setSeason = (n: number | null) =>
+    void navigate({
+      to: '.',
+      search: (s: SeasonSearch) => ({ ...s, season: n ?? undefined }),
+      replace: true,
+      state: true,
+    });
   return (
     <>
-      <TitlePage media="tv" id={tvRoute.useParams().id} />
+      <TitlePage
+        media="tv"
+        id={tvRoute.useParams().id}
+        season={season}
+        onSeason={setSeason}
+      />
       <Outlet />
     </>
   );

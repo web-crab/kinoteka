@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest';
 import collectionFixture from '../../backend/fixtures/tmdb/collection-2344.json';
 import movieFixture from '../../backend/fixtures/tmdb/movie-603.json';
 import tvFixture from '../../backend/fixtures/tmdb/tv-1399.json';
-import type { TmdbCollection, TmdbDetails } from './types';
-import { ageOf, mapCollection, mapSeason, mapTitleWindow } from './window';
+import type { TmdbCollection, TmdbDetails, TmdbSeason } from './types';
+import season1 from '../../backend/fixtures/tmdb/tv-1399-season-1.json';
+import season8 from '../../backend/fixtures/tmdb/tv-1399-season-8.json';
+import {
+  ageOf,
+  mapCollection,
+  mapSeason,
+  mapSeasonWindow,
+  mapTitleWindow,
+  withSeason,
+} from './window';
 
 const movie = (): TmdbDetails => structuredClone(movieFixture);
 const tv = (): TmdbDetails => structuredClone(tvFixture);
@@ -22,21 +31,21 @@ describe('mapTitleWindow', () => {
         id: 9340,
         name: 'Лана Вачовски',
         photo: '/4nE4ttPQBuw1virOz0LYT08c1Vm.jpg',
-        sub: '',
+        sub: 'Режиссёр, сценарист',
       },
       {
         id: 9339,
         name: 'Лилли Вачовски',
         photo: '/rCScAjSpeKA19BLNR07MqNNeeTT.jpg',
-        sub: '',
+        sub: 'Режиссёр, сценарист',
       },
     ]);
-    expect(w.crewRole).toBe('Режиссёр');
     expect(w.cast).toHaveLength(14);
     expect(w.cast[0]).toMatchObject({ name: 'Киану Ривз', sub: 'Нео' });
     expect(w.collection).toEqual({ id: 2344, name: 'Матрица (Коллекция)' });
-    // Years, length, genres and the score are the card's, from the IMDb memory.
-    for (const key of ['rating', 'facts', 'genres', 'runtime', 'seasons']) {
+    // Years, length, genres and the score are the card's, from the IMDb memory (the
+    // count of seasons too: `seasons` here is their posters).
+    for (const key of ['rating', 'facts', 'genres', 'runtime']) {
       expect(w).not.toHaveProperty(key);
     }
   });
@@ -46,11 +55,99 @@ describe('mapTitleWindow', () => {
     expect(w.countries).toBe('США');
     expect(w.episode).toBe('серия ≈ 1 ч');
     expect(w.age).toBe('18+');
-    expect(w.crewRole).toBe('Создатель');
-    expect(w.crew.map((p) => p.name)).toEqual(['Дэвид Бениофф', 'Д. Б. Уайсс']);
+    expect(w.crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Создатель'],
+      ['Д. Б. Уайсс', 'Создатель'],
+    ]);
     expect(w.imdb).toBe('tt0944947');
     expect(w.collection).toBeNull();
     expect(w.backdrop).toBe('');
+  });
+
+  /** The makers in the window: a name and the roles under it. */
+  const makers = (
+    raw: TmdbDetails,
+    media: 'movie' | 'tv',
+    season?: TmdbSeason,
+  ) => mapTitleWindow(raw, media, season).crew.map((p) => [p.name, p.sub]);
+  const did = (id: number, name: string, job: string) => ({ id, name, job });
+
+  it('the makers of a film: the directors, then who wrote the script, each once', () => {
+    const raw = movie();
+    raw.credits = {
+      crew: [
+        did(3, 'Сценарист', 'Screenplay'),
+        did(2, 'Оба', 'Writer'),
+        did(1, 'Режиссёр', 'Director'),
+        did(2, 'Оба', 'Director'),
+        did(2, 'Оба', 'Screenplay'),
+      ],
+    };
+    expect(makers(raw, 'movie')).toEqual([
+      ['Режиссёр', 'Режиссёр'],
+      ['Оба', 'Режиссёр, сценарист'],
+      ['Сценарист', 'Сценарист'],
+    ]);
+  });
+
+  it('the author of the book comes last', () => {
+    const raw = movie();
+    raw.credits = {
+      crew: [
+        did(3, 'Роулинг', 'Novel'),
+        did(2, 'Сценарист', 'Screenplay'),
+        did(1, 'Режиссёр', 'Director'),
+      ],
+    };
+    expect(makers(raw, 'movie')).toEqual([
+      ['Режиссёр', 'Режиссёр'],
+      ['Сценарист', 'Сценарист'],
+      ['Роулинг', 'Автор книги'],
+    ]);
+  });
+
+  it('who directed it is not named the author of the book too', () => {
+    const raw = movie();
+    raw.credits = {
+      crew: [did(1, 'Кинг', 'Novel'), did(1, 'Кинг', 'Director')],
+    };
+    expect(makers(raw, 'movie')).toEqual([['Кинг', 'Режиссёр']]);
+  });
+
+  it('a series: its creators, named so only without another role, the directors, then the writers of the season', () => {
+    const raw = tv();
+    // The credits of a series name few of its writers: the season's do.
+    raw.credits = {
+      crew: [did(7, 'Режиссёр', 'Director'), did(8, 'Не отсюда', 'Writer')],
+    };
+    const season = {
+      episodes: [{ air_date: '2019-04-14' }],
+      aggregate_credits: {
+        crew: [
+          [9, 'Сценарист', 'Teleplay'] as const,
+          [raw.created_by![0]!.id, 'Дэвид Бениофф', 'Writer'] as const,
+          [10, 'Мартин', 'Novel'] as const,
+        ].map(([id, name, job]) => ({
+          id,
+          name,
+          jobs: [{ job, episode_count: 1 }],
+        })),
+      },
+    };
+    expect(makers(raw, 'tv', season)).toEqual([
+      ['Дэвид Бениофф', 'Сценарист'],
+      ['Д. Б. Уайсс', 'Создатель'],
+      ['Режиссёр', 'Режиссёр'],
+      ['Сценарист', 'Сценарист'],
+      ['Мартин', 'Автор книги'],
+    ]);
+  });
+
+  it('an anime names its chief director', () => {
+    const raw = tv();
+    raw.created_by = [];
+    raw.credits = { crew: [did(1, 'Главный режиссёр', 'Series Director')] };
+    expect(makers(raw, 'tv')).toEqual([['Главный режиссёр', 'Режиссёр']]);
   });
 
   it('no more than three countries, in Russian', () => {
@@ -320,5 +417,107 @@ describe('the plot, the trailer and the schedule', () => {
       { season: 3, episode: 6, date: '2027-01-03' },
       { season: 3, episode: 7, date: '2027-01-10', finale: true },
     ]);
+  });
+});
+
+describe('the seasons of a series', () => {
+  const tv = tvFixture as TmdbDetails;
+  const season = (n: number, air_date: string | null = '2020-01-01') => ({
+    season_number: n,
+    air_date,
+    episode_count: n === 3 ? 0 : 8,
+    poster_path: null,
+  });
+
+  it('come in order, the specials left out', () => {
+    const w = mapTitleWindow(tv, 'tv');
+    expect(w.seasons.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(w.seasons[0]).toEqual({
+      n: 1,
+      year: 2011,
+      episodes: 10,
+      poster: '/uJf2z3T3SbaAElNnR8A6EaPPZHj.jpg',
+    });
+    expect(w.seasons[7]!.poster).toBeNull();
+  });
+
+  it('are none for a film and for a series of one season', () => {
+    expect(
+      mapTitleWindow(movieFixture as TmdbDetails, 'movie').seasons,
+    ).toEqual([]);
+    expect(
+      mapTitleWindow({ ...tv, seasons: [season(0), season(1)] }, 'tv').seasons,
+    ).toEqual([]);
+  });
+
+  it('a season with no day yet has no year', () => {
+    const ahead = { ...tv, seasons: [season(2), season(1), season(3, null)] };
+    const { seasons } = mapTitleWindow(ahead, 'tv');
+    expect(seasons.map((s) => s.n)).toEqual([1, 2, 3]);
+    expect(seasons[2]).toEqual({ n: 3, year: null, episodes: 0, poster: null });
+  });
+});
+
+describe('a chosen season', () => {
+  it('gives its plot and all its regulars, the character under the name', () => {
+    const w = mapSeasonWindow(season1);
+    expect(w.overview).toMatch(/^Нед Старк/);
+    expect(w.cast).toHaveLength(19);
+    expect(w.cast[2]).toEqual({
+      id: 48,
+      name: 'Шон Бин',
+      photo: '/kTjiABk3TJ3yI0Cto5RsvyT6V3o.jpg',
+      sub: 'Eddard Stark',
+    });
+  });
+
+  it('an empty answer is no plot, no cast and no writers', () => {
+    const none = { overview: '', cast: [], writers: [] };
+    expect(mapSeasonWindow({})).toEqual(none);
+    expect(mapSeasonWindow({ overview: '  ', credits: {} })).toEqual(none);
+  });
+
+  it('gives its writers: who wrote half of its episodes, the author of the book', () => {
+    expect(
+      mapSeasonWindow(season1).writers.map((w) => [w.name, w.roles]),
+    ).toEqual([
+      ['Сценарист первого сезона', ['Сценарист']],
+      ['Джордж Р. Р. Мартин', ['Автор книги']],
+    ]);
+  });
+
+  it("its writers stand among the makers in place of the series' own", () => {
+    const series = mapTitleWindow(tv(), 'tv', season8);
+    expect(series.crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Сценарист'],
+      ['Д. Б. Уайсс', 'Сценарист'],
+      ['Джордж Р. Р. Мартин', 'Автор книги'],
+    ]);
+    const { crew } = withSeason(series, mapSeasonWindow(season1));
+    // The creators wrote less than half of this one.
+    expect(crew.map((p) => [p.name, p.sub])).toEqual([
+      ['Дэвид Бениофф', 'Создатель'],
+      ['Д. Б. Уайсс', 'Создатель'],
+      ['Сценарист первого сезона', 'Сценарист'],
+      ['Джордж Р. Р. Мартин', 'Автор книги'],
+    ]);
+  });
+
+  it("what a season lacks stays the series': no season, an empty one", () => {
+    const series = mapTitleWindow(tv(), 'tv', season8);
+    const own = {
+      overview: series.overview,
+      cast: series.cast,
+      crew: series.crew,
+    };
+    expect(withSeason(series, null)).toEqual(own);
+    expect(withSeason(series, mapSeasonWindow({}))).toEqual(own);
+  });
+
+  it("a season's plot and cast stand in for the series' own", () => {
+    const season = mapSeasonWindow(season1);
+    const shown = withSeason(mapTitleWindow(tv(), 'tv', season8), season);
+    expect(shown.overview).toBe(season.overview);
+    expect(shown.cast).toBe(season.cast);
   });
 });

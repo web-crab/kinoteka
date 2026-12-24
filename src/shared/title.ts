@@ -9,8 +9,12 @@ import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
-import type { Episode, TitleWindow } from './tmdb/window';
-import { titleOptions, useTitleWindow } from './tmdb/windowQueries';
+import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
+import {
+  titleOptions,
+  useSeasonWindow,
+  useTitleWindow,
+} from './tmdb/windowQueries';
 
 const NO_STILLS: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
@@ -90,6 +94,17 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
       ? comingEpisodes(data.episodes, dayOf(new Date()))
       : NO_EPISODES,
   };
+}
+
+/**
+ * The season chosen in a series' window: its plot and regulars. null while none is chosen,
+ * while it is on its way and when it did not come: the series' own stay on the screen.
+ */
+export function useSeason(
+  id: number,
+  season: number | null,
+): SeasonWindow | null {
+  return useSeasonWindow(id, season).data ?? null;
 }
 
 /** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */

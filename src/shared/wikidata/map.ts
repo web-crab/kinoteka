@@ -1,3 +1,4 @@
+import { capital } from '../domain/titleMeta';
 import type { AwardName } from '../domain/awards';
 import type { Media } from '../domain/types';
 import type { WikidataAnswer } from './client';
@@ -21,8 +22,6 @@ const PREFIX = {
   oscar: 'Academy Award for ',
   emmy: 'Primetime Emmy Award for ',
 } as const;
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // «Лучший», «лучшая», «Лучшее», «Лучшие»; Wikidata's English «Best», «Outstanding».
 const BEST = /^(?:лучш(?:ий|ая|ее|ие)|best|outstanding)\s+(?=\S)/i;

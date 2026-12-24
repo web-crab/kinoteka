@@ -383,3 +383,59 @@ test('the arrows walk the list the window was opened from; Esc still closes the 
   await expect(win).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
 });
+
+test('the seasons of a series: one row of posters under the header, «Все» for the rest; a season shows its cast, «Назад» leaves the window', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await statusTab(page, 'Брошено').click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Игра престолов/ })
+    .click();
+  const win = page.getByRole('dialog');
+  const seasons = win.getByRole('region', { name: 'Сезоны' });
+  const posters = seasons.getByRole('button', { name: /^\d+ сезон/ });
+  // Eight seasons: seven in a row on a computer, four on a phone, the rest by the button.
+  await expect(posters).toHaveCount(wide(page) ? 7 : 4);
+  const boxes = await posters.evaluateAll((all) =>
+    all.map((b) => Math.round(b.getBoundingClientRect().top)),
+  );
+  expect(new Set(boxes).size).toBe(1);
+  const about = win.getByRole('region', { name: 'О чём' });
+  expect((await seasons.boundingBox())!.y).toBeLessThan(
+    (await about.boundingBox())!.y,
+  );
+  await seasons.getByRole('button', { name: /^Все 8/ }).click();
+  await expect(posters).toHaveCount(8);
+
+  await posters.first().click();
+  await expect(page).toHaveURL(/season=1/);
+  await expect(
+    win.getByRole('region', { name: 'В ролях' }).getByText('Шон Бин'),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/season=/);
+});
+
+test('a season past the first row, opened by a link: the rows stay open when another is chosen', async ({
+  page,
+}) => {
+  await page.goto('tv/1399?season=8');
+  await login(page);
+  const seasons = page
+    .getByRole('dialog')
+    .getByRole('region', { name: 'Сезоны' });
+  const posters = seasons.getByRole('button', { name: /^\d+ сезон/ });
+  await expect(posters).toHaveCount(8);
+  await expect(posters.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(seasons.getByRole('button', { name: 'Свернуть' })).toBeVisible();
+  await posters.nth(1).click();
+  await expect(posters.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(posters).toHaveCount(8);
+  // Only the button folds the rows.
+  await seasons.getByRole('button', { name: 'Свернуть' }).click();
+  await expect(posters).not.toHaveCount(8);
+});

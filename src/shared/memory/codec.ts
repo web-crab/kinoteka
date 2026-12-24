@@ -221,6 +221,10 @@ export function readRow(table: TitleTable, id: number): TitleRow | null {
   return row;
 }
 
+/** A title's key by its TMDB id: «m603» a film, «t1399» a series. */
+export const titleKey = (t: { media: 'movie' | 'tv'; tmdb: number }): string =>
+  `${t.media === 'movie' ? 'm' : 't'}${t.tmdb}`;
+
 /** 68646 → «tt0068646». */
 export const imdbId = (n: number): string => `tt${String(n).padStart(7, '0')}`;
 

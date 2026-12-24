@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  capital,
   countryName,
   genreNames,
-  genresText,
   runtimeText,
   seasonsText,
   yearsOf,
@@ -73,10 +73,10 @@ describe('the panel of a card', () => {
     expect(seasonsText(3, 0, true)).toBe('3 сез.');
   });
 
-  it('genres: the first one capitalized, comma between', () => {
-    expect(genresText(['фантастика', 'боевик'])).toBe('Фантастика, боевик');
-    expect(genresText(['НФ и фэнтези'])).toBe('НФ и фэнтези');
-    expect(genresText([])).toBe('');
+  it('capital: the first letter upper case, the rest untouched; empty stays empty', () => {
+    expect(capital('фантастика, боевик')).toBe('Фантастика, боевик');
+    expect(capital('НФ и фэнтези')).toBe('НФ и фэнтези');
+    expect(capital('')).toBe('');
   });
 });
 
