@@ -1,81 +1,79 @@
 import {
-  nominationsText,
+  AWARD_NAMES,
   toAward,
+  toAwards,
   type Award,
+  type Awards,
 } from '../../shared/domain/awards';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { Statuette } from '../../shared/ui/Statuette';
+import { Laurels } from '../../shared/ui/Laurels';
 import { filmAwards } from '../../shared/wikidata/map';
 import { useAwards } from '../../shared/wikidata/queries';
 
-const NO_LIST = { wins: [] as string[], noms: [] as string[] };
+/** A number after a name: «Оскар 11»; coral for wins, light for the greyer nominations. */
+function Num(props: { children: number; won: boolean }) {
+  return (
+    <span
+      className={cx(
+        'font-bold tabular-nums',
+        props.won ? 'text-accent' : 'text-mauve-300',
+      )}
+    >
+      {props.children}
+    </span>
+  );
+}
 
 /**
  * The categories in running text, a few lines instead of a column: the first as written,
- * the rest in small letters.
+ * the rest in small letters. One won more than once (two actors of a film) stands once,
+ * with the times.
  */
-function Lines(props: { names: readonly string[]; dim?: boolean }) {
+function Lines(props: { names: readonly string[]; won: boolean }) {
+  const times = new Map<string, number>();
+  for (const name of props.names) times.set(name, (times.get(name) ?? 0) + 1);
   return (
     <ul
       className={cx(
         'm-0 mt-1.5 list-none p-0 text-sm leading-snug',
-        props.dim ? 'text-mauve-300' : 'text-mauve-100',
+        props.won ? 'text-mauve-100' : 'text-mauve-400',
       )}
     >
-      {props.names.map((name, i) => (
+      {[...times].map(([name, n], i) => (
         <li key={name} className="inline">
           {i > 0 && ', '}
           {i > 0 ? name.charAt(0).toLowerCase() + name.slice(1) : name}
+          {n > 1 && (
+            <>
+              {' '}
+              <Num won={props.won}>{n}</Num>
+            </>
+          )}
         </li>
       ))}
     </ul>
   );
 }
 
-/**
- * The Oscars of a film (the Emmys of a series) beside the plot: the number from
- * the title's card (the memory's Oscars, OMDb's Emmys: at once), the categories from
- * Wikidata (first time 3–8 s; grey bars until). A series shows the number alone. No number
- * and no entries: no panel.
- */
-export function AwardsPanel(props: {
-  media: Media;
-  imdb: string | null;
-  /** The title's card's award. */
-  award: Award | null;
-}) {
-  const { media, imdb } = props;
-  const name = media === 'movie' ? 'oscar' : 'emmy';
-  // A series' Emmys are dozens, and Wikidata knows only some: the number alone.
-  const wd = useAwards(media === 'movie' ? imdb : null);
-  const fromCard = props.award?.name === name ? props.award : null;
-  const list = wd.data ? filmAwards(wd.data, 'oscar') : NO_LIST;
-  const head =
-    fromCard ??
-    (list.wins.length
-      ? toAward(name, true, list.wins.length)
-      : list.noms.length
-        ? toAward(name, false, list.noms.length)
-        : null);
-  if (!head) return null;
-  const solo = media === 'tv';
-  const loading = !solo && wd.isPending && imdb !== null;
+/** One prize: how many («Оскар 11»; without a win «Оскар, номинации 2»), and for what. */
+function Prize(props: { award: Award; loading: boolean }) {
+  const { award } = props;
+  const { wins, noms } = award.categories ?? { wins: [], noms: [] };
   return (
-    <section
-      aria-label="Награды"
-      className={cx(
-        'rounded-xl border border-mauve-800 bg-mauve-900 lg:ml-auto lg:flex-none',
-        solo ? 'self-start px-4 py-2.5' : 'px-4 py-3.5 lg:w-[320px]',
-      )}
-    >
-      <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
-        {head.won && <Statuette award={head.name} size={20} />}
-        {head.text}
+    <div className="mt-3 border-t border-mauve-800 pt-2.5">
+      <div
+        className={cx(
+          'text-sm font-bold',
+          award.won ? 'text-mauve-50' : 'text-mauve-400',
+        )}
+      >
+        {AWARD_NAMES[award.name]}
+        {!award.won && ', номинации'} <Num won={award.won}>{award.count}</Num>
       </div>
-      {loading ? (
+      {props.loading && (
         <div aria-hidden="true" className="mt-2.5 flex flex-col gap-2.5">
-          {Array.from({ length: Math.min(head.count, 4) }, (_, i) => (
+          {Array.from({ length: Math.min(award.count, 4) }, (_, i) => (
             <span
               key={i}
               className="block h-4 rounded bg-mauve-800 motion-safe:animate-pulse"
@@ -83,19 +81,62 @@ export function AwardsPanel(props: {
             />
           ))}
         </div>
-      ) : (
-        !solo && (
-          <>
-            {head.won && list.wins.length > 0 && <Lines names={list.wins} />}
-            {head.won && list.noms.length > 0 && (
-              <div className="mt-3 text-sm font-bold text-mauve-100">
-                {nominationsText(list.noms.length)}
-              </div>
-            )}
-            {list.noms.length > 0 && <Lines names={list.noms} dim />}
-          </>
-        )
       )}
+      {wins.length > 0 && <Lines names={wins} won />}
+      {award.won && noms.length > 0 && (
+        <div className="mt-2 text-sm font-bold text-mauve-400">
+          Номинации <Num won={false}>{noms.length}</Num>
+        </div>
+      )}
+      {noms.length > 0 && <Lines names={noms} won={false} />}
+    </div>
+  );
+}
+
+/**
+ * A title's awards beside the plot: all together between the laurels, then each prize with
+ * its categories, the ones won first. The numbers are the card's, the Globes' categories
+ * the memory's; the Oscars' come from Wikidata (first time 3–8 s; grey bars until). A
+ * series' Emmys are dozens, and Wikidata knows only some: the number alone. No awards: no
+ * panel.
+ */
+export function AwardsPanel(props: {
+  media: Media;
+  imdb: string | null;
+  /** The title's card's awards. */
+  awards: Awards | null;
+}) {
+  const { media, imdb } = props;
+  const wd = useAwards(media === 'movie' ? imdb : null);
+  const list = props.awards?.list ?? [];
+  const known = list.find((a) => a.name === 'oscar');
+  const categories = wd.data && filmAwards(wd.data, 'oscar');
+  const found =
+    categories && (categories.wins.length || categories.noms.length);
+  const oscar =
+    known ??
+    (found ? toAward('oscar', categories.wins.length > 0, found) : undefined);
+  const awards = toAwards([
+    ...(oscar ? [{ ...oscar, categories }] : []),
+    ...list.filter((a) => a !== known),
+  ]);
+  if (!awards) return null;
+  return (
+    <section
+      aria-label="Награды"
+      className="rounded-xl border border-mauve-800 bg-mauve-900 px-4 py-3.5 lg:ml-auto lg:w-[320px] lg:flex-none"
+    >
+      <div className="flex items-center gap-2 text-[15px] font-bold text-mauve-50">
+        Награды
+        <Laurels nomination={!awards.won}>{awards.count}</Laurels>
+      </div>
+      {awards.list.map((award) => (
+        <Prize
+          key={award.name}
+          award={award}
+          loading={award.name === 'oscar' && wd.isPending && imdb !== null}
+        />
+      ))}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { KINDS, mediaOf } from '../memory/build';
 import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
-import type { Award } from './awards';
+import { toAwards, type Award, type Awards } from './awards';
 import {
   genreNames,
   genresText,
@@ -19,11 +19,11 @@ export interface Card {
    * «1999, 2 ч 16 мин», «2021–2024, 2 сез., 18 сер.»; the years alone without them.
    */
   line: string;
-  /** The line under it: «Боевик, фантастика»; '' none. */
+  /** The line under it, the most telling genre: «Фантастика»; '' none. */
   genreLine: string;
   /** The line's years, for the window: «1999», «2021–2024». */
   years: string;
-  /** The line's genres, for the window: «боевик, фантастика»; '' none. */
+  /** All the genres, for the window: «фантастика, боевик»; '' none. */
   genres: string;
   /** IMDb's score, the lists sort by it. Null: not in the memory («—»); undefined: no memory. */
   rating: number | null | undefined;
@@ -31,7 +31,8 @@ export interface Card {
   top: number | null;
   /** The top `top` is a place of, where its window's plate leads; null outside them. */
   topKind: KindFilter | null;
-  award: Award | null;
+  /** All its prizes together; null without any, or while the Emmys are asked. */
+  awards: Awards | null;
   /** A film's length or a series' seasons, for the window: «2 ч 16 мин», «8 сезонов, 73 серии»; '' none. */
   more: string;
   /**
@@ -89,13 +90,13 @@ export function toCard(
   return {
     item,
     line: [years, more(true)].filter(Boolean).join(', '),
-    genreLine: genresText(genres),
+    genreLine: genresText(genres.slice(0, 1)),
     years,
     genres: genres.join(', '),
     rating: memory ? (row ? row.score10 / 10 : null) : undefined,
     top,
     topKind,
-    award: memory?.oscar(item) ?? null,
+    awards: toAwards(memory?.awards(item) ?? []),
     more: more(),
     status: options.status,
     imdb: row?.imdb ? imdbId(row.imdb) : '',
@@ -103,8 +104,12 @@ export function toCard(
   };
 }
 
-/** The card with a series' Emmys from OMDb; the memory's Oscars stay. */
-export function withEmmy(card: Card, emmy: Award | null): Card {
-  if (!emmy || card.award) return card;
-  return { ...card, award: emmy };
+/**
+ * The card with a series' Emmys from OMDb, before the memory's prizes. Undefined, the answer
+ * is still to come: no awards till then, or the number would jump.
+ */
+export function withEmmy(card: Card, emmy: Award | null | undefined): Card {
+  if (emmy === undefined) return card.awards ? { ...card, awards: null } : card;
+  if (!emmy) return card;
+  return { ...card, awards: toAwards([emmy, ...(card.awards?.list ?? [])]) };
 }

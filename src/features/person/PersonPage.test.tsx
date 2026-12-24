@@ -18,7 +18,7 @@ const awards = () => within(win()).findByRole('region', { name: 'Награды'
 it('an award card opens its work', async () => {
   const { user, router } = await renderApp({ path: '/person/2975' });
   const region = await awards();
-  await user.click(within(region).getByRole('link', { name: /^«Эмми» 1997/ }));
+  await user.click(within(region).getByRole('link', { name: /^Эмми 1997/ }));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/movie/133958'),
   );
@@ -51,7 +51,7 @@ it('profession tabs', async () => {
   expect(cards).toHaveLength(1);
   // The score is the memory's: the card shows it before it is in sight.
   expect(cards[0]).toHaveAccessibleName(
-    /^Топчик Матрица 1999, 2 ч 16 мин Боевик, фантастика рейтинг 8\.7/,
+    /^Топчик Матрица 1999, 2 ч 16 мин Фантастика рейтинг 8\.7/,
   );
 });
 

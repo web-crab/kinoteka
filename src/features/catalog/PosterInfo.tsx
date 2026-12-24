@@ -1,7 +1,7 @@
 import { Hash, Star } from 'lucide-react';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
-import { Statuette } from '../../shared/ui/Statuette';
+import { Laurels } from '../../shared/ui/Laurels';
 import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 
 /** From this score up the star is in the accent colour; below it is grey. */
@@ -17,18 +17,18 @@ const CHIP = cx(
 /**
  * What sits on a card's poster: at the upper left the score (a muted «—» for a title the
  * memory does not hold) and the place among 250 best of its type (IMDb), at the lower left
- * a won award; the upper right is the corner's (`CardCorner`). A screen reader hears the
- * score, the place and the award.
+ * the awards: the wins of all prizes between laurels, or in grey the nominations of a title
+ * that won nothing; the upper right is the corner's (`CardCorner`). A screen reader hears the
+ * score, the place and the awards.
  */
 export function PosterInfo(props: { card: Card }) {
-  const { rating, top, award } = props.card;
-  const won = award?.won ? award : null;
+  const { rating, top, awards } = props.card;
   const heard = (
     <span className="sr-only">
       {typeof rating === 'number' && `рейтинг ${rating.toFixed(1)} `}
       {rating === null && 'без оценки '}
       {top && `№ ${top} в топе `}
-      {award?.text}
+      {awards?.text}
     </span>
   );
   return (
@@ -70,13 +70,12 @@ export function PosterInfo(props: { card: Card }) {
           )}
         </span>
       )}
-      {won && (
+      {awards && (
         <span
           aria-hidden="true"
           className={cx('absolute bottom-1.5 left-1.5 z-[1]', CHIP)}
         >
-          <Statuette award={won.name} size="1.1em" />
-          {won.count}
+          <Laurels nomination={!awards.won}>{awards.count}</Laurels>
         </span>
       )}
     </>

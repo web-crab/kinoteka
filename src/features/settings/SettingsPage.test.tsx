@@ -9,7 +9,7 @@ import { seeEverything } from '../../test/seeAll';
 
 /** Arcane's card, as a screen reader hears it. */
 const ARCANE =
-  'Аркейн 2021–2024, 2 сез., 18 сер. Боевик, приключения рейтинг 9.0 № 3 в топе';
+  'Аркейн 2021–2024, 2 сез., 18 сер. Приключения рейтинг 9.0 № 3 в топе';
 
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
 
@@ -78,7 +78,7 @@ it("saving an OMDb key: a series' card on screen gets its Emmy at once", async (
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(
     await within(main()).findByRole('link', {
-      name: `${ARCANE} 8 «Эмми»`,
+      name: `${ARCANE} Эмми 8`,
     }),
   ).toBeVisible();
 });

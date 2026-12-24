@@ -1,39 +1,52 @@
-import { plural } from './titleMeta';
+export type AwardName = 'oscar' | 'emmy' | 'globe';
 
-export type AwardName = 'oscar' | 'emmy';
+/** As the site names them: no quotes and no endings, the number stands after: «Оскар 11». */
+export const AWARD_NAMES: Record<AwardName, string> = {
+  oscar: 'Оскар',
+  emmy: 'Эмми',
+  globe: 'Золотой глобус',
+};
 
-/**
- * The one award a card shows: the Oscars of a film (the memory's), the Primetime Emmys of a
- * series (OMDb's). Ready to draw: `text` is what the window shows and a screen reader hears.
- */
+/** One prize of a title: a series' Primetime Emmys are OMDb's, the others the memory's. */
 export interface Award {
   name: AwardName;
   /** true: won `count`; false: nominated `count` times and never won. */
   won: boolean;
   count: number;
-  /** «4 «Оскара»», «59 «Эмми»»; without a win «3 номинации на «Оскар»». */
+  /** The Globes', and the Oscars' in the window: won, and nominated without a win. */
+  categories?: { wins: readonly string[]; noms: readonly string[] };
+}
+
+/** All the prizes of a title, as the laurels on its card count them. */
+export interface Awards {
+  /** true: `count` wins of all the prizes; false: no win at all, `count` nominations. */
+  won: boolean;
+  count: number;
+  /** What is counted, for a screen reader: «Оскар 7, Золотой глобус 5», «номинации: Оскар 2». */
   text: string;
+  /** The prizes won, then the ones only nominated for. */
+  list: readonly Award[];
 }
 
-const FORMS = {
-  oscar: ['«Оскар»', '«Оскара»', '«Оскаров»'],
-  emmy: ['«Эмми»', '«Эмми»', '«Эмми»'],
-} as const;
-
-/** «Оскар», «Эмми» in quotes, as an award card names one. */
-export const AWARD_NAMES: Record<AwardName, string> = {
-  oscar: FORMS.oscar[0],
-  emmy: FORMS.emmy[0],
-};
-
-/** «1 номинация», «5 номинаций». */
-export const nominationsText = (count: number): string =>
-  plural(count, 'номинация', 'номинации', 'номинаций');
-
-export function toAward(name: AwardName, won: boolean, count: number): Award {
-  const [one, few, many] = FORMS[name];
-  const text = won
-    ? plural(count, one, few, many)
-    : `${nominationsText(count)} на ${one}`;
-  return { name, won, count, text };
+/** The prizes together: the wins alone when there is any; null without prizes. */
+export function toAwards(list: readonly Award[]): Awards | null {
+  if (!list.length) return null;
+  const wins = list.filter((a) => a.won);
+  const lost = list.filter((a) => !a.won);
+  const won = wins.length > 0;
+  const counted = won ? wins : lost;
+  return {
+    won,
+    count: counted.reduce((sum, a) => sum + a.count, 0),
+    text:
+      (won ? '' : 'номинации: ') +
+      counted.map((a) => `${AWARD_NAMES[a.name]} ${a.count}`).join(', '),
+    list: [...wins, ...lost],
+  };
 }
+
+export const toAward = (
+  name: AwardName,
+  won: boolean,
+  count: number,
+): Award => ({ name, won, count });

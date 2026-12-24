@@ -77,10 +77,30 @@ test('a series: its score and genres, the year it ended (null running), seasons,
 
 test('the Oscars of a film: the wins, else the nominations', () => {
   const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.oscar(film(603))).toEqual(toAward('oscar', true, 4));
-  expect(memory.oscar(film(550))).toEqual(toAward('oscar', false, 1));
-  expect(memory.oscar(film(278))).toBeNull();
-  expect(memory.oscar(series(603))).toBeNull();
+  expect(memory.awards(film(603))).toEqual([toAward('oscar', true, 4)]);
+  expect(memory.awards(film(550))).toEqual([toAward('oscar', false, 1)]);
+  expect(memory.awards(film(278))).toEqual([]);
+  expect(memory.awards(series(603))).toEqual([]);
+});
+
+test('the Golden Globes after the Oscars, with their categories; films and series apart', () => {
+  const memory = readMemory({
+    ...structuredClone(FILE),
+    globes: {
+      cats: ['Песня', 'Музыка'],
+      titles: { m603: [[1], [0, 0]], t94605: [[], [0]] },
+    },
+  })!;
+  expect(memory.awards(film(603))).toEqual([
+    toAward('oscar', true, 4),
+    {
+      ...toAward('globe', true, 1),
+      categories: { wins: ['Музыка'], noms: ['Песня', 'Песня'] },
+    },
+  ]);
+  expect(memory.awards(series(94605))).toMatchObject([
+    toAward('globe', false, 1),
+  ]);
 });
 
 test('a top holds catalog records of its type', () => {
