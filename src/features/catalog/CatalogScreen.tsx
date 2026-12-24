@@ -29,19 +29,17 @@ import { ListHead } from './ListHead';
 import { usePlace } from './usePlace';
 
 /**
- * A list: its head (the title, the type, the filters, the order) and its cards. The title
- * counts the cards of the place of every type. The filters are the type's own
- * (`refineFor`): its cards are narrowed by them and put in order, the type's tab counts
- * what they leave, the other tabs what their own types would show. All of it over cards,
- * in memory.
+ * Список: шапка (название, тип, фильтры, порядок) и карточки. Название считает карточки
+ * места всех типов. Фильтры у типа свои (`refineFor`): они сужают его карточки, его вкладка
+ * считает оставшиеся, соседние — все свои. Всё это над карточками, в памяти.
  */
 function CatalogList() {
   const { catalog } = useCatalog();
   const place = useCatalogPlace();
   const { st, kd } = place.view;
   const { tag } = place;
-  // The titles of every type: the head counts them all. A tag's list holds titles of
-  // every list: each card says which.
+  // Записи всех типов: шапка считает все. В списке тега записи из всех списков, и каждая
+  // карточка говорит, из какого она.
   const { cards: all } = useCards(
     visibleItems(catalog, { st, kd: 'all' }, tag),
     { status: tag !== undefined },
@@ -53,28 +51,31 @@ function CatalogList() {
     <>
       <ListHead
         count={all.length}
-        kinds={countKinds(all, refine)}
+        kinds={countKinds(all, refine, kd)}
         groups={chipGroups(ofKind, refine, kd)}
       />
-      {cards.length ? (
-        <CatalogGrid cards={cards} long />
-      ) : (
-        // An empty list, or a choice that matches nothing, says nothing: the counts do.
-        // Only an empty catalog has a message.
-        !catalog.items.length && (
-          <EmptyState title="Кинотека пуста">
-            Начните печатать название в поиске сверху, выберите фильм и список,
-            в который его положить.
-          </EmptyState>
-        )
-      )}
+      {/* Панель вкладок типа: их `idPrefix` — `kind`. */}
+      <div id="kind-panel" role="tabpanel" aria-labelledby={`kind-tab-${kd}`}>
+        {cards.length ? (
+          <CatalogGrid cards={cards} long />
+        ) : (
+          // Пустой список или выбор, под который ничего не подошло, молчат: всё сказали
+          // счётчики. Сообщение есть только у пустой кинотеки.
+          !catalog.items.length && (
+            <EmptyState title="Кинотека пуста">
+              Начните печатать название в поиске сверху, выберите фильм и
+              список, в который его положить.
+            </EmptyState>
+          )
+        )}
+      </div>
     </>
   );
 }
 
 /**
- * The catalog: the navigation (a header and a bottom bar on a phone, a left column on a
- * computer), then the section, the search page, the search results or a top.
+ * Каталог: навигация (на телефоне шапка и нижняя полоса, на компьютере левая колонка),
+ * затем список, страница поиска, его результаты или топ.
  */
 export function CatalogScreen() {
   const place = usePlace();
@@ -82,15 +83,15 @@ export function CatalogScreen() {
   const { top, home } = useCatalogPlace();
   const store = useServices().catalog;
   const typed = q.trim() !== '';
-  // Under the window the list is out of reach; on a phone the window covers the header too.
-  // Only whether there is one: a step from window to window leaves the catalog as it was.
+  // Под окном список недоступен; на телефоне окно закрывает и шапку. Важно только, есть ли
+  // окно: шаг из окна в окно каталог не трогает.
   const covered =
     useMatch({ from: '/_window', shouldThrow: false, select: () => true }) ===
     true;
   const wide = useWide();
-  // A card opened from the results (a title, a person) means the query was worth it: the
-  // search remembers it, in the data file, for every device. Not a button («Ещё», a corner):
-  // each change of the data file is a save. The newest query again is no change to save.
+  // Из результатов открыли карточку (записи, человека) — запрос был удачным: поиск помнит
+  // его в файле данных, для всех устройств. Кнопки («Ещё», уголок) не в счёт: каждая правка
+  // файла — сохранение. Тот же самый последний запрос сохранять незачем.
   const remember = (e: MouseEvent) => {
     if (!searching || !typed) return;
     if (!(e.target as Element).closest('a[href]')) return;

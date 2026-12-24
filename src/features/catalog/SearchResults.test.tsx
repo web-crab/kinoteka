@@ -18,7 +18,7 @@ const startsWith = (name: string) =>
 function expectCards(el: HTMLElement, names: string[]) {
   const list = within(el).getAllByRole('link');
   expect(list).toHaveLength(names.length);
-  // The title and the year; what the memory adds (the score, the place) may follow.
+  // Название и год; дальше может идти то, что добавляет память (оценка, место).
   names.forEach((name, i) =>
     expect(list[i]).toHaveAccessibleName(startsWith(name)),
   );
@@ -95,7 +95,7 @@ it('finds in TMDB after typing', async () => {
   expect(
     within(tmdb).getByRole('link', { name: /^Аниматрица 2003(,| |$)/ }),
   ).toBeVisible();
-  // The own one too, in its place among TMDB's.
+  // И своя запись тоже, на своём месте в выдаче TMDB.
   expect(within(tmdb).getAllByRole('link')).toHaveLength(3);
   const own = region('Добавлено');
   expect(within(own).getAllByRole('link')).toHaveLength(1);
@@ -106,7 +106,7 @@ it('finds in TMDB after typing', async () => {
 
 it('the kind filter applies to both lists', async () => {
   const { user } = await renderApp();
-  await user.click(screen.getByRole('link', { name: /^Мультфильмы \d+$/ }));
+  await user.click(screen.getByRole('tab', { name: /^Мультфильмы \d+$/ }));
   await user.type(searchbox(), 'мат');
   const tmdb = region('Все результаты');
   await within(tmdb).findByRole('link', {

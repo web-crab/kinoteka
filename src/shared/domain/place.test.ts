@@ -20,7 +20,7 @@ import type { KindFilter, View } from './types';
 
 const LAST: View = { st: 'liked', kd: 'film' };
 
-/** A list; with a tag, the tag's list over it. */
+/** Список; с тегом — список тега поверх него. */
 const list = (view: Partial<View>, tag?: string): CatalogPlace => ({
   view: { st: 'later', kd: 'all', ...view },
   searching: false,
@@ -32,7 +32,7 @@ const search = (view: Partial<View>, q: string): CatalogPlace => ({
   searching: true,
   q,
 });
-/** A top: its type is the catalog's. */
+/** Топ: его тип — тип каталога. */
 const top = (kind: KindFilter, view: Partial<View> = {}): CatalogPlace => ({
   view: { st: 'liked', ...view, kd: kind },
   searching: false,
@@ -51,11 +51,11 @@ describe('the address', () => {
         x: 1,
       }),
     ).toEqual({ st: 'liked', kind: 'film', tag: ['a'], q: 'мат' });
-    // «Всё» is no kind of its own: the address says it by having none.
+    // «Всё» — не тип: в адресе это отсутствие типа.
     expect(readCatalogSearch({ st: 'nope', kind: 'all', tag: 'x' })).toEqual(
       {},
     );
-    // A query of digits comes parsed as a number.
+    // Запрос из цифр приходит разобранным, числом.
     expect(readCatalogSearch({ q: 42 })).toEqual({ q: '42' });
   });
 
@@ -68,7 +68,7 @@ describe('the address', () => {
     });
     expect(readCatalogSearch({ top: 'person' })).toEqual({});
     expect(readCatalogSearch({ top: 'all' })).toEqual({ top: 'all' });
-    // A TMDB media is no type.
+    // Вид записи TMDB — не тип.
     expect(readCatalogSearch({ top: 'movie' })).toEqual({});
     expect(readCatalogSearch({ top: true })).toEqual({});
   });
@@ -88,7 +88,7 @@ describe('the place of an address', () => {
     expect(toPlace({ st: 'watched', kind: 'film', q: 'мат' }, LAST)).toEqual(
       list({ st: 'watched', kd: 'film' }),
     );
-    // Without a list the type alone shows the first list.
+    // Один тип, без списка, показывает первый список.
     expect(toPlace({ kind: 'series' }, LAST)).toEqual(list({ kd: 'series' }));
   });
 
@@ -96,7 +96,7 @@ describe('the place of an address', () => {
     expect(toPlace({ tag: ['a'], kind: 'film' }, LAST)).toEqual(
       list({ st: 'liked', kd: 'film' }, 'a'),
     );
-    // An address of the tags that narrowed a list.
+    // Адрес времён, когда теги сужали список.
     expect(toPlace({ st: 'watched', tag: ['a'] }, LAST)).toEqual(
       list({ st: 'liked' }, 'a'),
     );
@@ -137,12 +137,12 @@ describe('the place of an address', () => {
 
   it('writes a place out in full', () => {
     expect(toSearch(list(LAST))).toEqual({ st: 'liked', kind: 'film' });
-    // A tag's list: its tag, and no list.
+    // Список тега: тег, а списка нет.
     expect(toSearch(list({ kd: 'film' }, 'x'))).toEqual({
       kind: 'film',
       tag: ['x'],
     });
-    // An empty query is the search's first page.
+    // Пустой запрос — первая страница поиска.
     expect(toSearch(search({ kd: 'cartoon' }, ''))).toEqual({
       kind: 'cartoon',
       q: '',
@@ -158,7 +158,7 @@ describe('the place of an address', () => {
 
 describe('the filters and the order in the address', () => {
   it('a list of a type keeps its filters and its order; nothing chosen writes nothing', () => {
-    // A genre is what an old address may still carry: there is no such filter.
+    // Жанр может остаться в старом адресе: такого фильтра нет.
     const s = readCatalogSearch({
       st: 'later',
       kind: 'film',
@@ -188,7 +188,7 @@ describe('the filters and the order in the address', () => {
   });
 
   it('an address keeps only the filters its type has, and an order it knows', () => {
-    // «Эпоха» is the films' and the cartoons'.
+    // «Эпоха» есть у фильмов и мультфильмов.
     const raw = {
       st: 'later',
       by: 'year',
@@ -211,7 +211,7 @@ describe('the filters and the order in the address', () => {
       refine: { tone: 'light', vol: 'mini', ended: true },
       order: 'year',
     });
-    // Every type at once: the tone (and «Признан»); the order is every list's.
+    // Все типы сразу: тон (и «Признан»); порядок есть у любого списка.
     expect(readCatalogSearch(raw)).toStrictEqual({
       st: 'later',
       by: 'year',
@@ -222,7 +222,7 @@ describe('the filters and the order in the address', () => {
     });
   });
 
-  it('another type takes the filters it has with it and leaves the rest', () => {
+  it('another type opens with no filters, in the same order; the open one keeps its own', () => {
     const films: CatalogPlace = {
       ...list({ kd: 'film' }),
       refine: { tone: 'tense', year: 'mid', best: true },
@@ -233,16 +233,9 @@ describe('the filters and the order in the address', () => {
       st: 'later',
       kind: 'series',
       by: 'score',
-      tone: 'tense',
-      best: true,
     });
-    // The cartoons have no tone, and their years are marked otherwise.
-    expect(as('cartoon')).toStrictEqual({
-      st: 'later',
-      kind: 'cartoon',
-      by: 'score',
-      best: true,
-    });
+    expect(as('all')).toStrictEqual({ st: 'later', by: 'score' });
+    expect(pickKind(films, 'film')).toEqual(films);
   });
 
   it('an order without a list is still the home page, which has none', () => {
@@ -284,11 +277,11 @@ describe('moves', () => {
       ...here,
       view: { ...here.view, st: 'watched' },
     });
-    // The same list stays as it is.
+    // Тот же список остаётся как есть.
     expect(pickList(list({}), 'later')).toEqual(list({}));
-    // From the search: the list, without the query.
+    // Из поиска: список, без запроса.
     expect(pickList(search({}, 'мат'), 'later')).toEqual(list({}));
-    // From the top: the list, even the one under it, of the top's type.
+    // Из топа: список, даже тот, что под ним, с типом топа.
     expect(pickList(top('film', { st: 'later' }), 'later')).toEqual(
       list({ kd: 'film' }),
     );
@@ -305,18 +298,18 @@ describe('moves', () => {
     expect(listOf(tagged)).toBeNull();
     expect(tagOf(tagged)).toBe('a');
     expect(tagOf(here)).toBeNull();
-    // Another tag takes its place; a list leaves it.
+    // Другой тег встаёт на его место; список с него уводит.
     expect(pickTag(tagged, 'b')).toEqual({ ...here, tag: 'b' });
     expect(pickList(tagged, 'watched')).toEqual({
       ...here,
       view: { ...here.view, st: 'watched' },
     });
-    // From the search: the tag's list, without the query.
+    // Из поиска: список тега, без запроса.
     expect(pickTag(search({}, 'м'), 'a')).toEqual(list({ st: 'liked' }, 'a'));
   });
 
   it("the type is one for the lists, the search and the top: a top's type is the catalog's", () => {
-    // A top leaves a tag's list too: the list under it stays.
+    // Топ уводит и со списка тега: список под ним остаётся.
     expect(pickTop(list({ kd: 'film' }, 'a'), 'series')).toEqual(
       top('series', { st: 'later' }),
     );
@@ -360,7 +353,6 @@ describe('moves', () => {
           ep: 'short',
           vol: 'mini',
           best: true,
-          real: true,
           ended: true,
         },
         { kind: 'film', q: 'мат' },
