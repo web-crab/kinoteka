@@ -3,21 +3,12 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
 import type { GithubClient } from '../github/client';
-import type { MemoryDisk, SavedMemory } from '../memory/store';
+import { readThrough, type MemoryDisk } from '../memory/store';
 import { useGithub } from '../sources';
 import { readFollow, type FollowFile } from './job';
 
 /** Как часто спрашивать у GitHub sha файла. */
 const FRESH_COPY = 6 * 60 * 60 * 1000;
-
-const parse = (saved: SavedMemory | undefined): FollowFile | null => {
-  if (!saved) return null;
-  try {
-    return readFollow(JSON.parse(saved.text));
-  } catch {
-    return null;
-  }
-};
 
 /**
  * Копия на устройстве; не чаще раза в шесть часов у GitHub спрашивается sha, а сам файл приходит,
@@ -31,28 +22,15 @@ export function followOptions(
 ) {
   return queryOptions({
     queryKey: ['follow', github ? repo : ''],
-    queryFn: async (): Promise<FollowFile | null> => {
-      if (!github) return null;
-      const saved = await disk.read();
-      if (saved && Date.now() - saved.checked < FRESH_COPY) return parse(saved);
-      let answer;
-      try {
-        answer = await github.follow(saved?.sha);
-      } catch {
-        return parse(saved);
-      }
-      if (!answer) {
-        await disk.drop();
-        return null;
-      }
-      const next = {
-        sha: answer.sha,
-        checked: Date.now(),
-        text: answer.text ?? saved?.text ?? '',
-      };
-      await disk.write(next);
-      return parse(next);
-    },
+    queryFn: async (): Promise<FollowFile | null> =>
+      github
+        ? readThrough(
+            disk,
+            FRESH_COPY,
+            (known) => github.follow(known),
+            readFollow,
+          )
+        : null,
     staleTime: FRESH_COPY,
   });
 }

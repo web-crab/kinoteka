@@ -95,7 +95,7 @@ describe('big catalog (dev server)', () => {
       JSON.parse((await backend.github(cfg)!.imdb())!.text!),
     )!;
     for (const item of catalog.items) {
-      if (item.id === 'movie:55931') continue; // «Аниматрица»: a video on IMDb
+      if (item.id === 'movie:55931') continue; // «Аниматрица»: на IMDb это видео
       expect(memory.title(item)?.score10, item.title).toEqual(
         expect.any(Number),
       );
@@ -145,7 +145,7 @@ describe('fake memory', () => {
       episodes: 18,
       imdb: 11126994,
     });
-    // «Аниматрица» is a video on IMDb: the memory keeps no films of video.
+    // «Аниматрица» на IMDb — видео, а такие фильмы память не держит.
     expect(memory.title({ media: 'movie', tmdb: 55931 })).toBeNull();
     expect(memory.awards({ media: 'movie', tmdb: 13 })).toMatchObject([
       { name: 'oscar', won: true, count: 6 },
@@ -156,7 +156,7 @@ describe('fake memory', () => {
     expect(memory.tops.cartoon[10]).toMatchObject({ id: 'movie:129' });
     expect(memory.tops.series[28]).toMatchObject({ id: 'tv:1399' });
     expect(memory.tops.animseries[2]).toMatchObject({ id: 'tv:94605' });
-    // «Всё» in the fake: the four in turn, a place of each.
+    // «Всё» в фейке: четыре топа по очереди, по месту от каждого.
     expect(memory.tops.all).toHaveLength(250);
     expect(memory.tops.all[11]).toMatchObject({ id: 'tv:94605' });
     expect(memory.tops.all[42]).toMatchObject({ id: 'movie:129' });

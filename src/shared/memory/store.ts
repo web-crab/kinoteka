@@ -41,3 +41,46 @@ export function inMemoryDisk(): MemoryDisk {
     },
   };
 }
+
+/**
+ * Файл репозитория с данными через копию на устройстве. Копия моложе `maxAge` годится сразу;
+ * иначе `ask` спрашивается с её sha, а сам файл приходит, только когда изменился. Без сети —
+ * копия; нет файла — ничего, и копия выбрасывается. `parse` получает разобранный JSON; текст,
+ * который не разобрать, — тоже ничего.
+ */
+export async function readThrough<T>(
+  disk: MemoryDisk,
+  maxAge: number,
+  ask: (
+    known: string | undefined,
+  ) => Promise<{ sha: string; text: string | null } | null>,
+  parse: (raw: unknown) => T | null,
+): Promise<T | null> {
+  const parsed = (file: SavedMemory | undefined): T | null => {
+    if (!file) return null;
+    try {
+      return parse(JSON.parse(file.text));
+    } catch {
+      return null;
+    }
+  };
+  const saved = await disk.read();
+  if (saved && Date.now() - saved.checked < maxAge) return parsed(saved);
+  let answer;
+  try {
+    answer = await ask(saved?.sha);
+  } catch {
+    return parsed(saved);
+  }
+  if (!answer) {
+    await disk.drop();
+    return null;
+  }
+  const next = {
+    sha: answer.sha,
+    checked: Date.now(),
+    text: answer.text ?? saved?.text ?? '',
+  };
+  await disk.write(next);
+  return parsed(next);
+}
