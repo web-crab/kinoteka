@@ -1,7 +1,7 @@
 /**
- * A card's years: a film's year; an ended series «2011–2019», a running one «с 2022».
- * A series that ended the year it began: the year once.
- * `ended` is the last year of an ended series, null while it runs, undefined when unknown.
+ * Годы карточки: у фильма год, у законченного сериала «2011–2019», у идущего «с 2022».
+ * Сериал закончился в год начала — год один раз.
+ * `ended` — последний год законченного сериала, null — ещё идёт, undefined — неизвестно.
  */
 export function yearsOf(
   year: string,
@@ -11,7 +11,7 @@ export function yearsOf(
   return ended === null ? `с ${year}` : `${year}–${ended}`;
 }
 
-// Short names where the browser's are long, and countries that are gone (TMDB keeps them).
+// Короткие имена там, где у браузера длинные, и исчезнувшие страны (в TMDB они есть).
 const NAMES: Record<string, string> = {
   US: 'США',
   KR: 'Южная Корея',
@@ -26,7 +26,7 @@ const NAMES: Record<string, string> = {
 
 let regions: Intl.DisplayNames | null | undefined;
 
-/** A country's Russian name from its ISO 3166-1 code; the code itself where the browser knows no names. */
+/** Русское имя страны по коду ISO 3166-1; сам код, если браузер имён не знает. */
 export function countryName(code: string): string {
   if (!code) return '';
   if (NAMES[code]) return NAMES[code];
@@ -39,7 +39,7 @@ export function countryName(code: string): string {
   try {
     return regions?.of(code) ?? code;
   } catch {
-    // An ill-formed code throws a RangeError.
+    // Неправильный код бросает RangeError.
     return code;
   }
 }
@@ -57,7 +57,7 @@ export function plural(
   return `${n} ${form === 'one' ? one : form === 'few' ? few : many}`;
 }
 
-/** A runtime: «2 ч 16 мин», under an hour «45 мин»; unknown ''. */
+/** Длительность: «2 ч 16 мин», меньше часа — «45 мин»; неизвестна — ''. */
 export function runtimeText(min: number | null | undefined): string {
   if (!min) return '';
   const hours = Math.floor(min / 60);
@@ -65,8 +65,8 @@ export function runtimeText(min: number | null | undefined): string {
 }
 
 /**
- * «8 сезонов, 73 серии»; without episodes the seasons alone; without seasons ''. `short`,
- * on a card: the episodes alone, «73 серии»; without them «8 сез.».
+ * «8 сезонов, 73 серии»; без серий — одни сезоны, без сезонов — ''. `short`, на карточке:
+ * одни серии, «73 серии», а без них «8 сез.».
  */
 export function seasonsText(
   seasons: number,
@@ -80,7 +80,7 @@ export function seasonsText(
   return e ? `${s}, ${e}` : s;
 }
 
-// IMDb's genres (src/shared/memory/codec.ts) in Russian, lower case as TMDB names them.
+// Жанры IMDb (src/shared/memory/codec.ts) по-русски, со строчной, как в TMDB.
 const GENRE_NAMES: Record<string, string> = {
   Action: 'боевик',
   Adult: 'для взрослых',
@@ -111,7 +111,7 @@ const GENRE_NAMES: Record<string, string> = {
   Western: 'вестерн',
 };
 
-/** Not a genre but what a title is: before any genre. */
+/** Не жанр, а то, чем запись является: раньше любого жанра. */
 const FORMATS = [
   'Documentary',
   'Reality-TV',
@@ -123,17 +123,17 @@ const FORMATS = [
 ];
 
 /**
- * IMDb's genres, the most telling first: what a title is before how it goes. IMDb lists a
- * title's three by the alphabet, so its first ones were «боевик, драма» for half the catalog.
- * The order is read off the best known titles of each three (IMDb's datasets, December
- * 2026); `genreNames` moves a genre where its neighbours change what it says.
+ * Жанры IMDb, самые говорящие первыми: сначала что это, потом как оно идёт. IMDb даёт три
+ * жанра по алфавиту, и первыми у половины каталога были «боевик, драма». Порядок выведен по
+ * самым известным записям каждой тройки (данные IMDb, декабрь 2026); `genreNames` двигает
+ * жанр, когда соседи меняют его смысл.
  */
 const TELLING = [
   ...FORMATS,
   'Musical',
-  // A comedy is a comedy, whatever its world: «Ghostbusters», «Shaun of the Dead».
+  // Комедия — это комедия, в каком бы мире ни шла: «Ghostbusters», «Shaun of the Dead».
   'Comedy',
-  // A world.
+  // Мир.
   'Horror',
   'Western',
   'Sci-Fi',
@@ -141,10 +141,10 @@ const TELLING = [
   'War',
   'Sport',
   'Film-Noir',
-  // Real events («Chernobyl»), not a costume: «Gladiator» has none.
+  // Реальные события («Chernobyl»), а не костюмы: у «Gladiator» этого жанра нет.
   'History',
-  // A story. A mystery before the action: «Sherlock Holmes»; an action film whatever its
-  // crime: «John Wick».
+  // История. Детектив раньше боевика: «Sherlock Holmes»; боевик остаётся боевиком, какой бы
+  // криминал в нём ни был: «John Wick».
   'Mystery',
   'Action',
   'Adventure',
@@ -152,15 +152,14 @@ const TELLING = [
   'Thriller',
   'Romance',
   'Music',
-  // What nearly every title has.
+  // То, что есть почти у всех.
   'Family',
   'Drama',
 ];
 
 /**
- * What a family film must not be for «семейный» to come first: a cartoon (nearly every one
- * is «Family»), a format, a world of its own («Harry Potter» is a fantasy) or a crime
- * story.
+ * Чем семейный фильм не должен быть, чтобы «семейный» стоял первым: мультфильмом (почти все
+ * они «Family»), форматом, своим миром («Harry Potter» — фэнтези) или криминальной историей.
  */
 const NOT_FAMILY_FIRST = new Set([
   'Animation',
@@ -177,21 +176,21 @@ const NOT_FAMILY_FIRST = new Set([
   'Mystery',
 ]);
 
-/** What a comedy with drama is before it is a comedy: «Knives Out» is a crime story. */
+/** Что у комедии с драмой важнее комедии: «Knives Out» — криминал. */
 const BEFORE_JOKES = ['Crime', 'Action'];
 
-/** The worlds a love story is only set in: «Eternal Sunshine», «Casablanca». */
+/** Миры, которые для истории любви только фон: «Eternal Sunshine», «Casablanca». */
 const SETTINGS = ['Sci-Fi', 'Fantasy', 'War', 'Sport'];
 
 const TRAGICOMEDY = 'трагикомедия';
 
 /**
- * IMDb's genres of a title (up to three) in Russian, the most telling first: the first is
- * the card's, all of them the window's. A cartoon is plain from its poster: «Animation»
- * has no name here and is left out, as is a genre the site does not know yet.
+ * Жанры IMDb (до трёх) по-русски, самые говорящие первыми: первый — для карточки, первые
+ * два — для окна. Мультфильм виден по постеру: у «Animation» имени здесь нет, и он
+ * пропускается, как и жанр, которого сайт ещё не знает.
  */
 export function genreNames(listed: readonly string[]): string[] {
-  // A life says little («Oppenheimer», «GoodFellas»): only when IMDb has nothing else.
+  // Биография говорит мало («Oppenheimer», «GoodFellas»): только если у IMDb нет другого.
   const rest = listed.filter((g) => g !== 'Biography' && g in GENRE_NAMES);
   const imdb = rest.length ? listed.filter((g) => g !== 'Biography') : listed;
   const has = (g: string) => imdb.includes(g);
@@ -201,23 +200,23 @@ export function genreNames(listed: readonly string[]): string[] {
   const family = has('Family') && !imdb.some((g) => NOT_FAMILY_FIRST.has(g));
   const named = imdb.filter((g) => g in GENRE_NAMES);
   const dramedy = has('Comedy') && has('Drama');
-  // The two and nothing else, one genre: «The Truman Show». A third says more than the mix.
+  // Только эти два — один жанр: «The Truman Show». Третий говорит больше, чем смесь.
   if (dramedy && named.length === 2) return [TRAGICOMEDY];
 
-  // A family film, live action: «Home Alone».
+  // Семейный фильм с живыми актёрами: «Home Alone».
   if (family) place.set('Family', -1);
-  // The jokes of a cartoon or of a blockbuster say little: «Up», «Guardians of the
-  // Galaxy». A cartoon is an adventure before it is an action film.
+  // Шутки мультфильма или блокбастера говорят мало: «Up», «Guardians of the Galaxy».
+  // Мультфильм — сначала приключения, потом боевик.
   if (cartoon) place.set('Adventure', at('Action') - 0.5);
   if (cartoon || (has('Action') && has('Adventure')))
     place.set('Comedy', at('Action') + 0.5);
-  // A crime story or an action film with drama is not a comedy first: «Knives Out».
+  // Криминал или боевик с драмой — не в первую очередь комедия: «Knives Out».
   if (dramedy && BEFORE_JOKES.some(has)) place.set('Comedy', at('Drama') - 0.5);
-  // With drama the action is not the point: «Squid Game» is a crime story, «Shōgun» an
-  // adventure, «Pearl Harbor» a love story.
+  // С драмой боевик — не главное: «Squid Game» — криминал, «Shōgun» — приключения,
+  // «Pearl Harbor» — мелодрама.
   if (has('Drama'))
     place.set('Action', at(has('Romance') ? 'Romance' : 'Crime') + 0.5);
-  // A love story is only set in its world.
+  // Для истории любви её мир — только фон.
   if (has('Romance') && has('Drama'))
     for (const g of SETTINGS) place.set(g, at('Romance') + 0.5);
 
@@ -225,6 +224,6 @@ export function genreNames(listed: readonly string[]): string[] {
   return named.sort((a, b) => rank(a) - rank(b)).map((g) => GENRE_NAMES[g]!);
 }
 
-/** A string with its first letter upper case: «фантастика, боевик» → «Фантастика, боевик». */
+/** Строка с прописной первой буквы: «фантастика, боевик» → «Фантастика, боевик». */
 export const capital = (s: string): string =>
   s.charAt(0).toUpperCase() + s.slice(1);

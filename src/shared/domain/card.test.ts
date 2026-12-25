@@ -63,6 +63,16 @@ describe('toCard', () => {
     });
   });
 
+  it('two genres at most, the most telling; the filters keep them all', () => {
+    const genres = ['Action', 'Drama', 'Sci-Fi'];
+    const card = toCard(MATRIX, {
+      ...memory,
+      title: () => ({ id: 603, score10: 87, genres, runtime: 136 }),
+    });
+    expect(card.genres).toBe('фантастика, боевик');
+    expect(card.facts.genres).toEqual(genres);
+  });
+
   it("the top of the list in place of its type: «Всё» numbers its own; a top's record has IMDb's type", () => {
     const spirited = item(129, { kind: 'cartoon' });
     expect(toCard(spirited, memory)).toMatchObject({
