@@ -127,11 +127,17 @@ export async function buildFollow(parts: {
 }> {
   const { catalog, inMemory, prev, today, ask } = parts;
   const done = new Set(parts.released?.ids);
+  const awaited = (item: Item): boolean => {
+    const past = prev?.titles[item.id];
+    return Boolean(past?.unreleased || past?.waited);
+  };
   const wanted = catalog.items.filter(
     (item) =>
       follows(item, false) ||
-      // Невышедшего в памяти IMDb нет: вышло ли остальное, скажет только TMDB.
-      (item.follow !== false && !inMemory(item) && !done.has(item.id)),
+      (item.follow !== false &&
+        // Дождались: спрашиваем и после того, как запись попала в память. Невышедшего в памяти
+        // IMDb нет: вышло ли остальное, скажет только TMDB.
+        (awaited(item) || (!inMemory(item) && !done.has(item.id)))),
   );
 
   const found: (News | undefined)[] = [];
@@ -152,6 +158,8 @@ export async function buildFollow(parts: {
         );
         if (follows(item, false) || news.unreleased) {
           found[i] = entry(item, news);
+        } else if (awaited(item) && hasNews(news)) {
+          found[i] = { ...news, waited: true };
         } else {
           out.push(item.id);
         }

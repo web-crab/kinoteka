@@ -50,7 +50,9 @@ export function waiting(
   return items
     .flatMap((item) => {
       const news = titles[item.id];
-      return news && hasNews(news) && follows(item, news.unreleased === true)
+      return news &&
+        hasNews(news) &&
+        follows(item, news.unreleased === true || news.waited === true)
         ? [{ item, news, fresh: isNew(item, news) }]
         : [];
     })

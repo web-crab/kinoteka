@@ -174,6 +174,64 @@ describe('buildFollow', () => {
   });
 });
 
+describe('buildFollow: what was awaited', () => {
+  const before = (news: News): FollowFile => ({
+    v: 1,
+    date: '2026-12-24',
+    titles: { 'movie:2': news },
+  });
+  const inCinema: TmdbDetails = {
+    id: 2,
+    status: 'Released',
+    release_date: TODAY,
+  };
+  const longAgo: TmdbDetails = {
+    id: 2,
+    status: 'Released',
+    release_date: '2026-09-01',
+  };
+  const awaited = (
+    answer: TmdbDetails,
+    prev: News,
+    extra: { inMemory?: string[] } = {},
+  ) =>
+    run(
+      [item('movie:2')],
+      { 'movie:2': answer },
+      { ...extra, prev: before(prev) },
+    ).built;
+
+  it('stays in the file after the release while there is news', async () => {
+    const { file, released } = await awaited(inCinema, { unreleased: true });
+    expect(file.titles['movie:2']?.waited).toBe(true);
+    expect(file.titles['movie:2']?.now?.kind).toBe('cinema');
+    expect(released.ids).toEqual([]);
+  });
+
+  it('is asked even when the memory already holds it', async () => {
+    const { file } = await awaited(
+      inCinema,
+      { waited: true },
+      { inMemory: ['movie:2'] },
+    );
+    expect(file.titles['movie:2']?.waited).toBe(true);
+  });
+
+  it('goes to the released without news', async () => {
+    const { file, released } = await awaited(longAgo, { waited: true });
+    expect(file.titles).toEqual({});
+    expect(released.ids).toEqual(['movie:2']);
+  });
+
+  it('leaves what was never awaited to the released', async () => {
+    const { file, released } = await awaited(inCinema, {
+      later: { kind: 'film' },
+    });
+    expect(file.titles).toEqual({});
+    expect(released.ids).toEqual(['movie:2']);
+  });
+});
+
 describe('withPast', () => {
   const next = (day: string, episode?: number): News['next'] =>
     episode

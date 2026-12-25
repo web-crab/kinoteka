@@ -129,6 +129,14 @@ describe('waiting', () => {
     ).toEqual(['movie:1']);
   });
 
+  it('keeps an awaited record after its release', () => {
+    const titles: Record<string, News> = {
+      'movie:1': { now: out('2026-12-23'), waited: true },
+    };
+    expect(ids([film({ status: 'later' })], titles)).toEqual(['movie:1']);
+    expect(ids([film({ status: 'later', follow: false })], titles)).toEqual([]);
+  });
+
   it('puts the fresh first, then the dated, then the rest', () => {
     const items = [1, 2, 3, 4, 5, 6].map((n) =>
       series(n, { seen: '2026-12-10' }),

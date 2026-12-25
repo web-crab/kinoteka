@@ -55,6 +55,8 @@ export interface News {
   next?: Next;
   later?: Later;
   unreleased?: true;
+  /** Ждали невышедшим: под слежкой и после выхода, пока есть новости. */
+  waited?: true;
   status?: string;
 }
 
