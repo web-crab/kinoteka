@@ -6,6 +6,7 @@ import {
   kindTab,
   login,
   reset,
+  statusTab,
   test,
 } from './fixtures';
 
@@ -102,4 +103,17 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   await press('ArrowRight');
   await press('Enter');
   await expect(menu).toBeFocused();
+});
+
+test('the remote goes down the left column: from the lists to «Ждётся» and on to «Топ-250»', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('?st=liked');
+  await login(page);
+  await statusTab(page, 'Брошено').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('link', { name: /^Ждётся/ })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('link', { name: 'Топ-250' })).toBeFocused();
 });

@@ -26,8 +26,8 @@ export function WaitRow() {
       <span className="min-w-0 flex-1 truncate text-left">Ждётся</span>{' '}
       {fresh > 0 && (
         <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-white">
+          <span className="sr-only">новых: </span>
           {fresh}
-          <span className="sr-only"> новых</span>
         </span>
       )}{' '}
       <span className="text-sm text-mauve-400">{list.length}</span>
