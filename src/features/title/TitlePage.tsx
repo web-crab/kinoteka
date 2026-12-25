@@ -22,6 +22,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
 import { Poster } from '../../shared/ui/Poster';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { TrashButton } from '../../shared/ui/TrashButton';
 import {
   TopPlate,
   type TopRef,
@@ -43,7 +44,6 @@ import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
 import { TrailerButton } from './Trailer';
-import { TrashButton } from './TrashButton';
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -99,8 +99,9 @@ function Score(props: { value: number | null | undefined }) {
 }
 
 const NBSP = '\u00a0';
-/** Слова, которые не разрываются: «2 ч 16 мин», «серия ≈ 45 мин». */
-const glued = (text: string) => text.replaceAll(' ', NBSP);
+/** Слова, которые не разрываются: «2 ч 16 мин», «73 серии по 1 ч»; после запятой можно. */
+const glued = (text: string) =>
+  text.replaceAll(' ', NBSP).replaceAll(`,${NBSP}`, ', ');
 
 /** «HDRezka ↗»: поиск на зеркале из каталога, в новой вкладке. */
 function RezkaLink(props: { title: string }) {
@@ -133,11 +134,18 @@ function Facts(props: {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
   // Три куска: годы и страны; тип и длина; жанры. На компьютере в ряд, на телефоне каждый
-  // своей строкой. Длина не разрывается.
+  // своей строкой. Длина не разрывается. У сериала коротко, чтобы строка вошла целиком:
+  // «8 сезонов, 73 серии по 1 ч» — что это сериал, видно и так.
   const when = [card.years, data.countries].filter(Boolean);
-  const what = [props.kind, glued(card.more), glued(data.episode)].filter(
-    Boolean,
-  );
+  const more = !data.episode
+    ? card.more
+    : card.facts.episodes
+      ? `${card.more} ${data.episode}`
+      : [card.more, `серии ${data.episode}`].filter(Boolean).join(', ');
+  const what = [
+    props.kind === KIND_NAMES.series && more ? '' : props.kind,
+    glued(more),
+  ].filter(Boolean);
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
@@ -234,7 +242,11 @@ export function TitlePage(props: {
           <div className="min-w-0 flex-1">
             <TagMenu item={mine} />
           </div>
-          <TrashButton onConfirm={remove} />
+          <TrashButton
+            label="Убрать из кинотеки"
+            question="Точно убрать?"
+            onConfirm={remove}
+          />
         </div>
       )}
       {/* Уехало вверх, за край: его сменяет липкая полоса. */}

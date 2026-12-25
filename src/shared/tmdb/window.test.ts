@@ -53,7 +53,7 @@ describe('mapTitleWindow', () => {
   it('a series: countries, episode time, creators', () => {
     const w = mapTitleWindow(tv(), 'tv');
     expect(w.countries).toBe('США');
-    expect(w.episode).toBe('серия ≈ 1 ч');
+    expect(w.episode).toBe('по 1 ч');
     expect(w.age).toBe('18+');
     expect(w.crew.map((p) => [p.name, p.sub])).toEqual([
       ['Дэвид Бениофф', 'Создатель'],
@@ -195,9 +195,9 @@ describe('mapTitleWindow', () => {
   it('episode time under or over an hour', () => {
     const raw = tv();
     raw.episode_run_time = [50];
-    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 50 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('по 50 мин');
     raw.episode_run_time = [70];
-    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 1 ч 10 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('по 1 ч 10 мин');
   });
 
   it('without the usual episode time: the length of the last episode, else of the next', () => {
@@ -205,9 +205,9 @@ describe('mapTitleWindow', () => {
     raw.episode_run_time = [];
     raw.last_episode_to_air = { runtime: 52 };
     raw.next_episode_to_air = { runtime: 58 };
-    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 52 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('по 52 мин');
     raw.last_episode_to_air = { runtime: null };
-    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 58 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('по 58 мин');
     raw.last_episode_to_air = null;
     raw.next_episode_to_air = null;
     expect(mapTitleWindow(raw, 'tv').episode).toBe('');
@@ -217,7 +217,7 @@ describe('mapTitleWindow', () => {
     const raw = tv();
     raw.episode_run_time = [45];
     raw.last_episode_to_air = { runtime: 80 };
-    expect(mapTitleWindow(raw, 'tv').episode).toBe('серия ≈ 45 мин');
+    expect(mapTitleWindow(raw, 'tv').episode).toBe('по 45 мин');
   });
 
   it('stills: the frames without a language, in TMDB order, not the one behind the header', () => {

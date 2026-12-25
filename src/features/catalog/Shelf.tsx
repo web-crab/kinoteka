@@ -40,7 +40,7 @@ export function ShelfRow(props: { shelf: Shelf }) {
   const head = 'inline-flex max-w-full items-center gap-1.5 align-top';
   return (
     <section aria-label={shelf.name}>
-      <h3 className={cx('m-0 mb-3 lg:mb-3.5', HEAD_TEXT)}>
+      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         {shelf.to ? (
           <PlaceLink
             to={shelf.to}

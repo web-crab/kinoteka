@@ -1,18 +1,25 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { cx } from '../../shared/lib/cx';
+import { cx } from '../lib/cx';
 
 /**
- * The basket at the right of the tags' row (not in the window's corner, where «закрыть»
- * is looked for): the first tap asks «Точно убрать?», the second removes.
+ * Корзина: первое нажатие спрашивает, второе убирает; ушедший фокус забывает вопрос. В окне
+ * фильма стоит справа в строке тегов, а не в углу, где ищут «закрыть»; в листе тегов — у
+ * каждого тега.
  */
-export function TrashButton(props: { onConfirm(): void }) {
+export function TrashButton(props: {
+  /** Что она делает: «Убрать из кинотеки». */
+  label: string;
+  /** Вопрос после первого нажатия. */
+  question: string;
+  onConfirm(): void;
+}) {
   const [armed, setArmed] = useState(false);
   return (
     <button
       type="button"
-      aria-label={armed ? undefined : 'Убрать из кинотеки'}
-      title="Убрать из кинотеки"
+      aria-label={armed ? undefined : props.label}
+      title={props.label}
       onBlur={() => setArmed(false)}
       onClick={() => {
         if (!armed) {
@@ -30,7 +37,7 @@ export function TrashButton(props: { onConfirm(): void }) {
       )}
     >
       <Trash2 size={16} strokeWidth={2.2} aria-hidden="true" />
-      {armed && 'Точно убрать?'}
+      {armed && props.question}
     </button>
   );
 }

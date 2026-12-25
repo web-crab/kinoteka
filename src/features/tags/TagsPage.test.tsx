@@ -17,7 +17,7 @@ it('a rename into an existing tag asks before it merges them', async () => {
   expect(services.catalog.get().catalog.tags).toContain('с друзьями');
   await user.click(
     within(form).getByRole('button', {
-      name: 'Объединить с «пересмотреть», 2 записи?',
+      name: 'Объединить с «Пересмотреть», 2 записи?',
     }),
   );
   const fight = services.catalog

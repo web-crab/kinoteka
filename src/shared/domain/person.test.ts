@@ -10,28 +10,28 @@ const today = new Date('2026-12-18T12:00:00');
 
 describe('bornText', () => {
   it('the date with the age', () => {
-    expect(bornText('1961-07-30', '', today)).toBe('30 июля 1961, 65 лет');
+    expect(bornText('1961-07-30', '', today)).toBe('30.07.1961 (65 лет)');
   });
   it('a birthday not yet come this year: a year younger', () => {
-    expect(bornText('1964-12-31', '', today)).toBe('31 декабря 1964, 61 год');
-    expect(bornText('2004-12-18', '', today)).toBe('18 декабря 2004, 22 года');
+    expect(bornText('1964-12-31', '', today)).toBe('31.12.1964 (61 год)');
+    expect(bornText('2004-12-18', '', today)).toBe('18.12.2004 (22 года)');
   });
   it('a person who died: both dates and the age at death', () => {
     expect(bornText('1931-02-08', '2020-03-05', today)).toBe(
-      '8 февраля 1931 — 5 марта 2020, умер в 89 лет',
+      '08.02.1931 — 05.03.2020 (89 лет)',
     );
   });
   it('a woman who died before her birthday that year', () => {
     expect(bornText('1930-12-20', '2020-03-05', today, true)).toBe(
-      '20 декабря 1930 — 5 марта 2020, умерла в 89 лет',
+      '20.12.1930 — 05.03.2020 (89 лет)',
     );
     expect(bornText('1999-03-06', '2020-03-05', today, true)).toBe(
-      '6 марта 1999 — 5 марта 2020, умерла в 20 лет',
+      '06.03.1999 — 05.03.2020 (20 лет)',
     );
   });
   it('the death without the birthday', () => {
-    expect(bornText('', '2020-03-05', today)).toBe('умер 5 марта 2020');
-    expect(bornText('', '2020-03-05', today, true)).toBe('умерла 5 марта 2020');
+    expect(bornText('', '2020-03-05', today)).toBe('умер 05.03.2020');
+    expect(bornText('', '2020-03-05', today, true)).toBe('умерла 05.03.2020');
   });
   it('no date: nothing', () => {
     expect(bornText('', '', today)).toBe('');

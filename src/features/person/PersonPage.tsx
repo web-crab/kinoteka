@@ -42,7 +42,7 @@ function Awards(props: { person: PersonWindow }) {
       aria-label="Награды"
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h3 className={cx('m-0 mb-2.5', HEAD_TEXT)}>
+      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
@@ -130,7 +130,7 @@ function Filmography(props: {
       <div
         data-testid="filmography-skeleton"
         aria-hidden="true"
-        className={cx(GRID, 'mt-4')}
+        className={cx(GRID, 'mt-3')}
       >
         {works.slice(0, 8).map((w) => (
           <span
@@ -144,7 +144,7 @@ function Filmography(props: {
   const sorted = sortWorks(cards, order);
   // Только ряды у экрана: у известного актёра работ сотня и больше.
   return (
-    <div className="mt-4">
+    <div className="mt-3">
       <WindowList ids={sorted.map(cardKey)}>
         <VirtualGrid
           inWindow

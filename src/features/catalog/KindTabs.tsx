@@ -8,11 +8,11 @@ import type { Place } from './usePlace';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
 export const GROUP_LABEL =
-  'm-0 hidden px-3 pb-1.5 text-[13px] font-medium text-mauve-400 lg:block';
+  'm-0 hidden px-3 pb-1 text-xs font-medium tracking-wide text-mauve-400 uppercase lg:block';
 
 /** Фильтр: на телефоне короткая вкладка, в левой колонке строка во всю ширину. */
 export const FILTER_BUTTON =
-  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-900';
+  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60';
 
 /**
  * Подпись и счётчик фильтра: на телефоне рядом, в строке колонки — по краям. Нет счётчика —

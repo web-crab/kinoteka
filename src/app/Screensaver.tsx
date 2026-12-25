@@ -15,37 +15,38 @@ import { INPUTS, watchIdle } from '../shared/lib/watchIdle';
 import { useScreensaverTitles } from '../shared/screensaver';
 import { useStills } from '../shared/title';
 import { sheetStack } from '../shared/ui/layers';
+import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
 import { titleTo, useOpen } from './overlay';
 
-/** Without input for this long, the frames come. */
+/** Столько без ввода — и появляются кадры. */
 export const IDLE = 5 * 60 * 1000;
-/** A frame stays this long. */
+/** Столько стоит кадр. */
 const SHOW = 12_000;
-/** A title's frames are waited for this long, then the next title is tried. */
+/** Столько ждём кадры записи, потом берём следующую. */
 const WAIT = 4000;
-/** The frames cross in this time (the class below says the same). */
+/** За столько кадры сменяют друг друга (то же число в классе ниже). */
 const CROSS = 1600;
-/** So many titles in a row without frames before the first one: no screensaver this time. */
+/** Столько записей подряд без кадров до первого — в этот раз заставки нет. */
 const TRIES = 12;
-/** A pointer that moved less than this did not move: a mouse on a table trembles. */
+/** Указатель, сдвинутый меньше, стоял на месте: мышь на столе дрожит. */
 const NUDGE = 12;
 const KEY = 'screensaver';
-/** How many times each title has been on the screensaver since the page was loaded. */
+/** Сколько раз каждая запись была на заставке с загрузки страницы. */
 const times = new Map<string, number>();
 
 interface Frame {
-  /** Counts the frames: the same picture twice is two frames. */
+  /** Номер кадра: одна картинка дважды — два кадра. */
   n: number;
   item: Item;
   path: string;
 }
 
 /**
- * Deals the frames: one title at a time, in the given order, a frame of each (`useStills`,
- * the window's own query). A title stays `SHOW`; one without frames is waited for `WAIT`
- * and passed over, the frame before it staying meanwhile. Null until the first frame;
- * `giveUp` when `TRIES` titles in a row had none before it.
+ * Раздаёт кадры: записи по одной, в данном порядке, по кадру каждой (`useStills`, запрос
+ * самого окна). Запись стоит `SHOW`; ту, у которой кадров нет, ждём `WAIT` и пропускаем,
+ * прежний кадр пока остаётся. До первого кадра null; `giveUp` — если до него кадров не было
+ * у `TRIES` записей подряд.
  */
 function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   const [at, setAt] = useState(0);
@@ -53,7 +54,7 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   const item = order[at % order.length]!;
   const stills = useStills(item.media, item.tmdb);
   const known = stills.length > 0;
-  // A title's first frame (TMDB's best); each time it comes again, its next one.
+  // Первый кадр записи (лучший у TMDB); в каждый следующий раз — следующий.
   if (known && frame?.n !== at) {
     const seen = times.get(item.id) ?? 0;
     setFrame({ n: at, item, path: stills[seen % stills.length]! });
@@ -71,9 +72,18 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
 }
 
 /**
- * One frame with its title, score, years, length and genres: it comes over the one before by
- * opacity, and drifts by scale. The words are a button to the title's window; under the
- * pointer they grow a little and a faint blurred plate comes behind them.
+ * Затемнение под словами: от угла, где они стоят, а не по всей ширине, — светлый кадр не
+ * становится серым.
+ */
+const SHADE = {
+  backgroundImage:
+    'linear-gradient(to top, rgb(12 9 12 / 0.7), rgb(12 9 12 / 0.4) 18%, transparent 45%), radial-gradient(ellipse 75% 70% at 0% 100%, rgb(12 9 12 / 0.85), rgb(12 9 12 / 0.55) 45%, transparent)',
+};
+
+/**
+ * Кадр с названием, оценкой, годами, длиной и жанром: проступает поверх прежнего и медленно
+ * растёт. Название — самое крупное на экране, как в окне (`titleSize`). Слова — кнопка в
+ * окно записи; под указателем они чуть растут, и за ними встаёт едва видная размытая плашка.
  */
 function Layer(props: {
   frame: Frame;
@@ -94,26 +104,20 @@ function Layer(props: {
     >
       <img
         alt=""
-        // The whole screen of a TV: the original, a width of 1280 is soft on it.
+        // Весь экран телевизора: оригинал, ширины 1280 на нём мало.
         src={backend.imageUrl(path, 'original')}
         className="size-full object-cover"
         onLoad={(e) => {
           setLoaded(true);
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          // jsdom has no animations.
+          // В jsdom анимаций нет.
           e.currentTarget.animate?.(
             [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }],
             { duration: SHOW + 2 * CROSS, fill: 'forwards' },
           );
         }}
       />
-      <div
-        style={{
-          backgroundImage:
-            'linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 40%)',
-        }}
-        className="absolute inset-0"
-      />
+      <div style={SHADE} className="absolute inset-0" />
       <button
         type="button"
         data-saver-title
@@ -121,10 +125,15 @@ function Layer(props: {
         onClick={() => props.onOpen(item)}
       >
         <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/8 opacity-0 backdrop-blur-sm transition-opacity duration-500 group-hover:opacity-100" />
-        <span className="relative block font-display text-[clamp(22px,2.6vw,44px)] leading-tight font-bold text-mauve-50">
+        <span
+          className={cx(
+            'relative block font-display leading-[1.08] font-bold tracking-[-0.02em] text-mauve-50',
+            titleSize(item.title),
+          )}
+        >
           {item.title}
         </span>
-        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(15px,1.4vw,24px)] font-medium text-mauve-200 tabular-nums">
+        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(16px,1.5vw,28px)] font-medium text-mauve-100 tabular-nums">
           {typeof card.rating === 'number' && (
             <span className="flex items-center gap-[0.35em]">
               <Star
@@ -136,11 +145,11 @@ function Layer(props: {
               {card.rating.toFixed(1)}
             </span>
           )}
-          {/* In full, as the window has it: «2 сезона, 18 серий». */}
+          {/* Полностью, как в окне: «2 сезона, 18 серий». */}
           <span>{[card.years, card.more].filter(Boolean).join(', ')}</span>
         </span>
         {card.genreLine && (
-          <span className="relative mt-[0.35em] block text-[clamp(14px,1.25vw,22px)] font-medium text-mauve-400">
+          <span className="relative mt-[0.35em] block text-[clamp(15px,1.3vw,24px)] font-medium text-mauve-300">
             {card.genreLine}
           </span>
         )}
@@ -150,19 +159,19 @@ function Layer(props: {
 }
 
 /**
- * The frames over everything: a modal <dialog>, so the page under it gets no key and no
- * click, and no step of history. On closing the focus goes back where it was (the remote
- * goes on from the same card).
+ * Кадры поверх всего: модальный <dialog>, поэтому страница под ним не получает ни клавиш, ни
+ * щелчков, и шага истории нет. Закрываясь, возвращает фокус, где он был (пульт продолжает с
+ * той же карточки).
  */
 function Frames(props: {
   frame: Frame;
-  /** The pointer has moved: it is shown. */
+  /** Указатель сдвинули: он виден. */
   pointing: boolean;
   onOpen(item: Item): void;
 }) {
   const { frame } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // The frame before stays under the new one while that comes.
+  // Прежний кадр остаётся под новым, пока тот проступает.
   const [layers, setLayers] = useState([frame]);
   if (layers.at(-1) !== frame) setLayers([layers.at(-1)!, frame]);
 
@@ -171,7 +180,7 @@ function Frames(props: {
     if (!dialog) return;
     const before = document.activeElement;
     if (!dialog.open) dialog.showModal();
-    // The window's Esc waits while a dialog is over it.
+    // Esc окна ждёт, пока над ним диалог.
     sheetStack.set((stack) => [...stack, KEY]);
     return () => {
       sheetStack.set((stack) => stack.filter((x) => x !== KEY));
@@ -199,7 +208,10 @@ function Frames(props: {
   );
 }
 
-/** For half a second the rest of the input that closed the frames (the key's release, the click) is nobody's. */
+/**
+ * Полсекунды остаток ввода, который закрыл кадры (отпущенная клавиша, щелчок), не достаётся
+ * никому.
+ */
 function swallowTail() {
   const eat = (e: Event) => {
     e.preventDefault();
@@ -213,9 +225,9 @@ function swallowTail() {
 }
 
 /**
- * The frames in turn until an input, which is the screensaver's alone: OK (Enter) or a click
- * on the title opens that title's window, anything else only closes. A pointer that moves
- * closes nothing: it has the title to reach.
+ * Кадры по очереди до первого ввода; он достаётся только заставке: OK (Enter) и щелчок по
+ * названию открывают окно записи, остальное лишь закрывает. Движение указателя не закрывает
+ * ничего: ему ещё идти до названия.
  */
 function Running(props: { order: readonly Item[]; onClose(): void }) {
   const { onClose } = props;
@@ -233,9 +245,9 @@ function Running(props: { order: readonly Item[]; onClose(): void }) {
       }
       return;
     }
-    // Before the first frame nothing covers the page: the input is the page's.
+    // До первого кадра страницу ничто не закрывает: ввод — её.
     if (!frame) return onClose();
-    // Its click opens the window.
+    // Его щелчок открывает окно.
     if (e.target instanceof Element && e.target.closest('[data-saver-title]')) {
       if (!(e instanceof KeyboardEvent)) return;
     }
@@ -266,10 +278,10 @@ function Running(props: { order: readonly Item[]; onClose(): void }) {
 }
 
 /**
- * The screensaver: after `IDLE` without input, frames of the titles that wait to be watched,
- * the whole screen, one after another; OK or a click on the title opens it, any other input
- * closes. On a computer and a TV (the wide
- * layout): a phone dims its screen itself. Not a route: no step of history.
+ * Заставка: после `IDLE` без ввода — кадры записей из «Напотом» во весь экран, один за
+ * другим; OK или щелчок по названию открывает запись, любой другой ввод закрывает. На
+ * компьютере и телевизоре (широкая раскладка): телефон гасит экран сам. Не маршрут: шага
+ * истории нет.
  */
 export function Screensaver() {
   const wide = useWide();

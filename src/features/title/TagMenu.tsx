@@ -21,6 +21,10 @@ import { TagNameField } from '../../shared/ui/TagNameField';
 const CHIP =
   'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
+/** Пустое место под тег, пунктиром, как «Новый тег» левой колонки. */
+const EMPTY =
+  'border border-dashed border-mauve-600 text-mauve-300 hover:border-mauve-400 hover:text-mauve-50';
+
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
@@ -160,7 +164,7 @@ export function TagMenu(props: { item: Item }) {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={openMenu}
-        className={cx(CHIP, 'bg-mauve-900 text-mauve-300')}
+        className={cx(CHIP, EMPTY)}
       >
         <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
         Тег
@@ -170,7 +174,7 @@ export function TagMenu(props: { item: Item }) {
           data-menu
           role="group"
           aria-label="Теги фильма"
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-xl border border-mauve-800 bg-mauve-950 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-lg shadow-black/50 lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-xl lg:pb-3"
+          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-[14px] lg:pb-3"
         >
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -188,10 +192,9 @@ export function TagMenu(props: { item: Item }) {
                     onClick={() => toggle(tag)}
                     className={cx(
                       CHIP,
-                      'border',
                       on
-                        ? 'border-mauve-100 bg-mauve-100 text-mauve-950'
-                        : 'border-mauve-800 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
+                        ? 'bg-mauve-100 text-mauve-950'
+                        : 'bg-mauve-800 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50',
                     )}
                   >
                     {tagLabel(tag)}
@@ -220,6 +223,7 @@ export function TagMenu(props: { item: Item }) {
                   value={draft}
                   onChange={setDraft}
                   save="Добавить"
+                  panel
                   ready={Boolean(name)}
                 />
               </form>
@@ -229,10 +233,7 @@ export function TagMenu(props: { item: Item }) {
                   ref={addRef}
                   type="button"
                   onClick={() => setAdding(true)}
-                  className={cx(
-                    CHIP,
-                    'border border-dashed border-accent/50 text-accent hover:bg-mauve-900',
-                  )}
+                  className={cx(CHIP, EMPTY)}
                 >
                   <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
                   Новый тег
@@ -243,7 +244,7 @@ export function TagMenu(props: { item: Item }) {
                     close();
                     openSheet({ to: '/tags' });
                   }}
-                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-accent hover:bg-mauve-900"
+                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
                 >
                   Изменить…
                 </button>
