@@ -103,6 +103,22 @@ test('the Golden Globes after the Oscars, with their categories; films and serie
   ]);
 });
 
+test("a series' Emmys stand between the Oscars and the Globes; an older file has none", () => {
+  const prize = { cats: ['Грим'], titles: { t94605: [[0], [0]] } };
+  const memory = readMemory({
+    ...structuredClone(FILE),
+    emmys: prize,
+    globes: prize,
+  })!;
+  expect(memory.awards(series(94605))).toMatchObject([
+    {
+      ...toAward('emmy', true, 1),
+      categories: { wins: ['Грим'], noms: ['Грим'] },
+    },
+    toAward('globe', true, 1),
+  ]);
+});
+
 test('a top holds catalog records of its type', () => {
   const memory = readMemory(structuredClone(FILE))!;
   expect(memory.tops.film[0]).toEqual({

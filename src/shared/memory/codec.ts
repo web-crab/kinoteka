@@ -48,7 +48,7 @@ export interface TitleRow {
   genres: readonly string[];
   /** Minutes: a film's, an episode's of a series; 0 unknown. A file built before 24.12.2026 has the films' alone. */
   runtime?: number;
-  /** A series: the IMDb number («tt» left out), for OMDb's Emmys. */
+  /** A series: the IMDb number («tt» left out). */
   imdb?: number;
   /** A series: the year it ended; null while it runs. */
   ended?: number | null;

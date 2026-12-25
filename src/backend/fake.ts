@@ -3,7 +3,6 @@ import { fix } from '../shared/domain/catalog';
 import { normalize } from '../shared/domain/filters';
 import type { Catalog, Media } from '../shared/domain/types';
 import { GithubError, type GithubClient } from '../shared/github/client';
-import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
 import type { MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
@@ -18,8 +17,6 @@ import type {
 import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
 import devCatalog from './fixtures/dev/catalog.json';
-import devOmdb from './fixtures/dev/omdb.json';
-import omdbFixture from './fixtures/omdb.json';
 import collection2344 from './fixtures/tmdb/collection-2344.json';
 import movie13 from './fixtures/tmdb/movie-13.json';
 import movie603 from './fixtures/tmdb/movie-603.json';
@@ -140,7 +137,7 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-/** Dev server and tests: data in localStorage, TMDB and OMDb from fixtures, no real network. */
+/** Dev server and tests: data in localStorage, TMDB from fixtures, no real network. */
 export function createFakeBackend(
   opts: {
     storage?: Storage;
@@ -262,18 +259,6 @@ export function createFakeBackend(
     },
   };
 
-  const omdbTitles = (
-    big ? { ...omdbFixture, ...devOmdb } : omdbFixture
-  ) as Record<string, OmdbTitle>;
-  const omdb: OmdbClient = {
-    async title(imdbId) {
-      const found = omdbTitles[imdbId];
-      return found
-        ? structuredClone(found)
-        : { Response: 'False', Error: 'Incorrect IMDb ID.' };
-    },
-  };
-
   const wikidata: WikidataClient = {
     async awards(imdbId) {
       return structuredClone(AWARDS[imdbId] ?? { results: { bindings: [] } });
@@ -286,7 +271,6 @@ export function createFakeBackend(
     testPassword: FAKE_PASSWORD,
     github: (cfg) => (cfg.gh ? github : null),
     tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
-    omdb: (cfg) => (cfg.omdb ? omdb : null),
     wikidata: () => wikidata,
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>

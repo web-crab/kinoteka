@@ -24,6 +24,12 @@ export interface LinksFile {
 
 const LINK = /^([mt])(\d+)$/;
 
+/** «t1399» → the title; null for anything else. */
+export function readLink(value: string): Link | null {
+  const m = LINK.exec(value);
+  return m && { media: m[1] === 'm' ? 'movie' : 'tv', tmdb: Number(m[2]) };
+}
+
 /** The links from the file as JSON gives it; none for no file or one of another shape. */
 export function readLinks(raw: unknown): Links {
   const links: Links = new Map();
@@ -31,14 +37,9 @@ export function readLinks(raw: unknown): Links {
   const { v, links: entries } = raw as Partial<LinksFile>;
   if (v !== 1 || typeof entries !== 'object' || entries === null) return links;
   for (const [imdb, value] of Object.entries(entries)) {
-    const m = LINK.exec(String(value));
-    if (value === '') links.set(Number(imdb), null);
-    else if (m) {
-      links.set(Number(imdb), {
-        media: m[1] === 'm' ? 'movie' : 'tv',
-        tmdb: Number(m[2]),
-      });
-    } else return new Map();
+    const link = readLink(String(value));
+    if (!link && value !== '') return new Map();
+    links.set(Number(imdb), link);
   }
   return links;
 }

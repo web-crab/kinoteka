@@ -7,13 +7,13 @@ export const AWARD_NAMES: Record<AwardName, string> = {
   globe: 'Золотой глобус',
 };
 
-/** One prize of a title: a series' Primetime Emmys are OMDb's, the others the memory's. */
+/** One prize of a title: all of them from the memory. */
 export interface Award {
   name: AwardName;
   /** true: won `count`; false: nominated `count` times and never won. */
   won: boolean;
   count: number;
-  /** The Globes', and the Oscars' in the window: won, and nominated without a win. */
+  /** The Globes' and the Emmys', and the Oscars' in the window: won, and nominated without a win. */
   categories?: { wins: readonly string[]; noms: readonly string[] };
 }
 

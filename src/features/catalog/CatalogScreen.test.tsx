@@ -1,19 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
-import { OmdbError } from '../../shared/omdb/client';
-import {
-  cards,
-  createTestServices,
-  renderApp,
-  renderAppWith,
-  TEST_CFG,
-} from '../../test/renderApp';
+import { expect, it } from 'vitest';
+import { cards, renderApp } from '../../test/renderApp';
 import { expectPlaceholder, placeholderIn } from '../../test/photo';
-import { seeEverything } from '../../test/seeAll';
 
-const main = () => screen.getByRole('main');
-/** Карточка «Аркейна», как её слышит программа чтения с экрана. */
-const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
 
 const startsWith = (name: string) =>
@@ -146,18 +135,4 @@ it('on a list «Очистить» empties the field and stays on the list', asy
   expect(search).toHaveValue('');
   expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(router.state.location.search).toEqual({ st: 'liked' });
-});
-
-it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", async () => {
-  seeEverything();
-  const { services, backend } = createTestServices({ view: { st: 'liked' } });
-  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockRejectedValue(
-    new OmdbError(401, 'OMDb не принял ключ'),
-  );
-  await renderAppWith(services);
-  expect(
-    await within(main()).findByRole('link', {
-      name: ARCANE,
-    }),
-  ).toBeVisible();
 });

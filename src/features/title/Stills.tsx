@@ -23,21 +23,16 @@ import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
 
-/** The most columns of `GRID`: the row before it is measured. */
+/** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
 const ROW = 5;
 
-/** Sliding, unless the system asks for less motion. */
-const slide = (): ScrollBehavior =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
-/** A frame's shape, in the style attribute: one class less keeps the CSS in its budget. */
+/** Форма кадра. */
 const WIDE = { aspectRatio: '16 / 9' };
 
 /**
- * The frames of a title at the bottom of its window: one row in the grid of cards, as many as
- * it has columns, the rest counted on its last frame. A frame opens them all over the window,
- * the whole screen, at that frame.
+ * Кадры записи внизу её окна: один ряд в сетке карточек, сколько в ней колонок, остальные
+ * сосчитаны на последнем. Кадр открывает все поверх окна, во весь экран, на себе.
  */
 export function Stills(props: {
   media: Media;
@@ -70,7 +65,7 @@ export function Stills(props: {
             onClick={() => open(i + 1)}
             className="group relative block outline-none"
           >
-            {/* As a title card. */}
+            {/* Как карточка записи. */}
             <CardFrame className="block">
               <span
                 style={WIDE}
@@ -86,7 +81,7 @@ export function Stills(props: {
                     PICTURE,
                   )}
                 />
-                {/* «+15» over the last one: the frames that did not fit. */}
+                {/* «+15» на последнем: кадры, которым не хватило места. */}
                 {i === row - 1 && of > row && (
                   <span
                     aria-hidden="true"
@@ -105,9 +100,8 @@ export function Stills(props: {
 }
 
 /**
- * 30 % of the screen at its side: a click there is the frame before or after. A phone swipes
- * instead: a touch on a side would not move the frames. The width is a style of its own, as the
- * shade and the dark halo of the arrow: the stylesheet has no room left for them.
+ * 30 % экрана сбоку: щелчок там — кадр раньше или позже. На телефоне вместо этого листают
+ * пальцем: касание сбоку кадры не двигало бы. Ширина, тень и тёмный ореол стрелки — в style.
  */
 function Side(props: { label: string; next?: boolean; onClick(): void }) {
   const Icon = props.next ? ChevronRight : ChevronLeft;
@@ -119,51 +113,47 @@ function Side(props: { label: string; next?: boolean; onClick(): void }) {
       style={{ width: '30%' }}
       className={cx(
         'group absolute flex items-center px-3 max-[480px]:hidden',
-        // inset-0 with a width stands at the left.
+        // inset-0 с шириной встаёт слева.
         props.next ? 'top-0 right-0 bottom-0' : 'inset-0',
       )}
     >
-      {/* Under the pointer the side darkens and its arrow, half seen till then, comes whole and
-          grows; pressed, the arrow gives: a click there turns the frame. */}
+      {/* Под указателем край темнеет, а стрелка, до того полупрозрачная, проступает: щелчок
+          там листает кадр. */}
       <span
         aria-hidden="true"
         style={{
           backgroundImage: `linear-gradient(to ${props.next ? 'left' : 'right'}, color-mix(in srgb, var(--color-mauve-950) 70%, transparent), transparent)`,
         }}
-        className="absolute inset-0 opacity-0 transition-[opacity,translate] duration-[175ms] ease-in-out group-hover:opacity-100"
+        className="absolute inset-0 opacity-0 group-hover:opacity-100"
       />
-      {/* A bare arrow; a soft dark halo keeps it seen on a light frame. */}
+      {/* Просто стрелка; мягкий тёмный ореол — чтобы её было видно на светлом кадре. */}
       <span
         aria-hidden="true"
         style={{ filter: 'drop-shadow(0 1px 3px rgb(0 0 0 / 0.6))' }}
         className={cx(
-          'relative text-mauve-50 opacity-60 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100',
+          'relative text-mauve-50 opacity-60 group-hover:opacity-100',
           props.next && 'ml-auto',
         )}
       >
-        <Icon
-          size={32}
-          strokeWidth={2.2}
-          className="group-hover:scale-105 group-active:scale-95 motion-safe:transition-transform"
-        />
+        <Icon size={32} strokeWidth={2.2} />
       </span>
     </button>
   );
 }
 
-/** What the viewer calls its pictures, and how it draws them. */
+/** Как просмотрщик называет свои картинки и как их рисует. */
 export interface ViewerKind {
-  /** The dialog: «Кадры». */
+  /** Диалог: «Кадры». */
   all: string;
-  /** The strip: «Все кадры». */
+  /** Лента: «Все кадры». */
   strip: string;
-  /** One of them: «Кадр». */
+  /** Одна из них: «Кадр». */
   one: string;
   prev: string;
   next: string;
-  /** The classes of a picture of the strip: its height, and its width while not open. */
+  /** Классы картинки в ленте: высота и ширина, пока она не открыта. */
   thumb: { height: string; closed: string; open: CSSProperties };
-  /** The big picture's sources and the strip's. */
+  /** Адреса большой картинки и той, что в ленте. */
   big(url: (size: ImageSize) => string): {
     src: string;
     srcSet: string;
@@ -187,17 +177,17 @@ const FRAMES: ViewerKind = {
   small: 'w300',
 };
 
-/** A title's frames over its window. */
+/** Кадры записи поверх её окна. */
 export function StillViewer(props: { media: Media; id: number; n: number }) {
   const stills = useStills(props.media, props.id);
   return <Viewer kind={FRAMES} pictures={stills} n={props.n} />;
 }
 
 /**
- * Pictures over a window, the whole screen, from picture `n` (from 1): a step of
- * history, so Esc, «Закрыть», the browser's and the remote's «Назад» close it. ← and → (keys,
- * and 30 % of the screen at each side) go between them; a phone swipes them. A title's
- * frames, a person's photos.
+ * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
+ * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
+ * 30 % экрана с боков), на телефоне — палец. Всё переключается сразу, без анимации. Кадры
+ * записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -214,43 +204,35 @@ export function Viewer(props: {
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
-  /** To frame n, at once or sliding. */
-  const scrollTo = (n: number, behavior: ScrollBehavior) => {
+  /** К кадру n, сразу. */
+  const scrollTo = (n: number) => {
     const track = trackRef.current;
-    track?.scrollTo({ left: n * track.clientWidth, behavior });
+    track?.scrollTo({ left: n * track.clientWidth, behavior: 'instant' });
   };
 
-  // The first frame at once, as soon as the frames are there.
-  const place = useEffectEvent(() => scrollTo(at, 'instant'));
+  // Первый кадр — сразу, как только кадры есть.
+  const place = useEffectEvent(() => scrollTo(at));
   useLayoutEffect(() => {
     if (of) place();
   }, [of]);
 
-  // The strip keeps the open frame in its middle: at once on opening, then sliding.
-  const stripMoved = useRef(false);
+  // Лента держит открытый кадр посередине.
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
     if (!strip || !thumb) return;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
-    strip.scrollTo({
-      left,
-      behavior: stripMoved.current ? slide() : 'instant',
-    });
-    stripMoved.current = true;
+    strip.scrollTo({ left, behavior: 'instant' });
   }, [at, of]);
 
-  // The frame a slide is going to: the frames it passes on the way do not count.
-  const goingTo = useRef<number | null>(null);
   const go = (n: number) => {
     if (n < 0 || n >= of) return;
     setWant(n);
-    goingTo.current = n;
-    scrollTo(n, slide());
+    scrollTo(n);
   };
 
-  // The remote's arrows too: they turn the frame, not the focus.
+  // Стрелки пульта тоже: они листают кадр, а не двигают фокус.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
@@ -272,21 +254,19 @@ export function Viewer(props: {
         back(router);
       }}
     >
-      {/* The frame over the strip of all of them, as in Telegram; the strip above the bar of
-          a phone with no home button. */}
+      {/* Кадр над лентой всех, как в Telegram; лента — выше полосы телефона без кнопки
+          «Домой». */}
       <div className="flex size-full flex-col pb-[env(safe-area-inset-bottom)]">
-        {/* Hidden overflow lets the frame give the strip its room. */}
+        {/* Со скрытым переполнением кадр уступает ленте место. */}
         <div className="relative flex-1 overflow-hidden">
           <div
             ref={trackRef}
-            // The frame a swipe or a slide has come to rest on.
+            // Кадр, на котором остановился палец.
             onScroll={(e) => {
               const { scrollLeft, clientWidth } = e.currentTarget;
               const n = scrollLeft / clientWidth;
               const rest = Math.round(n);
               if (Math.abs(n - rest) > 0.02) return;
-              if (goingTo.current !== null && goingTo.current !== rest) return;
-              goingTo.current = null;
               setWant(rest);
             }}
             className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
@@ -304,7 +284,7 @@ export function Viewer(props: {
               </div>
             ))}
           </div>
-          {/* The top row lies under the sides, «Закрыть» over them. */}
+          {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
           <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">
             {of > 0 && (
               <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-semibold text-mauve-100 tabular-nums">
@@ -315,7 +295,7 @@ export function Viewer(props: {
               type="button"
               aria-label="Закрыть"
               onClick={() => back(router)}
-              className="relative z-[3] ml-auto grid size-10 place-items-center rounded-[10px] border border-mauve-800 bg-mauve-950/85 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform"
+              className="relative z-[3] ml-auto grid size-10 place-items-center rounded-[10px] border border-mauve-800 bg-mauve-950/85 hover:bg-mauve-800"
             >
               <X size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
@@ -325,8 +305,8 @@ export function Viewer(props: {
             <Side label={kind.next} next onClick={() => go(at + 1)} />
           )}
         </div>
-        {/* A flex child with auto margins: in the middle while the strip fits, from its start
-            when it scrolls. */}
+        {/* Ребёнок flex с автоотступами: посередине, пока лента помещается, с начала, когда
+            она листается. */}
         <div
           ref={stripRef}
           role="group"
@@ -340,14 +320,14 @@ export function Viewer(props: {
                 type="button"
                 aria-label={`${kind.one} ${i + 1} из ${of}`}
                 aria-current={i === at || undefined}
-                // Only the open one is in the Tab order: the arrows go along the strip.
+                // По Tab доступен только открытый: по ленте ходят стрелки.
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
-                // As in Telegram: the open one whole and bright, the others narrow and dim until
-                // the pointer comes; pressed, one gives.
+                // Как в Telegram: открытый целиком и яркий, остальные узкие и тусклые, пока на них
+                // нет указателя.
                 style={i === at ? kind.thumb.open : undefined}
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 active:scale-[0.97] motion-safe:transition-transform',
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400',
                   kind.thumb.height,
                   i !== at && kind.thumb.closed,
                 )}
@@ -358,7 +338,7 @@ export function Viewer(props: {
                   sizes="78px"
                   fallback={noPicture}
                   className={cx(
-                    'absolute inset-0 size-full object-cover transition-opacity duration-[175ms] ease-in-out',
+                    'absolute inset-0 size-full object-cover',
                     i !== at && 'opacity-60 group-hover:opacity-100',
                   )}
                 />
@@ -367,7 +347,7 @@ export function Viewer(props: {
           </div>
         </div>
       </div>
-      {/* The top layer: a toast shows here while the frames are open. */}
+      {/* Верхний слой: пока кадры открыты, сообщения видны здесь. */}
       <ToastViewport sheetId={key} />
     </dialog>
   );

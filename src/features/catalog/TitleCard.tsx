@@ -1,12 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
-import { useEmmy } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { CardFrame, PICTURE } from './CardFrame';
 import { CardCorner } from './CardCorner';
@@ -27,8 +25,7 @@ function Here() {
  * или фокусу. Рисует карточку, которую собрал `useCards`, всю сразу, без указателя (телевизор,
  * телефон): название; под ним годы и длина фильма или серии сериала («18 серий»), потом жанры;
  * на постере оценка и награда, место в топе и там, где список показывает списки, уголок со
- * списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Единственный её запрос —
- * «Эмми» сериала, когда карточка на экране (`useEmmy`).
+ * списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Своих запросов нет.
  */
 export function TitleCard(props: {
   card: Card;
@@ -45,11 +42,9 @@ export function TitleCard(props: {
   /** Карточка открывает запись: поиск запоминает, что открывали. */
   onOpen?(item: Item): void;
 }) {
-  const ref = useRef<HTMLAnchorElement>(null);
+  const { card } = props;
   // На постере вопрос «Убрать вместе с тегами?» (`CardCorner`).
   const [asking, setAsking] = useState(false);
-  const seen = useSeen(ref);
-  const card = useEmmy(props.card, seen);
   const { item, status } = card;
   // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
   if (asking && status !== 'later') setAsking(false);
@@ -64,7 +59,6 @@ export function TitleCard(props: {
       <WindowLink
         to={titleTo(item)}
         item={item}
-        ref={ref}
         current={props.current}
         replace={props.replace}
         className={cx(

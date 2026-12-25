@@ -33,7 +33,6 @@ export function PasswordFileForm() {
           tmdb: cfg.tmdb,
           gh: cfg.gh,
           repo: cfg.repo,
-          omdb: cfg.omdb ?? '',
         });
         downloadText('access.json', JSON.stringify(box, null, 1) + '\n');
         setMessage({ text: DONE });

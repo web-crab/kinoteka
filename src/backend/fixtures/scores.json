@@ -1,0 +1,17 @@
+{
+  "tt0133093": { "title": "The Matrix", "score": 8.7, "oscars": [4, 0] },
+  "tt0137523": { "title": "Fight Club", "score": 8.8, "oscars": [0, 1] },
+  "tt11126994": { "title": "Arcane", "score": 9 },
+  "tt0816692": { "title": "Interstellar", "score": 8.7, "oscars": [1, 0] },
+  "tt0245429": { "title": "Spirited Away", "score": 8.6, "oscars": [1, 0] },
+  "tt0347149": {
+    "title": "Howl's Moving Castle",
+    "score": 8.2,
+    "oscars": [0, 1]
+  },
+  "tt0903747": { "title": "Breaking Bad", "score": 9.5 },
+  "tt0110912": { "title": "Pulp Fiction", "score": 8.8, "oscars": [1, 0] },
+  "tt0944947": { "title": "Game of Thrones", "score": 9.2 },
+  "tt0109830": { "title": "Forrest Gump", "score": 8.8, "oscars": [6, 0] },
+  "tt0328832": { "title": "The Animatrix", "score": 7.3 }
+}

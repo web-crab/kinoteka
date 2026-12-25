@@ -95,10 +95,9 @@ function Prize(props: { award: Award; loading: boolean }) {
 
 /**
  * A title's awards beside the plot: all together between the laurels, then each prize with
- * its categories, the ones won first. The numbers are the card's, the Globes' categories
- * the memory's; the Oscars' come from Wikidata (first time 3–8 s; grey bars until). A
- * series' Emmys are dozens, and Wikidata knows only some: the number alone. No awards: no
- * panel.
+ * its categories, the ones won first. The numbers are the card's, the categories of
+ * the Emmys and the Globes the memory's; the Oscars' come from Wikidata (first time 3–8 s;
+ * grey bars until). No awards: no panel.
  */
 export function AwardsPanel(props: {
   media: Media;
