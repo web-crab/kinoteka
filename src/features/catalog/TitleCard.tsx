@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
 import { useEmmy } from '../../shared/cards';
@@ -12,10 +12,10 @@ import { CardFrame, PICTURE } from './CardFrame';
 import { CardCorner } from './CardCorner';
 import { PosterInfo } from './PosterInfo';
 
-/** A line under the title: as tall when empty, so the cards of a row are as tall. */
+/** Строка под названием: пустая той же высоты, чтобы карточки ряда были одного роста. */
 const LINE = 'min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400';
 
-/** Over the poster of the title open now, its plates too: a dark veil. */
+/** Поверх постера открытой сейчас записи и его плашек: тёмная вуаль. */
 function Here() {
   return (
     <span className="absolute inset-0 z-[3] grid place-items-center rounded-xl bg-mauve-950/70" />
@@ -23,37 +23,41 @@ function Here() {
 }
 
 /**
- * A poster card, a link to the title's window, which loads ahead on hover, touch or focus.
- * It draws the card `useCards` made, all of it without a pointer (a TV, a phone): the title;
- * under it the years and a film's length or a series' episodes («18 серий»), then
- * the genres; on the poster the score and the award, the top place, and where the list shows
- * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). Its
- * one request: a series' Emmys, once the card is in sight (`useEmmy`).
+ * Карточка с постером — ссылка на окно записи; оно начинает грузиться по наведению, касанию
+ * или фокусу. Рисует карточку, которую собрал `useCards`, всю сразу, без указателя (телевизор,
+ * телефон): название; под ним годы и длина фильма или серии сериала («18 серий»), потом жанры;
+ * на постере оценка и награда, место в топе и там, где список показывает списки, уголок со
+ * списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Единственный её запрос —
+ * «Эмми» сериала, когда карточка на экране (`useEmmy`).
  */
 export function TitleCard(props: {
   card: Card;
   sizes: string;
-  /** The title of the window open now: dimmed, opens nothing. */
+  /** Запись открытого сейчас окна: приглушена, ничего не открывает. */
   current?: boolean;
-  /** Opens in place of the window open now, on its step of history. */
+  /** Открывается вместо открытого сейчас окна, на его шаге истории. */
   replace?: boolean;
   /**
-   * A title already seen (in a list other than «Напотом») is dimmed: a top, a filmography
-   * and «Похожее» are read for what is still to watch. The pointer or the focus lights it.
+   * Виденное (список не «Напотом») приглушено: в топе, фильмографии и «Похожем» ищут, что
+   * ещё посмотреть. Указатель или фокус её зажигает.
    */
   dimSeen?: boolean;
-  /** Called as the card opens its title: the search remembers what was opened. */
+  /** Карточка открывает запись: поиск запоминает, что открывали. */
   onOpen?(item: Item): void;
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
+  // Теги вопроса «Убрать вместе с тегами?» на постере (`CardCorner`); null — вопроса нет.
+  const [tags, setTags] = useState<readonly string[] | null>(null);
   const seen = useSeen(ref);
   const card = useEmmy(props.card, seen);
   const { item, status } = card;
+  // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
+  const asking = status === 'later' ? tags : null;
   const dimmed =
     props.dimSeen && !props.current && status != null && status !== 'later';
   return (
-    // The pointer over the corner keeps the card under it: both are in the `group`. The open
-    // title: no hover.
+    // Указатель на уголке не отпускает карточку под ним: оба в `group`. У открытой сейчас
+    // записи наведения нет.
     <div
       className={cx('group relative', props.current && 'pointer-events-none')}
     >
@@ -65,10 +69,10 @@ export function TitleCard(props: {
         replace={props.replace}
         className={cx(
           'group relative flex flex-col gap-1.5 text-left outline-none',
-          // The open title: the title and the lines under it dimmed (the poster's frame is
-          // the last child and carries the veil of «here»).
+          // Открытая сейчас: приглушены название и строки под ним (рамка постера — последний
+          // ребёнок, на ней своя вуаль).
           props.current && '*:not-last:opacity-60',
-          // The corner, beside the link, keeps its light: it names the list.
+          // Уголок рядом со ссылкой не гаснет: он называет список.
           dimmed &&
             'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]',
         )}
@@ -80,8 +84,8 @@ export function TitleCard(props: {
         </span>{' '}
         <span className={cx('-mt-0.5', LINE)}>{card.line}</span>{' '}
         <span className={cx('-mt-1', LINE)}>{card.genreLine}</span>{' '}
-        {/* First on screen, last for a screen reader: the title is heard before the score. */}
-        <CardFrame className="-order-1">
+        {/* На экране первый, для чтения с экрана последний: название слышно раньше оценки. */}
+        <CardFrame className={cx('-order-1', asking && 'question-behind')}>
           <Poster
             item={item}
             sizes={props.sizes}
@@ -92,7 +96,9 @@ export function TitleCard(props: {
           {props.current && <Here />}
         </CardFrame>
       </WindowLink>
-      {!props.current && <CardCorner card={card} />}
+      {!props.current && (
+        <CardCorner card={card} asking={asking} onAsk={setTags} />
+      )}
     </div>
   );
 }

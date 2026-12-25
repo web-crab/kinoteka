@@ -6,8 +6,8 @@ const BUTTON =
   'flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * Вопрос на постере: запись убирается вместе с тегами, вот с какими. Он раскрывается из
- * уголка, который нажали; закрывается сразу, без движения. Все теги на узкий постер не помещаются,
+ * Вопрос на постере: запись убирается вместе с тегами, вот с какими. Постер под
+ * ним отступает (`question-behind` в index.css); закрывается сразу, без движения. Все теги на узкий постер не помещаются,
  * поэтому их число — в самом вопросе; они строками, а не чипами: чипы на сайте нажимаются.
  * Кнопки внизу, далеко от уголка: случайное двойное касание ничего не удалит. Не шаг
  * истории: «Оставить», Esc, щелчок мимо и ушедший фокус закрывают вопрос и ничего не меняют.
@@ -58,9 +58,8 @@ export function RemoveQuestion(props: {
       }}
       className="@container pointer-events-auto absolute inset-0 cursor-default"
     >
-      {/* Растёт только фон, от размера уголка; слова не растягиваются, а проступают. */}
-      <span className="absolute inset-0 origin-top-right rounded-xl bg-mauve-900/97 motion-safe:transition-[scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:starting:scale-x-20 motion-safe:starting:scale-y-13" />
-      <span className="relative flex h-full flex-col gap-2 p-3 motion-safe:transition-opacity motion-safe:starting:opacity-0 motion-safe:delay-75 motion-safe:duration-150">
+      <span className="question-back absolute inset-0 rounded-xl bg-mauve-900/97" />
+      <span className="question-words relative flex h-full flex-col gap-2 p-3">
         <span className="flex-none text-[15px] leading-tight font-semibold text-balance">
           Убрать вместе {what}?
         </span>

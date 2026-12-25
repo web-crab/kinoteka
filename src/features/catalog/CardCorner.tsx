@@ -42,13 +42,17 @@ const LATER = statusInfo('later');
  * ссылки карточки: кнопка в ссылке для чтения с экрана не кнопка. Лежит над постером в
  * коробке его размера, которая поддаётся под нажатием вместе с ним.
  */
-export function CardCorner(props: { card: Card }) {
+export function CardCorner(props: {
+  card: Card;
+  /** Теги, о которых спрашивает вопрос на постере; null — вопроса нет. */
+  asking: readonly string[] | null;
+  onAsk(tags: readonly string[] | null): void;
+}) {
   const services = useServices();
   const kindToSave = useSavedKind();
   // Нажат сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
   const [saving, setSaving] = useState(false);
-  // Теги, о которых спрашивает вопрос на постере; null — вопроса нет.
-  const [asking, setAsking] = useState<readonly string[] | null>(null);
+  const { asking, onAsk: setAsking } = props;
   const cornerRef = useRef<HTMLButtonElement>(null);
   useFocusBack(asking !== null, cornerRef);
   const { item, status } = props.card;
@@ -82,51 +86,52 @@ export function CardCorner(props: { card: Card }) {
   };
   return (
     <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]">
-      {status === null || saved ? (
-        <button
-          ref={cornerRef}
-          type="button"
-          // Стрелки пульта и Tab его обходят: пространственная навигация браузера при любой
-          // стрелке берёт сперва кнопку внутри карточки в фокусе, и каждая карточка стоила бы
-          // двух нажатий. С пультом — списки в окне.
-          tabIndex={-1}
-          aria-pressed={saved}
-          aria-label={`${LATER.name}: ${item.title}`}
-          title={saved ? `Убрать из «${LATER.name}»` : `В «${LATER.name}»`}
-          onClick={toggle}
-          className={cx(
-            CORNER,
-            'pointer-events-auto origin-top-right outline-none focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-transform active:scale-95',
-            saved
-              ? 'text-mauve-950'
-              : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
-            // Под вопросом не просвечивает.
-            asking && 'invisible',
-          )}
-          style={saved ? { background: LATER.color } : undefined}
-        >
-          {saved ? (
-            <StatusIcon status="later" size={18} solid />
-          ) : (
-            <Bookmark
-              aria-hidden="true"
-              size={18}
-              strokeWidth={2.2}
-              className="flex-none"
-            />
-          )}
-        </button>
-      ) : (
-        // Для чтения с экрана список называет ссылка карточки.
-        <span
-          aria-hidden="true"
-          className={cx(CORNER, 'text-mauve-950')}
-          style={{ background: statusInfo(status).color }}
-        >
-          <StatusIcon status={status} size={18} solid />
-        </span>
-      )}
-      {asking && status === 'later' && (
+      {/* Коробка размером с постер: под вопросом уголок отступает вместе с ним. */}
+      <span className={cx('absolute inset-0', asking && 'question-behind')}>
+        {status === null || saved ? (
+          <button
+            ref={cornerRef}
+            type="button"
+            // Стрелки пульта и Tab его обходят: пространственная навигация браузера при любой
+            // стрелке берёт сперва кнопку внутри карточки в фокусе, и каждая карточка стоила бы
+            // двух нажатий. С пультом — списки в окне.
+            tabIndex={-1}
+            aria-pressed={saved}
+            aria-label={`${LATER.name}: ${item.title}`}
+            title={saved ? `Убрать из «${LATER.name}»` : `В «${LATER.name}»`}
+            onClick={toggle}
+            className={cx(
+              CORNER,
+              'pointer-events-auto origin-top-right outline-none focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-transform active:scale-95',
+              saved
+                ? 'text-mauve-950'
+                : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
+            )}
+            style={saved ? { background: LATER.color } : undefined}
+          >
+            {saved ? (
+              <StatusIcon status="later" size={18} solid />
+            ) : (
+              <Bookmark
+                aria-hidden="true"
+                size={18}
+                strokeWidth={2.2}
+                className="flex-none"
+              />
+            )}
+          </button>
+        ) : (
+          // Для чтения с экрана список называет ссылка карточки.
+          <span
+            aria-hidden="true"
+            className={cx(CORNER, 'text-mauve-950')}
+            style={{ background: statusInfo(status).color }}
+          >
+            <StatusIcon status={status} size={18} solid />
+          </span>
+        )}
+      </span>
+      {asking && (
         <RemoveQuestion
           title={item.title}
           tags={asking}

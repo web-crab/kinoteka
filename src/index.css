@@ -1,23 +1,23 @@
 @import 'tailwindcss' source('.');
 
-/* The current list, type or tags of the left column: links that mark it with aria-current. */
+/* Открытый список, тип или тег левой колонки: ссылки, отмеченные aria-current. */
 @custom-variant current (&[aria-current]);
 
 @theme {
-  /* The one color of our own: the old site's coral accent (action, link, focus, logo). */
+  /* Единственный свой цвет: коралловый со старого сайта (действие, ссылка, фокус, логотип). */
   --color-accent: #ff5a4e;
   --font-display: Unbounded, sans-serif;
   --font-sans: 'Golos Text', system-ui, sans-serif;
 }
 
-/* Base styles of the old site (lines 18, 22–30 of e9c42f6:index.html), dark only. */
+/* Основа со старого сайта (строки 18, 22–30 в e9c42f6:index.html), только тёмная. */
 @layer base {
   :root {
     color-scheme: dark;
-    /* The widest card: half the widest poster TMDB gives (w780). */
+    /* Самая широкая карточка: половина самого широкого постера TMDB (w780). */
     --card-max: 390px;
-    /* The page of cards (`PAGE`): five of the widest in a row, their four gaps and the
-       padding at the sides, 1.5rem each from 1280 px. */
+    /* Страница карточек (`PAGE`): пять самых широких в ряд, четыре зазора между ними и
+       поля по бокам, по 1.5rem начиная с 1280 px. */
     --page: calc(5 * var(--card-max) + 6 * 1.5rem);
   }
   * {
@@ -61,22 +61,22 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  /* What gives under a press (active:scale-…, group-active:scale-…) has its layer before the
-     press. Made at the press and dropped after it, the layer cost a TV's weak graphics the
-     first frames of the move and a redraw at its end: the press stuttered there. */
+  /* У того, что поддаётся под нажатием (active:scale-…, group-active:scale-…), слой есть
+     заранее. Созданный при нажатии и убранный после, он стоил слабой графике телевизора
+     первых кадров движения и перерисовки в конце: нажатие дёргалось. */
   [class*='active:scale-'] {
     will-change: transform;
   }
 }
 
 @layer components {
-  /* The window of a film or a person: the whole screen on a phone, beside the left column from 1024 px. */
+  /* Окно фильма или человека: на телефоне весь экран, с 1024 px — рядом с левой колонкой. */
   .window {
     position: fixed;
     inset: 0;
     z-index: 20;
     overflow-y: auto;
-    /* Only vertically: contain on x keeps the trackpad's swipe from reaching the browser's «Назад». */
+    /* Только по вертикали: contain по x не пускал бы жест трекпада к «Назад» браузера. */
     overscroll-behavior-y: contain;
     background: var(--color-mauve-950);
   }
@@ -85,7 +85,7 @@
       left: 248px;
     }
   }
-  /* The bar that stays at a window's top once its header is scrolled away: it slides in. */
+  /* Полоса, которая остаётся вверху окна, когда шапка прокручена: она выезжает. */
   .window-bar {
     animation: window-bar-in 160ms ease-out;
   }
@@ -100,8 +100,8 @@
       animation: none;
     }
   }
-  /* The frame behind a window's header: a phone has it over the top, fading down; a computer
-     at the right, from 60 % of the width, fading left and down. No text lies on it. */
+  /* Кадр за шапкой окна: на телефоне сверху, гаснет вниз; на компьютере справа, гаснет
+     влево и вниз. Текста на нём нет. */
   .window-backdrop {
     position: absolute;
     inset: 0 0 auto;
@@ -131,7 +131,7 @@
       opacity: 0.8;
     }
   }
-  /* Sheets: a full-screen transparent <dialog>, the panel at the bottom (centered from 700 px). */
+  /* Листы: прозрачный <dialog> во весь экран, панель внизу (с 700 px — посередине). */
   .sheet {
     position: fixed;
     inset: 0;
@@ -154,7 +154,7 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
-  /* Chrome focuses the scrollable panel when a sheet opens: no ring around the whole sheet. */
+  /* Chrome при открытии листа ставит фокус на прокручиваемую панель: рамка вокруг всего листа не нужна. */
   .sheet-panel:focus-visible {
     outline: none;
   }
@@ -177,8 +177,8 @@
   }
 }
 
-/* The bar of the carousel's title on show: it fills while the title stays, and its end
-   brings the next one. Not for those who asked for less motion: the carousel then stands. */
+/* Полоска показанной записи карусели: заполняется, пока запись на экране, и в конце
+   приводит следующую. С «меньше движения» её нет: карусель стоит. */
 @keyframes carousel-bar {
   from {
     transform: scaleX(0);
@@ -194,5 +194,47 @@
   .carousel-bar {
     transform: none;
     animation: carousel-bar 6s linear both;
+  }
+}
+
+/* Вопрос на постере (`RemoveQuestion`): постер с плашками и уголком отступает и гаснет,
+   вопрос встаёт перед ним. Числа подобрал пользователь (25.12.2026). Закрывается сразу:
+   это анимации, а не переходы, и отступает постер через `transform`: на `scale` у него
+   переход нажатия, и возвращался бы он плавно. */
+@keyframes question-behind {
+  to {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes question-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes question-words {
+  from {
+    transform: scale(0.8);
+  }
+}
+.question-behind {
+  animation: question-behind 150ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.question-back {
+  animation: question-fade 200ms linear 60ms backwards;
+}
+.question-words {
+  animation:
+    question-words 200ms cubic-bezier(0.2, 0.8, 0.2, 1) 50ms backwards,
+    question-fade 150ms linear 50ms backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .question-behind {
+    animation: none;
+    opacity: 0;
+  }
+  .question-back,
+  .question-words {
+    animation: none;
   }
 }
