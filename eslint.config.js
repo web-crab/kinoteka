@@ -10,6 +10,7 @@ export default defineConfig([
   globalIgnores([
     'dist',
     'dist-e2e',
+    'dist-tv',
     'playwright-report',
     'test-results',
     '.superpowers',
