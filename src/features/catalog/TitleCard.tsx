@@ -1,12 +1,9 @@
-import { useRef } from 'react';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
-import { useEmmy } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useSeen } from '../../shared/lib/useSeen';
 import { Poster } from '../../shared/ui/Poster';
 import { CardFrame, PICTURE } from './CardFrame';
 import { CardCorner } from './CardCorner';
@@ -27,8 +24,8 @@ function Here() {
  * It draws the card `useCards` made, all of it without a pointer (a TV, a phone): the title;
  * under it the years and a film's length or a series' episodes («18 серий»), then
  * the genres; on the poster the score and the award, the top place, and where the list shows
- * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). Its
- * one request: a series' Emmys, once the card is in sight (`useEmmy`).
+ * lists the corner with the title's list or «Напотом» (`CardCorner`, beside the link). No
+ * requests of its own.
  */
 export function TitleCard(props: {
   card: Card;
@@ -45,9 +42,7 @@ export function TitleCard(props: {
   /** Called as the card opens its title: the search remembers what was opened. */
   onOpen?(item: Item): void;
 }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const seen = useSeen(ref);
-  const card = useEmmy(props.card, seen);
+  const { card } = props;
   const { item, status } = card;
   const dimmed =
     props.dimSeen && !props.current && status != null && status !== 'later';
@@ -60,7 +55,6 @@ export function TitleCard(props: {
       <WindowLink
         to={titleTo(item)}
         item={item}
-        ref={ref}
         current={props.current}
         replace={props.replace}
         className={cx(

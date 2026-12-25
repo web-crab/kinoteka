@@ -14,7 +14,7 @@ import { sleep, type Links } from './links.ts';
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
 /** The Globes in the memory file: categories by their place in `cats`. */
-export interface GlobesFile {
+export interface PrizesFile {
   /** In Russian, as shown: «Фильм (драма)». */
   cats: string[];
   /** «m603» a film, «t1399» a series → [won, nominated and not won]. */
@@ -22,7 +22,7 @@ export interface GlobesFile {
 }
 
 /** A win or a nomination of a title by its IMDb number. */
-export interface GlobeEntry {
+export interface PrizeEntry {
   imdb: number;
   won: boolean;
   category: string;
@@ -159,7 +159,7 @@ export async function imdbOfItems(
 export function numbered(
   ceremonies: readonly (readonly CeremonyEntry[])[],
   imdbOf: (page: string) => number | undefined,
-): GlobeEntry[] {
+): PrizeEntry[] {
   return ceremonies.flatMap((entries) => {
     const byName = new Map<string, number>();
     for (const e of entries) {
@@ -177,7 +177,7 @@ export function numbered(
 export async function gatherGlobes(
   year: number,
   send: typeof fetch,
-): Promise<{ ceremonies: number; read: number; entries: GlobeEntry[] }> {
+): Promise<{ ceremonies: number; read: number; entries: PrizeEntry[] }> {
   const ask = wikipedia(send);
   const ceremonies = await readCeremonies(year, ask);
   const read = ceremonies.flat();
@@ -195,12 +195,12 @@ export async function gatherGlobes(
 }
 
 /** The Globes for the file: by TMDB id, a title TMDB does not know left out. */
-export function packGlobes(
-  entries: readonly GlobeEntry[],
+export function packPrizes(
+  entries: readonly PrizeEntry[],
   links: Links,
-): GlobesFile {
+): PrizesFile {
   const cats: string[] = [];
-  const titles: GlobesFile['titles'] = {};
+  const titles: PrizesFile['titles'] = {};
   for (const { imdb, won, category } of entries) {
     const link = links.get(imdb);
     if (!link) continue;
@@ -215,11 +215,11 @@ export function packGlobes(
  * The Globes to write: the new ones, or last month's when the new hold far fewer titles
  * (the Wikipedia did not answer, or its pages changed their shape).
  */
-export function keepGlobes(
-  next: GlobesFile | null,
-  last: GlobesFile | undefined,
-): GlobesFile | undefined {
-  const size = (p: GlobesFile) => Object.keys(p.titles).length;
+export function keepPrizes(
+  next: PrizesFile | null,
+  last: PrizesFile | undefined,
+): PrizesFile | undefined {
+  const size = (p: PrizesFile) => Object.keys(p.titles).length;
   if (!next) return last;
   return last && size(next) < size(last) * 0.8 ? last : next;
 }

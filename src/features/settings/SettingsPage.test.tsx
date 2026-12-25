@@ -48,16 +48,12 @@ it('save trims the values and falls back to the default repo', async () => {
   const tmdb = within(dialog).getByLabelText('Ключ TMDB');
   await user.clear(tmdb);
   await user.type(tmdb, '  new-tmdb  ');
-  const omdb = within(dialog).getByLabelText('Ключ OMDb');
-  await user.clear(omdb);
-  await user.type(omdb, ' new-omdb ');
   await user.clear(within(dialog).getByLabelText('Репозиторий с данными'));
   await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
   expect(services.config.get()).toEqual({
     tmdb: 'new-tmdb',
     gh: TEST_CFG.gh,
     repo: DEFAULT_REPO,
-    omdb: 'new-omdb',
   });
   expect(await screen.findByText('Сохранено')).toBeVisible();
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
@@ -150,7 +146,6 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
     tmdb: '',
     gh: '',
     repo: TEST_CFG.repo,
-    omdb: '',
   });
   expect(services.catalog.get().catalog.items).toEqual([]);
   expect(services.catalog.get().sha).toBeNull();

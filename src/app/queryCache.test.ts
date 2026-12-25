@@ -1,15 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryObserver, type Query } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
-import omdbTitles from '../backend/fixtures/omdb.json';
 import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
 import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import person2975 from '../backend/fixtures/tmdb/person-2975.json';
 import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
 import season1399 from '../backend/fixtures/tmdb/tv-1399-season-8.json';
 import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
-import type { OmdbTitle } from '../shared/omdb/client';
-import { omdbAward } from '../shared/omdb/map';
 import { mapPersonWindow } from '../shared/tmdb/person';
 import type {
   TmdbCollection,
@@ -28,7 +25,7 @@ import {
 } from './queryCache';
 
 const DAY = 24 * 60 * 60 * 1000;
-const answer = { award: null };
+const answer = [{ award: null }];
 
 function memoryStore() {
   const data = new Map<string, unknown>();
@@ -54,7 +51,7 @@ interface Copy {
 const copyOf = (store: Store) =>
   store.data.get('kt-dev.cache') as Copy | undefined;
 
-/** Ключи на диске, в виде 'omdb:tv:tt603'. */
+/** Ключи на диске, в виде 'wikidata:awards:tt603'. */
 const saved = (store: Store) =>
   copyOf(store)?.state.queries.map((q) => q.queryKey.join(':')) ?? [];
 
@@ -92,14 +89,14 @@ it('a change is saved a second later, out of the event that made it, and read ba
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['omdb', 'tv', 'tt603'], answer);
-  client.setQueryData(['omdb', 'tv', 'tt604'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt603'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt604'], answer);
   expect(store.set).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1100);
   expect(store.set).toHaveBeenCalledTimes(1);
   const next = new QueryClient();
   await diskCache(next, 'kt-dev.', store).restore();
-  expect(next.getQueryData(['omdb', 'tv', 'tt603'])).toEqual(answer);
+  expect(next.getQueryData(['wikidata', 'awards', 'tt603'])).toEqual(answer);
 });
 
 it('changes one after another are saved a second after the first, not after the last', async () => {
@@ -107,12 +104,12 @@ it('changes one after another are saved a second after the first, not after the 
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['omdb', 'tv', 'tt1'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
   await vi.advanceTimersByTimeAsync(600);
-  client.setQueryData(['omdb', 'tv', 'tt2'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt2'], answer);
   await vi.advanceTimersByTimeAsync(600);
   expect(store.set).toHaveBeenCalledTimes(1);
-  client.setQueryData(['omdb', 'tv', 'tt3'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt3'], answer);
   await vi.advanceTimersByTimeAsync(1100);
   expect(store.set).toHaveBeenCalledTimes(2);
 });
@@ -122,7 +119,7 @@ it('what waits is written at once when the page goes to the background', async (
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['omdb', 'tv', 'tt1'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
   hidePage();
   expect(store.set).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1100);
@@ -167,7 +164,7 @@ it('of the windows, the disk keeps the twenty opened last, a window opened again
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['omdb', 'tv', 'tt1'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
   for (let id = 0; id < 20; id++) await openWindow(client, id);
   // Открыто снова: данные свежие, ничего не загружается.
   await openWindow(client, 0);
@@ -179,7 +176,7 @@ it('of the windows, the disk keeps the twenty opened last, a window opened again
   expect(windows).not.toContain('tmdb:title:movie:1');
   expect(windows).not.toContain('tmdb:title:movie:5');
   expect(windows).toContain('tmdb:title:movie:6');
-  expect(saved(store)).toContain('omdb:tv:tt1');
+  expect(saved(store)).toContain('wikidata:awards:tt1');
 });
 
 it('the opened windows are remembered with the copy', async () => {
@@ -206,14 +203,14 @@ it('a refetch that failed keeps the last answer on the disk, to be asked again',
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  const queryKey = ['omdb', 'tv', 'tt1399'];
+  const queryKey = ['wikidata', 'awards', 'tt1399'];
   client.setQueryData(queryKey, answer);
   // Сети нет: ответ остаётся на экране, повторный запрос падает.
   await client
     .query({ queryKey, queryFn: () => Promise.reject(new Error('offline')) })
     .catch(() => {});
   expect(client.getQueryState(queryKey)?.status).toBe('error');
-  client.setQueryData(['omdb', 'tv', 'tt603'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt603'], answer);
   await vi.advanceTimersByTimeAsync(1100);
   const next = new QueryClient();
   await diskCache(next, 'kt-dev.', store).restore();
@@ -226,20 +223,20 @@ it('a refetch that failed keeps the last answer on the disk, to be asked again',
   });
 });
 
-it('what leaves the cache leaves the disk too: a new OMDb key, an answer forgotten', async () => {
+it('what leaves the cache leaves the disk too', async () => {
   vi.useFakeTimers();
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['omdb', 'tv', 'tt1'], answer);
-  client.setQueryData(['omdb', 'tv', 'tt2'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt2'], answer);
   await vi.advanceTimersByTimeAsync(1100);
-  client.removeQueries({ queryKey: ['omdb', 'tv', 'tt1'] });
+  client.removeQueries({ queryKey: ['wikidata', 'awards', 'tt1'] });
   await vi.advanceTimersByTimeAsync(1100);
-  expect(saved(store)).toEqual(['omdb:tv:tt2']);
+  expect(saved(store)).toEqual(['wikidata:awards:tt2']);
 });
 
-it("the disk keeps OMDb's answers, awards and opened windows; not searches, the memory, windows only fetched ahead, or answers never come or older than a month", () => {
+it('the disk keeps awards and opened windows; not searches, the memory, windows only fetched ahead, or answers never come or older than a month', () => {
   const q = (key: unknown[], status = 'success', age = DAY, answered = true) =>
     ({
       queryKey: key,
@@ -254,8 +251,6 @@ it("the disk keeps OMDb's answers, awards and opened windows; not searches, the 
     JSON.stringify(['tmdb', 'title', 'movie', 1]),
     JSON.stringify(['tmdb', 'person', 1]),
   ];
-  expect(keepOnDisk(q(['omdb', 'tv', 'tt1']), opened)).toBe(true);
-  expect(keepOnDisk(q(['omdb', 'movie', 'tt0133093']), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'top', 'movie']), opened)).toBe(false);
   expect(keepOnDisk(q(['memory', 'x/y']), opened)).toBe(false);
   expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']), opened)).toBe(true);
@@ -268,25 +263,27 @@ it("the disk keeps OMDb's answers, awards and opened windows; not searches, the 
   expect(keepOnDisk(q(['tmdb', 'season-window', 1399, 1]), opened)).toBe(false);
   expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
   // Упавший повторный запрос держит свой ответ; у упавшего первого ответа нет.
-  expect(keepOnDisk(q(['omdb', 'tv', 'tt1'], 'error'), opened)).toBe(true);
+  expect(keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'error'), opened)).toBe(
+    true,
+  );
   expect(
-    keepOnDisk(q(['omdb', 'tv', 'tt1'], 'error', DAY, false), opened),
+    keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'error', DAY, false), opened),
   ).toBe(false);
   expect(
-    keepOnDisk(q(['omdb', 'tv', 'tt1'], 'success', 29 * DAY), opened),
+    keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'success', 29 * DAY), opened),
   ).toBe(true);
   expect(
-    keepOnDisk(q(['omdb', 'tv', 'tt1'], 'success', 31 * DAY), opened),
+    keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'success', 31 * DAY), opened),
   ).toBe(false);
 });
 
 it('an answer older than a month is not read back', async () => {
   const store = memoryStore();
   const old = new QueryClient();
-  old.setQueryData(['omdb', 'tv', 'tt1'], answer, {
+  old.setQueryData(['wikidata', 'awards', 'tt1'], answer, {
     updatedAt: Date.now() - 31 * DAY,
   });
-  old.setQueryData(['omdb', 'tv', 'tt2'], answer);
+  old.setQueryData(['wikidata', 'awards', 'tt2'], answer);
   store.data.set('kt-dev.cache', {
     version: VERSION,
     opened: [],
@@ -294,9 +291,9 @@ it('an answer older than a month is not read back', async () => {
       queries: [
         ...forDisk(old, []).queries,
         {
-          queryKey: ['omdb', 'tv', 'tt1'],
+          queryKey: ['wikidata', 'awards', 'tt1'],
           queryHash: '["answer","movie",1]',
-          state: { ...old.getQueryState(['omdb', 'tv', 'tt1']) },
+          state: { ...old.getQueryState(['wikidata', 'awards', 'tt1']) },
         },
       ],
       mutations: [],
@@ -304,8 +301,8 @@ it('an answer older than a month is not read back', async () => {
   });
   const client = new QueryClient();
   await diskCache(client, 'kt-dev.', store).restore();
-  expect(client.getQueryData(['omdb', 'tv', 'tt2'])).toEqual(answer);
-  expect(client.getQueryData(['omdb', 'tv', 'tt1'])).toBeUndefined();
+  expect(client.getQueryData(['wikidata', 'awards', 'tt2'])).toEqual(answer);
+  expect(client.getQueryData(['wikidata', 'awards', 'tt1'])).toBeUndefined();
 });
 
 /** Короткий отпечаток текста (FNV-1a). */
@@ -321,7 +318,6 @@ it('what a device keeps for a month is what VERSION says it is', () => {
   const film = movie603 as TmdbDetails;
   const series = tv1399 as TmdbDetails;
   const kept = [
-    { award: omdbAward((omdbTitles as Record<string, OmdbTitle>).tt0133093!) },
     mapTitleWindow(film, 'movie'),
     mapTitleWindow(series, 'tv', season1399),
     mapCollection(collection2344 as TmdbCollection),
@@ -344,6 +340,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     20: '8284d716',
     21: '4acd5366',
     22: '194e6567',
+    23: 'e8cd7d3a',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
@@ -351,7 +348,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
 it('a copy of an older shape is not read', async () => {
   const store = memoryStore();
   const old = new QueryClient();
-  old.setQueryData(['omdb', 'tv', 'tt1'], answer);
+  old.setQueryData(['wikidata', 'awards', 'tt1'], answer);
   store.data.set('kt-dev.cache', {
     version: VERSION - 1,
     opened: [],
@@ -359,7 +356,7 @@ it('a copy of an older shape is not read', async () => {
   });
   const client = new QueryClient();
   await diskCache(client, 'kt-dev.', store).restore();
-  expect(client.getQueryData(['omdb', 'tv', 'tt1'])).toBeUndefined();
+  expect(client.getQueryData(['wikidata', 'awards', 'tt1'])).toBeUndefined();
 });
 
 it('the old copy of the whole cache is dropped after the read: the first frame does not wait for it', async () => {
@@ -387,13 +384,13 @@ it('clearing empties the cache and its copy on the disk', async () => {
   const client = new QueryClient();
   const disk = diskCache(client, 'kt-dev.', store);
   await disk.restore();
-  client.setQueryData(['omdb', 'tv', 'tt1'], answer);
+  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
   store.data.set('kt-dev.cache', {
     version: VERSION,
     opened: [],
     state: forDisk(client, []),
   });
   await disk.clear();
-  expect(client.getQueryData(['omdb', 'tv', 'tt1'])).toBeUndefined();
+  expect(client.getQueryData(['wikidata', 'awards', 'tt1'])).toBeUndefined();
   expect(store.data.has('kt-dev.cache')).toBe(false);
 });

@@ -3,11 +3,11 @@ import type { Links } from './links';
 import {
   imdbOfItems,
   itemsOf,
-  keepGlobes,
+  keepPrizes,
   numbered,
-  packGlobes,
+  packPrizes,
   wikipedia,
-  type GlobesFile,
+  type PrizesFile,
 } from './globes';
 
 test("a link's Wikidata item: through a redirect, but not into a part of a page", async () => {
@@ -96,7 +96,7 @@ test('the file: by TMDB id, films and series apart, a title TMDB does not know l
     category,
   });
   expect(
-    packGlobes(
+    packPrizes(
       [
         e(1, true, 'Песня'),
         e(1, false, 'Музыка'),
@@ -112,17 +112,17 @@ test('the file: by TMDB id, films and series apart, a title TMDB does not know l
 });
 
 test("last month's Globes stay when the new ones failed or lost their titles", () => {
-  const prize = (n: number): GlobesFile => ({
+  const prize = (n: number): PrizesFile => ({
     cats: ['Песня'],
     titles: Object.fromEntries(
       Array.from({ length: n }, (_, i) => [`m${i}`, [[0], []]]),
     ),
   });
   const last = prize(10);
-  expect(keepGlobes(null, last)).toBe(last);
-  expect(keepGlobes(prize(3), last)).toBe(last);
+  expect(keepPrizes(null, last)).toBe(last);
+  expect(keepPrizes(prize(3), last)).toBe(last);
   const next = prize(9);
-  expect(keepGlobes(next, last)).toBe(next);
-  expect(keepGlobes(next, undefined)).toBe(next);
-  expect(keepGlobes(null, undefined)).toBeUndefined();
+  expect(keepPrizes(next, last)).toBe(next);
+  expect(keepPrizes(next, undefined)).toBe(next);
+  expect(keepPrizes(null, undefined)).toBeUndefined();
 });

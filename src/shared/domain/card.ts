@@ -1,7 +1,6 @@
 import { KINDS, mediaOf } from '../memory/build';
-import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
-import { toAwards, type Award, type Awards } from './awards';
+import { toAwards, type Awards } from './awards';
 import {
   capital,
   genreNames,
@@ -46,7 +45,7 @@ export interface Card {
   top: number | null;
   /** В каком топе это место, туда ведёт плашка окна; null — вне топов. */
   topKind: KindFilter | null;
-  /** Все награды вместе; null — их нет или «Эмми» ещё запрашиваются. */
+  /** Все награды вместе; null — их нет. */
   awards: Awards | null;
   /** Длина фильма или сезоны сериала, для окна: «2 ч 16 мин», «8 сезонов, 73 серии»; '' — нет. */
   more: string;
@@ -55,8 +54,6 @@ export interface Card {
    * (карточка предлагает «Напотом»), undefined — списки не показывают.
    */
   status: Status | null | undefined;
-  /** Номер IMDb сериала, для его «Эмми» (`withEmmy`); иначе ''. */
-  imdb: string;
   /**
    * Тип записи — от топа, по жанрам IMDb (карточка топа), а не TMDB: сохранение с такой
    * карточки спрашивает тип у TMDB (`useSavedKind`).
@@ -116,7 +113,6 @@ export function toCard(
     awards: toAwards(memory?.awards(item) ?? []),
     more: more(),
     status: options.status,
-    imdb: row?.imdb ? imdbId(row.imdb) : '',
     imdbKind: options.top !== undefined,
     facts: {
       year: Number.parseInt(item.year, 10) || null,
@@ -127,14 +123,4 @@ export function toCard(
       ended: row?.ended,
     },
   };
-}
-
-/**
- * Карточка с «Эмми» сериала из OMDb, перед наградами из памяти. Undefined — ответа ещё нет:
- * до него наград не показываем, иначе число прыгнет.
- */
-export function withEmmy(card: Card, emmy: Award | null | undefined): Card {
-  if (emmy === undefined) return card.awards ? { ...card, awards: null } : card;
-  if (!emmy) return card;
-  return { ...card, awards: toAwards([emmy, ...(card.awards?.list ?? [])]) };
 }
