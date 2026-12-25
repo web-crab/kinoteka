@@ -202,6 +202,8 @@ export function TitlePage(props: {
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
   const [passed, sentinel] = usePassed();
+  // Телефон: место под кадр держим и до ответа, иначе шапка прыгнула бы вниз.
+  const framed = data ? Boolean(data.backdrop) : !noKey && !error;
   // Топ, в котором фильм нашла карточка: своего типа или соседнего, если IMDb считает его
   // иначе, чем TMDB (мультфильм или нет).
   const place =
@@ -277,7 +279,7 @@ export function TitlePage(props: {
             />
           </div>
         )}
-        <div className={cx(PAGE, 'pt-4 lg:pt-8')}>
+        <div className={cx(PAGE, 'pt-4 lg:pt-8', framed && 'max-sm:pt-[35vw]')}>
           <div className={WINDOW_HEADER}>
             {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
             {base ? (
