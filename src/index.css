@@ -134,7 +134,7 @@
   }
   @media (min-width: 1024px) {
     .window-backdrop {
-      left: 22%;
+      left: 30%;
       height: auto;
       bottom: -64px;
     }

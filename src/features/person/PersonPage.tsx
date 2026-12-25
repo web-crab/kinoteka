@@ -24,7 +24,7 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
-import { PersonTabs } from './PersonTabs';
+import { PillTabs } from '../../shared/ui/PillTabs';
 
 const cardKey = (card: Card) => card.item.id;
 
@@ -251,7 +251,8 @@ export function PersonPage(props: {
           <div className="flex flex-wrap items-center gap-3">
             {tabs.length > 1 ? (
               <div className="max-w-full overflow-x-auto">
-                <PersonTabs
+                <PillTabs
+                  label="Профессии"
                   idPrefix={ids}
                   tabs={tabs}
                   value={current.key}

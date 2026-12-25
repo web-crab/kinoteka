@@ -2,6 +2,7 @@ import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useCatalogPlace, useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
+import { DEV } from '../../app/dev';
 import { Logo } from '../../app/Logo';
 import { START } from '../../app/Screensaver';
 import { useRouter } from '@tanstack/react-router';
@@ -77,15 +78,17 @@ export function Header(props: { place: Place; inert?: boolean }) {
         </div>
         <SearchBox />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
-          {/* ВРЕМЕННО, для проверки вида: зовёт заставку сразу. Убрать до слияния. */}
-          <button
-            type="button"
-            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
-            onClick={() => window.dispatchEvent(new Event(START))}
-          >
-            <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
-            Скринсейвер
-          </button>
+          {/* Только dev-сервер: зовёт заставку сразу, не дожидаясь простоя. */}
+          {DEV && (
+            <button
+              type="button"
+              className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
+              onClick={() => window.dispatchEvent(new Event(START))}
+            >
+              <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
+              Скринсейвер
+            </button>
+          )}
           <button
             type="button"
             aria-label="Настройки"

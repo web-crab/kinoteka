@@ -17,13 +17,17 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
   );
 }
 
-/** Круглая кнопка-значок поверх чего угодно: корзина, крестик. Плашка без рамки, 40 px. */
-export const ICON_BUTTON =
-  'flex h-10 min-w-10 flex-none items-center justify-center rounded-full active:scale-[0.97] motion-safe:transition-transform';
+/**
+ * Плашка корзины, стрелок к соседям и крестиков: та же, что у ряда списков, — одна семья
+ * инструментов окна. По `window-tool` их вид меняют регуляторы dev-сервера.
+ */
+export const TOOL = 'window-tool rounded-xl bg-mauve-900 text-mauve-300';
 
-/** Её обычный цвет; у вопроса корзины — свой. */
-export const ICON_BUTTON_IDLE =
-  'bg-mauve-800/90 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50';
+/** Кнопка-значок на такой плашке, 40 px. */
+export const ICON_BUTTON = cx(
+  TOOL,
+  'flex h-10 min-w-10 flex-none items-center justify-center hover:bg-mauve-800 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform',
+);
 
 /** Подложка переключателя, несколько кнопок рядом: одна плашка без рамки ({@link segmentClass}). */
 export const SEGMENTS = 'gap-0.5 rounded-xl bg-mauve-900 p-[3px]';

@@ -17,6 +17,7 @@ import { useStills } from '../shared/title';
 import { sheetStack } from '../shared/ui/layers';
 import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
+import { DEV } from './dev';
 import { titleTo, useOpen } from './overlay';
 
 /** Столько без ввода — и появляются кадры. */
@@ -32,7 +33,7 @@ const TRIES = 12;
 /** Указатель, сдвинутый меньше, стоял на месте: мышь на столе дрожит. */
 const NUDGE = 12;
 const KEY = 'screensaver';
-/** ВРЕМЕННО: событие кнопки «Скринсейвер» в левой колонке. Убрать вместе с кнопкой. */
+/** Событие кнопки «Скринсейвер» в левой колонке: она есть только у dev-сервера. */
 export const START = 'kt-screensaver';
 /** Сколько раз каждая запись была на заставке с загрузки страницы. */
 const times = new Map<string, number>();
@@ -297,7 +298,7 @@ export function Screensaver() {
     if (!wide || !idle) return;
     const stop = watchIdle(IDLE, start);
     const now = () => start();
-    window.addEventListener(START, now);
+    if (DEV) window.addEventListener(START, now);
     return () => {
       stop();
       window.removeEventListener(START, now);

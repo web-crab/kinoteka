@@ -17,7 +17,7 @@ import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
 import { useStills } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
-import { ICON_BUTTON, ICON_BUTTON_IDLE } from '../../shared/ui/buttonClass';
+import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { useModal } from '../../shared/ui/useModal';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
@@ -313,11 +313,7 @@ export function Viewer(props: {
               type="button"
               aria-label="Закрыть"
               onClick={() => back(router)}
-              className={cx(
-                'relative z-[3] ml-auto',
-                ICON_BUTTON,
-                ICON_BUTTON_IDLE,
-              )}
+              className={cx('relative z-[3] ml-auto', ICON_BUTTON)}
             >
               <X size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>

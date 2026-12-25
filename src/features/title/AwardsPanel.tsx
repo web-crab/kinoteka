@@ -106,7 +106,7 @@ function Prize(props: { award: Award; loading: boolean }) {
 
 /**
  * Награды рядом с описанием, таким же разделом: каждая премия с числом и категориями,
- * сначала победы; общего числа нет — его показывает карточка. Числа — из карточки, категории «Глобусов» — из
+ * сначала победы. Общее число у заголовка — только когда премий несколько. Числа — из карточки, категории «Глобусов» — из
  * памяти, «Оскаров» — из Wikidata (первый раз 3–8 с, до них серые полоски). «Эмми» у сериала
  * десятки, и Wikidata знает не все: только число. Нет наград — нет раздела.
  */
@@ -136,7 +136,12 @@ export function AwardsPanel(props: {
       aria-label="Награды"
       className="lg:ml-auto lg:w-[320px] lg:flex-none @min-[1400px]:w-[400px]"
     >
-      <h3 className={HEAD}>Награды</h3>
+      <h3 className={HEAD}>
+        Награды
+        {awards.list.length > 1 && (
+          <Laurels nomination={!awards.won}>{awards.count}</Laurels>
+        )}
+      </h3>
       <div className="flex flex-col gap-5">
         {awards.list.map((award) => (
           <Prize

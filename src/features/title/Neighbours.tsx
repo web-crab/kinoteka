@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNeighbours } from '../../app/overlay';
 import { cx } from '../../shared/lib/cx';
+import { TOOL } from '../../shared/ui/buttonClass';
 
 const ARROW =
-  'grid size-[34px] flex-none place-items-center rounded-full text-mauve-100 hover:bg-mauve-700 active:scale-[0.97] motion-safe:transition-transform';
+  'grid size-[34px] flex-none place-items-center rounded-[9px] hover:bg-mauve-800 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform';
 /** Место стрелки, которой на краю списка нет: другая и счётчик не сдвигаются. */
 const NONE = 'grid size-[34px] flex-none place-items-center text-mauve-600';
 
@@ -39,7 +40,7 @@ function Arrow(props: {
 
 /**
  * Стрелки к соседям списка, из которого открыто окно, и место записи в нём («3 из 40», на
- * компьютере) на одной плашке без рамки: видны на любом кадре. Сосед открывается на месте
+ * компьютере) на одной плашке, как ряд списков: видны на любом кадре. Сосед открывается на месте
  * этого окна, поэтому «Назад» и Esc по-прежнему закрывают его. У окна не из списка их нет;
  * на краю списка стрелка — тусклый знак, а не кнопка. Сосед начинает грузиться от наведения
  * или фокуса, как окно карточки.
@@ -52,12 +53,13 @@ export function Neighbours(props: { id: string; className?: string }) {
       role="group"
       aria-label="Соседние в списке"
       className={cx(
-        'flex flex-none items-center rounded-full bg-mauve-800/90 p-[3px]',
+        TOOL,
+        'flex flex-none items-center p-[3px]',
         props.className,
       )}
     >
       <Arrow to={neighbours.prev} go={go} ahead={ahead} />
-      <span className="hidden min-w-14 px-1 text-center text-sm font-semibold text-mauve-100 tabular-nums lg:inline">
+      <span className="hidden min-w-14 px-1 text-center text-sm font-semibold tabular-nums lg:inline">
         {neighbours.at} из {neighbours.of}
       </span>
       <Arrow to={neighbours.next} next go={go} ahead={ahead} />

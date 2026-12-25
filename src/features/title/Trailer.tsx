@@ -6,7 +6,7 @@ import { useTrailer } from '../../shared/title';
 import { CHIP } from '../../shared/ui/OutLink';
 import { useModal } from '../../shared/ui/useModal';
 import { cx } from '../../shared/lib/cx';
-import { ICON_BUTTON, ICON_BUTTON_IDLE } from '../../shared/ui/buttonClass';
+import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 
 /** Плеер YouTube без его cookie; начинает сразу и умолкает, когда его убирают. */
 const playerUrl = (key: string) =>
@@ -69,7 +69,7 @@ export function Trailer(props: { media: Media; id: number }) {
           type="button"
           aria-label="Закрыть"
           onClick={() => back(router)}
-          className={cx('self-end', ICON_BUTTON, ICON_BUTTON_IDLE)}
+          className={cx('self-end', ICON_BUTTON)}
         >
           <X size={18} strokeWidth={2.2} aria-hidden="true" />
         </button>

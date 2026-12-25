@@ -1,5 +1,5 @@
 import { cx } from '../../shared/lib/cx';
-import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
+import { segmentClass } from '../../shared/ui/buttonClass';
 
 export interface TabInfo {
   key: string;
@@ -7,10 +7,12 @@ export interface TabInfo {
   count: number;
 }
 
+/** Прежняя рамка переключателя: общая (`SEGMENTS`) теперь без неё. */
+const FRAME = 'gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5';
+
 /**
- * Профессии над фильмографией: кнопки на одной плашке, выбранная светлая с тёмным текстом,
- * как выбранный фильтр или тег. Для программы чтения с экрана — настоящие вкладки; своих
- * стрелок нет: между ними ходит пульт.
+ * Прежние вкладки профессий: кнопки в общей рамке, выбранная на сером. Окно человека
+ * показывает `PillTabs`; эти оставлены по просьбе пользователя (25.12.2026).
  */
 export function PersonTabs(props: {
   idPrefix: string;
@@ -22,7 +24,7 @@ export function PersonTabs(props: {
     <div
       role="tablist"
       aria-label="Профессии"
-      className={cx(SEGMENTS, 'inline-flex flex-none')}
+      className={cx(FRAME, 'inline-flex flex-none')}
     >
       {props.tabs.map((t) => {
         const on = t.key === props.value;
@@ -37,10 +39,7 @@ export function PersonTabs(props: {
             onClick={() => props.onChange(t.key)}
             className={segmentClass(
               on,
-              cx(
-                'group gap-2 max-[480px]:text-[13px]',
-                on && 'bg-mauve-100 text-mauve-950!',
-              ),
+              cx('group gap-2 max-[480px]:text-[13px]', on && 'bg-mauve-800'),
             )}
           >
             {t.name}{' '}
@@ -48,7 +47,7 @@ export function PersonTabs(props: {
               className={cx(
                 'font-medium not-italic',
                 on
-                  ? 'text-mauve-600'
+                  ? 'text-mauve-300'
                   : 'text-mauve-500 group-hover:text-mauve-400',
               )}
             >
