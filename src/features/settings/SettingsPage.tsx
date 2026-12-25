@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCatalog, useCfg, useServices } from '../../app/context';
-import { useOpen, useOverlay } from '../../app/overlay';
+import { useOverlay } from '../../app/overlay';
 import { commitMessage } from '../../shared/domain/catalog';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
 import { rezkaHost, rezkaOf, setRezka } from '../../shared/domain/rezka';
@@ -11,13 +11,12 @@ import { Field } from '../../shared/ui/Field';
 import { NavRow } from '../../shared/ui/NavRow';
 import { PasswordFileForm } from './PasswordFileForm';
 
-/** Keys of this device, export, tags, the login file and logout. */
+/** Ключи этого устройства, выгрузка, файл для входа и выход. */
 export default function SettingsPage() {
   const services = useServices();
   const cfg = useCfg();
   const { catalog } = useCatalog();
   const nav = useOverlay();
-  const open = useOpen();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [omdb, setOmdb] = useState(cfg.omdb ?? '');
   const [mirror, setMirror] = useState(rezkaOf(catalog));
@@ -65,7 +64,7 @@ export default function SettingsPage() {
         value={repo}
         onChange={(e) => setRepo(e.target.value)}
       />
-      {/* A field of the catalog, not a key: there once the catalog is. */}
+      {/* Поле каталога, а не ключ: появляется вместе с каталогом. */}
       {signedIn && (
         <Field
           label="Зеркало HDRezka"
@@ -109,9 +108,6 @@ export default function SettingsPage() {
           }
         >
           Скачать кинотеку
-        </Button>
-        <Button variant="ghost" onClick={() => open({ to: '/tags' })}>
-          Теги
         </Button>
       </div>
       {signedIn && <PasswordFileForm />}

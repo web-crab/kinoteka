@@ -58,6 +58,8 @@ const LABELS = {
   longMax: 'самая долгая задача',
   slowFrames: 'медленных кадров (> 34 мс)',
   frames: 'всего кадров',
+  cardsPassed: 'карточек прошло',
+  cardsDimmed: 'из них приглушено',
   p95: 'кадр, 95-й процентиль',
   worstFrame: 'худший кадр',
   emptyFrames: 'кадров с пустым рядом',

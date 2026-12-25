@@ -1,0 +1,5 @@
+/* Виденная карточка без filter и opacity: выглядит как остальные. */
+main [data-row] * {
+  filter: none;
+  opacity: 1;
+}

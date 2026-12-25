@@ -1,0 +1,4 @@
+/* Виденное только полупрозрачное: без filter. */
+main [data-row] a {
+  filter: none;
+}

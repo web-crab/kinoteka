@@ -194,14 +194,14 @@ it('the menu is no step of history: «Назад» leaves the window', async () 
   expect(at(router)).toEqual({ path: '/', step: 0 });
 });
 
-it('«Изменить теги…» opens the tags sheet over the title; «Назад» returns to it', async () => {
+it('«Изменить…» opens the tags sheet over the title; «Назад» returns to it', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
   });
   const m = await openMenu(user);
-  await user.click(m.getByRole('button', { name: 'Изменить теги…' }));
-  // The sheet is a step of its own, over the window.
+  await user.click(m.getByRole('button', { name: 'Изменить…' }));
+  // Лист — отдельный шаг, над окном.
   await waitFor(() =>
     expect(at(router)).toEqual({
       path: '/movie/603/tags',

@@ -5,6 +5,7 @@ import {
   cleanTag,
   commitMessage,
   deleteTag,
+  findTag,
   renameTag,
 } from '../../shared/domain/catalog';
 import { tagCounts } from '../../shared/domain/filters';
@@ -13,16 +14,13 @@ import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
 import { NavRow } from '../../shared/ui/NavRow';
 
-function TagRow(props: {
-  tag: string;
-  tags: readonly string[];
-  counts: Map<string, number>;
-}) {
+function TagRow(props: { tag: string; counts: Map<string, number> }) {
   const { tag } = props;
   const count = props.counts.get(tag) ?? 0;
   const services = useServices();
+  const { catalog } = useCatalog();
   const [draft, setDraft] = useState(tag);
-  // The other tag this one would merge into, once «Сохранить» has asked about it.
+  // Тег, с которым этот объединится: о нём спросило первое «Сохранить».
   const [merge, setMerge] = useState<string | null>(null);
   return (
     <form
@@ -32,12 +30,11 @@ function TagRow(props: {
         e.preventDefault();
         const name = cleanTag(draft);
         if (!name || name === tag) return;
-        // A name the catalog has, in any case, is that tag: the two would become one, which
-        // cannot be undone. The first press asks, the second one merges.
-        const same = props.tags.find(
-          (t) => t !== tag && t.toLowerCase() === name.toLowerCase(),
-        );
-        if (same && merge !== same) {
+        // Имя, которое в каталоге есть в любом регистре, — тот тег: два стали бы одним, и
+        // этого не вернуть. Первое нажатие спрашивает, второе объединяет.
+        const found = findTag(catalog, name);
+        const same = found === tag ? undefined : found;
+        if (same !== undefined && merge !== same) {
           setMerge(same);
           return;
         }
@@ -81,13 +78,13 @@ function TagRow(props: {
 }
 
 /**
- * The dialog puts the focus on its first field as it opens, and a TV brings up its
- * keyboard for it: the heading takes the focus. The attribute, not React's autoFocus: that
- * one focuses on mount, before the dialog opens.
+ * Диалог, открываясь, ставит фокус на первое поле, и телевизор выдвигает клавиатуру: фокус
+ * берёт заголовок. Атрибутом, а не autoFocus React: тот фокусирует при монтировании, до
+ * открытия диалога.
  */
 const takeFocus = (el: HTMLElement | null) => el?.setAttribute('autofocus', '');
 
-/** Rename (merging into an existing name, after a question) and delete tags. */
+/** Лист тегов: переименовать (имя другого тега объединяет их, после вопроса) и удалить. */
 export default function TagsPage() {
   const { catalog } = useCatalog();
   const tags = allTags(catalog);
@@ -107,9 +104,7 @@ export default function TagsPage() {
         спросит, объединить ли их.
       </p>
       {tags.length ? (
-        tags.map((tag) => (
-          <TagRow key={tag} tag={tag} tags={tags} counts={counts} />
-        ))
+        tags.map((tag) => <TagRow key={tag} tag={tag} counts={counts} />)
       ) : (
         <p className="m-0 mt-4 text-[13px] text-mauve-400">Тегов пока нет.</p>
       )}

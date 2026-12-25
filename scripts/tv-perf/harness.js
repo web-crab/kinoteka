@@ -486,6 +486,18 @@
     await settle();
   }
   /** Smooth scrolls down the list, as the remote's arrow does: frame gaps, rows not drawn, pictures not there. */
+  // Все карточки сетки как виденные: те же свойства, что у TitleCard dimSeen. Свой слой слабее
+  // стилей вариантов, поэтому вариант «без filter и opacity» снимает приглушение и тут.
+  var ALL_SEEN = 'kt-all-seen';
+  function dimAll() {
+    var style = document.createElement('style');
+    style.textContent =
+      '@layer kt-stand{.' +
+      ALL_SEEN +
+      ' main [data-row] a:is([href*="/movie/"],[href*="/tv/"]){opacity:.5;filter:grayscale(100%)}}';
+    document.head.append(style);
+    document.documentElement.classList.add(ALL_SEEN);
+  }
   async function scrollTest(steps) {
     scrollTo(0, 0);
     await settle(1200);
@@ -497,6 +509,18 @@
       bareMax = 0,
       last = performance.now(),
       going = true;
+    // Сколько карточек прошло по экрану и сколько из них приглушено: без этого не понять,
+    // видел ли замер цену приглушения.
+    var passed = new Set(),
+      dimmed = new Set();
+    function countCards() {
+      var all = document.documentElement.classList.contains(ALL_SEEN);
+      shownAll(CARD).forEach(function (a) {
+        passed.add(a.href);
+        if (all || a.classList.contains('grayscale')) dimmed.add(a.href);
+      });
+    }
+    countCards();
     var row = document.querySelector('main [data-row]');
     var grid = row && row.parentElement;
     (async function watch() {
@@ -533,6 +557,7 @@
     for (var i = 0; i < steps; i++) {
       scrollBy({ top: Math.round(innerHeight * 0.6), behavior: 'smooth' });
       await sleep(450);
+      countCards();
     }
     var end = performance.now();
     going = false;
@@ -546,6 +571,8 @@
     });
     return {
       frames: gaps.length,
+      cardsPassed: passed.size,
+      cardsDimmed: dimmed.size,
       slowFrames: over.length,
       worstFrame: r1(gaps[gaps.length - 1] || 0),
       p95: r1(gaps[Math.floor(gaps.length * 0.95)] || 0),
@@ -634,6 +661,12 @@
     },
     'прокрутка топа': async function () {
       await goTop();
+      return scrollTest(12);
+    },
+    // Предел приглушения: виденных в топе может быть мало. Ставь последним шагом: не снимается.
+    'прокрутка топа, всё виденное': async function () {
+      await goTop();
+      dimAll();
       return scrollTest(12);
     },
     'прокрутка списка': async function () {

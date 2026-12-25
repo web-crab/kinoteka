@@ -8,24 +8,27 @@ import {
   allTags,
   cleanTag,
   commitMessage,
+  findTag,
   toggleTag,
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
+import { TagNameField } from '../../shared/ui/TagNameField';
 
-/** A tag's chip: the title's under the lists and the menu's, one size. */
+/** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
   'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * The tags of a saved title: its chips and «+ Тег». A chip is a link to the tag's own list:
- * every title of the catalog with it, a step of the catalog over the window. «+ Тег» opens
- * a menu with every tag of the catalog as a chip, lit when on the title, and «+ Новый тег»,
- * which turns into a field. No field takes the focus by itself: on a TV it brings up the
- * keyboard. The menu is no step of history: Esc, a click or Tab elsewhere in the window
- * close it alone; «Назад» leaves the window, menu and all.
- * A computer: under the button, 380 px; a phone: a panel at the bottom of the screen.
+ * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
+ * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
+ * горят те, что стоят на записи, «+ Новый тег», который превращается в поле, и «Изменить…» —
+ * лист тегов над окном. Само поле фокус не берёт: на телевизоре выехала бы клавиатура.
+ * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
+ * «Назад» уводит из окна вместе с меню.
+ * На компьютере — под кнопкой, 380 px, на телефоне — панель у нижнего края экрана.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
@@ -35,7 +38,7 @@ export function TagMenu(props: { item: Item }) {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
-  // Where the focus goes once the menu is drawn: a tag's chip, or «Новый тег» (null).
+  // Куда уйдёт фокус, когда меню нарисуется: на чип тега или на «Новый тег» (null).
   const [aim, setAim] = useState<{ tag: string | null } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
@@ -52,10 +55,10 @@ export function TagMenu(props: { item: Item }) {
       commitMessage.tag(on, tag, item.title),
     );
   };
-  // A name the catalog has, in any case, puts that tag on; a new one is made first.
+  // Имя, которое в каталоге есть в любом регистре, ставит тот тег; новый сперва создаётся.
   const submit = () => {
     if (!name) return;
-    const same = tags.find((t) => t.toLowerCase() === name.toLowerCase());
+    const same = findTag(catalog, name);
     if (!same) {
       services.catalog.change(
         addTag(item.id, name),
@@ -82,8 +85,8 @@ export function TagMenu(props: { item: Item }) {
     (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
   }, [aim]);
 
-  // A click or Tab elsewhere in the window closes the menu. Not the left column: its click
-  // closes the window, menu included, by itself.
+  // Щелчок или Tab в другом месте окна закрывает меню. Не левая колонка: её щелчок сам
+  // закрывает окно вместе с меню.
   useEffect(() => {
     if (!open) return;
     const outside = (target: EventTarget | null) =>
@@ -93,8 +96,8 @@ export function TagMenu(props: { item: Item }) {
     const onDown = (e: PointerEvent) => {
       if (outside(e.target)) close();
     };
-    // Esc, wherever the focus is (it may fall to the page): the field first, then the
-    // menu, never the window.
+    // Esc, где бы ни был фокус (он мог уйти на страницу): сперва поле, потом меню, окно —
+    // никогда.
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -113,17 +116,10 @@ export function TagMenu(props: { item: Item }) {
     };
   });
 
-  // A menu closed with the focus lost (it was in the menu, or on the page): back to «+ Тег».
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (wasOpen.current && !open && (!active || active === document.body)) {
-      plusRef.current?.focus();
-    }
-    wasOpen.current = open;
-  }, [open]);
+  // Меню закрылось, и фокус пропал (был в меню или на странице): назад на «+ Тег».
+  useFocusBack(open, plusRef);
 
-  // Each opening starts on the first chip, with no field.
+  // Каждый раз меню открывается на первом чипе и без поля.
   const openMenu = () => {
     if (open) return;
     setAdding(false);
@@ -206,36 +202,26 @@ export function TagMenu(props: { item: Item }) {
           )}
           <div
             className={cx(
-              'flex items-center justify-between gap-2',
+              // Высота поля (40 px, не считая отступа над строкой): «Новый тег» превращается
+              // в него, и меню не растёт.
+              'box-content flex min-h-10 items-center justify-between gap-2',
               tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
             )}
           >
             {adding ? (
               <form
-                className="flex flex-1 gap-1.5"
+                className="flex-1"
                 onSubmit={(e) => {
                   e.preventDefault();
                   submit();
                 }}
               >
-                <input
-                  autoFocus
-                  aria-label="Название тега"
-                  placeholder="Название тега"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  maxLength={30}
+                <TagNameField
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  className="h-8 min-w-0 flex-1 rounded-lg border border-mauve-700 bg-mauve-950 px-2.5 text-base text-mauve-100 placeholder:text-mauve-500 focus:border-mauve-300 focus:outline-none lg:text-sm"
+                  onChange={setDraft}
+                  save="Добавить"
+                  ready={Boolean(name)}
                 />
-                <button
-                  type="submit"
-                  disabled={!name}
-                  className="h-8 rounded-lg bg-accent px-3 text-sm font-semibold text-mauve-950 active:scale-[0.97] disabled:opacity-50 motion-safe:transition-transform"
-                >
-                  Добавить
-                </button>
               </form>
             ) : (
               <>
@@ -259,7 +245,7 @@ export function TagMenu(props: { item: Item }) {
                   }}
                   className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap text-accent hover:bg-mauve-900"
                 >
-                  Изменить теги…
+                  Изменить…
                 </button>
               </>
             )}

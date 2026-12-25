@@ -1,0 +1,4 @@
+/* Виденное только серое: без opacity. */
+main [data-row] a {
+  opacity: 1;
+}

@@ -5,22 +5,27 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { useFocusBack } from '../../shared/lib/useFocusBack';
+
+/** Пункт меню: строка 40 px со значком или галочкой; цвет текста — у самого пункта. */
+export const MENU_ITEM =
+  'flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap hover:bg-mauve-800 active:scale-[0.98] motion-safe:transition-transform';
 
 /**
- * A button with a menu of choices, links, under it. A computer: a panel under the button's
- * right edge (the button stands at the right of the page); a phone: a panel at the bottom
- * of the screen, over the lists' bar. No step of history: a choice made, Esc, a click
- * elsewhere or the focus leaving close it. Closed, it leaves the focus on its button. A
- * remote's ↓ and ↑ walk the button and the choices.
+ * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под правым краем
+ * кнопки (кнопка стоит у правого края страницы), на телефоне — панель у нижнего края
+ * экрана, поверх полосы статусов. Не шаг истории: закрывают сделанный выбор, Esc, щелчок
+ * мимо и ушедший фокус. Закрывшись, меню оставляет фокус на кнопке. ↓ и ↑ пульта ходят по
+ * кнопке и пунктам.
  */
 export function Dropdown(props: {
-  /** What the menu chooses, for a screen reader and the phone's panel: «Порядок». */
+  /** О чём меню, для чтения с экрана и для панели телефона: «Порядок». */
   name: string;
-  /** The button's text. */
+  /** Текст кнопки. */
   label: ReactNode;
-  /** The button's look, lit while its menu is open. */
+  /** Вид кнопки: она горит, пока меню открыто. */
   className: (open: boolean) => string;
-  /** The choices: links. */
+  /** Пункты: ссылки или кнопки. */
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +40,7 @@ export function Dropdown(props: {
         setOpen(false);
       }
     };
-    // Esc closes the menu alone, wherever the focus is.
+    // Esc закрывает только меню, где бы ни был фокус.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -50,21 +55,12 @@ export function Dropdown(props: {
     };
   }, [open]);
 
-  // A choice made closes the menu under the focus, and the focus is gone with its link: a
-  // remote would start again from the top of the page. Back to the button.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (wasOpen.current && !open && (!active || active === document.body)) {
-      buttonRef.current?.focus();
-    }
-    wasOpen.current = open;
-  }, [open]);
+  // Сделанный выбор закрывает меню под фокусом.
+  useFocusBack(open, buttonRef);
 
-  // The remote's arrows in the open menu. The browser's spatial navigation takes the nearest
-  // thing in the arrow's direction, and a card under the menu is nearer than the menu's next
-  // choice: ↓ from the first one left the menu, and closed it. Here ↓ and ↑ walk the button
-  // and the choices; ← and → on a choice go nowhere.
+  // Стрелки пульта в открытом меню. Браузер берёт ближайшее в сторону стрелки, а карточка
+  // под меню ближе следующего пункта: ↓ с первого уводила из меню и закрывала его. Здесь ↓
+  // и ↑ ходят по кнопке и пунктам, ← и → с пункта никуда не ведут.
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const stops = [
@@ -110,7 +106,7 @@ export function Dropdown(props: {
           role="group"
           aria-label={props.name}
           onClick={(e) => {
-            if (e.target instanceof Element && e.target.closest('a')) {
+            if (e.target instanceof Element && e.target.closest('a, button')) {
               setOpen(false);
             }
           }}

@@ -1,12 +1,15 @@
 import { Settings } from 'lucide-react';
+import { useState } from 'react';
 import { useCatalogPlace, useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
+import { AddTag } from './AddTag';
 import { Dice } from './Dice';
 import { KindTabs } from './KindTabs';
 import { pickHome } from '../../shared/domain/place';
+import { cx } from '../../shared/lib/cx';
 import { PlaceLink } from './PlaceLink';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -15,11 +18,11 @@ import { TagFilter } from './TagFilter';
 import type { Place } from './usePlace';
 
 /**
- * The catalog's navigation, one set of controls laid out twice by CSS.
- * Phone: logo, search and gear on top, tags under them, lists in a bar at the bottom.
- * Computer (lg): a column on the left — logo, search, lists, tags, the gear at the bottom;
- * under it, held at the bottom while the rest scrolls, the new version's card.
- * The search and a top have their type here too, before the tags.
+ * Навигация каталога: одни и те же части, CSS раскладывает их двумя способами.
+ * Телефон: сверху логотип, поиск и шестерёнка, под ними ряд тегов с «+», статусы —
+ * полосой внизу. Компьютер (lg): колонка слева — логотип, поиск, статусы, теги,
+ * «Новый тег», шестерёнка внизу; под ней карточка новой версии, прижатая к низу, пока
+ * остальное листается. У поиска и топа здесь же тип, перед тегами.
  */
 export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
@@ -28,13 +31,15 @@ export function Header(props: { place: Place; inert?: boolean }) {
   const typed = Boolean(top) || props.place.searching;
   const router = useRouter();
   const open = useOpen();
+  // Поле нового тега: на телефоне оно стоит на месте ряда.
+  const [adding, setAdding] = useState(false);
   return (
-    // The blur sits on ::before: a backdrop-filter on the header itself would pin the
-    // fixed bottom bar inside it.
+    // Размытие — на ::before: с backdrop-filter на самой шапке закреплённая полоса внизу
+    // встала бы внутрь неё.
     <header
       inert={props.inert}
-      // A click here while a window is open first goes to the catalog (a step of its own, so
-      // «Назад» brings the window back), then happens again on the list.
+      // Щелчок здесь при открытом окне сперва уходит в каталог (своим шагом: «Назад» вернёт
+      // окно), а потом повторяется уже над списком.
       onClickCapture={(e) => {
         if (router.state.location.pathname === '/') return;
         const target = (e.target as Element).closest<HTMLElement>(
@@ -53,7 +58,7 @@ export function Header(props: { place: Place; inert?: boolean }) {
       <div className="flex h-16 items-center gap-2 lg:contents">
         <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
           <div className="flex items-center lg:w-full lg:gap-1">
-            {/* The logo is the way home. */}
+            {/* Логотип ведёт на главную. */}
             <PlaceLink
               to={pickHome(place)}
               current={home}
@@ -83,11 +88,19 @@ export function Header(props: { place: Place; inert?: boolean }) {
       </div>
       <StatusTabs />
       <TopLink />
-      {/* A list has its type over its grid; the search and a top still choose it here.
-          The tags are lists: they are here everywhere. */}
-      <div className="flex items-start gap-2 overflow-x-auto pb-2.5 [scrollbar-width:none] empty:hidden lg:contents">
-        {typed && <KindTabs place={props.place} />}
-        <TagFilter alone={!typed} />
+      {/* У списка тип над сеткой; поиск и топ выбирают его здесь. Теги здесь везде.
+          Справа у ряда поле под «+»: последний тег из-под него выезжает. */}
+      <div className="relative lg:contents">
+        <div
+          className={cx(
+            'flex min-h-11 scroll-pr-12 items-start gap-2 overflow-x-auto pr-12 pb-2.5 [scrollbar-width:none] lg:contents',
+            adding && 'max-lg:hidden',
+          )}
+        >
+          {typed && <KindTabs place={props.place} />}
+          <TagFilter alone={!typed} />
+        </div>
+        <AddTag adding={adding} onAdding={setAdding} />
       </div>
       <UpdateCard />
     </header>
