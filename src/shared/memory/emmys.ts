@@ -4,7 +4,9 @@
 // Без импортов с путями сайта: Node запускает этот файл как есть.
 import type { PrizeEntry } from './globes.ts';
 import { AGENT } from './job.ts';
+import { linkByHand } from './byHand.ts';
 import { sleep } from './links.ts';
+import { nameKey } from './names.ts';
 
 /** Номинация или победа на странице сериала. */
 export interface EmmyEntry {
@@ -128,22 +130,6 @@ const rankOf = (category: string) => {
   return rank < 0 ? FIRST.length : rank;
 };
 
-/** Название для сравнения: без диакритики, знаков и артикля. */
-export const nameKey = (s: string) =>
-  s
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[&+]/g, ' and ')
-    .replace(/(?<=\p{L})\$/gu, 's')
-    .replace(/\.{2,}/g, ' ')
-    .replace(/['’`.]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .replace(/^(the|a|an) (?=.)/, '')
-    .replace(/\btheater\b/g, 'theatre')
-    .replace(/^mister\b/, 'mr');
-
 /** Академия → IMDb, где правилом не взять. */
 const ALIASES: Record<string, string> = {
   'jack benny show': 'jack benny program',
@@ -155,7 +141,6 @@ const ALIASES: Record<string, string> = {
   'imaginationland south park': 'south park',
   'trilogy samurai jack': 'samurai jack',
   'come along with me adventure time': 'adventure time',
-  'prime suspect scent of darkness': 'prime suspect the scent of darkness',
   'agatha christies poirot curtain poirots last case': 'poirot',
   'good wilt hunting fosters home for imaginary friends':
     'fosters home for imaginary friends',
@@ -172,8 +157,6 @@ const ALIASES: Record<string, string> = {
   'anne frank': 'anne frank the whole story',
   'north and south book 1': 'north and south book 1 north and south',
   'north and south book i': 'north and south book 1 north and south',
-  'dahmer monster the jeffrey dahmer story': 'monster',
-  'monsters the lyle and erik menendez story': 'monster',
   'el camino a breaking bad movie': 'el camino',
   'carpool karaoke the series': 'carpool karaoke',
   'return to cranford': 'cranford',
@@ -191,7 +174,6 @@ const ALIASES: Record<string, string> = {
   'reefer madness': 'reefer madness the movie musical',
   'librarian curse of the judas chalice':
     'librarian iii the curse of the judas chalice',
-  'prime suspect 6 the last witness': 'prime suspect the last witness',
   'positively true adventures of the alleged texa':
     'positively true adventures of the alleged texas cheerleader murdering mom',
   'nicholas nickleby': 'life and adventures of nicholas nickleby',
@@ -399,18 +381,21 @@ export function numberedEmmys(
       years.set(e.year, [...(years.get(e.year) ?? []), e]);
     }
     let count = 0;
+    const link = linkByHand(title);
     for (const [year, prizes] of years) {
-      const found = findShow(
-        title,
-        year,
-        prizes.map((p) => p.category),
-        namesakes,
-      );
+      const found = link
+        ? { link }
+        : findShow(
+            title,
+            year,
+            prizes.map((p) => p.category),
+            namesakes,
+          );
       if (!found) count += prizes.length;
       else {
         for (const { won, category } of prizes) {
           entries.push({
-            imdb: found.imdb,
+            ...('link' in found ? found : { imdb: found.imdb }),
             won,
             category: emmyCategory(category)!,
           });

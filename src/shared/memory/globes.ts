@@ -9,7 +9,8 @@ import {
 } from './ceremonies.ts';
 import { imdbNumber, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
-import { sleep, type Links } from './links.ts';
+import { linkByHand } from './byHand.ts';
+import { sleep, type Link, type Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
@@ -21,9 +22,10 @@ export interface PrizesFile {
   titles: Record<string, [number[], number[]]>;
 }
 
-/** A win or a nomination of a title by its IMDb number. */
+/** A win or a nomination of a title: by its IMDb number, or linked to TMDB by hand. */
 export interface PrizeEntry {
-  imdb: number;
+  imdb?: number;
+  link?: Link;
   won: boolean;
   category: string;
 }
@@ -166,7 +168,9 @@ export function numbered(
       const imdb = imdbOf(e.page);
       if (imdb !== undefined) byName.set(norm(e.name), imdb);
     }
-    return entries.flatMap(({ page, name, won, category }) => {
+    return entries.flatMap(({ page, name, won, category }): PrizeEntry[] => {
+      const link = linkByHand(page);
+      if (link) return [{ link, won, category }];
       const imdb = imdbOf(page) ?? byName.get(norm(name));
       return imdb === undefined ? [] : [{ imdb, won, category }];
     });
@@ -201,8 +205,8 @@ export function packPrizes(
 ): PrizesFile {
   const cats: string[] = [];
   const titles: PrizesFile['titles'] = {};
-  for (const { imdb, won, category } of entries) {
-    const link = links.get(imdb);
+  for (const { imdb, link: byHand, won, category } of entries) {
+    const link = byHand ?? (imdb && links.get(imdb));
     if (!link) continue;
     let cat = cats.indexOf(category);
     if (cat < 0) cat = cats.push(category) - 1;

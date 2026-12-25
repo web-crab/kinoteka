@@ -111,6 +111,17 @@ test('the file: by TMDB id, films and series apart, a title TMDB does not know l
   });
 });
 
+test('a title linked by hand needs no IMDb number', () => {
+  const page = 'Dahmer – Monster: The Jeffrey Dahmer Story';
+  const entries = numbered(
+    [[{ page, name: page, won: true, category: 'Мини-сериал' }]],
+    () => undefined,
+  );
+  expect(packPrizes(entries, new Map()).titles).toEqual({
+    t113988: [[0], []],
+  });
+});
+
 test("last month's Globes stay when the new ones failed or lost their titles", () => {
   const prize = (n: number): PrizesFile => ({
     cats: ['Песня'],

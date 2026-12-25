@@ -253,8 +253,7 @@ const wanted = [
   ...[
     ...new Set([
       ...Object.keys(oscars).map(Number),
-      ...(globes ?? []).map((e) => e.imdb),
-      ...emmys.entries.map((e) => e.imdb),
+      ...[...(globes ?? []), ...emmys.entries].flatMap((e) => e.imdb ?? []),
     ]),
   ]
     .filter((imdb) => !kept.has(imdb))

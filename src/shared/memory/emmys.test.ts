@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { titleKey } from './codec';
 import {
   emmyCategory,
   gatherEmmys,
@@ -208,6 +209,20 @@ test('a short is the last of the namesakes; a documentary category is a document
   ];
   const c = 'outstanding-directing-for-nonfiction-programming';
   expect(numbers(show('The War', [2008, c]), imdb)).toEqual([3]);
+});
+
+test('linked by hand: a season with a TMDB title of its own, a sequel inside its series', () => {
+  const c = 'outstanding-drama-series';
+  const link = (title: string) =>
+    numberedEmmys([show(title, [2023, c])], () => []).entries.map(
+      (e) => e.link && titleKey(e.link),
+    );
+  expect(link('Dahmer - Monster: The Jeffrey Dahmer Story')).toEqual([
+    't113988',
+  ]);
+  expect(link('Prime Suspect 3 (Mystery!)')).toEqual(['t2583']);
+  expect(link('24: Redemption')).toEqual(['t1973']);
+  expect(link('Some Other Series')).toEqual([]);
 });
 
 test('the file keeps the shows; one of another shape gives none', () => {
