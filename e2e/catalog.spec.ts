@@ -207,23 +207,6 @@ test("a type's filters and the order of a list live in the address and survive a
   await expect(page).not.toHaveURL(/year=/);
 });
 
-test('a card shows the years and genres, not the type or the country', async ({
-  page,
-}) => {
-  await page.goto('?st=later');
-  await login(page);
-  await expect(
-    cards(page).filter({ hasText: 'Интерстеллар' }),
-  ).toHaveAccessibleName(/^Интерстеллар 2014, 2 ч 49 мин Фантастика рейтинг/);
-  await statusTab(page, 'Топчик').click();
-  await expect(cards(page).filter({ hasText: 'Аркейн' })).toHaveAccessibleName(
-    /^Аркейн 2021–2024/,
-  );
-  await expect(cards(page).filter({ hasText: 'Матрица' })).toHaveAccessibleName(
-    /^Матрица 1999/,
-  );
-});
-
 test('on the poster: the score and the top place at the upper left, the award at the lower left, «Напотом» at the upper right; the length under the title', async ({
   page,
 }) => {

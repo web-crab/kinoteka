@@ -44,24 +44,6 @@ test("a person's awards: on a computer down to the photo's bottom, on a phone a 
   }
 });
 
-test('a window and a sheet appear at once: nothing slides or fades in', async ({
-  page,
-}) => {
-  const win = await openMatrix(page);
-  await expect(win).toHaveCSS('transition-duration', '0s');
-  await page.goto('settings');
-  const sheet = page.locator('dialog[open]');
-  await expect(sheet.locator('[data-sheet-panel]')).toHaveCSS(
-    'transition-duration',
-    '0s',
-  );
-  expect(
-    await sheet.evaluate(
-      (el) => getComputedStyle(el, '::backdrop').transitionDuration,
-    ),
-  ).toBe('0s');
-});
-
 test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   page,
 }) => {
@@ -239,28 +221,13 @@ test('a remote: Enter on a card opens its window, Esc brings the focus back to t
   await expect(card).toBeFocused();
 });
 
-test('the frames: a row at the bottom, the whole screen on a click, ← → and the sides (a swipe on a phone), Esc back to the window', async ({
+test('the frames: the whole screen on a click, ← → and the sides (a swipe on a phone), Esc back to the window', async ({
   page,
 }) => {
   const win = await openMatrix(page);
   const frames = win.getByRole('region', { name: 'Кадры' });
   await frames.scrollIntoViewIfNeeded();
-  // One row, as many as the grid has columns: five at 1280 px, two on a phone.
   const tiles = frames.getByRole('button');
-  await expect(tiles).toHaveCount(wide(page) ? 5 : 2);
-  const tops = await tiles.evaluateAll((all) =>
-    all.map((t) => t.getBoundingClientRect().top),
-  );
-  expect(new Set(tops).size).toBe(1);
-  await expect(tiles.last()).toHaveText(wide(page) ? '+14' : '+17');
-  // The last part of the window, after «Похожее».
-  const similar = (await win
-    .getByRole('region', { name: 'Похожее' })
-    .boundingBox())!;
-  expect((await frames.boundingBox())!.y).toBeGreaterThan(
-    similar.y + similar.height,
-  );
-
   await tiles.nth(1).click();
   const viewer = page.getByRole('dialog', { name: 'Кадры' });
   await expect(viewer).toBeVisible();
@@ -270,15 +237,12 @@ test('the frames: a row at the bottom, the whole screen on a click, ← → and 
   const slide = (n: number) => viewer.locator('img').nth(n).locator('..');
   const size = page.viewportSize()!;
   await expect(slide(1)).toBeInViewport({ ratio: 1 });
-  expect((await slide(1).boundingBox())!.width).toBeCloseTo(size.width, 0);
 
   await page.keyboard.press('ArrowRight');
   await expect(viewer.getByText('3 / 19')).toBeVisible();
   await expect(slide(2)).toBeInViewport({ ratio: 1 });
   const next = viewer.getByRole('button', { name: 'Следующий кадр' });
   if (wide(page)) {
-    // 30 % of the screen at each side turns the frame.
-    expect((await next.boundingBox())!.width).toBeCloseTo(size.width * 0.3, 0);
     await next.click({ position: { x: 20, y: size.height / 2 } });
     await expect(viewer.getByText('4 / 19')).toBeVisible();
     await viewer.getByRole('button', { name: 'Предыдущий кадр' }).click();

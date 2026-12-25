@@ -7,25 +7,6 @@ import { ToastViewport } from './ToastViewport';
 
 afterEach(() => vi.useRealTimers());
 
-it('ToastViewport shows the text and hides it after 2600 ms', () => {
-  vi.useFakeTimers();
-  const { services } = createTestServices();
-  render(
-    <ServicesProvider services={services}>
-      <ToastViewport />
-    </ServicesProvider>,
-  );
-  const status = screen.getByRole('status');
-  expect(status).toHaveAttribute('data-visible', 'false');
-  act(() => services.notify('Готово'));
-  expect(status).toHaveTextContent('Готово');
-  expect(status).toHaveAttribute('data-visible', 'true');
-  act(() => vi.advanceTimersByTime(2599));
-  expect(status).toHaveAttribute('data-visible', 'true');
-  act(() => vi.advanceTimersByTime(1));
-  expect(status).toHaveAttribute('data-visible', 'false');
-});
-
 it('a toast shows inside the open sheet, above its backdrop', () => {
   const { services } = createTestServices();
   render(

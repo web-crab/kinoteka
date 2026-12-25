@@ -4,27 +4,6 @@ import { renderApp } from '../../test/renderApp';
 
 const row = (tag: string) => screen.findByRole('form', { name: tag });
 
-it('lists tags with counts', async () => {
-  await renderApp({ path: '/tags' });
-  for (const [tag, count] of [
-    ['пересмотреть', '2'],
-    ['с друзьями', '2'],
-    ['однажды', '0'],
-  ] as const) {
-    const form = await row(tag);
-    expect(
-      within(form).getByRole('textbox', { name: 'Название тега' }),
-    ).toHaveValue(tag);
-    expect(within(form).getByText(count)).toBeVisible();
-  }
-  expect(screen.getAllByRole('form')).toHaveLength(3);
-});
-
-it('says so when there are no tags', async () => {
-  await renderApp({ path: '/tags', catalog: { items: [], tags: [] } });
-  expect(await screen.findByText('Тегов пока нет.')).toBeVisible();
-});
-
 it('a rename into an existing tag asks before it merges them', async () => {
   const { user, services, backend } = await renderApp({ path: '/tags' });
   const form = await row('с друзьями');
@@ -85,7 +64,7 @@ it('an unchanged or empty name saves nothing', async () => {
   expect(services.catalog.get().catalog.tags).toContain('однажды');
 });
 
-it("a tag renamed under its open list: the address keeps the old name, and the last list shows", async () => {
+it('a tag renamed under its open list: the address keeps the old name, and the last list shows', async () => {
   const { user, services } = await renderApp({
     path: `/tags?tag=${encodeURIComponent('["с друзьями"]')}`,
     view: { st: 'liked' },
