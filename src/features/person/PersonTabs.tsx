@@ -8,9 +8,9 @@ export interface TabInfo {
 }
 
 /**
- * The professions over the filmography: buttons in one frame, the chosen one on a grey
- * ground; the switch of a title's lists. Real tabs for a screen reader; no own arrow keys:
- * a remote moves between them.
+ * Профессии над фильмографией: кнопки на одной плашке, выбранная светлая с тёмным текстом,
+ * как выбранный фильтр или тег. Для программы чтения с экрана — настоящие вкладки; своих
+ * стрелок нет: между ними ходит пульт.
  */
 export function PersonTabs(props: {
   idPrefix: string;
@@ -37,7 +37,10 @@ export function PersonTabs(props: {
             onClick={() => props.onChange(t.key)}
             className={segmentClass(
               on,
-              cx('group gap-2 max-[480px]:text-[13px]', on && 'bg-mauve-800'),
+              cx(
+                'group gap-2 max-[480px]:text-[13px]',
+                on && 'bg-mauve-100 text-mauve-950!',
+              ),
             )}
           >
             {t.name}{' '}
@@ -45,7 +48,7 @@ export function PersonTabs(props: {
               className={cx(
                 'font-medium not-italic',
                 on
-                  ? 'text-mauve-300'
+                  ? 'text-mauve-600'
                   : 'text-mauve-500 group-hover:text-mauve-400',
               )}
             >

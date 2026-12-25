@@ -1,19 +1,19 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { buttonClass } from './buttonClass';
 
-/** The button under a grid's first rows, as it stands there. */
-const UNDER = 'mt-4 h-10 px-4 text-sm hover:bg-mauve-900';
+/** Кнопка под первыми рядами сетки. */
+const UNDER = 'mt-4 h-10 px-4 text-sm';
 
 /**
- * «Все N» under the first rows of a grid, «Свернуть» once the rest is shown: the cast, the
- * seasons, the titles a search found in the catalog.
+ * «Все N» под первыми рядами сетки, «Свернуть» — когда показано остальное: актёры, сезоны,
+ * найденное поиском в каталоге.
  */
 export function FoldButton(props: {
   open: boolean;
-  /** How many there are in all. */
+  /** Сколько всего. */
   count: number;
   onClick: () => void;
-  /** The id of the grid it opens. */
+  /** id сетки, которую она раскрывает. */
   controls?: string;
 }) {
   const Icon = props.open ? ChevronUp : ChevronDown;

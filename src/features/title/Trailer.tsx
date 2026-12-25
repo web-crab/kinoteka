@@ -5,12 +5,14 @@ import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
 import { CHIP } from '../../shared/ui/OutLink';
 import { useModal } from '../../shared/ui/useModal';
+import { cx } from '../../shared/lib/cx';
+import { ICON_BUTTON, ICON_BUTTON_IDLE } from '../../shared/ui/buttonClass';
 
-/** YouTube's player without its cookies; it starts at once and stops when it is taken away. */
+/** Плеер YouTube без его cookie; начинает сразу и умолкает, когда его убирают. */
 const playerUrl = (key: string) =>
   `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&hl=ru`;
 
-/** «Трейлер» beside the score: the trailer over the window, a step of history. */
+/** «Трейлер» рядом с оценкой: трейлер поверх окна, шаг истории. */
 export function TrailerButton(props: { media: Media; id: number }) {
   const navigate = useNavigate();
   return (
@@ -38,9 +40,8 @@ export function TrailerButton(props: { media: Media; id: number }) {
 }
 
 /**
- * A title's trailer over its window: YouTube's player in the middle of the screen and
- * «Закрыть» over it. A step of history: Esc, «Закрыть», a click beside the player and
- * «Назад» close it, and the player goes with it.
+ * Трейлер поверх окна: плеер YouTube посередине экрана, над ним «Закрыть». Шаг истории:
+ * Esc, «Закрыть», щелчок мимо плеера и «Назад» закрывают его, и плеер исчезает с ним.
  */
 export function Trailer(props: { media: Media; id: number }) {
   const trailer = useTrailer(props.media, props.id);
@@ -59,7 +60,7 @@ export function Trailer(props: { media: Media; id: number }) {
         if (e.target === e.currentTarget) back(router);
       }}
     >
-      {/* As wide as the screen lets a 16:9 player be, the button's row over it. */}
+      {/* Шириной, какую экран даёт плееру 16:9, с рядом кнопки над ним. */}
       <div
         style={{ width: 'min(1100px, 100% - 24px, (100dvh - 120px) * 16 / 9)' }}
         className="flex flex-col gap-2.5"
@@ -68,7 +69,7 @@ export function Trailer(props: { media: Media; id: number }) {
           type="button"
           aria-label="Закрыть"
           onClick={() => back(router)}
-          className="grid size-10 place-items-center self-end rounded-[10px] border border-mauve-800 bg-mauve-950/85 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform"
+          className={cx('self-end', ICON_BUTTON, ICON_BUTTON_IDLE)}
         >
           <X size={18} strokeWidth={2.2} aria-hidden="true" />
         </button>

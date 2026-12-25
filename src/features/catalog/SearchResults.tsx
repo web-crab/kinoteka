@@ -18,8 +18,8 @@ import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
 
 /**
- * A part of the results. No count by its name: TMDB's is known only for the pages read, and
- * a row folded says how many it holds on «Все N».
+ * Часть выдачи. Числа у названия нет: у TMDB оно известно только для прочитанных страниц, а
+ * свёрнутый ряд говорит, сколько в нём, на «Все N».
  */
 function Block(props: { title: string; children: ReactNode }) {
   return (
@@ -30,19 +30,19 @@ function Block(props: { title: string; children: ReactNode }) {
   );
 }
 
-/** The most columns the grid of titles has. */
+/** Больше всего колонок у сетки записей. */
 const WIDEST = 5;
 
 /**
- * Own titles of a query: one row of them, as the people under them; «Все N» shows the rest
- * (they may be hundreds: only the rows near the screen are drawn), «Свернуть» folds them.
+ * Свои записи по запросу: один ряд, как и люди под ними; «Все N» показывает остальные (их
+ * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает.
  */
 function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
   const { cards } = props;
   const [columns, grid] = useColumns();
   const [all, setAll] = useState(false);
-  // Till the grid is measured (before the first paint), no more than its widest row: own
-  // titles of one letter are hundreds.
+  // Пока сетка не измерена (до первой отрисовки) — не больше самого широкого ряда: своих
+  // записей на одну букву сотни.
   const row = columns || Math.min(cards.length, WIDEST);
   return (
     <>
@@ -72,9 +72,9 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
 }
 
 /**
- * Own titles first, one row of them; then the people TMDB found, one row too; then all of
- * TMDB's titles, the own ones among them, twenty at a time: «Ещё» asks for the next page. The
- * type applies to both kinds of titles; people stay whatever the type.
+ * Сначала свои записи, один ряд; затем люди, которых нашёл TMDB, тоже один ряд; затем вся
+ * выдача TMDB, свои записи среди неё, по двадцать: «Ещё» просит следующую страницу. Тип
+ * действует на записи, люди остаются при любом.
  */
 export function SearchResults(props: { search: Search }) {
   const hasKey = useCfg().tmdb !== '';
@@ -87,7 +87,7 @@ export function SearchResults(props: { search: Search }) {
 
   let tmdb: ReactNode = null;
   if (!found.length && people.length) {
-    // TMDB found people only: no titles block says «Пока ничего» under them.
+    // TMDB нашёл только людей: блока записей с «Пока ничего» под ними нет.
     tmdb = null;
   } else if (!hasKey) {
     tmdb = (
@@ -101,7 +101,7 @@ export function SearchResults(props: { search: Search }) {
         {found.length ? (
           <CatalogGrid cards={found} onOpen={opened} />
         ) : (
-          // A first page of own titles only says nothing: «Ещё» is under it.
+          // Первая страница из одних своих записей молчит: под ней «Ещё».
           !search.more && (
             <p className="m-0 text-base leading-tight text-mauve-400">
               {!current
@@ -119,10 +119,7 @@ export function SearchResults(props: { search: Search }) {
             onClick={search.more}
             className={buttonClass(
               'ghost',
-              cx(
-                'h-10 px-4 text-sm hover:bg-mauve-900',
-                found.length > 0 && 'mt-4',
-              ),
+              cx('h-10 px-4 text-sm', found.length > 0 && 'mt-4'),
             )}
           >
             {search.loadingMore ? 'Загружаю…' : 'Ещё'}

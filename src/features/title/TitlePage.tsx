@@ -8,7 +8,7 @@ import {
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
-import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
+import type { StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
 import { capital } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
@@ -126,26 +126,21 @@ function Marks(props: {
 
 function Facts(props: {
   base: Item;
-  kind: string;
   data: TitleWindow;
   card: Card;
   top: TopRef | null;
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // Три куска: годы и страны; тип и длина; жанры. На компьютере в ряд, на телефоне каждый
-  // своей строкой. Длина не разрывается. У сериала коротко, чтобы строка вошла целиком:
-  // «8 сезонов, 73 серии по 1 ч» — что это сериал, видно и так.
+  // Три куска: годы и страны; длина; жанры. На компьютере в ряд, на телефоне каждый
+  // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
+  // сериал видно по сезонам, фильм — по длине.
   const when = [card.years, data.countries].filter(Boolean);
   const more = !data.episode
     ? card.more
     : card.facts.episodes
       ? `${card.more} ${data.episode}`
       : [card.more, `серии ${data.episode}`].filter(Boolean).join(', ');
-  const what = [
-    props.kind === KIND_NAMES.series && more ? '' : props.kind,
-    glued(more),
-  ].filter(Boolean);
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
@@ -171,7 +166,7 @@ function Facts(props: {
             {!hasOrig && age}
           </div>
         )}
-        <div>{what.join(', ')}</div>
+        {more && <div>{glued(more)}</div>}
         {genres && <div>{genres}</div>}
       </div>
       <Marks card={card} top={props.top}>
@@ -242,11 +237,16 @@ export function TitlePage(props: {
           <div className="min-w-0 flex-1">
             <TagMenu item={mine} />
           </div>
-          <TrashButton
-            label="Убрать из кинотеки"
-            question="Точно убрать?"
-            onConfirm={remove}
-          />
+          {/* Вопрос корзины ложится поверх тегов: ряд не переносится, страница стоит. */}
+          <div className="relative z-[1] size-10 flex-none">
+            <div className="absolute right-0 bottom-0">
+              <TrashButton
+                label="Убрать из кинотеки"
+                question="Точно убрать?"
+                onConfirm={remove}
+              />
+            </div>
+          </div>
         </div>
       )}
       {/* Уехало вверх, за край: его сменяет липкая полоса. */}
@@ -304,13 +304,7 @@ export function TitlePage(props: {
                 end={<Neighbours id={itemId} />}
               />
               {data && base && card ? (
-                <Facts
-                  base={base}
-                  kind={KIND_NAMES[mine?.kind ?? base.kind]}
-                  data={data}
-                  card={card}
-                  top={place}
-                />
+                <Facts base={base} data={data} card={card} top={place} />
               ) : (
                 <div className="col-[2/-1] flex min-w-0 flex-col gap-2.5 lg:mt-4">
                   {noKey ? (

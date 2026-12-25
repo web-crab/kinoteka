@@ -2,8 +2,8 @@ import { cx } from '../lib/cx';
 
 const VARIANTS = {
   primary: 'bg-accent text-mauve-950',
-  ghost: 'border border-mauve-800 bg-transparent text-mauve-100',
-  danger: 'border border-mauve-800 bg-transparent text-red-400',
+  ghost: 'bg-mauve-800/90 text-mauve-100 hover:bg-mauve-700',
+  danger: 'bg-mauve-800/90 text-red-400 hover:bg-mauve-700',
 };
 
 export type ButtonVariant = keyof typeof VARIANTS;
@@ -16,6 +16,14 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
     className,
   );
 }
+
+/** Круглая кнопка-значок поверх чего угодно: корзина, крестик. Плашка без рамки, 40 px. */
+export const ICON_BUTTON =
+  'flex h-10 min-w-10 flex-none items-center justify-center rounded-full active:scale-[0.97] motion-safe:transition-transform';
+
+/** Её обычный цвет; у вопроса корзины — свой. */
+export const ICON_BUTTON_IDLE =
+  'bg-mauve-800/90 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50';
 
 /** Подложка переключателя, несколько кнопок рядом: одна плашка без рамки ({@link segmentClass}). */
 export const SEGMENTS = 'gap-0.5 rounded-xl bg-mauve-900 p-[3px]';

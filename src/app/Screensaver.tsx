@@ -32,6 +32,8 @@ const TRIES = 12;
 /** Указатель, сдвинутый меньше, стоял на месте: мышь на столе дрожит. */
 const NUDGE = 12;
 const KEY = 'screensaver';
+/** ВРЕМЕННО: событие кнопки «Скринсейвер» в левой колонке. Убрать вместе с кнопкой. */
+export const START = 'kt-screensaver';
 /** Сколько раз каждая запись была на заставке с загрузки страницы. */
 const times = new Map<string, number>();
 
@@ -292,7 +294,14 @@ export function Screensaver() {
   });
   const idle = order === null;
   useEffect(() => {
-    if (wide && idle) return watchIdle(IDLE, start);
+    if (!wide || !idle) return;
+    const stop = watchIdle(IDLE, start);
+    const now = () => start();
+    window.addEventListener(START, now);
+    return () => {
+      stop();
+      window.removeEventListener(START, now);
+    };
   }, [wide, idle]);
   return order && <Running order={order} onClose={() => setOrder(null)} />;
 }

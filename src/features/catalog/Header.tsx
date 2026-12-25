@@ -1,8 +1,9 @@
-import { Settings } from 'lucide-react';
+import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useCatalogPlace, useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
 import { Logo } from '../../app/Logo';
+import { START } from '../../app/Screensaver';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
 import { AddTag } from './AddTag';
@@ -21,8 +22,8 @@ import type { Place } from './usePlace';
  * Навигация каталога: одни и те же части, CSS раскладывает их двумя способами.
  * Телефон: сверху логотип, поиск и шестерёнка, под ними ряд тегов с «+», статусы —
  * полосой внизу. Компьютер (lg): колонка слева — логотип, поиск, статусы, теги,
- * «Новый тег», шестерёнка внизу; колонку от страницы отделяет тон, а не линия; под ней карточка новой версии, прижатая к низу, пока
- * остальное листается. У поиска и топа здесь же тип, перед тегами.
+ * «Новый тег», шестерёнка внизу; под ней карточка новой версии, прижатая к низу, пока
+ * остальное листается. Колонку от страницы отделяет тон, а не линия. У поиска и топа здесь же тип, перед тегами.
  */
 export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
@@ -76,6 +77,15 @@ export function Header(props: { place: Place; inert?: boolean }) {
         </div>
         <SearchBox />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
+          {/* ВРЕМЕННО, для проверки вида: зовёт заставку сразу. Убрать до слияния. */}
+          <button
+            type="button"
+            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
+            onClick={() => window.dispatchEvent(new Event(START))}
+          >
+            <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
+            Скринсейвер
+          </button>
           <button
             type="button"
             aria-label="Настройки"

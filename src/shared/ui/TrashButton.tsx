@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { cx } from '../lib/cx';
+import { ICON_BUTTON, ICON_BUTTON_IDLE } from './buttonClass';
 
 /**
  * Корзина: первое нажатие спрашивает, второе убирает; ушедший фокус забывает вопрос. В окне
@@ -30,10 +31,9 @@ export function TrashButton(props: {
         props.onConfirm();
       }}
       className={cx(
-        'flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-[10px] border bg-mauve-950/85 text-sm font-semibold active:scale-[0.97] motion-safe:transition-transform',
-        armed
-          ? 'border-accent px-3 text-accent'
-          : 'border-mauve-800 text-mauve-400 hover:text-mauve-200',
+        ICON_BUTTON,
+        'gap-1.5 text-sm font-semibold whitespace-nowrap',
+        armed ? 'bg-red-400 px-4 text-mauve-950' : ICON_BUTTON_IDLE,
       )}
     >
       <Trash2 size={16} strokeWidth={2.2} aria-hidden="true" />
