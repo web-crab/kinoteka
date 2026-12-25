@@ -3,6 +3,7 @@ import {
   capital,
   countryName,
   genreNames,
+  lengthText,
   runtimeText,
   seasonsText,
   yearsOf,
@@ -67,13 +68,26 @@ describe('the panel of a card', () => {
     expect(seasonsText(2, 21)).toBe('2 сезона, 21 серия');
     expect(seasonsText(3, 0)).toBe('3 сезона');
     expect(seasonsText(0, 10)).toBe('');
-    // A card: the episodes alone, the word in full; the seasons only without them.
+    // Карточка: одни серии, слово целиком; сезоны — только без них.
     expect(seasonsText(8, 73, true)).toBe('73 серии');
     expect(seasonsText(1, 5, true)).toBe('5 серий');
     expect(seasonsText(1, 1, true)).toBe('1 серия');
     expect(seasonsText(3, 0, true)).toBe('3 сез.');
     expect(seasonsText(1, 0, true)).toBe('1 сез.');
     expect(seasonsText(3, 0, true)).toBe('3 сез.');
+  });
+
+  it('the length of a series in its window; what is unknown leaves no gap', () => {
+    expect(lengthText('8 сезонов, 73 серии', 73, 'по 1 ч')).toBe(
+      '8 сезонов, 73 серии по 1 ч',
+    );
+    expect(lengthText('3 сезона', 0, 'по 45 мин')).toBe(
+      '3 сезона, серии по 45 мин',
+    );
+    // Серии в памяти есть, а номеров сезонов нет: слов о сезонах нет.
+    expect(lengthText('', 10, 'по 45 мин')).toBe('серии по 45 мин');
+    expect(lengthText('', 0, 'по 45 мин')).toBe('серии по 45 мин');
+    expect(lengthText('2 ч 16 мин', 0, '')).toBe('2 ч 16 мин');
   });
 
   it('capital: the first letter upper case, the rest untouched; empty stays empty', () => {
@@ -83,7 +97,7 @@ describe('the panel of a card', () => {
   });
 });
 
-// IMDb's three of each title, as its datasets of December 2026 list them (by the alphabet).
+// Тройки жанров IMDb, как их дают его данные за декабрь 2026 (по алфавиту).
 const first = (imdb: string) => genreNames(imdb.split(','))[0];
 const all = (imdb: string) => genreNames(imdb.split(','));
 
@@ -119,15 +133,15 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
     ['John Wick', 'Action,Crime,Thriller', 'боевик'],
     ['Skyfall', 'Action,Adventure,Thriller', 'боевик'],
     ['The Covenant', 'Action,Drama,Thriller', 'боевик'],
-    // A mystery first: «Sherlock Holmes» has the three of «DOA».
+    // Детектив первым: у «Sherlock Holmes» та же тройка, что у «DOA».
     ['Sherlock Holmes', 'Action,Adventure,Mystery', 'детектив'],
-    // With drama the action is not the point.
+    // С драмой боевик — не главное.
     ['Squid Game', 'Action,Crime,Drama', 'криминал'],
     ['Blade Runner 2049', 'Action,Drama,Mystery', 'детектив'],
     ['Dune, Shōgun', 'Action,Adventure,Drama', 'приключения'],
     ['Pearl Harbor', 'Action,Drama,Romance', 'мелодрама'],
     ['Cast Away', 'Adventure,Drama,Romance', 'приключения'],
-    // A world or a true story still comes first.
+    // Мир или реальные события всё равно первые.
     ['The Matrix', 'Action,Sci-Fi', 'фантастика'],
     ['Dunkirk', 'Action,Drama,History', 'реальные события'],
   ])('an action film is an action film: %s', (_title, imdb, genre) => {
@@ -144,7 +158,7 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
     expect(all('Biography,Drama,Mystery')).toEqual(['детектив', 'драма']);
     expect(all('Biography,Crime,Drama')).toEqual(['криминал', 'драма']);
     expect(all('Biography,Drama')).toEqual(['драма']);
-    // What is left is read as if the life was never there: «Green Book», «Hachi».
+    // Остальное читается так, будто биографии и не было: «Green Book», «Hachi».
     expect(all('Biography,Comedy,Drama')).toEqual(['трагикомедия']);
     expect(first('Biography,Drama,Family')).toBe('семейный');
   });
@@ -154,7 +168,7 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
     ['Brooklyn Nine-Nine', 'Comedy,Crime', 'комедия'],
     ['Shaun of the Dead', 'Comedy,Horror', 'комедия'],
     ['Ghostbusters', 'Action,Comedy,Fantasy', 'комедия'],
-    // A blockbuster with jokes is not a comedy.
+    // Блокбастер с шутками — не комедия.
     ['Guardians of the Galaxy', 'Action,Adventure,Comedy', 'боевик'],
   ])('a comedy is a comedy, whatever its world: %s', (_title, imdb, genre) => {
     expect(first(imdb)).toBe(genre);
@@ -162,7 +176,7 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
 
   it('a comedy with drama and nothing else is a tragicomedy, one genre of the two', () => {
     expect(all('Comedy,Drama')).toEqual(['трагикомедия']); // «The Truman Show»
-    // A cartoon is not a genre: «BoJack Horseman».
+    // Мультфильм — не жанр: «BoJack Horseman».
     expect(all('Animation,Comedy,Drama')).toEqual(['трагикомедия']);
   });
 
@@ -195,7 +209,7 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
     ]);
     expect(first('Drama,Fantasy,Romance')).toBe('мелодрама'); // «Ghost»
     expect(first('Drama,Romance,War')).toBe('мелодрама'); // «Casablanca»
-    // No love story: the world. «The Prestige» has the three of «Arrival».
+    // Истории любви нет — первым мир. У «The Prestige» та же тройка, что у «Arrival».
     expect(first('Drama,Mystery,Sci-Fi')).toBe('фантастика');
   });
 
@@ -203,7 +217,7 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
     ['Home Alone', 'Comedy,Family', 'семейный'],
     ['Paddington', 'Adventure,Comedy,Family', 'семейный'],
     ['Mrs. Doubtfire', 'Comedy,Drama,Family', 'семейный'],
-    // A world or a crime of its own comes before the family.
+    // Свой мир или криминал раньше семейного.
     ['Harry Potter', 'Adventure,Family,Fantasy', 'фэнтези'],
     ['Twin Sitters', 'Comedy,Family,Thriller', 'комедия'],
   ])('a family film, live action: %s', (_title, imdb, genre) => {
@@ -211,7 +225,7 @@ describe("the genres of a card: the most telling of IMDb's three first", () => {
   });
 
   it.each([
-    // Nearly every cartoon is a comedy and a family film: neither says much.
+    // Почти каждый мультфильм — комедия и семейный: ни то ни другое ничего не говорит.
     ['Up', 'Adventure,Animation,Comedy', 'приключения'],
     ['Zootopia, Rango', 'Action,Adventure,Animation', 'приключения'],
     ['Encanto', 'Animation,Comedy,Family', 'комедия'],

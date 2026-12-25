@@ -10,7 +10,7 @@ import {
 import type { Card } from '../../shared/domain/card';
 import type { StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
-import { capital } from '../../shared/domain/titleMeta';
+import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
@@ -137,11 +137,7 @@ function Facts(props: {
   // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
   // сериал видно по сезонам, фильм — по длине.
   const when = [card.years, data.countries].filter(Boolean);
-  const more = !data.episode
-    ? card.more
-    : card.facts.episodes
-      ? `${card.more} ${data.episode}`
-      : [card.more, `серии ${data.episode}`].filter(Boolean).join(', ');
+  const more = lengthText(card.more, card.facts.episodes, data.episode);
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (

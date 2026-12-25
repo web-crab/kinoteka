@@ -1,7 +1,7 @@
 import {
   AWARD_NAMES,
-  toAward,
   toAwards,
+  withCategories,
   type Award,
   type Awards,
 } from '../../shared/domain/awards';
@@ -120,14 +120,13 @@ export function AwardsPanel(props: {
   const wd = useAwards(media === 'movie' ? imdb : null);
   const list = props.awards?.list ?? [];
   const known = list.find((a) => a.name === 'oscar');
-  const categories = wd.data && filmAwards(wd.data, 'oscar');
-  const found =
-    categories && (categories.wins.length || categories.noms.length);
-  const oscar =
-    known ??
-    (found ? toAward('oscar', categories.wins.length > 0, found) : undefined);
+  const oscar = withCategories(
+    'oscar',
+    known,
+    wd.data && filmAwards(wd.data, 'oscar'),
+  );
   const awards = toAwards([
-    ...(oscar ? [{ ...oscar, categories }] : []),
+    ...(oscar ? [oscar] : []),
     ...list.filter((a) => a !== known),
   ]);
   if (!awards) return null;
