@@ -145,29 +145,25 @@ function latest(candidates: Now[], today: string): Now | undefined {
   return now;
 }
 
+/** Вышедшая серия как новость: финал, начало сезона или просто серия. */
+function outOf({ season, episode, day, finale }: Ep): Now {
+  const kind = finale ? 'finale' : episode === 1 ? 'season' : 'episode';
+  return { kind, day, season, episode };
+}
+
 function seriesNews(dates: Dates, today: string): News {
   const { last, next, seasons = [] } = dates;
   const news: News = {};
-  const out: Now[] = [];
-  if (last) {
-    const kind = last.finale
-      ? 'finale'
-      : last.episode === 1
-        ? 'season'
-        : 'episode';
-    out.push({
-      kind,
-      day: last.day,
-      season: last.season,
-      episode: last.episode,
-    });
-  }
+  // Данные не свежие: день серии из «next» уже прошёл — она вышла.
+  const coming = next && next.day >= today ? next : undefined;
+  const passed = coming ? undefined : next;
+  // «passed» новее «last», поэтому при равных днях стоит первой.
+  const out: Now[] = [passed, last].flatMap((ep) => (ep ? [outOf(ep)] : []));
   if (dates.trailer) out.push({ kind: 'trailer', day: dates.trailer });
   news.now = latest(out, today);
 
   // Впереди — сезоны новее последнего вышедшего и того, чья серия уже с датой.
-  const coming = next && next.day >= today ? next : undefined;
-  const after = Math.max(last?.season ?? 0, coming?.season ?? 0);
+  const after = Math.max(last?.season ?? 0, next?.season ?? 0);
   const ahead = seasons
     .filter((season) => season.n > after)
     .sort((a, b) => a.n - b.n);
@@ -193,8 +189,9 @@ function seriesNews(dates: Dates, today: string): News {
   if (undated) news.later = { kind: 'season', season: undated.n };
 
   // Последней серией TMDB бывает спецвыпуск, его мы не берём: тогда о вышедшем говорят сезоны.
-  if (!last && !seasons.some(({ day }) => day !== null && day <= today))
-    news.unreleased = true;
+  const released =
+    last || passed || seasons.some(({ day }) => day !== null && day <= today);
+  if (!released) news.unreleased = true;
   return news;
 }
 

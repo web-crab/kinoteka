@@ -289,6 +289,51 @@ describe('newsOf', () => {
     expect(series({ last, trailer: '2026-12-24' }).now?.kind).toBe('trailer');
   });
 
+  it('counts an episode of stale data as out once its day has passed', () => {
+    const next = { season: 3, episode: 6, day: '2026-12-24' };
+    expect(series({ last, next })).toEqual({
+      now: { kind: 'episode', season: 3, episode: 6, day: '2026-12-24' },
+    });
+    expect(series({ last, next: { ...next, finale: true } }).now?.kind).toBe(
+      'finale',
+    );
+    expect(series({ last, next: { ...next, day: last.day } }).now?.episode).toBe(
+      6,
+    );
+    expect(series({ last, next: { ...next, day: '2026-10-01' } }).now?.day).toBe(
+      '2026-12-23',
+    );
+  });
+
+  it('knows that a passed premiere released the series', () => {
+    expect(
+      series({
+        next: { season: 1, episode: 1, day: '2026-12-24' },
+        seasons: [{ n: 1, day: null }],
+      }),
+    ).toEqual({
+      now: { kind: 'season', season: 1, episode: 1, day: '2026-12-24' },
+    });
+  });
+
+  it('keeps an episode of today ahead', () => {
+    const news = series({
+      last,
+      next: { season: 3, episode: 6, day: TODAY },
+    });
+    expect(news.next?.day).toBe(TODAY);
+    expect(news.now?.day).toBe('2026-12-23');
+  });
+
+  it('counts a film released today as out', () => {
+    expect(movie({ cinema: TODAY })).toEqual({
+      now: { kind: 'cinema', day: TODAY },
+    });
+    expect(movie({ cinema: '2026-12-01', digital: TODAY })).toEqual({
+      now: { kind: 'digital', day: TODAY },
+    });
+  });
+
   it('passes the status through', () => {
     expect(series({ last, status: 'Canceled' }).status).toBe('Canceled');
   });
