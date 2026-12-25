@@ -127,6 +127,39 @@ describe('datesOf', () => {
     expect(datesOf('movie', raw({ release_date: '' }))).toEqual({});
   });
 
+  it('takes a disc or TV date of a film that never was in cinemas', () => {
+    expect(
+      datesOf(
+        'movie',
+        raw({
+          release_date: '2019-01-01',
+          release_dates: releases([
+            { type: 6, day: '2020-03-01' },
+            { type: 5, day: '2020-02-01' },
+          ]),
+        }),
+      ),
+    ).toEqual({ cinema: '2020-02-01' });
+  });
+
+  it('falls back to release_date when there is only a premiere', () => {
+    expect(
+      datesOf(
+        'movie',
+        raw({
+          release_date: '2019-05-01',
+          release_dates: releases([{ type: 1, day: '2019-04-01' }]),
+        }),
+      ),
+    ).toEqual({ cinema: '2019-05-01' });
+    expect(
+      datesOf(
+        'movie',
+        raw({ release_dates: releases([{ type: 1, day: '2019-04-01' }]) }),
+      ),
+    ).toEqual({});
+  });
+
   it('takes the latest trailer and skips teasers', () => {
     const video = (type: string, published_at: string) => ({
       key: published_at,

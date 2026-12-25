@@ -83,11 +83,15 @@ function epOf(raw: TmdbEpisode | null | undefined): Ep | undefined {
   return ep;
 }
 
-/** Даты кино (типы 2 и 3) и цифры (тип 4) — самые ранние по всем странам. */
+/**
+ * Даты кино и цифры (тип 4) — самые ранние по всем странам. Не было проката (типы 2 и 3) — за кино
+ * идут диски и ТВ (5 и 6), а без них основная дата TMDB: давно вышедший фильм не должен выглядеть
+ * невышедшим.
+ */
 function filmDates(raw: TmdbDetails): Pick<Dates, 'cinema' | 'digital'> {
-  const countries = raw.release_dates?.results;
-  if (!countries?.length) return { cinema: dayOf(raw.release_date) };
-  const all = countries.flatMap((country) => country.release_dates ?? []);
+  const all = (raw.release_dates?.results ?? []).flatMap(
+    (country) => country.release_dates ?? [],
+  );
   const first = (...types: number[]) =>
     earliest(
       all.flatMap((release) => {
@@ -95,7 +99,10 @@ function filmDates(raw: TmdbDetails): Pick<Dates, 'cinema' | 'digital'> {
         return day && types.includes(release.type ?? 0) ? [day] : [];
       }),
     );
-  return { cinema: first(2, 3), digital: first(4) };
+  return {
+    cinema: first(2, 3) ?? first(5, 6) ?? dayOf(raw.release_date),
+    digital: first(4),
+  };
 }
 
 export function datesOf(media: Media, raw: TmdbDetails): Dates {
