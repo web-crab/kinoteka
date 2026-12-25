@@ -209,6 +209,9 @@ export const commitMessage = {
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
   remove: (title: string) => `delete: ${title}`,
+  follow: (on: boolean, title: string) =>
+    `${on ? 'Следить' : 'Не следить'}: ${title}`,
+  seen: (title: string) => `Увидено: ${title}`,
   createTag: (tag: string) => `new #${tag}`,
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   moveTag: (tag: string) => `move #${tag}`,

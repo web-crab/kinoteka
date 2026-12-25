@@ -2,16 +2,31 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { setFollow } from './domain/catalog';
+import { fix, setFollow } from './domain/catalog';
+import type { Item } from './domain/types';
 import type { News } from './follow/news';
 import { useFollowing } from './following';
+import { refreshFollow } from './follow/queries';
 
 /** Аркейн (сериал «Топчика») с новым и ожидаемый фильм без даты. */
 const TITLES: Record<string, News> = {
   'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
   'movie:157336': { later: { kind: 'film' }, unreleased: true },
+};
+
+/** Сериал фикстур с идущим сезоном. */
+const RUNNING: Item = {
+  id: 'tv:100088',
+  tmdb: 100088,
+  media: 'tv',
+  kind: 'series',
+  title: 'Одни из нас',
+  orig: 'The Last of Us',
+  year: '2023',
+  poster: '',
 };
 
 /** `titles` null: файла в репозитории нет. */
@@ -67,6 +82,33 @@ describe('useFollowing', () => {
     // Запись, которую держали до правки, отвечает так же, как нынешняя из каталога.
     expect(result.current.followed(arcane)).toBe(false);
     expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('«follow» turned on, the save through and the file asked again: the title is in the list', async () => {
+    const catalog = fix(structuredClone(fixture));
+    catalog.items.push({ ...RUNNING, status: 'later' });
+    const { services } = createTestServices({ catalog });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ServicesProvider services={services}>
+        <QueryClientProvider client={services.queryClient}>
+          {children}
+        </QueryClientProvider>
+      </ServicesProvider>
+    );
+    const { result } = renderHook(() => useFollowing(), { wrapper });
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(ids(result.current.list)).not.toContain(RUNNING.id);
+    act(() =>
+      services.catalog.change(
+        setFollow(RUNNING, true, RUNNING.kind, '2026-12-25T10:00:00.000Z'),
+        'follow',
+      ),
+    );
+    await act(async () => {
+      await services.catalog.idle();
+      await refreshFollow(services.queryClient, services.followDisk);
+    });
+    await waitFor(() => expect(ids(result.current.list)).toContain(RUNNING.id));
   });
 
   it('once awaited, out now: followed while it has news, not hidden as unreleased', async () => {

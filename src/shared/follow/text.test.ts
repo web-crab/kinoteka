@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { News, Next, Now } from './news';
-import { newsText } from './text';
+import { aheadText, newsText } from './text';
 
 const TODAY = '2026-12-25';
 
@@ -98,5 +98,33 @@ describe('newsText', () => {
       tone: 'none',
       line: '',
     });
+  });
+});
+
+describe('aheadText', () => {
+  it.each([
+    [
+      next('season', '2027-01-14', { season: 4 }),
+      '4 сезон — с 14 янв. 2027 · через 20 дней',
+    ],
+    [
+      next('episode', '2026-12-28', { season: 3, episode: 5 }),
+      '5 серия — 28 дек. · через 3 дня',
+    ],
+    [next('cinema', '2026-12-26'), 'В кино — 26 дек. · завтра'],
+    [next('digital', '2026-12-25'), 'В цифре — 25 дек. · сегодня'],
+    [
+      next('cinema', '2026-12-26', { moved: true }),
+      'В кино — 26 дек. · завтра · перенесён',
+    ],
+    [{ later: { kind: 'season' as const, season: 4 } }, 'Объявлен 4 сезон'],
+    [{ later: { kind: 'film' as const } }, 'Даты нет'],
+  ])('%o', (news, line) => {
+    expect(aheadText(news, TODAY)).toBe(line);
+  });
+
+  it('nothing ahead: nothing to say, whatever is out', () => {
+    expect(aheadText({}, TODAY)).toBe('');
+    expect(aheadText(now('digital'), TODAY)).toBe('');
   });
 });

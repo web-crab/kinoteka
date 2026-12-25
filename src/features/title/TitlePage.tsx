@@ -1,16 +1,22 @@
 import { Star } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
   commitMessage,
+  markSeen,
   removeItem,
+  setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
+import { dayOf } from '../../shared/domain/schedule';
 import { capital } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
+import { refreshFollow } from '../../shared/follow/queries';
+import { aheadText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
@@ -32,6 +38,7 @@ import { PeopleGrid } from '../catalog/PeopleGrid';
 import { GOOD } from '../catalog/PosterInfo';
 import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
+import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
@@ -169,8 +176,10 @@ export function TitlePage(props: {
   const itemId = `${media}:${id}`;
   const services = useServices();
   const nav = useOverlay();
+  const title = useTitle(media, id, nav.item);
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
-    useTitle(media, id, nav.item);
+    title;
+  const { news, followed, fresh } = title;
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -203,10 +212,50 @@ export function TitlePage(props: {
     // Окно остаётся; корзина исчезает вместе с записью.
     document.getElementById('window-title')?.focus({ preventScroll: true });
   };
+  // Открыли окно с новым — оно увидено. Раз за открытие: тихое сохранение, не пройдя, вернуло
+  // бы запись «новой», и правка пошла бы по кругу.
+  const marked = useRef('');
+  useEffect(() => {
+    if (!fresh || !mine || marked.current === mine.id) return;
+    marked.current = mine.id;
+    services.catalog.change(
+      markSeen(mine.id, dayOf(new Date())),
+      commitMessage.seen(mine.title),
+      { quiet: true },
+    );
+  }, [fresh, mine, services]);
+  const follow = () => {
+    if (!mine) return;
+    const on = !followed;
+    services.catalog.change(
+      setFollow(mine, on, mine.kind, now()),
+      commitMessage.follow(on, mine.title),
+    );
+    // Включённое есть в файле не всегда: спросить его, когда правка дойдёт до репозитория.
+    if (on) {
+      void services.catalog
+        .idle()
+        .then(() => refreshFollow(services.queryClient, services.followDisk));
+    }
+  };
+  // Выключатель — у записи каталога, за которой следят или есть чего ждать. Тронутый руками
+  // остаётся, иначе выключенный у законченного сериала пропал бы из-под пальца.
+  const switchable =
+    mine &&
+    (followed ||
+      mine.follow !== undefined ||
+      news.next ||
+      news.later ||
+      news.unreleased);
   // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
+      <FollowSwitch
+        line={aheadText(news, dayOf(new Date()))}
+        on={switchable ? followed : undefined}
+        onToggle={follow}
+      />
       {mine && (
         <div className="flex w-full items-end gap-2">
           <div className="min-w-0 flex-1">

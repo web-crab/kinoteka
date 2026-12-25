@@ -1,5 +1,6 @@
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
+import { datesOf, type Dates } from '../follow/news';
 import { DIRECTING } from './jobs';
 import { isMedia, sexOf, toItem, type PersonRef, type Sex } from './map';
 import type {
@@ -88,6 +89,8 @@ export interface TitleWindow {
   episodes: Episode[];
   /** Сезоны сериала по номерам, без спецматериалов; [] у фильма и у одного сезона. */
   seasons: Season[];
+  /** Даты записи (`datesOf`): из них окно считает «что дальше», не дожидаясь follow.json. */
+  dates: Dates;
 }
 
 function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
@@ -339,6 +342,7 @@ export function mapTitleWindow(
     season: next ? next.season : null,
     episodes: [...(last ? [last] : []), ...(next ? [next] : [])],
     seasons: seasonsOf(raw, media),
+    dates: datesOf(media, raw),
   };
 }
 

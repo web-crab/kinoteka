@@ -5,13 +5,13 @@ import { expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { fix, setStatus } from './domain/catalog';
+import { fix, setFollow, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
 
-// What the window's screen does with it is TitlePage's (TitlePage.test.tsx): «Похожее»'s
-// choice and order, the basket, a 404, no key. Here, where the window takes its data from.
+// Что с этим делает экран окна — дело TitlePage (TitlePage.test.tsx): выбор и порядок
+// «Похожего», корзина, 404, без ключа. Здесь — откуда окно берёт свои данные.
 
 function setup(cfg: Partial<Cfg> = {}, matrix = true) {
   const catalog = fix(structuredClone(fixture));
@@ -74,7 +74,7 @@ it('a title saved from «Похожее» stays there with its list until the ne
   expect(
     result.current.similar.map((c) => [c.item.tmdb, c.status]),
   ).toContainEqual([280, 'later']);
-  // Another window and back: the catalog's titles are hidden again.
+  // Другое окно и обратно: записи каталога снова спрятаны.
   rerender({ id: 13 });
   await waitFor(() => expect(result.current.data?.item.tmdb).toBe(13));
   rerender({ id: 603 });
@@ -97,7 +97,7 @@ it("a title not saved: the card's record at once, and it stays when TMDB's answe
 
 it("a top's card gives IMDb's type: once TMDB answers, the record takes TMDB's, to be saved with it", async () => {
   const { wrapper } = setup({}, false);
-  // A top's record carries its top's type, from IMDb's genres; TMDB's make the Matrix a film.
+  // У записи из топа — тип её топа, по жанрам IMDb; по жанрам TMDB «Матрица» — фильм.
   const fromTop: Item = { ...PASSED, kind: 'cartoon' };
   const { result } = renderHook(() => useTitle('movie', 603, fromTop), {
     wrapper,
@@ -149,7 +149,7 @@ it('a running series: the episodes ahead today; an ended one has none', async ()
   expect(ended.result.current.coming).toEqual([]);
 });
 
-/** The services with every `seasonWindow` call counted, and failing when told to. */
+/** Сервисы, где каждый вызов `seasonWindow` сосчитан и падает, когда велено. */
 function seasons(fail = false) {
   const made = setup();
   const { backend } = made.services;
@@ -211,4 +211,24 @@ it('a season that did not come is none', async () => {
   await waitFor(() => expect(asked).toHaveBeenCalled());
   await act(() => new Promise((r) => setTimeout(r, 20)));
   expect(result.current).toBeNull();
+});
+
+it('the news counted from the answer of the window, and whether the record is followed', async () => {
+  const { wrapper, services } = setup();
+  const { result } = renderHook(() => useTitle('tv', 100088), { wrapper });
+  expect(result.current.news).toEqual({});
+  await waitFor(() => expect(result.current.news.next).toBeDefined());
+  expect(result.current.news.next).toMatchObject({ kind: 'episode' });
+  // Не из каталога: не следим.
+  expect(result.current.followed).toBe(false);
+  expect(result.current.fresh).toBe(false);
+  const item = result.current.base!;
+  act(() =>
+    services.catalog.change(
+      setFollow(item, true, item.kind, '2020-01-01T00:00:00.000Z'),
+      'follow',
+    ),
+  );
+  expect(result.current.followed).toBe(true);
+  expect(result.current.fresh).toBe(true);
 });

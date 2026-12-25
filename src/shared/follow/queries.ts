@@ -1,6 +1,10 @@
 // follow.json на сайте: новости для «Ждётся», которые раз в день пишет задача в репозитории с
 // данными. Забирается как память IMDb (`src/shared/memory/queries.ts`), только проверяется чаще.
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useQuery,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
 import type { GithubClient } from '../github/client';
 import { readThrough, type MemoryDisk } from '../memory/store';
@@ -33,6 +37,19 @@ export function followOptions(
         : null,
     staleTime: FRESH_COPY,
   });
+}
+
+/**
+ * Спросить файл сейчас, не дожидаясь шести часов: копия на устройстве остаётся (sha и текст),
+ * но считается непроверенной.
+ */
+export async function refreshFollow(
+  client: QueryClient,
+  disk: MemoryDisk,
+): Promise<void> {
+  const saved = await disk.read();
+  if (saved) await disk.write({ ...saved, checked: 0 });
+  await client.invalidateQueries({ queryKey: ['follow'] });
 }
 
 export interface FollowState {

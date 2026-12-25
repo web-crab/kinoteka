@@ -72,3 +72,15 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
   }
   return { badge: '', tone: 'none', line: now ? nowLine(now) : '' };
 }
+
+/**
+ * Строка «что дальше» в шапке окна: что впереди, с какого дня и через сколько. Без даты —
+ * «объявлен»; впереди ничего — ''.
+ */
+export function aheadText({ next, later }: News, today: string): string {
+  if (!next) return later ? laterLine(later) : '';
+  const from = next.kind === 'season' ? 'с ' : '';
+  const what = `${AHEAD[next.kind](next)} — ${from}${dayText(next.day, today)}`;
+  const moved = next.moved ? 'перенесён' : '';
+  return [what, inDays(next.day, today), moved].filter(Boolean).join(' · ');
+}
