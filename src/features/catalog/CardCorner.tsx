@@ -10,7 +10,6 @@ import {
 } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
-import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { useSavedKind } from '../../shared/title';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { RemoveQuestion } from './RemoveQuestion';
@@ -47,15 +46,27 @@ export function CardCorner(props: { card: Card }) {
   const kindToSave = useSavedKind();
   // Нажат сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
   const [saving, setSaving] = useState(false);
-  // Теги, о которых спрашивает вопрос на постере; null — вопроса нет.
-  const [asking, setAsking] = useState<readonly string[] | null>(null);
+  // Вопрос на постере и теги, о которых он; закрытый ещё сворачивается, null — его нет.
+  const [question, setQuestion] = useState<{
+    tags: readonly string[];
+    open: boolean;
+  } | null>(null);
+  const boxRef = useRef<HTMLSpanElement>(null);
   const cornerRef = useRef<HTMLButtonElement>(null);
-  useFocusBack(asking !== null, cornerRef);
   const { item, status } = props.card;
   if (status === undefined) return null;
   const saved = status === 'later' || saving;
+  const closeQuestion = () => {
+    setQuestion((q) => q && { ...q, open: false });
+    // Фокус из вопроса — на уголок, иначе пульт начал бы с верха страницы. Ушедший в другое
+    // место не трогаем.
+    const active = document.activeElement;
+    if (active === document.body || boxRef.current?.contains(active)) {
+      cornerRef.current?.focus({ preventScroll: true });
+    }
+  };
   const remove = () => {
-    setAsking(null);
+    if (question) closeQuestion();
     services.catalog.change(
       removeItem(item.id),
       commitMessage.remove(item.title),
@@ -67,7 +78,7 @@ export function CardCorner(props: { card: Card }) {
     if (status === 'later') {
       // Теги знает каталог: у карточки из поиска или топа запись без них.
       const { tags } = itemOf(services.catalog.get().catalog, item.id) ?? {};
-      if (tags?.length) setAsking(tags);
+      if (tags?.length) setQuestion({ tags, open: true });
       else remove();
       return;
     }
@@ -81,7 +92,10 @@ export function CardCorner(props: { card: Card }) {
     setSaving(false);
   };
   return (
-    <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]">
+    <span
+      ref={boxRef}
+      className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]"
+    >
       {status === null || saved ? (
         <button
           ref={cornerRef}
@@ -100,8 +114,8 @@ export function CardCorner(props: { card: Card }) {
             saved
               ? 'text-mauve-950'
               : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
-            // Под вопросом не просвечивает.
-            asking && 'invisible',
+            // Под вопросом не просвечивает; фокус вернуть на него можно.
+            question?.open && 'opacity-0',
           )}
           style={saved ? { background: LATER.color } : undefined}
         >
@@ -126,12 +140,14 @@ export function CardCorner(props: { card: Card }) {
           <StatusIcon status={status} size={18} solid />
         </span>
       )}
-      {asking && status === 'later' && (
+      {question && (
         <RemoveQuestion
           title={item.title}
-          tags={asking}
+          tags={question.tags}
+          open={question.open}
           onRemove={remove}
-          onKeep={() => setAsking(null)}
+          onKeep={closeQuestion}
+          onFolded={() => setQuestion(null)}
         />
       )}
     </span>
