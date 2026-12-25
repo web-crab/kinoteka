@@ -147,6 +147,23 @@ describe('buildFollow', () => {
     expect(failed).toBe(2);
   });
 
+  it('tells why the first ask failed', async () => {
+    const { built } = run([item('tv:1')], {
+      'tv:1': new Error('TMDB tv/1: 401'),
+    });
+    await expect(built).resolves.toMatchObject({
+      asked: 1,
+      failed: 1,
+      error: 'TMDB tv/1: 401',
+    });
+  });
+
+  it('does not take a broken answer for a silent TMDB', async () => {
+    const broken = { id: 1, videos: { results: {} } } as unknown as TmdbDetails;
+    const { built } = run([item('tv:1')], { 'tv:1': broken });
+    await expect(built).rejects.toThrow(TypeError);
+  });
+
   it('keeps the status of a followed series without news to see it closed', async () => {
     const quiet = { id: 1, status: 'Returning Series' };
     const aired = {
@@ -240,15 +257,17 @@ describe('withPast', () => {
 
   it('marks a moved date and remembers it while the day stands', () => {
     const moved = withPast(
+      'tv',
       { next: next('2027-10-01') },
       { next: next('2027-03-12') },
       TODAY,
     );
     expect(moved.next?.moved).toBe(true);
-    const same = withPast({ next: next('2027-10-01') }, moved, TODAY);
+    const same = withPast('tv', { next: next('2027-10-01') }, moved, TODAY);
     expect(same.next?.moved).toBe(true);
     expect(
       withPast(
+        'tv',
         { next: next('2027-10-01') },
         { next: next('2027-10-01') },
         TODAY,
@@ -258,6 +277,7 @@ describe('withPast', () => {
 
   it('does not take the following episode for a moved one', () => {
     const news = withPast(
+      'tv',
       { next: next('2027-01-04', 6) },
       { next: next('2026-12-24', 5) },
       TODAY,
@@ -267,13 +287,14 @@ describe('withPast', () => {
 
   it('notices a series closed and keeps it for FRESH days', () => {
     const closed = withPast(
+      'tv',
       { status: 'Canceled' },
       { status: 'Returning Series' },
       TODAY,
     );
     expect(closed.now).toEqual({ kind: 'ended', day: TODAY });
     const later = (days: number) =>
-      withPast({ status: 'Canceled' }, closed, addDays(TODAY, days)).now;
+      withPast('tv', { status: 'Canceled' }, closed, addDays(TODAY, days)).now;
     expect(later(60)).toEqual({ kind: 'ended', day: TODAY });
     expect(later(61)).toBeUndefined();
   });
@@ -281,6 +302,7 @@ describe('withPast', () => {
   it('gives way to fresher news after the closing day', () => {
     const trailer = { kind: 'trailer' as const, day: addDays(TODAY, 3) };
     const news = withPast(
+      'tv',
       { status: 'Ended', now: trailer },
       { status: 'Ended', now: { kind: 'ended', day: TODAY } },
       addDays(TODAY, 4),
@@ -288,11 +310,24 @@ describe('withPast', () => {
     expect(news.now).toEqual(trailer);
   });
 
+  it('does not call a cancelled film closed', () => {
+    expect(
+      withPast(
+        'movie',
+        { status: 'Canceled' },
+        { status: 'In Production' },
+        TODAY,
+      ).now,
+    ).toBeUndefined();
+  });
+
   it('says nothing about a series that was closed before', () => {
     expect(
-      withPast({ status: 'Canceled' }, { status: 'Ended' }, TODAY).now,
+      withPast('tv', { status: 'Canceled' }, { status: 'Ended' }, TODAY).now,
     ).toBeUndefined();
-    expect(withPast({ status: 'Ended' }, undefined, TODAY).now).toBeUndefined();
+    expect(
+      withPast('tv', { status: 'Ended' }, undefined, TODAY).now,
+    ).toBeUndefined();
   });
 });
 

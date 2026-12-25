@@ -69,6 +69,7 @@ const closed = (status: string | undefined): boolean =>
 
 /** Вчерашняя новость в сегодняшней: перенос даты и «Закрыт». */
 export function withPast(
+  media: Media,
   news: News,
   prev: News | undefined,
   today: string,
@@ -88,7 +89,8 @@ export function withPast(
   ) {
     out.next = { ...next, moved: true };
   }
-  if (closed(news.status)) {
+  // «Закрыт» говорят только о сериале: отменённый фильм не закрывали.
+  if (media === 'tv' && closed(news.status)) {
     // О закрытии TMDB дня не говорит: им считается день, когда задача это заметила.
     const ended = !closed(prev.status)
       ? { kind: 'ended' as const, day: today }
@@ -124,6 +126,8 @@ export async function buildFollow(parts: {
   released: ReleasedFile;
   asked: number;
   failed: number;
+  /** Сообщение первого неудачного запроса. */
+  error?: string;
 }> {
   const { catalog, inMemory, prev, today, ask } = parts;
   const done = new Set(parts.released?.ids);
@@ -144,28 +148,34 @@ export async function buildFollow(parts: {
   const out: string[] = [];
   let next = 0;
   let failed = 0;
+  let error: string | undefined;
   const worker = async () => {
     while (next < wanted.length) {
       const i = next++;
       const item = wanted[i]!;
       const past = prev?.titles[item.id];
+      let raw: TmdbDetails;
+      // Перехватываем только запрос: ошибка в разборе ответа — ошибка кода, задача должна упасть.
       try {
-        const raw = await ask(item);
-        const news = withPast(
-          newsOf(item.media, datesOf(item.media, raw), today),
-          past,
-          today,
-        );
-        if (follows(item, false) || news.unreleased) {
-          found[i] = entry(item, news);
-        } else if (awaited(item) && hasNews(news)) {
-          found[i] = { ...news, waited: true };
-        } else {
-          out.push(item.id);
-        }
-      } catch {
+        raw = await ask(item);
+      } catch (e) {
         failed++;
+        error ??= e instanceof Error ? e.message : String(e);
         found[i] = past;
+        continue;
+      }
+      const news = withPast(
+        item.media,
+        newsOf(item.media, datesOf(item.media, raw), today),
+        past,
+        today,
+      );
+      if (follows(item, false) || news.unreleased) {
+        found[i] = entry(item, news);
+      } else if (awaited(item) && hasNews(news)) {
+        found[i] = { ...news, waited: true };
+      } else {
+        out.push(item.id);
       }
     }
   };
@@ -184,5 +194,6 @@ export async function buildFollow(parts: {
     released: { v: 1, ids },
     asked: wanted.length,
     failed,
+    ...(error !== undefined && { error }),
   };
 }

@@ -9,6 +9,7 @@
 // записи не из памяти IMDb, которые уже вышли: о них TMDB больше не спрашивают.
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
 import type { Catalog, Item } from '../src/shared/domain/types.ts';
 import {
   buildFollow,
@@ -29,7 +30,11 @@ const catalogPath = option('catalog', 'data.json');
 const memoryPath = option('memory', 'imdb.json');
 const releasedPath = option('released', 'follow-released.json');
 const key = process.env.TMDB_KEY ?? '';
-if (!out || !key) {
+/** Задача пишет только свои файлы: каталог и память IMDb она не трогает. */
+const foreign = (path: string) =>
+  resolve(path) === resolve(catalogPath) ||
+  ['data.json', 'imdb.json'].includes(basename(path).toLowerCase());
+if (!out || !key || foreign(out) || foreign(releasedPath)) {
   console.error(
     'Использование: TMDB_KEY=… node scripts/follow.ts follow.json [--catalog=data.json] [--memory=imdb.json] [--released=follow-released.json]',
   );
@@ -85,7 +90,7 @@ if (!inMemory) {
   );
 }
 
-const { file, released, asked, failed } = await buildFollow({
+const { file, released, asked, failed, error } = await buildFollow({
   catalog,
   inMemory: inMemory ?? (() => true),
   prev: readFollow(await optional(out)),
@@ -93,10 +98,17 @@ const { file, released, asked, failed } = await buildFollow({
   today: new Date().toISOString().slice(0, 10),
   ask: (item) => tmdbDetails(item.media, item.tmdb, key, fetch),
 });
+// Ключ в сообщении об ошибке не печатаем.
+const silent = `не ответило ${failed}${error ? `: ${error.replaceAll(key, '***')}` : ''}`;
+// Не ответил ни на один запрос (ключ отозван, TMDB лежит) — вчерашние файлы не трогаем.
+if (asked > 0 && failed === asked) {
+  console.error(`Спрошено ${asked}, ${silent}`);
+  process.exit(1);
+}
 await writeFile(out, JSON.stringify(file) + '\n');
 await writeFile(releasedPath, JSON.stringify(released) + '\n');
 
 const titles = Object.values(file.titles);
 console.log(
-  `${out}: под слежкой ${titles.length}, спрошено ${asked}, не ответило ${failed}, с новостями ${titles.filter(hasNews).length}`,
+  `${out}: под слежкой ${titles.length}, спрошено ${asked}, ${silent}, с новостями ${titles.filter(hasNews).length}`,
 );
