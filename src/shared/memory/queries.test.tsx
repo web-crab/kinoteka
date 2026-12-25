@@ -54,6 +54,7 @@ const githubWith = (imdb: GithubClient['imdb']): GithubClient => ({
   pull: vi.fn(),
   push: vi.fn(),
   imdb: vi.fn(imdb),
+  follow: vi.fn(),
 });
 
 const fetchMemory = (github: GithubClient | null, disk = inMemoryDisk()) =>

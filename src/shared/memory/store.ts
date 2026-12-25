@@ -1,16 +1,16 @@
 import { del, get, set } from 'idb-keyval';
 
-/** The memory file as the device keeps it. */
+/** Файл репозитория с данными (память IMDb или follow.json), как его хранит устройство. */
 export interface SavedMemory {
   sha: string;
-  /** When GitHub was last asked for its sha, ms. */
+  /** Когда у GitHub в последний раз спрашивали его sha, мс. */
   checked: number;
   text: string;
 }
 
 /**
- * Where the device keeps the memory: apart from the query cache, which is written anew
- * a second after each card, while the memory is a megabyte that changes once a month.
+ * Где устройство держит такой файл: отдельно от кэша запросов — тот переписывается заново через
+ * секунду после каждой карточки, а память весит мегабайт и меняется раз в месяц.
  */
 export interface MemoryDisk {
   read(): Promise<SavedMemory | undefined>;
@@ -18,9 +18,9 @@ export interface MemoryDisk {
   drop(): Promise<void>;
 }
 
-/** IndexedDB under `${prefix}imdb`; a blocked IndexedDB reads as nothing saved. */
-export function idbMemoryDisk(prefix: string): MemoryDisk {
-  const key = `${prefix}imdb`;
+/** IndexedDB под `${prefix}${name}`; закрытая IndexedDB читается как «ничего не сохранено». */
+export function idbMemoryDisk(prefix: string, name = 'imdb'): MemoryDisk {
+  const key = `${prefix}${name}`;
   return {
     read: () => get<SavedMemory>(key).catch(() => undefined),
     write: (m) => set(key, m).catch(() => {}),
@@ -28,7 +28,7 @@ export function idbMemoryDisk(prefix: string): MemoryDisk {
   };
 }
 
-/** Tests and `npm run dev`: the memory lives as long as the page. */
+/** Тесты и `npm run dev`: файл живёт, пока живёт страница. */
 export function inMemoryDisk(): MemoryDisk {
   let saved: SavedMemory | undefined;
   return {

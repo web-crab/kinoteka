@@ -11,7 +11,7 @@ const LOCAL_ONLY =
   'Сохранено только на этом устройстве — добавьте токен GitHub в настройках';
 const now = '2026-12-16T12:00:00.000Z';
 
-/** A data repo in memory: pull/push behave like the Contents API, including 409 on a stale sha. */
+/** Репозиторий с данными в памяти: pull и push ведут себя как Contents API, с 409 на старый sha. */
 class FakeRemote implements GithubClient {
   catalog: Catalog;
   sha: string | null;
@@ -28,14 +28,18 @@ class FakeRemote implements GithubClient {
     this.sha = sha;
   }
 
-  /** Another device saves its own change. */
+  /** Другое устройство сохраняет свою правку. */
   writeElsewhere(recipe: Recipe) {
     recipe(this.catalog);
     this.sha = `elsewhere${++this.version}`;
   }
 
-  /** The catalog store never reads the memory. */
+  /** Память и follow.json хранилище каталога не читает. */
   async imdb() {
+    return null;
+  }
+
+  async follow() {
     return null;
   }
 
@@ -195,7 +199,7 @@ describe('change', () => {
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('новый');
     expect(store.get().unsaved).toBe(1);
     expect(store.busy()).toBe(false);
-    // A reload would not have the recipe to save: the disk keeps what GitHub has.
+    // После перезагрузки рецепта для сохранения не было бы: на диске то же, что в GitHub.
     expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
       'пересмотреть',
     ]);

@@ -42,6 +42,8 @@ export interface Services {
   queryClient: QueryClient;
   /** Память IMDb на устройстве: IndexedDB, в dev и тестах — память страницы. */
   memoryDisk: MemoryDisk;
+  /** follow.json на устройстве, так же. */
+  followDisk: MemoryDisk;
   /**
    * Копия кэша запросов, прочитанная из IndexedDB и дальше обновляемая; null — без
    * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики окон
@@ -174,6 +176,9 @@ export function createServices(
     notify,
     queryClient,
     memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
+    followDisk: persist
+      ? idbMemoryDisk(backend.kvPrefix, 'follow')
+      : inMemoryDisk(),
     restored,
     async clearTmdbCache() {
       if (disk) await disk.clear();

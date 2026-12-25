@@ -2,9 +2,14 @@ import type { SealedBox } from '../shared/crypto/seal';
 import { fix } from '../shared/domain/catalog';
 import { normalize } from '../shared/domain/filters';
 import type { Catalog, Media } from '../shared/domain/types';
+import {
+  buildFollow,
+  type FollowFile,
+  type ReleasedFile,
+} from '../shared/follow/job';
 import { GithubError, type GithubClient } from '../shared/github/client';
 import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
-import type { MemoryFile } from '../shared/memory/memory';
+import { readMemory, type MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
 import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
@@ -39,7 +44,7 @@ import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
 
-/** A page of the fake search: TMDB's has twenty, the fixtures hold less than that. */
+/** Страница фейкового поиска: у TMDB их двадцать, а в фикстурах записей меньше. */
 export const SEARCH_PAGE = 5;
 
 export const FAKE_PASSWORD = 'kinoteka-test';
@@ -50,17 +55,17 @@ export interface FakeBackend extends Backend {
     log(): string[];
     catalog(): Catalog;
     failNext(status: number): void;
-    /** What imdb.json holds; null: the monthly build has not run yet. */
+    /** Что лежит в imdb.json; null — ежемесячная сборка ещё не запускалась. */
     setMemory(file: MemoryFile | null): void;
   };
 }
 
-/** The fake data repo as stored under kt-dev.remote. */
+/** Фейковый репозиторий с данными, как он лежит под kt-dev.remote. */
 interface RemoteState {
   catalog: Catalog;
   sha: string;
   log: string[];
-  /** The big catalog's mark: a state saved from other data is replaced by it. */
+  /** Отметка большого каталога: состояние, сохранённое из других данных, заменяется им. */
   seed?: string;
 }
 
@@ -72,8 +77,8 @@ const initialState = (catalog: Catalog, seed?: string): RemoteState => ({
 });
 
 /**
- * Small: the tests' nine titles. Big: those and 41 more, so the dev server's lists
- * fill a screen. Its mark is the size of its data: an edit of the fixture shows at once.
+ * Малый — девять записей тестов. Большой — они и ещё 41, чтобы списки dev-сервера занимали
+ * экран. Его отметка — размер данных: правка фикстуры видна сразу.
  */
 const BIG_CATALOG = {
   items: [...catalogFixture.items, ...devCatalog.items],
@@ -81,7 +86,7 @@ const BIG_CATALOG = {
 };
 const BIG_SEED = `big-${JSON.stringify(devCatalog).length}`;
 
-/** Test helper: the fake data repo starts from this catalog. */
+/** Помощник тестов: фейковый репозиторий начинает с этого каталога. */
 export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
   createKv(PREFIX, storage).set('remote', initialState(catalog));
 }
@@ -93,15 +98,15 @@ const DETAILS: Record<string, TmdbDetails> = {
   'tv:1399': tv1399,
 };
 
-/** The series of the fixtures that still airs (written by hand, not TMDB's answer). */
+/** Сериал фикстур, который ещё выходит (написан руками, это не ответ TMDB). */
 const AIRING = { id: 100088, season: 3, episodes: 7, aired: 4 };
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Its season around today, an episode a week: the fourth came two days ago, the fifth
- * comes in five days, the seventh is the finale.
+ * Его сезон вокруг сегодняшнего дня, по серии в неделю: четвёртая вышла два дня назад, пятая
+ * выйдет через пять дней, седьмая — финал.
  */
 function airingSeason(now: Date): TmdbEpisode[] {
   return Array.from({ length: AIRING.episodes }, (_, i) => {
@@ -115,6 +120,37 @@ function airingSeason(now: Date): TmdbEpisode[] {
     };
   });
 }
+
+/** Невышедший фильм фикстур (выдуманный): кино через три месяца, цифра через пять. */
+const UPCOMING = 900001;
+
+function upcomingFilm(now: Date): TmdbDetails {
+  const after = (days: number) => {
+    const day = new Date(now);
+    day.setDate(day.getDate() + days);
+    return isoDay(day);
+  };
+  return {
+    id: UPCOMING,
+    title: 'Маяк на краю карты',
+    original_title: 'The Lighthouse Beyond the Map',
+    overview: 'Картограф отправляется искать остров, которого нет на картах.',
+    release_date: after(90),
+    status: 'Post Production',
+    release_dates: {
+      results: [
+        {
+          iso_3166_1: 'US',
+          release_dates: [
+            { type: 3, release_date: after(90) },
+            { type: 4, release_date: after(150) },
+          ],
+        },
+      ],
+    },
+  };
+}
+
 const PEOPLE: Record<number, TmdbPerson> = {
   2975: person2975,
   6384: person6384,
@@ -140,12 +176,21 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-/** Dev server and tests: data in localStorage, TMDB and OMDb from fixtures, no real network. */
+/** Короткий отпечаток текста: sha фейкового follow.json. */
+const fingerprint = (text: string): string => {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+  }
+  return (hash >>> 0).toString(16);
+};
+
+/** Dev-сервер и тесты: данные в localStorage, TMDB и OMDb из фикстур, настоящей сети нет. */
 export function createFakeBackend(
   opts: {
     storage?: Storage;
     images?: 'cdn' | 'local';
-    /** The dev server's default is big, the tests' small. */
+    /** По умолчанию у dev-сервера большой, у тестов малый. */
     catalog?: 'small' | 'big';
   } = {},
 ): FakeBackend {
@@ -159,6 +204,9 @@ export function createFakeBackend(
   let failNext: number | null = null;
   let memory: MemoryFile | null = fakeMemoryFile(big);
   let memorySha = 1;
+  // Прошлая сборка follow.json: по ней задача замечает перенос, «Закрыт» и дождавшихся.
+  let followed: FollowFile | null = null;
+  let released: ReleasedFile | null = null;
 
   const load = (): RemoteState => {
     const saved = kv.get<Partial<RemoteState> | null>('remote', null);
@@ -192,6 +240,25 @@ export function createFakeBackend(
       const sha = `fake-imdb-${memorySha}`;
       return { sha, text: sha === known ? null : JSON.stringify(memory) };
     },
+    // Задачи здесь нет: файл собирается на каждый запрос из того, что в каталоге сейчас.
+    async follow(known) {
+      const remembered = memory && readMemory(memory);
+      const built = await buildFollow({
+        catalog: load().catalog,
+        inMemory: remembered
+          ? (item) => remembered.title(item) !== null
+          : () => true,
+        prev: followed,
+        released,
+        today: isoDay(new Date()),
+        ask: (item) => tmdb.details(item.media, item.tmdb),
+      });
+      followed = built.file;
+      released = built.released;
+      const text = JSON.stringify(built.file);
+      const sha = `fake-follow-${fingerprint(text)}`;
+      return { sha, text: sha === known ? null : text };
+    },
     async push(c, sha, message) {
       maybeFail();
       const state = load();
@@ -219,7 +286,7 @@ export function createFakeBackend(
           [r.title, r.name, r.original_title, r.original_name].some((t) =>
             normalize(t).includes(q),
           ) &&
-          // By a year: the films and series of that year, no people.
+          // С годом — только фильмы и сериалы того года, без людей.
           (!year ||
             (r.release_date ?? r.first_air_date ?? '').startsWith(`${year}`)),
       );
@@ -230,6 +297,7 @@ export function createFakeBackend(
       };
     },
     async details(media: Media, id: number) {
+      if (media === 'movie' && id === UPCOMING) return upcomingFilm(new Date());
       const found = DETAILS[`${media}:${id}`];
       if (!found) throw notFound();
       if (media !== 'tv' || id !== AIRING.id) return structuredClone(found);

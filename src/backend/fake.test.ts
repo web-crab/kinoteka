@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { unseal } from '../shared/crypto/seal';
-import type { Cfg } from '../shared/domain/types';
+import { setFollow } from '../shared/domain/catalog';
+import type { Cfg, Item } from '../shared/domain/types';
+import { readFollow } from '../shared/follow/job';
 import { readMemory } from '../shared/memory/memory';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createFakeBackend, FAKE_PASSWORD, seedFakeRemote } from './fake';
@@ -173,6 +175,35 @@ describe('fake memory', () => {
     const backend = fresh();
     backend.remote.setMemory(null);
     await expect(backend.github(cfg)!.imdb()).resolves.toBeNull();
+  });
+});
+
+describe('fake follow.json', () => {
+  it('is built from the current catalog: a followed film with a date ahead is there', async () => {
+    const gh = fresh().github(cfg)!;
+    const titles = async () =>
+      readFollow(JSON.parse((await gh.follow())!.text!))!.titles;
+    expect(await titles()).not.toHaveProperty('movie:900001');
+
+    const { catalog, sha } = await gh.pull();
+    setFollow(
+      { id: 'movie:900001', tmdb: 900001, media: 'movie' } as Item,
+      true,
+      'film',
+      new Date().toISOString(),
+    )(catalog);
+    await gh.push(catalog, sha, 'follow');
+
+    expect((await titles())['movie:900001']).toMatchObject({
+      next: { kind: 'cinema' },
+      unreleased: true,
+    });
+  });
+
+  it('gives only the sha for the one already known', async () => {
+    const gh = fresh().github(cfg)!;
+    const { sha } = (await gh.follow())!;
+    await expect(gh.follow(sha)).resolves.toEqual({ sha, text: null });
   });
 });
 
