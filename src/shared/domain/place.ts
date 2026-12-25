@@ -14,7 +14,7 @@ import type { Kind, KindFilter, Status, View } from './types';
 
 /**
  * Каталог в адресе: список, список тега или поиск, тип и запрос; или 250 лучших по оценке
- * IMDb — одного типа или всех.
+ * IMDb — одного типа или всех; или «Ждётся».
  */
 export interface CatalogSearch extends RefineSearch {
   st?: Status;
@@ -26,12 +26,14 @@ export interface CatalogSearch extends RefineSearch {
   q?: string;
   /** Топ типа или общий («Всё»); с ним остальное ничего не значит. */
   top?: KindFilter;
+  /** «Ждётся»; кроме топа, остальное с ним ничего не значит. */
+  wait?: true;
 }
 
 /**
- * Где сейчас каталог. В поиске, топе, на главной и в списке тега `view.st` — последний
- * список, на экране его нет. Тип (`view.kd`) один у списков, поиска и топа: тип топа — тип
- * каталога и остаётся, когда из топа ушли.
+ * Где сейчас каталог. В поиске, топе, «Ждётся», на главной и в списке тега `view.st` —
+ * последний список, на экране его нет. Тип (`view.kd`) один у списков, поиска и топа: тип
+ * топа — тип каталога и остаётся, когда из топа ушли.
  */
 export interface CatalogPlace {
   view: View;
@@ -51,6 +53,8 @@ export interface CatalogPlace {
   order?: Order;
   /** Главная с полками: пустой адрес. `view` — последний список, на ней его нет. */
   home?: true;
+  /** «Ждётся»: что вышло, выйдет или объявлено. `view` — последний список, здесь его нет. */
+  wait?: true;
 }
 
 export const refineOf = (p: CatalogPlace): Refine => p.refine ?? NO_REFINE;
@@ -77,6 +81,7 @@ export function withRefine(
     searching: p.searching,
     q: p.q,
     ...(p.top && { top: p.top }),
+    ...(p.wait && { wait: true }),
     ...(p.tag !== undefined && { tag: p.tag }),
     ...(isRefined(kept) && { refine: kept }),
     ...(order !== 'recent' && { order }),
@@ -97,6 +102,10 @@ export function readCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
     s.q = String(raw.q as string | number | boolean);
   }
   if (isKindFilter(raw.top)) s.top = raw.top;
+  // Адрес может прийти разобранным (`1`, `true`) или строкой.
+  if ([1, true, '1', 'true'].includes(raw.wait as number | boolean | string)) {
+    s.wait = true;
+  }
   const order = ORDERS.find(([o]) => o === raw.by)?.[0] ?? 'recent';
   // Фильтры у каждого типа свои: в адресе остаются те, что есть у его типа.
   return { ...s, ...writeRefine(refineFor(raw, s.kind ?? 'all'), order) };
@@ -112,6 +121,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
       top: s.top,
     };
   }
+  if (s.wait) return { view: last, searching: false, q: '', wait: true };
   const kd = s.kind ?? 'all';
   if (s.st === undefined && s.q !== undefined) {
     return { view: { st: last.st, kd }, searching: true, q: s.q };
@@ -132,6 +142,7 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
 /** Адрес места, полностью. */
 export function toSearch(p: CatalogPlace): CatalogSearch {
   if (p.top) return { top: p.top };
+  if (p.wait) return { wait: true };
   if (p.home) return {};
   const s: CatalogSearch = {};
   if (p.tag !== undefined) s.tag = [p.tag];
@@ -149,7 +160,7 @@ export function withCatalog(
   next: CatalogSearch,
 ): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- часть каталога уходит
-  const { st, kind, tag, q, top, ...own } = prev;
+  const { st, kind, tag, q, top, wait, ...own } = prev;
   for (const key of REFINE_KEYS) delete own[key];
   return { ...own, ...next };
 }
@@ -158,9 +169,10 @@ export const sameView = (a: View, b: View): boolean =>
   a.st === b.st && a.kd === b.kd;
 
 /** Список или список тега: то, у чего сетка под своей шапкой. */
-const isList = (p: CatalogPlace): boolean => !(p.searching || p.top || p.home);
+const isList = (p: CatalogPlace): boolean =>
+  !(p.searching || p.top || p.home || p.wait);
 
-/** Список на экране; на главной, в поиске, топе и списке тега его нет. */
+/** Список на экране; на главной, в поиске, топе, «Ждётся» и списке тега его нет. */
 export function listOf(p: CatalogPlace): Status | null {
   return isList(p) && p.tag === undefined ? p.view.st : null;
 }
@@ -202,6 +214,11 @@ export function pickKind(p: CatalogPlace, kd: KindFilter): CatalogPlace {
 /** Главная; список под ней остаётся — для поиска и топов. */
 export function pickHome(p: CatalogPlace): CatalogPlace {
   return { view: p.view, searching: false, q: '', home: true };
+}
+
+/** «Ждётся»; список под ним остаётся. */
+export function pickWait(p: CatalogPlace): CatalogPlace {
+  return { view: p.view, searching: false, q: '', wait: true };
 }
 
 /** Топ типа или общий, с ним меняется тип каталога; список под ним остаётся. */

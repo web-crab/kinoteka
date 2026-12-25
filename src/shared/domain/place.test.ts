@@ -6,6 +6,7 @@ import {
   pickList,
   pickTag,
   pickTop,
+  pickWait,
   readCatalogSearch,
   sameView,
   tagOf,
@@ -403,5 +404,79 @@ describe('the home page', () => {
   it('a type or a tag without a list is a list, as before', () => {
     expect(toPlace({ kind: 'series' }, LAST).home).toBeUndefined();
     expect(toPlace({ tag: ['a'] }, LAST).home).toBeUndefined();
+  });
+});
+
+describe('the waiting list', () => {
+  const wait: CatalogPlace = {
+    view: LAST,
+    searching: false,
+    q: '',
+    wait: true,
+  };
+
+  it('is `wait` in the address, however it was typed', () => {
+    for (const raw of [1, true, '1', 'true']) {
+      expect(readCatalogSearch({ wait: raw })).toStrictEqual({ wait: true });
+    }
+    for (const raw of [0, false, '', 'yes']) {
+      expect(readCatalogSearch({ wait: raw })).toStrictEqual({});
+    }
+  });
+
+  it('is a place over the last list; only the top wins over it', () => {
+    expect(toPlace({ wait: true }, LAST)).toEqual(wait);
+    expect(
+      toPlace({ wait: true, st: 'watched', q: 'мат', by: 'year' }, LAST),
+    ).toEqual(wait);
+    expect(toPlace({ wait: true, top: 'film' }, LAST)).toEqual(
+      top('film', LAST),
+    );
+  });
+
+  it('is written as `wait` alone', () => {
+    const from = list({ st: 'watched', kd: 'film' }, 'a');
+    expect(pickWait(from)).toEqual({
+      view: { st: 'watched', kd: 'film' },
+      searching: false,
+      q: '',
+      wait: true,
+    });
+    expect(toSearch(pickWait(from))).toStrictEqual({ wait: true });
+  });
+
+  it('leaves the address with the rest of the catalog', () => {
+    expect(withCatalog({ wait: 1, sort: 'x' }, { st: 'later' })).toStrictEqual({
+      sort: 'x',
+      st: 'later',
+    });
+  });
+
+  it('is not a list: no list, no tag, and a list from it has no filters or order', () => {
+    expect(listOf(wait)).toBeNull();
+    expect(tagOf(wait)).toBeNull();
+    const chosen: CatalogPlace = {
+      ...wait,
+      refine: { best: true },
+      order: 'score',
+    };
+    expect(pickList(chosen, 'liked')).toEqual({
+      view: { st: 'liked', kd: 'film' },
+      searching: false,
+      q: '',
+    });
+    expect(pickTag(chosen, 'a')).toEqual(
+      list({ st: 'liked', kd: 'film' }, 'a'),
+    );
+  });
+
+  it('stays under another type; the top, the home page and the search leave it', () => {
+    expect(pickKind(wait, 'series')).toEqual({
+      ...wait,
+      view: { st: 'liked', kd: 'series' },
+    });
+    expect(pickTop(wait, 'all').wait).toBeUndefined();
+    expect(pickHome(wait).wait).toBeUndefined();
+    expect(searchFor(wait, 'м').wait).toBeUndefined();
   });
 });
