@@ -4,6 +4,8 @@ import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
 import { dayOf } from '../../shared/domain/schedule';
 import type { Item } from '../../shared/domain/types';
+import type { FollowFile } from '../../shared/follow/job';
+import type { News } from '../../shared/follow/news';
 import {
   createTestServices,
   renderApp,
@@ -109,6 +111,67 @@ it('an ended series of «Топчик» with no news and no field has no switch'
 it("the user's own «follow» keeps the switch, to undo the choice", async () => {
   await openEnded(ended({ status: 'liked', follow: false }));
   expect(await followSwitch()).not.toBeChecked();
+});
+
+it('the switch that goes away under the focus hands it to the window title', async () => {
+  const { user } = await renderApp({
+    path: '/tv/1399',
+    catalog: catalogWith(ended({ status: 'liked', follow: false })),
+  });
+  await user.click(await followSwitch());
+  await waitFor(() => expect(noSwitch()).toBeNull());
+  expect(document.activeElement).toBe(document.getElementById('window-title'));
+});
+
+/** Окно поверх приложения, у которого в follow.json только эти записи. */
+async function openFiled(
+  path: string,
+  catalog: ReturnType<typeof catalogWith>,
+  titles: Record<string, News>,
+) {
+  const { services, backend } = createTestServices({ catalog });
+  vi.spyOn(backend.github(TEST_CFG)!, 'follow').mockResolvedValue({
+    sha: 'f1',
+    text: JSON.stringify({ v: 1, date: '', titles }),
+  });
+  await renderAppWith(services, { path });
+  await within(win()).findByRole('region', { name: 'Создатели' });
+}
+
+it('a released film the file says was waited for keeps the switch on', async () => {
+  const film = fix(structuredClone(fixture)).items.find(
+    (i) => i.id === 'movie:603',
+  )!;
+  await openFiled('/movie/603', catalogWith({ ...film, status: 'later' }), {
+    'movie:603': { waited: true, now: { kind: 'digital', day: '2020-01-01' } },
+  });
+  expect(await followSwitch()).toBeChecked();
+});
+
+it('an ended series with news in the file keeps the switch', async () => {
+  await openFiled('/tv/1399', catalogWith(ended({ status: 'liked' })), {
+    'tv:1399': {
+      status: 'Ended',
+      now: { kind: 'ended', day: '2020-01-01' },
+    },
+  });
+  expect(await followSwitch()).toBeChecked();
+});
+
+it('pressed, the switch asks for the file again: the title is in it now', async () => {
+  const { user, services } = await renderApp({
+    path: '/tv/100088',
+    catalog: catalogWith(running()),
+  });
+  const filed = () =>
+    services.queryClient.getQueriesData<FollowFile | null>({
+      queryKey: ['follow'],
+    })[0]?.[1];
+  const button = await followSwitch();
+  await waitFor(() => expect(filed()).toBeTruthy());
+  expect(filed()!.titles).not.toHaveProperty('tv:100088');
+  await user.click(button);
+  await waitFor(() => expect(filed()!.titles).toHaveProperty('tv:100088'));
 });
 
 it('a title not in the catalog: what is next; pressed, it goes to «Напотом» followed', async () => {

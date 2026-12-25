@@ -224,11 +224,22 @@ export function TitlePage(props: {
       { quiet: true },
     );
   }, [fresh, mine, services]);
+  // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
+  // фокус: пульту некуда идти. Тогда он переходит на название, как после корзины.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (switchable || !pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body) {
+      document.getElementById('window-title')?.focus({ preventScroll: true });
+    }
+  }, [switchable]);
   // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
   // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
   const follow = () => {
     if (!base) return;
     const on = !followed;
+    pressed.current = true;
     services.catalog.change(
       setFollow(base, on, mine?.kind ?? base.kind, now()),
       commitMessage.follow(on, base.title),

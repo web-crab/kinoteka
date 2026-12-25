@@ -243,6 +243,10 @@ export function createFakeBackend(
     },
     // Задачи здесь нет: файл собирается на каждый запрос из того, что в каталоге сейчас.
     async follow(known) {
+      // e2e кладёт сюда миллисекунды: на настоящем сайте файл приходит позже, чем построена
+      // страница, а здесь без задержки — раньше.
+      const late = kv.get<number>('followDelay', 0);
+      if (late) await new Promise((done) => setTimeout(done, late));
       const remembered = memory && readMemory(memory);
       const built = await buildFollow({
         catalog: load().catalog,

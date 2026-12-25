@@ -7,6 +7,8 @@ import { waiting } from '../shared/follow/rule';
 import { readMemory } from '../shared/memory/memory';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createFakeBackend, FAKE_PASSWORD, seedFakeRemote } from './fake';
+import { devDetails } from './fakeFollow';
+import devFollow from './fixtures/dev/follow.json';
 
 const cfg: Cfg = {
   tmdb: 'fake-tmdb-key',
@@ -251,6 +253,16 @@ describe('fake follow.json', () => {
       next: { kind: 'cinema' },
       unreleased: true,
     });
+  });
+
+  it('every season of the dev series has its episodes', () => {
+    const series = Object.keys(devFollow).filter((id) => id.startsWith('tv:'));
+    expect(series.length).toBeGreaterThan(0);
+    for (const id of series) {
+      for (const season of devDetails(id, '2026-12-25')!.seasons ?? []) {
+        expect(season.episode_count, id).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('gives only the sha for the one already known', async () => {

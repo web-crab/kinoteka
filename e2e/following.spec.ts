@@ -77,6 +77,26 @@ test('«Ждётся» opens its list; a title with something new is no longer n
   await expect(waitLink(page)).not.toHaveAccessibleName(FRESH_COUNT);
 });
 
+test('the home carousel starts with what is new, though follow.json came after the page', async ({
+  page,
+}) => {
+  // Без движения карусель не листает сама: видно то, на чём она встала.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await withAiringSeries(page);
+  // Файл «Ждётся» приходит, когда случайные слайды уже на странице.
+  await page.addInitScript(() =>
+    localStorage.setItem('kt-dev.followDelay', '1500'),
+  );
+  await page.goto('');
+  await login(page);
+  await expect(waitLink(page)).toHaveAccessibleName(FRESH_COUNT);
+  const slide = page
+    .getByRole('region', { name: 'Наугад' })
+    .locator(`a[href*="${SERIES}"]`);
+  await expect(slide).toContainText(FRESH_BADGE);
+  await expect(slide).toBeInViewport({ ratio: 0.9 });
+});
+
 test('«Следить» off in the window takes the title off the list', async ({
   page,
 }) => {

@@ -30,7 +30,7 @@ export function NewsBadge({
         ON_POSTER_SHADOW,
         news.tone === 'new'
           ? 'bg-accent text-white'
-          : 'bg-mauve-950/70 text-mauve-50',
+          : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
         className,
       )}
     >

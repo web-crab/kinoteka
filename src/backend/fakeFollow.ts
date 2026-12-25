@@ -12,20 +12,23 @@ import catalogFixture from './fixtures/catalog.json';
 import devCatalog from './fixtures/dev/catalog.json';
 import devFollow from './fixtures/dev/follow.json';
 
+/** День: сдвиг от сегодняшнего или сама дата — у того, что вышло по-настоящему. */
+type Day = number | string;
+
 interface Offsets {
   status: string;
-  /** Номер сезона и сдвиг его премьеры. */
-  seasons?: (number | null)[][];
-  /** Сезон, серия и сдвиг дня: последняя вышедшая и следующая. */
-  last?: number[];
-  next?: number[];
+  /** Номер сезона, день его премьеры и сколько в нём серий. */
+  seasons?: [number, Day | null, number][];
+  /** Сезон, серия и день: последняя вышедшая и следующая. */
+  last?: [number, number, Day];
+  next?: [number, number, Day];
   /** Фильм: кино и цифра. */
   cinema?: number;
   digital?: number;
 }
 
 const ITEMS = [...catalogFixture.items, ...devCatalog.items];
-const OFFSETS = devFollow as Record<string, Offsets>;
+const OFFSETS = devFollow as unknown as Record<string, Offsets>;
 
 /** Прошлая сборка follow.json: этот фильм ждали невышедшим, и он дождался. */
 export const DEV_PAST: FollowFile = {
@@ -34,21 +37,21 @@ export const DEV_PAST: FollowFile = {
   titles: { 'movie:900003': { unreleased: true } },
 };
 
+const dayFrom = (day: Day, today: string): string =>
+  typeof day === 'number' ? addDays(today, day) : day;
+
 const episode = (
-  [season, number, offset]: number[],
+  [season, number, day]: [number, number, Day],
   today: string,
 ): TmdbEpisode => ({
   season_number: season,
   episode_number: number,
-  air_date: addDays(today, offset!),
+  air_date: dayFrom(day, today),
   episode_type: 'standard',
 });
 
 /** Ответ о записи из follow.json; о прочих — undefined. */
-export function devDetails(
-  id: string,
-  today: string,
-): TmdbDetails | undefined {
+export function devDetails(id: string, today: string): TmdbDetails | undefined {
   const fixture = OFFSETS[id];
   const item = ITEMS.find((i) => i.id === id);
   if (!fixture || !item) return undefined;
@@ -83,9 +86,10 @@ export function devDetails(
     original_name: item.orig,
     first_air_date: `${item.year}-01-01`,
     number_of_seasons: seasons.length,
-    seasons: seasons.map(([n, offset]) => ({
-      season_number: n!,
-      air_date: offset === null ? null : addDays(today, offset!),
+    seasons: seasons.map(([n, day, count]) => ({
+      season_number: n,
+      air_date: day === null ? null : dayFrom(day, today),
+      episode_count: count,
     })),
     last_episode_to_air: last ? episode(last, today) : null,
     next_episode_to_air: next ? episode(next, today) : null,
