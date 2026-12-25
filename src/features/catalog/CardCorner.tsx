@@ -52,14 +52,14 @@ export function CardCorner(props: {
   const kindToSave = useSavedKind();
   // Нажат сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
   const [saving, setSaving] = useState(false);
-  const { asking, onAsk: setAsking } = props;
+  const { card, asking, onAsk } = props;
+  const { item, status } = card;
   const cornerRef = useRef<HTMLButtonElement>(null);
   useFocusBack(asking !== null, cornerRef);
-  const { item, status } = props.card;
   if (status === undefined) return null;
   const saved = status === 'later' || saving;
   const remove = () => {
-    setAsking(null);
+    onAsk(null);
     services.catalog.change(
       removeItem(item.id),
       commitMessage.remove(item.title),
@@ -71,12 +71,12 @@ export function CardCorner(props: {
     if (status === 'later') {
       // Теги знает каталог: у карточки из поиска или топа запись без них.
       const { tags } = itemOf(services.catalog.get().catalog, item.id) ?? {};
-      if (tags?.length) setAsking(tags);
+      if (tags?.length) onAsk(tags);
       else remove();
       return;
     }
     setSaving(true);
-    const kind = await kindToSave(props.card);
+    const kind = await kindToSave(card);
     services.catalog.change(
       setStatus(item, LATER.key, kind, new Date().toISOString()),
       commitMessage.status(LATER.name, item.title),
@@ -136,7 +136,7 @@ export function CardCorner(props: {
           title={item.title}
           tags={asking}
           onRemove={remove}
-          onKeep={() => setAsking(null)}
+          onKeep={() => onAsk(null)}
         />
       )}
     </span>

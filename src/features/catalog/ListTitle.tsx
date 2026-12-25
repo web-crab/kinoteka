@@ -11,6 +11,7 @@ import {
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { pickList, pickTag } from '../../shared/domain/place';
 import { plural } from '../../shared/domain/titleMeta';
+import { useDismiss } from '../../shared/lib/useDismiss';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { TagNameField } from '../../shared/ui/TagNameField';
@@ -139,25 +140,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
   const here = useCatalogPlace();
   const goTo = useGoTo();
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !ref.current?.contains(e.target)) {
-        onDone();
-      }
-    };
-    // Esc закрывает только вопрос, где бы ни был фокус.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      e.preventDefault();
-      onDone();
-    };
-    document.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey, true);
-    };
-  });
+  useDismiss(ref, onDone);
   return (
     <div
       ref={ref}

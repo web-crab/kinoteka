@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { addTag } from '../../shared/domain/catalog';
+import { addTag, removeItem } from '../../shared/domain/catalog';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
@@ -76,6 +76,28 @@ it('уголок записи с тегами сперва спрашивает:
   await user.click(screen.getByRole('button', { name: 'Убрать' }));
   expect(question()).toBeNull();
   expect(saved()).toBeUndefined();
+});
+
+it('запись убрали на другом устройстве под открытым вопросом: сохранённая снова, она не спрашивает', async () => {
+  const { user, services } = await renderApp();
+  await user.type(searchbox(), 'матрица');
+  const corner = await within(region('Все результаты')).findByRole('button', {
+    name: later('Матрица: Перезагрузка'),
+  });
+  const question = () => screen.queryByRole('group', { name: /Убрать/ });
+
+  await user.click(corner);
+  act(() => services.catalog.change(addTag('movie:604', 'с друзьями'), 'тег'));
+  await user.click(corner);
+  expect(question()).not.toBeNull();
+
+  act(() => services.catalog.change(removeItem('movie:604'), 'убрать'));
+  expect(question()).toBeNull();
+  await user.click(corner);
+  await waitFor(() =>
+    expect(itemOf(services, 'movie:604')).toMatchObject({ status: 'later' }),
+  );
+  expect(question()).toBeNull();
 });
 
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */

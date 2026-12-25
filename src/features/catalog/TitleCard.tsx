@@ -47,12 +47,12 @@ export function TitleCard(props: {
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
   // Теги вопроса «Убрать вместе с тегами?» на постере (`CardCorner`); null — вопроса нет.
-  const [tags, setTags] = useState<readonly string[] | null>(null);
+  const [asking, setAsking] = useState<readonly string[] | null>(null);
   const seen = useSeen(ref);
   const card = useEmmy(props.card, seen);
   const { item, status } = card;
   // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
-  const asking = status === 'later' ? tags : null;
+  if (asking && status !== 'later') setAsking(null);
   const dimmed =
     props.dimSeen && !props.current && status != null && status !== 'later';
   return (
@@ -97,7 +97,7 @@ export function TitleCard(props: {
         </CardFrame>
       </WindowLink>
       {!props.current && (
-        <CardCorner card={card} asking={asking} onAsk={setTags} />
+        <CardCorner card={card} asking={asking} onAsk={setAsking} />
       )}
     </div>
   );

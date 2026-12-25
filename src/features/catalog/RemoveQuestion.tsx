@@ -1,16 +1,16 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { tagLabel } from '../../shared/domain/filters';
 import { cx } from '../../shared/lib/cx';
+import { useDismiss } from '../../shared/lib/useDismiss';
 
 const BUTTON =
   'flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * Вопрос на постере: запись убирается вместе с тегами, вот с какими. Постер под
- * ним отступает (`question-behind` в index.css); закрывается сразу, без движения. Все теги на узкий постер не помещаются,
- * поэтому их число — в самом вопросе; они строками, а не чипами: чипы на сайте нажимаются.
- * Кнопки внизу, далеко от уголка: случайное двойное касание ничего не удалит. Не шаг
- * истории: «Оставить», Esc, щелчок мимо и ушедший фокус закрывают вопрос и ничего не меняют.
+ * Вопрос на постере: запись убирается вместе с тегами, вот с какими. Все теги на узкий постер
+ * не помещаются, поэтому их число — в самом вопросе. Кнопки внизу, далеко от уголка: случайное
+ * двойное касание ничего не удалит. Не шаг истории: «Оставить», Esc, щелчок мимо и ушедший
+ * фокус закрывают вопрос и ничего не меняют. Движение — `question-*` в index.css.
  */
 export function RemoveQuestion(props: {
   title: string;
@@ -20,27 +20,10 @@ export function RemoveQuestion(props: {
 }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
-  const keep = useEffectEvent(() => props.onKeep());
+  useDismiss(rootRef, props.onKeep);
 
   useEffect(() => {
     keepRef.current?.focus({ preventScroll: true });
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !rootRef.current?.contains(e.target)) {
-        keep();
-      }
-    };
-    // Esc закрывает только вопрос, а не окно под ним.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      e.preventDefault();
-      keep();
-    };
-    document.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey, true);
-    };
   }, []);
 
   const count = props.tags.length;
@@ -58,7 +41,7 @@ export function RemoveQuestion(props: {
       }}
       className="@container pointer-events-auto absolute inset-0 cursor-default"
     >
-      <span className="question-back absolute inset-0 rounded-xl bg-mauve-900/97" />
+      <span className="question-back absolute inset-0 bg-mauve-900/97" />
       <span className="question-words relative flex h-full flex-col gap-2 p-3">
         <span className="flex-none text-[15px] leading-tight font-semibold text-balance">
           Убрать вместе {what}?
