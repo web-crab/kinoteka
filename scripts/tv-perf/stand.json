@@ -1,11 +1,11 @@
 {
-  "rounds": 3,
-  "steps": ["топ-250", "прокрутка топа", "прокрутка списка"],
+  "rounds": 4,
+  "steps": ["прокрутка топа", "прокрутка топа, всё виденное"],
   "variants": {
     "a": { "name": "Как сейчас" },
-    "b": { "name": "Без теней плашек", "css": "no-shadow.css" },
-    "c": { "name": "Виденное без серого фильтра", "css": "no-filter.css" },
-    "d": { "name": "Без всех эффектов", "css": "none.css" },
-    "e": { "name": "Нарочно тяжёлый: блюр и градиенты", "css": "heavy.css" }
+    "b": { "name": "Карточка без box-shadow", "css": "card-no-shadow.css" },
+    "c": { "name": "Виденное без filter и opacity", "css": "card-no-dim.css" },
+    "d": { "name": "Карточка без border-radius", "css": "card-no-radius.css" },
+    "e": { "name": "Всё из трёх сразу", "css": "card-none.css" }
   }
 }

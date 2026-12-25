@@ -1,0 +1,9 @@
+/* Карточка без теней, фильтра, прозрачности и скруглений сразу. */
+main [data-row] *,
+main [data-row] *::before,
+main [data-row] *::after {
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  border-radius: 0;
+}

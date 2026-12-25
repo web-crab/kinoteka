@@ -1,0 +1,6 @@
+/* Карточка без единого box-shadow: плашки, уголок и волосок по краю постера (ring — тоже тень). */
+main [data-row] *,
+main [data-row] *::before,
+main [data-row] *::after {
+  box-shadow: none;
+}
