@@ -79,12 +79,14 @@ export function TagFilter(props: { alone?: boolean }) {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     if (getComputedStyle(nav).flexDirection !== 'column') return;
     const rows = [...nav.querySelectorAll<HTMLElement>('a')];
-    const from = rows.findIndex((row) => row.contains(e.target as Node));
+    const from = rows.findIndex((a) => a.contains(e.target as Node));
+    const row = rows[from];
     const [first, second] = rows;
-    if (from < 0 || !first || !second) return;
+    if (!row || !first || !second) return;
     const names = tags.map((f) => f.tag);
     const tag = names[from];
     if (tag === undefined || names.length !== rows.length) return;
+    const pointer = e.pointerId;
     const step = second.offsetTop - first.offsetTop;
     // От верха колонки, а не экрана: прокрутка колонки во время переноса ничего не сбивает.
     const y = (ev: { clientY: number }) =>
@@ -100,7 +102,7 @@ export function TagFilter(props: { alone?: boolean }) {
       );
       return { dy, to: from + Math.round(dy / step) };
     };
-    // Слушатели окна живут, пока кнопка мыши нажата; `stop` снимает их все.
+    // Слушатели живут, пока кнопка мыши нажата; `stop` снимает их и отпускает указатель.
     let stop = () => {};
     // Назад на своё место: строка и соседи доезжают сами, порядок прежний.
     const giveUp = () => {
@@ -108,7 +110,7 @@ export function TagFilter(props: { alone?: boolean }) {
       if (moved && !cancelled) setDrag(null);
     };
     const onMove = (ev: PointerEvent) => {
-      // Кнопку отпустили там, откуда событие не пришло (за окном, над меню браузера).
+      // Кнопку отпустили, а событие об этом не пришло (открылось меню браузера).
       if (!(ev.buttons & 1)) {
         giveUp();
         return;
@@ -151,18 +153,24 @@ export function TagFilter(props: { alone?: boolean }) {
       setDrag(null);
     };
     stop = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', giveUp);
-      window.removeEventListener('blur', giveUp);
+      row.removeEventListener('pointermove', onMove);
+      row.removeEventListener('pointerup', onUp);
+      row.removeEventListener('pointercancel', giveUp);
+      row.removeEventListener('lostpointercapture', giveUp);
       window.removeEventListener('keydown', onKey, true);
+      if (row.hasPointerCapture(pointer)) row.releasePointerCapture(pointer);
       stopRef.current = null;
     };
     stopRef.current?.();
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', giveUp);
-    window.addEventListener('blur', giveUp);
+    // Указатель держит сама строка: движение и отпускание приходят ей, где бы ни была мышь
+    // (над карточками, за окном браузера), курсор и наведение остаются её. Щелчок без
+    // движения по-прежнему открывает тег: он тоже приходит строке, а она ссылка.
+    row.setPointerCapture(pointer);
+    row.addEventListener('pointermove', onMove);
+    row.addEventListener('pointerup', onUp);
+    row.addEventListener('pointercancel', giveUp);
+    // Захват пропал без отпускания (строку убрали, браузер забрал указатель).
+    row.addEventListener('lostpointercapture', giveUp);
     window.addEventListener('keydown', onKey, true);
     stopRef.current = () => stop();
   };

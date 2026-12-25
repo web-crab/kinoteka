@@ -111,14 +111,22 @@ test('the tags of the left column are put in order with the mouse; a drag opens 
       t.replace(/\s*\d+$/, ''),
     );
   const row = (name: string) => rows.getByRole('link', { name });
-  /** Берёт строку за середину и отпускает у верхнего или нижнего края другой. */
-  const drag = async (from: string, to: string, edge: 'top' | 'bottom') => {
+  /**
+   * Берёт строку за середину и отпускает на высоте верхнего или нижнего края другой; `x` —
+   * где по горизонтали: строка идёт за мышью и тогда, когда та ушла из колонки.
+   */
+  const drag = async (
+    from: string,
+    to: string,
+    edge: 'top' | 'bottom',
+    x?: number,
+  ) => {
     const a = (await row(from).boundingBox())!;
     const b = (await row(to).boundingBox())!;
     await page.mouse.move(a.x + 40, a.y + a.height / 2);
     await page.mouse.down();
     await page.mouse.move(
-      b.x + 40,
+      x ?? b.x + 40,
       edge === 'top' ? b.y + 2 : b.y + b.height - 2,
       { steps: 8 },
     );
@@ -131,11 +139,14 @@ test('the tags of the left column are put in order with the mouse; a drag opens 
   await expect.poll(names).toEqual(['Однажды', 'Пересмотреть', 'С друзьями']);
   await drag('Однажды', 'С друзьями', 'bottom');
   await expect.poll(names).toEqual(['Пересмотреть', 'С друзьями', 'Однажды']);
-  await drag('С друзьями', 'Пересмотреть', 'top');
+  // Мышь ушла из колонки и отпущена над карточкой: строка шла за ней, карточка не открыта.
+  const card = (await cards(page).nth(1).boundingBox())!;
+  await drag('С друзьями', 'Пересмотреть', 'top', card.x + card.width / 2);
   const last = ['С друзьями', 'Пересмотреть', 'Однажды'];
   await expect.poll(names).toEqual(last);
   // Перенос — не щелчок: открыт тот же список, а щелчок по строке по-прежнему открывает тег.
   await expect(page).toHaveURL(/st=liked/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(cards(page)).toHaveCount(3);
   await page.reload();
   await expect(cards(page)).toHaveCount(3);

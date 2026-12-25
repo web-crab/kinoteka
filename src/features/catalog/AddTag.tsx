@@ -11,10 +11,11 @@ import { pickTag } from '../../shared/domain/place';
 import { useGoTo } from './useGoTo';
 
 /**
- * «Новый тег»: на компьютере строка под последним тегом колонки, на телефоне «+»,
- * закреплённый у правого края ряда тегов. Нажатая, превращается в поле (на телефоне — на
- * месте всего ряда). Новый тег сразу открывается своим списком, пустым; имя, которое уже
- * есть, открывает тот тег. Esc и уход с пустого поля возвращают кнопку.
+ * «Новый тег»: на компьютере пунктирная строка под последним тегом колонки — пустое место
+ * под следующий; плюс и слово стоят в ней, как значок и название у статусов. На телефоне —
+ * «+», закреплённый у правого края ряда тегов. Нажатая, превращается в поле на своём месте
+ * (на телефоне — на месте всего ряда). Новый тег сразу открывается своим списком, пустым;
+ * имя, которое уже есть, открывает тот тег. Esc и уход с пустого поля возвращают кнопку.
  */
 export function AddTag(props: {
   adding: boolean;
@@ -59,7 +60,7 @@ export function AddTag(props: {
     return (
       <form
         aria-label="Новый тег"
-        className="flex gap-1.5 pb-2.5 lg:mt-0.5 lg:pb-0"
+        className="flex gap-1.5 pb-2.5 lg:mt-2 lg:pb-0"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -96,12 +97,13 @@ export function AddTag(props: {
     );
   }
   return (
-    <div className="absolute top-0 right-0 bg-linear-to-r from-transparent to-mauve-950 to-45% pl-7 lg:static lg:mt-0.5 lg:bg-none lg:pl-0">
+    <div className="absolute top-0 right-0 bg-linear-to-r from-transparent to-mauve-950 to-45% pl-7 lg:static lg:mt-2 lg:bg-none lg:pl-0">
       <button
         ref={buttonRef}
         type="button"
         onClick={() => onAdding(true)}
-        className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-mauve-800 text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:justify-start lg:gap-3 lg:rounded-lg lg:bg-transparent lg:px-3 lg:text-[15px] lg:font-medium lg:text-mauve-400 lg:hover:bg-mauve-900 lg:hover:text-mauve-100"
+        // Поле сбоку на пиксель уже, чем у строк колонки: с рамкой плюс встаёт под их значки.
+        className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-mauve-800 text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:justify-start lg:gap-3 lg:rounded-lg lg:border lg:border-dashed lg:border-mauve-700 lg:bg-transparent lg:px-[11px] lg:text-[15px] lg:font-medium lg:text-mauve-400 lg:hover:border-mauve-500 lg:hover:text-mauve-100"
       >
         <Plus
           size={18}
