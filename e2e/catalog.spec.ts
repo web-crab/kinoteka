@@ -55,6 +55,130 @@ test('a tag is a list of its own: its titles of every list; a list leaves it', a
   await expect(friends).not.toHaveAttribute('aria-current');
 });
 
+test('tags: a new one from the navigation, put on a title in its window, renamed and deleted; the title stays', async ({
+  page,
+}) => {
+  await page.goto('?st=liked');
+  await login(page);
+  const own = (name: string) => page.getByRole('link', { name, exact: true });
+  const press = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click();
+  const field = page.getByRole('textbox', { name: 'Название тега' });
+  /**
+   * Поле названия тега одно на три места, и кнопка сохранения стоит внутри него: так просил
+   * пользователь. Возвращает высоту поля.
+   */
+  const fieldWith = async (save: string) => {
+    const box = (await field.boundingBox())!;
+    const button = (await page
+      .getByRole('button', { name: save, exact: true })
+      .boundingBox())!;
+    expect(button.x).toBeGreaterThan(box.x);
+    expect(button.y).toBeGreaterThan(box.y);
+    expect(button.x + button.width).toBeLessThan(box.x + box.width);
+    expect(button.y + button.height).toBeLessThan(box.y + box.height);
+    return box.height;
+  };
+
+  await press('Новый тег');
+  const inColumn = await fieldWith('Создать');
+  await field.fill('Под ёлку');
+  await field.press('Enter');
+  await expect(own('Под ёлку 0')).toHaveAttribute('aria-current', 'page');
+  // Новый — последний в ряду телефона: ряд сам долистал до него.
+  await expect(own('Под ёлку 0')).toBeInViewport({ ratio: 1 });
+
+  await statusTab(page, 'Топчик').click();
+  await cards(page).first().click();
+  await press('Тег');
+  const menu = page.getByRole('group', { name: 'Теги фильма' });
+  await menu.getByRole('button', { name: 'Новый тег' }).click();
+  expect(await fieldWith('Добавить')).toBe(inColumn);
+  // Esc убирает только поле: меню остаётся.
+  await page.keyboard.press('Escape');
+  await press('Под ёлку');
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: 'Под ёлку', exact: true })
+    .click();
+  await expect(cards(page)).toHaveCount(1);
+
+  await press('Изменить тег');
+  await press('Переименовать');
+  // Имя в поле выделено: набранное встаёт на его место.
+  await expect(field).toBeFocused();
+  expect(await fieldWith('Сохранить')).toBe(inColumn);
+  await page.keyboard.type('Праздники');
+  await press('Сохранить');
+  await expect(own('Праздники 1')).toHaveAttribute('aria-current', 'page');
+  await page.reload();
+  await expect(cards(page)).toHaveCount(1);
+
+  await press('Изменить тег');
+  await press('Удалить тег');
+  await press('Удалить');
+  await expect(own('Праздники 1')).toHaveCount(0);
+  await statusTab(page, 'Топчик').click();
+  await expect(cards(page)).toHaveCount(3);
+});
+
+test('the tags of the left column are put in order with the mouse; a drag opens nothing, the order is kept', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'the phone has a row, no column');
+  await page.goto('?st=liked');
+  await login(page);
+  const rows = page.getByRole('navigation', { name: 'Теги' });
+  const names = async () =>
+    (await rows.getByRole('link').allTextContents()).map((t) =>
+      t.replace(/\s*\d+$/, ''),
+    );
+  const row = (name: string) => rows.getByRole('link', { name });
+  /**
+   * Берёт строку за середину и отпускает на высоте верхнего или нижнего края другой; `x` —
+   * где по горизонтали: строка идёт за мышью и тогда, когда та ушла из колонки.
+   */
+  const drag = async (
+    from: string,
+    to: string,
+    edge: 'top' | 'bottom',
+    x?: number,
+  ) => {
+    const a = (await row(from).boundingBox())!;
+    const b = (await row(to).boundingBox())!;
+    await page.mouse.move(a.x + 40, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      x ?? b.x + 40,
+      edge === 'top' ? b.y + 2 : b.y + b.height - 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+  };
+  await expect(rows.getByRole('link')).toHaveCount(3);
+  expect(await names()).toEqual(['Пересмотреть', 'С друзьями', 'Однажды']);
+
+  await drag('Однажды', 'Пересмотреть', 'top');
+  await expect.poll(names).toEqual(['Однажды', 'Пересмотреть', 'С друзьями']);
+  await drag('Однажды', 'С друзьями', 'bottom');
+  await expect.poll(names).toEqual(['Пересмотреть', 'С друзьями', 'Однажды']);
+  // Мышь ушла из колонки и отпущена над карточкой: строка шла за ней, карточка не открыта.
+  const card = (await cards(page).nth(1).boundingBox())!;
+  await drag('С друзьями', 'Пересмотреть', 'top', card.x + card.width / 2);
+  const last = ['С друзьями', 'Пересмотреть', 'Однажды'];
+  await expect.poll(names).toEqual(last);
+  // Перенос — не щелчок: открыт тот же список, а щелчок по строке по-прежнему открывает тег.
+  await expect(page).toHaveURL(/st=liked/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(3);
+  await page.reload();
+  await expect(cards(page)).toHaveCount(3);
+  expect(await names()).toEqual(last);
+  await row('С друзьями').click();
+  await expect(row('С друзьями')).toHaveAttribute('aria-current', 'page');
+});
+
 test("a type's filters and the order of a list live in the address and survive a reload", async ({
   page,
 }) => {

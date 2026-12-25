@@ -4,8 +4,8 @@ import { KIND_FILTERS } from './labels';
 import type { KindFilter } from './types';
 
 /**
- * The order of a list of cards. `recent` is the order the list comes in: a catalog list
- * comes the last changed first, a top by its places.
+ * Порядок карточек списка. `recent` — как список пришёл: каталог — недавно изменённые
+ * первыми, топ — по местам.
  */
 export type Order = 'recent' | 'score' | 'year' | 'length';
 
@@ -20,12 +20,12 @@ const has = (genres: readonly string[], ...any: string[]) =>
   any.some((g) => genres.includes(g));
 
 /**
- * The tone of a title, told by IMDb's genres (three of a title at most). Each title has
- * exactly one, so the three choices split a list between them.
+ * Тон записи по жанрам IMDb (их у записи не больше трёх). Он ровно один, поэтому три
+ * варианта делят список между собой.
  */
 type Tone = 'light' | 'tense' | 'serious';
 
-/** The genres that keep one on edge. */
+/** Жанры, которые держат в напряжении. */
 const TENSE = [
   'Thriller',
   'Horror',
@@ -38,13 +38,13 @@ const TENSE = [
 ];
 
 /**
- * A title's tone, the first that fits:
- * - light: a comedy, whatever else it is (a crime comedy, a horror one) but a thriller; a
- *   show; a family film or a musical that is neither a drama nor a documentary;
- * - tense: a thriller, horror, a mystery, crime, action, war, a western;
- * - serious: the rest — a drama, a life, history, a documentary, a love story, and the
- *   adventures, science fiction and fantasy with none of the above.
- * No genres (the memory does not know the title), no tone.
+ * Тон записи, первый подходящий:
+ * - лёгкий: комедия, с чем бы она ни была (криминальная, ужасы), кроме триллера; шоу;
+ *   семейное и мюзикл, если это не драма и не документальное;
+ * - напряжённый: триллер, ужасы, детектив, криминал, боевик, военный, вестерн;
+ * - серьёзный: остальное — драма, биография, история, документальное, мелодрама и
+ *   приключения, фантастика и фэнтези без всего названного выше.
+ * Нет жанров (память не знает записи) — нет и тона.
  */
 export function toneOf(genres: readonly string[]): Tone | null {
   if (!genres.length) return null;
@@ -60,9 +60,9 @@ export function toneOf(genres: readonly string[]): Tone | null {
 }
 
 /**
- * How far down a top a place still tells: the tops of cartoons and of animated series go
- * low (their 250th places are 6.9 and 7.8, the memory of December 2026: nearly every known
- * one stands there), so only their first hundred counts.
+ * До какого места топ ещё о чём-то говорит: топы мультфильмов и мультсериалов идут низко
+ * (250-е места — 6.9 и 7.8 в памяти декабря 2026: там почти все известные), поэтому у них
+ * считается только первая сотня.
  */
 const TOP_PLACES: Record<KindFilter, number> = {
   all: 250,
@@ -73,10 +73,10 @@ const TOP_PLACES: Record<KindFilter, number> = {
 };
 
 /**
- * Acclaimed, the user's rule (24.12.2026): a place in a top or a prize won; a score alone
- * says nothing. A prize is an Oscar or a Golden Globe, which the memory knows of every
- * title; an Emmy is known only of the cards the screen has shown, and a list must not
- * change under the eyes.
+ * «Признан», правило пользователя (24.12.2026): место в топе или выигранная премия; одна
+ * оценка ни о чём не говорит. Премия — «Оскар» или «Глобус»: их память знает у каждой
+ * записи; «Эмми» известен только у показанных карточек, а список не должен меняться на
+ * глазах.
  */
 function acclaimed(card: Card): boolean {
   if (card.awards?.list.some((a) => a.won && a.name !== 'emmy')) return true;
@@ -87,7 +87,7 @@ function acclaimed(card: Card): boolean {
   );
 }
 
-/** The filters' names, in the address too. */
+/** Имена фильтров, они же в адресе. */
 const FILTER_KEYS = [
   'tone',
   'year',
@@ -100,9 +100,9 @@ const FILTER_KEYS = [
 type FilterKey = (typeof FILTER_KEYS)[number];
 
 /**
- * What narrows a list of cards beyond its place, as the address spells it: the choice made
- * of a filter, `true` of a switch. Only what is chosen is there, and only of the filters
- * the list's type has (`refineFor`).
+ * Что сужает список сверх места, как это пишет адрес: выбранный вариант фильтра, у
+ * переключателя — `true`. Только выбранное и только у фильтров, которые есть у типа
+ * (`refineFor`).
  */
 export type Refine = Partial<Record<FilterKey, string | true>>;
 
@@ -111,30 +111,29 @@ export const NO_REFINE: Refine = {};
 export const isRefined = (r: Refine): boolean => Object.keys(r).length > 0;
 
 /**
- * A filter: a chip of the row or a few joined ones, of which one is chosen. A filter of one
- * choice is a switch.
+ * Фильтр: чип ряда или связка, где выбран один. Фильтр с одним вариантом — переключатель.
  */
 interface Filter {
   key: FilterKey;
-  /** What it chooses, for a screen reader. */
+  /** Что он выбирает, для чтения с экрана. */
   label: string;
-  /** Its choices in the row's order: the value in the address and the chip's words. */
+  /** Варианты по порядку ряда: значение в адресе и слова чипа. */
   choices: readonly (readonly [value: string | true, label: string])[];
-  /** Which of the choices a card is; null: none of them. */
+  /** Какой вариант у карточки; null — никакой. */
   which: (card: Card) => string | true | null;
   /**
-   * Whether a card carries what the filter reads. A filter none of a list's cards knows of
-   * is left out of the row (the memory has no minutes of an episode yet); one
-   * they know of stays, its choices that fit nothing among them.
+   * Знает ли карточка то, что читает фильтр. Фильтра, о котором не знает ни одна карточка
+   * списка, в ряду нет (минут серии в памяти ещё нет); если знают — он на месте, вместе с
+   * вариантами, под которые ничего не подходит.
    */
   known: (card: Card) => boolean;
 }
 
 const hasGenres = ({ facts }: Card) => facts.genres.length > 0;
 const hasYear = ({ facts }: Card) => facts.year !== null;
-/** A film's minutes, a series' minutes of an episode. */
+/** Минуты фильма, у сериала — минуты серии. */
 const hasMinutes = ({ facts }: Card) => facts.runtime > 0;
-/** Known minutes up to a mark. */
+/** Известные минуты не больше отметки. */
 const upTo = (minutes: number, mark: number) => minutes > 0 && minutes <= mark;
 
 const TONE: Filter = {
@@ -154,16 +153,18 @@ const BEST: Filter = {
   label: 'Признан',
   choices: [[true, 'Признан']],
   which: (card) => acclaimed(card) || null,
-  // A place in a top and the prizes are the memory's: without it nothing is known.
+  // Место в топе и премии знает память: без неё неизвестно ничего.
   known: ({ rating }) => rating !== undefined,
 };
 
+/** Короткий фильм или мультфильм; у сериала минуты — это серия, его чип не касается. */
 const SHORT_FILM: Filter = {
   key: 'len',
   label: 'Длина',
   choices: [['short', 'До 2 ч']],
-  which: ({ facts }) => (upTo(facts.runtime, 120) ? 'short' : null),
-  known: hasMinutes,
+  which: ({ item, facts }) =>
+    item.media === 'movie' && upTo(facts.runtime, 120) ? 'short' : null,
+  known: (card) => card.item.media === 'movie' && hasMinutes(card),
 };
 
 const SHORT_EPISODES: Filter = {
@@ -174,7 +175,7 @@ const SHORT_EPISODES: Filter = {
   known: hasMinutes,
 };
 
-/** The years of a film. */
+/** Годы фильма. */
 const FILM_YEARS: Filter = {
   key: 'year',
   label: 'Эпоха',
@@ -190,7 +191,7 @@ const FILM_YEARS: Filter = {
   known: hasYear,
 };
 
-/** The years of a cartoon: marks of its own under the same name. */
+/** Годы мультфильма: под тем же именем свои отметки. */
 const CARTOON_YEARS: Filter = {
   key: 'year',
   label: 'Эпоха',
@@ -208,7 +209,7 @@ const CARTOON_YEARS: Filter = {
   known: hasYear,
 };
 
-/** How much of a series there is: one season. */
+/** Объём сериала: один сезон. */
 const MINI: Filter = {
   key: 'vol',
   label: 'Объём',
@@ -218,8 +219,8 @@ const MINI: Filter = {
 };
 
 /**
- * How much of an animated series there is, by its episodes: IMDb counts a long anime as one
- * season (220 episodes of one, on the datasets of December 2026).
+ * Объём мультсериала — по сериям: длинное аниме у IMDb — один сезон (220 серий в одном,
+ * выгрузки декабря 2026).
  */
 const EPISODES: Filter = {
   key: 'vol',
@@ -235,7 +236,7 @@ const EPISODES: Filter = {
   known: ({ facts }) => facts.episodes > 0,
 };
 
-/** A series that has ended. */
+/** Сериал закончился. */
 const ENDED: Filter = {
   key: 'ended',
   label: 'Завершён',
@@ -245,21 +246,22 @@ const ENDED: Filter = {
 };
 
 /**
- * The filters of each type in the order of their row, as the user set them (24.12.2026):
- * what tells the titles apart most comes first, «Признан» right after the tone. Every type
- * at once has the two that fit any title.
+ * Фильтры каждого типа по порядку ряда, как их задал пользователь (24.12.2026): первым
+ * то, что сильнее различает записи, «Признан» сразу после тона. У «Всё» — те, что
+ * подходят любой записи, и «До 2 ч»: на него ведёт полка коротких, где фильмы вместе с
+ * мультфильмами.
  */
 const FILTERS: Record<KindFilter, readonly Filter[]> = {
-  all: [TONE, BEST],
+  all: [TONE, BEST, SHORT_FILM],
   film: [TONE, BEST, SHORT_FILM, FILM_YEARS],
   series: [TONE, BEST, MINI, SHORT_EPISODES, ENDED],
-  cartoon: [BEST, CARTOON_YEARS],
+  cartoon: [BEST, SHORT_FILM, CARTOON_YEARS],
   animseries: [BEST, EPISODES, ENDED],
 };
 
 /**
- * The choice a type keeps: of each of its filters, the one that is its own. It reads a
- * parsed address as well: what no filter of the type knows is no choice.
+ * Что из выбора остаётся у типа: по каждому его фильтру — вариант, который у него есть.
+ * Так же читается разобранный адрес: чего не знает ни один фильтр типа, то не выбор.
  */
 export function refineFor(
   r: Partial<Record<FilterKey, unknown>>,
@@ -273,15 +275,15 @@ export function refineFor(
   return kept;
 }
 
-/** Whether a card fits every choice made of a type's filters. */
+/** Подходит ли карточка под всё выбранное в фильтрах типа. */
 const matches = (card: Card, r: Refine, kind: KindFilter): boolean =>
   FILTERS[kind].every(
     (f) => r[f.key] === undefined || f.which(card) === r[f.key],
   );
 
 /**
- * The cards of a type's list a choice leaves, in their order; the same list when nothing
- * is chosen.
+ * Карточки списка типа, которые оставил выбор, в том же порядке; ничего не выбрано — тот
+ * же список.
  */
 export function refineCards(
   cards: readonly Card[],
@@ -308,7 +310,7 @@ export function countKinds(
   ) as Record<KindFilter, number>;
 }
 
-/** A film's minutes; a series after every film, by its episodes; unknown last. */
+/** Минуты фильма; сериалы после всех фильмов, по сериям; неизвестные в конце. */
 function lengthKey({ item, facts }: Card): number {
   if (item.media === 'tv') {
     return facts.episodes || facts.seasons
@@ -330,7 +332,7 @@ const COMPARE: Record<
   },
 };
 
-/** The cards in an order; equal ones stay as they came. */
+/** Карточки по порядку; равные остаются как пришли. */
 export function sortCards(
   cards: readonly Card[],
   order: Order,
@@ -338,31 +340,31 @@ export function sortCards(
   return order === 'recent' ? cards : [...cards].sort(COMPARE[order]);
 }
 
-/** A choice as a button: what it would leave, and the choice a click makes. */
+/** Вариант кнопкой: сколько он оставит и какой выбор сделает щелчок. */
 export interface Chip {
-  /** Its value in the address. */
+  /** Его значение в адресе. */
   key: string;
   label: string;
-  /** How many cards the list shows with it chosen, in place of its filter's choice. */
+  /** Сколько карточек покажет список с ним на месте выбора его фильтра. */
   count: number;
   selected: boolean;
-  /** The choice with it, or without it when it is chosen. */
+  /** Выбор с ним, а если он уже выбран — без него. */
   next: Refine;
 }
 
-/** A filter in the row: a few chips one is chosen of, or one chip, a switch. */
+/** Фильтр в ряду: связка чипов с одним выбором или один чип-переключатель. */
 export interface ChipGroup {
   key: FilterKey;
-  /** What it chooses, for a screen reader: «Тон»; a switch's own words. */
+  /** Что он выбирает, для чтения с экрана: «Тон»; у переключателя — его слова. */
   label: string;
   chips: Chip[];
 }
 
 /**
- * The filters' row of a type over its cards, in the row's order: every choice with how
- * many cards it would leave under the other filters' choices; one that would leave none
- * keeps its place, so the row is the same in every list. A filter the cards know nothing of
- * is left out, unless a choice of it is made: that one must be there to take off.
+ * Ряд фильтров типа над его карточками: у каждого варианта — сколько карточек он оставит
+ * при выборе остальных фильтров; тот, что не оставит ни одной, стоит на месте: ряд
+ * одинаков в каждом списке. Фильтра, о котором карточки ничего не знают, в ряду нет, пока
+ * он не выбран: выбранный должно быть чем снять.
  */
 export function chipGroups(
   cards: readonly Card[],
@@ -372,7 +374,7 @@ export function chipGroups(
   return FILTERS[kind]
     .filter((f) => r[f.key] !== undefined || cards.some(f.known))
     .map((f) => {
-      // What the other filters leave: each chip counts its own cards among those.
+      // Что оставили остальные фильтры: каждый чип считает свои карточки среди этих.
       const others = refineFor({ ...r, [f.key]: undefined }, kind);
       const left = cards.filter((c) => matches(c, others, kind));
       return {
@@ -392,10 +394,10 @@ export function chipGroups(
     });
 }
 
-/** A choice and an order in an address: only what is chosen. */
+/** Выбор и порядок в адресе: только выбранное. */
 export interface RefineSearch extends Refine {
   by?: Exclude<Order, 'recent'>;
 }
 
-/** The address's names of a choice and an order. */
+/** Имена выбора и порядка в адресе. */
 export const REFINE_KEYS = ['by', ...FILTER_KEYS] as const;

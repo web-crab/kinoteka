@@ -12,28 +12,27 @@ import { useTmdb } from './sources';
 import { titleOptions } from './tmdb/windowQueries';
 
 /**
- * The seed of the order of chance: drawn as the site loads, so the carousel shows the same
- * titles each time the home page is come back to, and others after a reload.
+ * Зерно случайного порядка: берётся при загрузке сайта, поэтому карусель показывает те же
+ * записи при каждом возврате на главную и другие после перезагрузки.
  */
 const SEED = Math.floor(Math.random() * 2 ** 32);
 
 const LATER: View = { st: 'later', kd: 'all' };
 
 export interface Home {
-  /** The carousel: titles at random; none until the memory has been read. */
+  /** Карусель: случайные записи; пусто, пока не прочитана память. */
   carousel: readonly Card[];
-  /** The shelves of the page, in its order; none until the memory has been read. */
+  /** Полки по порядку страницы; пусто, пока не прочитана память. */
   shelves: Shelf[];
-  /** The memory has been read, or there is none: the page is what it will be. */
+  /** Память прочитана, или её нет: страница уже такая, какой будет. */
   ready: boolean;
 }
 
 /**
- * The home page: «Напотом» as a carousel and shelves (`shelves`), and the top 250 of all
- * without the catalog's titles. All from the catalog and the memory, nobody asked. The
- * order of chance is one until the site is loaded again (`SEED`). A title saved from a shelf of the top
- * stays where it is, its card with its list, and joins the shelves of «Напотом» when the
- * page is opened again.
+ * Главная: «Напотом» каруселью и полками (`shelves`) и общий топ-250 без записей каталога.
+ * Всё из каталога и памяти, никого не спрашивая. Случайный порядок один до перезагрузки
+ * сайта (`SEED`). Запись, добавленная с полки топа, остаётся на месте со своим списком на
+ * карточке, а на полки «Напотом» попадает, когда страницу откроют снова.
  */
 export function useHome(): Home {
   const { catalog } = useCatalog();
@@ -46,7 +45,6 @@ export function useHome(): Home {
     ...shelves({
       later: cards.filter((c) => owned.has(c.item.id)),
       unseen: top.cards.filter((c) => !owned.has(c.item.id)),
-      minutes: (c) => memory?.title(c.item)?.runtime ?? 0,
       chance: (id) => chance(SEED, id),
     }),
     ready: true,
@@ -54,10 +52,10 @@ export function useHome(): Home {
 }
 
 /**
- * The frames of the carousel's titles, by id: each from its window's answer, the window's
- * own query, so a title asked here opens at once and the disk keeps the answer as a
- * window's. None for a title until TMDB answers, without a key, on an error or when TMDB
- * has no frame: the carousel then shows the title on a plain field.
+ * Кадры записей карусели по id: каждый из ответа окна записи, тем же запросом, поэтому её
+ * окно открывается сразу, а диск хранит ответ как ответ окна. Кадра нет, пока TMDB не
+ * ответил, без ключа, при ошибке и когда его нет у TMDB: карусель показывает запись на
+ * ровном поле.
  */
 export function useFrames(items: readonly Item[]): ReadonlyMap<string, string> {
   const tmdb = useTmdb();

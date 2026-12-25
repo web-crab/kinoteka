@@ -401,6 +401,20 @@ describe('refineCards', () => {
     expect(only(FILMS, 'film', { len: 'short' })).toEqual(['Леон']);
   });
 
+  it('a short cartoon, and both of them among every type; a series` episode is no film', () => {
+    // Все, кроме «Унесённых призраками»: 2 ч 5 мин.
+    const cartoons = [
+      'Поток',
+      'Миньоны',
+      'Могила светлячков',
+      'Через вселенные',
+      'Мой сосед Тоторо',
+    ];
+    expect(only(CARTOONS, 'cartoon', { len: 'short' })).toEqual(cartoons);
+    // «Офис» с серией в 22 минуты сюда не попадает.
+    expect(only(ALL, 'all', { len: 'short' })).toEqual(['Леон', ...cartoons]);
+  });
+
   it('short episodes: up to half an hour; unknown, not them', () => {
     expect(only(SERIES, 'series', { ep: 'short' })).toEqual(['Офис']);
   });
@@ -504,15 +518,22 @@ describe('refineFor', () => {
       ended: true,
     });
     // Средних лет фильма у мультфильма нет; один сезон о мультсериале ничего не говорит.
-    expect(refineFor(FULL, 'cartoon')).toStrictEqual({ best: true });
+    expect(refineFor(FULL, 'cartoon')).toStrictEqual({
+      best: true,
+      len: 'short',
+    });
     expect(refineFor(FULL, 'animseries')).toStrictEqual({
       best: true,
       ended: true,
     });
   });
 
-  it('every type at once keeps the tone and «Признан»', () => {
-    expect(refineFor(FULL, 'all')).toStrictEqual({ tone: 'light', best: true });
+  it('every type at once keeps the tone, «Признан» and «До 2 ч»', () => {
+    expect(refineFor(FULL, 'all')).toStrictEqual({
+      tone: 'light',
+      best: true,
+      len: 'short',
+    });
   });
 
   it('what an address spells and no filter knows is no choice: nothing is chosen', () => {
@@ -641,6 +662,7 @@ describe('chipGroups', () => {
   it('the cartoons` and the animated series` chips', () => {
     expect(row(CARTOONS, 'cartoon')).toEqual([
       'best: true 4',
+      'len: short 5',
       'year: old 2, 00s 1, 10s 1, new 2',
     ]);
     expect(row(ANIME, 'animseries')).toEqual([
@@ -650,10 +672,11 @@ describe('chipGroups', () => {
     ]);
   });
 
-  it('every type at once: the tone and «Признан», over all the cards', () => {
+  it('every type at once: the tone, «Признан» and «До 2 ч», over all the cards', () => {
     expect(row(ALL, 'all')).toEqual([
       'tone: light 7, tense 10, serious 3',
       'best: true 12',
+      'len: short 6',
     ]);
   });
 

@@ -1,8 +1,6 @@
-import { useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp, Check } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { useCatalogPlace } from '../../app/context';
-import { tagLabel } from '../../shared/domain/filters';
 import {
   isKindFilter,
   KIND_FILTERS,
@@ -14,7 +12,6 @@ import {
   pickKind,
   refineOf,
   tagOf,
-  toSearch,
   withRefine,
   type CatalogPlace,
 } from '../../shared/domain/place';
@@ -28,9 +25,10 @@ import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { FilterChips } from '../../shared/ui/FilterChips';
 import { Tabs } from '../../shared/ui/Tabs';
-import { Dropdown } from './Dropdown';
+import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceLink } from './PlaceLink';
-import { PlaceTitle } from './PlaceTitle';
+import { ListTitle } from './ListTitle';
+import { useGoTo } from './useGoTo';
 
 /** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
 const orderClass = (open: boolean) =>
@@ -49,12 +47,12 @@ const RESET =
   'inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:-mr-3';
 
 /**
- * Стрелки пульта в шапке, её ряды: типы с порядком, под ними чипы (в узком окне их ряд
- * переносится, и рядов два). Пространственная навигация браузера берёт ближайшее в сторону
- * стрелки, а на широком экране телевизора это карточка: → с последнего типа не попадала в
- * порядок, ↓ с порядка — в фильтры. Здесь ← и → идут по ряду до его правого конца, ↓ и ↑ —
- * в соседний ряд, к ближайшему по началу. За краями (вверх, вниз с чипов, влево от ряда)
- * решает браузер.
+ * Стрелки пульта в шапке, её ряды: «⋯» тега, типы с порядком, под ними чипы (в
+ * узком окне их ряд переносится, и рядов два). Пространственная навигация браузера берёт
+ * ближайшее в сторону стрелки, а на широком экране телевизора это карточка: → с
+ * последнего типа не попадала в порядок, ↓ с порядка — в фильтры. Здесь ← и → идут по
+ * ряду до его правого конца, ↓ и ↑ — в соседний ряд, к ближайшему по началу. За краями
+ * (вверх, вниз с чипов, влево от ряда) решает браузер.
  */
 function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
   // Открытое меню ходит само: его ↓ — не дело ряда.
@@ -101,19 +99,6 @@ function lines(all: readonly HTMLElement[]) {
     rows.at(-1)?.push(el);
   }
   return rows;
-}
-
-/** Как называется место: тег или список. */
-function nameOf(place: CatalogPlace): string {
-  const tag = tagOf(place);
-  return tag === null ? statusInfo(place.view.st).name : tagLabel(tag);
-}
-
-/** Идёт в место каталога из кнопки: заменяет адрес, как `PlaceLink`, без шага истории. */
-function useGoTo() {
-  const navigate = useNavigate();
-  return (to: CatalogPlace) =>
-    void navigate({ to: '/', search: toSearch(to), replace: true });
 }
 
 /** Типы вкладками, у каждой счётчик; панель рисует `CatalogScreen`. */
@@ -165,7 +150,7 @@ function OrderMenu(props: { here: CatalogPlace }) {
           key={o}
           to={withRefine(here, refineOf(here), o)}
           current={o === order}
-          className="flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-800 active:scale-[0.98] current:text-accent motion-safe:transition-transform"
+          className={cx(MENU_ITEM, 'text-mauve-200 current:text-accent')}
         >
           <span className="flex-1">{name}</span>
           {o === order && (
@@ -212,7 +197,8 @@ function Filters({
 /**
  * Шапка над сеткой списка: название со счётчиком всего списка (ни тип, ни фильтры его не
  * меняют), под ним вкладки типов и справа порядок, ниже фильтры типа одним рядом, всегда на
- * странице; у «Всё» — два, которые подходят любой записи. На телефоне список уже назван
+ * странице; у «Всё» — два, которые подходят любой записи. У тега без записей — только
+ * название. На телефоне список уже назван
  * нижней полосой, и название видно только при нуле: пустая страница объясняет себя сама;
  * список тега назван только здесь.
  */
@@ -224,6 +210,9 @@ export function ListHead(props: {
 }) {
   const here = useCatalogPlace();
   const { groups } = props;
+  // Тег без записей: выбирать и упорядочивать нечего, страница говорит сама.
+  const bare = tagOf(here) !== null && props.count === 0;
+  const title = useRef<HTMLDivElement>(null);
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
@@ -240,21 +229,26 @@ export function ListHead(props: {
   }, [chosen]);
   const onKeyDown = (e: KeyboardEvent) =>
     walk(e, [
+      // «⋯» тега; у поля и вопроса на его месте — их кнопки.
+      ...lines(stops(title.current, 'button')),
       // От порядка — только кнопка: ссылки его открытого меню висят под ней.
       [...stops(types.current, CHOICE), ...stops(tools.current, 'button')],
       // Чипы, за ними «Сбросить».
       ...lines(stops(filters.current, CHOICE)),
     ]);
   return (
-    <>
-      <PlaceTitle
-        name={nameOf(here)}
-        count={props.count}
-        className={cx(
-          listOf(here) !== null && props.count > 0 && 'hidden lg:block',
-        )}
-      />
-      <div onKeyDown={onKeyDown}>
+    <div onKeyDown={onKeyDown}>
+      <div ref={title}>
+        <ListTitle
+          tag={tagOf(here)}
+          name={statusInfo(here.view.st).name}
+          count={props.count}
+          className={cx(
+            listOf(here) !== null && props.count > 0 && 'hidden lg:block',
+          )}
+        />
+      </div>
+      {!bare && (
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
           {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
           <div
@@ -270,10 +264,10 @@ export function ListHead(props: {
             <OrderMenu here={here} />
           </div>
         </div>
-        {groups.length > 0 && (
-          <Filters ref={filters} here={here} groups={groups} />
-        )}
-      </div>
-    </>
+      )}
+      {!bare && groups.length > 0 && (
+        <Filters ref={filters} here={here} groups={groups} />
+      )}
+    </div>
   );
 }

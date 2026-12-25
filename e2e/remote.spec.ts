@@ -67,3 +67,39 @@ test("the remote walks a list's head by rows: along the types to the order, down
   await expect(reset(page)).toBeHidden();
   await expect(stops.first()).toBeFocused();
 });
+
+test("the remote reaches «⋯» of a tag's list from the order and walks its menu and its question", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto(`?tag=${encodeURIComponent('["с друзьями"]')}`);
+  await login(page);
+  await expect(cards(page)).toHaveCount(2);
+  const press = (key: string) => page.keyboard.press(key);
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  const menu = button('Изменить тег');
+  const order = button('Недавние');
+
+  // «⋯» стоит справа над порядком: с любого места ряда типов ↑ ведёт к нему, ↓ — назад в ряд.
+  await page.getByRole('tab', { name: /^Всё/ }).focus();
+  await press('ArrowUp');
+  await expect(menu).toBeFocused();
+  await press('ArrowDown');
+  await expect(order).toBeFocused();
+  await press('ArrowUp');
+  await expect(menu).toBeFocused();
+  await press('Enter');
+  await press('ArrowDown');
+  await expect(button('Переименовать')).toBeFocused();
+  await press('ArrowDown');
+  await expect(button('Удалить тег')).toBeFocused();
+  await press('Enter');
+  // Вопрос начинается с «Отмена»: лишнее нажатие ничего не удалит.
+  await expect(button('Отмена')).toBeFocused();
+  await press('ArrowLeft');
+  await expect(button('Удалить')).toBeFocused();
+  await press('ArrowRight');
+  await press('Enter');
+  await expect(menu).toBeFocused();
+});

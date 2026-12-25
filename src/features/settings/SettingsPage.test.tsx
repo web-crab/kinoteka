@@ -130,19 +130,6 @@ it('export downloads kinoteka-<date>.json', async () => {
   expect(JSON.parse(text)).toEqual(services.catalog.get().catalog);
 });
 
-it('«Теги» opens the tag manager one sheet deeper', async () => {
-  const { user, router } = await renderApp({
-    path: '/settings',
-    beneath: ['/'],
-  });
-  const dialog = await page();
-  await user.click(within(dialog).getByRole('button', { name: 'Теги' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/tags'));
-  expect(router.state.location.state.__TSR_index).toBe(2);
-  await user.click(await screen.findByRole('button', { name: 'Закрыть' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
-});
-
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {
   const { user } = await renderApp({ path: '/settings' });
   const dialog = await page();

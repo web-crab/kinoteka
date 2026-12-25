@@ -162,10 +162,10 @@ test('the tags sheet from the menu opens with no field in focus', async ({
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   await page
     .getByRole('group', { name: 'Теги фильма' })
-    .getByRole('button', { name: 'Изменить теги…' })
+    .getByRole('button', { name: 'Изменить…' })
     .click();
   const sheet = page.getByRole('dialog', { name: 'Теги' });
-  // The dialog focuses its first field, and a TV brings up the keyboard for it.
+  // Диалог сам ставит фокус в первое поле, и на телевизоре выезжает клавиатура.
   await expect(sheet.getByRole('heading', { name: 'Теги' })).toBeFocused();
 });
 

@@ -47,10 +47,11 @@ describe('sections', () => {
     ).toEqual(['movie:129']);
   });
 
-  it('tags as lists: every tag in use with its titles of the whole catalog; shown with a capital letter', () => {
+  it('tags as lists: every one, an empty one too, with its titles of the whole catalog; shown with a capital letter', () => {
     expect(tagLists(c)).toEqual([
       { tag: 'пересмотреть', count: 2 },
       { tag: 'с друзьями', count: 2 },
+      { tag: 'однажды', count: 0 },
     ]);
     expect(tagLabel('с друзьями')).toBe('С друзьями');
     expect(tagLabel('')).toBe('');
