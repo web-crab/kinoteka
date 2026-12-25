@@ -14,14 +14,11 @@ import { plural } from '../../shared/domain/titleMeta';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { TagNameField } from '../../shared/ui/TagNameField';
-import { Dropdown } from './Dropdown';
+import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceTitle } from './PlaceTitle';
 import { useGoTo } from './useGoTo';
 
 const records = (n: number) => plural(n, 'запись', 'записи', 'записей');
-
-const MENU_ITEM =
-  'flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap hover:bg-mauve-800 active:scale-[0.98] motion-safe:transition-transform';
 
 /**
  * Поле на месте названия, «Сохранить» — кнопка в нём, «Отмена» рядом. Имя другого тега

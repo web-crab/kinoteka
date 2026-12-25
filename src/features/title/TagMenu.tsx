@@ -13,6 +13,7 @@ import {
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
 import { TagNameField } from '../../shared/ui/TagNameField';
 
@@ -116,14 +117,7 @@ export function TagMenu(props: { item: Item }) {
   });
 
   // Меню закрылось, и фокус пропал (был в меню или на странице): назад на «+ Тег».
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (wasOpen.current && !open && (!active || active === document.body)) {
-      plusRef.current?.focus();
-    }
-    wasOpen.current = open;
-  }, [open]);
+  useFocusBack(open, plusRef);
 
   // Каждый раз меню открывается на первом чипе и без поля.
   const openMenu = () => {

@@ -5,6 +5,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { useFocusBack } from '../../shared/lib/useFocusBack';
+
+/** Пункт меню: строка 40 px со значком или галочкой; цвет текста — у самого пункта. */
+export const MENU_ITEM =
+  'flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap hover:bg-mauve-800 active:scale-[0.98] motion-safe:transition-transform';
 
 /**
  * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под правым краем
@@ -50,16 +55,8 @@ export function Dropdown(props: {
     };
   }, [open]);
 
-  // Сделанный выбор закрывает меню под фокусом, и фокус пропадает вместе с пунктом: пульт
-  // начал бы с верха страницы. Возвращаем его кнопке.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (wasOpen.current && !open && (!active || active === document.body)) {
-      buttonRef.current?.focus();
-    }
-    wasOpen.current = open;
-  }, [open]);
+  // Сделанный выбор закрывает меню под фокусом.
+  useFocusBack(open, buttonRef);
 
   // Стрелки пульта в открытом меню. Браузер берёт ближайшее в сторону стрелки, а карточка
   // под меню ближе следующего пункта: ↓ с первого уводила из меню и закрывала его. Здесь ↓

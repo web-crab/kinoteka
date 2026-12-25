@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import {
   cleanTag,
@@ -8,6 +8,7 @@ import {
   findTag,
 } from '../../shared/domain/catalog';
 import { pickTag } from '../../shared/domain/place';
+import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { TagNameField } from '../../shared/ui/TagNameField';
 import { useGoTo } from './useGoTo';
 
@@ -48,14 +49,7 @@ export function AddTag(props: {
   };
 
   // Поле исчезло под фокусом — фокус возвращается кнопке: пульт не начинает с начала.
-  const was = useRef(adding);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (was.current && !adding && (!active || active === document.body)) {
-      buttonRef.current?.focus();
-    }
-    was.current = adding;
-  }, [adding]);
+  useFocusBack(adding, buttonRef);
 
   if (adding) {
     return (

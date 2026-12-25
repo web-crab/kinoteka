@@ -25,7 +25,7 @@ import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { FilterChips } from '../../shared/ui/FilterChips';
 import { Tabs } from '../../shared/ui/Tabs';
-import { Dropdown } from './Dropdown';
+import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceLink } from './PlaceLink';
 import { ListTitle } from './ListTitle';
 import { useGoTo } from './useGoTo';
@@ -150,7 +150,7 @@ function OrderMenu(props: { here: CatalogPlace }) {
           key={o}
           to={withRefine(here, refineOf(here), o)}
           current={o === order}
-          className="flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-200 hover:bg-mauve-800 active:scale-[0.98] current:text-accent motion-safe:transition-transform"
+          className={cx(MENU_ITEM, 'text-mauve-200 current:text-accent')}
         >
           <span className="flex-1">{name}</span>
           {o === order && (
@@ -237,39 +237,37 @@ export function ListHead(props: {
       ...lines(stops(filters.current, CHOICE)),
     ]);
   return (
-    <>
-      <div onKeyDown={onKeyDown}>
-        <div ref={title}>
-          <ListTitle
-            tag={tagOf(here)}
-            name={statusInfo(here.view.st).name}
-            count={props.count}
-            className={cx(
-              listOf(here) !== null && props.count > 0 && 'hidden lg:block',
-            )}
-          />
-        </div>
-        {!bare && (
-          <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
-            {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
-            <div
-              ref={types}
-              className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
-            >
-              <KindSwitch here={here} counts={props.kinds} />
-            </div>
-            <div
-              ref={tools}
-              className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
-            >
-              <OrderMenu here={here} />
-            </div>
-          </div>
-        )}
-        {!bare && groups.length > 0 && (
-          <Filters ref={filters} here={here} groups={groups} />
-        )}
+    <div onKeyDown={onKeyDown}>
+      <div ref={title}>
+        <ListTitle
+          tag={tagOf(here)}
+          name={statusInfo(here.view.st).name}
+          count={props.count}
+          className={cx(
+            listOf(here) !== null && props.count > 0 && 'hidden lg:block',
+          )}
+        />
       </div>
-    </>
+      {!bare && (
+        <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
+          {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
+          <div
+            ref={types}
+            className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
+          >
+            <KindSwitch here={here} counts={props.kinds} />
+          </div>
+          <div
+            ref={tools}
+            className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
+          >
+            <OrderMenu here={here} />
+          </div>
+        </div>
+      )}
+      {!bare && groups.length > 0 && (
+        <Filters ref={filters} here={here} groups={groups} />
+      )}
+    </div>
   );
 }
