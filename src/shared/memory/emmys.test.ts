@@ -21,8 +21,15 @@ const page = (title: string, ...items: string[]) =>
   `<title>${title} | Emmy Awards and Nominations | Television Academy</title>${items.join('')}`;
 
 /** Строка title.basics. */
-const line = (id: number, type: string, title: string, year: number, end = 0) =>
-  [`tt${id}`, type, title, title, '0', year, end || '\\N', '45', 'Drama'].join(
+const line = (
+  id: number,
+  type: string,
+  title: string,
+  year: number,
+  end = 0,
+  genre = 'Drama',
+) =>
+  [`tt${id}`, type, title, title, '0', year, end || '\\N', '45', genre].join(
     '\t',
   );
 
@@ -170,6 +177,37 @@ test('the series itself first, then the roles, then the crafts', () => {
     'Мужская роль',
     'Подбор актёров',
   ]);
+});
+
+test("the academy's additions to a name: the network, the host, the author", () => {
+  const c = 'outstanding-drama-series';
+  const cases: [string, string][] = [
+    ['Columbo NBC Sunday Mystery Movie', 'Columbo'],
+    ['Upstairs, Downstairs Masterpiece Theatre', 'Upstairs, Downstairs'],
+    ['Hamlet Hallmark Hall of Fa', 'Hamlet'],
+    ['The Daily Show With Jon Stewart', 'The Daily Show'],
+    ["Marvel's Daredevil", 'Daredevil'],
+    ['Steven Spielberg Presents Taken', 'Taken'],
+    ['Love, Death + Robots', 'Love, Death & Robots'],
+    ['Married...With Children', 'Married... with Children'],
+    ['McMillion$', 'McMillions'],
+    ['The Jack Benny Show', 'The Jack Benny Program'],
+  ];
+  for (const [academy, imdb] of cases) {
+    expect(
+      numbers(show(academy, [2001, c]), [[line(1, 'tvSeries', imdb, 2000), 1]]),
+    ).toEqual([1]);
+  }
+});
+
+test('a short is the last of the namesakes; a documentary category is a documentary`s', () => {
+  const imdb: [string, number][] = [
+    [line(1, 'short', 'The War', 2007, 0, 'Documentary'), 9999],
+    [line(2, 'movie', 'War', 2007), 9999],
+    [line(3, 'tvMiniSeries', 'The War', 2007, 2007, 'Documentary'), 5],
+  ];
+  const c = 'outstanding-directing-for-nonfiction-programming';
+  expect(numbers(show('The War', [2008, c]), imdb)).toEqual([3]);
 });
 
 test('the file keeps the shows; one of another shape gives none', () => {

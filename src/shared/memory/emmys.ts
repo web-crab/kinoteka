@@ -30,7 +30,8 @@ const decode = (s: string) =>
 /** Страница сериала; null — это не она (сайт поменял вид или ответил чем-то другим). */
 export function readShow(html: string): EmmyShow | null {
   const title = /<title>([^<]*?)\s*\|[^<]*Emmy Awards/.exec(html)?.[1];
-  if (!title) return null;
+  // «N/A» — личные награды первых лет, без сериала.
+  if (!title || title === 'N/A') return null;
   const entries = html
     .split(/<div class="nomination-item[ "]/)
     .slice(1)
@@ -133,30 +134,114 @@ export const nameKey = (s: string) =>
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/&/g, ' and ')
+    .replace(/[&+]/g, ' and ')
+    .replace(/(?<=\p{L})\$/gu, 's')
+    .replace(/\.{2,}/g, ' ')
     .replace(/['’`.]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
-    .replace(/^(the|a|an) (?=.)/, '');
+    .replace(/^(the|a|an) (?=.)/, '')
+    .replace(/\btheater\b/g, 'theatre')
+    .replace(/^mister\b/, 'mr');
+
+/** Академия → IMDb, где правилом не взять. */
+const ALIASES: Record<string, string> = {
+  'jack benny show': 'jack benny program',
+  'sex and the city1': 'sex and the city',
+  'jury duty presents company retreat': 'jury duty presents',
+  'law and order true crime the menendez murders': 'law and order true crime',
+  degrassi: 'degrassi the next generation',
+  'batman the series': 'batman the animated series',
+  'imaginationland south park': 'south park',
+  'trilogy samurai jack': 'samurai jack',
+  'come along with me adventure time': 'adventure time',
+  'prime suspect scent of darkness': 'prime suspect the scent of darkness',
+  'agatha christies poirot curtain poirots last case': 'poirot',
+  'good wilt hunting fosters home for imaginary friends':
+    'fosters home for imaginary friends',
+  'destination imagination fosters home for imaginary friends':
+    'fosters home for imaginary friends',
+  'wheres lazlo camp lazlo': 'camp lazlo',
+  'flip wilson show': 'flip',
+  'nbcs saturday night': 'saturday night live',
+  'love on the spectrum': 'love on the spectrum us',
+  'ge theatre': 'general electric theatre',
+  quincy: 'quincy me',
+  'roots the next generation': 'roots the next generations',
+  'jury duty': 'jury duty presents',
+  'anne frank': 'anne frank the whole story',
+  'north and south book 1': 'north and south book 1 north and south',
+  'north and south book i': 'north and south book 1 north and south',
+  'dahmer monster the jeffrey dahmer story': 'monster',
+  'monsters the lyle and erik menendez story': 'monster',
+  'el camino a breaking bad movie': 'el camino',
+  'carpool karaoke the series': 'carpool karaoke',
+  'return to cranford': 'cranford',
+  'disney mickey mouse': 'mickey mouse',
+  'disney gravity falls': 'gravity falls',
+  'disney phineas and ferb': 'phineas and ferb',
+  'disney prep and landing': 'prep and landing',
+  'star wars clone wars vol 2': 'star wars clone wars',
+  duckman: 'duckman private dick family man',
+  'buck rogers': 'buck rogers in the 25th century',
+  'kurt cobain montage of heck': 'cobain montage of heck',
+  'fyre the greatest party that never happened': 'fyre',
+  'laurel canyon a place in time': 'laurel canyon',
+  'traffic the miniseries': 'traffic',
+  'reefer madness': 'reefer madness the movie musical',
+  'librarian curse of the judas chalice':
+    'librarian iii the curse of the judas chalice',
+  'prime suspect 6 the last witness': 'prime suspect the last witness',
+  'positively true adventures of the alleged texa':
+    'positively true adventures of the alleged texas cheerleader murdering mom',
+  'nicholas nickleby': 'life and adventures of nicholas nickleby',
+  'living planet a portrait of the earth': 'living planet',
+  'phil silver show': 'phil silvers show',
+  palmerstown: 'palmerstown usa',
+  'us steel hour': 'united states steel hour',
+  'philco tv playhouse': 'philco television playhouse',
+  'du pont show of the month': 'dupont show of the month',
+  'du pont show of the week': 'dupont show of the week',
+  'ford startime': 'startime',
+};
 
 /**
- * Под какими названиями искать: `exact` — само название, без скобок и без имени цикла;
- * `parts` — до и после двоеточия, для сезона антологии («American Horror Story: Coven»,
- * «The Assassination of Gianni Versace: American Crime Story»): на IMDb это один сериал.
+ * Канал или цикл, которые академия дописывает к названию, иногда обрывая: «Columbo NBC
+ * Sunday Mystery Movie», «Upstairs, Downstairs Masterpiece Theatre».
  */
-export function keysOf(title: string): { exact: string[]; parts: string[] } {
+const SLOT =
+  /(?<=\S)[\s:,–—-]+(An? )?(ABC|NBC|CBS|Hallmark Hall|Masterpiece|MASTERPIECE|Great Performances?|Hollywood Television|Bell System|Special World Premiere|World Premiere|Movie of the Week|The Big Event|(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day (Night )?Movie)\b.*$/;
+
+/** Чьё это: «Marvel's Daredevil», «Tennessee Williams' …», «Steven Spielberg Presents Taken». */
+const OWNER = /^.{3,40}?(['’]s|s['’]|\bPresents:?)\s+(?=\S)/;
+
+/**
+ * Под какими названиями искать: `exact` — само название, без скобок, канала и автора;
+ * `series` — без ведущего («The Daily Show With Jon Stewart»), только у сериалов; `parts` —
+ * до и после двоеточия, для сезона антологии («American Horror Story: Coven», «The
+ * Assassination of Gianni Versace: American Crime Story»): на IMDb это один сериал.
+ */
+export function keysOf(title: string): {
+  exact: string[];
+  series: string[];
+  parts: string[];
+} {
   const bare = title
-    .replace(/\s*\([^)]*\)/g, '')
-    .replace(/[\s:,–—-]*\bHallmark Hall of Fame\b[\s:,–—-]*/i, ' ');
-  // «Armistead Maupin's Tales of the City» — на IMDb без автора.
-  const own = bare.replace(/^.{3,40}?['’]s\s+(?=\S+\s+\S)/, '');
-  const exact = [...new Set([title, bare, own].map(nameKey))].filter(Boolean);
+    .replace(/\s*[([][^)\]]*[)\]]?/g, '')
+    .replace(SLOT, '')
+    .trim();
+  const keys = [title, bare, bare.replace(OWNER, '')].map(nameKey);
+  const exact = [...new Set(keys.flatMap((k) => [ALIASES[k] ?? k, k]))].filter(
+    Boolean,
+  );
+  const host = bare.replace(OWNER, '').replace(/(\s+With\s|\/).*$/i, '');
+  const series = [nameKey(host)].filter((k) => k && !exact.includes(k));
   const halves = bare.split(/:\s+|\s[-–—]\s/);
   const parts =
     halves.length > 1
       ? [halves[0]!, halves.at(-1)!].map(nameKey).filter((k) => k.length > 2)
       : [];
-  return { exact, parts };
+  return { exact, series, parts };
 }
 
 /** Кандидат из IMDb. */
@@ -167,6 +252,8 @@ export interface Named {
   year: number;
   /** Год окончания сериала; 0 — идёт или не известен. */
   end: number;
+  /** Документальный, по жанрам IMDb. */
+  factual: boolean;
   votes: number;
 }
 
@@ -181,10 +268,12 @@ function airedBy(year: number, t: Named): boolean {
 
 const IS_SERIES = /(comedy|drama|variety|reality|animated|nonfiction).*series/;
 const IS_SINGLE = /movie|special|miniseries|limited/;
+const IS_DOCUMENTARY = /documentary|non-?fiction/;
 
 /**
  * Чья это награда среди тёзок: шёл в год церемонии, по типу подходит к её категориям, больше
- * голосов; прокатный фильм — последним. Null — никто.
+ * голосов. Документальной категории — документальный; прокатный фильм — после телевизионных;
+ * короткий метр и видео — последними.
  */
 export function pickNamed(
   year: number,
@@ -195,12 +284,13 @@ export function pickNamed(
     (c) => IS_SERIES.test(c) && !IS_SINGLE.test(c),
   );
   const single = !series && categories.some((c) => IS_SINGLE.test(c));
-  const rank = (t: Named) => {
-    if (t.type === 'movie') return 0;
-    return (series && t.type === 'tvSeries') ||
-      (single && t.type !== 'tvSeries')
-      ? 2
-      : 1;
+  const factual = !series && categories.some((c) => IS_DOCUMENTARY.test(c));
+  const rank = ({ type, factual: real }: Named) => {
+    if (type === 'short' || type === 'video') return 0;
+    if (factual) return real ? 2 : 1;
+    if (type === 'movie') return 1;
+    const suits = type === 'tvSeries' ? series : single;
+    return suits ? 3 : 2;
   };
   return (
     named
@@ -214,7 +304,7 @@ export function pickNamed(
  * самой на IMDb нет, половина её названия привела бы к чужому сериалу.
  */
 const IS_EVENT =
-  /variety-special|comedy-special|special-class|special-event|interactive|documentary|non-?fiction|short-form/;
+  /variety-special|comedy-special|special-class|special-event|interactive|(documentary|nonfiction)-special|short-form/;
 
 /** Сериал академии на IMDb в год церемонии; null — не нашёлся. */
 export function findShow(
@@ -223,18 +313,24 @@ export function findShow(
   categories: readonly string[],
   namesakes: (key: string) => readonly Named[],
 ): Named | null {
-  const { exact, parts } = keysOf(title);
-  for (const key of exact) {
-    const found = pickNamed(year, categories, namesakes(key));
-    if (found) return found;
-  }
-  if (categories.some((c) => IS_EVENT.test(c))) return null;
-  for (const key of parts) {
-    const found = pickNamed(
+  const { exact, series, parts } = keysOf(title);
+  const onAir = (key: string) =>
+    pickNamed(
       year,
       categories,
       namesakes(key).filter((t) => t.type === 'tvSeries'),
     );
+  for (const key of exact) {
+    const found = pickNamed(year, categories, namesakes(key));
+    if (found) return found;
+  }
+  for (const key of series) {
+    const found = onAir(key);
+    if (found) return found;
+  }
+  if (categories.some((c) => IS_EVENT.test(c))) return null;
+  for (const key of parts) {
+    const found = onAir(key);
     if (found) return found;
   }
   return null;
@@ -256,14 +352,15 @@ const NAMED = new Set([
 export function nameIndex(shows: Iterable<EmmyShow>) {
   const wanted = new Set(
     [...shows].flatMap((s) => {
-      const { exact, parts } = keysOf(s.title);
-      return [...exact, ...parts];
+      const { exact, series, parts } = keysOf(s.title);
+      return [...exact, ...series, ...parts];
     }),
   );
   const index = new Map<string, Named[]>();
   return {
     add(line: string, votes: number) {
-      const [id, type, title, orig, , year, end] = line.split('\t');
+      const [id, type, title, orig, , year, end, , genres = ''] =
+        line.split('\t');
       const imdb = Number(/^tt(\d+)$/.exec(id ?? '')?.[1]);
       if (!imdb || !type || !NAMED.has(type)) return;
       const t: Named = {
@@ -271,6 +368,7 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
         type,
         year: Number(year) || 0,
         end: Number(end) || 0,
+        factual: genres.includes('Documentary'),
         votes,
       };
       for (const key of new Set([title, orig].map((s) => nameKey(s ?? '')))) {
