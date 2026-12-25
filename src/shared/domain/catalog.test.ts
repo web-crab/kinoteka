@@ -9,6 +9,7 @@ import {
   deleteTag,
   fix,
   kindOf,
+  moveTag,
   removeItem,
   renameTag,
   setStatus,
@@ -182,6 +183,26 @@ describe('recipes', () => {
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
     removeItem('movie:603')(c);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('moveTag puts a tag before another or at the end; tags found only on items take part', () => {
+    const start = () => {
+      const c = fix({ items: [], tags: ['а', 'б', 'в'] });
+      c.items.push({ id: 'movie:1', tags: ['г'] } as Item);
+      return c;
+    };
+    const moved = (tag: string, before: string | null) => {
+      const c = start();
+      moveTag(tag, before)(c);
+      return allTags(c);
+    };
+    expect(moved('в', 'а')).toEqual(['в', 'а', 'б', 'г']);
+    expect(moved('а', 'в')).toEqual(['б', 'а', 'в', 'г']);
+    expect(moved('а', null)).toEqual(['б', 'в', 'г', 'а']);
+    expect(moved('г', 'б')).toEqual(['а', 'г', 'б', 'в']);
+    // Пока правка ждала, тег удалили на другом устройстве: порядок не трогаем.
+    expect(moved('нет', 'а')).toEqual(['а', 'б', 'в', 'г']);
+    expect(moved('а', 'нет')).toEqual(['а', 'б', 'в', 'г']);
   });
 
   it('renameTag merges into an existing tag', () => {

@@ -147,26 +147,25 @@ describe('the shelves of the home page', () => {
     expect(build(many(2)).carousel).toEqual([]);
   });
 
-  it('short films: up to 2 h, films alone, the best first; the link opens just them, in that order', () => {
+  it('short films and cartoons: up to 2 h, no series, the best first; the link opens just them, in that order', () => {
     const short = [
       card({ minutes: 120, rating: 6 }),
       card({ minutes: 80, rating: 8 }),
       card({ minutes: 95, rating: 7 }),
+      card({ minutes: 80, rating: 5, kind: 'cartoon' }),
     ];
     const rest = [
       card({ minutes: 121 }),
       card({ minutes: 0 }),
       card({ minutes: 45, kind: 'series' }),
-      card({ minutes: 80, kind: 'cartoon' }),
     ];
     const shelf = find(build([...short, ...rest]), 'short')!;
     expect(new Set(ids(shelf.cards))).toEqual(
       new Set(short.map((c) => c.item.id)),
     );
-    expect(shelf.count).toBe(3);
+    expect(shelf.count).toBe(4);
     expect(toSearch(shelf.to!)).toEqual({
       st: 'later',
-      kind: 'film',
       len: 'short',
       by: 'score',
     });
@@ -196,7 +195,7 @@ describe('the shelves of the home page', () => {
     );
   });
 
-  it('the lists of the user are no shelves: they stand in the left column', () => {
+  it('tags are no shelves: they stand in the left column', () => {
     expect(
       build(many(4, { tags: ['вдвоём'] })).shelves.map((s) => s.key),
     ).toEqual([]);

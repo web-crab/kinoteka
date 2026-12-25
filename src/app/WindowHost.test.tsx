@@ -79,11 +79,9 @@ it('a sheet over the window closes back to it', async () => {
   });
   await screen.findByRole('dialog', { name: 'Матрица' });
   await act(() =>
-    router.navigate({ to: '/movie/$id/settings', params: { id: 603 } }),
+    router.navigate({ to: '/movie/$id/tags', params: { id: 603 } }),
   );
-  expect(
-    await screen.findByRole('heading', { name: 'Настройки' }),
-  ).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
   expect(document.querySelector('dialog[open]')).not.toBeNull();
   // The window stays under the sheet.
   expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();

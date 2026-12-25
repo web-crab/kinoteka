@@ -15,16 +15,17 @@ it('a direct link: Esc puts the catalog in place of the window', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-it('«Закрыть» of a sheet goes one step back: to the window beneath', async () => {
+it('«Закрыть» of a sheet goes one step back: to the sheet beneath', async () => {
   const { user, router } = await renderApp({
-    path: '/movie/603/settings',
-    beneath: ['/', '/movie/603'],
+    path: '/tags',
+    beneath: ['/', '/settings'],
   });
-  await screen.findByRole('heading', { name: 'Настройки' });
+  await screen.findByRole('heading', { name: 'Теги' });
   expect(screen.queryByRole('button', { name: '← Назад' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Закрыть' }));
-  expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
-  expect(router.state.location.pathname).toBe('/movie/603');
+  expect(
+    await screen.findByRole('heading', { name: 'Настройки' }),
+  ).toBeVisible();
   expect(router.state.location.state.__TSR_index).toBe(1);
 });
 

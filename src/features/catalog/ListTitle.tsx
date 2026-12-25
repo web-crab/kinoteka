@@ -22,7 +22,7 @@ const records = (n: number) => plural(n, 'запись', 'записи', 'зап
 const MENU_ITEM =
   'flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap hover:bg-mauve-800 active:scale-[0.98] motion-safe:transition-transform';
 
-/** Поле на месте названия; имя другого списка сперва спрашивает, объединить ли их. */
+/** Поле на месте названия; имя другого тега сперва спрашивает, объединить ли их. */
 function RenameForm(props: { tag: string; onDone(): void }) {
   const { tag, onDone } = props;
   const services = useServices();
@@ -30,7 +30,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   const here = useCatalogPlace();
   const goTo = useGoTo();
   const [draft, setDraft] = useState(tagLabel(tag));
-  // Список, с которым этот объединится: о нём спросило первое «Сохранить».
+  // Тег, с которым этот объединится: о нём спросило первое «Сохранить».
   const [merge, setMerge] = useState<string | null>(null);
   const submit = () => {
     const name = cleanTag(draft);
@@ -54,7 +54,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     );
     if (other !== undefined) {
       services.notify(
-        `Список «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
+        `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
       );
     }
     onDone();
@@ -62,8 +62,10 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   };
   return (
     <form
-      aria-label="Переименовать список"
-      className="mb-5 flex flex-wrap items-center gap-2"
+      aria-label="Переименовать тег"
+      // На компьютере поле выше названия и выступает из его строки, как «⋯»: страница
+      // под ним не сдвигается.
+      className="mb-5 flex flex-wrap items-center gap-2 lg:-mt-2.5 lg:mb-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -76,7 +78,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     >
       <input
         autoFocus
-        aria-label="Название списка"
+        aria-label="Название тега"
         autoComplete="off"
         enterKeyHint="done"
         maxLength={30}
@@ -98,7 +100,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
         className="m-0 w-full text-sm text-mauve-300 empty:hidden"
       >
         {merge !== null &&
-          `Список «${tagLabel(merge)}» уже есть, в нём ${records(
+          `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
             tagLists(catalog).find((f) => f.tag === merge)?.count ?? 0,
           )}. Объединить их в один?`}
       </p>
@@ -136,16 +138,16 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
     <div
       ref={ref}
       role="group"
-      aria-label="Удалить список"
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[14px] bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:w-[340px] lg:rounded-[14px] lg:pb-4"
+      aria-label="Удалить тег"
+      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[14px] bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:right-0 lg:mt-2 lg:w-[340px] lg:rounded-[14px] lg:pb-4"
     >
       <p className="m-0 font-semibold break-words">
-        Удалить список «{tagLabel(tag)}»?
+        Удалить тег «{tagLabel(tag)}»?
       </p>
       <p className="m-0 mt-1 text-sm text-mauve-400">
         {count
           ? `${records(count)} ${count % 10 === 1 && count % 100 !== 11 ? 'останется' : 'останутся'} в кинотеке.`
-          : 'Он пустой.'}
+          : 'С ним нет записей.'}
       </p>
       <div className="mt-3.5 flex gap-2">
         <button
@@ -156,8 +158,8 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
               deleteTag(tag),
               commitMessage.deleteTag(tag),
             );
-            services.notify(`Список «${tagLabel(tag)}» удалён`);
-            // Под удалённым — последний статус; его имени в адресе не остаётся.
+            services.notify(`Тег «${tagLabel(tag)}» удалён`);
+            // Под удалённым тегом — последний статус; имени тега в адресе не остаётся.
             goTo(pickList(here, here.view.st));
           }}
         >
@@ -177,7 +179,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
 }
 
 /**
- * Название списка со счётчиком; у своего — «⋯» рядом: переименовать и удалить.
+ * Название списка со счётчиком; у списка тега справа «⋯»: переименовать и удалить.
  * Переименование идёт в поле на месте названия, удаление спрашивает; записи остаются в
  * кинотеке. Статус (`tag` — null) — просто название.
  */
@@ -189,7 +191,7 @@ export function ListTitle(props: {
   className?: string;
 }) {
   const { tag } = props;
-  // Начатое относится к своему списку: открыли другой — его нет.
+  // Начатое относится к своему тегу: открыли другой — его нет.
   const [doing, setDoing] = useState<{
     tag: string;
     what: 'rename' | 'delete';
@@ -222,24 +224,26 @@ export function ListTitle(props: {
   }
   if (what === 'rename') return <RenameForm tag={tag} onDone={stop} />;
   return (
-    <div ref={ref} className="relative mb-5 flex items-start gap-1.5">
+    <div
+      ref={ref}
+      className="relative mb-5 flex items-start justify-between gap-3"
+    >
       <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
-      <div className="-my-1.5">
+      <div className="-my-2 flex-none">
         <Dropdown
-          name="Список"
-          align="left"
+          name="Тег"
           label={
             <>
               <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
-              <span className="sr-only">Изменить список</span>
+              <span className="sr-only">Изменить тег</span>
             </>
           }
           className={(open) =>
             cx(
-              'grid size-9 place-items-center rounded-[9px] active:scale-[0.97] motion-safe:transition-transform',
+              'grid size-10 place-items-center rounded-xl active:scale-[0.97] motion-safe:transition-transform',
               open
-                ? 'bg-mauve-800 text-mauve-50'
-                : 'text-mauve-400 hover:bg-mauve-900 hover:text-mauve-100',
+                ? 'bg-mauve-700 text-mauve-50'
+                : 'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
             )
           }
         >
@@ -257,7 +261,7 @@ export function ListTitle(props: {
             onClick={() => setDoing({ tag, what: 'delete' })}
           >
             <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
-            Удалить список
+            Удалить тег
           </button>
         </Dropdown>
       </div>

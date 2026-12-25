@@ -47,7 +47,7 @@ const RESET =
   'inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:-mr-3';
 
 /**
- * Стрелки пульта в шапке, её ряды: «⋯» своего списка, типы с порядком, под ними чипы (в
+ * Стрелки пульта в шапке, её ряды: «⋯» тега, типы с порядком, под ними чипы (в
  * узком окне их ряд переносится, и рядов два). Пространственная навигация браузера берёт
  * ближайшее в сторону стрелки, а на широком экране телевизора это карточка: → с
  * последнего типа не попадала в порядок, ↓ с порядка — в фильтры. Здесь ← и → идут по
@@ -226,7 +226,7 @@ export function ListHead(props: {
   }, [chosen]);
   const onKeyDown = (e: KeyboardEvent) =>
     walk(e, [
-      // «⋯» своего списка; у поля и вопроса на его месте — их кнопки.
+      // «⋯» тега; у поля и вопроса на его месте — их кнопки.
       ...lines(stops(title.current, 'button')),
       // От порядка — только кнопка: ссылки его открытого меню висят под ней.
       [...stops(types.current, CHOICE), ...stops(tools.current, 'button')],

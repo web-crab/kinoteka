@@ -11,10 +11,10 @@ import { pickTag } from '../../shared/domain/place';
 import { useGoTo } from './useGoTo';
 
 /**
- * «Добавить список»: на компьютере строка под последним списком колонки, на телефоне «+»,
- * закреплённый у правого края ряда списков. Нажатая, превращается в поле (на телефоне — на
- * месте всего ряда). Новый список сразу открывается, пустой; имя, которое уже есть,
- * открывает тот список. Esc и уход с пустого поля возвращают кнопку.
+ * «Новый тег»: на компьютере строка под последним тегом колонки, на телефоне «+»,
+ * закреплённый у правого края ряда тегов. Нажатая, превращается в поле (на телефоне — на
+ * месте всего ряда). Новый тег сразу открывается своим списком, пустым; имя, которое уже
+ * есть, открывает тот тег. Esc и уход с пустого поля возвращают кнопку.
  */
 export function AddTag(props: {
   adding: boolean;
@@ -38,7 +38,7 @@ export function AddTag(props: {
     const same = findTag(catalog, name);
     if (same === undefined) {
       services.catalog.change(createTag(name), commitMessage.createTag(name));
-      // Всех типов и без фильтров: пустой список не должен прятать то, что в него положат.
+      // Всех типов и без фильтров: список нового тега не должен прятать то, что им отметят.
       const view = { ...here.view, kd: 'all' as const };
       goTo({ view, searching: false, q: '', tag: name });
     } else goTo(pickTag(here, same));
@@ -58,7 +58,7 @@ export function AddTag(props: {
   if (adding) {
     return (
       <form
-        aria-label="Новый список"
+        aria-label="Новый тег"
         className="flex gap-1.5 pb-2.5 lg:mt-0.5 lg:pb-0"
         onSubmit={(e) => {
           e.preventDefault();
@@ -75,8 +75,8 @@ export function AddTag(props: {
       >
         <input
           autoFocus
-          aria-label="Название списка"
-          placeholder="Название списка"
+          aria-label="Название тега"
+          placeholder="Название тега"
           autoComplete="off"
           enterKeyHint="done"
           maxLength={30}
@@ -109,7 +109,7 @@ export function AddTag(props: {
           aria-hidden="true"
           className="flex-none"
         />
-        <span className="max-lg:sr-only">Добавить список</span>
+        <span className="max-lg:sr-only">Новый тег</span>
       </button>
     </div>
   );

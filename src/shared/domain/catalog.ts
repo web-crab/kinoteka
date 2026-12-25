@@ -37,9 +37,8 @@ export function itemOf(c: Catalog, id: string): Item | undefined {
 }
 
 /**
- * Имена всех списков пользователя. В данных и в коде список — тег (`tags`): так он назывался
- * до 25.12.2026, и формат файла прежний. Сначала сохранённые (среди них пустые), потом
- * найденные только на записях.
+ * Все теги каталога: сначала сохранённые (среди них пустые), потом найденные только на
+ * записях. Порядок — тот, в котором они стоят в колонке.
  */
 export function allTags(c: Catalog): string[] {
   return [
@@ -47,7 +46,7 @@ export function allTags(c: Catalog): string[] {
   ];
 }
 
-/** Список с этим именем, как бы ни отличался регистр: «Однажды» — это «однажды». */
+/** Тег с этим именем, как бы ни отличался регистр: «Однажды» — это «однажды». */
 export function findTag(c: Catalog, name: string): string | undefined {
   return allTags(c).find((t) => t.toLowerCase() === name.toLowerCase());
 }
@@ -87,14 +86,14 @@ export function setStatus(
 }
 
 /**
- * Список живёт, пока его не удалят: перед тем как запись уйдёт из него или из каталога,
+ * Тег живёт, пока его не удалят: перед тем как запись его лишится или уйдёт из каталога,
  * имена, которые держались только на записях, ложатся в сохранённые.
  */
 function keepTags(c: Catalog): void {
   c.tags = allTags(c);
 }
 
-/** Новый пустой список; такой уже есть — ничего. */
+/** Новый тег без записей; такой уже есть — ничего. */
 export function createTag(tag: string): Recipe {
   return (c) => {
     c.tags = [...new Set([...allTags(c), tag])];
@@ -128,7 +127,7 @@ export function removeItem(id: string): Recipe {
   };
 }
 
-/** Переименовывает список; имя другого списка объединяет их в один. */
+/** Переименовывает тег; имя другого тега объединяет их в один. */
 export function renameTag(from: string, to: string): Recipe {
   const swap = (t: string) => (t === from ? to : t);
   return (c) => {
@@ -140,7 +139,22 @@ export function renameTag(from: string, to: string): Recipe {
   };
 }
 
-/** Удаляет список; записи остаются в каталоге. */
+/**
+ * Ставит тег перед другим, `before` null — в конец. Любого из них уже нет (удалён на
+ * другом устройстве) — порядок прежний.
+ */
+export function moveTag(tag: string, before: string | null): Recipe {
+  return (c) => {
+    const tags = allTags(c);
+    const rest = tags.filter((t) => t !== tag);
+    const at = before === null ? rest.length : rest.indexOf(before);
+    if (at < 0 || rest.length === tags.length) return;
+    // Без toSpliced: браузер телевизора его не знает.
+    c.tags = [...rest.slice(0, at), tag, ...rest.slice(at)];
+  };
+}
+
+/** Удаляет тег; записи остаются в каталоге. */
 export function deleteTag(tag: string): Recipe {
   return (c) => {
     c.tags = c.tags.filter((t) => t !== tag);
@@ -158,6 +172,7 @@ export const commitMessage = {
   remove: (title: string) => `delete: ${title}`,
   createTag: (tag: string) => `new #${tag}`,
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
+  moveTag: (tag: string) => `move #${tag}`,
   deleteTag: (tag: string) => `delete #${tag}`,
   rezka: (host: string) => `rezka: ${host || '—'}`,
 };

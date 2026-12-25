@@ -5,13 +5,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
-import { cx } from '../../shared/lib/cx';
 
 /**
- * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под краем кнопки, на
- * телефоне — панель у нижнего края экрана, поверх полосы списков. Не шаг истории: закрывают
- * сделанный выбор, Esc, щелчок мимо и ушедший фокус. Закрывшись, меню оставляет фокус на
- * кнопке. ↓ и ↑ пульта ходят по кнопке и пунктам.
+ * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под правым краем
+ * кнопки (кнопка стоит у правого края страницы), на телефоне — панель у нижнего края
+ * экрана, поверх полосы статусов. Не шаг истории: закрывают сделанный выбор, Esc, щелчок
+ * мимо и ушедший фокус. Закрывшись, меню оставляет фокус на кнопке. ↓ и ↑ пульта ходят по
+ * кнопке и пунктам.
  */
 export function Dropdown(props: {
   /** О чём меню, для чтения с экрана и для панели телефона: «Порядок». */
@@ -22,8 +22,6 @@ export function Dropdown(props: {
   className: (open: boolean) => string;
   /** Пункты: ссылки или кнопки. */
   children: ReactNode;
-  /** Каким краем панель стоит под кнопкой на компьютере; обычно правым. */
-  align?: 'left' | 'right';
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -63,9 +61,9 @@ export function Dropdown(props: {
     wasOpen.current = open;
   }, [open]);
 
-  // Стрелки пульта в открытом меню. Браузер берёт ближайшее в сторону стрелки, а карточка под
-  // меню ближе следующего пункта: ↓ с первого уводила из меню и закрывала его. Здесь ↓ и ↑
-  // ходят по кнопке и пунктам, ← и → с пункта никуда не ведут.
+  // Стрелки пульта в открытом меню. Браузер берёт ближайшее в сторону стрелки, а карточка
+  // под меню ближе следующего пункта: ↓ с первого уводила из меню и закрывала его. Здесь ↓
+  // и ↑ ходят по кнопке и пунктам, ← и → с пункта никуда не ведут.
   const onKeyDown = (e: ReactKeyboardEvent) => {
     if (!open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const stops = [
@@ -115,10 +113,7 @@ export function Dropdown(props: {
               setOpen(false);
             }
           }}
-          className={cx(
-            'fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5',
-            props.align === 'left' ? 'lg:left-0' : 'lg:right-0',
-          )}
+          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5"
         >
           <p className="m-0 px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
             {props.name}

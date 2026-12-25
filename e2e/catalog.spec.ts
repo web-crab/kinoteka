@@ -55,7 +55,7 @@ test('a tag is a list of its own: its titles of every list; a list leaves it', a
   await expect(friends).not.toHaveAttribute('aria-current');
 });
 
-test('own lists: a new one from the navigation, filled from a window, renamed and deleted; its title stays', async ({
+test('tags: a new one from the navigation, put on a title in its window, renamed and deleted; the title stays', async ({
   page,
 }) => {
   await page.goto('?st=liked');
@@ -63,9 +63,9 @@ test('own lists: a new one from the navigation, filled from a window, renamed an
   const own = (name: string) => page.getByRole('link', { name, exact: true });
   const press = (name: string) =>
     page.getByRole('button', { name, exact: true }).click();
-  const field = page.getByRole('textbox', { name: 'Название списка' });
+  const field = page.getByRole('textbox', { name: 'Название тега' });
 
-  await press('Добавить список');
+  await press('Новый тег');
   await field.fill('Под ёлку');
   await field.press('Enter');
   await expect(own('Под ёлку 0')).toHaveAttribute('aria-current', 'page');
@@ -74,7 +74,7 @@ test('own lists: a new one from the navigation, filled from a window, renamed an
 
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
-  await press('Список');
+  await press('Тег');
   await press('Под ёлку');
   await page.keyboard.press('Escape');
   await page
@@ -83,7 +83,7 @@ test('own lists: a new one from the navigation, filled from a window, renamed an
     .click();
   await expect(cards(page)).toHaveCount(1);
 
-  await press('Изменить список');
+  await press('Изменить тег');
   await press('Переименовать');
   await field.fill('Праздники');
   await press('Сохранить');
@@ -91,12 +91,57 @@ test('own lists: a new one from the navigation, filled from a window, renamed an
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
 
-  await press('Изменить список');
-  await press('Удалить список');
+  await press('Изменить тег');
+  await press('Удалить тег');
   await press('Удалить');
   await expect(own('Праздники 1')).toHaveCount(0);
   await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(3);
+});
+
+test('the tags of the left column are put in order with the mouse; a drag opens nothing, the order is kept', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'the phone has a row, no column');
+  await page.goto('?st=liked');
+  await login(page);
+  const rows = page.getByRole('navigation', { name: 'Теги' });
+  const names = async () =>
+    (await rows.getByRole('link').allTextContents()).map((t) =>
+      t.replace(/\s*\d+$/, ''),
+    );
+  const row = (name: string) => rows.getByRole('link', { name });
+  /** Берёт строку за середину и отпускает у верхнего или нижнего края другой. */
+  const drag = async (from: string, to: string, edge: 'top' | 'bottom') => {
+    const a = (await row(from).boundingBox())!;
+    const b = (await row(to).boundingBox())!;
+    await page.mouse.move(a.x + 40, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      b.x + 40,
+      edge === 'top' ? b.y + 2 : b.y + b.height - 2,
+      { steps: 8 },
+    );
+    await page.mouse.up();
+  };
+  await expect(rows.getByRole('link')).toHaveCount(3);
+  expect(await names()).toEqual(['Пересмотреть', 'С друзьями', 'Однажды']);
+
+  await drag('Однажды', 'Пересмотреть', 'top');
+  await expect.poll(names).toEqual(['Однажды', 'Пересмотреть', 'С друзьями']);
+  await drag('Однажды', 'С друзьями', 'bottom');
+  await expect.poll(names).toEqual(['Пересмотреть', 'С друзьями', 'Однажды']);
+  await drag('С друзьями', 'Пересмотреть', 'top');
+  const last = ['С друзьями', 'Пересмотреть', 'Однажды'];
+  await expect.poll(names).toEqual(last);
+  // Перенос — не щелчок: открыт тот же список, а щелчок по строке по-прежнему открывает тег.
+  await expect(page).toHaveURL(/st=liked/);
+  await expect(cards(page)).toHaveCount(3);
+  await page.reload();
+  await expect(cards(page)).toHaveCount(3);
+  expect(await names()).toEqual(last);
+  await row('С друзьями').click();
+  await expect(row('С друзьями')).toHaveAttribute('aria-current', 'page');
 });
 
 test("a type's filters and the order of a list live in the address and survive a reload", async ({

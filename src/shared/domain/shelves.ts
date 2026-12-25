@@ -41,11 +41,11 @@ const SHELF_MIN = 3;
 const byScore = (cards: readonly Card[]): Card[] =>
   [...cards].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
 
-/** Выбор чипа «До 2 ч»: он есть только у фильмов, и полка — только фильмы. */
+/** Выбор чипа «До 2 ч»: подходят фильмы и мультфильмы. */
 const SHORT = { len: 'short' };
-/** Место полки коротких: фильмы «Напотом» с этим чипом, сначала лучшие. */
-const SHORT_FILMS = withRefine(
-  { view: { st: 'later', kd: 'film' }, searching: false, q: '' },
+/** Место полки коротких: всё «Напотом» с этим чипом, сначала лучшие. */
+const SHORT_LATER = withRefine(
+  { view: { st: 'later', kd: 'all' }, searching: false, q: '' },
   SHORT,
   'score',
 );
@@ -56,7 +56,7 @@ const SHORT_FILMS = withRefine(
  * порядке списка) и общего топ-250 без записей каталога (`unseen`, в порядке топа).
  * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка; запись
  * стоит на странице один раз, пока в её списке есть другие. Только «Последнее» — список
- * как есть: пять добавленных последними. Своих списков среди полок нет: они в колонке.
+ * как есть: пять добавленных последними. Тегов среди полок нет: они в колонке.
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
  */
 export function shelves(from: {
@@ -118,12 +118,8 @@ export function shelves(from: {
     ...shelf(
       'short',
       'Короткие: до 2 ч',
-      refineCards(
-        best.filter((c) => c.item.kind === 'film'),
-        SHORT,
-        'film',
-      ),
-      SHORT_FILMS,
+      refineCards(best, SHORT, 'all'),
+      SHORT_LATER,
     ),
     ...shelf('waiting', 'Давно ждут', dated),
     ...shelf('top', 'Из топ-250', from.unseen),

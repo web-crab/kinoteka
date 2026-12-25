@@ -5,7 +5,11 @@ import { cards, renderApp } from '../../test/renderApp';
 type App = Awaited<ReturnType<typeof renderApp>>;
 
 const FRIENDS = `/?tag=${encodeURIComponent('["с друзьями"]')}`;
-const field = () => screen.getByRole('textbox', { name: 'Название списка' });
+// Подписи, по которым тесты находят кнопки и поле.
+const NEW = 'Новый тег';
+const EDIT = 'Изменить тег';
+const DELETE = 'Удалить тег';
+const field = () => screen.getByRole('textbox', { name: 'Название тега' });
 const press = (user: App['user'], name: string) =>
   user.click(screen.getByRole('button', { name }));
 const search = ({ router }: App) => router.state.location.search;
@@ -13,9 +17,9 @@ const saved = ({ services }: App) => services.catalog.get().catalog;
 const tagsOf = (app: App, id: string) =>
   saved(app).items.find((i) => i.id === id)?.tags;
 
-/** Меню «⋯» у названия своего списка. */
+/** Меню «⋯» у названия списка тега. */
 async function choose(app: App, name: string) {
-  await press(app.user, 'Изменить список');
+  await press(app.user, EDIT);
   await press(app.user, name);
 }
 
@@ -26,9 +30,9 @@ async function rename(app: App, to: string) {
   await press(app.user, 'Сохранить');
 }
 
-it('«Добавить список» makes an empty list and opens it, every type and no filters', async () => {
+it('«Новый тег» makes a tag with no titles and opens its list, every type and no filters', async () => {
   const app = await renderApp({ path: '/?st=liked&kind=film&by=year' });
-  await press(app.user, 'Добавить список');
+  await press(app.user, NEW);
   expect(field()).toHaveFocus();
   await app.user.type(field(), '  Под   ёлку {Enter}');
   expect(saved(app).tags.at(-1)).toBe('Под ёлку');
@@ -38,15 +42,15 @@ it('«Добавить список» makes an empty list and opens it, every ty
     'page',
   );
   expect(cards()).toHaveLength(0);
-  expect(screen.getByRole('button', { name: 'Добавить список' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: NEW })).toHaveFocus();
   await waitFor(() =>
     expect(app.backend.remote.log()).toContain('new #Под ёлку'),
   );
 });
 
-it('a name the catalog has, in any case, opens that list and makes none', async () => {
+it('a name the catalog has, in any case, opens that tag and makes none', async () => {
   const app = await renderApp();
-  await press(app.user, 'Добавить список');
+  await press(app.user, NEW);
   await app.user.type(field(), 'С Друзьями{Enter}');
   await waitFor(() => expect(search(app)).toEqual({ tag: ['с друзьями'] }));
   expect(app.services.catalog.busy()).toBe(false);
@@ -54,16 +58,16 @@ it('a name the catalog has, in any case, opens that list and makes none', async 
 
 it('Esc takes the field away and makes nothing', async () => {
   const app = await renderApp();
-  await press(app.user, 'Добавить список');
+  await press(app.user, NEW);
   await app.user.type(field(), 'черн{Escape}');
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(app.services.catalog.busy()).toBe(false);
 });
 
-it('only a list of the user’s own can be changed', async () => {
+it('only the list of a tag can be changed: a status has no menu', async () => {
   await renderApp({ path: '/?st=liked' });
   expect(cards()).toHaveLength(3);
-  expect(screen.queryByRole('button', { name: 'Изменить список' })).toBeNull();
+  expect(screen.queryByRole('button', { name: EDIT })).toBeNull();
 });
 
 it('a rename keeps the titles, the place in the column and the list open, its address replaced', async () => {
@@ -77,10 +81,10 @@ it('a rename keeps the titles, the place in the column and the list open, its ad
   expect(screen.getByRole('heading', { name: 'Компания 2' })).toBeVisible();
   expect(cards()).toHaveLength(2);
   expect(app.router.state.location.state.__TSR_index).toBe(0);
-  expect(screen.getByRole('button', { name: 'Изменить список' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: EDIT })).toHaveFocus();
 });
 
-it('a rename into another list asks before it merges them; another name forgets the question', async () => {
+it('a rename into another tag asks before it merges them; another name forgets the question', async () => {
   const app = await renderApp({ path: FRIENDS });
   await rename(app, ' #Пересмотреть ');
   // Ещё ничего не сохранено: вопрос.
@@ -116,14 +120,14 @@ it('an untouched or empty name saves nothing', async () => {
 it('a deletion asks first, leaves the titles in the catalog and shows the last list', async () => {
   const app = await renderApp({ path: FRIENDS, view: { st: 'liked' } });
   const before = saved(app).items.length;
-  await choose(app, 'Удалить список');
-  const ask = () => screen.queryByRole('group', { name: 'Удалить список' });
+  await choose(app, DELETE);
+  const ask = () => screen.queryByRole('group', { name: DELETE });
   expect(ask()).toBeVisible();
   await press(app.user, 'Отмена');
   expect(ask()).toBeNull();
   expect(app.services.catalog.busy()).toBe(false);
 
-  await choose(app, 'Удалить список');
+  await choose(app, DELETE);
   await app.user.click(within(ask()!).getByRole('button', { name: 'Удалить' }));
   expect(saved(app).tags).toEqual(['пересмотреть', 'однажды']);
   expect(saved(app).items).toHaveLength(before);

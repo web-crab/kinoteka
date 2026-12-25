@@ -1,24 +1,59 @@
-import { useEffect, useRef } from 'react';
-import { useCatalog, useCatalogPlace } from '../../app/context';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
+import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { pickTag, tagOf } from '../../shared/domain/place';
+import { cx } from '../../shared/lib/cx';
 import { FILTER_BUTTON, FilterLabel, GROUP_LABEL } from './KindTabs';
 import { PlaceLink } from './PlaceLink';
 
 const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50`;
 
+/** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
+const DRAGGED =
+  'relative z-10 cursor-grabbing bg-mauve-800! text-mauve-50! shadow-[0_8px_24px_rgb(0_0_0/0.55)] transition-none!';
+
+/** Сколько мышь проходит с нажатой кнопкой, прежде чем щелчок станет перетаскиванием. */
+const SLOP = 5;
+
+/** Строка, которую тащат: откуда, куда встанет и где она сейчас. */
+interface Drag {
+  tag: string;
+  from: number;
+  to: number;
+  /** Сдвиг строки за мышью, в пределах списка. */
+  dy: number;
+  /** Шаг строк: высота с зазором. */
+  step: number;
+}
+
+/** Сдвиг строки `i`, пока одну из строк тащат: соседи расступаются на шаг. */
+function shiftOf(drag: Drag, i: number): number {
+  if (i === drag.from) return drag.dy;
+  if (drag.from < i && i <= drag.to) return -drag.step;
+  if (drag.to <= i && i < drag.from) return drag.step;
+  return 0;
+}
+
 /**
- * Списки пользователя (в данных — теги): открыт один, в нём записи из всех статусов, у
- * каждого счётчик; пустые тоже на месте. На телефоне — ряд под поиском, на компьютере —
- * строки левой колонки. `alone`: в ряду телефона перед ними ничего нет.
+ * Теги как списки: открыт один, в нём записи из всех статусов, у каждого счётчик; пустые
+ * тоже на месте. На телефоне — ряд под поиском, на компьютере — строки левой колонки; их
+ * порядок меняют, перетаскивая строку мышью (в ряду телефона и с пульта порядок не меняют).
+ * `alone`: в ряду телефона перед ними ничего нет.
  */
 export function TagFilter(props: { alone?: boolean }) {
+  const services = useServices();
   const { catalog } = useCatalog();
   const here = useCatalogPlace();
   const tags = tagLists(catalog);
   const current = tagOf(here);
   const ref = useRef<HTMLElement>(null);
-  // Новый список встаёт в конец: ряд телефона и длинная колонка сами долистывают до него.
+  // Новый тег встаёт в конец: ряд телефона и длинная колонка сами долистывают до него.
   const shown = useRef(current);
   useEffect(() => {
     if (current !== null && current !== shown.current) {
@@ -29,26 +64,144 @@ export function TagFilter(props: { alone?: boolean }) {
     }
     shown.current = current;
   }, [current]);
+
+  const [drag, setDrag] = useState<Drag | null>(null);
+  // Строка, которую отпустили на новом месте: порядок уже новый, а она ещё там, где её
+  // отпустили, и доезжает оттуда. Пока она здесь, строки стоят без анимации: порядок и
+  // сдвиги меняются разом, и переход от сдвига к нулю дёрнул бы соседей.
+  const [drop, setDrop] = useState<{ tag: string; dy: number } | null>(null);
+  const stopRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopRef.current?.(), []);
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    const nav = e.currentTarget;
+    // Только мышь и только колонка: ряд телефона листают пальцем.
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (getComputedStyle(nav).flexDirection !== 'column') return;
+    const rows = [...nav.querySelectorAll<HTMLElement>('a')];
+    const from = rows.findIndex((row) => row.contains(e.target as Node));
+    const [first, second] = rows;
+    if (from < 0 || !first || !second) return;
+    const names = tags.map((f) => f.tag);
+    const tag = names[from];
+    if (tag === undefined || names.length !== rows.length) return;
+    const step = second.offsetTop - first.offsetTop;
+    // От верха колонки, а не экрана: прокрутка колонки во время переноса ничего не сбивает.
+    const y = (ev: { clientY: number }) =>
+      ev.clientY - nav.getBoundingClientRect().top;
+    const start = y(e);
+    let moved = false;
+    // Esc посреди переноса: строка уже на месте, а кнопка мыши ещё нажата.
+    let cancelled = false;
+    const place = (ev: PointerEvent) => {
+      const dy = Math.max(
+        -from * step,
+        Math.min((rows.length - 1 - from) * step, y(ev) - start),
+      );
+      return { dy, to: from + Math.round(dy / step) };
+    };
+    // Слушатели окна живут, пока кнопка мыши нажата; `stop` снимает их все.
+    let stop = () => {};
+    // Назад на своё место: строка и соседи доезжают сами, порядок прежний.
+    const giveUp = () => {
+      stop();
+      if (moved && !cancelled) setDrag(null);
+    };
+    const onMove = (ev: PointerEvent) => {
+      // Кнопку отпустили там, откуда событие не пришло (за окном, над меню браузера).
+      if (!(ev.buttons & 1)) {
+        giveUp();
+        return;
+      }
+      if (cancelled || (!moved && Math.abs(y(ev) - start) < SLOP)) return;
+      moved = true;
+      setDrag({ tag, from, step, ...place(ev) });
+    };
+    const onUp = (ev: PointerEvent) => {
+      stop();
+      if (!moved) return;
+      // Строка — ссылка, и отпущенная кнопка мыши стала бы щелчком по ней: перенос тега
+      // его не открывает.
+      const swallow = (click: MouseEvent) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, true));
+      if (cancelled) return;
+      const { dy, to } = place(ev);
+      setDrag(null);
+      if (to === from) return;
+      // Сначала строка стоит на новом месте со сдвигом до точки, где её отпустили, без
+      // анимации; после первого кадра сдвиг снимается, и она доезжает.
+      setDrop({ tag, dy: dy - (to - from) * step });
+      requestAnimationFrame(() => requestAnimationFrame(() => setDrop(null)));
+      const rest = names.filter((t) => t !== tag);
+      services.catalog.change(
+        moveTag(tag, rest[to] ?? null),
+        commitMessage.moveTag(tag),
+      );
+    };
+    // Esc возвращает строку на место и дальше не идёт: окно под колонкой не закрывается.
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape' || !moved || cancelled) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cancelled = true;
+      setDrag(null);
+    };
+    stop = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', giveUp);
+      window.removeEventListener('blur', giveUp);
+      window.removeEventListener('keydown', onKey, true);
+      stopRef.current = null;
+    };
+    stopRef.current?.();
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', giveUp);
+    window.addEventListener('blur', giveUp);
+    window.addEventListener('keydown', onKey, true);
+    stopRef.current = () => stop();
+  };
+
   return (
     <nav
       ref={ref}
-      aria-label="Списки"
-      className="flex flex-none gap-1 lg:mt-5 lg:flex-col lg:gap-0.5"
+      aria-label="Теги"
+      onPointerDown={onPointerDown}
+      // Ссылку браузер тащит и сам, вместе с адресом: здесь строку ведёт только мышь.
+      onDragStart={(e) => e.preventDefault()}
+      className="flex flex-none gap-1 lg:mt-5 lg:flex-col lg:gap-0.5 lg:select-none"
     >
       {!props.alone && tags.length > 0 && (
         <span className="mt-1.5 mr-1 h-[22px] w-px flex-none bg-mauve-800 lg:hidden" />
       )}
-      <p className={GROUP_LABEL}>Списки</p>
-      {tags.map((f) => (
-        <PlaceLink
-          key={f.tag}
-          to={pickTag(here, f.tag)}
-          current={f.tag === current}
-          className={TAG_BUTTON}
-        >
-          <FilterLabel name={tagLabel(f.tag)} count={f.count} />
-        </PlaceLink>
-      ))}
+      <p className={GROUP_LABEL}>Теги</p>
+      {tags.map((f, i) => {
+        const shift = drag
+          ? shiftOf(drag, i)
+          : drop?.tag === f.tag
+            ? drop.dy
+            : 0;
+        return (
+          <PlaceLink
+            key={f.tag}
+            to={pickTag(here, f.tag)}
+            current={f.tag === current}
+            className={cx(
+              TAG_BUTTON,
+              drag?.tag === f.tag && DRAGGED,
+              drop && 'transition-none!',
+            )}
+            style={shift ? { transform: `translateY(${shift}px)` } : undefined}
+          >
+            <FilterLabel name={tagLabel(f.tag)} count={f.count} />
+          </PlaceLink>
+        );
+      })}
     </nav>
   );
 }

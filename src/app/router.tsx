@@ -14,6 +14,7 @@ import { PersonPage } from '../features/person/PersonPage';
 import { PhotoViewer } from '../features/person/Photos';
 import { Trailer } from '../features/title/Trailer';
 import SettingsPage from '../features/settings/SettingsPage';
+import TagsPage from '../features/tags/TagsPage';
 import { StillViewer } from '../features/title/Stills';
 import { readSeason, type SeasonSearch } from '../shared/domain/season';
 import { TitlePage } from '../features/title/TitlePage';
@@ -23,11 +24,10 @@ import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
 import type { Services } from './services';
-import { windowAt } from './overlay';
 import { SheetHost } from './SheetHost';
 import { WindowHost } from './WindowHost';
 
-/** Что видит каждый маршрут: сервисы и их клиент запросов. */
+/** What every route sees: the services and their query client. */
 export interface RouterContext {
   services: Services;
   queryClient: QueryClient;
@@ -36,8 +36,8 @@ export interface RouterContext {
 const BASE = import.meta.env.BASE_URL;
 
 /**
- * Каталог — корень: он остаётся под каждым окном и листом, а его место (список или поиск,
- * тип, запрос) — параметры адреса.
+ * The catalog is the root: it stays under every window and sheet, and its place (the
+ * list or the search, the type, the tags, the query) is the address's search.
  */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   validateSearch: readCatalogSearch,
@@ -49,20 +49,20 @@ const catalogRoute = createRoute({
   path: '/',
 });
 
-/** Фильмы, сериалы и люди: одно окно, на компьютере рядом с левой колонкой. */
+/** Films, series and people: one window, beside the left column on a computer. */
 const windowRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: '_window',
   component: WindowHost,
 });
 
-/** Номер TMDB в адресе. */
+/** TMDB's id in the address. */
 const tmdbId = {
   parse: ({ id }: { id: string }) => ({ id: Number(id) }),
   stringify: ({ id }: { id: number }) => ({ id: String(id) }),
 };
 
-// Другая запись или человек — новое окно: от прежнего ничего не остаётся.
+// Another title or person is a new window: nothing of the last one stays.
 const remountDeps = ({ params }: { params: unknown }) => params;
 
 interface WindowLoad {
@@ -70,19 +70,19 @@ interface WindowLoad {
   params: { id: number };
 }
 
-/** Неудачу покажет окно (своим запросом); загрузчик молчит. */
+/** A failed load is the window's to show (its own query); the loader stays quiet. */
 const ignore = () => {};
 
-/** После копии кэша с диска (`restored`): окно, которое там есть, снова не спрашивается. */
+/** After the disk's copy of the cache (`restored`): a window kept there is not asked again. */
 function afterDisk(services: Services, load: () => void) {
   if (services.restored) void services.restored.then(load);
   else load();
 }
 
 /**
- * Загрузчик окна начинает запрос и не ждёт его: окно открывается сразу, с названием с
- * карточки и своей заготовкой. Загруженное заранее (наведение, фокус) остаётся в памяти:
- * диск хранит только открытые окна (queryCache.ts).
+ * A window's loader starts loading it and never waits: the window opens at once, with the
+ * card's title and its own skeleton. Loaded ahead (a hover, a focus), it stays in memory:
+ * the disk keeps only the windows that opened (queryCache.ts).
  */
 const titleLoader =
   (media: Media) =>
@@ -113,7 +113,7 @@ const movieRoute = createRoute({
   component: MovieWindow,
 });
 
-// Окно рисует свой лист (настройки) поверх себя и остаётся под ним.
+// A window draws its sheet (tags, settings) over itself: the window stays beneath.
 function MovieWindow(): ReactNode {
   return (
     <>
@@ -136,7 +136,7 @@ const tvRoute = createRoute({
 function TvWindow(): ReactNode {
   const { season } = tvRoute.useSearch();
   const navigate = tvRoute.useNavigate();
-  // Сезон — не шаг истории, как и вкладка человека: «Назад» уводит из окна.
+  // The season is no step of history, like a person's tab: «Назад» leaves the window.
   const setSeason = (n: number | null) =>
     void navigate({
       to: '.',
@@ -157,7 +157,7 @@ function TvWindow(): ReactNode {
   );
 }
 
-/** Кадр, с которого открываются кадры, с 1: `/movie/603/stills?n=3`. */
+/** The frame the frames open at, from 1: `/movie/603/stills?n=3`. */
 export interface StillsSearch {
   n?: number;
 }
@@ -167,7 +167,7 @@ const readStills = (raw: Record<string, unknown>): StillsSearch => {
   return Number.isInteger(n) && n > 0 ? { n } : {};
 };
 
-/** Кадры записи поверх её окна, на весь экран: шаг истории. */
+/** A title's frames over its window, the whole screen: a step of history. */
 const movieStillsRoute = createRoute({
   getParentRoute: () => movieRoute,
   path: 'stills',
@@ -190,7 +190,7 @@ const tvStillsRoute = createRoute({
   },
 });
 
-/** Трейлер поверх окна записи: шаг истории. */
+/** A title's trailer over its window: a step of history. */
 const movieTrailerRoute = createRoute({
   getParentRoute: () => movieRoute,
   path: 'trailer',
@@ -208,8 +208,8 @@ const tvTrailerRoute = createRoute({
 });
 
 /**
- * Порядок фильмографии: сначала лучшие по IMDb или сначала новые (`?sort=new`); и её
- * вкладка, профессия или «Добавлено» (`?tab=Directing`), без неё — первая.
+ * The filmography's order: IMDb's best first, or the newest first (`?sort=new`); and its
+ * tab, a profession or «В кинотеке» (`?tab=Directing`), the first one without it.
  */
 export interface PersonSearch {
   sort?: 'new';
@@ -229,7 +229,7 @@ const personRoute = createRoute({
   component: PersonRouteWindow,
 });
 
-/** Фото человека поверх его окна: `/person/6384/photos?n=2`. */
+/** A person's photos over the person's window: `/person/6384/photos?n=2`. */
 const personPhotosRoute = createRoute({
   getParentRoute: () => personRoute,
   path: 'photos',
@@ -245,7 +245,7 @@ function PersonRouteWindow(): ReactNode {
   const { id } = personRoute.useParams();
   const { sort, tab } = personRoute.useSearch();
   const navigate = personRoute.useNavigate();
-  // Порядок и вкладка — не шаги истории, как и место каталога.
+  // The order and the tab are no steps of history, like a place of the catalog.
   const set = (change: PersonSearch) =>
     void navigate({
       to: '.',
@@ -268,8 +268,8 @@ function PersonRouteWindow(): ReactNode {
 }
 
 /**
- * Настройки: лист поверх каталога (`/settings`) или окна (`/movie/603/settings`), которое
- * остаётся под ним.
+ * The tags and the settings: a modal sheet over the catalog (`/tags`) or over a window
+ * (`/movie/603/tags`), which stays beneath it.
  */
 function sheetsOver<TParent extends AnyRoute>(parent: TParent) {
   const sheet = createRoute({
@@ -280,28 +280,22 @@ function sheetsOver<TParent extends AnyRoute>(parent: TParent) {
   return sheet.addChildren([
     createRoute({
       getParentRoute: () => sheet,
+      path: 'tags',
+      component: TagsPage,
+    }),
+    createRoute({
+      getParentRoute: () => sheet,
       path: 'settings',
       component: SettingsPage,
     }),
   ]);
 }
 
-/**
- * Незнакомый адрес: на его месте каталог, а под адресом окна — само окно. Так живут старые
- * адреса листа тегов, `/tags` и `/movie/603/tags`: листа больше нет, списки правят на месте.
- */
+/** An address the site does not know: the catalog, in its place. */
 const unknownRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$',
-  beforeLoad: ({ search, location }) => {
-    const under = windowAt(location.pathname);
-    if (under) {
-      throw redirect({
-        ...under,
-        search: readCatalogSearch(search),
-        replace: true,
-      });
-    }
+  beforeLoad: ({ search }) => {
     throw redirect({
       to: '/',
       search: readCatalogSearch(search),
@@ -325,19 +319,19 @@ const routeTree = rootRoute.addChildren([
   unknownRoute,
 ]);
 
-/** Роутер сайта под его базовым путём; тесты передают свою историю. */
+/** The router of the site under its base path; tests pass a history of their own. */
 export function createAppRouter(services: Services, history?: RouterHistory) {
   return createRouter({
     routeTree,
     basepath: BASE,
     history,
-    // Данные окна живут в кэше запросов, и он знает, когда они устарели: каждое наведение
-    // спрашивает загрузчик, а тот — кэш.
+    // A window's data lives in the query cache, which knows when it is stale: every
+    // hover asks the loader, which asks the cache.
     defaultPreloadStaleTime: 0,
-    // Роутер помнит прокрутку каждого шага истории, но двигает страницу только на адресе
-    // каталога: новый список начинается сверху, а после окна каталог там же, где был. Под
-    // окном и листом страница стоит (телевизор платит за каждую прокрутку); окно встаёт
-    // на своё место само (WindowHost).
+    // The router remembers how far each step of history was scrolled, but moves the page
+    // only on the catalog's own address: a new list starts at the top, and back from a
+    // window the catalog is where it was. Under a window or a sheet the page stays still
+    // (a TV pays for every scroll); the window takes its own place back (WindowHost).
     scrollRestoration: ({ location }) => location.pathname === '/',
     context: { services, queryClient: services.queryClient },
   });

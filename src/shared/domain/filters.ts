@@ -57,7 +57,7 @@ export function tagCounts(items: readonly Item[]): Map<string, number> {
 }
 
 /**
- * Списки пользователя, пустые тоже, и сколько в каждом записей всего каталога. Ни место,
+ * Теги как списки: каждый, пустой тоже, и сколько записей всего каталога с ним. Ни место,
  * ни тип счётчик не меняют.
  */
 export function tagLists(c: Catalog): { tag: string; count: number }[] {
@@ -65,7 +65,7 @@ export function tagLists(c: Catalog): { tag: string; count: number }[] {
   return allTags(c).map((tag) => ({ tag, count: counts.get(tag) ?? 0 }));
 }
 
-/** Имя списка на экране: с заглавной буквы. Каталог хранит его, как ввели. */
+/** Тег на экране: с заглавной буквы. Каталог хранит его, как ввели. */
 export const tagLabel = capital;
 
 export const DEFAULT_VIEW: View = { st: 'later', kd: 'all' };
@@ -97,7 +97,7 @@ export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
     .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
 }
 
-/** Свои записи, у которых запрос есть в названии, в оригинальном названии или в имени списка. */
+/** Свои записи, у которых запрос есть в названии, в оригинальном названии или в теге. */
 export function searchCatalog(
   items: readonly Item[],
   query: string,
