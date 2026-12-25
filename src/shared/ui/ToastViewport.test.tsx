@@ -45,3 +45,24 @@ it('a toast shows inside the open sheet, above its backdrop', () => {
   expect(page).toHaveTextContent('');
   expect(page).toHaveAttribute('data-visible', 'false');
 });
+
+it('a sheet opened after the toast is gone does not show it again', () => {
+  vi.useFakeTimers();
+  const { services } = createTestServices();
+  const page = (open: boolean) => (
+    <ServicesProvider services={services}>
+      <ToastViewport />
+      {open && (
+        <Sheet open onClose={() => {}}>
+          <p>Шторка</p>
+        </Sheet>
+      )}
+    </ServicesProvider>
+  );
+  const view = render(page(false));
+  act(() => services.notify('Тег удалён'));
+  act(() => vi.advanceTimersByTime(2600));
+  view.rerender(page(true));
+  const status = within(screen.getByRole('dialog')).getByRole('status');
+  expect(status).toHaveAttribute('data-visible', 'false');
+});

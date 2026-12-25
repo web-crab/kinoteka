@@ -21,26 +21,31 @@ import { diskCache } from './queryCache';
 export interface ToastMsg {
   id: number;
   text: string;
+  /** Своё время на экране тост уже отстоял: текст остаётся, чтобы погаснуть плавно. */
+  done?: boolean;
 }
+
+/** Сколько тост виден. */
+export const TOAST_MS = 2600;
 
 export interface Services {
   backend: Backend;
   kv: Kv;
   config: Store<Cfg>;
-  /** The last list: what the bare address shows. */
+  /** Последний список: его показывает пустой адрес. */
   view: Store<View>;
-  /** The search history of this browser. */
+  /** История поиска этого браузера. */
   recent: Store<Recent>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
   queryClient: QueryClient;
-  /** The IMDb memory on the device: IndexedDB, or the page's memory in dev and tests. */
+  /** Память IMDb на устройстве: IndexedDB, в dev и тестах — память страницы. */
   memoryDisk: MemoryDisk;
   /**
-   * The copy of the query cache read from IndexedDB, kept up to date from then on; null
-   * without a disk (dev, tests). The first frame does not wait for it, the queries and the
-   * windows' loaders do (App, router.tsx): a slow disk no longer than a second.
+   * Копия кэша запросов, прочитанная из IndexedDB и дальше обновляемая; null — без
+   * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики окон
+   * (App, router.tsx): медленный диск — не дольше секунды.
    */
   restored: Promise<void> | null;
   clearTmdbCache(): Promise<void>;
@@ -62,7 +67,7 @@ function readCfg(raw: unknown): Cfg {
   };
 }
 
-// A TMDB answer like 401 or 404 will not change on a second try.
+// Ответ TMDB вроде 401 или 404 со второй попытки не изменится.
 const retryOnce = (failures: number, error: Error) =>
   failures < 1 &&
   !(error instanceof TmdbError && error.status >= 400 && error.status < 500);
@@ -81,7 +86,17 @@ export function createServices(
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;
-  const notify = (text: string) => toasts.set({ id: ++toastId, text });
+  // Срок тоста — один на всё приложение: у каждого листа своя область тоста, и та,
+  // что появилась позже, показала бы давно погасший текст заново.
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  const notify = (text: string) => {
+    const id = ++toastId;
+    toasts.set({ id, text });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toasts.set((t) => (t?.id === id ? { ...t, done: true } : t));
+    }, TOAST_MS);
+  };
 
   const catalog = createCatalogStore({ kv, notify });
   let remoteKey: string | null = null;
@@ -98,20 +113,20 @@ export function createServices(
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        // Not longer than 24.8 days: a longer browser timer fires at once.
+        // Не дольше 24,8 дня: таймер браузера длиннее срабатывает сразу.
         gcTime: WEEK,
         retry: retryOnce,
         refetchOnWindowFocus: false,
-        // Run even when the browser says offline: a failed fetch becomes «Нет связи с TMDB»
-        // instead of a query paused forever behind a skeleton.
+        // Запрос идёт, даже когда браузер говорит «нет сети»: упавший fetch станет «Нет связи
+        // с TMDB», а не запросом, навсегда застывшим за скелетоном.
         networkMode: 'always',
       },
     },
   });
-  // A new TMDB key: what failed with the old one goes («Сохранить» refreshes the search
-  // too). A new OMDb key: OMDb's answers without a score or an award. They are dropped, not asked
-  // again here: a query on screen still holds the old client until React renders with
-  // the new one, and then it asks anew, with the new key.
+  // Новый ключ TMDB: уходит то, что упало со старым («Сохранить» обновляет и поиск).
+  // Новый ключ OMDb: ответы OMDb без оценки или награды. Их выбрасывают, а не спрашивают
+  // здесь заново: запрос на экране держит старый клиент, пока React не отрисует с новым,
+  // и тогда спросит сам, уже с новым ключом.
   const apiKeys = () => {
     const cfg = config.get();
     return { tmdb: cfg.tmdb, omdb: cfg.omdb ?? '' };
@@ -134,8 +149,8 @@ export function createServices(
     }
     keys = next;
   });
-  // `npm run dev` keeps the cache in memory: its fake answers come at once, and a reload
-  // shows what the code maps now, not a copy written by an older version or another branch.
+  // `npm run dev` держит кэш в памяти: фейковые ответы приходят сразу, а перезагрузка
+  // показывает то, что код собирает сейчас, а не копию от старой версии или другой ветки.
   const persist =
     opts.persist ??
     (import.meta.env.MODE !== 'development' &&
