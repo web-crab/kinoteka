@@ -106,9 +106,24 @@
      картинка. Они идут ступенями по плавной кривой, поэтому края кадра не видно. 12 9 12 —
      это mauve-950. */
   .window-backdrop {
+    /* Вниз кадр гаснет долго и к концу всё медленнее: на светлом песке короткий переход
+       виден полосой. */
+    --down: linear-gradient(
+      to top,
+      var(--color-mauve-950) 1px,
+      rgb(12 9 12 / 0.985) 4%,
+      rgb(12 9 12 / 0.93) 11%,
+      rgb(12 9 12 / 0.82) 19%,
+      rgb(12 9 12 / 0.66) 28%,
+      rgb(12 9 12 / 0.47) 38%,
+      rgb(12 9 12 / 0.29) 48%,
+      rgb(12 9 12 / 0.14) 58%,
+      rgb(12 9 12 / 0.04) 68%,
+      rgb(12 9 12 / 0) 78%
+    );
     position: absolute;
     inset: 0 0 auto;
-    height: calc(56.25vw + 24px);
+    height: calc(56.25vw + 40px);
     overflow: hidden;
     pointer-events: none;
   }
@@ -126,15 +141,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to top,
-      var(--color-mauve-950) 1px,
-      rgb(12 9 12 / 0.92) 14%,
-      rgb(12 9 12 / 0.72) 30%,
-      rgb(12 9 12 / 0.44) 46%,
-      rgb(12 9 12 / 0.16) 62%,
-      rgb(12 9 12 / 0) 78%
-    );
+    background: var(--down);
   }
   /* Шире телефона кадр справа, и гасит его не доля ширины, а край слов (`--words`, от левого
      края кадра): слова занимают почти одно и то же место на любом экране, и правее них кадр
@@ -160,22 +167,14 @@
           rgb(12 9 12 / 0.14) calc(var(--words) + var(--tail) * 0.6),
           rgb(12 9 12 / 0) calc(var(--words) + var(--tail))
         ),
-        linear-gradient(
-          to top,
-          var(--color-mauve-950) 1px,
-          rgb(12 9 12 / 0.9) 10%,
-          rgb(12 9 12 / 0.66) 22%,
-          rgb(12 9 12 / 0.36) 35%,
-          rgb(12 9 12 / 0.12) 48%,
-          rgb(12 9 12 / 0) 60%
-        );
+        var(--down);
     }
   }
   @media (min-width: 1024px) {
     .window-backdrop {
       --words: max(525px - 14%, 28.6% - 90px);
       height: auto;
-      bottom: -72px;
+      bottom: -120px;
     }
   }
   /* Длинное название заходит на чистый кадр: тень держит белые буквы на светлом небе. */
