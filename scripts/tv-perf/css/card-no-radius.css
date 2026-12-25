@@ -1,0 +1,6 @@
+/* Карточка без скруглений: постер, плашки, уголок. Обрезка overflow остаётся, но прямая. */
+main [data-row] *,
+main [data-row] *::before,
+main [data-row] *::after {
+  border-radius: 0;
+}

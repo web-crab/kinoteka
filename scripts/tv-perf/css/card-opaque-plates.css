@@ -1,0 +1,4 @@
+/* Плашки и уголок с непрозрачным фоном. */
+main [data-row] [class*='bg-mauve-950/'] {
+  background-color: var(--color-mauve-950);
+}
