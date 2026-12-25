@@ -1,0 +1,41 @@
+{
+  "tv:70523": {
+    "status": "Returning Series",
+    "seasons": [[1, -900], [2, -600], [3, -300], [4, -16]],
+    "last": [4, 3, -2]
+  },
+  "tv:1429": {
+    "status": "Returning Series",
+    "seasons": [[1, -900], [2, -600], [3, -300], [4, -200], [5, -6]],
+    "last": [5, 1, -6]
+  },
+  "tv:94605": {
+    "status": "Returning Series",
+    "seasons": [[1, -900], [2, -500], [3, -91]],
+    "last": [3, 4, -70],
+    "next": [3, 5, 3]
+  },
+  "tv:60625": {
+    "status": "Returning Series",
+    "seasons": [[8, -270], [9, null]],
+    "last": [8, 10, -200]
+  },
+  "tv:87108": {
+    "status": "Ended",
+    "seasons": [[1, -2000]],
+    "last": [1, 5, -1970]
+  },
+  "tv:46648": {
+    "status": "Returning Series",
+    "seasons": [[4, -900], [5, 40]],
+    "last": [4, 6, -860]
+  },
+  "movie:900002": {
+    "status": "Planned"
+  },
+  "movie:900003": {
+    "status": "Released",
+    "cinema": -80,
+    "digital": -3
+  }
+}

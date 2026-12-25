@@ -40,6 +40,7 @@ import tv1399 from './fixtures/tmdb/tv-1399.json';
 import season1399 from './fixtures/tmdb/tv-1399-season-8.json';
 import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
 import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
+import { DEV_PAST, devDetails, devSeason } from './fakeFollow';
 import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Backend } from './types';
@@ -205,7 +206,7 @@ export function createFakeBackend(
   let memory: MemoryFile | null = fakeMemoryFile(big);
   let memorySha = 1;
   // Прошлая сборка follow.json: по ней задача замечает перенос, «Закрыт» и дождавшихся.
-  let followed: FollowFile | null = null;
+  let followed: FollowFile | null = big ? DEV_PAST : null;
   let released: ReleasedFile | null = null;
 
   const load = (): RemoteState => {
@@ -298,6 +299,10 @@ export function createFakeBackend(
     },
     async details(media: Media, id: number) {
       if (media === 'movie' && id === UPCOMING) return upcomingFilm(new Date());
+      const dev = big
+        ? devDetails(`${media}:${id}`, isoDay(new Date()))
+        : undefined;
+      if (dev) return dev;
       const found = DETAILS[`${media}:${id}`];
       if (!found) throw notFound();
       if (media !== 'tv' || id !== AIRING.id) return structuredClone(found);
@@ -310,6 +315,8 @@ export function createFakeBackend(
     },
     async season(id, n) {
       if (id === 1399 && n === 8) return structuredClone(season1399);
+      const dev = big ? devSeason(id, n, isoDay(new Date())) : undefined;
+      if (dev) return dev;
       if (id !== AIRING.id || n !== AIRING.season) throw notFound();
       return { episodes: airingSeason(new Date()) };
     },

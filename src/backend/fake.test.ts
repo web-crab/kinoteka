@@ -3,6 +3,7 @@ import { unseal } from '../shared/crypto/seal';
 import { setFollow } from '../shared/domain/catalog';
 import type { Cfg, Item } from '../shared/domain/types';
 import { readFollow } from '../shared/follow/job';
+import { waiting } from '../shared/follow/rule';
 import { readMemory } from '../shared/memory/memory';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createFakeBackend, FAKE_PASSWORD, seedFakeRemote } from './fake';
@@ -96,11 +97,63 @@ describe('big catalog (dev server)', () => {
     )!;
     for (const item of catalog.items) {
       if (item.id === 'movie:55931') continue; // «Аниматрица»: на IMDb это видео
+      if (item.tmdb >= 900_000) continue; // выдуманные для «Ждётся»: на IMDb их нет
       expect(memory.title(item)?.score10, item.title).toEqual(
         expect.any(Number),
       );
       expect(memory.title(item)?.genres.length, item.title).toBeGreaterThan(0);
     }
+  });
+
+  it('shows every state of «Ждётся», whatever today is', async () => {
+    const gh = big().github(cfg)!;
+    const { catalog } = await gh.pull();
+    const { titles } = readFollow(JSON.parse((await gh.follow())!.text!))!;
+    const list = new Map(
+      waiting(catalog.items, titles).map((w) => [w.item.id, w]),
+    );
+    const of = (id: string) => list.get(id);
+
+    // Вышло: серия, сезон, дождавшийся фильм.
+    expect(of('tv:70523')).toMatchObject({
+      fresh: true,
+      news: { now: { kind: 'episode' } },
+    });
+    expect(of('tv:1429')).toMatchObject({
+      fresh: true,
+      news: { now: { kind: 'season' } },
+    });
+    expect(of('movie:900003')).toMatchObject({
+      fresh: true,
+      news: { now: { kind: 'digital' }, waited: true },
+    });
+    // Впереди с датой и без неё.
+    expect(of('tv:94605')).toMatchObject({
+      fresh: false,
+      news: { next: { kind: 'episode' } },
+    });
+    expect(of('tv:60625')).toMatchObject({
+      fresh: false,
+      news: { later: { kind: 'season' } },
+    });
+    expect(of('movie:900001')).toMatchObject({
+      news: { next: { kind: 'cinema' }, unreleased: true },
+    });
+    expect(of('movie:900002')).toMatchObject({
+      news: { later: { kind: 'film' }, unreleased: true },
+    });
+    // «Напотом» — только своим словом.
+    expect(of('tv:100088')?.item).toMatchObject({
+      status: 'later',
+      follow: true,
+    });
+    // Закрытому нечего сказать, выключенный не спрашивают.
+    expect(of('tv:87108')).toBeUndefined();
+    expect(of('tv:46648')).toBeUndefined();
+    expect(catalog.items.find((i) => i.id === 'tv:46648')).toMatchObject({
+      status: 'liked',
+      follow: false,
+    });
   });
 
   it('the tests keep the small memory', async () => {
