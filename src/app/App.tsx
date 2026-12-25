@@ -16,14 +16,14 @@ import type { AppRouter } from './router';
 import type { Services } from './services';
 import { useAutoRefresh } from './useAutoRefresh';
 
-/** The page: the catalog, and the window or the sheet of the address over it. */
+/** Страница: каталог и поверх него окно или лист из адреса. */
 export function Shell() {
   useAutoRefresh();
   const services = useServices();
   const place = useCatalogPlace();
-  // The last list is the one under the home page, the search and a top: they never become it.
+  // Последний список — тот, что под главной, поиском, топом и «Ждётся»: они им не становятся.
   useEffect(() => {
-    if (place.searching || place.top || place.home) return;
+    if (place.searching || place.top || place.home || place.wait) return;
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (
@@ -52,9 +52,9 @@ export function App(props: { services: Services; router: AppRouter }) {
 }
 
 /**
- * The cards do not wait for the disk's copy of the cache, the queries do: TanStack's own
- * pause, as its persister has it. A query asked before the copy came would go to the network
- * for what the disk has; on a TV the copy takes a fifth of a second.
+ * Карточки копию кэша с диска не ждут, а запросы ждут: это пауза самого TanStack, как у его
+ * персистера. Запрос, заданный до прихода копии, пошёл бы в сеть за тем, что есть на диске;
+ * на телевизоре копия читается пятую долю секунды.
  */
 function useRestoring(restored: Promise<void> | null): boolean {
   const [restoring, setRestoring] = useState(restored !== null);

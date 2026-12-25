@@ -26,6 +26,7 @@ import { Home } from './Home';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
+import { WaitList } from './WaitList';
 import { ListHead } from './ListHead';
 import { usePlace } from './usePlace';
 
@@ -88,12 +89,12 @@ function CatalogList() {
 
 /**
  * Каталог: навигация (на телефоне шапка и нижняя полоса, на компьютере левая колонка),
- * затем список, страница поиска, его результаты или топ.
+ * затем список, страница поиска, его результаты, «Ждётся» или топ.
  */
 export function CatalogScreen() {
   const place = usePlace();
   const { searching, q } = place;
-  const { top, home } = useCatalogPlace();
+  const { top, home, wait } = useCatalogPlace();
   const store = useServices().catalog;
   const typed = q.trim() !== '';
   // Под окном список недоступен; на телефоне окно закрывает и шапку. Важно только, есть ли
@@ -121,6 +122,8 @@ export function CatalogScreen() {
       >
         {home ? (
           <Home />
+        ) : wait ? (
+          <WaitList />
         ) : top ? (
           <TopList kind={top} />
         ) : searching ? (

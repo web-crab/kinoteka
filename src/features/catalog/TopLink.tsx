@@ -2,16 +2,20 @@ import { Hash } from 'lucide-react';
 import { useCatalogPlace } from '../../app/context';
 import { pickTop } from '../../shared/domain/place';
 import { PlaceLink } from './PlaceLink';
+import { WaitRow } from './WaitLink';
 
 /**
- * «Топ-250» under the lists of the left column, on a computer: the top of the type chosen
- * («Всё» for «Всё»). A phone's bar at the bottom holds the five lists only: there the way
- * in is on the search page.
+ * «Ждётся» и «Топ-250» под списками левой колонки, на компьютере: топ — выбранного типа
+ * («Всё» у «Всё»). В нижней полосе телефона топа нет: туда ведёт страница поиска.
  */
 export function TopLink() {
   const place = useCatalogPlace();
   return (
-    <nav aria-label="Топы" className="hidden lg:mt-1.5 lg:flex lg:flex-col">
+    <nav
+      aria-label="Ждётся и топы"
+      className="hidden lg:mt-1.5 lg:flex lg:flex-col lg:gap-0.5"
+    >
+      <WaitRow />
       <PlaceLink
         to={pickTop(place, place.view.kd)}
         current={Boolean(place.top)}
