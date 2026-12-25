@@ -1,0 +1,49 @@
+# «Ждётся» Кинотеки: что вышло и что впереди у записей под слежкой, в follow.json.
+#
+# Этот файл — шаблон. Его копия лежит в репозитории с данными каталога (тот, где data.json)
+# как .github/workflows/follow.yml. Там же нужен секрет TMDB_KEY (Settings → Secrets and
+# variables → Actions), тот же, что у задачи памяти IMDb.
+#
+# Запускается раз в день, вручную — Actions → Following → Run workflow. Читает data.json и
+# imdb.json, пишет только follow.json и follow-released.json (записи, которые уже вышли и
+# о которых TMDB больше не спрашивают).
+# Скрипт берётся из публичного репозитория сайта (ветка main); каталог остаётся в приватном.
+name: Following
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: following
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: web-crab/kinoteka
+          path: site
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build follow.json
+        run: node site/scripts/follow.ts follow.json
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add follow.json follow-released.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Ждётся: $(date -u +%Y-%m-%d)"
+          git pull --rebase
+          git push
