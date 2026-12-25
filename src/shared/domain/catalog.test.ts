@@ -9,9 +9,11 @@ import {
   deleteTag,
   fix,
   kindOf,
+  markSeen,
   moveTag,
   removeItem,
   renameTag,
+  setFollow,
   setStatus,
   toggleTag,
 } from './catalog';
@@ -247,6 +249,64 @@ describe('recipes', () => {
     const c: Catalog = { items: [{ ...matrix }, { ...arcane }], tags: [] };
     removeItem('movie:603')(c);
     expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
+  });
+});
+
+describe('following', () => {
+  const liked: Item = {
+    ...arcane,
+    status: 'liked',
+    added: 'A',
+    updated: 'U',
+  };
+
+  it('setFollow writes the word of the user and leaves «updated» alone', () => {
+    const c: Catalog = { items: [{ ...liked }], tags: [] };
+    setFollow(arcane, false, 'animseries', now)(c);
+    expect(c.items).toEqual([{ ...liked, follow: false }]);
+  });
+
+  it('setFollow drops the field when the value is the default one', () => {
+    const c: Catalog = { items: [{ ...liked, follow: false }], tags: [] };
+    setFollow(arcane, true, 'animseries', now)(c);
+    expect(c.items[0]).not.toHaveProperty('follow');
+    const film: Catalog = {
+      items: [{ ...matrix, status: 'liked', follow: true }],
+      tags: [],
+    };
+    setFollow(matrix, false, 'film', now)(film);
+    expect(film.items[0]).not.toHaveProperty('follow');
+    setFollow(matrix, true, 'film', now)(film);
+    expect(film.items[0]!.follow).toBe(true);
+  });
+
+  it('setFollow puts a title that is not in the catalog into «later»', () => {
+    const c: Catalog = { items: [], tags: [] };
+    setFollow(matrix, true, 'cartoon', now)(c);
+    expect(c.items).toEqual([
+      {
+        ...matrix,
+        kind: 'cartoon',
+        status: 'later',
+        follow: true,
+        added: now,
+        updated: now,
+      },
+    ]);
+  });
+
+  it('setFollow adds nothing to stop following what is not there', () => {
+    const c: Catalog = { items: [], tags: [] };
+    setFollow(matrix, false, 'film', now)(c);
+    expect(c.items).toEqual([]);
+  });
+
+  it('markSeen writes the day and leaves «updated» alone', () => {
+    const c: Catalog = { items: [{ ...liked }], tags: [] };
+    markSeen('tv:94605', '2026-12-23')(c);
+    expect(c.items).toEqual([{ ...liked, seen: '2026-12-23' }]);
+    markSeen('movie:603', '2026-12-23')(c);
+    expect(c.items).toHaveLength(1);
   });
 });
 

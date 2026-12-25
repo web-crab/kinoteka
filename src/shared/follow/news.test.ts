@@ -297,12 +297,12 @@ describe('newsOf', () => {
     expect(series({ last, next: { ...next, finale: true } }).now?.kind).toBe(
       'finale',
     );
-    expect(series({ last, next: { ...next, day: last.day } }).now?.episode).toBe(
-      6,
-    );
-    expect(series({ last, next: { ...next, day: '2026-10-01' } }).now?.day).toBe(
-      '2026-12-23',
-    );
+    expect(
+      series({ last, next: { ...next, day: last.day } }).now?.episode,
+    ).toBe(6);
+    expect(
+      series({ last, next: { ...next, day: '2026-10-01' } }).now?.day,
+    ).toBe('2026-12-23');
   });
 
   it('knows that a passed premiere released the series', () => {

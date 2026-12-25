@@ -1,3 +1,4 @@
+import { follows } from '../follow/rule';
 import type { Catalog, Item, Kind, Media, Recipe, Status } from './types';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -82,6 +83,43 @@ export function setStatus(
     } else {
       c.items.push({ ...base, kind, status, added: now, updated: now });
     }
+  };
+}
+
+/**
+ * Выключатель «Следить». Значение, которое правило дало бы и без поля, не хранится; записи нет —
+ * «Следить» кладёт её в «Напотом».
+ */
+export function setFollow(
+  base: Item,
+  follow: boolean,
+  kind: Kind,
+  now: string,
+): Recipe {
+  return (c) => {
+    const x = find(c, base.id);
+    if (x) {
+      if (follow === follows({ ...x, follow: undefined }, false)) {
+        delete x.follow;
+      } else x.follow = follow;
+    } else if (follow) {
+      c.items.push({
+        ...base,
+        kind,
+        status: 'later',
+        follow,
+        added: now,
+        updated: now,
+      });
+    }
+  };
+}
+
+/** Новость увидена: `day` — её день. */
+export function markSeen(id: string, day: string): Recipe {
+  return (c) => {
+    const x = find(c, id);
+    if (x) x.seen = day;
   };
 }
 

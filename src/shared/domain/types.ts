@@ -3,7 +3,7 @@ export type Kind = 'film' | 'series' | 'cartoon' | 'animseries';
 export type KindFilter = Kind | 'all';
 export type Media = 'movie' | 'tv';
 
-/** A catalog record. Unknown fields (e.g. `from` of HDrezka imports) are kept as is. */
+/** Запись каталога. Незнакомые поля (например, `from` у импорта из HDrezka) остаются как есть. */
 export interface Item {
   id: string;
   tmdb: number;
@@ -17,18 +17,22 @@ export interface Item {
   tags?: string[];
   added?: string;
   updated?: string;
+  /** Слово пользователя о слежке; без него решает правило (`follows`). */
+  follow?: boolean;
+  /** День последней увиденной новости («ГГГГ-ММ-ДД»). */
+  seen?: string;
   [extra: string]: unknown;
 }
 
 export interface Catalog {
   items: Item[];
   tags: string[];
-  /** The last queries of the search, newest first (`queriesOf`); files written before have none. */
+  /** Последние запросы поиска, новые первыми (`queriesOf`); в старых файлах их нет. */
   searches?: unknown;
   [extra: string]: unknown;
 }
 
-/** A list and the type: what the catalog shows, or what it showed last. */
+/** Список и тип: что каталог показывает или показывал последним. */
 export interface View {
   st: Status;
   kd: KindFilter;
@@ -38,9 +42,9 @@ export interface Cfg {
   tmdb: string;
   gh: string;
   repo: string;
-  /** OMDb key: a series' Emmys on cards; optional. */
+  /** Ключ OMDb: «Эмми» сериалов на карточках; необязателен. */
   omdb?: string;
 }
 
-/** A change of the catalog; it mutates the copy it is given. */
+/** Правка каталога; меняет копию, которую ей дали. */
 export type Recipe = (c: Catalog) => void;
