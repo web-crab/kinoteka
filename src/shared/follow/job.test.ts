@@ -1,0 +1,316 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Catalog, Item } from '../domain/types.ts';
+import type { TmdbDetails } from '../tmdb/types.ts';
+import {
+  buildFollow,
+  readFollow,
+  tmdbDetails,
+  withPast,
+  type FollowFile,
+  type ReleasedFile,
+} from './job.ts';
+import { addDays, type News } from './news.ts';
+
+const TODAY = '2026-12-25';
+
+const item = (id: string, fields: Partial<Item> = {}): Item => {
+  const [media, tmdb] = id.split(':') as ['movie' | 'tv', string];
+  return {
+    id,
+    tmdb: Number(tmdb),
+    media,
+    kind: media === 'tv' ? 'series' : 'film',
+    title: id,
+    orig: id,
+    year: '2024',
+    poster: '',
+    status: media === 'tv' ? 'liked' : 'later',
+    ...fields,
+  };
+};
+
+const catalog = (...items: Item[]): Catalog => ({ items, tags: [] });
+
+/** Сериал с серией впереди. */
+const running: TmdbDetails = {
+  id: 1,
+  status: 'Returning Series',
+  last_episode_to_air: {
+    air_date: '2026-12-21',
+    season_number: 2,
+    episode_number: 4,
+  },
+  next_episode_to_air: {
+    air_date: '2026-12-28',
+    season_number: 2,
+    episode_number: 5,
+  },
+};
+const coming: TmdbDetails = {
+  id: 2,
+  status: 'Post Production',
+  release_date: '2027-03-12',
+};
+const old: TmdbDetails = {
+  id: 3,
+  status: 'Released',
+  release_date: '1999-03-30',
+};
+
+function run(
+  items: Item[],
+  answers: Record<string, TmdbDetails | Error>,
+  extra: {
+    inMemory?: string[];
+    prev?: FollowFile;
+    released?: ReleasedFile;
+  } = {},
+) {
+  const ask = vi.fn(async (it: Item) => {
+    const answer = answers[it.id];
+    if (!answer || answer instanceof Error) {
+      throw answer ?? new Error(`no answer for ${it.id}`);
+    }
+    return answer;
+  });
+  const built = buildFollow({
+    catalog: catalog(...items),
+    inMemory: (it) => Boolean(extra.inMemory?.includes(it.id)),
+    prev: extra.prev ?? null,
+    released: extra.released ?? null,
+    today: TODAY,
+    ask,
+  });
+  return { built, ask, asked: () => ask.mock.calls.map(([it]) => it.id) };
+}
+
+const items = [
+  item('tv:1'),
+  item('movie:2'),
+  item('movie:3'),
+  item('tv:4', { follow: false }),
+  item('movie:5'),
+];
+const answers = { 'tv:1': running, 'movie:2': coming, 'movie:3': old };
+const inMemory = ['tv:1', 'movie:5'];
+
+describe('buildFollow', () => {
+  it('asks about the followed and the unknown to the memory', async () => {
+    const { built, asked } = run(items, answers, { inMemory });
+    const { file, released, ...counts } = await built;
+    expect(asked()).toEqual(['tv:1', 'movie:2', 'movie:3']);
+    expect(Object.keys(file.titles)).toEqual(['tv:1', 'movie:2']);
+    expect(file.v).toBe(1);
+    expect(file.date).toBe(TODAY);
+    expect(file.titles['tv:1']?.next).toEqual({
+      kind: 'episode',
+      season: 2,
+      episode: 5,
+      day: '2026-12-28',
+    });
+    expect(file.titles['movie:2']?.unreleased).toBe(true);
+    expect(released).toEqual({ v: 1, ids: ['movie:3'] });
+    expect(counts).toEqual({ asked: 3, failed: 0 });
+  });
+
+  it('does not ask again about what turned out released', async () => {
+    const { built, asked } = run(items, answers, {
+      inMemory,
+      released: { v: 1, ids: ['movie:3', 'movie:99'] },
+    });
+    const { released } = await built;
+    expect(asked()).toEqual(['tv:1', 'movie:2']);
+    // Удалённые из каталога в файле не копятся.
+    expect(released.ids).toEqual(['movie:3']);
+  });
+
+  it('asks about what the user follows, released or not', async () => {
+    const { built, asked } = run(
+      [item('movie:3', { follow: true })],
+      { 'movie:3': old },
+      { released: { v: 1, ids: ['movie:3'] } },
+    );
+    await built;
+    expect(asked()).toEqual(['movie:3']);
+  });
+
+  it('keeps the news of yesterday when TMDB fails', async () => {
+    const before: News = { later: { kind: 'season', season: 3 } };
+    const { built } = run(
+      [item('tv:1'), item('movie:3')],
+      { 'tv:1': new Error('500'), 'movie:3': new Error('500') },
+      { prev: { v: 1, date: '2026-12-24', titles: { 'tv:1': before } } },
+    );
+    const { file, released, failed } = await built;
+    expect(file.titles).toEqual({ 'tv:1': before });
+    expect(released.ids).toEqual([]);
+    expect(failed).toBe(2);
+  });
+
+  it('keeps the status of a followed series without news to see it closed', async () => {
+    const quiet = { id: 1, status: 'Returning Series' };
+    const aired = {
+      ...quiet,
+      last_episode_to_air: {
+        air_date: '2025-01-10',
+        season_number: 2,
+        episode_number: 8,
+      },
+    };
+    const first = await run([item('tv:1')], { 'tv:1': aired }, { inMemory })
+      .built;
+    expect(first.file.titles).toEqual({
+      'tv:1': { status: 'Returning Series' },
+    });
+    const second = await run(
+      [item('tv:1')],
+      { 'tv:1': { ...aired, status: 'Canceled' } },
+      { inMemory, prev: first.file },
+    ).built;
+    expect(second.file.titles['tv:1']?.now).toEqual({
+      kind: 'ended',
+      day: TODAY,
+    });
+  });
+});
+
+describe('withPast', () => {
+  const next = (day: string, episode?: number): News['next'] =>
+    episode
+      ? { kind: 'episode', season: 2, episode, day }
+      : { kind: 'cinema', day };
+
+  it('marks a moved date and remembers it while the day stands', () => {
+    const moved = withPast(
+      { next: next('2027-10-01') },
+      { next: next('2027-03-12') },
+      TODAY,
+    );
+    expect(moved.next?.moved).toBe(true);
+    const same = withPast({ next: next('2027-10-01') }, moved, TODAY);
+    expect(same.next?.moved).toBe(true);
+    expect(
+      withPast(
+        { next: next('2027-10-01') },
+        { next: next('2027-10-01') },
+        TODAY,
+      ).next?.moved,
+    ).toBeUndefined();
+  });
+
+  it('does not take the following episode for a moved one', () => {
+    const news = withPast(
+      { next: next('2027-01-04', 6) },
+      { next: next('2026-12-24', 5) },
+      TODAY,
+    );
+    expect(news.next?.moved).toBeUndefined();
+  });
+
+  it('notices a series closed and keeps it for FRESH days', () => {
+    const closed = withPast(
+      { status: 'Canceled' },
+      { status: 'Returning Series' },
+      TODAY,
+    );
+    expect(closed.now).toEqual({ kind: 'ended', day: TODAY });
+    const later = (days: number) =>
+      withPast({ status: 'Canceled' }, closed, addDays(TODAY, days)).now;
+    expect(later(60)).toEqual({ kind: 'ended', day: TODAY });
+    expect(later(61)).toBeUndefined();
+  });
+
+  it('gives way to fresher news after the closing day', () => {
+    const trailer = { kind: 'trailer' as const, day: addDays(TODAY, 3) };
+    const news = withPast(
+      { status: 'Ended', now: trailer },
+      { status: 'Ended', now: { kind: 'ended', day: TODAY } },
+      addDays(TODAY, 4),
+    );
+    expect(news.now).toEqual(trailer);
+  });
+
+  it('says nothing about a series that was closed before', () => {
+    expect(
+      withPast({ status: 'Canceled' }, { status: 'Ended' }, TODAY).now,
+    ).toBeUndefined();
+    expect(withPast({ status: 'Ended' }, undefined, TODAY).now).toBeUndefined();
+  });
+});
+
+describe('tmdbDetails', () => {
+  const ok = () => new Response(JSON.stringify({ id: 1 }));
+  const call = (send: ReturnType<typeof vi.fn<typeof fetch>>, n = 0) => {
+    const [url, init] = send.mock.calls[n]!;
+    return {
+      url: new URL(String(url)),
+      headers: (init?.headers ?? {}) as Record<string, string>,
+    };
+  };
+
+  it('asks a film with its dates and videos, a series with videos', async () => {
+    const send = vi.fn<typeof fetch>(async () => ok());
+    await tmdbDetails('movie', 603, 'abc', send);
+    await tmdbDetails('tv', 1399, 'abc', send);
+    expect(call(send).url.pathname).toBe('/3/movie/603');
+    expect(call(send).url.searchParams.get('append_to_response')).toBe(
+      'release_dates,videos',
+    );
+    expect(call(send).url.searchParams.get('language')).toBe('ru-RU');
+    expect(call(send, 1).url.pathname).toBe('/3/tv/1399');
+    expect(call(send, 1).url.searchParams.get('append_to_response')).toBe(
+      'videos',
+    );
+  });
+
+  it('sends a v4 token in the header and a v3 key in the address', async () => {
+    const send = vi.fn<typeof fetch>(async () => ok());
+    await tmdbDetails('tv', 1, 'eyJtoken', send);
+    await tmdbDetails('tv', 1, 'abc', send);
+    expect(call(send).headers.Authorization).toBe('Bearer eyJtoken');
+    expect(call(send).url.searchParams.has('api_key')).toBe(false);
+    expect(call(send, 1).headers.Authorization).toBeUndefined();
+    expect(call(send, 1).url.searchParams.get('api_key')).toBe('abc');
+  });
+
+  it('waits as TMDB says after 429', async () => {
+    const send = vi
+      .fn<typeof fetch>(async () => ok())
+      .mockResolvedValueOnce(
+        new Response('', { status: 429, headers: { 'Retry-After': '2' } }),
+      );
+    const wait = vi.fn(async () => {});
+    await expect(tmdbDetails('tv', 1, 'abc', send, { wait })).resolves.toEqual({
+      id: 1,
+    });
+    expect(wait).toHaveBeenCalledWith(2000);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after ten waits and fails on an error', async () => {
+    const busy = vi.fn<typeof fetch>(
+      async () => new Response('', { status: 429 }),
+    );
+    await expect(
+      tmdbDetails('tv', 1, 'abc', busy, { wait: async () => {} }),
+    ).rejects.toThrow('429');
+    expect(busy).toHaveBeenCalledTimes(11);
+    const gone = vi.fn<typeof fetch>(
+      async () => new Response('', { status: 404 }),
+    );
+    await expect(tmdbDetails('movie', 7, 'abc', gone)).rejects.toThrow(
+      'TMDB movie/7: 404',
+    );
+  });
+});
+
+describe('readFollow', () => {
+  it('reads its own file only', () => {
+    const file = { v: 1, date: TODAY, titles: {} };
+    expect(readFollow(file)).toEqual(file);
+    expect(readFollow(null)).toBeNull();
+    expect(readFollow({ v: 2 })).toBeNull();
+    expect(readFollow({ v: 1 })).toBeNull();
+    expect(readFollow('follow')).toBeNull();
+  });
+});
