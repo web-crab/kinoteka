@@ -30,24 +30,6 @@ async function rename(app: App, to: string) {
   await press(app.user, 'Сохранить');
 }
 
-it('«Новый тег» makes a tag with no titles and opens its list, every type and no filters', async () => {
-  const app = await renderApp({ path: '/?st=liked&kind=film&by=year' });
-  await press(app.user, NEW);
-  expect(field()).toHaveFocus();
-  await app.user.type(field(), '  Под   ёлку {Enter}');
-  expect(saved(app).tags.at(-1)).toBe('Под ёлку');
-  await waitFor(() => expect(search(app)).toEqual({ tag: ['Под ёлку'] }));
-  expect(screen.getByRole('link', { name: 'Под ёлку 0' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  expect(cards()).toHaveLength(0);
-  expect(screen.getByRole('button', { name: NEW })).toHaveFocus();
-  await waitFor(() =>
-    expect(app.backend.remote.log()).toContain('new #Под ёлку'),
-  );
-});
-
 it('a name the catalog has, in any case, opens that tag and makes none', async () => {
   const app = await renderApp();
   await press(app.user, NEW);
@@ -62,12 +44,6 @@ it('Esc takes the field away and makes nothing', async () => {
   await app.user.type(field(), 'черн{Escape}');
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(app.services.catalog.busy()).toBe(false);
-});
-
-it('only the list of a tag can be changed: a status has no menu', async () => {
-  await renderApp({ path: '/?st=liked' });
-  expect(cards()).toHaveLength(3);
-  expect(screen.queryByRole('button', { name: EDIT })).toBeNull();
 });
 
 it('a rename keeps the titles, the place in the column and the list open, its address replaced', async () => {

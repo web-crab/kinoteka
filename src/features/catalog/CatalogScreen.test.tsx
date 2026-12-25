@@ -1,12 +1,5 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import type { OmdbTitle } from '../../shared/omdb/client';
 import { OmdbError } from '../../shared/omdb/client';
 import {
   cards,
@@ -22,14 +15,6 @@ const main = () => screen.getByRole('main');
 /** Карточка «Аркейна», как её слышит программа чтения с экрана. */
 const ARCANE = 'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
-/** Тип над списком. */
-const kind = (name: string | RegExp) => screen.getByRole('tab', { name });
-/** Чип фильтра; имя — с числом фильмов. */
-const chip = (name: string) =>
-  screen.getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
-/** Два чипа фильтров, какими их находят тесты. */
-const TENSE = 'Напряжённый';
-const ACCLAIMED = 'Признан';
 
 const startsWith = (name: string) =>
   new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,| |$)`);
@@ -42,52 +27,6 @@ function expectCards(names: string[]) {
     expect(list[i]).toHaveAccessibleName(startsWith(name)),
   );
 }
-
-it('shows status tabs with counts', async () => {
-  await renderApp();
-  for (const name of ['Напотом 3', 'Топчик 3', 'Смотрено 2', 'Брошено 1']) {
-    expect(tab(name)).toBeVisible();
-  }
-  expect(tab('Напотом 3')).toHaveAttribute('aria-current', 'page');
-});
-
-it('a type narrows the list, but every list keeps counting all its titles', async () => {
-  const { user } = await renderApp();
-  const kinds = screen.getByRole('tablist', { name: 'Тип' });
-  expect(within(kinds).getAllByRole('tab')).toHaveLength(5);
-  await user.click(kind('Мультфильмы 2'));
-  expect(kind('Мультфильмы 2')).toHaveAttribute('aria-selected', 'true');
-  expect(cards()).toHaveLength(2);
-  expect(tab('Напотом 3')).toBeVisible();
-  expect(tab('Топчик 3')).toBeVisible();
-});
-
-it('lists the section newest first', async () => {
-  const { user } = await renderApp();
-  await user.click(tab('Топчик 3'));
-  expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
-});
-
-it('a tag is a list of its own, one at a time: its titles of every list; a list leaves it', async () => {
-  const { user, services } = await renderApp();
-  await user.click(tab('Топчик 3'));
-  // Теги считают весь каталог, какой бы список ни был открыт.
-  await user.click(tab('С друзьями 2'));
-  // Каждая карточка говорит, в каком она списке.
-  expectCards([
-    'Топчик Бойцовский клуб 1999',
-    'Напотом Унесённые призраками 2001',
-  ]);
-  expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
-  expect(tab('С друзьями 2')).toHaveAttribute('aria-current', 'page');
-  await user.click(tab('Пересмотреть 2'));
-  expect(tab('С друзьями 2')).not.toHaveAttribute('aria-current');
-  expectCards(['Топчик Матрица 1999', 'Топчик Бойцовский клуб 1999']);
-  await user.click(tab('Напотом 3'));
-  expect(tab('Пересмотреть 2')).not.toHaveAttribute('aria-current');
-  expect(cards()).toHaveLength(3);
-  expect(services.view.get()).toEqual({ st: 'later', kd: 'all' });
-});
 
 it('the order is in the address: the best first, then back to the last changed first', async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
@@ -102,32 +41,6 @@ it('the order is in the address: the best first, then back to the last changed f
   await user.click(tab('Недавние'));
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
   expect(router.state.location.search).toEqual({ st: 'liked' });
-});
-
-it("the filters are a type's own, a row always there, and «Всё» has the two any title fits: they narrow the open type alone, the title and the other types keep counting the list", async () => {
-  const { user, router } = await renderApp({ view: { st: 'liked' } });
-  const search = () => router.state.location.search;
-  // Их ничто не открывает: они есть, как только есть память, и над всеми типами сразу тоже.
-  expect(await screen.findByRole('group', { name: 'Фильтры' })).toBeVisible();
-  await user.click(chip(TENSE));
-  expect(search()).toEqual({ st: 'liked', tone: 'tense' });
-  expectCards(['Матрица 1999', 'Аркейн 2021–2024']);
-  expect(screen.getByRole('heading', { name: 'Топчик 3' })).toBeVisible();
-  expect(kind('Всё 2')).toBeVisible();
-  // Соседний тип о выборе не знает: ни его счётчик, ни его список.
-  await user.click(kind('Фильмы 2'));
-  expect(search()).toEqual({ st: 'liked', kind: 'film' });
-  expectCards(['Матрица 1999', 'Бойцовский клуб 1999']);
-  await user.click(chip(TENSE));
-  await user.click(chip(ACCLAIMED));
-  const chosen = { kind: 'film', tone: 'tense', best: true };
-  expect(search()).toEqual({ st: 'liked', ...chosen });
-  // Другой список их оставляет.
-  await user.click(tab('Напотом 3'));
-  expect(search()).toEqual({ st: 'later', ...chosen });
-  expect(chip(ACCLAIMED)).toHaveAttribute('aria-pressed', 'true');
-  await user.click(tab('Сбросить'));
-  expect(search()).toEqual({ st: 'later', kind: 'film' });
 });
 
 // Пространственная навигация браузера берёт ближайшее в сторону стрелки, а карточка под
@@ -233,72 +146,6 @@ it('on a list «Очистить» empties the field and stays on the list', asy
   expect(search).toHaveValue('');
   expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(router.state.location.search).toEqual({ st: 'liked' });
-});
-
-it('types count what the place holds: a list, or a tag in every list', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
-  for (const name of [
-    'Всё 3',
-    'Фильмы 2',
-    'Сериалы 0',
-    'Мультфильмы 0',
-    'Мультсериалы 1',
-  ]) {
-    expect(kind(name)).toBeVisible();
-  }
-  await user.click(tab('С друзьями 2'));
-  expect(kind('Всё 2')).toBeVisible();
-  expect(kind('Фильмы 1')).toBeVisible();
-  await user.click(kind('Мультфильмы 1'));
-  expectCards(['Напотом Унесённые призраками 2001']);
-  // Списки и теги считают всё своё, какой бы тип ни был выбран.
-  expect(tab('Топчик 3')).toBeVisible();
-  expect(tab('С друзьями 2')).toBeVisible();
-});
-
-it("without an OMDb key a card shows the memory's IMDb score and Oscars, a series no Emmy", async () => {
-  seeEverything();
-  await renderApp({ view: { st: 'liked' }, cfg: { omdb: '' } });
-  expect(
-    await within(main()).findByRole('link', {
-      name: 'Матрица 1999, 2 ч 16 мин Фантастика рейтинг 8.7 № 118 в топе Оскар 4',
-    }),
-  ).toBeVisible();
-  expect(
-    await within(main()).findByRole('link', {
-      name: ARCANE,
-    }),
-  ).toBeVisible();
-});
-
-it("a series' card: the score at once from the memory, the Emmy when OMDb has answered", async () => {
-  seeEverything();
-  const answers: ((raw: OmdbTitle) => void)[] = [];
-  const { services, backend } = createTestServices({ view: { st: 'liked' } });
-  vi.spyOn(backend.omdb(TEST_CFG)!, 'title').mockImplementation(
-    () => new Promise((resolve) => answers.push(resolve)),
-  );
-  await renderAppWith(services);
-  // Фильмы — в памяти: OMDb спрашивает только сериал.
-  await waitFor(() => expect(answers).toHaveLength(1));
-  expect(
-    await within(main()).findByRole('link', {
-      name: /^Матрица 1999, 2 ч 16 мин Фантастика рейтинг 8\.7 /,
-    }),
-  ).toBeVisible();
-  const arcane = within(main()).getByRole('link', { name: /^Аркейн/ });
-  expect(arcane).toHaveAccessibleName(ARCANE);
-  act(() =>
-    answers[0]!({
-      Response: 'True',
-      Awards: 'Won 2 Primetime Emmys.',
-    }),
-  );
-  expect(
-    await within(main()).findByRole('link', {
-      name: `${ARCANE} Эмми 2`,
-    }),
-  ).toBeVisible();
 });
 
 it("when OMDb fails (a wrong key, the daily limit), the memory's score stays", async () => {

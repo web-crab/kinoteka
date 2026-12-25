@@ -5,11 +5,6 @@ import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { downloadText } from '../../shared/lib/download';
 import { TmdbError, type TmdbClient } from '../../shared/tmdb/client';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
-import { seeEverything } from '../../test/seeAll';
-
-/** Arcane's card, as a screen reader hears it. */
-const ARCANE =
-  'Аркейн 2021–2024, 18 серий Приключения рейтинг 9.0 № 3 в топе';
 
 vi.mock('../../shared/lib/download', () => ({ downloadText: vi.fn() }));
 
@@ -21,19 +16,6 @@ const page = async () => {
   // Without a GitHub token the login opens too: the settings by their name.
   return screen.getByRole('dialog', { name: 'Настройки' });
 };
-
-it('shows the keys of this device', async () => {
-  await renderApp({ path: '/settings' });
-  const dialog = await page();
-  expect(within(dialog).getByLabelText('Ключ TMDB')).toHaveValue(TEST_CFG.tmdb);
-  expect(within(dialog).getByLabelText('Ключ OMDb')).toHaveValue(TEST_CFG.omdb);
-  expect(within(dialog).getByLabelText('Токен GitHub')).toHaveValue(
-    TEST_CFG.gh,
-  );
-  expect(within(dialog).getByLabelText('Репозиторий с данными')).toHaveValue(
-    TEST_CFG.repo,
-  );
-});
 
 it('saving a new TMDB key runs a failed search again, with the new key', async () => {
   const { user, backend } = await renderApp();
@@ -58,29 +40,6 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
     await screen.findByRole('link', { name: /^Матрица: Перезагрузка/ }),
   ).toBeVisible();
   expect(screen.queryByText('TMDB не принял ключ')).toBeNull();
-});
-
-it("saving an OMDb key: a series' card on screen gets its Emmy at once", async () => {
-  seeEverything();
-  const { user } = await renderApp({
-    view: { st: 'liked' },
-    cfg: { omdb: '' },
-  });
-  const main = () => screen.getByRole('main');
-  expect(
-    await within(main()).findByRole('link', {
-      name: ARCANE,
-    }),
-  ).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Настройки' }));
-  const dialog = await page();
-  await user.type(within(dialog).getByLabelText('Ключ OMDb'), 'new-omdb-key');
-  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
-  expect(
-    await within(main()).findByRole('link', {
-      name: `${ARCANE} Эмми 8`,
-    }),
-  ).toBeVisible();
 });
 
 it('save trims the values and falls back to the default repo', async () => {

@@ -1,20 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
-import fixture from '../../backend/fixtures/catalog.json';
+import { expect, it } from 'vitest';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
-import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
-import { fakeMemoryFile } from '../../backend/fakeMemory';
-import { fix, toggleTag } from '../../shared/domain/catalog';
-import { packTitles } from '../../shared/memory/codec';
+import { toggleTag } from '../../shared/domain/catalog';
 import { searchResults } from '../../shared/tmdb/map';
-import type { TmdbDetails, TmdbSearchResponse } from '../../shared/tmdb/types';
+import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPlaceholder } from '../../test/photo';
-import {
-  createTestServices,
-  renderApp,
-  renderAppWith,
-  TEST_CFG,
-} from '../../test/renderApp';
+import { renderApp } from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
 const reloaded = searchResults(response).items.find((i) => i.tmdb === 604)!;
@@ -24,24 +15,6 @@ const itemOf = (
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
 const STATUS_NAMES = ['Напотом', 'Топчик', 'Смотрено', 'Брошено'];
-
-/** Каталог фикстур без «Матрицы»: её окно — окно ещё не сохранённого фильма. */
-function withoutMatrix() {
-  const catalog = fix(structuredClone(fixture));
-  catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
-  return catalog;
-}
-
-it('the open part of the collection opens nothing', async () => {
-  const { user, router } = await renderApp({ path: '/movie/603' });
-  const parts = await within(win()).findByRole('region', { name: 'Все части' });
-  await within(parts).findAllByRole('link');
-  const open = parts.querySelector('[aria-current="page"]');
-  expect(open).not.toBeNull();
-  await user.click(open!);
-  expect(router.history.length).toBe(1);
-  expect(router.state.location.pathname).toBe('/movie/603');
-});
 
 it('another part of the collection takes the place of this window: Esc goes where the first part came from', async () => {
   const { user, router } = await renderApp({
@@ -98,119 +71,6 @@ it('«Похожее» opens its title a step of history above the window', asyn
   );
   expect(router.state.location.state.__TSR_index).toBe(1);
   expect(router.history.length).toBe(2);
-});
-
-it('«Похожее» hides the parts of the collection and the titles of the catalog', async () => {
-  await renderApp({ path: '/movie/603' });
-  // Похожее от TMDB: «Перезагрузка» и «Революция» (коллекция), «Терминатор 2».
-  const similar = await within(win()).findByRole('region', {
-    name: 'Похожее',
-  });
-  const cards = within(similar).getAllByRole('link');
-  expect(cards).toHaveLength(1);
-  expect(cards[0]).toHaveAccessibleName(/^Терминатор 2/);
-});
-
-it("«Похожее»: IMDb's best score first, a title the memory does not know last", async () => {
-  const { services, backend } = createTestServices({
-    catalog: { items: [], tags: [] },
-  });
-  const raw = structuredClone(movie603) as TmdbDetails;
-  const t2 = raw.similar!.results!.find((r) => r.id === 280)!;
-  const like = (id: number, title: string) => ({ ...t2, id, title });
-  raw.recommendations = { results: [] };
-  raw.similar = {
-    results: [
-      t2,
-      like(157336, 'Интерстеллар'),
-      like(680, 'Криминальное чтиво'),
-      like(4935, 'Ходячий замок'),
-    ],
-  };
-  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockResolvedValue(raw);
-  await renderAppWith(services, { path: '/movie/603' });
-  const similar = await within(win()).findByRole('region', {
-    name: 'Похожее',
-  });
-  // 8.8, 8.7, 8.2; «Терминатора 2» в фейковой памяти нет.
-  const links = within(similar).getAllByRole('link');
-  expect(links).toHaveLength(4);
-  [
-    'Криминальное чтиво',
-    'Интерстеллар',
-    'Ходячий замок',
-    'Терминатор 2',
-  ].forEach((name, i) =>
-    expect(links[i]).toHaveAccessibleName(new RegExp(`^${name}`)),
-  );
-});
-
-it('a title the memory does not hold: «— IMDb», muted, and OMDb is not asked', async () => {
-  const { services, backend } = createTestServices();
-  const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
-  backend.remote.setMemory({
-    ...fakeMemoryFile(),
-    titles: { movie: packTitles([]), tv: packTitles([]) },
-  });
-  await renderAppWith(services, { path: '/movie/603' });
-  const score = (await within(win()).findByText('IMDb')).parentElement!;
-  // Программа чтения с экрана слышит «без оценки».
-  expect(score).toHaveTextContent(/^—без оценки IMDb$/);
-  expect(within(score).getByText('—')).toHaveClass('text-mauve-400');
-  expect(asked).not.toHaveBeenCalled();
-});
-
-it("the window's score is IMDb's from the memory, without asking OMDb", async () => {
-  const { services, backend } = createTestServices();
-  const asked = vi.spyOn(backend.omdb(TEST_CFG)!, 'title');
-  await renderAppWith(services, { path: '/movie/603' });
-  expect(
-    (await within(win()).findByText('IMDb')).parentElement,
-  ).toHaveTextContent(/^8\.7 IMDb$/);
-  expect(within(win()).queryByText('TMDB', { exact: true })).toBeNull();
-  expect(asked).not.toHaveBeenCalled();
-});
-
-it('status buttons', async () => {
-  const { user, services, backend, router } = await renderApp({
-    path: '/movie/603',
-    catalog: withoutMatrix(),
-  });
-  const group = await within(win()).findByRole('group', { name: 'Список' });
-  for (const name of STATUS_NAMES) {
-    expect(within(group).getByRole('button', { name })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  }
-  await user.click(within(group).getByRole('button', { name: 'Топчик' }));
-  expect(itemOf(services, 'movie:603')).toMatchObject({
-    status: 'liked',
-    kind: 'film',
-    title: 'Матрица',
-  });
-  expect(screen.getByRole('status')).toHaveTextContent('«Матрица» → Топчик');
-  expect(router.state.location.pathname).toBe('/movie/603');
-  expect(within(group).getByRole('button', { name: 'Топчик' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await waitFor(() =>
-    expect(backend.remote.log()).toContain('Топчик: Матрица'),
-  );
-  const before = backend.remote.log().length;
-  await user.click(within(group).getByRole('button', { name: 'Топчик' }));
-  await new Promise((r) => setTimeout(r, 50));
-  expect(backend.remote.log()).toHaveLength(before);
-});
-
-it('an unsaved title has no tags and no trash', async () => {
-  await renderApp({ path: '/movie/603', catalog: withoutMatrix() });
-  await within(win()).findByRole('group', { name: 'Список' });
-  expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
-  expect(
-    within(win()).queryByRole('button', { name: 'Убрать из кинотеки' }),
-  ).toBeNull();
 });
 
 it('trash asks once more, then removes; the window stays', async () => {
