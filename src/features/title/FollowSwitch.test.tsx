@@ -85,15 +85,57 @@ it('a series of «Топчик»: on without a field; off writes false, on again
   );
 });
 
-it('an ended series nobody follows has no switch', async () => {
-  await renderApp({ path: '/tv/1399' });
+/** Окно законченного сериала фикстур, уже с ответом TMDB. */
+async function openEnded(...items: Item[]) {
+  await renderApp({ path: '/tv/1399', catalog: catalogWith(...items) });
   await within(win()).findByRole('region', { name: 'Создатели' });
+}
+
+const ended = (over: Partial<Item> = {}): Item => ({
+  ...fix(structuredClone(fixture)).items.find((i) => i.id === 'tv:1399')!,
+  ...over,
+});
+
+it('an ended series nobody follows has no switch', async () => {
+  await openEnded(ended());
   expect(noSwitch()).toBeNull();
 });
 
-it('a title not in the catalog: what is next, and no switch', async () => {
-  await renderApp({ path: '/tv/100088' });
+it('an ended series of «Топчик» with no news and no field has no switch', async () => {
+  await openEnded(ended({ status: 'liked' }));
+  expect(noSwitch()).toBeNull();
+});
+
+it("the user's own «follow» keeps the switch, to undo the choice", async () => {
+  await openEnded(ended({ status: 'liked', follow: false }));
+  expect(await followSwitch()).not.toBeChecked();
+});
+
+it('a title not in the catalog: what is next; pressed, it goes to «Напотом» followed', async () => {
+  const { user, services, backend } = await renderApp({
+    path: '/tv/100088',
+    catalog: catalogWith(),
+  });
   expect(await within(win()).findByText(/^5 серия — /)).toBeVisible();
+  const button = await followSwitch();
+  expect(button).not.toBeChecked();
+  await user.click(button);
+  expect(button).toBeChecked();
+  expect(itemOf(services, 'tv:100088')).toMatchObject({
+    status: 'later',
+    follow: true,
+    kind: 'series',
+  });
+  await waitFor(() =>
+    expect(backend.remote.log()).toEqual(['Следить: Одни из нас']),
+  );
+});
+
+it('a title not in the catalog with nothing to follow has no switch', async () => {
+  const catalog = catalogWith();
+  catalog.items = catalog.items.filter((i) => i.id !== 'tv:1399');
+  await renderApp({ path: '/tv/1399', catalog });
+  await within(win()).findByRole('region', { name: 'Создатели' });
   expect(noSwitch()).toBeNull();
 });
 

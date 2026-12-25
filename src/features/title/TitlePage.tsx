@@ -179,7 +179,7 @@ export function TitlePage(props: {
   const title = useTitle(media, id, nav.item);
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     title;
-  const { news, followed, fresh } = title;
+  const { news, followed, switchable, fresh } = title;
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -224,12 +224,14 @@ export function TitlePage(props: {
       { quiet: true },
     );
   }, [fresh, mine, services]);
+  // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
+  // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
   const follow = () => {
-    if (!mine) return;
+    if (!base) return;
     const on = !followed;
     services.catalog.change(
-      setFollow(mine, on, mine.kind, now()),
-      commitMessage.follow(on, mine.title),
+      setFollow(base, on, mine?.kind ?? base.kind, now()),
+      commitMessage.follow(on, base.title),
     );
     // Включённое есть в файле не всегда: спросить его, когда правка дойдёт до репозитория.
     if (on) {
@@ -238,15 +240,6 @@ export function TitlePage(props: {
         .then(() => refreshFollow(services.queryClient, services.followDisk));
     }
   };
-  // Выключатель — у записи каталога, за которой следят или есть чего ждать. Тронутый руками
-  // остаётся, иначе выключенный у законченного сериала пропал бы из-под пальца.
-  const switchable =
-    mine &&
-    (followed ||
-      mine.follow !== undefined ||
-      news.next ||
-      news.later ||
-      news.unreleased);
   // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
