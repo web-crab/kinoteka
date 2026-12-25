@@ -5,8 +5,12 @@ import { cx } from '../../shared/lib/cx';
 const BUTTON =
   'flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold active:scale-[0.97] motion-safe:transition-transform';
 
-/** Столько вопрос сворачивается (`duration-150`), потом его можно убрать со страницы. */
-const FOLD_MS = 150;
+/** Столько вопрос сворачивается (`FOLD`), потом его можно убрать со страницы. */
+const FOLD_MS = 200;
+
+/** Сперва сжимается к уголку, непрозрачный, и тает только в конце: иначе сжатия не видно. */
+const FOLD =
+  'opacity-0 motion-safe:scale-x-20 motion-safe:scale-y-13 motion-safe:[transition:scale_200ms_ease-in-out,opacity_60ms_linear_140ms]';
 
 /**
  * Вопрос на постере: запись убирается вместе с тегами, вот с какими. Он раскрывается из
@@ -79,14 +83,18 @@ export function RemoveQuestion(props: {
       {/* Растёт только фон, от размера уголка; слова не растягиваются, а проступают. */}
       <span
         className={cx(
-          'absolute inset-0 origin-top-right rounded-xl bg-mauve-900/97 duration-150 ease-out motion-safe:transition-[transform,scale,opacity] motion-safe:starting:scale-x-20 motion-safe:starting:scale-y-13',
-          !open && 'opacity-0 motion-safe:scale-x-20 motion-safe:scale-y-13',
+          'absolute inset-0 origin-top-right rounded-xl bg-mauve-900/97',
+          open
+            ? 'motion-safe:transition-[scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:starting:scale-x-20 motion-safe:starting:scale-y-13'
+            : FOLD,
         )}
       />
       <span
         className={cx(
           'relative flex h-full flex-col gap-2 p-3 motion-safe:transition-opacity motion-safe:starting:opacity-0',
-          open ? 'delay-75 duration-150' : 'opacity-0 duration-75',
+          open
+            ? 'motion-safe:delay-75 motion-safe:duration-150'
+            : 'opacity-0 motion-safe:duration-75',
         )}
       >
         <span className="flex-none text-[15px] leading-tight font-semibold text-balance">
