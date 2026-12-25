@@ -24,7 +24,7 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { AwardCard } from './AwardCard';
-import { PillTabs } from '../../shared/ui/PillTabs';
+import { PillTabs } from '../../shared/ui/SegmentTabs';
 
 const cardKey = (card: Card) => card.item.id;
 

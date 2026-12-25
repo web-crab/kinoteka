@@ -36,7 +36,6 @@ import { PeopleGrid } from '../catalog/PeopleGrid';
 import { GOOD } from '../catalog/PosterInfo';
 import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
-import { BackdropTuner } from './BackdropTuner';
 import { Neighbours } from './Neighbours';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
@@ -45,7 +44,6 @@ import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
 import { TrailerButton } from './Trailer';
-import { DEV } from '../../app/dev';
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -262,7 +260,6 @@ export function TitlePage(props: {
 
   return (
     <div className="relative pb-10">
-      {DEV && <BackdropTuner />}
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} className="max-lg:hidden" />

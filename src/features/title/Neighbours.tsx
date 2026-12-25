@@ -4,9 +4,9 @@ import { cx } from '../../shared/lib/cx';
 import { TOOL } from '../../shared/ui/buttonClass';
 
 const ARROW =
-  'grid size-[34px] flex-none place-items-center rounded-[9px] hover:bg-mauve-800 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform';
+  'grid size-[34px] flex-none place-items-center rounded-[9px] hover:bg-mauve-50/15 active:scale-[0.97] motion-safe:transition-transform';
 /** Место стрелки, которой на краю списка нет: другая и счётчик не сдвигаются. */
-const NONE = 'grid size-[34px] flex-none place-items-center text-mauve-600';
+const NONE = 'grid size-[34px] flex-none place-items-center text-mauve-50/35';
 
 /** Стрелка плашки: кнопка к соседу, на краю списка — тусклый знак. */
 function Arrow(props: {
@@ -40,7 +40,7 @@ function Arrow(props: {
 
 /**
  * Стрелки к соседям списка, из которого открыто окно, и место записи в нём («3 из 40», на
- * компьютере) на одной плашке, как ряд списков: видны на любом кадре. Сосед открывается на месте
+ * компьютере) на одной стеклянной плашке: видны на любом кадре. Сосед открывается на месте
  * этого окна, поэтому «Назад» и Esc по-прежнему закрывают его. У окна не из списка их нет;
  * на краю списка стрелка — тусклый знак, а не кнопка. Сосед начинает грузиться от наведения
  * или фокуса, как окно карточки.
