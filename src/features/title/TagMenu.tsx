@@ -14,6 +14,7 @@ import {
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { tagLabel } from '../../shared/domain/filters';
+import { TagNameField } from '../../shared/ui/TagNameField';
 
 /** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
@@ -213,30 +214,18 @@ export function TagMenu(props: { item: Item }) {
           >
             {adding ? (
               <form
-                className="flex flex-1 gap-1.5"
+                className="flex-1"
                 onSubmit={(e) => {
                   e.preventDefault();
                   submit();
                 }}
               >
-                <input
-                  autoFocus
-                  aria-label="Название тега"
-                  placeholder="Название тега"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  maxLength={30}
+                <TagNameField
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  className="h-8 min-w-0 flex-1 rounded-lg border border-mauve-700 bg-mauve-950 px-2.5 text-base text-mauve-100 placeholder:text-mauve-500 focus:border-mauve-300 focus:outline-none lg:text-sm"
+                  onChange={setDraft}
+                  save="Добавить"
+                  ready={Boolean(name)}
                 />
-                <button
-                  type="submit"
-                  disabled={!name}
-                  className="h-8 rounded-lg bg-accent px-3 text-sm font-semibold text-mauve-950 active:scale-[0.97] disabled:opacity-50 motion-safe:transition-transform"
-                >
-                  Добавить
-                </button>
               </form>
             ) : (
               <>

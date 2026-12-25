@@ -90,6 +90,8 @@ it('a rename into another tag asks before it merges them; another name forgets t
   // Ещё ничего не сохранено: вопрос.
   expect(app.services.catalog.busy()).toBe(false);
   expect(screen.getByRole('alert')).toHaveTextContent('2 записи');
+  // Нажатая кнопка уступила место вопросу: фокус не пропал, второе нажатие объединит.
+  expect(screen.getByRole('button', { name: 'Объединить' })).toHaveFocus();
   await app.user.type(field(), '!');
   expect(screen.queryByRole('button', { name: 'Объединить' })).toBeNull();
   await app.user.type(field(), '{Backspace}');

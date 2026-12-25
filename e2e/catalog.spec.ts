@@ -64,8 +64,24 @@ test('tags: a new one from the navigation, put on a title in its window, renamed
   const press = (name: string) =>
     page.getByRole('button', { name, exact: true }).click();
   const field = page.getByRole('textbox', { name: 'Название тега' });
+  /**
+   * Поле названия тега одно на три места, и кнопка сохранения стоит внутри него: так просил
+   * пользователь. Возвращает высоту поля.
+   */
+  const fieldWith = async (save: string) => {
+    const box = (await field.boundingBox())!;
+    const button = (await page
+      .getByRole('button', { name: save, exact: true })
+      .boundingBox())!;
+    expect(button.x).toBeGreaterThan(box.x);
+    expect(button.y).toBeGreaterThan(box.y);
+    expect(button.x + button.width).toBeLessThan(box.x + box.width);
+    expect(button.y + button.height).toBeLessThan(box.y + box.height);
+    return box.height;
+  };
 
   await press('Новый тег');
+  const inColumn = await fieldWith('Создать');
   await field.fill('Под ёлку');
   await field.press('Enter');
   await expect(own('Под ёлку 0')).toHaveAttribute('aria-current', 'page');
@@ -75,6 +91,11 @@ test('tags: a new one from the navigation, put on a title in its window, renamed
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
   await press('Тег');
+  const menu = page.getByRole('group', { name: 'Теги фильма' });
+  await menu.getByRole('button', { name: 'Новый тег' }).click();
+  expect(await fieldWith('Добавить')).toBe(inColumn);
+  // Esc убирает только поле: меню остаётся.
+  await page.keyboard.press('Escape');
   await press('Под ёлку');
   await page.keyboard.press('Escape');
   await page
@@ -87,6 +108,7 @@ test('tags: a new one from the navigation, put on a title in its window, renamed
   await press('Переименовать');
   // Имя в поле выделено: набранное встаёт на его место.
   await expect(field).toBeFocused();
+  expect(await fieldWith('Сохранить')).toBe(inColumn);
   await page.keyboard.type('Праздники');
   await press('Сохранить');
   await expect(own('Праздники 1')).toHaveAttribute('aria-current', 'page');

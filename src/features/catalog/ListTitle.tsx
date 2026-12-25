@@ -13,6 +13,7 @@ import { pickList, pickTag } from '../../shared/domain/place';
 import { plural } from '../../shared/domain/titleMeta';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
+import { TagNameField } from '../../shared/ui/TagNameField';
 import { Dropdown } from './Dropdown';
 import { PlaceTitle } from './PlaceTitle';
 import { useGoTo } from './useGoTo';
@@ -22,7 +23,11 @@ const records = (n: number) => plural(n, 'запись', 'записи', 'зап
 const MENU_ITEM =
   'flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap hover:bg-mauve-800 active:scale-[0.98] motion-safe:transition-transform';
 
-/** Поле на месте названия; имя другого тега сперва спрашивает, объединить ли их. */
+/**
+ * Поле на месте названия, «Сохранить» — кнопка в нём, «Отмена» рядом. Имя другого тега
+ * сперва спрашивает, объединить ли их: вопрос встаёт под полем со своими «Объединить» и
+ * «Отмена», кнопки в поле на это время нет.
+ */
 function RenameForm(props: { tag: string; onDone(): void }) {
   const { tag, onDone } = props;
   const services = useServices();
@@ -36,6 +41,15 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   // открытии: щелчок в поле после вопроса ставит курсор, а не выделяет всё снова.
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.select(), []);
+  // Кнопка в поле уступает место вопросу. Нажали её саму — фокус пропал бы вместе с ней:
+  // он переходит на «Объединить», и второе нажатие объединяет, как второй Enter в поле.
+  const yes = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (merge !== null && (!active || active === document.body)) {
+      yes.current?.focus();
+    }
+  }, [merge]);
   const submit = () => {
     const name = cleanTag(draft);
     if (!name) return;
@@ -69,7 +83,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       aria-label="Переименовать тег"
       // На компьютере поле выше названия и выступает из его строки, как «⋯»: страница
       // под ним не сдвигается.
-      className="mb-5 flex flex-wrap items-center gap-2 lg:-mt-2.5 lg:mb-2.5"
+      className="mb-5 flex flex-wrap items-center gap-2 lg:-mt-2 lg:mb-[13px]"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -80,26 +94,18 @@ function RenameForm(props: { tag: string; onDone(): void }) {
         onDone();
       }}
     >
-      <input
+      <TagNameField
         ref={input}
-        autoFocus
-        aria-label="Название тега"
-        autoComplete="off"
-        enterKeyHint="done"
-        maxLength={30}
+        // На телефоне поле делит строку с «Отмена», на компьютере оно своей ширины.
+        className="flex-1 sm:w-80 sm:flex-none"
         value={draft}
-        onChange={(e) => {
-          setDraft(e.target.value);
+        onChange={(value) => {
+          setDraft(value);
           setMerge(null);
         }}
-        className="h-11 w-full rounded-xl border border-mauve-700 bg-mauve-950 px-3 text-base focus:border-mauve-300 focus:outline-none sm:w-80"
+        save={merge === null ? 'Сохранить' : null}
+        ready={Boolean(cleanTag(draft))}
       />
-      <button type="submit" className={buttonClass('primary')}>
-        {merge === null ? 'Сохранить' : 'Объединить'}
-      </button>
-      <button type="button" className={buttonClass('ghost')} onClick={onDone}>
-        Отмена
-      </button>
       <p
         role="alert"
         className="m-0 w-full text-sm text-mauve-300 empty:hidden"
@@ -109,6 +115,22 @@ function RenameForm(props: { tag: string; onDone(): void }) {
             tagLists(catalog).find((f) => f.tag === merge)?.count ?? 0,
           )}. Объединить их в один?`}
       </p>
+      {merge !== null && (
+        <button
+          ref={yes}
+          type="submit"
+          className={buttonClass('primary', 'h-10!')}
+        >
+          Объединить
+        </button>
+      )}
+      <button
+        type="button"
+        className={buttonClass('ghost', 'h-10!')}
+        onClick={onDone}
+      >
+        Отмена
+      </button>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import {
@@ -8,6 +8,7 @@ import {
   findTag,
 } from '../../shared/domain/catalog';
 import { pickTag } from '../../shared/domain/place';
+import { TagNameField } from '../../shared/ui/TagNameField';
 import { useGoTo } from './useGoTo';
 
 /**
@@ -60,7 +61,8 @@ export function AddTag(props: {
     return (
       <form
         aria-label="Новый тег"
-        className="flex gap-1.5 pb-2.5 lg:mt-2 lg:pb-0"
+        // На телефоне поле выше чипов ряда и встаёт на их середину: шапка той же высоты.
+        className="pb-[7px] max-lg:-mt-[3px] lg:mt-2 lg:pb-0"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -74,25 +76,12 @@ export function AddTag(props: {
           if (!name && !e.currentTarget.contains(e.relatedTarget)) close();
         }}
       >
-        <input
-          autoFocus
-          aria-label="Название тега"
-          placeholder="Название тега"
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={30}
+        <TagNameField
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          className="h-[34px] min-w-0 flex-1 rounded-lg border border-mauve-700 bg-mauve-950 px-3 text-base placeholder:text-mauve-500 focus:border-mauve-300 focus:outline-none lg:h-10 lg:text-[15px]"
+          onChange={setDraft}
+          save="Создать"
+          ready={Boolean(name)}
         />
-        <button
-          type="submit"
-          aria-label="Создать"
-          disabled={!name}
-          className="grid h-[34px] w-10 flex-none place-items-center rounded-lg bg-accent text-mauve-950 active:scale-[0.97] disabled:opacity-50 motion-safe:transition-transform lg:h-10"
-        >
-          <Check size={18} strokeWidth={2.2} aria-hidden="true" />
-        </button>
       </form>
     );
   }
