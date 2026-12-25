@@ -260,22 +260,27 @@ describe('following', () => {
     updated: 'U',
   };
 
-  it('setFollow writes the word of the user and leaves «updated» alone', () => {
+  it('setFollow writes «off» explicitly and leaves «updated» alone', () => {
     const c: Catalog = { items: [{ ...liked }], tags: [] };
     setFollow(arcane, false, 'animseries', now)(c);
     expect(c.items).toEqual([{ ...liked, follow: false }]);
+    // У фильма правило без поля тоже даёт «нет», но невышедшее без слова следилось бы.
+    const film: Catalog = {
+      items: [{ ...matrix, status: 'later' }],
+      tags: [],
+    };
+    setFollow(matrix, false, 'film', now)(film);
+    expect(film.items[0]!.follow).toBe(false);
   });
 
-  it('setFollow drops the field when the value is the default one', () => {
+  it('setFollow drops the field only when «on» is the default', () => {
     const c: Catalog = { items: [{ ...liked, follow: false }], tags: [] };
     setFollow(arcane, true, 'animseries', now)(c);
     expect(c.items[0]).not.toHaveProperty('follow');
     const film: Catalog = {
-      items: [{ ...matrix, status: 'liked', follow: true }],
+      items: [{ ...matrix, status: 'later' }],
       tags: [],
     };
-    setFollow(matrix, false, 'film', now)(film);
-    expect(film.items[0]).not.toHaveProperty('follow');
     setFollow(matrix, true, 'film', now)(film);
     expect(film.items[0]!.follow).toBe(true);
   });

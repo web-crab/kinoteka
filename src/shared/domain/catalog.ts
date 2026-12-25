@@ -87,8 +87,9 @@ export function setStatus(
 }
 
 /**
- * Выключатель «Следить». Значение, которое правило дало бы и без поля, не хранится; записи нет —
- * «Следить» кладёт её в «Напотом».
+ * Выключатель «Следить». «Нет» пишется всегда: невышедшее следится и без поля, а вышло ли оно,
+ * правка не знает. «Да» не хранится, только если правило даёт его и так. Записи нет — «Следить»
+ * кладёт её в «Напотом».
  */
 export function setFollow(
   base: Item,
@@ -99,7 +100,7 @@ export function setFollow(
   return (c) => {
     const x = find(c, base.id);
     if (x) {
-      if (follow === follows({ ...x, follow: undefined }, false)) {
+      if (follow && follows({ ...x, follow: undefined }, false)) {
         delete x.follow;
       } else x.follow = follow;
     } else if (follow) {
