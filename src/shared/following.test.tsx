@@ -67,6 +67,26 @@ describe('useFollowing', () => {
     expect(result.current.newsOf('tv:94605')).toEqual(TITLES['tv:94605']);
   });
 
+  it('«follow» off on an unreleased title: no list, no badge, still known as unreleased', async () => {
+    const { result, services, item } = setup({
+      'movie:157336': {
+        unreleased: true,
+        now: { kind: 'trailer', day: '2099-01-01' },
+      },
+    });
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    const film = item('movie:157336');
+    act(() =>
+      services.catalog.change(
+        setFollow(film, false, film.kind, '2026-12-25T10:00:00.000Z'),
+        'follow',
+      ),
+    );
+    expect(result.current.list).toEqual([]);
+    expect(result.current.fresh).toBe(0);
+    expect([...result.current.unreleased]).toEqual(['movie:157336']);
+  });
+
   it('«follow» turned off: gone at once, the file not asked again', async () => {
     const { result, services, asked, item } = setup();
     await waitFor(() => expect(result.current.list).toHaveLength(2));

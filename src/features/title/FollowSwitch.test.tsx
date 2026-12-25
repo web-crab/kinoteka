@@ -5,7 +5,7 @@ import { fix } from '../../shared/domain/catalog';
 import { dayOf } from '../../shared/domain/schedule';
 import type { Item } from '../../shared/domain/types';
 import type { FollowFile } from '../../shared/follow/job';
-import type { News } from '../../shared/follow/news';
+import { addDays, type News } from '../../shared/follow/news';
 import {
   createTestServices,
   renderApp,
@@ -219,7 +219,7 @@ async function open(catalog: ReturnType<typeof catalogWith>, fail = false) {
   return { ...view, services, backend, seen };
 }
 
-it('the window of a new followed record writes «seen», today, quietly and once', async () => {
+it("the window of a new followed record writes «seen», the event's day, quietly and once", async () => {
   const { services, backend, seen } = await open(
     catalogWith(running({ status: 'liked' })),
   );
@@ -229,7 +229,10 @@ it('the window of a new followed record writes «seen», today, quietly and once
     'Увидено: Одни из нас',
     { quiet: true },
   ]);
-  expect(itemOf(services, 'tv:100088').seen).toBe(dayOf(new Date()));
+  // Серия фикстур вышла позавчера: «увидено» — её день, а не сегодня.
+  expect(itemOf(services, 'tv:100088').seen).toBe(
+    addDays(dayOf(new Date()), -2),
+  );
   await waitFor(() =>
     expect(backend.remote.log()).toEqual(['Увидено: Одни из нас']),
   );
@@ -250,4 +253,21 @@ it('nothing is seen by a record not followed, nor by a title not in the catalog'
   off.unmount();
   const outside = await open(catalogWith());
   expect(outside.seen()).toEqual([]);
+});
+
+it('«seen» takes the day of the file when it is later than the window knows', async () => {
+  const day = addDays(dayOf(new Date()), -1);
+  const { services, backend } = createTestServices({
+    catalog: catalogWith(running({ status: 'liked' })),
+  });
+  vi.spyOn(backend.github(TEST_CFG)!, 'follow').mockResolvedValue({
+    sha: 'f1',
+    text: JSON.stringify({
+      v: 1,
+      date: '',
+      titles: { 'tv:100088': { now: { kind: 'episode', day } } },
+    }),
+  });
+  await renderAppWith(services, { path: '/tv/100088' });
+  await waitFor(() => expect(itemOf(services, 'tv:100088').seen).toBe(day));
 });

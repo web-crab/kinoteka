@@ -46,6 +46,8 @@ export async function tmdbDetails(
     media === 'movie' ? 'release_dates,videos' : 'videos',
   );
   url.searchParams.set('language', 'ru-RU');
+  // Трейлеры на русском и английском, как на сайте: на русском их часто нет.
+  url.searchParams.set('include_video_language', 'ru,en');
   // Токен v4 начинается с eyJ и идёт заголовком, ключ v3 — параметром, как на сайте.
   const bearer = key.startsWith('eyJ');
   if (!bearer) url.searchParams.set('api_key', key);
@@ -103,6 +105,17 @@ export function withPast(
 }
 
 /**
+ * Вчерашняя новость записи, о которой TMDB сегодня не ответил: вышедшее давнее `FRESH` дней и
+ * прошедшая дата уходят, иначе у вечно не отвечающего номера они остались бы навсегда.
+ */
+function kept(item: Item, past: News, today: string): News | undefined {
+  const news = { ...past };
+  if (news.now && news.now.day < addDays(today, -FRESH)) delete news.now;
+  if (news.next && news.next.day < today) delete news.next;
+  return entry(item, news);
+}
+
+/**
  * Что писать в файл о записи под слежкой. Без новостей — только статус идущего сериала: без него
  * завтра не заметить, что сериал закрыли.
  */
@@ -138,10 +151,11 @@ export async function buildFollow(parts: {
   const wanted = catalog.items.filter(
     (item) =>
       follows(item, false) ||
-      (item.follow !== false &&
-        // Дождались: спрашиваем и после того, как запись попала в память. Невышедшего в памяти
-        // IMDb нет: вышло ли остальное, скажет только TMDB.
-        (awaited(item) || (!inMemory(item) && !done.has(item.id)))),
+      // Дождались: спрашиваем и после того, как запись попала в память.
+      awaited(item) ||
+      // Невышедшего в памяти IMDb нет: вышло ли остальное, скажет только TMDB. «Не следить» тут
+      // не в счёт: сайту всё равно надо знать, что фильм не вышел (кубик и полки его не берут).
+      (!inMemory(item) && !done.has(item.id)),
   );
 
   const found: (News | undefined)[] = [];
@@ -161,7 +175,7 @@ export async function buildFollow(parts: {
       } catch (e) {
         failed++;
         error ??= e instanceof Error ? e.message : String(e);
-        found[i] = past;
+        found[i] = past && kept(item, past, today);
         continue;
       }
       const news = withPast(

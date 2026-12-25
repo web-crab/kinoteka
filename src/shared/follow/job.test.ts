@@ -92,7 +92,7 @@ const items = [
   item('movie:5'),
 ];
 const answers = { 'tv:1': running, 'movie:2': coming, 'movie:3': old };
-const inMemory = ['tv:1', 'movie:5'];
+const inMemory = ['tv:1', 'tv:4', 'movie:5'];
 
 describe('buildFollow', () => {
   it('asks about the followed and the unknown to the memory', async () => {
@@ -111,6 +111,15 @@ describe('buildFollow', () => {
     expect(file.titles['movie:2']?.unreleased).toBe(true);
     expect(released).toEqual({ v: 1, ids: ['movie:3'] });
     expect(counts).toEqual({ asked: 3, failed: 0 });
+  });
+
+  it('asks about the unknown to the memory even with «follow» off', async () => {
+    const off = [item('movie:2', { follow: false })];
+    const { built, asked } = run(off, { 'movie:2': coming });
+    const { file } = await built;
+    expect(asked()).toEqual(['movie:2']);
+    // Сайту нужно знать, что фильм не вышел: кубик и полки его не берут.
+    expect(file.titles['movie:2']?.unreleased).toBe(true);
   });
 
   it('does not ask again about what turned out released', async () => {
@@ -145,6 +154,47 @@ describe('buildFollow', () => {
     expect(file.titles).toEqual({ 'tv:1': before });
     expect(released.ids).toEqual([]);
     expect(failed).toBe(2);
+  });
+
+  it('drops the stale news of a title TMDB keeps failing', async () => {
+    const old = addDays(TODAY, -61);
+    const fresh = addDays(TODAY, -60);
+    const yesterday = addDays(TODAY, -1);
+    const down = new Error('404');
+    const { built } = run(
+      [item('tv:1'), item('tv:2'), item('movie:3')],
+      { 'tv:1': down, 'tv:2': down, 'movie:3': down },
+      {
+        prev: {
+          v: 1,
+          date: yesterday,
+          titles: {
+            'tv:1': {
+              status: 'Returning Series',
+              now: { kind: 'episode', day: old },
+              next: { kind: 'episode', day: yesterday },
+            },
+            'tv:2': {
+              now: { kind: 'episode', day: fresh },
+              next: { kind: 'episode', day: TODAY },
+            },
+            'movie:3': {
+              waited: true,
+              status: 'Released',
+              now: { kind: 'digital', day: old },
+            },
+          },
+        },
+      },
+    );
+    const { file } = await built;
+    expect(file.titles).toEqual({
+      'tv:1': { status: 'Returning Series' },
+      'tv:2': {
+        now: { kind: 'episode', day: fresh },
+        next: { kind: 'episode', day: TODAY },
+      },
+    });
   });
 
   it('tells why the first ask failed', async () => {
@@ -350,6 +400,12 @@ describe('tmdbDetails', () => {
       'release_dates,videos',
     );
     expect(call(send).url.searchParams.get('language')).toBe('ru-RU');
+    // Трейлер часто только на английском.
+    for (const n of [0, 1]) {
+      expect(
+        call(send, n).url.searchParams.get('include_video_language'),
+      ).toBe('ru,en');
+    }
     expect(call(send, 1).url.pathname).toBe('/3/tv/1399');
     expect(call(send, 1).url.searchParams.get('append_to_response')).toBe(
       'videos',

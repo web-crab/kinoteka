@@ -57,6 +57,11 @@ export interface Title {
   switchable: boolean;
   /** У записи под слежкой есть новость, которую ещё не видели. */
   fresh: boolean;
+  /**
+   * День последней новости по файлу и по ответу окна: им пишется «увидено». Не сегодня: у файла
+   * свой календарь, и серия с сегодняшней датой должна остаться новой, пока не пришла.
+   */
+  newsDay: string | undefined;
 }
 
 /**
@@ -103,10 +108,12 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   );
   const followed = mine ? follows(mine, awaited) : false;
   // Законченный сериал без новостей: следить не за чем, хоть правило «Топчика» и держит его.
-  const over =
-    (news.status === 'Ended' || news.status === 'Canceled') &&
-    !hasNews(news) &&
-    !filed?.now;
+  // Пока окно не ответило, о конце говорит память: выключатель не должен мелькнуть и исчезнуть.
+  const over = data
+    ? (news.status === 'Ended' || news.status === 'Canceled') &&
+      !hasNews(news) &&
+      !filed?.now
+    : media === 'tv' && card?.facts.ended != null && !hasNews(filed);
   // Выбор самого пользователя выключатель не прячет: иначе его не отменить.
   const switchable = Boolean(
     mine?.follow !== undefined ||
@@ -134,6 +141,10 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     fresh: Boolean(
       mine && followed && (isNew(mine, filed) || isNew(mine, news)),
     ),
+    newsDay: [filed?.now?.day, news.now?.day]
+      .flatMap((day) => day ?? [])
+      .sort()
+      .at(-1),
   };
 }
 

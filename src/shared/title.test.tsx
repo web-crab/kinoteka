@@ -232,3 +232,28 @@ it('the news counted from the answer of the window, and whether the record is fo
   expect(result.current.followed).toBe(true);
   expect(result.current.fresh).toBe(true);
 });
+
+it('a finished series of «Топчик» has no switch before TMDB answers: the memory knows it ended', async () => {
+  const { wrapper, services } = setup();
+  const item = services.catalog
+    .get()
+    .catalog.items.find((i) => i.id === 'tv:1399')!;
+  act(() =>
+    services.catalog.change(
+      setStatus(item, 'liked', item.kind, '2026-12-21T10:00:00.000Z'),
+      'Топчик',
+    ),
+  );
+  const real = services.backend.tmdb.bind(services.backend);
+  services.backend.tmdb = (cfg) => {
+    const tmdb = real(cfg);
+    return tmdb && { ...tmdb, details: () => new Promise<never>(() => {}) };
+  };
+  const { result } = renderHook(() => useTitle('tv', 1399), { wrapper });
+  await waitFor(() =>
+    expect(result.current.card?.facts.ended).toEqual(expect.any(Number)),
+  );
+  expect(result.current.data).toBeUndefined();
+  expect(result.current.followed).toBe(true);
+  expect(result.current.switchable).toBe(false);
+});

@@ -179,7 +179,7 @@ export function TitlePage(props: {
   const title = useTitle(media, id, nav.item);
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     title;
-  const { news, followed, switchable, fresh } = title;
+  const { news, followed, switchable, fresh, newsDay } = title;
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -212,18 +212,21 @@ export function TitlePage(props: {
     // Окно остаётся; корзина исчезает вместе с записью.
     document.getElementById('window-title')?.focus({ preventScroll: true });
   };
-  // Открыли окно с новым — оно увидено. Раз за открытие: тихое сохранение, не пройдя, вернуло
-  // бы запись «новой», и правка пошла бы по кругу.
+  // Открыли окно с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
+  // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
+  // Ответ окна может прийти после файла и знать о событии позже — тогда пишется и оно.
   const marked = useRef('');
   useEffect(() => {
-    if (!fresh || !mine || marked.current === mine.id) return;
-    marked.current = mine.id;
+    if (!fresh || !mine || !newsDay) return;
+    const mark = `${mine.id} ${newsDay}`;
+    if (marked.current === mark) return;
+    marked.current = mark;
     services.catalog.change(
-      markSeen(mine.id, dayOf(new Date())),
+      markSeen(mine.id, newsDay),
       commitMessage.seen(mine.title),
       { quiet: true },
     );
-  }, [fresh, mine, services]);
+  }, [fresh, mine, newsDay, services]);
   // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
   // фокус: пульту некуда идти. Тогда он переходит на название, как после корзины.
   const pressed = useRef(false);

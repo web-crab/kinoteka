@@ -63,11 +63,17 @@ function readCatalog(raw: unknown): Catalog {
 
 /**
  * Есть ли запись в памяти IMDb. Читает только номера: `readMemory` сайта Node не загрузит.
- * Нет файла или он другого вида — null.
+ * Нет файла — null. Файл другого вида — ошибка: молча задача перестала бы искать невышедшее.
  */
 function memoryOf(raw: unknown): ((item: Item) => boolean) | null {
-  const file = raw as Partial<MemoryFile> | null;
-  if (file?.v !== 3 || !file.titles) return null;
+  if (raw === null) return null;
+  const file = raw as Partial<MemoryFile>;
+  if (file.v !== 3 || !file.titles) {
+    console.error(
+      `${memoryPath}: память IMDb другой версии (${file.v}), нужна 3 — обнови scripts/follow.ts`,
+    );
+    process.exit(1);
+  }
   const tables = {
     movie: unpackTitles(file.titles.movie),
     tv: unpackTitles(file.titles.tv),
@@ -109,6 +115,7 @@ await writeFile(out, JSON.stringify(file) + '\n');
 await writeFile(releasedPath, JSON.stringify(released) + '\n');
 
 const titles = Object.values(file.titles);
+// Часть не ответила — предупреждение в GitHub Actions: задача прошла, но это стоит увидеть.
 console.log(
-  `${out}: записей в файле ${titles.length}, спрошено ${asked}, ${silent}, с новостями ${titles.filter(hasNews).length}`,
+  `${failed > 0 ? '::warning::' : ''}${out}: записей в файле ${titles.length}, спрошено ${asked}, ${silent.replaceAll('\n', ' ')}, с новостями ${titles.filter(hasNews).length}`,
 );
