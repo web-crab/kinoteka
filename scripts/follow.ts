@@ -110,5 +110,5 @@ await writeFile(releasedPath, JSON.stringify(released) + '\n');
 
 const titles = Object.values(file.titles);
 console.log(
-  `${out}: под слежкой ${titles.length}, спрошено ${asked}, ${silent}, с новостями ${titles.filter(hasNews).length}`,
+  `${out}: записей в файле ${titles.length}, спрошено ${asked}, ${silent}, с новостями ${titles.filter(hasNews).length}`,
 );
