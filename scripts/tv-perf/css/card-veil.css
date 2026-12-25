@@ -1,0 +1,14 @@
+/* Виденное приглушено накладкой цвета страницы: на вид как opacity 0.5, но без отдельного слоя
+   на карточку. Серого нет. */
+main [data-row] a {
+  filter: none;
+  opacity: 1;
+}
+main [data-row] a.grayscale::after,
+.kt-all-seen main [data-row] a:is([href*='/movie/'], [href*='/tv/'])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background-color: rgb(from var(--color-mauve-950) r g b / 0.5);
+}
