@@ -17,7 +17,7 @@ import { useStills } from '../shared/title';
 import { sheetStack } from '../shared/ui/layers';
 import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
-import { DEV } from './dev';
+import { DEV, START } from './dev';
 import { titleTo, useOpen } from './overlay';
 
 /** Столько без ввода — и появляются кадры. */
@@ -33,8 +33,6 @@ const TRIES = 12;
 /** Указатель, сдвинутый меньше, стоял на месте: мышь на столе дрожит. */
 const NUDGE = 12;
 const KEY = 'screensaver';
-/** Событие кнопки «Скринсейвер» в левой колонке: она есть только у dev-сервера. */
-export const START = 'kt-screensaver';
 /** Сколько раз каждая запись была на заставке с загрузки страницы. */
 const times = new Map<string, number>();
 
@@ -128,12 +126,7 @@ function Layer(props: {
         onClick={() => props.onOpen(item)}
       >
         <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/8 opacity-0 backdrop-blur-sm transition-opacity duration-500 group-hover:opacity-100" />
-        <span
-          className={cx(
-            'relative block font-display leading-[1.08] font-bold tracking-[-0.02em] text-mauve-50',
-            titleSize(item.title),
-          )}
-        >
+        <span className={cx('relative block', titleSize(item.title))}>
           {item.title}
         </span>
         <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(16px,1.5vw,28px)] font-medium text-mauve-100 tabular-nums">
@@ -297,11 +290,10 @@ export function Screensaver() {
   useEffect(() => {
     if (!wide || !idle) return;
     const stop = watchIdle(IDLE, start);
-    const now = () => start();
-    if (DEV) window.addEventListener(START, now);
+    if (DEV) window.addEventListener(START, start);
     return () => {
       stop();
-      window.removeEventListener(START, now);
+      window.removeEventListener(START, start);
     };
   }, [wide, idle]);
   return order && <Running order={order} onClose={() => setOrder(null)} />;

@@ -10,6 +10,9 @@ const dateOf = (s: string) => {
   return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) } : null;
 };
 
+/** «1961-07-30» → «30.07.1961». */
+const text = (iso: string) => iso.replace(DATE, '$3.$2.$1');
+
 /**
  * «30.07.1961 (65 лет)»; у умершего — «08.02.1931 — 05.03.2020 (89 лет)», без даты рождения
  * «умер 05.03.2020»; без обеих — ''. Возраст — полные годы на `today` или на день смерти.
@@ -22,11 +25,8 @@ export function bornText(
 ): string {
   const born = dateOf(birthday);
   const died = dateOf(deathday);
-  const two = (n: number) => String(n).padStart(2, '0');
-  const text = (x: { y: number; mo: number; d: number }) =>
-    `${two(x.d)}.${two(x.mo)}.${x.y}`;
   if (!born) {
-    return died ? `${female ? 'умерла' : 'умер'} ${text(died)}` : '';
+    return died ? `${female ? 'умерла' : 'умер'} ${text(deathday)}` : '';
   }
   const end = died ?? {
     y: today.getFullYear(),
@@ -36,7 +36,7 @@ export function bornText(
   const before = end.mo < born.mo || (end.mo === born.mo && end.d < born.d);
   const age = end.y - born.y - (before ? 1 : 0);
   const years = plural(age, 'год', 'года', 'лет');
-  const dates = died ? `${text(born)} — ${text(died)}` : text(born);
+  const dates = died ? `${text(birthday)} — ${text(deathday)}` : text(birthday);
   return `${dates} (${years})`;
 }
 

@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { buttonClass } from './buttonClass';
 
 /** Кнопка под первыми рядами сетки. */
-const UNDER = 'mt-4 h-10 px-4 text-sm';
+const UNDER = 'mt-4 text-sm';
 
 /**
  * «Все N» под первыми рядами сетки, «Свернуть» — когда показано остальное: актёры, сезоны,

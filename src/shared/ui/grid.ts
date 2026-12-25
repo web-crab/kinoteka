@@ -29,13 +29,19 @@ export const CARD_NAME =
 export const CARD_LINE =
   'text-[13px] leading-tight text-mauve-400 @min-[1400px]:text-base @min-[1400px]:leading-tight';
 
+/** Общее у сеток людей и сезонов: зазоры как у `GRID`, до 16 px, и столбцы от 664 px. */
+const SMALL =
+  'grid gap-x-2.5 gap-y-5 @min-[444px]:gap-x-3 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
+
 /**
  * Сетка людей (состав, люди из поиска): карточка не уже 120 px, до семи в ряд, зазоры —
  * как у `GRID`, до 16 px:
  *   ширина < 380 2 столбца, 380 3, 516 4, 664 5, 800 6, 936 7
  */
-export const PEOPLE =
-  'grid grid-cols-2 gap-x-2.5 gap-y-5 @min-[380px]:grid-cols-3 @min-[444px]:gap-x-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
+export const PEOPLE = `${SMALL} grid-cols-2 @min-[380px]:grid-cols-3 @min-[516px]:grid-cols-4`;
+
+/** Сетка сезонов: мелкие постеры, на телефоне четыре в ряд, дальше — столбцы `PEOPLE`. */
+export const SEASONS = `${SMALL} grid-cols-4`;
 
 /**
  * Ширина карточки для выбора картинки в браузерах, которые не измеряют её сами (`auto`):

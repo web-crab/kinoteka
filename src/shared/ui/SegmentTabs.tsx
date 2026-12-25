@@ -1,6 +1,7 @@
+import type { ComponentProps } from 'react';
 import { cx } from '../lib/cx';
 import { SEGMENTS, segmentClass } from './buttonClass';
-import type { TabItem } from './Tabs';
+import type { Tabs } from './Tabs';
 
 /**
  * Видов вкладок три, пропы у всех одни: `Tabs` — словами, `SegmentTabs` — в рамке,
@@ -9,25 +10,17 @@ import type { TabItem } from './Tabs';
  * между ними ходит пульт. Где ряд может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`.
  */
-interface Props {
-  idPrefix: string;
-  /** Что выбирают вкладки, для программы чтения с экрана: «Профессии». */
-  label: string;
-  tabs: readonly TabItem[];
-  value: string;
-  onChange(key: string): void;
-  className?: string;
-}
+type Props = ComponentProps<typeof Tabs>;
 
 const LOOKS = {
   frame: {
     row: 'gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5',
-    on: 'bg-mauve-800',
+    on: 'bg-mauve-800 text-mauve-50',
     count: 'text-mauve-300',
   },
   pill: {
     row: SEGMENTS,
-    on: 'bg-mauve-100 text-mauve-950!',
+    on: 'bg-mauve-100 text-mauve-950',
     count: 'text-mauve-600',
   },
 };

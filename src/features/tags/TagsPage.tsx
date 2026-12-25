@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import {
   allTags,
@@ -15,6 +15,15 @@ import { NavRow } from '../../shared/ui/NavRow';
 import { TagNameField } from '../../shared/ui/TagNameField';
 import { TrashButton } from '../../shared/ui/TrashButton';
 
+/**
+ * Кнопка в поле уступает место вопросу. Нажали её саму — фокус пропал бы вместе с ней: он
+ * переходит на «Объединить».
+ */
+const takeLostFocus = (el: HTMLElement | null) => {
+  const active = document.activeElement;
+  if (!active || active === document.body) el?.focus();
+};
+
 function TagRow(props: { tag: string; counts: Map<string, number> }) {
   const { tag } = props;
   const count = props.counts.get(tag) ?? 0;
@@ -26,15 +35,6 @@ function TagRow(props: { tag: string; counts: Map<string, number> }) {
   const name = cleanTag(draft);
   // На экране имя с заглавной буквы: нетронутое поле — не правка.
   const changed = Boolean(name) && name !== tag && name !== tagLabel(tag);
-  // Кнопка в поле уступает место вопросу. Нажали её саму — фокус пропал бы вместе с ней:
-  // он переходит на «Объединить».
-  const yes = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (merge !== null && (!active || active === document.body)) {
-      yes.current?.focus();
-    }
-  }, [merge]);
   return (
     <form
       aria-label={tag}
@@ -83,7 +83,7 @@ function TagRow(props: { tag: string; counts: Map<string, number> }) {
       />
       {merge !== null && (
         <button
-          ref={yes}
+          ref={takeLostFocus}
           type="submit"
           className={buttonClass('primary', 'h-10! w-full text-sm')}
         >

@@ -54,7 +54,7 @@ function Slide(props: {
       >
         <span
           className={cx(
-            'line-clamp-2 max-w-[18em] pb-[0.06em] font-display leading-[1.08] font-bold tracking-[-0.02em] text-mauve-50',
+            'line-clamp-2 max-w-[18em] pb-[0.06em]',
             titleSize(item.title),
           )}
         >

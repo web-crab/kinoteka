@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { GRID } from './grid';
+import { CHIP } from './OutLink';
 import { titleSize } from './titleSize';
 
 /**
@@ -27,6 +28,16 @@ export const WINDOW_SIDE =
 export const WINDOW_FACTS =
   'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:flex-row lg:flex-wrap lg:max-w-[38rem] lg:items-baseline lg:gap-x-5 lg:gap-y-1 lg:text-base @min-[1400px]:max-w-[52rem] @min-[1400px]:text-lg';
 
+/** Место постера или фото, пока их нет. */
+export function WindowBlank() {
+  return (
+    <span
+      aria-hidden="true"
+      className="col-start-1 block aspect-[2/3] self-start rounded-xl bg-mauve-900"
+    />
+  );
+}
+
 /** Место в топ-250: своего типа или соседнего, если TMDB считает тип иначе. */
 export interface TopRef {
   place: number;
@@ -46,7 +57,7 @@ export function TopPlate(props: { top: TopRef }) {
       search={{ top: kind }}
       hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
-      className="inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-mauve-800/80 px-3.5 text-sm font-semibold whitespace-nowrap text-mauve-50 tabular-nums no-underline hover:bg-mauve-700 active:scale-[0.97] motion-safe:transition-transform"
+      className={cx(CHIP, 'whitespace-nowrap tabular-nums')}
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
@@ -73,7 +84,8 @@ export function WindowTitle(props: {
         id={props.id}
         tabIndex={-1}
         className={cx(
-          'm-0 min-w-0 flex-1 font-display leading-[1.08] font-bold tracking-[-0.02em] break-words hyphens-auto text-mauve-50 outline-none',
+          // Длинное название заходит на чистый кадр: тень держит белые буквы на светлом небе.
+          'm-0 min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(12_9_12/0.6),0_1px_4px_rgb(12_9_12/0.45)]',
           titleSize(props.title),
         )}
       >

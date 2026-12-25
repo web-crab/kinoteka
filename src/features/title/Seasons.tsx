@@ -7,17 +7,15 @@ import { useColumns } from '../../shared/lib/useColumns';
 import type { Season } from '../../shared/tmdb/window';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
+import {
+  CARD_LINE,
+  CARD_NAME,
+  PEOPLE_SIZES,
+  SEASONS,
+} from '../../shared/ui/grid';
 import { Placeholder } from '../../shared/ui/Placeholder';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
-
-/**
- * Сетка сезонов: мелкие постеры, на телефоне четыре в ряд, дальше — колонки сетки людей
- * (`PEOPLE`) и её зазоры.
- */
-const GRID =
-  'grid grid-cols-4 gap-x-2.5 gap-y-5 @min-[444px]:gap-x-3 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
 
 /**
  * Сезоны сериала постерами под шапкой окна: один ряд, остальные по «Все N». Нажатие
@@ -58,7 +56,7 @@ export function Seasons(props: {
   return (
     <section aria-label="Сезоны" className="relative z-[3] mt-8">
       <h3 className={SECTION_HEAD}>Сезоны</h3>
-      <div ref={grid} id={id} className={GRID}>
+      <div ref={grid} id={id} className={SEASONS}>
         {shown.map((s) => {
           const on = s.n === chosen;
           const episodes = plural(s.episodes, 'серия', 'серии', 'серий');

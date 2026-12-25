@@ -16,6 +16,7 @@ import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
   WINDOW_FACTS,
   WINDOW_HEADER,
+  WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
@@ -182,10 +183,7 @@ export function PersonPage(props: {
     return (
       <div className={cx(PAGE, 'relative pt-4 pb-10 lg:pt-8')}>
         <div className={WINDOW_HEADER}>
-          <span
-            aria-hidden="true"
-            className="col-start-1 block aspect-[2/3] self-start rounded-xl bg-mauve-900"
-          />
+          <WindowBlank />
           <div className={WINDOW_SIDE}>
             <WindowTitle id="window-title" title="Человек" />
             <div className="col-[2/-1] min-w-0 lg:mt-4">

@@ -33,7 +33,7 @@ export function TrashButton(props: {
       className={cx(
         ICON_BUTTON,
         'gap-1.5 text-sm font-semibold whitespace-nowrap',
-        armed && 'px-3.5 text-red-400! hover:text-red-300!',
+        armed && 'px-3.5 text-red-400 hover:text-red-300',
       )}
     >
       <Trash2 size={16} strokeWidth={2.2} aria-hidden="true" />

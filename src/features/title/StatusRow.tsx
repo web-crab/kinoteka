@@ -40,20 +40,19 @@ export function StatusRow(props: {
             onClick={() => {
               if (!on) props.onPick(s);
             }}
-            style={
-              on
-                ? { background: s.color, color: 'var(--color-mauve-950)' }
-                : undefined
-            }
+            style={on ? { background: s.color } : undefined}
             title={props.compact ? s.name : undefined}
             className={segmentClass(
               on,
-              props.compact
-                ? cx(
-                    'group justify-center gap-1.5',
-                    on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
-                  )
-                : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-row lg:gap-2 lg:px-3.5 lg:text-[15px]',
+              cx(
+                on && 'text-mauve-950',
+                props.compact
+                  ? cx(
+                      'group justify-center gap-1.5',
+                      on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
+                    )
+                  : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-row lg:gap-2 lg:px-3.5 lg:text-[15px]',
+              ),
             )}
           >
             <StatusIcon

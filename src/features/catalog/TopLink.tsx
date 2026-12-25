@@ -4,9 +4,8 @@ import { pickTop } from '../../shared/domain/place';
 import { PlaceLink } from './PlaceLink';
 
 /**
- * «Топ-250» under the lists of the left column, on a computer: the top of the type chosen
- * («Всё» for «Всё»). A phone's bar at the bottom holds the five lists only: there the way
- * in is on the search page.
+ * «Топ-250» под списками левой колонки, на компьютере: топ выбранного типа («Всё» — для
+ * «Всё»). В нижней полосе телефона только пять списков: там вход в топ — на странице поиска.
  */
 export function TopLink() {
   const place = useCatalogPlace();

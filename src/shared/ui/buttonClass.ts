@@ -18,7 +18,7 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
 }
 
 /** Плашка корзины, стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
-export const TOOL = 'glass rounded-xl text-mauve-50';
+export const TOOL = 'glass rounded-xl';
 
 /** Кнопка-значок на такой плашке, 40 px. */
 export const ICON_BUTTON = cx(
@@ -36,9 +36,7 @@ export const SEGMENTS = 'gap-0.5 rounded-xl bg-mauve-900 p-[3px]';
 export function segmentClass(on: boolean, className?: string) {
   return cx(
     'inline-flex h-[34px] items-center rounded-[9px] px-3 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
-    on
-      ? 'text-mauve-50'
-      : 'text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
+    !on && 'text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
     className,
   );
 }

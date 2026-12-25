@@ -19,17 +19,17 @@ export const FILTER_BUTTON =
  * одна подпись.
  */
 export function FilterLabel(props: { name: string; count?: number }) {
-  if (props.count === undefined) {
-    return (
-      <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>
-    );
-  }
   return (
     <>
-      <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>{' '}
-      <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
-        {props.count}
-      </span>
+      <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>
+      {props.count !== undefined && (
+        <>
+          {' '}
+          <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+            {props.count}
+          </span>
+        </>
+      )}
     </>
   );
 }
@@ -58,7 +58,7 @@ export function KindTabs(props: { place: Place }) {
           key={kd}
           to={pickKind(here, kd)}
           current={view.kd === kd}
-          className={`${FILTER_BUTTON} rounded-full current:bg-mauve-800 current:text-mauve-50 lg:rounded-lg`}
+          className={`${FILTER_BUTTON} rounded-full current:bg-mauve-800 current:text-mauve-50`}
         >
           <FilterLabel name={name} count={top ? topCounts?.[kd] : counts[kd]} />
         </PlaceLink>

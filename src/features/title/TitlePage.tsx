@@ -28,6 +28,7 @@ import {
   type TopRef,
   WINDOW_FACTS,
   WINDOW_HEADER,
+  WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
@@ -251,12 +252,6 @@ export function TitlePage(props: {
           </div>
         </div>
       )}
-      {/* Уехало вверх, за край: его сменяет липкая полоса. */}
-      <span
-        ref={sentinel}
-        aria-hidden="true"
-        className="-mt-3 block h-0 w-full lg:-mt-2"
-      />
     </>
   );
 
@@ -266,8 +261,8 @@ export function TitlePage(props: {
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} className="max-lg:hidden" />
       </StickyBar>
-      {/* Кадр начинается у верхнего края окна, за названием и шапкой, и занимает всю его
-          ширину: на очень широком экране страница стоит посередине. */}
+      {/* Кадр лежит вне `PAGE`: он от края окна, а страница на очень широком экране стоит
+          посередине. Где он и как гаснет — `.window-backdrop` в index.css. */}
       <div className="relative">
         {data?.backdrop && (
           <div aria-hidden="true" className="window-backdrop">
@@ -279,7 +274,13 @@ export function TitlePage(props: {
             />
           </div>
         )}
-        <div className={cx(PAGE, 'pt-4 lg:pt-8', framed && 'max-sm:pt-[35vw]')}>
+        <div
+          className={cx(
+            PAGE,
+            'pt-4 lg:pt-8',
+            framed && 'max-sm:pt-(--frame-room)',
+          )}
+        >
           <div className={WINDOW_HEADER}>
             {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
             {base ? (
@@ -293,10 +294,7 @@ export function TitlePage(props: {
                 className="col-start-1 self-start"
               />
             ) : (
-              <span
-                aria-hidden="true"
-                className="col-start-1 block aspect-[2/3] self-start rounded-xl bg-mauve-900"
-              />
+              <WindowBlank />
             )}
             {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
             <div className={WINDOW_SIDE}>
@@ -322,8 +320,14 @@ export function TitlePage(props: {
                 </div>
               )}
               {lists && (data || noKey || error) && (
-                <div className="col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
                   {lists}
+                  {/* Уехало вверх, за край: его сменяет липкая полоса. */}
+                  <span
+                    ref={sentinel}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-0"
+                  />
                 </div>
               )}
             </div>

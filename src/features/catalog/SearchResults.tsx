@@ -119,7 +119,7 @@ export function SearchResults(props: { search: Search }) {
             onClick={search.more}
             className={buttonClass(
               'ghost',
-              cx('h-10 px-4 text-sm', found.length > 0 && 'mt-4'),
+              cx('text-sm', found.length > 0 && 'mt-4'),
             )}
           >
             {search.loadingMore ? 'Загружаю…' : 'Ещё'}
