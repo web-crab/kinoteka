@@ -1,3 +1,4 @@
+import type { CardNews } from '../follow/text';
 import { KINDS, mediaOf } from '../memory/build';
 import { imdbId } from '../memory/codec';
 import type { Memory } from '../memory/memory';
@@ -11,65 +12,66 @@ import {
 } from './titleMeta';
 import type { Item, KindFilter, Status } from './types';
 
-/** What the filters and the orders of a list read (`refine.ts`): numbers, not text. */
+/** То, что читают фильтры и порядки списка (`refine.ts`): числа, не текст. */
 export interface Facts {
-  /** The year it came out; null unknown. */
+  /** Год выхода; null — неизвестен. */
   year: number | null;
-  /** IMDb's genres, all of them, as IMDb names them. */
+  /** Все жанры IMDb, названиями IMDb. */
   genres: readonly string[];
-  /** A film's minutes, a series' minutes an episode; 0 unknown. */
+  /** Минуты фильма или серии сериала; 0 — неизвестно. */
   runtime: number;
-  /** A series' seasons and episodes; 0 unknown. */
+  /** Сезоны и серии сериала; 0 — неизвестно. */
   seasons: number;
   episodes: number;
-  /** The last year of an ended series, null while it runs, undefined when unknown. */
+  /** Последний год завершённого сериала; null — идёт, undefined — неизвестно. */
   ended: number | null | undefined;
 }
 
-/** What a title's card shows, ready to draw. */
+/** Что показывает карточка записи, готовое к отрисовке. */
 export interface Card {
   item: Item;
   /**
-   * Under the title: the years, a film's length or a series' seasons and episodes, short:
-   * «1999, 2 ч 16 мин», «2021–2024, 18 серий»; the years alone without
-   * them.
+   * Под названием: годы, длина фильма или сезоны и серии сериала, коротко:
+   * «1999, 2 ч 16 мин», «2021–2024, 18 серий»; без них — одни годы.
    */
   line: string;
-  /** The line under it, the most telling genre: «Фантастика»; '' none. */
+  /** Строка ниже, самый говорящий жанр: «Фантастика»; '' — нет. */
   genreLine: string;
-  /** The line's years, for the window: «1999», «2021–2024». */
+  /** Годы из строки, для окна: «1999», «2021–2024». */
   years: string;
-  /** All the genres, for the window: «фантастика, боевик»; '' none. */
+  /** Все жанры, для окна: «фантастика, боевик»; '' — нет. */
   genres: string;
-  /** IMDb's score, the lists sort by it. Null: not in the memory («—»); undefined: no memory. */
+  /** Оценка IMDb, по ней сортируют списки. Null — нет в памяти («—»); undefined — нет памяти. */
   rating: number | null | undefined;
-  /** The place in the list's top, else in the top of its type (`placeOf`); null outside them. */
+  /** Место в топе списка, иначе в топе своего типа (`placeOf`); null — вне их. */
   top: number | null;
-  /** The top `top` is a place of, where its window's plate leads; null outside them. */
+  /** В каком топе это место: туда ведёт плашка окна; null — вне топов. */
   topKind: KindFilter | null;
-  /** All its prizes together; null without any, or while the Emmys are asked. */
+  /** Все награды вместе; null — их нет или ещё спрашиваются «Эмми». */
   awards: Awards | null;
-  /** A film's length or a series' seasons, for the window: «2 ч 16 мин», «8 сезонов, 73 серии»; '' none. */
+  /** Длина фильма или сезоны сериала, для окна: «2 ч 16 мин», «8 сезонов, 73 серии»; '' — нет. */
   more: string;
   /**
-   * Its list in the catalog, where the list shows lists: null, not in the catalog (the card
-   * offers «Напотом»); undefined, the list does not show them.
+   * Список записи в каталоге там, где список показывает статусы: null — не в каталоге
+   * (карточка предлагает «Напотом»); undefined — список их не показывает.
    */
   status: Status | null | undefined;
-  /** A series' IMDb id, for its Emmys (`withEmmy`); '' otherwise. */
+  /** Номер IMDb сериала, для «Эмми» (`withEmmy`); у остального ''. */
   imdb: string;
   /**
-   * The record's type is its top's, from IMDb's genres (a top's card), not TMDB's: a title
-   * saved from the card asks TMDB's (`useSavedKind`).
+   * Тип записи — по топу, из жанров IMDb (карточка топа), а не из TMDB: запись, сохранённая
+   * с такой карточки, спрашивает тип TMDB (`useSavedKind`).
    */
   imdbKind: boolean;
   facts: Facts;
+  /** Новость «Ждётся»: плашка на постере и строка; кладётся поверх (`withNews`). */
+  news?: CardNews;
 }
 
 /**
- * Where a card's number is: the list's top; else the top of the title's type, or the other
- * type of its kind on TMDB. The record's type is TMDB's genres' (a cartoon: genre 16), the
- * tops' IMDb's (Animation): when they differ, the place is still found.
+ * Откуда номер карточки: топ списка; иначе топ типа записи или другого типа того же вида в TMDB.
+ * Тип записи — по жанрам TMDB (мультфильм — жанр 16), топов — по IMDb (Animation): когда они
+ * расходятся, место всё равно находится.
  */
 function placeOf(
   item: Item,
@@ -90,7 +92,7 @@ function placeOf(
   return [null, null];
 }
 
-/** A title's card, all from the memory by the TMDB id, at once and asking nobody. */
+/** Карточка записи: всё из памяти по номеру TMDB, сразу и никого не спрашивая. */
 export function toCard(
   item: Item,
   memory: Memory | null,
@@ -99,7 +101,7 @@ export function toCard(
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);
   const years = yearsOf(item.year, row?.ended);
-  // A series' minutes are an episode's: never its length.
+  // Минуты сериала — это минуты серии, а не его длина.
   const more = (short?: boolean) =>
     item.media === 'tv'
       ? seasonsText(row?.seasons ?? 0, row?.episodes ?? 0, short)
@@ -131,11 +133,16 @@ export function toCard(
 }
 
 /**
- * The card with a series' Emmys from OMDb, before the memory's prizes. Undefined, the answer
- * is still to come: no awards till then, or the number would jump.
+ * Карточка с «Эмми» сериала из OMDb перед наградами памяти. Undefined — ответа ещё нет: пока
+ * наград не показываем, иначе число прыгнет.
  */
 export function withEmmy(card: Card, emmy: Award | null | undefined): Card {
   if (emmy === undefined) return card.awards ? { ...card, awards: null } : card;
   if (!emmy) return card;
   return { ...card, awards: toAwards([emmy, ...(card.awards?.list ?? [])]) };
+}
+
+/** Карточка с новостью; без новости — она же. */
+export function withNews(card: Card, news: CardNews | undefined): Card {
+  return news ? { ...card, news } : card;
 }

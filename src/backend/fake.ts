@@ -251,7 +251,7 @@ export function createFakeBackend(
         prev: followed,
         released,
         today: isoDay(new Date()),
-        ask: (item) => tmdb.details(item.media, item.tmdb),
+        ask: (item) => jobDetails(item.media, item.tmdb),
       });
       followed = built.file;
       released = built.released;
@@ -329,6 +329,9 @@ export function createFakeBackend(
       return structuredClone(found);
     },
   };
+  // Задача follow.json — не сайт: тесты, следящие за тем, что сайт спрашивает у TMDB, её
+  // запросов не видят.
+  const jobDetails = tmdb.details;
 
   const omdbTitles = (
     big ? { ...omdbFixture, ...devOmdb } : omdbFixture

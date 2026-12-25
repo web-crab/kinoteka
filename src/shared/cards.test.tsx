@@ -3,14 +3,28 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
+import fixture from '../backend/fixtures/catalog.json';
 import { createTestServices } from '../test/renderApp';
 import { useCards, useEmmy, useTitleCard, useTop } from './cards';
-import type { Cfg, Item } from './domain/types';
+import { fix } from './domain/catalog';
+import type { Catalog, Cfg, Item } from './domain/types';
+import type { News } from './follow/news';
 
-// What a card shows is `toCard`'s (domain/card.test.ts); here, where the hooks take it from.
-function setup(cfg: Partial<Cfg> = {}) {
-  // The fixture catalog: Матрица «Топчик», Унесённые призраками «Напотом».
-  const { backend, services } = createTestServices({ cfg });
+// Что на карточке, проверяет `toCard` (domain/card.test.ts); здесь — откуда берут это хуки.
+function setup(
+  cfg: Partial<Cfg> = {},
+  catalog?: Catalog,
+  titles: Record<string, News> = {},
+) {
+  // Каталог фикстур: Матрица «Топчик», Унесённые призраками «Напотом».
+  const { backend, services } = createTestServices({ cfg, catalog });
+  // Без токена GitHub клиента нет: спрашивать follow.json некому.
+  const github = backend.github(services.config.get());
+  const follow = vi.fn(async () => ({
+    sha: 's',
+    text: JSON.stringify({ v: 1, date: '2026-12-25', titles }),
+  }));
+  if (github) github.follow = follow;
   const omdb = vi.spyOn(
     backend.omdb({ tmdb: '', gh: '', repo: '', omdb: 'k' })!,
     'title',
@@ -27,7 +41,7 @@ function setup(cfg: Partial<Cfg> = {}) {
       </QueryClientProvider>
     </ServicesProvider>
   );
-  return { wrapper, omdb, tmdbAsked };
+  return { wrapper, omdb, tmdbAsked, follow };
 }
 
 const record = (tmdb: number, over: Partial<Item> = {}): Item => ({
@@ -56,7 +70,7 @@ it("useCards: the memory's cards, the catalog's lists and the list's top; nobody
   await waitFor(() => expect(result.current.ready).toBe(true));
   const { cards } = result.current;
   expect(cards.map((c) => c.rating)).toEqual([8.7, 8.6, null]);
-  // Null: not in the catalog, the card offers «Напотом».
+  // Null: не в каталоге, карточка предлагает «Напотом».
   expect(cards.map((c) => c.status)).toEqual(['liked', 'later', null]);
   expect(cards[1]!.top).toBe(43);
   expect(omdb).not.toHaveBeenCalled();
@@ -116,4 +130,56 @@ it("useTitleCard: the window's card, its Emmys at once; none without a record", 
   const { result } = renderHook(() => useTitleCard(ARCANE), { wrapper });
   await waitFor(() => expect(result.current?.awards?.text).toBe('Эмми 8'));
   expect(result.current?.top).toBe(3);
+});
+
+it('useCards: the news on a followed record of the catalog while it is not seen', async () => {
+  const catalog = fix(structuredClone(fixture));
+  const set = (id: string, over: Partial<Item>) =>
+    Object.assign(
+      catalog.items.find((i) => i.id === id)!,
+      over,
+    );
+  set('movie:603', { follow: true });
+  set('movie:550', { follow: true, seen: '2026-12-20' });
+  set('tv:1396', { follow: false });
+  const now = { kind: 'trailer' as const, day: '2026-12-20' };
+  const ids = ['movie:603', 'movie:550', 'tv:1396', 'tv:94605', 'movie:1'];
+  const { wrapper } = setup({}, catalog, {
+    ...Object.fromEntries(ids.map((id) => [id, { now }])),
+    // Объявлено, но ничего не вышло: коралловой плашки нет.
+    'movie:157336': { later: { kind: 'film' }, unreleased: true },
+  });
+  // Карточке хватает id: остальное о записи берётся из каталога, а не из списка.
+  const items = [
+    MATRIX,
+    record(550),
+    record(1396, { media: 'tv', kind: 'series' }),
+    ARCANE,
+    record(1),
+    record(157336),
+  ];
+  const { result } = renderHook(() => useCards(items), { wrapper });
+  await waitFor(() => expect(result.current.cards[0]!.news).toBeDefined());
+  expect(result.current.cards.map((c) => c.news?.tone)).toEqual([
+    'new',
+    undefined,
+    undefined,
+    'new',
+    undefined,
+    undefined,
+  ]);
+  expect(result.current.cards[0]!.news).toEqual({
+    badge: 'Трейлер',
+    tone: 'new',
+    line: 'Новый трейлер',
+  });
+});
+
+it('useCards does not wait for the follow file', async () => {
+  const { wrapper, follow } = setup();
+  follow.mockImplementation(() => new Promise(() => {}));
+  const { result } = renderHook(() => useCards([ARCANE]), { wrapper });
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(follow).toHaveBeenCalled();
+  expect(result.current.cards[0]!.news).toBeUndefined();
 });
