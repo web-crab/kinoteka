@@ -96,8 +96,8 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     >
       <TagNameField
         ref={input}
-        // На телефоне поле делит строку с «Отмена», на компьютере оно своей ширины.
-        className="flex-1 sm:w-80 sm:flex-none"
+        // На телефоне поле делит строку с «Отмена», на компьютере оно своей ширины: 224 px.
+        className="flex-1 sm:w-56 sm:flex-none"
         value={draft}
         onChange={(value) => {
           setDraft(value);

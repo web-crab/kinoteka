@@ -208,7 +208,9 @@ export function TagMenu(props: { item: Item }) {
           )}
           <div
             className={cx(
-              'flex items-center justify-between gap-2',
+              // Высота поля (40 px, не считая отступа над строкой): «Новый тег» превращается
+              // в него, и меню не растёт.
+              'box-content flex min-h-10 items-center justify-between gap-2',
               tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
             )}
           >

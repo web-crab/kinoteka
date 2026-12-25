@@ -1,4 +1,5 @@
 import { useMatch } from '@tanstack/react-router';
+import { Tag } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -47,6 +48,7 @@ function CatalogList() {
   const refine = refineOf(place);
   const ofKind = all.filter((c) => kindMatches(c.item, kd));
   const cards = sortCards(refineCards(ofKind, refine, kd), orderOf(place));
+  const bare = tag !== undefined && !all.length;
   return (
     <>
       <ListHead
@@ -54,27 +56,32 @@ function CatalogList() {
         kinds={countKinds(all, refine, kd)}
         groups={chipGroups(ofKind, refine, kd)}
       />
-      {/* Панель вкладок типа: их `idPrefix` — `kind`. */}
-      <div id="kind-panel" role="tabpanel" aria-labelledby={`kind-tab-${kd}`}>
-        {cards.length ? (
-          <CatalogGrid cards={cards} long />
-        ) : // Пустой список и выбор без совпадений молчат: всё говорят счётчики. Слова есть у
-        // пустого каталога и у тега без записей: новый открывается таким, и отсюда не
-        // видно, как им что-то отметить.
-        catalog.items.length ? (
-          tag !== undefined &&
-          !all.length && (
-            <EmptyState title="Тег пока пуст">
-              Откройте фильм или сериал из кинотеки и нажмите «+ Тег».
-            </EmptyState>
-          )
-        ) : (
-          <EmptyState title="Кинотека пуста">
-            Начните печатать название в поиске сверху, выберите фильм и список,
-            в который его положить.
-          </EmptyState>
-        )}
-      </div>
+      {bare ? (
+        // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
+        // отметить. Вкладок типа у него нет — нет и их панели.
+        <EmptyState
+          icon={<Tag size={44} strokeWidth={2.2} aria-hidden="true" />}
+          title="Пусто"
+        >
+          Добавить тег можно на странице любого тайтла
+        </EmptyState>
+      ) : (
+        // Панель вкладок типа: их `idPrefix` — `kind`.
+        <div id="kind-panel" role="tabpanel" aria-labelledby={`kind-tab-${kd}`}>
+          {cards.length ? (
+            <CatalogGrid cards={cards} long />
+          ) : (
+            // Пустой список и выбор без совпадений молчат: всё говорят счётчики. Слова
+            // есть у пустого каталога.
+            !catalog.items.length && (
+              <EmptyState title="Кинотека пуста">
+                Начните печатать название в поиске сверху, выберите фильм и
+                список, в который его положить.
+              </EmptyState>
+            )
+          )}
+        </div>
+      )}
     </>
   );
 }

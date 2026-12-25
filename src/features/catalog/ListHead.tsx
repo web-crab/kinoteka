@@ -197,7 +197,8 @@ function Filters({
 /**
  * Шапка над сеткой списка: название со счётчиком всего списка (ни тип, ни фильтры его не
  * меняют), под ним вкладки типов и справа порядок, ниже фильтры типа одним рядом, всегда на
- * странице; у «Всё» — два, которые подходят любой записи. На телефоне список уже назван
+ * странице; у «Всё» — два, которые подходят любой записи. У тега без записей — только
+ * название. На телефоне список уже назван
  * нижней полосой, и название видно только при нуле: пустая страница объясняет себя сама;
  * список тега назван только здесь.
  */
@@ -209,6 +210,8 @@ export function ListHead(props: {
 }) {
   const here = useCatalogPlace();
   const { groups } = props;
+  // Тег без записей: выбирать и упорядочивать нечего, страница говорит сама.
+  const bare = tagOf(here) !== null && props.count === 0;
   const title = useRef<HTMLDivElement>(null);
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
@@ -246,22 +249,24 @@ export function ListHead(props: {
             )}
           />
         </div>
-        <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
-          {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
-          <div
-            ref={types}
-            className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
-          >
-            <KindSwitch here={here} counts={props.kinds} />
+        {!bare && (
+          <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
+            {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
+            <div
+              ref={types}
+              className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
+            >
+              <KindSwitch here={here} counts={props.kinds} />
+            </div>
+            <div
+              ref={tools}
+              className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
+            >
+              <OrderMenu here={here} />
+            </div>
           </div>
-          <div
-            ref={tools}
-            className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
-          >
-            <OrderMenu here={here} />
-          </div>
-        </div>
-        {groups.length > 0 && (
+        )}
+        {!bare && groups.length > 0 && (
           <Filters ref={filters} here={here} groups={groups} />
         )}
       </div>
