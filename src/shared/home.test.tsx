@@ -24,7 +24,7 @@ function setup(asked = true) {
       </QueryClientProvider>
     </ServicesProvider>
   );
-  return { wrapper, services, tmdb, tmdbAsked };
+  return { wrapper, backend, services, tmdb, tmdbAsked };
 }
 
 const shelf = (home: ReturnType<typeof useHome>, key: string) =>
@@ -65,6 +65,32 @@ it('useHome: a title saved from the top’s shelf stays on it, with its list, an
     expect(shelf(result.current, 'top')!.cards[0]!.status).toBe('later'),
   );
   expect(page()).toEqual(before);
+});
+
+it('useHome: the new first in the carousel, whatever its list; the unreleased on no shelf', async () => {
+  const { wrapper, backend, services } = setup();
+  // Аркейн («Топчик») с новым сезоном, Интерстеллар («Напотом») ещё не вышел.
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({
+      v: 1,
+      date: '2026-12-25',
+      titles: {
+        'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
+        'movie:157336': { later: { kind: 'film' }, unreleased: true },
+      },
+    }),
+  });
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() =>
+    expect(result.current.carousel[0]?.item.id).toBe('tv:94605'),
+  );
+  expect(result.current.carousel[0]!.news?.badge).toBe('Новый сезон');
+  const shown = [
+    ...result.current.carousel,
+    ...result.current.shelves.flatMap((s) => s.cards),
+  ].map((c) => c.item.id);
+  expect(shown).not.toContain('movie:157336');
 });
 
 it('useFrames: each title’s frame from its window’s answer, asked once; none for a title without one', async () => {

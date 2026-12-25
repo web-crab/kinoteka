@@ -16,7 +16,7 @@ export interface Shelf {
   to?: CatalogPlace;
 }
 
-/** Главная: карусель случайных записей и полки под ней. */
+/** Главная: карусель (новое, затем случайные записи) и полки под ней. */
 export interface HomePage {
   carousel: readonly Card[];
   shelves: Shelf[];
@@ -32,6 +32,8 @@ const ROW: readonly Kind[] = [
 ];
 /** Кто занимает место типа, которого в списке нет: первый, у кого есть запись. */
 const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
+/** Сколько слайдов в карусели. */
+const SLIDES = ROW.length;
 /** Сколько записей в «Последнем». */
 const LATEST = 5;
 /** Список короче не показывается: ни полкой, ни каруселью. */
@@ -51,17 +53,19 @@ const SHORT_LATER = withRefine(
 );
 
 /**
- * Главная по порядку: карусель — случайные записи «Напотом» (чего нет по типу — из
- * топ-250), затем готовые ответы на «что посмотреть» из «Напотом» (`later`, карточки в
+ * Главная по порядку: карусель — сперва новое из «Ждётся» (`fresh`, из любых списков, в его
+ * порядке), дальше случайные записи «Напотом» (чего нет по типу — из топ-250), затем готовые ответы на «что посмотреть» из «Напотом» (`later`, карточки в
  * порядке списка) и общего топ-250 без записей каталога (`unseen`, в порядке топа).
  * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка; запись
  * стоит на странице один раз, пока в её списке есть другие. Только «Последнее» — список
  * как есть: пять добавленных последними. Тегов среди полок нет: они в колонке.
+ * С новым карусель есть, даже когда остального меньше трёх.
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
  */
 export function shelves(from: {
   later: readonly Card[];
   unseen: readonly Card[];
+  fresh?: readonly Card[];
   chance(id: string): number;
 }): HomePage {
   const { chance } = from;
@@ -107,7 +111,13 @@ export function shelves(from: {
     [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
   // В порядке страницы: каждый берёт записи раньше тех, кто ниже.
   const pool = [...byChance(from.later), ...byChance(from.unseen)];
-  const carousel = pool.length < SHELF_MIN ? [] : row(pool);
+  const fresh = (from.fresh ?? []).slice(0, SLIDES);
+  const led = new Set(fresh.map((c) => c.item.id));
+  const random =
+    !fresh.length && pool.length < SHELF_MIN
+      ? []
+      : row(pool.filter((c) => !led.has(c.item.id)));
+  const carousel = [...fresh, ...random].slice(0, SLIDES);
   for (const c of carousel) shown.add(c.item.id);
   const latest = dated.length < SHELF_MIN ? [] : dated.slice(-LATEST).reverse();
   for (const c of latest) shown.add(c.item.id);

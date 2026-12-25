@@ -6,6 +6,7 @@ import { chance } from './domain/dice';
 import { visibleItems } from './domain/filters';
 import { shelves, type Shelf } from './domain/shelves';
 import type { Item, View } from './domain/types';
+import { useFollowing } from './following';
 import { useMemory } from './memory/queries';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
@@ -20,7 +21,7 @@ const SEED = Math.floor(Math.random() * 2 ** 32);
 const LATER: View = { st: 'later', kd: 'all' };
 
 export interface Home {
-  /** Карусель: случайные записи; пусто, пока не прочитана память. */
+  /** Карусель: новое, затем случайные записи; пусто, пока не прочитана память. */
   carousel: readonly Card[];
   /** Полки по порядку страницы; пусто, пока не прочитана память. */
   shelves: Shelf[];
@@ -30,7 +31,9 @@ export interface Home {
 
 /**
  * Главная: «Напотом» каруселью и полками (`shelves`) и общий топ-250 без записей каталога.
- * Всё из каталога и памяти, никого не спрашивая. Случайный порядок один до перезагрузки
+ * Всё из каталога и памяти, не спрашивая TMDB. Новое из «Ждётся» (любой список) ведёт
+ * карусель, невышедшего нет ни на полках, ни среди случайных слайдов; файла «Ждётся»
+ * страница не ждёт: пришёл — обновилась. Случайный порядок один до перезагрузки
  * сайта (`SEED`). Запись, добавленная с полки топа, остаётся на месте со своим списком на
  * карточке, а на полки «Напотом» попадает, когда страницу откроют снова.
  */
@@ -38,13 +41,19 @@ export function useHome(): Home {
   const { catalog } = useCatalog();
   const { memory, settled } = useMemory();
   const { cards } = useCards(visibleItems(catalog, LATER));
+  const { list, unreleased } = useFollowing();
+  // Новость на этих карточках ставит сама `useCards`.
+  const fresh = useCards(list.filter((w) => w.fresh).map((w) => w.item));
   const top = useTop('all');
   const owned = useOwnedAt(memory);
   if (!settled) return { carousel: [], shelves: [], ready: false };
   return {
     ...shelves({
-      later: cards.filter((c) => owned.has(c.item.id)),
+      later: cards.filter(
+        (c) => owned.has(c.item.id) && !unreleased.has(c.item.id),
+      ),
       unseen: top.cards.filter((c) => !owned.has(c.item.id)),
+      fresh: fresh.cards,
       chance: (id) => chance(SEED, id),
     }),
     ready: true,

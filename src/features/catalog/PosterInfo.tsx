@@ -1,5 +1,6 @@
 import { Hash, Star } from 'lucide-react';
 import type { Card } from '../../shared/domain/card';
+import type { CardNews } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { Laurels } from '../../shared/ui/Laurels';
 import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
@@ -13,6 +14,30 @@ const CHIP = cx(
   ON_POSTER_SHADOW,
   ON_POSTER_EDGE,
 );
+
+/** Плашка новости «Ждётся»: на постере карточки и на слайде карусели. */
+export function NewsBadge({
+  news,
+  className,
+}: {
+  news: CardNews;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cx(
+        'rounded-lg px-2 py-1 text-xs font-semibold',
+        ON_POSTER_SHADOW,
+        news.tone === 'new'
+          ? 'bg-accent text-white'
+          : 'bg-mauve-950/70 text-mauve-50',
+        className,
+      )}
+    >
+      {news.badge}
+    </span>
+  );
+}
 
 /**
  * Что лежит на постере карточки: слева вверху оценка (приглушённое «—», если записи нет в
@@ -74,19 +99,7 @@ export function PosterInfo(props: { card: Card }) {
               )}
             </span>
           )}
-          {badge && (
-            <span
-              className={cx(
-                'rounded-lg px-2 py-1 text-xs font-semibold',
-                ON_POSTER_SHADOW,
-                news.tone === 'new'
-                  ? 'bg-accent text-white'
-                  : 'bg-mauve-950/70 text-mauve-50',
-              )}
-            >
-              {badge}
-            </span>
-          )}
+          {badge && <NewsBadge news={news} />}
         </span>
       )}
       {awards && (
