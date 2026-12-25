@@ -2,17 +2,12 @@ import { Bookmark } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
-import {
-  commitMessage,
-  itemOf,
-  removeItem,
-  setStatus,
-} from '../../shared/domain/catalog';
+import { commitMessage, itemOf, setStatus } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
-import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { useSavedKind } from '../../shared/title';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
+import { removeLater } from './removeLater';
 import { RemoveQuestion } from './RemoveQuestion';
 
 /** Тень того, что лежит на постере: плашек и уголка. */
@@ -44,9 +39,9 @@ const LATER = statusInfo('later');
  */
 export function CardCorner(props: {
   card: Card;
-  /** Теги, о которых спрашивает вопрос на постере; null — вопроса нет. */
-  asking: readonly string[] | null;
-  onAsk(tags: readonly string[] | null): void;
+  /** На постере вопрос, убрать ли запись с тегами. */
+  asking: boolean;
+  onAsk(asking: boolean): void;
 }) {
   const services = useServices();
   const kindToSave = useSavedKind();
@@ -55,24 +50,15 @@ export function CardCorner(props: {
   const { card, asking, onAsk } = props;
   const { item, status } = card;
   const cornerRef = useRef<HTMLButtonElement>(null);
-  useFocusBack(asking !== null, cornerRef);
   if (status === undefined) return null;
   const saved = status === 'later' || saving;
-  const remove = () => {
-    onAsk(null);
-    services.catalog.change(
-      removeItem(item.id),
-      commitMessage.remove(item.title),
-    );
-    services.notify(`«${item.title}» убрано из «${LATER.name}»`);
-  };
   const toggle = async () => {
     if (saving) return;
     if (status === 'later') {
       // Теги знает каталог: у карточки из поиска или топа запись без них.
       const { tags } = itemOf(services.catalog.get().catalog, item.id) ?? {};
-      if (tags?.length) onAsk(tags);
-      else remove();
+      if (tags?.length) onAsk(true);
+      else removeLater(services, item);
       return;
     }
     setSaving(true);
@@ -133,10 +119,9 @@ export function CardCorner(props: {
       </span>
       {asking && (
         <RemoveQuestion
-          title={item.title}
-          tags={asking}
-          onRemove={remove}
-          onKeep={() => onAsk(null)}
+          item={item}
+          corner={cornerRef}
+          onClose={() => onAsk(false)}
         />
       )}
     </span>

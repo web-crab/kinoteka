@@ -60,17 +60,24 @@ it('уголок записи с тегами сперва спрашивает:
 
   await user.click(corner);
   expect(question()).toHaveTextContent('С друзьями');
+  // Тег, пришедший с другого устройства под открытым вопросом, тоже виден.
+  act(() => services.catalog.change(addTag('movie:604', 'однажды'), 'тег'));
+  expect(question()).toHaveTextContent('Однажды');
   await user.click(screen.getByRole('button', { name: 'Оставить' }));
   expect(question()).toBeNull();
 
   await user.click(corner);
   await user.keyboard('{Escape}');
   expect(question()).toBeNull();
+  expect(corner).toHaveFocus();
 
   await user.click(corner);
   await user.click(searchbox());
   expect(question()).toBeNull();
-  expect(saved()).toMatchObject({ status: 'later', tags: ['с друзьями'] });
+  expect(saved()).toMatchObject({
+    status: 'later',
+    tags: ['с друзьями', 'однажды'],
+  });
 
   await user.click(corner);
   await user.click(screen.getByRole('button', { name: 'Убрать' }));
