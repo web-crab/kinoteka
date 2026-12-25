@@ -7,17 +7,18 @@ import {
 } from '../../shared/domain/awards';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { Laurels } from '../../shared/ui/Laurels';
 import { filmAwards } from '../../shared/wikidata/map';
 import { useAwards } from '../../shared/wikidata/queries';
 
-/** A number after a name: «Оскар 11»; coral for wins, light for the greyer nominations. */
+/** Число после имени: «Оскар 11»; у номинаций оно тише. */
 function Num(props: { children: number; won: boolean }) {
   return (
     <span
       className={cx(
         'font-semibold tabular-nums',
-        props.won ? 'text-accent' : 'text-mauve-500',
+        props.won ? 'text-mauve-50' : 'text-mauve-500',
       )}
     >
       {props.children}
@@ -26,9 +27,8 @@ function Num(props: { children: number; won: boolean }) {
 }
 
 /**
- * The categories in running text, a few lines instead of a column: the first as written,
- * the rest in small letters. One won more than once (two actors of a film) stands once,
- * with the times.
+ * Категории текстом, несколько строк вместо столбца: первая как есть, остальные со строчной
+ * буквы. Взятая не раз (два актёра фильма) стоит один раз, с числом.
  */
 function Lines(props: { names: readonly string[]; won: boolean }) {
   const times = new Map<string, number>();
@@ -36,8 +36,8 @@ function Lines(props: { names: readonly string[]; won: boolean }) {
   return (
     <ul
       className={cx(
-        'm-0 mt-1.5 list-none p-0 text-sm leading-snug',
-        props.won ? 'text-mauve-100' : 'text-mauve-400',
+        'm-0 mt-1 list-none p-0 text-[15px] leading-snug',
+        props.won ? 'text-mauve-300' : 'text-mauve-400',
       )}
     >
       {[...times].map(([name, n], i) => (
@@ -56,15 +56,15 @@ function Lines(props: { names: readonly string[]; won: boolean }) {
   );
 }
 
-/** One prize: how many («Оскар 11»; without a win «Оскар, номинации 2»), and for what. */
+/** Одна премия: сколько («Оскар 11»; без победы — «Оскар, номинации 2») и за что. */
 function Prize(props: { award: Award; loading: boolean }) {
   const { award } = props;
   const { wins, noms } = award.categories ?? { wins: [], noms: [] };
   return (
-    <div className="mt-3 border-t border-mauve-800 pt-2.5">
+    <div className="border-t border-mauve-800 py-3">
       <div
         className={cx(
-          'text-sm font-semibold',
+          'text-[15px] font-semibold',
           award.won ? 'text-mauve-50' : 'text-mauve-400',
         )}
       >
@@ -94,16 +94,15 @@ function Prize(props: { award: Award; loading: boolean }) {
 }
 
 /**
- * A title's awards beside the plot: all together between the laurels, then each prize with
- * its categories, the ones won first. The numbers are the card's, the Globes' categories
- * the memory's; the Oscars' come from Wikidata (first time 3–8 s; grey bars until). A
- * series' Emmys are dozens, and Wikidata knows only some: the number alone. No awards: no
- * panel.
+ * Награды рядом с описанием, таким же разделом: все вместе между лаврами, затем каждая
+ * премия с категориями, сначала победы. Числа — из карточки, категории «Глобусов» — из
+ * памяти, «Оскаров» — из Wikidata (первый раз 3–8 с, до них серые полоски). «Эмми» у сериала
+ * десятки, и Wikidata знает не все: только число. Нет наград — нет раздела.
  */
 export function AwardsPanel(props: {
   media: Media;
   imdb: string | null;
-  /** The title's card's awards. */
+  /** Награды из карточки записи. */
   awards: Awards | null;
 }) {
   const { media, imdb } = props;
@@ -124,12 +123,12 @@ export function AwardsPanel(props: {
   return (
     <section
       aria-label="Награды"
-      className="rounded-xl border border-mauve-800 bg-mauve-900 px-4 py-3.5 lg:ml-auto lg:w-[320px] lg:flex-none"
+      className="lg:ml-auto lg:w-[320px] lg:flex-none @min-[1400px]:w-[400px]"
     >
-      <div className="flex items-center gap-2 text-[15px] font-semibold text-mauve-50">
+      <h3 className={HEAD}>
         Награды
         <Laurels nomination={!awards.won}>{awards.count}</Laurels>
-      </div>
+      </h3>
       {awards.list.map((award) => (
         <Prize
           key={award.name}

@@ -1,37 +1,46 @@
 /**
- * The page the grids stand on: the catalog's main and the parts of a window. No wider than
- * five of the widest cards (`--page`, index.css); on a wider screen it stands in the middle.
- * A container: the grids count their columns by its width, not the screen's.
+ * Страница, на которой стоят сетки: каталог и части окна. Не шире пяти самых широких
+ * карточек (`--page`, index.css); на более широком экране стоит посередине. Контейнер: сетки
+ * считают колонки по его ширине, а не по ширине экрана.
  */
 export const PAGE = '@container mx-auto w-full max-w-(--page) px-4 lg:px-6';
 
 /**
- * The grid of title cards (and of frames, and a window's header, the poster in its first
- * column), by the width of the page less its padding. The steps are the user's 640, 1200
- * and 1280 px of screen less the padding and the left column, so the left column at 1024 px
- * takes a column away rather than shrinking the cards; a third column comes once its cards
- * keep 140 px:
- *   width < 444   2 columns, 10 px apart
+ * Сетка карточек (и кадров, и шапки окна: постер в её первой колонке) по ширине страницы
+ * без полей. Ступени — заданные пользователем 640, 1200 и 1280 px экрана без полей и левой
+ * колонки, поэтому колонка на 1024 px забирает у сетки столбец, а не сужает карточки;
+ * третий столбец появляется, когда карточкам хватает 140 px:
+ *   ширина < 444  2 столбца, 10 px между ними
  *   444 – 607     3, 12 px
  *   608 – 903     4, 16 px
  *   904 – 1143    5, 20 px
- *   1144 and more 5, 24 px: a screen of 1440 px and wider (a card 390 px at most, `--page`)
+ *   от 1144       5, 24 px: экран от 1440 px (карточка не шире 390 px, `--page`)
+ * Между рядами просторнее, чем между столбцами: подпись держится своего постера, а не
+ * следующего под ней.
  */
 export const GRID =
-  'grid grid-cols-2 gap-2.5 @min-[444px]:grid-cols-3 @min-[444px]:gap-3 @min-[608px]:grid-cols-4 @min-[608px]:gap-4 @min-[904px]:grid-cols-5 @min-[904px]:gap-5 @min-[1144px]:gap-6';
+  'grid grid-cols-2 gap-x-2.5 gap-y-5 @min-[444px]:grid-cols-3 @min-[444px]:gap-x-3 @min-[608px]:grid-cols-4 @min-[608px]:gap-x-4 @min-[608px]:gap-y-7 @min-[904px]:grid-cols-5 @min-[904px]:gap-x-5 @min-[1144px]:gap-x-6 @min-[1144px]:gap-y-9';
+
+/** Подпись карточки: название или имя. Растёт вместе с карточкой, на телевизоре тоже. */
+export const CARD_NAME =
+  'truncate text-sm leading-tight font-semibold @min-[1144px]:text-[15px] @min-[1400px]:text-lg @min-[1400px]:leading-tight';
+
+/** Строка под подписью карточки. */
+export const CARD_LINE =
+  'text-[13px] leading-tight text-mauve-400 @min-[1400px]:text-base @min-[1400px]:leading-tight';
 
 /**
- * The grid of people (the cast, the people a search found): a card 120 px at least, up to
- * seven in a row, the gaps of `GRID` up to 16 px:
- *   width < 380 2 columns · 380 3 · 516 4 · 664 5 · 800 6 · 936 7
+ * Сетка людей (состав, люди из поиска): карточка не уже 120 px, до семи в ряд, зазоры —
+ * как у `GRID`, до 16 px:
+ *   ширина < 380 2 столбца, 380 3, 516 4, 664 5, 800 6, 936 7
  */
 export const PEOPLE =
-  'grid grid-cols-2 gap-2.5 @min-[380px]:grid-cols-3 @min-[444px]:gap-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
+  'grid grid-cols-2 gap-x-2.5 gap-y-5 @min-[380px]:grid-cols-3 @min-[444px]:gap-x-3 @min-[516px]:grid-cols-4 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
 
 /**
- * A card's width for picking a picture, for browsers that cannot measure it (`auto`): the
- * page's width by the screen's (less 32 px of padding, from 1024 px less the left column
- * and 48 px), less the gaps, shared by the columns of `GRID`.
+ * Ширина карточки для выбора картинки в браузерах, которые не измеряют её сами (`auto`):
+ * ширина страницы по экрану (без 32 px полей, от 1024 px без левой колонки и 48 px) без
+ * зазоров, поделённая на столбцы `GRID`.
  */
 const CARD_WIDTH = [
   '(max-width: 475px) calc(50vw - 21px)',
@@ -44,7 +53,7 @@ const CARD_WIDTH = [
   'calc(20vw - 78px)',
 ].join(', ');
 
-/** The same for a person's card, in the columns of `PEOPLE`. */
+/** То же для карточки человека, в столбцах `PEOPLE`. */
 const PERSON_WIDTH = [
   '(max-width: 411px) calc(50vw - 21px)',
   '(max-width: 547px) calc(33.3vw - 19px)',
@@ -58,8 +67,8 @@ const PERSON_WIDTH = [
   'calc(14.3vw - 56px)',
 ].join(', ');
 
-/** `sizes` of a picture in `GRID`: `auto` lets the browser measure the card itself. */
+/** `sizes` картинки в `GRID`: с `auto` браузер измеряет карточку сам. */
 export const GRID_SIZES = `auto, ${CARD_WIDTH}`;
 
-/** `sizes` of a photo in `PEOPLE`. */
+/** `sizes` фото в `PEOPLE`. */
 export const PEOPLE_SIZES = `auto, ${PERSON_WIDTH}`;

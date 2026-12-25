@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { STATUSES, type StatusInfo } from '../../shared/domain/labels';
 import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
@@ -6,16 +5,17 @@ import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
- * The four lists in one frame, each with its icon and name; the pressed one is the title's.
- * Buttons, not radios: a remote's arrows must not change the list. The icon over the name:
- * four cells across a phone, a row as wide as its names on a computer.
+ * Четыре списка одной плашкой, у каждого значок и имя; нажатый — список записи, залит своим
+ * цветом, как уголок её карточки. Кнопки, а не радио: стрелки пульта не должны менять
+ * список. На телефоне четыре ячейки во всю ширину, значок над именем; на компьютере ряд по
+ * ширине имён, значок рядом.
  */
 export function StatusRow(props: {
   value: Status | undefined;
   onPick(s: StatusInfo): void;
   /**
-   * In the sticky bar: the icons alone, in a row as wide as they are; a computer names the
-   * chosen list.
+   * В липкой полосе: одни значки, ряд по их ширине; на компьютере у выбранного списка есть
+   * имя.
    */
   compact?: boolean;
 }) {
@@ -40,14 +40,10 @@ export function StatusRow(props: {
             onClick={() => {
               if (!on) props.onPick(s);
             }}
-            // The chosen list's own colour, faint: inline, a utility class would weigh more.
             style={
-              {
-                '--status': s.color,
-                background: on
-                  ? 'color-mix(in oklab, var(--status) 18%, transparent)'
-                  : undefined,
-              } as CSSProperties
+              on
+                ? { background: s.color, color: 'var(--color-mauve-950)' }
+                : undefined
             }
             title={props.compact ? s.name : undefined}
             className={segmentClass(
@@ -57,7 +53,7 @@ export function StatusRow(props: {
                     'group justify-center gap-1.5',
                     on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
                   )
-                : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:min-w-[78px] lg:px-3',
+                : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-row lg:gap-2 lg:px-3.5 lg:text-[15px]',
             )}
           >
             <StatusIcon
@@ -65,9 +61,7 @@ export function StatusRow(props: {
               size={18}
               className={cx(
                 'flex-none',
-                on
-                  ? 'text-(--status)'
-                  : 'text-mauve-400 group-hover:text-mauve-200',
+                !on && 'text-mauve-400 group-hover:text-mauve-200',
               )}
             />
             {props.compact ? (

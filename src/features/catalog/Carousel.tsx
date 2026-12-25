@@ -6,23 +6,16 @@ import { WindowLink } from '../../app/WindowLink';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
+import { titleSize } from '../../shared/ui/titleSize';
 import { GOOD } from './PosterInfo';
 
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
-/** The title's size by its length: a short one is big, a long one keeps to two lines. */
-const titleSize = (title: string) =>
-  title.length <= 14
-    ? 'text-2xl lg:text-[32px]'
-    : title.length <= 28
-      ? 'text-[22px] lg:text-[26px]'
-      : 'text-lg lg:text-[22px]';
-
-/** A slide: the title's frame all over, and over it, at the lower left, its name, score and years. */
+/** Слайд: кадр во всё поле, поверх него слева внизу название, оценка и годы. */
 function Slide(props: {
   card: Card;
-  /** The frame's path; none until TMDB answers. */
+  /** Путь кадра; нет, пока TMDB не ответил. */
   frame: string | undefined;
   shown: boolean;
   first: boolean;
@@ -39,19 +32,19 @@ function Slide(props: {
         <img
           alt=""
           aria-hidden="true"
-          // Not lazy: the next title's frame is loaded and decoded while this one is on
-          // show, not as it slides in. The first is the page's biggest picture.
+          // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта,
+          // а не когда он выезжает. Первый — самая большая картинка страницы.
           fetchPriority={props.first ? 'high' : 'auto'}
           decoding="async"
           src={backend.imageUrl(frame, 'w1280')}
-          // The frame as TMDB holds it (1920 px wide or more) for a wide or a dense screen:
-          // w1280 stretched over a computer's carousel is soft.
+          // Кадр как он есть у TMDB (от 1920 px) — широкому или плотному экрану: w1280,
+          // растянутый на карусель компьютера, мылит.
           srcSet={`${backend.imageUrl(frame, 'w780')} 780w, ${backend.imageUrl(frame, 'w1280')} 1280w, ${backend.imageUrl(frame, 'original')} 1920w`}
           sizes="(max-width: 1023px) 100vw, calc(100vw - 300px)"
           className="absolute inset-0 size-full object-cover object-[center_25%]"
         />
       )}
-      {/* Dark only where the words stand: the lower left. The rest of the frame stays as it is. */}
+      {/* Темно только там, где слова: слева внизу. Остальной кадр как есть. */}
       <span className="absolute inset-0 bg-linear-to-t from-mauve-950/90 to-mauve-950/0 to-55%" />
       <span className="absolute inset-0 bg-linear-to-r from-mauve-950/50 to-mauve-950/0 to-45%" />
       <WindowLink
@@ -61,13 +54,13 @@ function Slide(props: {
       >
         <span
           className={cx(
-            'line-clamp-2 font-display leading-[1.1] font-bold text-mauve-50',
+            'line-clamp-2 max-w-[18em] pb-[0.06em] font-display leading-[1.08] font-bold tracking-[-0.02em] text-mauve-50',
             titleSize(item.title),
           )}
         >
           {item.title}
         </span>
-        <span className="flex min-w-0 items-center gap-2.5 text-sm text-mauve-100">
+        <span className="flex min-w-0 items-center gap-2.5 text-sm text-mauve-100 lg:text-base @min-[1400px]:text-lg">
           {typeof rating === 'number' && (
             <span className="inline-flex flex-none items-center gap-1 font-semibold tabular-nums">
               <Star
@@ -82,7 +75,7 @@ function Slide(props: {
               {rating.toFixed(1)}
             </span>
           )}
-          {/* In full, as the window has it: «2 сезона, 18 серий». */}
+          {/* Полностью, как в окне: «2 сезона, 18 серий». */}
           <span className="truncate">
             {[card.years, card.more].filter(Boolean).join(', ')}
           </span>
@@ -93,11 +86,12 @@ function Slide(props: {
 }
 
 /**
- * The carousel over the home page: titles at random, one at a time, each its frame (`useFrames`; a plain field until TMDB answers) with its name over it, and a link to its
- * window. The slides are a row that scrolls by one: a finger swipes it, the arrows move it,
- * and it moves by itself when the bar of the title on show has filled. The bar stands still
- * under the pointer and with the focus inside, does not run for those who asked for less
- * motion, and waits while a window covers the page. A remote and Tab reach the title on show, not the arrows.
+ * Карусель наверху главной: случайные записи по одной, у каждой её кадр (`useFrames`; ровное
+ * поле, пока TMDB не ответил), на нём название, и всё вместе — ссылка на окно. Слайды — ряд,
+ * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
+ * виду. Полоска стоит под указателем и с фокусом внутри, не бежит у тех, кто просил меньше
+ * движения, и ждёт, пока страницу закрывает окно. Пульт и Tab попадают на запись, не на
+ * стрелки.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
@@ -105,7 +99,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const now = Math.min(at, count - 1);
-  // TMDB is asked for the title on show and the one after it, not for all five at once.
+  // TMDB спрашивают о записи на виду и следующей, а не о всех пяти сразу.
   const frames = useFrames(props.cards.slice(0, now + 2).map((c) => c.item));
   if (!count) return null;
   const go = (to: number) => {
@@ -120,7 +114,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   return (
     <section
       aria-label="Наугад"
-      className="relative mb-8 h-[230px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-[360px]"
+      className="relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-[clamp(344px,26cqi,460px)]"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
@@ -130,8 +124,8 @@ export function Carousel(props: { cards: readonly Card[] }) {
         ref={row}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={(e) => {
-          // The title on show changes when the row has come to it, not halfway: nothing
-          // is drawn anew and nobody is asked while the slides move.
+          // Запись на виду меняется, когда ряд доехал, а не на полпути: пока слайды едут,
+          // ничего не рисуется заново и никого не спрашивают.
           const el = e.currentTarget;
           if (!el.clientWidth) return;
           const place = el.scrollLeft / el.clientWidth;
@@ -150,7 +144,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
           />
         ))}
       </div>
-      {/* The hairline of a card (`CardFrame`): a dark frame does not melt into the page. */}
+      {/* Волосная линия, как у карточки (`CardFrame`): тёмный кадр не сливается со страницей. */}
       <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />
       {count > 1 && (
         <>

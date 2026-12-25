@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
@@ -24,7 +25,9 @@ import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import {
   TopPlate,
   type TopRef,
+  WINDOW_FACTS,
   WINDOW_HEADER,
+  WINDOW_SIDE,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
@@ -60,14 +63,17 @@ function Bars(props: { lines: number; testId?: string }) {
   );
 }
 
-/** «★ 8.7 IMDb» из памяти; приглушённое «— IMDb», если фильма в ней нет; без памяти — ничего. */
+/**
+ * «★ 8.7 IMDb» из памяти, крупно: главное число окна. Приглушённое «— IMDb», если фильма в
+ * ней нет; без памяти — ничего.
+ */
 function Score(props: { value: number | null | undefined }) {
   const { value } = props;
   if (value === undefined) return null;
   return (
-    <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-medium text-mauve-50 tabular-nums">
+    <span className="mr-2 inline-flex h-9 flex-none items-center gap-2 text-2xl leading-none font-semibold text-mauve-50 tabular-nums lg:text-[28px] @min-[1400px]:text-4xl">
       <Star
-        size={14}
+        size="0.8em"
         strokeWidth={1}
         aria-hidden="true"
         className={cx(
@@ -85,7 +91,9 @@ function Score(props: { value: number | null | undefined }) {
       ) : (
         <span>{value.toFixed(1)}</span>
       )}{' '}
-      <small className="text-xs font-semibold text-mauve-400">IMDb</small>
+      <small className="self-end pb-[5px] text-sm leading-none font-medium text-mauve-400">
+        IMDb
+      </small>
     </span>
   );
 }
@@ -100,6 +108,21 @@ function RezkaLink(props: { title: string }) {
   return href ? <OutLink href={href}>HDRezka</OutLink> : null;
 }
 
+/** Оценка и место в топе: они из памяти, их видно и без ответа TMDB. За ними — кнопки. */
+function Marks(props: {
+  card: Card | null | undefined;
+  top: TopRef | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
+      <Score value={props.card?.rating} />
+      {props.top && <TopPlate top={props.top} />}
+      {props.children}
+    </div>
+  );
+}
+
 function Facts(props: {
   base: Item;
   kind: string;
@@ -109,7 +132,8 @@ function Facts(props: {
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // Каждому своя строка: годы и страны; тип и длина; жанры. Длина не разрывается.
+  // Три куска: годы и страны; тип и длина; жанры. На компьютере в ряд, на телефоне каждый
+  // своей строкой. Длина не разрывается.
   const when = [card.years, data.countries].filter(Boolean);
   const what = [props.kind, glued(card.more), glued(data.episode)].filter(
     Boolean,
@@ -117,45 +141,43 @@ function Facts(props: {
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
-    <span className="inline-flex flex-none rounded-md border-2 border-mauve-100/20 px-[5px] text-[13px] leading-5 font-semibold text-mauve-100">
+    <span className="inline-flex flex-none rounded-md bg-mauve-50/15 px-1.5 text-[13px] leading-[22px] font-semibold text-mauve-100">
       {data.age}
     </span>
   );
   return (
-    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[7px] lg:text-[15px]">
-      {props.top ? (
-        <TopPlate top={props.top} className="inline-flex lg:hidden" />
-      ) : null}
+    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-base leading-tight font-semibold text-mauve-100 lg:text-[17px]">
+          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg lg:leading-tight @min-[1400px]:text-xl">
             {orig}
           </span>
           {age}
         </div>
       )}
-      {(when.length > 0 || (!hasOrig && age)) && (
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {when.length > 0 && <span>{when.join(', ')}</span>}
-          {!hasOrig && age}
-        </div>
-      )}
-      <div>{what.join(', ')}</div>
-      {genres && <div>{genres}</div>}
-      <div className="flex flex-wrap items-center gap-2">
-        <Score value={card.rating} />
+      <div className={WINDOW_FACTS}>
+        {(when.length > 0 || (!hasOrig && age)) && (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {when.length > 0 && <span>{when.join(', ')}</span>}
+            {!hasOrig && age}
+          </div>
+        )}
+        <div>{what.join(', ')}</div>
+        {genres && <div>{genres}</div>}
+      </div>
+      <Marks card={card} top={props.top}>
         {data.trailer && <TrailerButton media={base.media} id={base.tmdb} />}
         <RezkaLink title={base.title} />
-      </div>
+      </Marks>
     </div>
   );
 }
 
 /**
- * Окно фильма или сериала. Строка названия есть сразу; шапка (постер, сведения, списки и
- * теги), описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры
- * приходят вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
+ * Окно фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
+ * описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры приходят
+ * вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
  * остаются: фильм всё равно можно сохранить или убрать и вернуть.
  */
 export function TitlePage(props: {
@@ -219,7 +241,7 @@ export function TitlePage(props: {
       <span
         ref={sentinel}
         aria-hidden="true"
-        className="-mt-2.5 block h-0 w-full"
+        className="-mt-3 block h-0 w-full lg:-mt-2"
       />
     </>
   );
@@ -243,15 +265,10 @@ export function TitlePage(props: {
             />
           </div>
         )}
-        <div className={cx(PAGE, 'pt-3 lg:pt-5')}>
-          <WindowTitle
-            id="window-title"
-            title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
-            top={place}
-            end={<Neighbours id={itemId} />}
-          />
-          {data && base && card ? (
-            <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
+        <div className={cx(PAGE, 'pt-4 lg:pt-8')}>
+          <div className={WINDOW_HEADER}>
+            {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
+            {base ? (
               <Poster
                 item={{
                   poster: base.poster,
@@ -261,8 +278,20 @@ export function TitlePage(props: {
                 testId="window-poster"
                 className="col-start-1 self-start"
               />
-              {/* Рядом с постером: сведения у верха, списки и теги у низа. */}
-              <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
+            ) : (
+              <span
+                aria-hidden="true"
+                className="col-start-1 block aspect-[2/3] self-start rounded-xl bg-mauve-900"
+              />
+            )}
+            {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
+            <div className={WINDOW_SIDE}>
+              <WindowTitle
+                id="window-title"
+                title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
+                end={<Neighbours id={itemId} />}
+              />
+              {data && base && card ? (
                 <Facts
                   base={base}
                   kind={KIND_NAMES[mine?.kind ?? base.kind]}
@@ -270,29 +299,27 @@ export function TitlePage(props: {
                   card={card}
                   top={place}
                 />
-                <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
-                  {lists}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="lg:mt-[18px]">
-              {noKey ? (
-                <EmptyState title="Нужен ключ TMDB">
-                  Чтобы увидеть сведения, добавьте ключ в настройках.
-                </EmptyState>
-              ) : error ? (
-                <p className="m-0 text-[13px] text-mauve-400">{error}</p>
               ) : (
-                <Bars lines={4} testId="credits-skeleton" />
+                <div className="col-[2/-1] flex min-w-0 flex-col gap-2.5 lg:mt-4">
+                  {noKey ? (
+                    <EmptyState title="Нужен ключ TMDB">
+                      Чтобы увидеть сведения, добавьте ключ в настройках.
+                    </EmptyState>
+                  ) : error ? (
+                    <p className="m-0 text-sm text-mauve-400">{error}</p>
+                  ) : (
+                    <Bars lines={2} testId="credits-skeleton" />
+                  )}
+                  <Marks card={card} top={place} />
+                </div>
               )}
-              {(noKey || error) && lists && (
-                <div className="mt-4 flex flex-col items-start gap-2.5">
+              {lists && (data || noKey || error) && (
+                <div className="col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
                   {lists}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
       </div>
 
@@ -307,7 +334,7 @@ export function TitlePage(props: {
             onChoose={(n) => props.onSeason?.(n)}
           />
           {base && card && (
-            <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+            <div className="relative z-[3] mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14">
               <About text={shown.overview} />
               <AwardsPanel
                 media={media}

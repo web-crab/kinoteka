@@ -10,10 +10,15 @@ import type { CatalogSearch } from '../../shared/domain/place';
 import type { Item } from '../../shared/domain/types';
 import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
-import { HEAD_TEXT, SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { HEAD_TEXT } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
-import { WINDOW_HEADER, WindowTitle } from '../../shared/ui/WindowTitle';
+import {
+  WINDOW_FACTS,
+  WINDOW_HEADER,
+  WINDOW_SIDE,
+  WindowTitle,
+} from '../../shared/ui/WindowTitle';
 import { OutLink } from '../../shared/ui/OutLink';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
@@ -24,10 +29,10 @@ import { PersonTabs } from './PersonTabs';
 const cardKey = (card: Card) => card.item.id;
 
 /**
- * The Oscars and Emmys of a person, cards in a strip; nothing without them. On a computer the
- * strip takes the height left beside the photo, the cards' bottom on the photo's: from a zero
- * basis, so the cards do not make the row taller; at least four lines of a category. The
- * padding for the scrollbar and the focus ring hangs below.
+ * «Оскары» и «Эмми» человека карточками в ленте; без них — ничего. На компьютере лента
+ * занимает высоту, оставшуюся рядом с фото, низ карточек — на низу фото: основа нулевая,
+ * поэтому карточки не делают ряд выше; не меньше четырёх строк категории. Поле для полосы
+ * прокрутки и рамки фокуса свисает вниз.
  */
 function Awards(props: { person: PersonWindow }) {
   const list = usePersonAwards(props.person);
@@ -35,9 +40,9 @@ function Awards(props: { person: PersonWindow }) {
   return (
     <section
       aria-label="Награды"
-      className="col-span-full mt-4 min-w-0 lg:flex lg:flex-1 lg:flex-col"
+      className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h3 className={HEAD}>
+      <h3 className={cx('m-0 mb-2.5', HEAD_TEXT)}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
@@ -53,7 +58,7 @@ function Awards(props: { person: PersonWindow }) {
   );
 }
 
-/** The person elsewhere: IMDb, Instagram, the own site, each in a new tab. */
+/** Человек в других местах: IMDb, Instagram, свой сайт, каждое в новой вкладке. */
 function Links(props: { links: readonly PersonLink[]; className: string }) {
   if (!props.links.length) return null;
   return (
@@ -68,8 +73,8 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
 }
 
 /**
- * The person's photo; with more than one, a button that opens them all over the window, the
- * whole screen (a step of history), their number in its corner.
+ * Фото человека; если их больше одного — кнопка, которая открывает все поверх окна, во весь
+ * экран (шаг истории), их число в её углу.
  */
 function Photo(props: { person: PersonWindow }) {
   const { person: p } = props;
@@ -109,14 +114,13 @@ function Photo(props: { person: PersonWindow }) {
 }
 
 /**
- * The works as list cards, in the chosen order. The best first sorts by the cards' IMDb
- * scores, from the memory: till it has been read, poster-shaped placeholders, so the cards
- * do not jump.
+ * Работы карточками списка, в выбранном порядке. «Сначала лучшие» — по оценкам IMDb из
+ * памяти: пока она не прочитана, стоят заготовки постеров, чтобы карточки не прыгали.
  */
 function Filmography(props: {
   works: readonly Item[];
   order: 'best' | 'new';
-  /** Titles already seen are dimmed; not in the tab of own titles, where most are. */
+  /** Виденное приглушено; не во вкладке своих записей, где виденного большинство. */
   dimSeen: boolean;
 }) {
   const { works, order } = props;
@@ -138,7 +142,7 @@ function Filmography(props: {
     );
   }
   const sorted = sortWorks(cards, order);
-  // Only the rows near the screen: a well-known actor has a hundred works and more.
+  // Только ряды у экрана: у известного актёра работ сотня и больше.
   return (
     <div className="mt-4">
       <WindowList ids={sorted.map(cardKey)}>
@@ -157,18 +161,17 @@ function Filmography(props: {
 }
 
 /**
- * The window of a person: the name, the photo (a button to all the photos), the birth line, the
- * place, the links out and the awards; the professions as tabs (and «Добавлено», the works in the catalog), the
- * filmography in list cards, IMDb's best first or the newest first (the address keeps the
- * order and the tab).
+ * Окно человека: фото (кнопка ко всем фото), рядом имя, строка рождения с местом, ссылки
+ * наружу и награды; профессии вкладками (и «Добавлено» — работы из каталога), фильмография
+ * карточками списка, сначала лучшие по IMDb или новые (порядок и вкладку держит адрес).
  */
 export function PersonPage(props: {
   id: number;
   order: 'best' | 'new';
   onOrder(order: 'best' | 'new'): void;
-  /** The tab of the address; the first one without it or when the person has no such. */
+  /** Вкладка из адреса; без неё или если такой у человека нет — первая. */
   tab?: string;
-  /** `first`: the tab chosen is the first one, which the address does not name. */
+  /** `first`: выбрана первая вкладка, её адрес не называет. */
   onTab?(key: string, first: boolean): void;
 }) {
   const { order } = props;
@@ -177,26 +180,34 @@ export function PersonPage(props: {
 
   if (!p) {
     return (
-      <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
-        <WindowTitle id="window-title" title="Человек" />
-        <div className="mt-[18px]">
-          {error ? (
-            <p className="m-0 text-[13px] text-mauve-400">{error}</p>
-          ) : (
-            <div
-              data-testid="person-skeleton"
-              aria-hidden="true"
-              className="flex flex-col gap-2.5"
-            >
-              {[90, 70, 80, 60].map((w) => (
-                <span
-                  key={w}
-                  className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
-                  style={{ width: `${w}%` }}
-                />
-              ))}
+      <div className={cx(PAGE, 'relative pt-4 pb-10 lg:pt-8')}>
+        <div className={WINDOW_HEADER}>
+          <span
+            aria-hidden="true"
+            className="col-start-1 block aspect-[2/3] self-start rounded-xl bg-mauve-900"
+          />
+          <div className={WINDOW_SIDE}>
+            <WindowTitle id="window-title" title="Человек" />
+            <div className="col-[2/-1] min-w-0 lg:mt-4">
+              {error ? (
+                <p className="m-0 text-[13px] text-mauve-400">{error}</p>
+              ) : (
+                <div
+                  data-testid="person-skeleton"
+                  aria-hidden="true"
+                  className="flex flex-col gap-2.5"
+                >
+                  {[90, 70, 80, 60].map((w) => (
+                    <span
+                      key={w}
+                      className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
+                      style={{ width: `${w}%` }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     );
@@ -205,32 +216,38 @@ export function PersonPage(props: {
   const current = tabs.find((t) => t.key === props.tab) ?? tabs[0];
 
   return (
-    <div className={cx(PAGE, 'relative pt-3 pb-10 lg:pt-5')}>
-      {/* A computer: the links in the corner, so the awards reach the photo's bottom. */}
-      <WindowTitle
-        id="window-title"
-        title={p.name}
-        end={<Links links={p.links} className="hidden lg:flex" />}
-      />
-      <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
+    <div className={cx(PAGE, 'relative pt-4 pb-10 lg:pt-8')}>
+      <div className={WINDOW_HEADER}>
         <Photo person={p} />
-        <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
-          <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[9px] lg:text-[15px]">
-            {/* As a title's original name. */}
+        <div className={WINDOW_SIDE}>
+          {/* На широком экране ссылки в углу: награды достают до низа фото. На узком они под
+              именем, чтобы имя не переносилось. */}
+          <WindowTitle
+            id="window-title"
+            title={p.name}
+            end={<Links links={p.links} className="hidden @min-[904px]:flex" />}
+          />
+          <div
+            className={cx(
+              'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
+              WINDOW_FACTS,
+            )}
+          >
+            {/* Имя на родном языке, как оригинальное название фильма. */}
             {p.orig && (
-              <div className="text-base leading-tight font-semibold text-mauve-100 lg:text-[17px]">
+              <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
                 {p.orig}
               </div>
             )}
             {born && <div>{born}</div>}
             {p.place && <div className="text-mauve-400">{p.place}</div>}
-            <Links links={p.links} className="flex lg:hidden" />
+            <Links links={p.links} className="flex @min-[904px]:hidden" />
           </div>
           <Awards person={p} />
         </div>
       </div>
       {current && (
-        <section className="mt-8">
+        <section className="mt-8 lg:mt-10">
           <div className="flex flex-wrap items-center gap-3">
             {tabs.length > 1 ? (
               <div className="max-w-full overflow-x-auto">

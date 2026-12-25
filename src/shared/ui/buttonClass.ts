@@ -8,7 +8,7 @@ const VARIANTS = {
 
 export type ButtonVariant = keyof typeof VARIANTS;
 
-/** Button look for <button> and for links that act as buttons. */
+/** Вид кнопки: для <button> и для ссылок, которые ведут себя как кнопки. */
 export function buttonClass(variant: ButtonVariant, className?: string) {
   return cx(
     'inline-flex h-11 items-center justify-center gap-2 rounded-xl px-[18px] font-semibold no-underline active:scale-[0.98] disabled:opacity-50 aria-busy:cursor-progress motion-safe:transition-transform',
@@ -17,20 +17,19 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
   );
 }
 
-/** The frame of a switch, a few buttons side by side: 40 px high with {@link segmentClass}. */
-export const SEGMENTS =
-  'gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5';
+/** Подложка переключателя, несколько кнопок рядом: одна плашка без рамки ({@link segmentClass}). */
+export const SEGMENTS = 'gap-0.5 rounded-xl bg-mauve-900 p-[3px]';
 
 /**
- * A button of a switch: the lists of a title, a person's jobs. The chosen one is lit by its
- * caller; another lights up under the pointer, as a row of the left column, and gives when pressed.
+ * Кнопка переключателя: списки записи, профессии человека. Выбранную подсвечивает тот, кто
+ * зовёт; остальные светлеют под указателем, как строки левой колонки, и поддаются нажатию.
  */
 export function segmentClass(on: boolean, className?: string) {
   return cx(
     'inline-flex h-[34px] items-center rounded-[9px] px-3 text-sm font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
     on
       ? 'text-mauve-50'
-      : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
+      : 'text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
     className,
   );
 }

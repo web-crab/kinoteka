@@ -29,7 +29,7 @@ export function Home() {
         )
       )}
       <Carousel cards={home.carousel} />
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-9 lg:gap-12">
         {home.shelves.map((shelf) => (
           <ShelfRow key={shelf.key} shelf={shelf} />
         ))}

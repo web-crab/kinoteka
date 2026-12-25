@@ -8,7 +8,7 @@ export interface TabItem {
 }
 
 /**
- * Вкладки словами: у выбранной текст светлый, а счётчик коралловый. Для программы чтения с
+ * Вкладки словами: у выбранной текст светлый, у остальных приглушён. Для программы чтения с
  * экрана это настоящие вкладки (`tablist`, `tab`, `aria-controls` → `${idPrefix}-panel`:
  * панель рисует тот, кто их зовёт); своих стрелок нет — между ними ходит пульт.
  *
@@ -40,13 +40,13 @@ export function Tabs(props: {
           aria-selected={t.key === props.value}
           aria-controls={`${props.idPrefix}-panel`}
           onClick={() => props.onChange(t.key)}
-          className="group relative inline-flex h-10 flex-none items-center gap-2 text-[15px] font-semibold whitespace-nowrap text-mauve-500 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-[9px] not-aria-selected:hover:text-mauve-300 focus-visible:before:ring-2 focus-visible:before:ring-accent active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform"
+          className="group relative inline-flex h-10 flex-none items-center gap-2 text-[15px] font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-[9px] not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform"
         >
           {t.name}
           {t.count !== undefined && (
             <>
               {' '}
-              <i className="font-medium text-mauve-600 not-italic group-aria-selected:text-accent">
+              <i className="font-medium text-mauve-500 not-italic tabular-nums group-aria-selected:text-mauve-400">
                 {t.count}
               </i>
             </>

@@ -3,18 +3,19 @@ import { WindowLink } from '../../app/WindowLink';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { CardFrame, PICTURE } from './CardFrame';
-import { PEOPLE_SIZES } from '../../shared/ui/grid';
+import { cx } from '../../shared/lib/cx';
+import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
 
 /**
- * A person in the cast or the search, in the grid of people: a photo the shape of a poster, the
- * name and the role or what they are known for; opens the person one sheet deeper. Under the pointer, as a title card.
+ * Человек в составе или в поиске: фото формой с постер, имя и роль или чем известен;
+ * открывает окно человека шагом глубже. Под указателем ведёт себя как карточка записи.
  */
 export function PersonCard(props: { person: PersonRef }) {
   const { person } = props;
   return (
     <WindowLink
       to={personTo(person.id)}
-      className="group flex min-w-0 flex-col gap-1.5 text-left outline-none"
+      className="group flex min-w-0 flex-col gap-2 text-left outline-none"
     >
       <CardFrame>
         <PersonPhoto
@@ -24,13 +25,11 @@ export function PersonCard(props: { person: PersonRef }) {
           imgClassName={PICTURE}
         />
       </CardFrame>{' '}
-      <span className="truncate text-sm leading-tight font-semibold">
-        {person.name}
-      </span>
+      <span className={CARD_NAME}>{person.name}</span>
       {person.sub && (
         <>
           {' '}
-          <span className="-mt-0.5 line-clamp-2 text-sm leading-tight text-mauve-400">
+          <span className={cx('-mt-1 line-clamp-2', CARD_LINE)}>
             {person.sub}
           </span>
         </>

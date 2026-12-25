@@ -1,23 +1,24 @@
 @import 'tailwindcss' source('.');
 
-/* The current list, type or tags of the left column: links that mark it with aria-current. */
+/* Открытый список, тип или тег левой колонки: ссылки отмечают его aria-current. */
 @custom-variant current (&[aria-current]);
 
 @theme {
-  /* The one color of our own: the old site's coral accent (action, link, focus, logo). */
+  /* Единственный свой цвет: коралловый старого сайта. Его мало: логотип и счётчик названия
+     списка, звезда оценки, «#» топа, лавры, «Топчик», фокус. Обычные счётчики и выбор — серые. */
   --color-accent: #ff5a4e;
   --font-display: Unbounded, sans-serif;
   --font-sans: 'Golos Text', system-ui, sans-serif;
 }
 
-/* Base styles of the old site (lines 18, 22–30 of e9c42f6:index.html), dark only. */
+/* Основа старого сайта (строки 18, 22–30 в e9c42f6:index.html), только тёмная тема. */
 @layer base {
   :root {
     color-scheme: dark;
-    /* The widest card: half the widest poster TMDB gives (w780). */
+    /* Самая широкая карточка: половина самого широкого постера TMDB (w780). */
     --card-max: 390px;
-    /* The page of cards (`PAGE`): five of the widest in a row, their four gaps and the
-       padding at the sides, 1.5rem each from 1280 px. */
+    /* Страница карточек (`PAGE`): пять самых широких в ряд, четыре зазора и поля по бокам,
+       по 1.5rem от 1280 px. */
     --page: calc(5 * var(--card-max) + 6 * 1.5rem);
   }
   * {
@@ -61,22 +62,22 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-  /* What gives under a press (active:scale-…, group-active:scale-…) has its layer before the
-     press. Made at the press and dropped after it, the layer cost a TV's weak graphics the
-     first frames of the move and a redraw at its end: the press stuttered there. */
+  /* У того, что поддаётся нажатию (active:scale-…, group-active:scale-…), слой готов заранее.
+     Созданный в момент нажатия и снятый после, он стоил слабой графике телевизора первых
+     кадров движения и перерисовки в конце: нажатие дёргалось. */
   [class*='active:scale-'] {
     will-change: transform;
   }
 }
 
 @layer components {
-  /* The window of a film or a person: the whole screen on a phone, beside the left column from 1024 px. */
+  /* Окно фильма или человека: на телефоне весь экран, от 1024 px — рядом с левой колонкой. */
   .window {
     position: fixed;
     inset: 0;
     z-index: 20;
     overflow-y: auto;
-    /* Only vertically: contain on x keeps the trackpad's swipe from reaching the browser's «Назад». */
+    /* Только по вертикали: contain по x не пустил бы жест трекпада к «Назад» браузера. */
     overscroll-behavior-y: contain;
     background: var(--color-mauve-950);
   }
@@ -85,7 +86,7 @@
       left: 248px;
     }
   }
-  /* The bar that stays at a window's top once its header is scrolled away: it slides in. */
+  /* Полоса у верха окна, когда шапка прокручена: въезжает. */
   .window-bar {
     animation: window-bar-in 160ms ease-out;
   }
@@ -100,38 +101,65 @@
       animation: none;
     }
   }
-  /* The frame behind a window's header: a phone has it over the top, fading down; a computer
-     at the right, from 60 % of the width, fading left and down. No text lies on it. */
+  /* Кадр за шапкой окна. На телефоне — во всю ширину под названием, гаснет вниз; на
+     компьютере — справа, гаснет влево, под слова, и вниз. Гаснет он под градиентами цвета
+     страницы, а не маской: маску телевизор считает заново, а это просто картинка. Они идут
+     ступенями по плавной кривой, поэтому края кадра не видно. 12 9 12 — это mauve-950. */
   .window-backdrop {
     position: absolute;
     inset: 0 0 auto;
-    height: 250px;
+    height: 300px;
     overflow: hidden;
     pointer-events: none;
-    mask-image: linear-gradient(to bottom, #000 30%, transparent);
   }
+  /* На пиксель внутрь: при дробном масштабе край кадра иначе светится линией. */
   .window-backdrop img {
-    width: 100%;
-    height: 100%;
+    width: calc(100% - 1px);
+    height: calc(100% - 1px);
+    margin-left: 1px;
     object-fit: cover;
     object-position: center 25%;
-    opacity: 0.42;
+    opacity: 0.6;
+  }
+  .window-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      var(--color-mauve-950) 1%,
+      rgb(12 9 12 / 0.72) 40%,
+      rgb(12 9 12 / 0.3)
+    );
   }
   @media (min-width: 1024px) {
     .window-backdrop {
-      left: 30%;
+      left: 22%;
       height: auto;
-      bottom: -90px;
-      mask-image:
-        linear-gradient(to right, transparent, #000 100%),
-        linear-gradient(to top, transparent, #000 100%);
-      mask-composite: intersect;
+      bottom: -64px;
     }
     .window-backdrop img {
-      opacity: 0.8;
+      opacity: 1;
+    }
+    .window-backdrop::after {
+      background:
+        linear-gradient(
+          to right,
+          var(--color-mauve-950) 1%,
+          rgb(12 9 12 / 0.88) 24%,
+          rgb(12 9 12 / 0.62) 48%,
+          rgb(12 9 12 / 0.18) 74%,
+          rgb(12 9 12 / 0)
+        ),
+        linear-gradient(
+          to top,
+          var(--color-mauve-950) 1%,
+          rgb(12 9 12 / 0.6) 22%,
+          rgb(12 9 12 / 0) 55%
+        );
     }
   }
-  /* Sheets: a full-screen transparent <dialog>, the panel at the bottom (centered from 700 px). */
+  /* Листы: прозрачный <dialog> во весь экран, панель внизу (от 700 px — посередине). */
   .sheet {
     position: fixed;
     inset: 0;
@@ -154,7 +182,7 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
-  /* Chrome focuses the scrollable panel when a sheet opens: no ring around the whole sheet. */
+  /* Открывая лист, Chrome ставит фокус на панель с прокруткой: рамка вокруг всего листа не нужна. */
   .sheet-panel:focus-visible {
     outline: none;
   }
@@ -177,8 +205,8 @@
   }
 }
 
-/* The bar of the carousel's title on show: it fills while the title stays, and its end
-   brings the next one. Not for those who asked for less motion: the carousel then stands. */
+/* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
+   следующую. Не у тех, кто просил меньше движения: у них карусель стоит. */
 @keyframes carousel-bar {
   from {
     transform: scaleX(0);

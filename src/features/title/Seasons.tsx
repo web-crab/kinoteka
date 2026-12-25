@@ -7,7 +7,7 @@ import { useColumns } from '../../shared/lib/useColumns';
 import type { Season } from '../../shared/tmdb/window';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { PEOPLE_SIZES } from '../../shared/ui/grid';
+import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
 import { Placeholder } from '../../shared/ui/Placeholder';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
@@ -17,7 +17,7 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
  * (`PEOPLE`) и её зазоры.
  */
 const GRID =
-  'grid grid-cols-4 gap-2.5 @min-[444px]:gap-3 @min-[608px]:gap-4 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
+  'grid grid-cols-4 gap-x-2.5 gap-y-5 @min-[444px]:gap-x-3 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
 
 /**
  * Сезоны сериала постерами под шапкой окна: один ряд, остальные по «Все N». Нажатие
@@ -56,7 +56,7 @@ export function Seasons(props: {
   };
   const shown = open ? seasons : seasons.slice(0, row);
   return (
-    <section aria-label="Сезоны" className="relative z-[3] mt-7">
+    <section aria-label="Сезоны" className="relative z-[3] mt-8">
       <h3 className={SECTION_HEAD}>Сезоны</h3>
       <div ref={grid} id={id} className={GRID}>
         {shown.map((s) => {
@@ -69,7 +69,7 @@ export function Seasons(props: {
               type="button"
               aria-pressed={on}
               onClick={() => choose(on ? null : s.n)}
-              className="group flex min-w-0 flex-col gap-1.5 text-left outline-none"
+              className="group flex min-w-0 flex-col gap-2 text-left outline-none"
             >
               <CardFrame className={cx(on && 'ring-3 ring-accent')}>
                 <span
@@ -99,13 +99,13 @@ export function Seasons(props: {
               </CardFrame>{' '}
               <span
                 className={cx(
-                  'truncate text-sm leading-tight font-semibold',
+                  CARD_NAME,
                   chosen !== null && !on && 'text-mauve-300',
                 )}
               >
                 {s.n} сезон
               </span>{' '}
-              <span className="-mt-0.5 truncate text-[13px] leading-tight text-mauve-400">
+              <span className={cx('-mt-1 truncate', CARD_LINE)}>
                 {s.year !== null && (
                   <span className="hidden @min-[664px]:inline">{s.year}, </span>
                 )}

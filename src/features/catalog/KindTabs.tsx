@@ -6,23 +6,19 @@ import { useTopCounts } from '../../shared/memory/queries';
 import { PlaceLink } from './PlaceLink';
 import type { Place } from './usePlace';
 
-/** The caption of a group in the left column; there is none on a phone. */
+/** Подпись группы в левой колонке; на телефоне её нет. */
 export const GROUP_LABEL =
-  'm-0 hidden px-3 pb-1 text-xs font-medium tracking-wide text-mauve-400 uppercase lg:block';
+  'm-0 hidden px-3 pb-1.5 text-[13px] font-medium text-mauve-400 lg:block';
 
-/** A filter: a short tab on a phone, a full-width row in the left column. */
+/** Фильтр: на телефоне короткая вкладка, в левой колонке строка во всю ширину. */
 export const FILTER_BUTTON =
   'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-900';
 
 /**
- * The label and the count of a filter button: side by side on a phone, apart in a row.
- * An accent count marks the chosen type. No count: the label alone.
+ * Подпись и счётчик фильтра: на телефоне рядом, в строке колонки — по краям. Нет счётчика —
+ * одна подпись.
  */
-export function FilterLabel(props: {
-  name: string;
-  count?: number;
-  accent?: boolean;
-}) {
+export function FilterLabel(props: { name: string; count?: number }) {
   if (props.count === undefined) {
     return (
       <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>
@@ -31,13 +27,7 @@ export function FilterLabel(props: {
   return (
     <>
       <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>{' '}
-      <span
-        className={
-          props.accent
-            ? 'text-accent lg:text-sm'
-            : 'opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100'
-        }
-      >
+      <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
         {props.count}
       </span>
     </>
@@ -45,8 +35,9 @@ export function FilterLabel(props: {
 }
 
 /**
- * Types with how many titles each would show in the search or among its recent titles.
- * In a top the same type picks the top, with how many titles that top holds.
+ * Типы со счётчиком: сколько записей покажет каждый в поиске или среди недавно открытых.
+ * У топа тот же тип выбирает топ, счётчик — сколько в нём записей. Выбранный отмечен, как
+ * открытый список.
  */
 export function KindTabs(props: { place: Place }) {
   const { catalog } = useCatalog();
@@ -67,13 +58,9 @@ export function KindTabs(props: { place: Place }) {
           key={kd}
           to={pickKind(here, kd)}
           current={view.kd === kd}
-          className={`${FILTER_BUTTON} rounded-[10px] current:bg-accent/20 current:text-accent`}
+          className={`${FILTER_BUTTON} rounded-full current:bg-mauve-800 current:text-mauve-50 lg:rounded-lg`}
         >
-          <FilterLabel
-            name={name}
-            count={top ? topCounts?.[kd] : counts[kd]}
-            accent={view.kd === kd}
-          />
+          <FilterLabel name={name} count={top ? topCounts?.[kd] : counts[kd]} />
         </PlaceLink>
       ))}
     </div>

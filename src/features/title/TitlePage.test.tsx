@@ -160,12 +160,11 @@ it("removed without TMDB's answer, a title keeps its name and lists and goes bac
   });
 });
 
-it('without a TMDB key: the title row, a hint and the lists, no header', async () => {
+it('without a TMDB key: the title, a hint and the lists', async () => {
   await renderApp({ path: '/movie/603', cfg: { tmdb: '' } });
   expect(within(win()).getByRole('heading', { name: 'Матрица' })).toBeVisible();
   expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
   expect(within(win()).getByRole('group', { name: 'Список' })).toBeVisible();
-  expect(within(win()).queryByTestId('window-poster')).toBeNull();
   expect(
     within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
   ).toBeVisible();
