@@ -17,9 +17,9 @@ import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
 import { TagNameField } from '../../shared/ui/TagNameField';
 
-/** Чип тега: у записи под статусами и в меню, одного размера. */
+/** Чип тега: у записи под статусами и в меню, одного размера; 40 px, как поле и корзина. */
 const CHIP =
-  'inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /** Пустое место под тег, пунктиром, как «Новый тег» левой колонки. */
 const EMPTY =
@@ -166,7 +166,7 @@ export function TagMenu(props: { item: Item }) {
         onClick={openMenu}
         className={cx(CHIP, EMPTY)}
       >
-        <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+        <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
         Тег
       </button>
       {open && (
@@ -235,7 +235,7 @@ export function TagMenu(props: { item: Item }) {
                   onClick={() => setAdding(true)}
                   className={cx(CHIP, EMPTY)}
                 >
-                  <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
                   Новый тег
                 </button>
                 <button
@@ -244,7 +244,7 @@ export function TagMenu(props: { item: Item }) {
                     close();
                     openSheet({ to: '/tags' });
                   }}
-                  className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
+                  className="inline-flex h-10 items-center rounded-lg px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
                 >
                   Изменить…
                 </button>
