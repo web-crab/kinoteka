@@ -12,7 +12,7 @@ import { useGoTo } from './useGoTo';
 
 /**
  * «Новый тег»: на компьютере пунктирная строка под последним тегом колонки — пустое место
- * под следующий; плюс и слово стоят в ней, как значок и название у статусов. На телефоне —
+ * под следующий: слово стоит под названиями тегов, плюс — под их счётчиками. На телефоне —
  * «+», закреплённый у правого края ряда тегов. Нажатая, превращается в поле на своём месте
  * (на телефоне — на месте всего ряда). Новый тег сразу открывается своим списком, пустым;
  * имя, которое уже есть, открывает тот тег. Esc и уход с пустого поля возвращают кнопку.
@@ -102,16 +102,17 @@ export function AddTag(props: {
         ref={buttonRef}
         type="button"
         onClick={() => onAdding(true)}
-        // Поле сбоку на пиксель уже, чем у строк колонки: с рамкой плюс встаёт под их значки.
-        className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-mauve-800 text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:justify-start lg:gap-3 lg:rounded-lg lg:border lg:border-dashed lg:border-mauve-700 lg:bg-transparent lg:px-[11px] lg:text-[15px] lg:font-medium lg:text-mauve-400 lg:hover:border-mauve-500 lg:hover:text-mauve-100"
+        // Поле сбоку на пиксель уже, чем у строк колонки: с рамкой слово и плюс встают под
+        // названия и счётчики тегов.
+        className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-mauve-800 text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:justify-between lg:rounded-lg lg:border lg:border-dashed lg:border-mauve-700 lg:bg-transparent lg:px-[11px] lg:text-[15px] lg:font-medium lg:text-mauve-400 lg:hover:border-mauve-500 lg:hover:text-mauve-100"
       >
+        <span className="max-lg:sr-only">Новый тег</span>
         <Plus
           size={18}
           strokeWidth={2.2}
           aria-hidden="true"
           className="flex-none"
         />
-        <span className="max-lg:sr-only">Новый тег</span>
       </button>
     </div>
   );

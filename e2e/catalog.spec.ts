@@ -85,7 +85,9 @@ test('tags: a new one from the navigation, put on a title in its window, renamed
 
   await press('Изменить тег');
   await press('Переименовать');
-  await field.fill('Праздники');
+  // Имя в поле выделено: набранное встаёт на его место.
+  await expect(field).toBeFocused();
+  await page.keyboard.type('Праздники');
   await press('Сохранить');
   await expect(own('Праздники 1')).toHaveAttribute('aria-current', 'page');
   await page.reload();

@@ -32,6 +32,10 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   const [draft, setDraft] = useState(tagLabel(tag));
   // Тег, с которым этот объединится: о нём спросило первое «Сохранить».
   const [merge, setMerge] = useState<string | null>(null);
+  // Поле открывается с выделенным именем: его чаще пишут заново, чем правят. Только при
+  // открытии: щелчок в поле после вопроса ставит курсор, а не выделяет всё снова.
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.select(), []);
   const submit = () => {
     const name = cleanTag(draft);
     if (!name) return;
@@ -77,6 +81,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       }}
     >
       <input
+        ref={input}
         autoFocus
         aria-label="Название тега"
         autoComplete="off"
