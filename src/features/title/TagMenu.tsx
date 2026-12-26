@@ -16,22 +16,26 @@ import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
 import { TagNameField } from '../../shared/ui/TagNameField';
 
-/** Чип тега: у записи под статусами и в меню, одного размера; 40 px, как поле и корзина. */
+/** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
-  'inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
-/** Пустое место под тег, пунктиром, как «Новый тег» левой колонки. */
-const EMPTY =
-  'border border-dashed border-mauve-600 text-mauve-300 hover:border-mauve-400 hover:text-mauve-50';
+/**
+ * Под открытым меню компьютера: длинный ряд чипов торчал бы из-под панели справа, а Tab и
+ * пульт заходили бы под неё.
+ */
+const COVERED = 'lg:invisible';
 
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
- * горят те, что стоят на записи, и «+ Новый тег», который превращается в поле. Само поле
- * фокус не берёт: на телевизоре выехала бы клавиатура.
+ * белые те, что стоят на записи, и «Новый тег» — кнопка, нарисованная полем: нажатая, она
+ * уступает место настоящему полю, и ничего не двигается. Само поле при открытии меню фокус
+ * не берёт: на телевизоре выехала бы клавиатура.
  * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
  * «Назад» уводит из окна вместе с меню.
- * На компьютере — под кнопкой, 380 px, на телефоне — панель у нижнего края экрана.
+ * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
+ * телефоне — панель у нижнего края экрана.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
@@ -151,7 +155,11 @@ export function TagMenu(props: { item: Item }) {
           key={tag}
           to="/"
           search={{ tag: [tag] }}
-          className={cx(CHIP, 'bg-mauve-800 text-mauve-100 hover:bg-mauve-700')}
+          className={cx(
+            CHIP,
+            'bg-mauve-800 text-mauve-100 hover:bg-mauve-700',
+            open && COVERED,
+          )}
         >
           {tagLabel(tag)}
         </Link>
@@ -161,8 +169,12 @@ export function TagMenu(props: { item: Item }) {
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={openMenu}
-        className={cx(CHIP, EMPTY)}
+        onClick={() => (open ? close() : openMenu())}
+        className={cx(
+          CHIP,
+          'bg-mauve-900 pl-3 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
+          open && COVERED,
+        )}
       >
         <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
         Тег
@@ -172,10 +184,11 @@ export function TagMenu(props: { item: Item }) {
           data-menu
           role="group"
           aria-label="Теги фильма"
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-[14px] lg:pb-3"
+          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-0 lg:bottom-auto lg:left-0 lg:max-h-[390px] lg:w-[440px] lg:rounded-[14px] lg:pb-3"
         >
+          {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}
           {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 overflow-y-auto overscroll-y-contain">
               {tags.map((tag) => {
                 const on = mine.includes(tag);
                 return (
@@ -188,8 +201,10 @@ export function TagMenu(props: { item: Item }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle(tag)}
+                    // Рамка фокуса внутри: снаружи её срезал бы край прокрутки.
                     className={cx(
                       CHIP,
+                      'focus-visible:-outline-offset-2',
                       on
                         ? 'bg-mauve-100 text-mauve-950'
                         : 'bg-mauve-800 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50',
@@ -201,42 +216,38 @@ export function TagMenu(props: { item: Item }) {
               })}
             </div>
           )}
-          <div
-            className={cx(
-              // Высота поля (40 px, не считая отступа над строкой): «Новый тег» превращается
-              // в него, и меню не растёт.
-              'box-content flex min-h-10 items-center',
-              tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
-            )}
-          >
-            {adding ? (
-              <form
-                className="flex-1"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submit();
-                }}
-              >
-                <TagNameField
-                  value={draft}
-                  onChange={setDraft}
-                  save="Добавить"
-                  panel
-                  ready={Boolean(name)}
-                />
-              </form>
-            ) : (
-                <button
-                  ref={addRef}
-                  type="button"
-                  onClick={() => setAdding(true)}
-                  className={cx(CHIP, EMPTY)}
-                >
-                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                  Новый тег
-                </button>
-            )}
-          </div>
+          {adding ? (
+            <form
+              className="flex-none"
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+              }}
+            >
+              <TagNameField
+                value={draft}
+                onChange={setDraft}
+                save="Добавить"
+                placeholder="Новый тег"
+                panel
+                ready={Boolean(name)}
+              />
+            </form>
+          ) : (
+            // Размеры и цвета — поля и его кнопки (`TagNameField`): при подмене меняются
+            // только плюс на галочку и появляется курсор.
+            <button
+              ref={addRef}
+              type="button"
+              onClick={() => setAdding(true)}
+              className="group flex h-10 flex-none cursor-text items-center justify-between rounded-lg bg-mauve-950 pr-1 pl-3 text-base font-medium text-mauve-400 hover:text-mauve-200 lg:text-[15px]"
+            >
+              Новый тег
+              <span className="grid size-8 place-items-center rounded-md bg-mauve-800 text-mauve-400 group-hover:text-mauve-200">
+                <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>

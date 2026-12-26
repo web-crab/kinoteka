@@ -14,6 +14,7 @@ export function TagNameField({
   value,
   onChange,
   save,
+  placeholder = 'Название тега',
   ready,
   panel,
   ref,
@@ -23,6 +24,8 @@ export function TagNameField({
   onChange(value: string): void;
   /** Имя кнопки в поле — что она сделает; `null` — кнопки нет: решают рядом с полем. */
   save: string | null;
+  /** Подсказка в пустом поле; в меню — слова кнопки, на месте которой оно встало. */
+  placeholder?: string;
   /** Есть что сохранять. */
   ready: boolean;
   /** Стоит на светлой панели (меню), а не на странице или колонке. */
@@ -36,7 +39,7 @@ export function TagNameField({
         ref={ref}
         autoFocus
         aria-label="Название тега"
-        placeholder="Название тега"
+        placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="done"
         maxLength={30}
@@ -55,7 +58,16 @@ export function TagNameField({
           className="absolute top-1 right-1 grid size-8 place-items-center rounded-md bg-accent text-mauve-950 active:scale-[0.97] disabled:pointer-events-none disabled:bg-mauve-800 disabled:text-mauve-500 motion-safe:transition-transform"
         >
           {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
-          <Check size={16} strokeWidth={3} aria-hidden="true" />
+          <Check
+            size={16}
+            strokeWidth={3}
+            aria-hidden="true"
+            // В меню галочка проступает на месте плюса кнопки.
+            className={cx(
+              panel &&
+                'duration-200 motion-safe:transition motion-safe:starting:scale-50 motion-safe:starting:opacity-0',
+            )}
+          />
         </button>
       )}
     </div>
