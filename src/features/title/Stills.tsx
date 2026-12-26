@@ -27,8 +27,12 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
 const ROW = 5;
 
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
-/** Форма кадра. */
-const WIDE = { aspectRatio: '16 / 9' };
+/**
+ * Движение ленты просмотрщика: им едут и яркость меняют миниатюры, у них же время и кривую
+ * берёт сдвиг самой ленты.
+ */
+const GLIDE =
+  'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-260 motion-safe:ease-[ease]';
 
 /**
  * Кадры записи внизу её окна: один ряд в сетке карточек, сколько в ней колонок, остальные
@@ -67,10 +71,7 @@ export function Stills(props: {
           >
             {/* Как карточка записи. */}
             <CardFrame className="block">
-              <span
-                style={WIDE}
-                className="relative isolate grid place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400"
-              >
+              <span className="relative isolate grid aspect-video place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400">
                 <TmdbImage
                   src={backend.imageUrl(path, 'w300')}
                   srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w780')} 780w`}
@@ -151,7 +152,7 @@ export interface ViewerKind {
   one: string;
   prev: string;
   next: string;
-  /** Классы миниатюры в ленте: высота и ширина, у открытой те же. */
+  /** Размер миниатюры в ленте, классами. */
   thumb: string;
   /** Адреса большой картинки и той, что в ленте. */
   big(url: (size: ImageSize) => string): {
@@ -217,10 +218,9 @@ export function Viewer(props: {
     if (of) place();
   }, [of]);
 
-  // Лента держит открытый кадр посередине, пока ей есть куда листаться. Прокручена она сразу, а
-  // на глазах доезжает сдвигом, тем же временем и той же кривой, что растёт открытый: своя
-  // плавная прокрутка браузера шла бы с ним вразнобой. Фокус, если он на ленте, идёт за
-  // открытым: иначе он остался бы на прежнем и мог уехать с экрана.
+  // Лента держит открытый кадр посередине, пока ей есть куда листаться: прокручена она сразу, а
+  // на глазах доезжает сдвигом. Плавная прокрутка браузера шла бы вразнобой с миниатюрами.
+  // Фокус, если он на ленте, идёт за открытым: иначе он мог бы уехать с экрана.
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const line = strip?.firstElementChild;
@@ -231,13 +231,16 @@ export function Viewer(props: {
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
     strip.scrollTo({ left, behavior: 'instant' });
     const moved = strip.scrollLeft - before;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (placedRef.current && moved && !calm) {
-      // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас.
+    if (placedRef.current && moved) {
+      // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас, и
+      // заменяет его, а не идёт с ним вместе.
       const rest = parseFloat(getComputedStyle(line).translate) || 0;
+      for (const last of line.getAnimations()) last.cancel();
+      // У тех, кто просил меньше движения, время здесь 0: лента просто на месте.
+      const glide = getComputedStyle(thumb);
       line.animate([{ translate: `${moved + rest}px` }, { translate: '0px' }], {
-        duration: 260,
-        easing: 'ease',
+        duration: parseFloat(glide.transitionDuration) * 1000,
+        easing: glide.transitionTimingFunction,
       });
     }
     placedRef.current = true;
@@ -324,14 +327,16 @@ export function Viewer(props: {
           )}
         </div>
         {/* Ребёнок flex с автоотступами: посередине, пока лента помещается, с начала, когда
-            она листается. Не сжимается: иначе у последней миниатюры пропало бы поле справа. */}
+            она листается. Не сжимается: иначе у последней миниатюры пропало бы поле справа.
+            Поля и `relative` — у него: пока он едет, место миниатюр считается от него, и с
+            полями у самой ленты середина сбивалась бы на поле. */}
         <div
           ref={stripRef}
           role="group"
           aria-label={kind.strip}
-          className="relative flex flex-none overflow-x-auto px-4 py-3 [scrollbar-width:none]"
+          className="flex flex-none overflow-x-auto py-3 [scrollbar-width:none]"
         >
-          <div className="mx-auto flex flex-none gap-1">
+          <div className="relative mx-auto flex flex-none gap-1 px-4">
             {stills.map((path, i) => (
               <button
                 key={path}
@@ -341,12 +346,11 @@ export function Viewer(props: {
                 // По Tab доступен только открытый: по ленте ходят стрелки.
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
-                // Линза: открытый крупнее, соседи отступают от него на половину прироста и ещё на
-                // 2 px. Это сдвиг и масштаб: ширина и место миниатюр в макете не меняются. Время и
-                // кривая те же, что у ленты. Рамки фокуса нет (решение пользователя 26.12.2026):
-                // фокус всегда на открытом, а его видно и так.
+                // Линза: соседи отступают на половину прироста открытого (14 %) и ещё на 2 px.
+                // Рамки фокуса нет: он всегда на открытом, а его видно и так.
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 outline-none motion-safe:transition-transform motion-safe:duration-260 motion-safe:ease-[ease]',
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 outline-none',
+                  GLIDE,
                   kind.thumb,
                   i < at && '-translate-x-[calc(14%+2px)]',
                   i === at && 'z-1 scale-128',
@@ -359,7 +363,8 @@ export function Viewer(props: {
                   sizes="72px"
                   fallback={noPicture}
                   className={cx(
-                    'absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-260 motion-safe:ease-[ease]',
+                    'absolute inset-0 size-full object-cover',
+                    GLIDE,
                     i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
                 />
