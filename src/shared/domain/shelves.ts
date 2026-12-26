@@ -67,12 +67,8 @@ export function shelves(from: {
 }): HomePage {
   const { chance } = from;
   const shown = new Set<string>();
-  // Когда запись положили в «Напотом»: порядок «Недавние» списка идёт по тому же.
-  const since = (c: Card) => listedAt(c.item);
-  const dated = from.later
-    .filter((c) => since(c))
-    .sort((a, b) => since(a).localeCompare(since(b)));
-
+  // `later` идёт по дате попадания в «Напотом», новые первыми; без даты записи полкам не нужны.
+  const listed = from.later.filter((c) => listedAt(c.item));
   /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
   const row = (all: readonly Card[]): Card[] => {
     const taken = new Set<Card>();
@@ -97,9 +93,10 @@ export function shelves(from: {
     name: string,
     all: readonly Card[],
     to?: Shelf['to'],
+    pick = row,
   ): Shelf[] => {
     if (all.length < SHELF_MIN) return [];
-    const cards = row(all);
+    const cards = pick(all);
     for (const c of cards) shown.add(c.item.id);
     return [{ key, name, cards, to }];
   };
@@ -111,19 +108,17 @@ export function shelves(from: {
   const pool = [...byChance(from.later), ...byChance(from.unseen)];
   const carousel = pool.length < SHELF_MIN ? [] : row(pool);
   for (const c of carousel) shown.add(c.item.id);
-  const latest = dated.length < SHELF_MIN ? [] : dated.slice(-LATEST).reverse();
-  for (const c of latest) shown.add(c.item.id);
   const list = [
-    ...(latest.length
-      ? [{ key: 'latest', name: 'Недавние', cards: latest, to: LATER }]
-      : []),
+    ...shelf('latest', 'Недавние', listed, LATER, (all) =>
+      all.slice(0, LATEST),
+    ),
     ...shelf(
       'short',
       'До двух часов',
       refineCards(best, SHORT, 'all'),
       SHORT_LATER,
     ),
-    ...shelf('waiting', 'Давно ждут', dated),
+    ...shelf('waiting', 'Давно ждут', [...listed].reverse()),
     ...shelf('top', 'Из топ-250', from.unseen),
   ];
   return { carousel, shelves: list };

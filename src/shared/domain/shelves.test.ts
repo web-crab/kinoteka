@@ -40,8 +40,13 @@ function card(
 
 /** Случайный порядок в тестах: как карточки созданы. */
 const asMade = (id: string) => Number(id.split(':')[1]);
+/** «Напотом», как его отдаёт список: положенные последними первыми. */
+const listed = (cards: Card[]) =>
+  [...cards].sort((a, b) =>
+    (b.item.updated ?? '').localeCompare(a.item.updated ?? ''),
+  );
 const build = (later: Card[], unseen: Card[] = []) =>
-  shelves({ later, unseen, chance: asMade });
+  shelves({ later: listed(later), unseen, chance: asMade });
 const find = (page: { shelves: Shelf[] }, key: string) =>
   page.shelves.find((s) => s.key === key);
 const ids = (cards: readonly Card[] | undefined) =>
@@ -172,16 +177,6 @@ describe('the shelves of the home page', () => {
     ).toBeUndefined();
   });
 
-  it('the date is when the title came to «Напотом», as in the list, not to the catalog', () => {
-    const later = [1, 2, 3, 4, 5, 6].map((d) => card({ updated: day(d) }));
-    // Давно в каталоге, но в «Напотом» вернулся только что.
-    later[0]!.item.added = day(1);
-    later[0]!.item.updated = day(7);
-    expect(ids(find(build(later), 'latest')!.cards)![0]).toBe(
-      later[0]!.item.id,
-    );
-  });
-
   it('waiting longest: the longest in «Напотом» first, a title without the date left out; no link', () => {
     const later = [5, 1, 0, 3, 2].map((d) => card(d ? { updated: day(d) } : {}));
     const shelf = find(build(later), 'waiting')!;
@@ -192,7 +187,7 @@ describe('the shelves of the home page', () => {
       card({ updated: day(d) }),
     );
     const page = shelves({
-      later: twelve,
+      later: listed(twelve),
       unseen: [],
       // Карусель тоже берёт пять самых новых: дни с 12-го по 8-й.
       chance: (id) => twelve.findIndex((c) => c.item.id === id) % 2,
