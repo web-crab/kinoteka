@@ -1,14 +1,23 @@
-// «Оскары» для памяти: страницы церемоний в английской Википедии, тем же разбором, что у
-// «Глобусов». В Wikidata их не все: нет трети операторских и почти всех песен.
-import { ordinal, SPECIAL } from './ceremonies.ts';
-import { gatherPrizes } from './globes.ts';
+// «Оскары» для памяти. Главный источник — открытая таблица базы Академии
+// (github.com/DLu/oscar_data, BSD-2): у фильмов и людей в ней сразу номера IMDb. Её ведёт один
+// человек: церемонии, которых в ней ещё нет, и все, если она пропала, берутся со страниц
+// Википедии, тем же разбором, что у «Глобусов».
+import { ordinal, SPECIAL, type Ceremony } from './ceremonies.ts';
+import { gatherPrizes, type PrizeEntry } from './globes.ts';
 
-/** Страницы церемоний: от первой (1929) до той, что в этом году. */
-export const oscarPages = (year: number): string[] =>
-  Array.from(
-    { length: year - 1928 },
-    (_, i) => `${ordinal(i + 1)} Academy Awards`,
-  );
+const TABLE =
+  'https://raw.githubusercontent.com/DLu/oscar_data/main/oscars.csv';
+
+/** Первые церемонии шли не раз в год. */
+const FIRST = [1929, 1930, 1930, 1931, 1932];
+const yearOf = (n: number) => FIRST[n - 1] ?? n + 1928;
+
+/** Страницы церемоний: от первой до той, что в этом году. */
+export const oscarCeremonies = (year: number): Ceremony[] =>
+  Array.from({ length: year - 1928 }, (_, i) => ({
+    page: `${ordinal(i + 1)} Academy Awards`,
+    year: yearOf(i + 1),
+  }));
 
 const byGender = (s: string) => (/actress/i.test(s) ? 'Женская' : 'Мужская');
 
@@ -25,7 +34,7 @@ const CATEGORIES: [RegExp, string | null | ((s: string) => string)][] = [
   [/direct(or|ing)\b/i, 'Режиссёр'],
   [/adapted screenplay/i, 'Адаптированный сценарий'],
   [/original screenplay/i, 'Оригинальный сценарий'],
-  [/best story/i, 'Сюжет'],
+  [/best story|original story/i, 'Сюжет'],
   [/title writing/i, 'Титры'],
   [/score/i, 'Музыка'],
   [/\bsong\b/i, 'Песня'],
@@ -36,7 +45,7 @@ const CATEGORIES: [RegExp, string | null | ((s: string) => string)][] = [
   [/costume/i, 'Костюмы'],
   [/makeup/i, 'Грим'],
   [/(visual|special|engineering) effects/i, 'Визуальные эффекты'],
-  [/animated short/i, 'Анимационный короткометражный фильм'],
+  [/animated.*short|short.*animated/i, 'Анимационный короткометражный фильм'],
   [/animated/i, 'Анимационный фильм'],
   [/documentary.*short/i, 'Документальный короткометражный фильм'],
   [/documentary/i, 'Документальный фильм'],
@@ -56,6 +65,74 @@ export function oscarCategory(name: string, shown = ''): string | null {
   return typeof found === 'function' ? found(text) : (found ?? null);
 }
 
+/** Награда человеку за всё сразу, без фильма. */
+const HONORARY = 'Почётная награда';
+
+const numbers = (ids: string, kind: string) =>
+  ids
+    .split(/[|,]/)
+    .filter((id) => id.startsWith(kind))
+    .map((id) => Number(id.slice(2)));
+
+/** Таблица: колонки через табуляцию, люди и фильмы одной награды через «|». */
+export function readOscars(table: string): {
+  /** Сколько церемоний в таблице. */
+  ceremonies: number;
+  entries: PrizeEntry[];
+} {
+  const [head = '', ...rows] = table.split(/\r?\n/);
+  const at = new Map(head.split('\t').map((name, i) => [name, i]));
+  let ceremonies = 0;
+  const entries = rows.flatMap((row): PrizeEntry[] => {
+    const cells = row.split('\t');
+    const cell = (name: string) => cells[at.get(name) ?? -1] ?? '';
+    const ceremony = Number(cell('Ceremony'));
+    if (!ceremony || cell('Class') === 'SciTech') return [];
+    const category = oscarCategory(cell('CanonicalCategory'));
+    if (!category) return [];
+    ceremonies = Math.max(ceremonies, ceremony);
+    const films = numbers(cell('FilmId'), 'tt');
+    const people = [...new Set(numbers(cell('NomineeIds'), 'nm'))];
+    const prize = {
+      won: cell('Winner') === 'True',
+      category: category === SPECIAL && !films.length ? HONORARY : category,
+      year: yearOf(ceremony),
+    };
+    // Одна награда за несколько фильмов (первые годы): каждому фильму, а человеку — раз.
+    const [first, ...others] = films;
+    return [
+      { ...(first && { imdb: first }), ...prize, people },
+      ...others.map((imdb) => ({ imdb, ...prize })),
+    ];
+  });
+  return { ceremonies, entries };
+}
+
 /** «Оскары» всех церемоний по год включительно. */
-export const gatherOscars = (year: number, send: typeof fetch) =>
-  gatherPrizes(oscarPages(year), oscarCategory, send);
+export async function gatherOscars(year: number, send: typeof fetch) {
+  let table: ReturnType<typeof readOscars> = { ceremonies: 0, entries: [] };
+  try {
+    const r = await send(TABLE);
+    if (r.ok) table = readOscars(await r.text());
+  } catch {
+    // Таблицы нет: все церемонии — из Википедии.
+  }
+  const { ceremonies, entries } = table;
+  const missing = oscarCeremonies(year).slice(ceremonies);
+  if (!missing.length) return { ceremonies, read: entries.length, entries };
+  try {
+    const rest = await gatherPrizes(
+      missing,
+      { categoryOf: oscarCategory, boldAlone: true },
+      send,
+    );
+    return {
+      ceremonies: ceremonies + rest.ceremonies,
+      read: entries.length + rest.read,
+      entries: [...entries, ...rest.entries],
+    };
+  } catch (e) {
+    if (!ceremonies) throw e;
+    return { ceremonies, read: entries.length, entries };
+  }
+}

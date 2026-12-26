@@ -205,3 +205,54 @@ test('a file of another shape is no memory', () => {
   delete four.all;
   expect(readMemory({ ...FILE, tops: four })).toBeNull();
 });
+
+test("a person's prizes by the IMDb id: wins first, the Oscar before the others, the newer first", () => {
+  const memory = readMemory({
+    ...structuredClone(FILE),
+    oscars: {
+      cats: ['Почётная награда', 'Режиссёр'],
+      titles: {},
+      people: { 401: '1-2000m603 0+1990' },
+    },
+    emmys: {
+      cats: ['Мужская роль'],
+      titles: {},
+      people: { 401: '0+1993 0+1997t1399' },
+    },
+  })!;
+  expect(memory.personAwards('nm0000401')).toEqual([
+    {
+      name: 'oscar',
+      won: true,
+      year: 1990,
+      category: 'Почётная награда',
+      work: null,
+    },
+    {
+      name: 'emmy',
+      won: true,
+      year: 1997,
+      category: 'Мужская роль',
+      work: { media: 'tv', tmdb: 1399 },
+    },
+    {
+      name: 'emmy',
+      won: true,
+      year: 1993,
+      category: 'Мужская роль',
+      work: null,
+    },
+    {
+      name: 'oscar',
+      won: false,
+      year: 2000,
+      category: 'Режиссёр',
+      work: { media: 'movie', tmdb: 603 },
+    },
+  ]);
+  expect(memory.personAwards('nm0000402')).toEqual([]);
+  // Файл, собранный до людей.
+  expect(readMemory(structuredClone(FILE))!.personAwards('nm0000401')).toEqual(
+    [],
+  );
+});

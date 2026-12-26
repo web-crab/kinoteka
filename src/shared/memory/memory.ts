@@ -1,8 +1,15 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
-import { toAward, type Award, type AwardName } from '../domain/awards';
+import {
+  sortPersonAwards,
+  toAward,
+  type Award,
+  type AwardName,
+  type PersonAward,
+} from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
 import type { PrizesFile } from './globes';
 import {
+  readPersonPrizes,
   readRow,
   titleKey,
   unpackTitles,
@@ -62,6 +69,8 @@ export interface Memory {
    * nominations. Apart from `title`: a short film has its Oscars, but no row.
    */
   awards(title: Title): readonly Award[];
+  /** Награды человека по его номеру IMDb («nm0000401»): по одной, победы первыми. */
+  personAwards(imdb: string): PersonAward[];
   /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
   tops: Record<KindFilter, Item[]>;
   /** A title's place in a top by its whole id, the first 1; null outside it. */
@@ -106,6 +115,22 @@ function prizeOf(
     ...toAward(name, won.length > 0, won.length || lost.length),
     categories: { wins: names(won), noms: names(lost) },
   };
+}
+
+function personPrizes(
+  name: AwardName,
+  file: PrizesFile | undefined,
+  nm: number,
+): PersonAward[] {
+  return readPersonPrizes(file?.people?.[nm] ?? '').flatMap((p) => {
+    const category = file?.cats[p.cat];
+    if (!category) return [];
+    const work = p.work && {
+      media: p.work.startsWith('m') ? ('movie' as const) : ('tv' as const),
+      tmdb: Number(p.work.slice(1)),
+    };
+    return [{ name, won: p.won, year: p.year, category, work: work || null }];
+  });
 }
 
 /** «Оскары» прежнего файла, без категорий: он лежит на устройстве, пока не придёт новый. */
@@ -166,6 +191,19 @@ export function readMemory(raw: unknown): Memory | null {
         prizeOf('emmy', raw.emmys, title),
         prizeOf('globe', raw.globes, title),
       ].filter((a) => a !== null);
+    },
+    personAwards(imdb) {
+      const nm = Number(/^nm(\d+)$/.exec(imdb)?.[1]);
+      if (!nm) return [];
+      return sortPersonAwards([
+        ...personPrizes(
+          'oscar',
+          hasCategories(oscars) ? oscars : undefined,
+          nm,
+        ),
+        ...personPrizes('emmy', raw.emmys, nm),
+        ...personPrizes('globe', raw.globes, nm),
+      ]);
     },
     tops,
     place(top, title) {

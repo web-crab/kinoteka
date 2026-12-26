@@ -6,7 +6,6 @@ import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import person2975 from '../backend/fixtures/tmdb/person-2975.json';
 import tv1399 from '../backend/fixtures/tmdb/tv-1399.json';
 import season1399 from '../backend/fixtures/tmdb/tv-1399-season-8.json';
-import awards603 from '../backend/fixtures/wikidata/tt0133093.json';
 import { mapPersonWindow } from '../shared/tmdb/person';
 import type {
   TmdbCollection,
@@ -14,8 +13,6 @@ import type {
   TmdbPerson,
 } from '../shared/tmdb/types';
 import { mapCollection, mapTitleWindow } from '../shared/tmdb/window';
-import type { WikidataAnswer } from '../shared/wikidata/client';
-import { awardsOf } from '../shared/wikidata/map';
 import {
   diskCache,
   forDisk,
@@ -25,7 +22,9 @@ import {
 } from './queryCache';
 
 const DAY = 24 * 60 * 60 * 1000;
-const answer = [{ award: null }];
+/** Ключ окна фильма. */
+const film = (id: number) => ['tmdb', 'title', 'movie', id];
+const hash = (id: number) => JSON.stringify(film(id));
 
 function memoryStore() {
   const data = new Map<string, unknown>();
@@ -51,7 +50,7 @@ interface Copy {
 const copyOf = (store: Store) =>
   store.data.get('kt-dev.cache') as Copy | undefined;
 
-/** Ключи на диске, в виде 'wikidata:awards:tt603'. */
+/** Ключи на диске, в виде 'tmdb:title:movie:603'. */
 const saved = (store: Store) =>
   copyOf(store)?.state.queries.map((q) => q.queryKey.join(':')) ?? [];
 
@@ -71,7 +70,7 @@ function hidePage() {
 /** Окно открылось и закрылось: у его запроса на миг есть наблюдатель. */
 async function openWindow(client: QueryClient, id: number) {
   const stop = new QueryObserver(client, {
-    queryKey: ['tmdb', 'title', 'movie', id],
+    queryKey: film(id),
     queryFn: async () => ({ id }),
     staleTime: Infinity,
   }).subscribe(() => {});
@@ -89,14 +88,14 @@ it('a change is saved a second later, out of the event that made it, and read ba
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['wikidata', 'awards', 'tt603'], answer);
-  client.setQueryData(['wikidata', 'awards', 'tt604'], answer);
+  await openWindow(client, 603);
+  await openWindow(client, 604);
   expect(store.set).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1100);
   expect(store.set).toHaveBeenCalledTimes(1);
   const next = new QueryClient();
   await diskCache(next, 'kt-dev.', store).restore();
-  expect(next.getQueryData(['wikidata', 'awards', 'tt603'])).toEqual(answer);
+  expect(next.getQueryData(film(603))).toEqual({ id: 603 });
 });
 
 it('changes one after another are saved a second after the first, not after the last', async () => {
@@ -104,12 +103,12 @@ it('changes one after another are saved a second after the first, not after the 
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
+  await openWindow(client, 1);
   await vi.advanceTimersByTimeAsync(600);
-  client.setQueryData(['wikidata', 'awards', 'tt2'], answer);
+  await openWindow(client, 2);
   await vi.advanceTimersByTimeAsync(600);
   expect(store.set).toHaveBeenCalledTimes(1);
-  client.setQueryData(['wikidata', 'awards', 'tt3'], answer);
+  await openWindow(client, 3);
   await vi.advanceTimersByTimeAsync(1100);
   expect(store.set).toHaveBeenCalledTimes(2);
 });
@@ -119,7 +118,7 @@ it('what waits is written at once when the page goes to the background', async (
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
+  await openWindow(client, 1);
   hidePage();
   expect(store.set).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1100);
@@ -164,7 +163,6 @@ it('of the windows, the disk keeps the twenty opened last, a window opened again
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
   for (let id = 0; id < 20; id++) await openWindow(client, id);
   // Открыто снова: данные свежие, ничего не загружается.
   await openWindow(client, 0);
@@ -176,7 +174,6 @@ it('of the windows, the disk keeps the twenty opened last, a window opened again
   expect(windows).not.toContain('tmdb:title:movie:1');
   expect(windows).not.toContain('tmdb:title:movie:5');
   expect(windows).toContain('tmdb:title:movie:6');
-  expect(saved(store)).toContain('wikidata:awards:tt1');
 });
 
 it('the opened windows are remembered with the copy', async () => {
@@ -203,18 +200,18 @@ it('a refetch that failed keeps the last answer on the disk, to be asked again',
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  const queryKey = ['wikidata', 'awards', 'tt1399'];
-  client.setQueryData(queryKey, answer);
+  const queryKey = film(1399);
+  await openWindow(client, 1399);
   // Сети нет: ответ остаётся на экране, повторный запрос падает.
   await client
     .query({ queryKey, queryFn: () => Promise.reject(new Error('offline')) })
     .catch(() => {});
   expect(client.getQueryState(queryKey)?.status).toBe('error');
-  client.setQueryData(['wikidata', 'awards', 'tt603'], answer);
+  await openWindow(client, 603);
   await vi.advanceTimersByTimeAsync(1100);
   const next = new QueryClient();
   await diskCache(next, 'kt-dev.', store).restore();
-  expect(next.getQueryData(queryKey)).toEqual(answer);
+  expect(next.getQueryData(queryKey)).toEqual({ id: 1399 });
   expect(next.getQueryState(queryKey)).toMatchObject({
     status: 'success',
     error: null,
@@ -228,15 +225,15 @@ it('what leaves the cache leaves the disk too', async () => {
   const client = new QueryClient();
   const store = memoryStore();
   await diskCache(client, 'kt-dev.', store).restore();
-  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
-  client.setQueryData(['wikidata', 'awards', 'tt2'], answer);
+  await openWindow(client, 1);
+  await openWindow(client, 2);
   await vi.advanceTimersByTimeAsync(1100);
-  client.removeQueries({ queryKey: ['wikidata', 'awards', 'tt1'] });
+  client.removeQueries({ queryKey: film(1) });
   await vi.advanceTimersByTimeAsync(1100);
-  expect(saved(store)).toEqual(['wikidata:awards:tt2']);
+  expect(saved(store)).toEqual(['tmdb:title:movie:2']);
 });
 
-it('the disk keeps awards and opened windows; not searches, the memory, windows only fetched ahead, or answers never come or older than a month', () => {
+it('the disk keeps opened windows; not searches, the memory, windows only fetched ahead, or answers never come or older than a month', () => {
   const q = (key: unknown[], status = 'success', age = DAY, answered = true) =>
     ({
       queryKey: key,
@@ -253,7 +250,6 @@ it('the disk keeps awards and opened windows; not searches, the memory, windows 
   ];
   expect(keepOnDisk(q(['tmdb', 'top', 'movie']), opened)).toBe(false);
   expect(keepOnDisk(q(['memory', 'x/y']), opened)).toBe(false);
-  expect(keepOnDisk(q(['wikidata', 'awards', 'tt1']), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'title', 'movie', 1]), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'person', 1]), opened)).toBe(true);
   expect(keepOnDisk(q(['tmdb', 'title', 'movie', 2]), opened)).toBe(false);
@@ -261,39 +257,34 @@ it('the disk keeps awards and opened windows; not searches, the memory, windows 
   // Новый вид запроса остаётся в памяти, пока диску не велят его хранить.
   expect(keepOnDisk(q(['tmdb', 'season', 1399, 1]), opened)).toBe(false);
   expect(keepOnDisk(q(['tmdb', 'season-window', 1399, 1]), opened)).toBe(false);
-  expect(keepOnDisk(q(['wikidata', 'people', 'tt1']), opened)).toBe(false);
   // Упавший повторный запрос держит свой ответ; у упавшего первого ответа нет.
-  expect(keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'error'), opened)).toBe(
-    true,
-  );
-  expect(
-    keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'error', DAY, false), opened),
-  ).toBe(false);
-  expect(
-    keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'success', 29 * DAY), opened),
-  ).toBe(true);
-  expect(
-    keepOnDisk(q(['wikidata', 'awards', 'tt1'], 'success', 31 * DAY), opened),
-  ).toBe(false);
+  expect(keepOnDisk(q(film(1), 'error'), opened)).toBe(true);
+  expect(keepOnDisk(q(film(1), 'error', DAY, false), opened)).toBe(false);
+  expect(keepOnDisk(q(film(1), 'success', 29 * DAY), opened)).toBe(true);
+  expect(keepOnDisk(q(film(1), 'success', 31 * DAY), opened)).toBe(false);
 });
 
 it('an answer older than a month is not read back', async () => {
   const store = memoryStore();
   const old = new QueryClient();
-  old.setQueryData(['wikidata', 'awards', 'tt1'], answer, {
-    updatedAt: Date.now() - 31 * DAY,
-  });
-  old.setQueryData(['wikidata', 'awards', 'tt2'], answer);
+  old.setQueryData(
+    film(1),
+    { id: 1 },
+    {
+      updatedAt: Date.now() - 31 * DAY,
+    },
+  );
+  old.setQueryData(film(2), { id: 2 });
   store.data.set('kt-dev.cache', {
     version: VERSION,
-    opened: [],
+    opened: [hash(2)],
     state: {
       queries: [
-        ...forDisk(old, []).queries,
+        ...forDisk(old, [hash(2)]).queries,
         {
-          queryKey: ['wikidata', 'awards', 'tt1'],
+          queryKey: film(1),
           queryHash: '["answer","movie",1]',
-          state: { ...old.getQueryState(['wikidata', 'awards', 'tt1']) },
+          state: { ...old.getQueryState(film(1)) },
         },
       ],
       mutations: [],
@@ -301,8 +292,8 @@ it('an answer older than a month is not read back', async () => {
   });
   const client = new QueryClient();
   await diskCache(client, 'kt-dev.', store).restore();
-  expect(client.getQueryData(['wikidata', 'awards', 'tt2'])).toEqual(answer);
-  expect(client.getQueryData(['wikidata', 'awards', 'tt1'])).toBeUndefined();
+  expect(client.getQueryData(film(2))).toEqual({ id: 2 });
+  expect(client.getQueryData(film(1))).toBeUndefined();
 });
 
 /** Короткий отпечаток текста (FNV-1a). */
@@ -315,14 +306,13 @@ function fingerprint(text: string): string {
 }
 
 it('what a device keeps for a month is what VERSION says it is', () => {
-  const film = movie603 as TmdbDetails;
+  const movie = movie603 as TmdbDetails;
   const series = tv1399 as TmdbDetails;
   const kept = [
-    mapTitleWindow(film, 'movie'),
+    mapTitleWindow(movie, 'movie'),
     mapTitleWindow(series, 'tv', season1399),
     mapCollection(collection2344 as TmdbCollection),
     mapPersonWindow(person2975 as TmdbPerson),
-    awardsOf(awards603 as WikidataAnswer),
   ];
   // Поменяли, что возвращает маппер, поля или значения? Поднимите VERSION в queryCache.ts,
   // чтобы копию прежнего кода не читали, и впишите под ним новый отпечаток.
@@ -342,6 +332,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     22: '194e6567',
     23: 'e8cd7d3a',
     24: '22eb9b28',
+    25: 'cccff1ca',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
@@ -349,15 +340,15 @@ it('what a device keeps for a month is what VERSION says it is', () => {
 it('a copy of an older shape is not read', async () => {
   const store = memoryStore();
   const old = new QueryClient();
-  old.setQueryData(['wikidata', 'awards', 'tt1'], answer);
+  old.setQueryData(film(1), { id: 1 });
   store.data.set('kt-dev.cache', {
     version: VERSION - 1,
-    opened: [],
-    state: forDisk(old, []),
+    opened: [hash(1)],
+    state: forDisk(old, [hash(1)]),
   });
   const client = new QueryClient();
   await diskCache(client, 'kt-dev.', store).restore();
-  expect(client.getQueryData(['wikidata', 'awards', 'tt1'])).toBeUndefined();
+  expect(client.getQueryData(film(1))).toBeUndefined();
 });
 
 it('the old copy of the whole cache is dropped after the read: the first frame does not wait for it', async () => {
@@ -385,13 +376,13 @@ it('clearing empties the cache and its copy on the disk', async () => {
   const client = new QueryClient();
   const disk = diskCache(client, 'kt-dev.', store);
   await disk.restore();
-  client.setQueryData(['wikidata', 'awards', 'tt1'], answer);
+  client.setQueryData(film(1), { id: 1 });
   store.data.set('kt-dev.cache', {
     version: VERSION,
-    opened: [],
-    state: forDisk(client, []),
+    opened: [hash(1)],
+    state: forDisk(client, [hash(1)]),
   });
   await disk.clear();
-  expect(client.getQueryData(['wikidata', 'awards', 'tt1'])).toBeUndefined();
+  expect(client.getQueryData(film(1))).toBeUndefined();
   expect(store.data.has('kt-dev.cache')).toBe(false);
 });

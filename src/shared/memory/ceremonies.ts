@@ -12,6 +12,9 @@ export interface CeremonyEntry {
   page: string;
   /** Its name in the entry: finds another link of the same name when `page` is no film. */
   name: string;
+  /** Страницы тех, чья это награда; у награды самому фильму — пусто. */
+  people: string[];
+  year?: number;
 }
 
 /** «1st», «22nd», «83rd». */
@@ -21,13 +24,18 @@ export function ordinal(n: number): string {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 }
 
-/** The names of the ceremonies' pages, from the first (1944) to the year's. */
-export function ceremonyPages(year: number): string[] {
-  return Array.from(
-    { length: year - 1943 },
-    (_, i) => `${ordinal(i + 1)} Golden Globe Awards`,
-  );
+/** Страница церемонии в английской Википедии и год, когда её провели. */
+export interface Ceremony {
+  page: string;
+  year: number;
 }
+
+/** «Глобусы»: от первой церемонии (1944) до той, что в этом году. */
+export const globeCeremonies = (year: number): Ceremony[] =>
+  Array.from({ length: year - 1943 }, (_, i) => ({
+    page: `${ordinal(i + 1)} Golden Globe Awards`,
+    year: 1944 + i,
+  }));
 
 /** Награда без номинантов: всё, что под ней, — взято. */
 export const SPECIAL = 'Особая награда';
@@ -139,6 +147,29 @@ function namedIn(entry: string): string[] {
   );
 }
 
+/** Награда самому фильму: людей в строке не читаем, там студия или режиссёр для справки. */
+const OF_TITLE =
+  /^(Фильм|Сериал|Мини-сериал|Художественный|Анимационный|Документальный|Игровой|Содействие|Достижение|Особая)/;
+
+/**
+ * Чья награда: ссылки вне названий. У роли — первая, дальше бывает персонаж; автор книги,
+ * по которой снят фильм («based on … by»), не в счёт.
+ */
+function peopleIn(entry: string, category: string): string[] {
+  if (OF_TITLE.test(category)) return [];
+  const text = entry
+    .replace(/&[mn]dash;|\{\{[ns]dash\}\}/gi, '–')
+    .replace(/'{5}/g, "''")
+    .replace(/'{3}/g, '')
+    .replace(/''.+?''/g, ' ')
+    .replace(/["“][^"”]*["”]/g, ' ')
+    .replace(/\b(?:based on|from)\b[^–—]*?\bby\b.*$/i, '');
+  const links = [...text.matchAll(new RegExp(LINK, 'g'))].map((m) =>
+    m[1]!.trim(),
+  );
+  return /роль/i.test(category) ? links.slice(0, 1) : [...new Set(links)];
+}
+
 /** Headings after which no awards are listed, though titles are. */
 const OTHER =
   /multiple|most |presenter|ceremony|broadcast|reference|see also|external|wins by|statistic|breakdown|notes|memoriam|performers|gallery|controvers|reception|trailer/i;
@@ -239,12 +270,15 @@ function readGroups(text: string, categoryOf: CategoryOf): Group[] {
   return groups;
 }
 
-/** Every win and nomination of a ceremony's page, in its order. */
+/**
+ * Every win and nomination of a ceremony's page, in its order. `boldAlone`: побеждает только
+ * выделенное: на странице до церемонии победителей ещё нет.
+ */
 export function readCeremony(
   text: string,
-  category: CategoryOf = categoryOf,
+  rules: { categoryOf: CategoryOf; boldAlone?: boolean } = { categoryOf },
 ): CeremonyEntry[] {
-  const groups = readGroups(text, category);
+  const groups = readGroups(text, rules.categoryOf);
   // A title in quotes, without a link: the page links it elsewhere.
   const pages = new Map<string, string>();
   for (const { text } of groups.flatMap((g) => g.entries)) {
@@ -260,13 +294,18 @@ export function readCeremony(
     return entries.flatMap((e) => {
       const won =
         category === SPECIAL ||
-        (marked ? e.bold : winnersAlone || (nested && !e.deep));
+        (marked
+          ? e.bold
+          : winnersAlone || (nested && !e.deep && !rules.boldAlone));
       for (const part of namedIn(e.text)) {
         const { page, name } = linkIn(part) ?? {
           page: pages.get(norm(part)),
           name: part,
         };
-        if (page) return [{ won, category, page, name }];
+        if (page) {
+          const people = peopleIn(e.text, category);
+          return [{ won, category, page, name, people }];
+        }
       }
       return [];
     });

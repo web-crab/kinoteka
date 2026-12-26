@@ -1,10 +1,10 @@
 import { useCatalog } from '../app/context';
+import type { PersonAward } from './domain/awards';
 import { bornText } from './domain/person';
 import type { Item } from './domain/types';
+import { useMemory } from './memory/queries';
 import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
-import type { AwardEntry } from './wikidata/map';
-import { useAwards } from './wikidata/queries';
 
 /** Вкладка окна человека: профессия или «Добавлено». */
 export interface PersonTabView {
@@ -70,25 +70,19 @@ export function usePerson(id: number): Person {
 }
 
 /** Награда человека и запись её работы из его титров: оттуда постер. */
-export interface PersonAward {
-  award: AwardEntry;
+export interface PersonAwardView {
+  award: PersonAward;
   item: Item | undefined;
 }
 
-/**
- * «Оскары» и «Эмми» человека, из Wikidata (первый раз 3–8 с): отдельным запросом, чтобы
- * окно не рисовалось заново, когда они придут.
- */
-export function usePersonAwards(person: PersonWindow): PersonAward[] {
-  const list = useAwards(person.imdb).data ?? [];
-  return list.map((award) => {
-    const work = award.work;
-    return {
-      award,
-      item:
-        work?.media && work.tmdb
-          ? person.known[`${work.media}:${work.tmdb}`]
-          : undefined,
-    };
-  });
+/** «Оскары», «Эмми» и «Глобусы» человека, из памяти. */
+export function usePersonAwards(person: PersonWindow): PersonAwardView[] {
+  const { memory } = useMemory();
+  if (!memory || !person.imdb) return [];
+  return memory.personAwards(person.imdb).map((award) => ({
+    award,
+    item: award.work
+      ? person.known[`${award.work.media}:${award.work.tmdb}`]
+      : undefined,
+  }));
 }

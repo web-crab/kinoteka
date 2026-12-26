@@ -1,9 +1,14 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { readCeremony } from './ceremonies';
-import { oscarCategory, oscarPages } from './oscars';
+import {
+  gatherOscars,
+  oscarCategory,
+  oscarCeremonies,
+  readOscars,
+} from './oscars';
 
 const read = (text: string) =>
-  readCeremony(text, oscarCategory).map(
+  readCeremony(text, { categoryOf: oscarCategory, boldAlone: true }).map(
     (e) => `${e.won ? '+' : '-'} ${e.category}: ${e.page}`,
   );
 
@@ -119,7 +124,53 @@ test('a category in Russian by its page and its words', () => {
   );
 });
 
-test('the pages of every ceremony up to the year', () => {
-  expect(oscarPages(2026).at(-1)).toBe('98th Academy Awards');
-  expect(oscarPages(2026)[0]).toBe('1st Academy Awards');
+test('the pages of every ceremony up to the year; the first were not a year apart', () => {
+  const all = oscarCeremonies(2026);
+  expect(all.at(-1)).toEqual({ page: '98th Academy Awards', year: 2026 });
+  expect(all.slice(0, 6).map((c) => c.year)).toEqual([
+    1929, 1930, 1930, 1931, 1932, 1934,
+  ]);
+});
+
+const TABLE = [
+  'Ceremony\tYear\tClass\tCanonicalCategory\tCategory\tFilm\tFilmId\tName\tNominees\tNomineeIds\tWinner\tDetail\tNote\tCitation',
+  '1\t1927/28\tActing\tACTOR IN A LEADING ROLE\tACTOR\tA|B\ttt0000001|tt0000002\tX\tX\tnm0000005\tTrue\t\t\t',
+  '80\t2007\tDirecting\tDIRECTING\tDIRECTING\tC\ttt0000003\tX and Y\tX|Y\tnm0000006|nm0000007\t\t\t\t',
+  '79\t2006\tSpecial\tHONORARY AWARD\tHONORARY AWARD\t\t\t\tE\tnm0000008\tTrue\t\t\tTo E',
+  '79\t2006\tSpecial\tGORDON E. SAWYER AWARD\tx\t\t\t\tF\tnm0000009\tTrue',
+  '79\t2006\tSciTech\tSCIENTIFIC AND TECHNICAL AWARD\tx\t\t\t\tG\t?\tTrue',
+].join('\n');
+
+test('the table: each film its prize, a person one for two films, an honorary one without a film', () => {
+  expect(readOscars(TABLE)).toEqual({
+    ceremonies: 80,
+    entries: [
+      { imdb: 1, won: true, category: 'Мужская роль', year: 1929, people: [5] },
+      { imdb: 2, won: true, category: 'Мужская роль', year: 1929 },
+      { imdb: 3, won: false, category: 'Режиссёр', year: 2008, people: [6, 7] },
+      { won: true, category: 'Почётная награда', year: 2007, people: [8] },
+    ],
+  });
+});
+
+test('only the ceremonies the table lacks are asked of the Wikipedia; it fails, the table stays', async () => {
+  const asked: string[] = [];
+  const send = vi.fn<typeof fetch>(async (url) => {
+    asked.push(String(url));
+    return String(url).includes('oscar_data')
+      ? new Response(TABLE)
+      : new Response('', { status: 500 });
+  });
+  vi.useFakeTimers();
+  const full = gatherOscars(2008, send);
+  await vi.runAllTimersAsync();
+  expect((await full).entries).toHaveLength(4);
+  expect(asked).toHaveLength(1);
+  const next = gatherOscars(2009, send);
+  await vi.runAllTimersAsync();
+  expect((await next).entries).toHaveLength(4);
+  expect(new URL(asked.at(-1)!).searchParams.get('titles')).toBe(
+    '81st Academy Awards',
+  );
+  vi.useRealTimers();
 });

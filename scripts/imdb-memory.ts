@@ -31,6 +31,7 @@ import {
   topOfAll,
   type Title,
 } from '../src/shared/memory/build.ts';
+import { findPeople, peopleIndex } from '../src/shared/memory/emmyPeople.ts';
 import {
   gatherEmmys,
   nameIndex,
@@ -210,9 +211,9 @@ console.log(
     .join('; ')}`,
 );
 
-// «Оскары» и «Глобусы» из Википедии. Она не должна сорвать оценки месяца: не вышло —
+// «Оскары» из таблицы Академии (запас — Википедия) и «Глобусы» из Википедии. Они не должны сорвать оценки месяца: не вышло —
 // в файле остаётся премия прошлого месяца.
-async function fromWikipedia(
+async function gathered(
   name: string,
   gather: typeof gatherGlobes,
 ): Promise<PrizeEntry[] | null> {
@@ -231,8 +232,36 @@ async function fromWikipedia(
   }
 }
 // По очереди: Википедия не любит частых запросов.
-const oscars = await fromWikipedia('«Оскары»', gatherOscars);
-const globes = await fromWikipedia('«Глобусы»', gatherGlobes);
+const oscars = await gathered('«Оскары»', gatherOscars);
+const globes = await gathered('«Глобусы»', gatherGlobes);
+
+// name.basics: кто на IMDb носит имена людей «Эмми».
+const prizes = [...emmys.entries, ...emmys.rest];
+let ofPeople: PrizeEntry[] = emmys.entries;
+if (from && !existsSync(join(from, 'name.basics.tsv.gz'))) {
+  console.log('name.basics: нет в папке, людей «Эмми» не будет');
+} else if (prizes.length) {
+  const people = peopleIndex(prizes.flatMap((p) => p.bios.map((b) => b[1])));
+  for await (const line of lines('name.basics.tsv.gz')) people.add(line);
+  const { found, lost } = findPeople(
+    prizes,
+    people.get,
+    new Set(
+      [...(oscars ?? []), ...(globes ?? [])].flatMap((e) => e.people ?? []),
+    ),
+  );
+  ofPeople = prizes.map((p) => ({
+    ...p,
+    people: p.bios.flatMap(([bio]) => found.get(bio) ?? []),
+  }));
+  console.log(
+    `«Эмми»: ${found.size} людей с номером IMDb, без него ${lost.length}. Больше всего наград у: ${lost
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 30)
+      .map((p) => `${p.name} ${p.count}`)
+      .join('; ')}, ${took()}`,
+  );
+}
 
 // IMDb → TMDB: the rated titles and those with prizes, asked once and kept between months.
 const links = readLinks(
@@ -289,7 +318,7 @@ const file = buildMemoryFile({
   oscars: keepOscars(oscars && packPrizes(oscars, links), last.oscars),
   globes: keepPrizes(globes && packPrizes(globes, links), last.globes),
   emmys: keepPrizes(
-    emmys.entries.length ? packPrizes(emmys.entries, links) : null,
+    emmys.entries.length ? packPrizes(ofPeople, links) : null,
     last.emmys,
   ),
   tops,
