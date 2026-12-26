@@ -187,10 +187,8 @@ export function TagMenu(props: { item: Item }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle(tag)}
-                    // Рамка фокуса внутри: снаружи её срезал бы край прокрутки.
                     className={cx(
                       CHIP,
-                      'focus-visible:-outline-offset-2',
                       on
                         ? 'bg-mauve-100 text-mauve-950'
                         : 'bg-mauve-800 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50',

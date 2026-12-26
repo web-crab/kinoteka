@@ -24,7 +24,7 @@ const reload = () => location.reload();
 export function UpdateCard() {
   if (!useUpdateReady()) return null;
   return (
-    <div className="hidden lg:sticky lg:-bottom-5 lg:order-last lg:-mb-5 lg:block lg:bg-mauve-950 lg:pt-3 lg:pb-5">
+    <div className="hidden lg:sticky lg:-bottom-5 lg:-mb-5 lg:block lg:bg-mauve-950 lg:pt-3 lg:pb-5">
       <div className="rounded-xl bg-mauve-900 p-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-mauve-50">
           <Sparkles

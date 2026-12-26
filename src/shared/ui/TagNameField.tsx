@@ -4,7 +4,7 @@ import { cx } from '../lib/cx';
 
 /**
  * Поле названия тега, одно на все места: новый тег в колонке и в меню окна фильма,
- * переименование у названия списка. 40 px в высоту, фон темнее всего вокруг, тонкая серая
+ * переименование у названия списка. 40 px в высоту, плашка того же тона, что у поиска, тонкая серая
  * рамка; в фокусе — коралловое кольцо 2 px внутри поля, как у поиска (решение пользователя
  * 26.12.2026). Галочка сохранения — значок без подложки, как крестик поиска; коралловая,
  * когда есть что сохранять. Погасшая щелчок не ловит — он достаётся полю под ней, и фокус
@@ -42,14 +42,14 @@ export function TagNameField({
         maxLength={30}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-950 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 focus:outline-2 focus:-outline-offset-2 focus:outline-accent lg:text-[15px]"
+        className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-800/60 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 focus:outline-2 focus:-outline-offset-2 focus:outline-accent lg:text-[15px]"
       />
       {save !== null && (
         <button
           type="submit"
           aria-label={save}
           disabled={!ready}
-          className="absolute top-0 right-0 grid size-10 place-items-center rounded-lg text-accent focus-visible:-outline-offset-2 active:scale-[0.94] disabled:pointer-events-none disabled:text-mauve-600 motion-safe:transition-transform"
+          className="absolute top-0 right-0 grid size-10 place-items-center rounded-lg text-accent active:scale-[0.94] disabled:pointer-events-none disabled:text-mauve-500 motion-safe:transition-transform"
         >
           {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
           <Check size={18} strokeWidth={2.6} aria-hidden="true" />
