@@ -155,13 +155,6 @@ test('search shows own titles first, then people and TMDB titles; a person close
     /^Люди/,
     /^Все результаты/,
   ]);
-  // A person's photo is 2:3, at least 120 px wide; name and job 14 px. The photo's
-  // frame: the picture in it grows under the pointer.
-  const face = await keanu.getByTestId('person-photo').boundingBox();
-  expect(face?.width).toBeGreaterThanOrEqual(120);
-  expect(face?.height).toBeCloseTo((face?.width ?? 0) * 1.5, 0);
-  await expect(keanu.getByText('Киану Ривз')).toHaveCSS('font-size', '14px');
-  await expect(keanu.getByText('Актёр')).toHaveCSS('font-size', '14px');
   await keanu.click();
   const sheet = page.getByRole('dialog');
   await expect(

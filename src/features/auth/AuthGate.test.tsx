@@ -13,7 +13,7 @@ import {
 
 afterEach(() => vi.restoreAllMocks());
 
-const signedOut = { tmdb: '', gh: '', omdb: '' };
+const signedOut = { tmdb: '', gh: '' };
 const login = () => screen.findByRole('dialog', { name: 'Вход' });
 
 it('without keys shows the login when access.json exists', async () => {

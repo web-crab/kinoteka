@@ -8,7 +8,6 @@ import {
   type ReleasedFile,
 } from '../shared/follow/job';
 import { GithubError, type GithubClient } from '../shared/github/client';
-import type { OmdbClient, OmdbTitle } from '../shared/omdb/client';
 import { readMemory, type MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
@@ -23,8 +22,6 @@ import type {
 import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
 import devCatalog from './fixtures/dev/catalog.json';
-import devOmdb from './fixtures/dev/omdb.json';
-import omdbFixture from './fixtures/omdb.json';
 import collection2344 from './fixtures/tmdb/collection-2344.json';
 import movie13 from './fixtures/tmdb/movie-13.json';
 import movie603 from './fixtures/tmdb/movie-603.json';
@@ -186,7 +183,7 @@ const fingerprint = (text: string): string => {
   return (hash >>> 0).toString(16);
 };
 
-/** Dev-сервер и тесты: данные в localStorage, TMDB и OMDb из фикстур, настоящей сети нет. */
+/** Dev-сервер и тесты: данные в localStorage, TMDB из фикстур, настоящей сети нет. */
 export function createFakeBackend(
   opts: {
     storage?: Storage;
@@ -344,18 +341,6 @@ export function createFakeBackend(
   // запросов не видят.
   const jobDetails = tmdb.details;
 
-  const omdbTitles = (
-    big ? { ...omdbFixture, ...devOmdb } : omdbFixture
-  ) as Record<string, OmdbTitle>;
-  const omdb: OmdbClient = {
-    async title(imdbId) {
-      const found = omdbTitles[imdbId];
-      return found
-        ? structuredClone(found)
-        : { Response: 'False', Error: 'Incorrect IMDb ID.' };
-    },
-  };
-
   const wikidata: WikidataClient = {
     async awards(imdbId) {
       return structuredClone(AWARDS[imdbId] ?? { results: { bindings: [] } });
@@ -368,7 +353,6 @@ export function createFakeBackend(
     testPassword: FAKE_PASSWORD,
     github: (cfg) => (cfg.gh ? github : null),
     tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
-    omdb: (cfg) => (cfg.omdb ? omdb : null),
     wikidata: () => wikidata,
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>

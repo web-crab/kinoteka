@@ -1,7 +1,7 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
-import { toAward, type Award } from '../domain/awards';
+import { toAward, type Award, type AwardName } from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
-import type { GlobesFile } from './globes';
+import type { PrizesFile } from './globes';
 import {
   readRow,
   titleKey,
@@ -37,7 +37,9 @@ export interface MemoryFile {
   /** TMDB id of a film → [Oscars won, nominations]. */
   oscars: Record<string, [number, number]>;
   /** The Golden Globes; a file built before 24.12.2026 has none. */
-  globes?: GlobesFile;
+  globes?: PrizesFile;
+  /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
+  emmys?: PrizesFile;
   /** The 250 best of each type, and of all (`all`): places of the four, the best first. */
   tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
@@ -53,7 +55,7 @@ export interface Memory {
    */
   title(title: Title): TitleRow | null;
   /**
-   * A title's Oscars (films) and Golden Globes: of each the wins, else the
+   * A title's Oscars (films), Emmys and Golden Globes: of each the wins, else the
    * nominations. Apart from `title`: a short film has its Oscars, but no row.
    */
   awards(title: Title): readonly Award[];
@@ -87,14 +89,18 @@ function isFile(raw: unknown): raw is MemoryFile {
   );
 }
 
-/** A title's Globes with their categories; null without any. */
-function globesOf(globes: MemoryFile['globes'], title: Title): Award | null {
-  const [won = [], lost = []] = globes?.titles?.[titleKey(title)] ?? [];
-  if (!globes || !(won.length || lost.length)) return null;
+/** Премия записи с категориями; null — её нет. */
+function prizeOf(
+  name: AwardName,
+  file: PrizesFile | undefined,
+  title: Title,
+): Award | null {
+  const [won = [], lost = []] = file?.titles?.[titleKey(title)] ?? [];
+  if (!file || !(won.length || lost.length)) return null;
   const names = (cats: readonly number[]) =>
-    cats.flatMap((i) => globes.cats[i] ?? []);
+    cats.flatMap((i) => file.cats[i] ?? []);
   return {
-    ...toAward('globe', won.length > 0, won.length || lost.length),
+    ...toAward(name, won.length > 0, won.length || lost.length),
     categories: { wins: names(won), noms: names(lost) },
   };
 }
@@ -142,7 +148,11 @@ export function readMemory(raw: unknown): Memory | null {
         oscars[title.tmdb]) || [0, 0];
       const oscar =
         won || nominated ? toAward('oscar', won > 0, won || nominated) : null;
-      return [oscar, globesOf(raw.globes, title)].filter((a) => a !== null);
+      return [
+        oscar,
+        prizeOf('emmy', raw.emmys, title),
+        prizeOf('globe', raw.globes, title),
+      ].filter((a) => a !== null);
     },
     tops,
     place(top, title) {

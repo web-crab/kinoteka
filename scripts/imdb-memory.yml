@@ -1,4 +1,4 @@
-# Память Кинотеки: оценки IMDb, четыре топа, «Оскары» и «Глобусы» в imdb.json.
+# Память Кинотеки: оценки IMDb, четыре топа, «Оскары», «Эмми» и «Глобусы» в imdb.json.
 #
 # Этот файл — шаблон. Его копия лежит в репозитории с данными каталога (тот, где data.json)
 # как .github/workflows/imdb-memory.yml. Там же нужен секрет TMDB_KEY (Settings → Secrets
@@ -9,6 +9,8 @@
 # Первый запуск спрашивает TMDB обо всех фильмах с оценкой, около полутора часов; дальше —
 # только о новых, несколько минут. Не успела сборка за 200 минут — задача всё равно
 # сохраняет, что узнала, и следующий запуск спрашивает только остальное.
+# В emmys.json — все «Эмми» с сайта Телеакадемии. Файла нет — задача собирает их заново, это
+# ещё полчаса; дальше спрашивает только номинантов этого года и прошлого.
 # Скрипт берётся из публичного репозитория сайта (ветка main); данные IMDb остаются в
 # приватном репозитории: их можно использовать только лично и не публиковать.
 name: IMDb memory
@@ -47,7 +49,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          for f in imdb.json imdb-tmdb.json; do [ -f "$f" ] && git add "$f"; done
+          for f in imdb.json imdb-tmdb.json emmys.json; do [ -f "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Память IMDb: $(date -u +%Y-%m-%d)"
           git pull --rebase

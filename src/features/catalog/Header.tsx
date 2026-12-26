@@ -1,7 +1,8 @@
-import { Settings } from 'lucide-react';
+import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useCatalogPlace, useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
+import { DEV, START } from '../../app/dev';
 import { Logo } from '../../app/Logo';
 import { useRouter } from '@tanstack/react-router';
 import { toCatalog, useOpen } from '../../app/overlay';
@@ -22,7 +23,7 @@ import type { Place } from './usePlace';
  * Телефон: сверху логотип, поиск и шестерёнка, под ними ряд тегов с «+», статусы и
  * «Ждётся» — полосой внизу. Компьютер (lg): колонка слева — логотип, поиск, статусы, теги,
  * «Новый тег», шестерёнка внизу; под ней карточка новой версии, прижатая к низу, пока
- * остальное листается. У поиска и топа здесь же тип, перед тегами.
+ * остальное листается. Колонку от страницы отделяет тон, а не линия. У поиска и топа здесь же тип, перед тегами.
  */
 export function Header(props: { place: Place; inert?: boolean }) {
   const { backend } = useServices();
@@ -53,7 +54,7 @@ export function Header(props: { place: Place; inert?: boolean }) {
           target.click();
         });
       }}
-      className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-r lg:border-b-0 lg:px-3 lg:py-5 lg:before:hidden"
+      className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden"
     >
       <div className="flex h-16 items-center gap-2 lg:contents">
         <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
@@ -76,6 +77,17 @@ export function Header(props: { place: Place; inert?: boolean }) {
         </div>
         <SearchBox />
         <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
+          {/* Только dev-сервер: зовёт заставку сразу, не дожидаясь простоя. */}
+          {DEV && (
+            <button
+              type="button"
+              className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
+              onClick={() => window.dispatchEvent(new Event(START))}
+            >
+              <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
+              Скринсейвер
+            </button>
+          )}
           <button
             type="button"
             aria-label="Настройки"

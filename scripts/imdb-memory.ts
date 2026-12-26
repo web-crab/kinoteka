@@ -1,5 +1,5 @@
 // Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops and «Всё», the Oscars and Golden Globes, all by TMDB id. Runs
+// and seasons, the four tops and «Всё», the Oscars, Emmys and Golden Globes, all by TMDB id. Runs
 // once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it
 // is, without npm packages.
 //
@@ -33,10 +33,17 @@ import {
   type Title,
 } from '../src/shared/memory/build.ts';
 import {
+  gatherEmmys,
+  nameIndex,
+  numberedEmmys,
+  packEmmys,
+  unpackEmmys,
+} from '../src/shared/memory/emmys.ts';
+import {
   gatherGlobes,
-  keepGlobes,
-  packGlobes,
-  type GlobeEntry,
+  keepPrizes,
+  packPrizes,
+  type PrizeEntry,
 } from '../src/shared/memory/globes.ts';
 import {
   askWikidata,
@@ -69,6 +76,9 @@ const from = args.find((a) => a.startsWith('--from='))?.slice('--from='.length);
 const linksPath =
   args.find((a) => a.startsWith('--links='))?.slice('--links='.length) ??
   'imdb-tmdb.json';
+const emmysPath =
+  args.find((a) => a.startsWith('--emmys='))?.slice('--emmys='.length) ??
+  'emmys.json';
 const key = process.env.TMDB_KEY ?? '';
 if (!noTmdb && !key) {
   console.error('Нужен ключ TMDB в TMDB_KEY (или --no-tmdb)');
@@ -101,11 +111,30 @@ for await (const line of lines('title.ratings.tsv.gz')) {
 }
 console.log(`title.ratings: ${rated.size} оценок, ${took()}`);
 
+// «Эмми»: страницы сериалов у Телеакадемии. До title.basics: по их названиям там ищутся
+// номера IMDb. Академия не ответила — остаётся то, что известно с прошлого месяца.
+const known = unpackEmmys(
+  existsSync(emmysPath) ? JSON.parse(await readFile(emmysPath, 'utf8')) : null,
+);
+let shows = known;
+try {
+  shows = await gatherEmmys(known, new Date().getUTCFullYear(), fetch);
+  if (shows.size) {
+    writeFileSync(emmysPath, JSON.stringify(packEmmys(shows)) + '\n');
+  }
+  console.log(`«Эмми»: ${shows.size} сериалов и передач, ${took()}`);
+} catch (e) {
+  console.log(`«Эмми»: не вышло (${String(e)}), остаётся прошлый месяц`);
+}
+const names = nameIndex(shows.values());
+
 const titles: Title[] = [];
 for await (const line of lines('title.basics.tsv.gz')) {
   const b = readBasics(line);
-  const r = b && TYPES.has(b.type) ? rated.get(b.imdb) : undefined;
-  if (b && r) titles.push({ ...b, score10: r[0], votes: r[1] });
+  const r = b ? rated.get(b.imdb) : undefined;
+  if (r) names.add(line, r[1]);
+  if (b && r && TYPES.has(b.type))
+    titles.push({ ...b, score10: r[0], votes: r[1] });
 }
 console.log(
   `title.basics: ${titles.length} фильмов и сериалов с оценкой, ${took()}`,
@@ -189,9 +218,18 @@ console.log(
   `\n«Оскары»: ${categories.length} категорий, ${Object.keys(oscars).length} фильмов, ${took()}`,
 );
 
+const emmys = numberedEmmys(shows.values(), names.get);
+console.log(
+  `«Эмми»: ${emmys.entries.length} наград и номинаций с номером IMDb, без него ${emmys.lost.length} сериалов и передач. Больше всего наград у: ${emmys.lost
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 30)
+    .map((s) => `${s.title} ${s.count}`)
+    .join('; ')}`,
+);
+
 // The Golden Globes. The Wikipedia is not to stop the month's scores: when it fails, last
 // month's Globes stay in the file.
-let globes: GlobeEntry[] | null = null;
+let globes: PrizeEntry[] | null = null;
 try {
   const { ceremonies, read, entries } = await gatherGlobes(
     new Date().getUTCFullYear(),
@@ -215,7 +253,7 @@ const wanted = [
   ...[
     ...new Set([
       ...Object.keys(oscars).map(Number),
-      ...(globes ?? []).map((e) => e.imdb),
+      ...[...(globes ?? []), ...emmys.entries].flatMap((e) => e.imdb ?? []),
     ]),
   ]
     .filter((imdb) => !kept.has(imdb))
@@ -257,7 +295,11 @@ const file = buildMemoryFile({
   links,
   episodes,
   oscars,
-  globes: keepGlobes(globes && packGlobes(globes, links), last.globes),
+  globes: keepPrizes(globes && packPrizes(globes, links), last.globes),
+  emmys: keepPrizes(
+    emmys.entries.length ? packPrizes(emmys.entries, links) : null,
+    last.emmys,
+  ),
   tops,
 });
 const text = JSON.stringify(file);

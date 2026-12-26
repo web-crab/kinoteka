@@ -3,18 +3,21 @@ import type { Ref } from 'react';
 import { cx } from '../lib/cx';
 
 /**
- * Поле названия тега, одно на три места: новый тег в колонке, новый тег в меню окна фильма
- * и переименование у названия списка. 40 px в высоту, без рамки и кольца фокуса: тёмная
+ * Поле названия тега, одно на все места: новый тег в колонке и в меню окна фильма,
+ * переименование у названия списка и в листе тегов. 40 px в высоту, без рамки и кольца фокуса: тёмная
  * плашка, фокус виден по курсору (вид выбран пользователем из десяти, 25.12.2026). Кнопка
  * сохранения 32 px стоит внутри поля справа и горит, когда есть что сохранять; погасшая
  * щелчок не ловит — он достаётся полю под ней, и фокус из поля не уходит. Поле появляется
- * на месте нажатой кнопки и фокус берёт само.
+ * на месте нажатой кнопки и фокус берёт само; в листе тегов поля стоят сразу все
+ * (`standing`): фокус не берут, а выбранное обведено, чтобы пульт его не терял.
  */
 export function TagNameField({
   value,
   onChange,
   save,
   ready,
+  panel,
+  standing,
   ref,
   className,
 }: {
@@ -24,6 +27,10 @@ export function TagNameField({
   save: string | null;
   /** Есть что сохранять. */
   ready: boolean;
+  /** Стоит на светлой панели (меню, лист), а не на странице или колонке. */
+  panel?: boolean;
+  /** Одно из многих, стоит всегда. */
+  standing?: boolean;
   ref?: Ref<HTMLInputElement>;
   className?: string;
 }) {
@@ -31,7 +38,7 @@ export function TagNameField({
     <div className={cx('relative', className)}>
       <input
         ref={ref}
-        autoFocus
+        autoFocus={!standing}
         aria-label="Название тега"
         placeholder="Название тега"
         autoComplete="off"
@@ -39,7 +46,11 @@ export function TagNameField({
         maxLength={30}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="block h-10 w-full rounded-lg bg-mauve-900 pr-11 pl-3 text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-500 focus:outline-none lg:text-[15px]"
+        className={cx(
+          'block h-10 w-full rounded-lg pr-11 pl-3 text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 lg:text-[15px]',
+          panel ? 'bg-mauve-950' : 'bg-mauve-800/60',
+          !standing && 'focus:outline-none',
+        )}
       />
       {save !== null && (
         <button

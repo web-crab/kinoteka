@@ -1,7 +1,9 @@
 import { expect, it, vi } from 'vitest';
+import { MemoryStorage } from '../shared/storage/memory';
+import { createFakeBackend } from './fake';
 import { installNetworkGuard } from './guard';
 
-it('rejects api.github.com, api.themoviedb.org and omdbapi.com and lets other hosts through', async () => {
+it('rejects api.github.com and api.themoviedb.org and lets other hosts through', async () => {
   const network = vi
     .fn<typeof fetch>()
     .mockImplementation(async () => new Response('ok'));
@@ -23,9 +25,6 @@ it('rejects api.github.com, api.themoviedb.org and omdbapi.com and lets other ho
   await expect(
     target.fetch(new URL('https://uploads.github.com/x')),
   ).rejects.toThrow();
-  await expect(
-    target.fetch('https://www.omdbapi.com/?i=tt0133093&apikey=k'),
-  ).rejects.toThrow('www.omdbapi.com');
   expect(network).not.toHaveBeenCalled();
 
   await expect(
@@ -35,4 +34,11 @@ it('rejects api.github.com, api.themoviedb.org and omdbapi.com and lets other ho
     Response,
   );
   expect(network).toHaveBeenCalledTimes(2);
+});
+
+it('the fake backend blocks the real APIs as soon as it is created', async () => {
+  createFakeBackend({ storage: new MemoryStorage(), images: 'local' });
+  await expect(fetch('https://api.github.com/')).rejects.toThrow(
+    'api.github.com',
+  );
 });

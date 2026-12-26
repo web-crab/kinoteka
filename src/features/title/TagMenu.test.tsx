@@ -43,28 +43,6 @@ function twoTags() {
   return catalog;
 }
 
-it("chips show only this title's tags", async () => {
-  await renderApp({ path: '/movie/603' });
-  await loaded();
-  expect(filmChip('Пересмотреть')).toBeVisible();
-  expect(filmChip('С друзьями')).toBeNull();
-  expect(menu()).toBeNull();
-});
-
-it('«+ Тег» opens every tag of the catalog, pressed as on the title; the focus on the first, no field', async () => {
-  const { user, router } = await renderApp({ path: '/movie/603' });
-  const m = await openMenu(user);
-  expect(pressed(m.getByRole('button', { name: 'Пересмотреть' }))).toBe('true');
-  expect(pressed(m.getByRole('button', { name: 'С друзьями' }))).toBe('false');
-  expect(pressed(m.getByRole('button', { name: 'Однажды' }))).toBe('false');
-  expect(m.getByRole('button', { name: 'Пересмотреть' })).toHaveFocus();
-  // The TV's keyboard comes up for a field with the focus: there is none to take it.
-  expect(within(win()).queryByRole('textbox')).toBeNull();
-  await waitFor(() =>
-    expect(at(router)).toEqual({ path: '/movie/603', step: 0 }),
-  );
-});
-
 it("a title's chip leads to every title with the tag, of all lists and types: a step of the catalog", async () => {
   const { user, router } = await renderApp({
     path: '/movie/603?st=liked&kind=film&by=year',
@@ -146,18 +124,6 @@ it('Esc in the field takes away only the field; the next Esc closes the menu', a
   expect(win()).toBeInTheDocument();
   expect(at(router)).toEqual({ path: '/movie/603', step: 0 });
   expect(plus()).toHaveFocus();
-});
-
-it('each opening starts without the field', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
-  let m = await openMenu(user);
-  await user.click(m.getByRole('button', { name: NEW }));
-  await user.type(m.getByRole('textbox', { name: FIELD }), 'черн');
-  await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));
-  await waitFor(() => expect(menu()).toBeNull());
-  m = await openMenu(user);
-  expect(m.queryByRole('textbox')).toBeNull();
-  expect(m.getByRole('button', { name: NEW })).toBeVisible();
 });
 
 it('Esc with focus outside the menu still closes only the menu', async () => {

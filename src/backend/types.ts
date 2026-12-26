@@ -1,7 +1,6 @@
 import type { SealedBox } from '../shared/crypto/seal';
 import type { Cfg } from '../shared/domain/types';
 import type { GithubClient } from '../shared/github/client';
-import type { OmdbClient } from '../shared/omdb/client';
 import type { TmdbClient } from '../shared/tmdb/client';
 import type { WikidataClient } from '../shared/wikidata/client';
 
@@ -25,8 +24,6 @@ export interface Backend {
   github(cfg: Cfg): GithubClient | null;
   /** null without cfg.tmdb */
   tmdb(cfg: Cfg): TmdbClient | null;
-  /** null without cfg.omdb */
-  omdb(cfg: Cfg): OmdbClient | null;
   /** Oscars and Emmys; Wikidata needs no key. */
   wikidata(): WikidataClient;
   /** null when the login file is missing or unreadable */

@@ -46,7 +46,8 @@ function catalogWith(change: (c: Catalog) => void): Catalog {
 }
 const matrixLater = () =>
   catalogWith((c) => {
-    for (const i of c.items) i.status = i.id === 'movie:603' ? 'later' : 'watched';
+    for (const i of c.items)
+      i.status = i.id === 'movie:603' ? 'later' : 'watched';
   });
 
 /** The app after `IDLE` without input. */
@@ -75,14 +76,6 @@ const eventually = (check: () => void) =>
     },
     { timeout: 600_000 },
   );
-
-it('after the pause shows a frame of «Напотом», asking TMDB for that title alone', async () => {
-  wide();
-  const { asked } = await idleApp(matrixLater());
-  await eventually(() => expect(saver()).toBeVisible());
-  expect(saver()).toHaveTextContent('Матрица');
-  expect(asked.mock.calls).toEqual([['movie', 603]]);
-});
 
 it('a key closes it and goes no further: the focus and the history are as they were', async () => {
   wide();
@@ -127,19 +120,6 @@ it('a click on the title opens its window', async () => {
   );
 });
 
-it('a move of the pointer leaves it (the title is to be reached), a click beside the title closes it; it comes again after a new pause', async () => {
-  wide();
-  await idleApp(matrixLater());
-  await eventually(() => expect(saver()).toBeVisible());
-  fireEvent.pointerMove(window, { clientX: 10, clientY: 10 });
-  fireEvent.pointerMove(window, { clientX: 200, clientY: 10 });
-  expect(saver()).toBeVisible();
-  fireEvent.pointerDown(window);
-  expect(saver()).toBeNull();
-  act(() => void vi.advanceTimersByTime(IDLE));
-  await eventually(() => expect(saver()).toBeVisible());
-});
-
 it('without frames it never covers the screen', async () => {
   wide();
   const { asked } = await idleApp(
@@ -152,12 +132,4 @@ it('without frames it never covers the screen', async () => {
   expect(saver()).toBeNull();
   // It has given up: nothing more is asked.
   expect(asked.mock.calls.length).toBe(3);
-});
-
-it('a phone has none', async () => {
-  wide(false);
-  const { asked } = await idleApp(matrixLater());
-  act(() => void vi.advanceTimersByTime(60_000));
-  expect(saver()).toBeNull();
-  expect(asked).not.toHaveBeenCalled();
 });

@@ -449,11 +449,11 @@ describe('refineCards', () => {
     ]);
   });
 
-  it('an acclaimed series: a place in the series` top; an Emmy does not count', () => {
-    // «Эмми» («Идёт») известен только у показанных карточек: список менялся бы на
-    // глазах.
+  it('an acclaimed series: a place in the series` top or a prize won', () => {
+    // «Идёт» — по «Эмми».
     expect(only(SERIES, 'series', { best: true })).toEqual([
       'Чернобыль',
+      'Идёт',
       'Без минут',
     ]);
   });
@@ -577,7 +577,7 @@ describe('countKinds', () => {
     const r: Refine = { tone: 'tense', best: true };
     const whole = { all: 21, film: 7, series: 4, cartoon: 6, animseries: 4 };
     expect(countKinds(ALL, r, 'film')).toEqual({ ...whole, film: 3 });
-    expect(countKinds(ALL, r, 'all')).toEqual({ ...whole, all: 8 });
+    expect(countKinds(ALL, r, 'all')).toEqual({ ...whole, all: 9 });
   });
 });
 
@@ -652,7 +652,7 @@ describe('chipGroups', () => {
   it('the series` chips', () => {
     expect(row(SERIES, 'series')).toEqual([
       'tone: light 1, tense 3, serious 0',
-      'best: true 2',
+      'best: true 3',
       'vol: mini 1',
       'ep: short 1',
       'ended: true 3',
@@ -675,7 +675,7 @@ describe('chipGroups', () => {
   it('every type at once: the tone, «Признан» and «До 2 ч», over all the cards', () => {
     expect(row(ALL, 'all')).toEqual([
       'tone: light 7, tense 10, serious 3',
-      'best: true 12',
+      'best: true 13',
       'len: short 6',
     ]);
   });

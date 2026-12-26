@@ -18,7 +18,6 @@ export default function SettingsPage() {
   const { catalog } = useCatalog();
   const nav = useOverlay();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
-  const [omdb, setOmdb] = useState(cfg.omdb ?? '');
   const [mirror, setMirror] = useState(rezkaOf(catalog));
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
@@ -39,14 +38,6 @@ export default function SettingsPage() {
         spellCheck={false}
         value={tmdb}
         onChange={(e) => setTmdb(e.target.value)}
-      />
-      <Field
-        label="Ключ OMDb"
-        hint="Бесплатный ключ с omdbapi.com/apikey.aspx: «Эмми» на карточках сериалов"
-        autoComplete="off"
-        spellCheck={false}
-        value={omdb}
-        onChange={(e) => setOmdb(e.target.value)}
       />
       <Field
         label="Токен GitHub"
@@ -83,7 +74,6 @@ export default function SettingsPage() {
               tmdb: tmdb.trim(),
               gh: gh.trim(),
               repo: repo.trim() || DEFAULT_REPO,
-              omdb: omdb.trim(),
             });
             const host = rezkaHost(mirror);
             if (signedIn && host !== rezkaOf(catalog)) {
@@ -122,7 +112,6 @@ export default function SettingsPage() {
                   tmdb: '',
                   gh: '',
                   repo: c.repo,
-                  omdb: '',
                 }));
                 services.catalog.reset();
                 void services.clearTmdbCache();

@@ -1,0 +1,62 @@
+{
+  "enabledPlugins": {
+    "product-management@inline": false,
+    "product-management@synced": false,
+    "marketing@inline": false,
+    "marketing@synced": false,
+    "engineering@inline": false,
+    "engineering@synced": false,
+    "design@inline": false,
+    "design@synced": false,
+    "cowork-plugin-management@inline": false,
+    "cowork-plugin-management@synced": false,
+    "resume-builder@inline": false,
+    "resume-builder@synced": false
+  },
+  "skillOverrides": {
+    "claude-api": "off",
+    "claude-approvals": "off",
+    "dataviz": "off",
+    "deep-research": "off",
+    "design-sync": "off",
+    "eval-builder": "off",
+    "init": "off",
+    "keybindings-help": "off",
+    "kino": "off",
+    "plugin-authoring": "off",
+    "schedule": "off",
+    "ship-local": "off",
+    "steward": "off"
+  },
+  "permissions": {
+    "deny": [
+      "Skill(anthropic-skills:android-widget-builder)",
+      "Skill(anthropic-skills:deep-research)",
+      "Skill(anthropic-skills:docs)",
+      "Skill(anthropic-skills:docx)",
+      "Skill(anthropic-skills:google-workspace)",
+      "Skill(anthropic-skills:import-memory)",
+      "Skill(anthropic-skills:iphone-widget-builder)",
+      "Skill(anthropic-skills:morning)",
+      "Skill(anthropic-skills:pdf)",
+      "Skill(anthropic-skills:pptx)",
+      "Skill(anthropic-skills:setup-claude)",
+      "Skill(anthropic-skills:setup-cowork)",
+      "Skill(anthropic-skills:skill-creator)",
+      "Skill(anthropic-skills:xlsx)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -Eq 'git( -C [^ ]+)? worktree add' && printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"additionalContext\": \"Создана рабочая копия. Панель Changes у пользователя смотрит на папку сессии, а не терминала: сейчас же, до любых правок, вызови mcp__ccd_directory__change_directory с абсолютным путём новой копии, если правки этой сессии пойдут в неё. Папка сменится, только когда закончится ход. Перед итогом проверь git diff --stat origin/main и открой Changes (show_pane, diff).\"}}' || true"
+          }
+        ]
+      }
+    ]
+  }
+}

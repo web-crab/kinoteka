@@ -1,21 +1,20 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
-import { useEmmy } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useSeen } from '../../shared/lib/useSeen';
+import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
 import { CardFrame, PICTURE } from './CardFrame';
 import { CardCorner } from './CardCorner';
 import { PosterInfo } from './PosterInfo';
 
-/** Строка под названием: пустая той же высоты, чтобы карточки ряда были одного роста. */
-const LINE = 'min-h-[1lh] truncate text-[13px] leading-tight text-mauve-400';
+/** Строка под названием: пустая той же высоты, поэтому карточки ряда одинаковы. */
+const LINE = cx('min-h-[1lh] truncate', CARD_LINE);
 
-/** Тёмная вуаль поверх постера открытой сейчас записи, и поверх его плашек. */
+/** Тёмная вуаль на постере открытой сейчас записи, и на его плашках тоже. */
 function Here() {
   return (
     <span className="absolute inset-0 z-[3] grid place-items-center rounded-xl bg-mauve-950/70" />
@@ -23,32 +22,34 @@ function Here() {
 }
 
 /**
- * Карточка с постером — ссылка на окно записи; оно грузится заранее при наведении, касании
- * и фокусе. Рисует карточку, собранную `useCards`, целиком и без указателя (телевизор,
- * телефон): название; под ним годы с длиной фильма или числом серий сериала («18 серий»),
- * затем жанры; на постере оценка и награда, место в топе, плашка новости, а там, где список
- * показывает статусы, уголок со списком записи или «Напотом» (`CardCorner`, рядом со
- * ссылкой). Единственный её запрос — «Эмми» сериала, когда карточка видна (`useEmmy`).
+ * Карточка-постер, ссылка на окно записи; окно начинает грузиться от наведения, касания или
+ * фокуса. Рисует карточку, готовую от `useCards`, всю сразу, без указателя (телевизор,
+ * телефон): название, под ним годы с длиной фильма или числом серий («18 серий»), затем
+ * жанры; на постере оценка, место в топе, награды и плашка новости, а там, где список показывает статусы, —
+ * уголок со списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Своих
+ * запросов нет.
  */
 export function TitleCard(props: {
   card: Card;
   sizes: string;
-  /** Запись открытого сейчас окна: приглушена и ничего не открывает. */
+  /** Запись открытого сейчас окна: приглушена, ничего не открывает. */
   current?: boolean;
   /** Открывается на месте открытого окна, на его шаге истории. */
   replace?: boolean;
   /**
-   * Виденное (список не «Напотом») приглушено: топ, фильмографию и «Похожее» читают ради
-   * того, что ещё смотреть. Указатель или фокус его подсвечивают. С новостью не приглушается.
+   * Виденное (список не «Напотом») приглушено: в топе, фильмографии и «Похожем» ищут, что
+   * ещё посмотреть. Под указателем и в фокусе светлеет. С новостью не приглушается.
    */
   dimSeen?: boolean;
-  /** Зовётся, когда карточка открывает запись: поиск запоминает открытое. */
+  /** Зовётся, когда карточка открывает запись: поиск помнит, что открывали. */
   onOpen?(item: Item): void;
 }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const seen = useSeen(ref);
-  const card = useEmmy(props.card, seen);
+  const { card } = props;
+  // На постере вопрос «Убрать вместе с тегами?» (`CardCorner`).
+  const [asking, setAsking] = useState(false);
   const { item, status } = card;
+  // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
+  if (asking && status !== 'later') setAsking(false);
   const dimmed =
     props.dimSeen &&
     !props.current &&
@@ -56,21 +57,20 @@ export function TitleCard(props: {
     status != null &&
     status !== 'later';
   return (
-    // Указатель над уголком держит карточку под ним: оба в `group`. У открытой записи
-    // ховера нет.
+    // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
+    // наведения нет.
     <div
       className={cx('group relative', props.current && 'pointer-events-none')}
     >
       <WindowLink
         to={titleTo(item)}
         item={item}
-        ref={ref}
         current={props.current}
         replace={props.replace}
         className={cx(
-          'group relative flex flex-col gap-1.5 text-left outline-none',
+          'group relative flex flex-col gap-2 text-left outline-none',
           // Открытая запись: название и строки под ним приглушены (рамка постера — последний
-          // ребёнок, на ней вуаль «здесь»).
+          // ребёнок, на ней вуаль).
           props.current && '*:not-last:opacity-60',
           // Уголок рядом со ссылкой не гаснет: он называет список.
           dimmed &&
@@ -79,15 +79,13 @@ export function TitleCard(props: {
         onOpen={() => props.onOpen?.(item)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-        <span className="truncate text-sm leading-tight font-semibold">
-          {item.title}
-        </span>{' '}
-        <span className={cx('-mt-0.5', LINE)}>
+        <span className={CARD_NAME}>{item.title}</span>{' '}
+        <span className={cx('-mt-1', LINE)}>
           {card.news?.line || card.line}
         </span>{' '}
-        <span className={cx('-mt-1', LINE)}>{card.genreLine}</span>{' '}
-        {/* На экране первым, для чтения с экрана последним: название слышно раньше оценки. */}
-        <CardFrame className="-order-1">
+        <span className={cx('-mt-1.5', LINE)}>{card.genreLine}</span>{' '}
+        {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
+        <CardFrame className={cx('-order-1', asking && 'question-behind')}>
           <Poster
             item={item}
             sizes={props.sizes}
@@ -98,7 +96,9 @@ export function TitleCard(props: {
           {props.current && <Here />}
         </CardFrame>
       </WindowLink>
-      {!props.current && <CardCorner card={card} />}
+      {!props.current && (
+        <CardCorner card={card} asking={asking} onAsk={setAsking} />
+      )}
     </div>
   );
 }

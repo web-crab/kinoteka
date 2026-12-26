@@ -52,7 +52,7 @@ export function AwardCard(props: {
     </>
   );
   const box =
-    'flex w-[280px] flex-none gap-3 rounded-xl border border-mauve-800 bg-mauve-900 p-2.5 text-left lg:w-auto';
+    'flex w-[280px] flex-none gap-3 rounded-xl bg-mauve-900 p-2.5 text-left lg:w-auto';
   return (
     <li className="flex flex-none">
       {work?.media && work.tmdb ? (

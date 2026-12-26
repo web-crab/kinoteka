@@ -1,0 +1,74 @@
+{
+  "tt0111161": {
+    "title": "The Shawshank Redemption",
+    "score": 9.3,
+    "oscars": [0, 7]
+  },
+  "tt0068646": { "title": "The Godfather", "score": 9.2, "oscars": [3, 0] },
+  "tt0468569": { "title": "The Dark Knight", "score": 9, "oscars": [2, 0] },
+  "tt1375666": { "title": "Inception", "score": 8.8, "oscars": [4, 0] },
+  "tt0103064": {
+    "title": "Terminator 2: Judgment Day",
+    "score": 8.6,
+    "oscars": [4, 0]
+  },
+  "tt6751668": { "title": "Parasite", "score": 8.5, "oscars": [4, 0] },
+  "tt4633694": {
+    "title": "Spider-Man: Into the Spider-Verse",
+    "score": 8.4,
+    "oscars": [1, 0]
+  },
+  "tt0120737": {
+    "title": "The Lord of the Rings: The Fellowship of the Ring",
+    "score": 8.9,
+    "oscars": [4, 0]
+  },
+  "tt2582802": { "title": "Whiplash", "score": 8.5, "oscars": [3, 0] },
+  "tt0910970": { "title": "WALL·E", "score": 8.4, "oscars": [1, 0] },
+  "tt0096283": { "title": "となりのトトロ", "score": 8.1 },
+  "tt0110413": { "title": "Léon", "score": 8.5 },
+  "tt0088763": {
+    "title": "Back to the Future",
+    "score": 8.5,
+    "oscars": [1, 0]
+  },
+  "tt7366338": { "title": "Chernobyl", "score": 9.3 },
+  "tt2560140": { "title": "進撃の巨人", "score": 9.1 },
+  "tt5753856": { "title": "Dark", "score": 8.7 },
+  "tt1160419": { "title": "Dune", "score": 8, "oscars": [6, 0] },
+  "tt15398776": { "title": "Oppenheimer", "score": 8.3, "oscars": [7, 0] },
+  "tt6710474": {
+    "title": "Everything Everywhere All at Once",
+    "score": 7.8,
+    "oscars": [7, 0]
+  },
+  "tt1856101": { "title": "Blade Runner 2049", "score": 8, "oscars": [2, 0] },
+  "tt0119698": { "title": "もののけ姫", "score": 8.3 },
+  "tt2380307": { "title": "Coco", "score": 8.4, "oscars": [2, 0] },
+  "tt0482571": { "title": "The Prestige", "score": 8.5, "oscars": [0, 2] },
+  "tt0110357": { "title": "The Lion King", "score": 8.5, "oscars": [2, 0] },
+  "tt1049413": { "title": "Up", "score": 8.3, "oscars": [2, 0] },
+  "tt0120689": { "title": "The Green Mile", "score": 8.6, "oscars": [0, 4] },
+  "tt3581920": { "title": "The Last of Us", "score": 8.6 },
+  "tt0213338": { "title": "カウボーイビバップ", "score": 8.9 },
+  "tt3032476": { "title": "Better Call Saul", "score": 9 },
+  "tt7286456": { "title": "Joker", "score": 8.4, "oscars": [2, 0] },
+  "tt3783958": { "title": "La La Land", "score": 8, "oscars": [6, 0] },
+  "tt1392190": {
+    "title": "Mad Max: Fury Road",
+    "score": 8.1,
+    "oscars": [6, 0]
+  },
+  "tt4574334": { "title": "Stranger Things", "score": 8.6 },
+  "tt0114369": { "title": "Se7en", "score": 8.6, "oscars": [0, 1] },
+  "tt0211915": {
+    "title": "Le Fabuleux Destin d'Amélie Poulain",
+    "score": 8.3,
+    "oscars": [0, 5]
+  },
+  "tt0108778": { "title": "Friends", "score": 8.9 },
+  "tt1475582": { "title": "Sherlock", "score": 9.1 },
+  "tt2356777": { "title": "True Detective", "score": 8.9 },
+  "tt2861424": { "title": "Rick and Morty", "score": 9.1 },
+  "tt0877057": { "title": "デスノート", "score": 8.9 }
+}

@@ -11,29 +11,33 @@ import { imdbNumber } from '../shared/memory/codec';
 import { buildMemoryFile } from '../shared/memory/job';
 import type { Link } from '../shared/memory/links';
 import type { MemoryFile, TopEntry } from '../shared/memory/memory';
-import type { GlobesFile } from '../shared/memory/globes';
-import { omdbAward } from '../shared/omdb/map';
-import type { OmdbTitle } from '../shared/omdb/client';
+import type { PrizesFile } from '../shared/memory/globes';
 import type { TmdbListItem } from '../shared/tmdb/types';
 import devImdb from './fixtures/dev/imdb.json';
-import devOmdb from './fixtures/dev/omdb.json';
+import devEmmys from './fixtures/dev/emmys.json';
 import devGlobes from './fixtures/dev/globes.json';
+import devScores from './fixtures/dev/scores.json';
+import emmysFixture from './fixtures/emmys.json';
 import imdbFixture from './fixtures/imdb.json';
-import omdbFixture from './fixtures/omdb.json';
+import scoresFixture from './fixtures/scores.json';
 import topFixture from './fixtures/tmdb/top.json';
 
-// The memory the fake data repo holds, built as the monthly build builds it: what IMDb's
-// datasets say of the fixture titles (imdb.json: type, years, minutes, genres, seasons, and
-// the TMDB id the build learns from TMDB's /find), their scores and Oscars as OMDb gives
-// them (omdb.json), the tops of top.json. «Аниматрица» is a video on IMDb: not remembered.
-// The dev server's big catalog adds its 41 titles and the Golden Globes of all
-// (fixtures/dev); the tops stay the same.
+// Память в фейковом репозитории с данными, собранная тем же кодом, что и настоящая: что
+// наборы IMDb говорят о фильмах из фикстур (imdb.json: тип, годы, минуты, жанры, сезоны и
+// номер TMDB, который сборка узнаёт у TMDB), их оценки и «Оскары» (scores.json), «Эмми»
+// (emmys.json, как у Телеакадемии), топы из top.json. «Аниматрица» на IMDb — видео: в памяти
+// её нет. У dev-сервера — ещё 41 запись большого каталога и «Глобусы» всех (fixtures/dev);
+// топы те же.
 
-/** OMDb's answers of the fixtures; the site reads only the awards, the fake memory the score too. */
-type OmdbFixture = OmdbTitle & { imdbRating?: string };
+interface ScoreFixture {
+  title: string;
+  score: number;
+  /** [победы, номинации без побед]. */
+  oscars?: number[];
+}
 
 interface ImdbFixture {
-  /** «m603» a film, «t1399» a series. */
+  /** «m603» — фильм, «t1399» — сериал. */
   tmdb: string;
   type: string;
   year: string;
@@ -46,11 +50,11 @@ interface ImdbFixture {
 
 const SMALL = {
   imdb: imdbFixture as Record<string, ImdbFixture>,
-  omdb: omdbFixture as Record<string, OmdbFixture>,
+  scores: scoresFixture as Record<string, ScoreFixture>,
 };
 const BIG = {
   imdb: { ...SMALL.imdb, ...(devImdb as Record<string, ImdbFixture>) },
-  omdb: { ...SMALL.omdb, ...(devOmdb as Record<string, OmdbFixture>) },
+  scores: { ...SMALL.scores, ...(devScores as Record<string, ScoreFixture>) },
 };
 
 const linkOf = (f: ImdbFixture): Link => ({
@@ -64,7 +68,7 @@ const imdbOf = (media: Media, id: number): string =>
     return link.media === media && link.tmdb === id;
   }) ?? '';
 
-/** The first TMDB id of a top's fillers, and the word of their names: «Мультфильм № 5». */
+/** Первый номер TMDB у заполнителей топа и слово их названий: «Мультфильм № 5». */
 export const FILLER: Record<Kind, [number, string]> = {
   film: [9_000_000, 'Фильм'],
   cartoon: [9_100_000, 'Мультфильм'],
@@ -103,14 +107,13 @@ function topOf(kind: Kind): TopEntry[] {
 }
 
 export function fakeMemoryFile(big = false): MemoryFile {
-  const { imdb: known, omdb: scores } = big ? BIG : SMALL;
+  const { imdb: known, scores } = big ? BIG : SMALL;
   const titles: Title[] = [];
   const oscars: Record<string, [number, number]> = {};
   for (const [id, f] of Object.entries(known)) {
     const imdb = imdbNumber(id)!;
-    const omdb = scores[id];
-    const score = Number.parseFloat(omdb?.imdbRating ?? '');
-    if (!Number.isFinite(score)) continue;
+    const given = scores[id];
+    if (!given) continue;
     titles.push({
       imdb,
       type: f.type,
@@ -120,13 +123,10 @@ export function fakeMemoryFile(big = false): MemoryFile {
       runtime: f.runtime,
       adult: false,
       genres: f.genres.split(','),
-      score10: Math.round(score * 10),
+      score10: Math.round(given.score * 10),
       votes: MIN_VOTES,
     });
-    const award = omdb ? omdbAward(omdb) : null;
-    if (award?.name === 'oscar') {
-      oscars[imdb] = award.won ? [award.count, 0] : [0, award.count];
-    }
+    if (given.oscars) oscars[imdb] = given.oscars as [number, number];
   }
   const four = Object.fromEntries(KINDS.map((k) => [k, topOf(k)])) as Record<
     Kind,
@@ -144,9 +144,10 @@ export function fakeMemoryFile(big = false): MemoryFile {
       ),
     ),
     oscars,
-    // JSON knows no pairs: the lists of a title are always two.
-    globes: big ? (devGlobes as unknown as GlobesFile) : undefined,
-    // «Всё»: the four in turn, a place of each: «Аркейн» 12th, «Унесённые призраками» 43rd.
+    // JSON не знает пар: списков у записи всегда два.
+    emmys: (big ? devEmmys : emmysFixture) as unknown as PrizesFile,
+    globes: big ? (devGlobes as unknown as PrizesFile) : undefined,
+    // «Всё»: четыре топа по очереди: «Аркейн» 12-й, «Унесённые призраками» 43-й.
     tops: { ...four, all: topOfAll(four, (_, place) => -place) },
   });
 }

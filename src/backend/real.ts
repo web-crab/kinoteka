@@ -1,7 +1,6 @@
 import type { SealedBox } from '../shared/crypto/seal';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import { createGithubClient } from '../shared/github/client';
-import { createOmdbClient } from '../shared/omdb/client';
 import { createTmdbClient } from '../shared/tmdb/client';
 import { createWikidataClient } from '../shared/wikidata/client';
 import type { Backend } from './types';
@@ -19,7 +18,7 @@ const isSealedBox = (v: unknown): v is SealedBox => {
   );
 };
 
-/** The live site: GitHub, TMDB, OMDb and access.json beside the page. */
+/** The live site: GitHub, TMDB and access.json beside the page. */
 export function createRealBackend(
   opts: { fetch?: typeof fetch; base?: string } = {},
 ): Backend {
@@ -40,8 +39,6 @@ export function createRealBackend(
         : null,
     tmdb: (cfg) =>
       cfg.tmdb ? createTmdbClient({ key: cfg.tmdb, fetch: opts.fetch }) : null,
-    omdb: (cfg) =>
-      cfg.omdb ? createOmdbClient({ key: cfg.omdb, fetch: opts.fetch }) : null,
     wikidata: () => wikidata,
     async accessBox() {
       try {

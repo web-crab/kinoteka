@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useOverlay } from '../../app/overlay';
 import {
@@ -10,10 +10,10 @@ import {
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
-import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
+import type { StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
 import { dayOf } from '../../shared/domain/schedule';
-import { capital } from '../../shared/domain/titleMeta';
+import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { refreshFollow } from '../../shared/follow/queries';
 import { aheadText } from '../../shared/follow/text';
@@ -27,10 +27,14 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
 import { Poster } from '../../shared/ui/Poster';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { TrashButton } from '../../shared/ui/TrashButton';
 import {
   TopPlate,
   type TopRef,
+  WINDOW_FACTS,
   WINDOW_HEADER,
+  WindowBlank,
+  WINDOW_SIDE,
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
@@ -47,7 +51,6 @@ import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
 import { TrailerButton } from './Trailer';
-import { TrashButton } from './TrashButton';
 
 function Bars(props: { lines: number; testId?: string }) {
   return (
@@ -67,14 +70,17 @@ function Bars(props: { lines: number; testId?: string }) {
   );
 }
 
-/** «★ 8.7 IMDb» из памяти; приглушённое «— IMDb», если фильма в ней нет; без памяти — ничего. */
+/**
+ * «★ 8.7 IMDb» из памяти, крупно: главное число окна. Приглушённое «— IMDb», если фильма в
+ * ней нет; без памяти — ничего.
+ */
 function Score(props: { value: number | null | undefined }) {
   const { value } = props;
   if (value === undefined) return null;
   return (
-    <span className="inline-flex h-8 items-center gap-[5px] self-start rounded-full border border-mauve-800 bg-mauve-900 px-3 text-sm font-medium text-mauve-50 tabular-nums">
+    <span className="mr-2 inline-flex h-9 flex-none items-center gap-2 text-2xl leading-none font-semibold text-mauve-50 tabular-nums lg:text-[28px] @min-[1400px]:text-4xl">
       <Star
-        size={14}
+        size="0.8em"
         strokeWidth={1}
         aria-hidden="true"
         className={cx(
@@ -92,14 +98,17 @@ function Score(props: { value: number | null | undefined }) {
       ) : (
         <span>{value.toFixed(1)}</span>
       )}{' '}
-      <small className="text-xs font-semibold text-mauve-400">IMDb</small>
+      <small className="self-end pb-[5px] text-sm leading-none font-medium text-mauve-400">
+        IMDb
+      </small>
     </span>
   );
 }
 
 const NBSP = '\u00a0';
-/** Слова, которые не разрываются: «2 ч 16 мин», «серия ≈ 45 мин». */
-const glued = (text: string) => text.replaceAll(' ', NBSP);
+/** Слова, которые не разрываются: «2 ч 16 мин», «73 серии по 1 ч»; после запятой можно. */
+const glued = (text: string) =>
+  text.replaceAll(' ', NBSP).replaceAll(`,${NBSP}`, ', ');
 
 /** «HDRezka ↗»: поиск на зеркале из каталога, в новой вкладке. */
 function RezkaLink(props: { title: string }) {
@@ -107,62 +116,74 @@ function RezkaLink(props: { title: string }) {
   return href ? <OutLink href={href}>HDRezka</OutLink> : null;
 }
 
+/** Оценка и место в топе: они из памяти, их видно и без ответа TMDB. За ними — кнопки. */
+function Marks(props: {
+  card: Card | null | undefined;
+  top: TopRef | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
+      <Score value={props.card?.rating} />
+      {props.top && <TopPlate top={props.top} />}
+      {props.children}
+    </div>
+  );
+}
+
 function Facts(props: {
   base: Item;
-  kind: string;
   data: TitleWindow;
   card: Card;
   top: TopRef | null;
 }) {
   const { base, data, card } = props;
   const orig = data.item.orig || base.orig;
-  // Каждому своя строка: годы и страны; тип и длина; жанры. Длина не разрывается.
+  // Три куска: годы и страны; длина; жанры. На компьютере в ряд, на телефоне каждый
+  // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
+  // сериал видно по сезонам, фильм — по длине.
   const when = [card.years, data.countries].filter(Boolean);
-  const what = [props.kind, glued(card.more), glued(data.episode)].filter(
-    Boolean,
-  );
+  const more = lengthText(card.more, card.facts.episodes, data.episode);
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
-    <span className="inline-flex flex-none rounded-md border-2 border-mauve-100/20 px-[5px] text-[13px] leading-5 font-semibold text-mauve-100">
+    <span className="inline-flex flex-none rounded-md bg-mauve-50/15 px-1.5 text-[13px] leading-[22px] font-semibold text-mauve-100">
       {data.age}
     </span>
   );
   return (
-    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 text-sm leading-snug text-mauve-300 lg:gap-[7px] lg:text-[15px]">
-      {props.top ? (
-        <TopPlate top={props.top} className="inline-flex lg:hidden" />
-      ) : null}
+    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-base leading-tight font-semibold text-mauve-100 lg:text-[17px]">
+          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg @min-[1400px]:text-xl">
             {orig}
           </span>
           {age}
         </div>
       )}
-      {(when.length > 0 || (!hasOrig && age)) && (
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {when.length > 0 && <span>{when.join(', ')}</span>}
-          {!hasOrig && age}
-        </div>
-      )}
-      <div>{what.join(', ')}</div>
-      {genres && <div>{genres}</div>}
-      <div className="flex flex-wrap items-center gap-2">
-        <Score value={card.rating} />
+      <div className={WINDOW_FACTS}>
+        {(when.length > 0 || (!hasOrig && age)) && (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {when.length > 0 && <span>{when.join(', ')}</span>}
+            {!hasOrig && age}
+          </div>
+        )}
+        {more && <div>{glued(more)}</div>}
+        {genres && <div>{genres}</div>}
+      </div>
+      <Marks card={card} top={props.top}>
         {data.trailer && <TrailerButton media={base.media} id={base.tmdb} />}
         <RezkaLink title={base.title} />
-      </div>
+      </Marks>
     </div>
   );
 }
 
 /**
- * Окно фильма или сериала. Строка названия есть сразу; шапка (постер, сведения, списки и
- * теги), описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры
- * приходят вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
+ * Окно фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
+ * описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры приходят
+ * вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
  * остаются: фильм всё равно можно сохранить или убрать и вернуть.
  */
 export function TitlePage(props: {
@@ -186,6 +207,8 @@ export function TitlePage(props: {
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
   const [passed, sentinel] = usePassed();
+  // Телефон: место под кадр держим и до ответа, иначе шапка прыгнула бы вниз.
+  const framed = data ? Boolean(data.backdrop) : !noKey && !error;
   // Топ, в котором фильм нашла карточка: своего типа или соседнего, если IMDb считает его
   // иначе, чем TMDB (мультфильм или нет).
   const place =
@@ -268,15 +291,18 @@ export function TitlePage(props: {
           <div className="min-w-0 flex-1">
             <TagMenu item={mine} />
           </div>
-          <TrashButton onConfirm={remove} />
+          {/* Вопрос корзины ложится поверх тегов: ряд не переносится, страница стоит. */}
+          <div className="relative z-[1] size-10 flex-none">
+            <div className="absolute right-0 bottom-0">
+              <TrashButton
+                label="Убрать из кинотеки"
+                question="Точно убрать?"
+                onConfirm={remove}
+              />
+            </div>
+          </div>
         </div>
       )}
-      {/* Уехало вверх, за край: его сменяет липкая полоса. */}
-      <span
-        ref={sentinel}
-        aria-hidden="true"
-        className="-mt-2.5 block h-0 w-full"
-      />
     </>
   );
 
@@ -286,8 +312,8 @@ export function TitlePage(props: {
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} className="max-lg:hidden" />
       </StickyBar>
-      {/* Кадр начинается у верхнего края окна, за названием и шапкой, и занимает всю его
-          ширину: на очень широком экране страница стоит посередине. */}
+      {/* Кадр лежит вне `PAGE`: он от края окна, а страница на очень широком экране стоит
+          посередине. Где он и как гаснет — `.window-backdrop` в index.css. */}
       <div className="relative">
         {data?.backdrop && (
           <div aria-hidden="true" className="window-backdrop">
@@ -299,15 +325,16 @@ export function TitlePage(props: {
             />
           </div>
         )}
-        <div className={cx(PAGE, 'pt-3 lg:pt-5')}>
-          <WindowTitle
-            id="window-title"
-            title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
-            top={place}
-            end={<Neighbours id={itemId} />}
-          />
-          {data && base && card ? (
-            <div className={cx(WINDOW_HEADER, 'lg:mt-[18px]')}>
+        <div
+          className={cx(
+            PAGE,
+            'pt-4 lg:pt-8',
+            framed && 'max-sm:pt-(--frame-room)',
+          )}
+        >
+          <div className={WINDOW_HEADER}>
+            {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
+            {base ? (
               <Poster
                 item={{
                   poster: base.poster,
@@ -317,38 +344,45 @@ export function TitlePage(props: {
                 testId="window-poster"
                 className="col-start-1 self-start"
               />
-              {/* Рядом с постером: сведения у верха, списки и теги у низа. */}
-              <div className="contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col lg:gap-[9px] lg:pt-1">
-                <Facts
-                  base={base}
-                  kind={KIND_NAMES[mine?.kind ?? base.kind]}
-                  data={data}
-                  card={card}
-                  top={place}
-                />
-                <div className="col-span-full mt-1 flex flex-col items-start gap-2.5 lg:mt-auto lg:pt-2">
-                  {lists}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="lg:mt-[18px]">
-              {noKey ? (
-                <EmptyState title="Нужен ключ TMDB">
-                  Чтобы увидеть сведения, добавьте ключ в настройках.
-                </EmptyState>
-              ) : error ? (
-                <p className="m-0 text-[13px] text-mauve-400">{error}</p>
+            ) : (
+              <WindowBlank />
+            )}
+            {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
+            <div className={WINDOW_SIDE}>
+              <WindowTitle
+                id="window-title"
+                title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
+                end={<Neighbours id={itemId} />}
+              />
+              {data && base && card ? (
+                <Facts base={base} data={data} card={card} top={place} />
               ) : (
-                <Bars lines={4} testId="credits-skeleton" />
+                <div className="col-[2/-1] flex min-w-0 flex-col gap-2.5 lg:mt-4">
+                  {noKey ? (
+                    <EmptyState title="Нужен ключ TMDB">
+                      Чтобы увидеть сведения, добавьте ключ в настройках.
+                    </EmptyState>
+                  ) : error ? (
+                    <p className="m-0 text-sm text-mauve-400">{error}</p>
+                  ) : (
+                    <Bars lines={2} testId="credits-skeleton" />
+                  )}
+                  <Marks card={card} top={place} />
+                </div>
               )}
-              {(noKey || error) && lists && (
-                <div className="mt-4 flex flex-col items-start gap-2.5">
+              {lists && (data || noKey || error) && (
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
                   {lists}
+                  {/* Уехало вверх, за край: его сменяет липкая полоса. */}
+                  <span
+                    ref={sentinel}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-0"
+                  />
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
       </div>
 
@@ -363,7 +397,7 @@ export function TitlePage(props: {
             onChoose={(n) => props.onSeason?.(n)}
           />
           {base && card && (
-            <div className="relative z-[3] mt-7 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+            <div className="relative z-[3] mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14">
               <About text={shown.overview} />
               <AwardsPanel
                 media={media}

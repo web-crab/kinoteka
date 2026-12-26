@@ -9,21 +9,23 @@ import {
 } from './ceremonies.ts';
 import { imdbNumber, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
-import { sleep, type Links } from './links.ts';
+import { linkByHand } from './byHand.ts';
+import { sleep, type Link, type Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
 /** The Globes in the memory file: categories by their place in `cats`. */
-export interface GlobesFile {
+export interface PrizesFile {
   /** In Russian, as shown: «Фильм (драма)». */
   cats: string[];
   /** «m603» a film, «t1399» a series → [won, nominated and not won]. */
   titles: Record<string, [number[], number[]]>;
 }
 
-/** A win or a nomination of a title by its IMDb number. */
-export interface GlobeEntry {
-  imdb: number;
+/** A win or a nomination of a title: by its IMDb number, or linked to TMDB by hand. */
+export interface PrizeEntry {
+  imdb?: number;
+  link?: Link;
   won: boolean;
   category: string;
 }
@@ -159,14 +161,16 @@ export async function imdbOfItems(
 export function numbered(
   ceremonies: readonly (readonly CeremonyEntry[])[],
   imdbOf: (page: string) => number | undefined,
-): GlobeEntry[] {
+): PrizeEntry[] {
   return ceremonies.flatMap((entries) => {
     const byName = new Map<string, number>();
     for (const e of entries) {
       const imdb = imdbOf(e.page);
       if (imdb !== undefined) byName.set(norm(e.name), imdb);
     }
-    return entries.flatMap(({ page, name, won, category }) => {
+    return entries.flatMap(({ page, name, won, category }): PrizeEntry[] => {
+      const link = linkByHand(page);
+      if (link) return [{ link, won, category }];
       const imdb = imdbOf(page) ?? byName.get(norm(name));
       return imdb === undefined ? [] : [{ imdb, won, category }];
     });
@@ -177,7 +181,7 @@ export function numbered(
 export async function gatherGlobes(
   year: number,
   send: typeof fetch,
-): Promise<{ ceremonies: number; read: number; entries: GlobeEntry[] }> {
+): Promise<{ ceremonies: number; read: number; entries: PrizeEntry[] }> {
   const ask = wikipedia(send);
   const ceremonies = await readCeremonies(year, ask);
   const read = ceremonies.flat();
@@ -195,14 +199,14 @@ export async function gatherGlobes(
 }
 
 /** The Globes for the file: by TMDB id, a title TMDB does not know left out. */
-export function packGlobes(
-  entries: readonly GlobeEntry[],
+export function packPrizes(
+  entries: readonly PrizeEntry[],
   links: Links,
-): GlobesFile {
+): PrizesFile {
   const cats: string[] = [];
-  const titles: GlobesFile['titles'] = {};
-  for (const { imdb, won, category } of entries) {
-    const link = links.get(imdb);
+  const titles: PrizesFile['titles'] = {};
+  for (const { imdb, link: byHand, won, category } of entries) {
+    const link = byHand ?? (imdb && links.get(imdb));
     if (!link) continue;
     let cat = cats.indexOf(category);
     if (cat < 0) cat = cats.push(category) - 1;
@@ -215,11 +219,11 @@ export function packGlobes(
  * The Globes to write: the new ones, or last month's when the new hold far fewer titles
  * (the Wikipedia did not answer, or its pages changed their shape).
  */
-export function keepGlobes(
-  next: GlobesFile | null,
-  last: GlobesFile | undefined,
-): GlobesFile | undefined {
-  const size = (p: GlobesFile) => Object.keys(p.titles).length;
+export function keepPrizes(
+  next: PrizesFile | null,
+  last: PrizesFile | undefined,
+): PrizesFile | undefined {
+  const size = (p: PrizesFile) => Object.keys(p.titles).length;
   if (!next) return last;
   return last && size(next) < size(last) * 0.8 ? last : next;
 }

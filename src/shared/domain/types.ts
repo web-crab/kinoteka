@@ -42,8 +42,6 @@ export interface Cfg {
   tmdb: string;
   gh: string;
   repo: string;
-  /** Ключ OMDb: «Эмми» сериалов на карточках; необязателен. */
-  omdb?: string;
 }
 
 /** Правка каталога; меняет копию, которую ей дали. */

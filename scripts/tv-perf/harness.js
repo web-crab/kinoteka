@@ -59,7 +59,6 @@
         tmdb: 'fake-tmdb-key',
         gh: 'fake-gh-token',
         repo: 'fake/kinoteka-data',
-        omdb: 'fake-omdb-key',
       }),
     );
   }

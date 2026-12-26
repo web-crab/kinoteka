@@ -39,7 +39,6 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
               tmdb: text(keys.tmdb),
               gh: text(keys.gh),
               repo: text(keys.repo) || cfg.repo,
-              omdb: text(keys.omdb),
             }));
             props.onDone();
             notify('Вход выполнен');

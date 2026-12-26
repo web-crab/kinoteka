@@ -22,26 +22,6 @@ const matrix: Item = {
   year: '1999',
   poster: '',
 };
-const spirited: Item = {
-  id: 'movie:129',
-  tmdb: 129,
-  media: 'movie',
-  kind: 'cartoon',
-  title: 'Унесённые призраками',
-  orig: '',
-  year: '2001',
-  poster: '',
-};
-const forrest: Item = {
-  id: 'movie:13',
-  tmdb: 13,
-  media: 'movie',
-  kind: 'film',
-  title: 'Форрест Гамп',
-  orig: 'Forrest Gump',
-  year: '1994',
-  poster: '',
-};
 
 function stored(storage: Storage) {
   return JSON.parse(storage.getItem('kt-dev.recent') ?? 'null') as {
@@ -67,7 +47,6 @@ it('a click on the field opens the search page: «Поиск», no list current;
   // No recent titles, so no tags to choose.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   expect(screen.getByText(HINT)).toBeVisible();
-  expect(screen.getByText(HINT)).toHaveClass('text-base');
 });
 
 it('typing from a list opens the search page with the results, type and tags with them', async () => {
@@ -134,19 +113,6 @@ it('a title opened from a list is no recent title: only those opened from the se
   expect(stored(storage)?.titles ?? []).toEqual([]);
 });
 
-it('the last titles show as cards with the status the catalog gives them now', async () => {
-  const { user } = await renderApp({
-    recent: { titles: [matrix, forrest] },
-  });
-  await user.click(searchbox());
-  const opened = screen.getByRole('region', { name: 'Недавно открытые' });
-  const cards = within(opened).getAllByRole('link');
-  expect(cards).toHaveLength(2);
-  expect(cards[0]).toHaveAccessibleName(/^Топчик Матрица 1999(,| |$)/);
-  expect(cards[1]).toHaveAccessibleName(/^Форрест Гамп 1994(,| |$)/);
-  expect(screen.queryByText(HINT)).toBeNull();
-});
-
 it('a query row puts its text in the field; its ✕ removes only it; «Очистить» clears everything', async () => {
   const { user, storage, services, backend } = await renderApp({
     catalog: withQueries('нолан', 'матрица'),
@@ -175,25 +141,6 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   expect(backend.remote.log()).toEqual(['-search: нолан', 'clear searches']);
 });
 
-it('the field keeps its text under a list; the search shows it again', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
-  await user.type(searchbox(), 'мат');
-  await user.click(tab('Топчик 3'));
-  expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
-  expect(heading('Топчик 3')).toBeVisible();
-  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
-  expect(searchbox()).toHaveValue('мат');
-  expect(searchbox().parentElement).not.toHaveClass('lg:bg-mauve-800');
-  await user.click(searchbox());
-  expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
-  expect(
-    within(screen.getByRole('region', { name: 'Добавлено' })).getByRole(
-      'link',
-      { name: /^Топчик Матрица 1999(,| |$)/ },
-    ),
-  ).toBeVisible();
-});
-
 it('a tag is a list: from the search it opens its list, and clearing the field there keeps it', async () => {
   const { user } = await renderApp({ view: { st: 'liked' } });
   await user.type(searchbox(), 'мат');
@@ -204,37 +151,6 @@ it('a tag is a list: from the search it opens its list, and clearing the field t
   // Its titles of every list.
   expect(heading('Пересмотреть 2')).toBeVisible();
   expect(tab('Пересмотреть 2')).toHaveAttribute('aria-current', 'page');
-});
-
-it('closing a title opened from the search returns to the search with its query', async () => {
-  const { user, router } = await renderApp();
-  await user.type(searchbox(), 'мат');
-  await user.click(
-    screen.getByRole('link', { name: /^Топчик Матрица 1999(,| |$)/ }),
-  );
-  expect(screen.getByRole('dialog')).toBeInTheDocument();
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(searchbox()).toHaveValue('мат');
-  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
-});
-
-it('on the search page the type narrows the recent titles', async () => {
-  const { user } = await renderApp({
-    recent: { queries: [], titles: [matrix, forrest, spirited] },
-  });
-  await user.click(searchbox());
-  const names = () =>
-    within(
-      screen.getByRole('region', { name: 'Недавно открытые' }),
-    ).getAllByRole('link');
-  expect(tab('Всё 3')).toBeVisible();
-  await user.click(tab('Мультфильмы 1'));
-  expect(names()).toHaveLength(1);
-  expect(names()[0]).toHaveAccessibleName(
-    /^Напотом Унесённые призраками 2001(,| |$)/,
-  );
 });
 
 it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {

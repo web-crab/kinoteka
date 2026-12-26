@@ -54,7 +54,7 @@ export interface TitleWindow {
   stills: string[];
   /** «США, Австралия»: до трёх; '' — нет. */
   countries: string;
-  /** Серия сериала: «серия ≈ 45 мин»; '' — неизвестно или это фильм. */
+  /** Серия сериала: «по 45 мин»; '' — неизвестно или это фильм. */
   episode: string;
   /** «18+»; '' — TMDB отметки не знает. */
   age: string;
@@ -224,9 +224,7 @@ function episodeOf(raw: TmdbDetails, media: Media): string {
     raw.episode_run_time?.[0] ||
     raw.last_episode_to_air?.runtime ||
     raw.next_episode_to_air?.runtime;
-  return episode
-    ? `серия ≈ ${runtimeText(episode).replace(/ 0 мин$/, '')}`
-    : '';
+  return episode ? `по ${runtimeText(episode).replace(/ 0 мин$/, '')}` : '';
 }
 
 function countriesOf(raw: TmdbDetails, media: Media): string {
