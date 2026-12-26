@@ -168,7 +168,7 @@ const FRAMES: ViewerKind = {
   one: 'Кадр',
   prev: 'Предыдущий кадр',
   next: 'Следующий кадр',
-  thumb: 'h-11 w-16',
+  thumb: 'h-9.5 w-14',
   big: (url) => ({
     src: url('w1280'),
     srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
@@ -187,7 +187,7 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
  * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
- * движутся только миниатюры у открытой. Кадры записи, фото человека.
+ * движется только лента миниатюр. Кадры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -201,6 +201,7 @@ export function Viewer(props: {
   const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  const placedRef = useRef(false);
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
@@ -216,16 +217,30 @@ export function Viewer(props: {
     if (of) place();
   }, [of]);
 
-  // Лента держит открытый кадр посередине и встаёт на него сразу: плавная прокрутка уводила бы
-  // всю ленту в одну сторону, и не было бы видно, как соседи расходятся. Фокус пульта, если он
-  // на ленте, идёт за открытым: иначе он остался бы на прежнем и мог уехать с экрана.
+  // Лента держит открытый кадр посередине, пока ей есть куда листаться. Прокручена она сразу, а
+  // на глазах доезжает сдвигом, тем же временем и той же кривой, что растёт открытый: своя
+  // плавная прокрутка браузера шла бы с ним вразнобой. Фокус, если он на ленте, идёт за
+  // открытым: иначе он остался бы на прежнем и мог уехать с экрана.
   useLayoutEffect(() => {
     const strip = stripRef.current;
+    const line = strip?.firstElementChild;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
-    if (!strip || !thumb) return;
+    if (!strip || !line || !thumb) return;
+    const before = strip.scrollLeft;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
     strip.scrollTo({ left, behavior: 'instant' });
+    const moved = strip.scrollLeft - before;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (placedRef.current && moved && !calm) {
+      // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас.
+      const rest = parseFloat(getComputedStyle(line).translate) || 0;
+      line.animate([{ translate: `${moved + rest}px` }, { translate: '0px' }], {
+        duration: 260,
+        easing: 'ease',
+      });
+    }
+    placedRef.current = true;
     if (strip.contains(document.activeElement))
       thumb.focus({ preventScroll: true });
   }, [at, of]);
@@ -314,7 +329,7 @@ export function Viewer(props: {
           ref={stripRef}
           role="group"
           aria-label={kind.strip}
-          className="relative flex flex-none overflow-x-auto px-7 py-3.5 [scrollbar-width:none]"
+          className="relative flex flex-none overflow-x-auto px-4 py-3 [scrollbar-width:none]"
         >
           <div className="mx-auto flex flex-none gap-1">
             {stills.map((path, i) => (
@@ -326,33 +341,28 @@ export function Viewer(props: {
                 // По Tab доступен только открытый: по ленте ходят стрелки.
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
-                // Открытый крупнее и стоит отдельно: соседи с обеих сторон отступают от него. Это
-                // сдвиг и масштаб, а не поля: ширина и место миниатюр в макете не меняются.
-                // Движение — у открытого и двух соседей (`.still-*` в index.css).
+                // Линза: открытый крупнее, соседи отступают от него на половину прироста и ещё на
+                // 2 px. Это сдвиг и масштаб: ширина и место миниатюр в макете не меняются. Время и
+                // кривая те же, что у ленты. Рамки фокуса нет (решение пользователя 26.12.2026):
+                // фокус всегда на открытом, а его видно и так.
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400',
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 outline-none motion-safe:transition-transform motion-safe:duration-260 motion-safe:ease-[ease]',
                   kind.thumb,
-                  i < at && '-translate-x-5',
-                  i === at - 1 && 'still-left',
-                  i === at && 'still-open z-1 scale-125',
-                  i === at + 1 && 'still-right',
-                  i > at && 'translate-x-5',
+                  i < at && '-translate-x-[calc(14%+2px)]',
+                  i === at && 'z-1 scale-128',
+                  i > at && 'translate-x-[calc(14%+2px)]',
                 )}
               >
                 <TmdbImage
                   src={backend.imageUrl(path, kind.small)}
                   srcSet={`${backend.imageUrl(path, kind.small)} 300w`}
-                  sizes="64px"
+                  sizes="72px"
                   fallback={noPicture}
                   className={cx(
-                    'absolute inset-0 size-full object-cover',
+                    'absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-260 motion-safe:ease-[ease]',
                     i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
                 />
-                {/* Тонкий светлый край: чёрный кадр не теряется на чёрном. */}
-                {i === at && (
-                  <span className="absolute inset-0 rounded-md inset-ring inset-ring-white/20" />
-                )}
               </button>
             ))}
           </div>
