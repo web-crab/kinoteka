@@ -2,7 +2,7 @@
 // находится среди тёзок IMDb (набор name.basics) по работам, за которые его номинировали.
 // Без импортов с путями сайта: Node запускает этот файл как есть.
 import type { EmmyPrize } from './emmys.ts';
-import { nameKey } from './names.ts';
+import { nameKey, own } from './names.ts';
 
 /**
  * Чьи награды храним: актёров, режиссёров, сценаристов и композиторов, зато все, и
@@ -105,14 +105,14 @@ export function peopleIndex(names: Iterable<string>) {
       if (!imdb) return;
       const namesake: Namesake = {
         imdb,
-        professions: professions === '\\N' ? [] : professions.split(','),
+        professions: professions === '\\N' ? [] : own(professions.split(',')),
         works: [...works.matchAll(/tt(\d+)/g)].map((m) => Number(m[1])),
       };
       // Пустая запись: ни работ, ни профессии.
       if (!namesake.professions.length && !namesake.works.length) return;
       const same = index.get(key);
       if (same) same.push(namesake);
-      else index.set(key, [namesake]);
+      else index.set(own(key), [namesake]);
     },
     get: (key: string): readonly Namesake[] => index.get(key) ?? [],
   };

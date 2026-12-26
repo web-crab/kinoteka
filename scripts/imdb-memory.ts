@@ -53,6 +53,7 @@ import {
 } from '../src/shared/memory/job.ts';
 import { gatherOscars } from '../src/shared/memory/oscars.ts';
 import { imdbId } from '../src/shared/memory/codec.ts';
+import { own } from '../src/shared/memory/names.ts';
 import {
   findLink,
   linkAll,
@@ -133,7 +134,7 @@ for await (const line of lines('title.basics.tsv.gz')) {
   const r = b ? rated.get(b.imdb) : undefined;
   if (r) names.add(line, r[1]);
   if (b && r && TYPES.has(b.type))
-    titles.push({ ...b, score10: r[0], votes: r[1] });
+    titles.push(own({ ...b, score10: r[0], votes: r[1] }));
 }
 console.log(
   `title.basics: ${titles.length} фильмов и сериалов с оценкой, ${took()}`,

@@ -6,7 +6,7 @@ import type { PrizeEntry } from './globes.ts';
 import { AGENT } from './job.ts';
 import { linkByHand } from './byHand.ts';
 import { sleep } from './links.ts';
-import { nameKey } from './names.ts';
+import { nameKey, own } from './names.ts';
 
 /** Номинация или победа на странице сериала. */
 export interface EmmyEntry {
@@ -364,7 +364,7 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
       if (!imdb || !type || !NAMED.has(type)) return;
       const t: Named = {
         imdb,
-        type,
+        type: own(type),
         year: Number(year) || 0,
         end: Number(end) || 0,
         factual: genres.includes('Documentary'),
@@ -374,7 +374,7 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
         if (!wanted.has(key)) continue;
         const same = index.get(key);
         if (same) same.push(t);
-        else index.set(key, [t]);
+        else index.set(own(key), [t]);
       }
     },
     get: (key: string): readonly Named[] => index.get(key) ?? [],
@@ -569,8 +569,7 @@ export async function gatherEmmys(
   const slugs = found(lists.join(), /\/shows\/([a-z0-9-]+)["<]/g);
   const pages = await askEach(
     slugs.map((slug) => `/shows/${slug}`),
-    // Копия через JSON: кусок строки в V8 держит в памяти всю страницу, из которой вырезан.
-    (page) => JSON.parse(JSON.stringify(readShow(page))) as EmmyShow | null,
+    (page) => own(readShow(page)),
   );
   const shows = new Map(known);
   pages.forEach((show, i) => {
