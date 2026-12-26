@@ -8,7 +8,7 @@
 
 - Vite 8, React 19 с React Compiler, `StrictMode` (`src/main.tsx`), TypeScript, TanStack Router (маршруты в коде, `src/app/router.tsx`).
 - TanStack Query 5, кэш сохраняется в IndexedDB.
-- Tailwind 4: только стандартные цвета палитры `mauve` и один свой — `--color-accent: #ff5a4e` (`src/index.css`). Конфиг Tailwind и `@theme` трогать по минимуму.
+- Tailwind 4: только стандартные цвета палитры `mauve` и один свой — `--color-accent: #ff5a4e` (`src/index.css`). Конфиг Tailwind и `@theme` трогать по минимуму. Палитра будет меняться: её цвета — только классом или переменной (`var(--color-mauve-950)`, полупрозрачный — `color-mix`), никогда числом, даже с пояснением в комментарии. Где переменных ещё нет (`index.html`, манифест), значение подставляет сборка (`paletteColor` в `vite-plugins`). Числом — только чёрный и белый: маски, тени, затемнение кадра.
 - Шрифт текста — Golos Text, начертания 400, `font-medium` и `font-semibold`; `font-bold` — только у заголовков на Unbounded (`font-display`).
 - Иконки lucide-react, толщина линии 2.2.
 - Тесты: Vitest + Testing Library; `*.test.ts` идут в node, `*.test.tsx` — в jsdom; e2e — Playwright (desktop 1280×800, mobile 390×844).

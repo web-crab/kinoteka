@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 
-/** Real mode only: deploy/access.json goes next to the site, and dev:real serves it at the same address. */
+/** Только настоящий режим: deploy/access.json кладётся рядом с сайтом, а dev:real отдаёт его по тому же адресу. */
 export function accessJson(): Plugin {
   let file: string | null = null;
   let base = '/';
@@ -37,7 +39,39 @@ export function accessJson(): Plugin {
   };
 }
 
-/** Opens connections early: the poster CDN and, on the real backend, the TMDB API. */
+/**
+ * Цвет палитры по имени («mauve-950», «accent») там, где переменных CSS ещё или совсем нет:
+ * в index.html до загрузки стилей и в манифесте. Берётся оттуда же, откуда все: `@theme` в
+ * src/index.css, а чего там нет — палитра Tailwind. Числами цвета палитры нигде не писать.
+ */
+export function paletteColor(name: string): string {
+  const files = [
+    resolve(import.meta.dirname, '../src/index.css'),
+    createRequire(import.meta.url).resolve('tailwindcss/theme.css'),
+  ];
+  for (const file of files) {
+    const value = new RegExp(`--color-${name}:\\s*([^;]+);`).exec(
+      readFileSync(file, 'utf8'),
+    )?.[1];
+    if (value) return fromPalette(value.trim());
+  }
+  throw new Error(`No color --color-${name} in the palette`);
+}
+
+const fromPalette = (text: string) =>
+  text.replace(/var\(--color-([\w-]+)\)/g, (_, name: string) =>
+    paletteColor(name),
+  );
+
+/** `var(--color-…)` в index.html заменяется значением: лоадер виден раньше стилей. */
+export function paletteInHtml(): Plugin {
+  return {
+    name: 'kinoteka:palette-in-html',
+    transformIndexHtml: { order: 'pre', handler: fromPalette },
+  };
+}
+
+/** Заранее открывает соединения: с CDN постеров, а на настоящем бэкенде и с API TMDB. */
 export function preconnect(): Plugin {
   let hosts: string[] = [];
   return {

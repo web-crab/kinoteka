@@ -3,7 +3,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { accessJson, preconnect } from './vite-plugins/index.ts';
+import {
+  accessJson,
+  paletteColor,
+  paletteInHtml,
+  preconnect,
+} from './vite-plugins/index.ts';
 
 const DAY = 24 * 60 * 60;
 
@@ -13,12 +18,13 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    paletteInHtml(),
     accessJson(),
     preconnect(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      // Icons are fetched once, on install: they stay out of the offline cache.
+      // Иконки нужны один раз, при установке: в офлайн-кэш они не идут.
       includeManifestIcons: false,
       manifest: {
         name: 'Кинотека',
@@ -27,8 +33,8 @@ export default defineConfig({
         start_url: '/kinoteka/',
         scope: '/kinoteka/',
         display: 'standalone',
-        background_color: '#0c090c',
-        theme_color: '#0c090c',
+        background_color: paletteColor('mauve-950'),
+        theme_color: paletteColor('mauve-950'),
         icons: [
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -43,7 +49,7 @@ export default defineConfig({
           '**/*-{latin-ext,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2',
         ],
         navigateFallback: 'index.html',
-        // A new version takes over at once, even in a tab that is only ever reloaded.
+        // Новая версия вступает сразу, даже во вкладке, которую только перезагружают.
         skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [
@@ -62,19 +68,19 @@ export default defineConfig({
   ],
   server: {
     fs: {
-      // Vite's defaults plus deploy/: the dev server never serves the real login file.
+      // Умолчания Vite и deploy/: dev-сервер никогда не отдаёт настоящий файл входа.
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/deploy/**'],
     },
   },
   test: {
-    // Vitest serves at '/'; tests see the site's real base path.
+    // Vitest отдаёт с «/»; тесты видят настоящий базовый путь сайта.
     env: { BASE_URL: '/kinoteka/' },
     setupFiles: ['src/test/setup.ts'],
-    // Next to other sessions' runs a test may take several times longer than alone.
+    // Рядом с прогонами других сессий тест идёт в несколько раз дольше, чем один.
     testTimeout: 20_000,
     projects: [
-      // Logic needs no page: a jsdom per file was 40% of the run. A .ts test that needs
-      // one says so in its first line: // @vitest-environment jsdom
+      // Логике страница не нужна: jsdom на каждый файл занимал 40 % прогона. Тест .ts,
+      // которому она нужна, говорит об этом первой строкой: // @vitest-environment jsdom
       {
         extends: true,
         test: {
