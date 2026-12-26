@@ -5,7 +5,6 @@ import { useCatalog, useServices } from '../../app/context';
 import {
   addTag,
   allTags,
-  cleanTag,
   commitMessage,
   findTag,
   toggleTag,
@@ -14,7 +13,7 @@ import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
-import { TagNameField } from '../../shared/ui/TagNameField';
+import { NewTag } from '../../shared/ui/NewTag';
 
 /** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
@@ -29,9 +28,8 @@ const COVERED = 'lg:invisible';
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
- * белые те, что стоят на записи, и «Новый тег» — кнопка, нарисованная полем: нажатая, она
- * уступает место настоящему полю, и ничего не двигается. Само поле при открытии меню фокус
- * не берёт: на телевизоре выехала бы клавиатура.
+ * белые те, что стоят на записи, и «Новый тег», тот же, что в колонке ({@link NewTag}).
+ * Само поле при открытии меню фокус не берёт: на телевизоре выехала бы клавиатура.
  * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
  * «Назад» уводит из окна вместе с меню.
  * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
@@ -43,7 +41,6 @@ export function TagMenu(props: { item: Item }) {
   const { catalog } = useCatalog();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState('');
   // Куда уйдёт фокус, когда меню нарисуется: на чип тега или на «Новый тег» (null).
   const [aim, setAim] = useState<{ tag: string | null } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -52,7 +49,6 @@ export function TagMenu(props: { item: Item }) {
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const mine = item.tags ?? [];
   const tags = allTags(catalog);
-  const name = cleanTag(draft);
 
   const toggle = (tag: string) => {
     const on = !mine.includes(tag);
@@ -62,8 +58,7 @@ export function TagMenu(props: { item: Item }) {
     );
   };
   // Имя, которое в каталоге есть в любом регистре, ставит тот тег; новый сперва создаётся.
-  const submit = () => {
-    if (!name) return;
+  const submit = (name: string) => {
     const same = findTag(catalog, name);
     if (!same) {
       services.catalog.change(
@@ -71,19 +66,11 @@ export function TagMenu(props: { item: Item }) {
         commitMessage.tag(true, name, item.title),
       );
     } else if (!mine.includes(same)) toggle(same);
-    setAdding(false);
-    setDraft('');
     setAim({ tag: same ?? name });
-  };
-  const stopAdding = () => {
-    setAdding(false);
-    setDraft('');
-    setAim({ tag: null });
   };
   const close = () => {
     setOpen(false);
     setAdding(false);
-    setDraft('');
   };
 
   useEffect(() => {
@@ -108,7 +95,7 @@ export function TagMenu(props: { item: Item }) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
       if (adding) {
-        stopAdding();
+        setAdding(false);
         return;
       }
       close();
@@ -129,7 +116,6 @@ export function TagMenu(props: { item: Item }) {
   const openMenu = () => {
     if (open) return;
     setAdding(false);
-    setDraft('');
     setOpen(true);
     setAim({ tag: tags[0] ?? null });
   };
@@ -216,38 +202,13 @@ export function TagMenu(props: { item: Item }) {
               })}
             </div>
           )}
-          {adding ? (
-            <form
-              className="flex-none"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit();
-              }}
-            >
-              <TagNameField
-                value={draft}
-                onChange={setDraft}
-                save="Добавить"
-                placeholder="Новый тег"
-                panel
-                ready={Boolean(name)}
-              />
-            </form>
-          ) : (
-            // Размеры и цвета — поля и его кнопки (`TagNameField`): при подмене меняются
-            // только плюс на галочку и появляется курсор.
-            <button
-              ref={addRef}
-              type="button"
-              onClick={() => setAdding(true)}
-              className="group flex h-10 flex-none cursor-text items-center justify-between rounded-lg bg-mauve-950 pr-1 pl-3 text-base font-medium text-mauve-400 hover:text-mauve-200 lg:text-[15px]"
-            >
-              Новый тег
-              <span className="grid size-8 place-items-center rounded-md bg-mauve-800 text-mauve-400 group-hover:text-mauve-200">
-                <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-              </span>
-            </button>
-          )}
+          <NewTag
+            adding={adding}
+            onAdding={setAdding}
+            onSubmit={submit}
+            save="Добавить"
+            buttonRef={addRef}
+          />
         </div>
       )}
     </div>
