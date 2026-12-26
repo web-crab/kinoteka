@@ -199,6 +199,21 @@ describe('the shelves of the home page', () => {
     expect(shelf.to).toBeUndefined();
   });
 
+  it('waiting longest: how long ago each was put, in the order of the cards; other shelves do not say', () => {
+    const later = ['2026-05', '2024-03', '2026-06', '2025-03', '2026-03'].map(
+      (month) => card({ updated: `${month}-10T12:00:00.000Z` }),
+    );
+    const page = build(later);
+    expect(find(page, 'waiting')!.ages).toEqual([
+      '2 года назад',
+      'год назад',
+      '3 месяца назад',
+      'месяц назад',
+      '3 недели назад',
+    ]);
+    expect(find(page, 'latest')!.ages).toBeUndefined();
+  });
+
   it('waiting longest: two weeks at least, a title without the date left out; no shelf under five', () => {
     const later = [1, 2, 3, 4, 5, 6].map((d) => card({ updated: day(d) }));
     const at = (iso: string, cards = later) =>

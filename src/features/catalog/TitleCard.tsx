@@ -14,6 +14,20 @@ import { PosterInfo } from './PosterInfo';
 /** Строка под названием: пустая той же высоты, поэтому карточки ряда одинаковы. */
 const LINE = cx('min-h-[1lh] truncate', CARD_LINE);
 
+/**
+ * Когда запись положили в «Напотом», на месте жанра. «Добавлено» — только на странице от
+ * 1024 px: в карточку уже не помещается «Добавлено 11 месяцев назад», и остаётся сам срок.
+ * С прописной буквы строка начинается в обоих случаях.
+ */
+function Ago(props: { children: string }) {
+  return (
+    <span className={cx('-mt-1.5 first-letter:uppercase', LINE)}>
+      <span className="hidden @min-[1024px]:inline">добавлено </span>
+      <span className="text-mauve-200">{props.children}</span>
+    </span>
+  );
+}
+
 /** Тёмная вуаль на постере открытой сейчас записи, и на его плашках тоже. */
 function Here() {
   return (
@@ -32,6 +46,8 @@ function Here() {
 export function TitleCard(props: {
   card: Card;
   sizes: string;
+  /** Полка «Давно ждут»: сколько запись там лежит, «2 года назад», вместо жанра. */
+  ago?: string;
   /** Запись открытого сейчас окна: приглушена, ничего не открывает. */
   current?: boolean;
   /** Открывается на месте открытого окна, на его шаге истории. */
@@ -77,7 +93,11 @@ export function TitleCard(props: {
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={CARD_NAME}>{item.title}</span>{' '}
         <span className={cx('-mt-1', LINE)}>{card.line}</span>{' '}
-        <span className={cx('-mt-1.5', LINE)}>{card.genreLine}</span>{' '}
+        {props.ago ? (
+          <Ago>{props.ago}</Ago>
+        ) : (
+          <span className={cx('-mt-1.5', LINE)}>{card.genreLine}</span>
+        )}{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
         <CardFrame className={cx('-order-1', asking && 'question-behind')}>
           <Poster

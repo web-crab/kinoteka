@@ -1,3 +1,4 @@
+import { agoText } from './ago';
 import type { Card } from './card';
 import { listedAt } from './filters';
 import { withRefine, type CatalogPlace } from './place';
@@ -11,6 +12,8 @@ export interface Shelf {
   /** «Давно ждут». */
   name: string;
   cards: readonly Card[];
+  /** «Давно ждут»: когда положили каждую из `cards`, по порядку: «2 года назад». */
+  ages?: readonly string[];
   /** Список, из которого собрана полка: туда ведёт название. */
   to?: CatalogPlace;
 }
@@ -141,7 +144,12 @@ export function shelves(from: {
     ),
     ...(long.length < LONGEST
       ? []
-      : shelf('waiting', 'Давно ждут', long, undefined, oldest(long))),
+      : shelf('waiting', 'Давно ждут', long, undefined, oldest(long)).map(
+          (s) => ({
+            ...s,
+            ages: s.cards.map((c) => agoText(listedAt(c.item), now)),
+          }),
+        )),
     ...shelf('top', 'Из топ-250', from.unseen),
   ];
   return { carousel, shelves: list };
