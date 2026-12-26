@@ -2,9 +2,8 @@ import type { SealedBox } from '../shared/crypto/seal';
 import type { Cfg } from '../shared/domain/types';
 import type { GithubClient } from '../shared/github/client';
 import type { TmdbClient } from '../shared/tmdb/client';
-import type { WikidataClient } from '../shared/wikidata/client';
 
-/** Posters come in widths; a person's photo, beyond w185, only 632 px high. */
+/** Постеры — по ширине; фото человека крупнее w185 — только высотой 632. */
 export type ImageSize =
   | 'w92'
   | 'w185'
@@ -16,19 +15,17 @@ export type ImageSize =
   | 'h632'
   | 'original';
 
-/** Everything that talks to the outside world, behind one interface. */
+/** Всё, что ходит наружу, за одним интерфейсом. */
 export interface Backend {
   mode: 'real' | 'fake';
   kvPrefix: 'kt.' | 'kt-dev.';
-  /** null without cfg.gh */
+  /** null — нет cfg.gh. */
   github(cfg: Cfg): GithubClient | null;
-  /** null without cfg.tmdb */
+  /** null — нет cfg.tmdb. */
   tmdb(cfg: Cfg): TmdbClient | null;
-  /** Oscars and Emmys; Wikidata needs no key. */
-  wikidata(): WikidataClient;
-  /** null when the login file is missing or unreadable */
+  /** null — файла входа нет или он не читается. */
   accessBox(): Promise<SealedBox | null>;
   imageUrl(path: string, size: ImageSize): string;
-  /** Fake mode only: a hint on the login form. */
+  /** Только в тестовом режиме: подсказка на форме входа. */
   testPassword?: string;
 }

@@ -67,7 +67,7 @@ it("the awards come with their work's record from the person's credits, for its 
   await waitFor(() => expect(person.result.current.person).toBeDefined());
   const p: PersonWindow = person.result.current.person!;
   const { result } = renderHook(() => usePersonAwards(p), { wrapper });
-  await waitFor(() => expect(result.current.length).toBeGreaterThan(0));
+  await waitFor(() => expect(result.current).toHaveLength(5));
   const emmy = result.current.find((a) => a.award.work?.tmdb === 133958);
   expect(emmy?.item?.id).toBe('movie:133958');
   const unknown = result.current.find((a) => !a.award.work?.tmdb);

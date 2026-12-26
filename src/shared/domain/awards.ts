@@ -1,3 +1,5 @@
+import type { Media } from './types';
+
 export type AwardName = 'oscar' | 'emmy' | 'globe';
 
 /** Как их зовёт сайт: без кавычек и окончаний, число стоит после: «Оскар 11». */
@@ -13,9 +15,29 @@ export interface Award {
   /** true — взята `count` раз; false — `count` номинаций и ни одной победы. */
   won: boolean;
   count: number;
-  /** У «Глобусов» и «Эмми», а в окне и у «Оскаров»: взятые и номинации без победы. */
+  /** Взятые и номинации без победы; нет — у «Оскаров» из прежнего файла памяти. */
   categories?: { wins: readonly string[]; noms: readonly string[] };
 }
+
+/** Одна награда человека: взятая или номинация. */
+export interface PersonAward {
+  name: AwardName;
+  won: boolean;
+  /** Год церемонии. */
+  year: number;
+  category: string;
+  /** За что; null — за всё сразу, или TMDB этой работы не знает. */
+  work: { media: Media; tmdb: number } | null;
+}
+
+/** Сначала победы, потом номинации; из них — первым «Оскар», новые раньше. */
+export const sortPersonAwards = (list: readonly PersonAward[]): PersonAward[] =>
+  [...list].sort(
+    (a, b) =>
+      Number(b.won) - Number(a.won) ||
+      Number(b.name === 'oscar') - Number(a.name === 'oscar') ||
+      b.year - a.year,
+  );
 
 /** Все премии записи, как их считают лавры на карточке. */
 export interface Awards {
@@ -50,20 +72,3 @@ export const toAward = (
   won: boolean,
   count: number,
 ): Award => ({ name, won, count });
-
-/**
- * Премия окна с категориями из Wikidata. Память собирают раз в месяц, Wikidata бывает
- * новее: победа, о которой знает только она, делает премию взятой, и число тогда её.
- * Премии нет в памяти — всё из категорий; нет и там — undefined.
- */
-export function withCategories(
-  name: AwardName,
-  known: Award | undefined,
-  categories: Award['categories'],
-): Award | undefined {
-  const wins = categories?.wins.length ?? 0;
-  const noms = categories?.noms.length ?? 0;
-  if (wins && !known?.won) return { ...toAward(name, true, wins), categories };
-  const award = known ?? (noms ? toAward(name, false, noms) : undefined);
-  return award && { ...award, categories };
-}

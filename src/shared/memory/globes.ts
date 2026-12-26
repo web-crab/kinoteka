@@ -2,24 +2,31 @@
 // links into IMDb numbers through Wikidata, by TMDB id in the end. With the fetch it is
 // given: tests give a stand-in. Node runs this file as it is.
 import {
-  ceremonyPages,
+  globeCeremonies,
   norm,
   readCeremony,
+  type Ceremony,
   type CeremonyEntry,
 } from './ceremonies.ts';
-import { imdbNumber, titleKey } from './codec.ts';
+import { packPersonPrize, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
 import { linkByHand } from './byHand.ts';
+import type { MemoryFile } from './memory.ts';
 import { sleep, type Link, type Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
-/** The Globes in the memory file: categories by their place in `cats`. */
+/** Премия в файле памяти: категории — местами в `cats`. */
 export interface PrizesFile {
   /** In Russian, as shown: «Фильм (драма)». */
   cats: string[];
   /** «m603» a film, «t1399» a series → [won, nominated and not won]. */
   titles: Record<string, [number[], number[]]>;
+  /**
+   * Номер IMDb человека («nm» и нули отброшены) → его награды (`packPersonPrize`). В файле,
+   * собранном до 27.12.2026, нет.
+   */
+  people?: Record<string, string>;
 }
 
 /** A win or a nomination of a title: by its IMDb number, or linked to TMDB by hand. */
@@ -28,7 +35,13 @@ export interface PrizeEntry {
   link?: Link;
   won: boolean;
   category: string;
+  /** Год церемонии. */
+  year?: number;
+  /** Чья награда: номера IMDb людей, «nm» отброшено. */
+  people?: number[];
 }
+
+type Rules = Parameters<typeof readCeremony>[1];
 
 interface WikiAnswer {
   normalized?: { from: string; to: string }[];
@@ -84,11 +97,13 @@ export function wikipedia(
 
 /** Every ceremony's entries up to the year's; a page not written yet gives none. */
 async function readCeremonies(
-  year: number,
+  ceremonies: readonly Ceremony[],
+  rules: Rules,
   ask: AskWikipedia,
 ): Promise<CeremonyEntry[][]> {
   const out: CeremonyEntry[][] = [];
-  for (const titles of chunks(ceremonyPages(year), 20)) {
+  const years = new Map(ceremonies.map((c) => [c.page, c.year]));
+  for (const titles of chunks([...years.keys()], 20)) {
     const { pages = [] } = await ask(titles, {
       prop: 'revisions',
       rvprop: 'content',
@@ -96,7 +111,10 @@ async function readCeremonies(
     });
     for (const page of pages) {
       const text = page.revisions?.[0]?.slots.main.content;
-      if (text) out.push(readCeremony(text));
+      const year = years.get(page.title);
+      if (text) {
+        out.push(readCeremony(text, rules).map((e) => ({ ...e, year })));
+      }
     }
   }
   return out;
@@ -135,10 +153,45 @@ export async function itemsOf(
   return out;
 }
 
+/** Адрес страницы, каким его пишет Wikidata: «'» и «?» кодами, скобки и запятые как есть. */
+const addressOf = (page: string) => {
+  const name = page.charAt(0).toUpperCase() + page.slice(1);
+  return `https://en.wikipedia.org/wiki/${encodeURIComponent(
+    name.replace(/ /g, '_'),
+  )
+    .replace(/%(3B|40|24|2C|2F|3A)/g, decodeURIComponent)
+    .replace(/'/g, '%27')}`;
+};
+
+/**
+ * Страницы Википедии → номера IMDb одним вопросом к Wikidata. Переадресаций она не знает:
+ * о ненайденных спрашивают саму Википедию (`itemsOf`), а та пускает десяток раз в минуту.
+ */
+export async function imdbOfPages(
+  pages: Iterable<string>,
+  ask: (query: string) => Promise<string>,
+  kind: 'tt' | 'nm' = 'tt',
+): Promise<Map<string, number>> {
+  const byAddress = new Map([...new Set(pages)].map((p) => [addressOf(p), p]));
+  const out = new Map<string, number>();
+  for (const some of chunks([...byAddress.keys()], 500)) {
+    const csv = await ask(
+      `SELECT ?page ?imdb WHERE { VALUES ?page { ${some.map((a) => `<${a}>`).join(' ')} } ?page schema:about ?item . ?item wdt:P345 ?imdb . }`,
+    );
+    for (const line of csv.split(/\r?\n/)) {
+      const m = /^"?(.+?)"?,(tt|nm)(\d+)$/.exec(line);
+      const page = m?.[2] === kind && byAddress.get(m[1]!);
+      if (page && !out.has(page)) out.set(page, Number(m![3]));
+    }
+  }
+  return out;
+}
+
 /** Wikidata's items → IMDb numbers (CSV «item,imdb»), titles only. */
 export async function imdbOfItems(
   items: Iterable<string>,
   ask: (query: string) => Promise<string>,
+  kind: 'tt' | 'nm' = 'tt',
 ): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   for (const some of chunks([...new Set(items)], 250)) {
@@ -146,9 +199,8 @@ export async function imdbOfItems(
       `SELECT ?item ?imdb WHERE { VALUES ?item { ${some.map((q) => `wd:${q}`).join(' ')} } ?item wdt:P345 ?imdb . }`,
     );
     for (const line of csv.split(/\r?\n/)) {
-      const m = /entity\/(Q\d+),(tt\d+)$/.exec(line);
-      const imdb = imdbNumber(m?.[2]);
-      if (m && imdb !== null && !out.has(m[1]!)) out.set(m[1]!, imdb);
+      const m = /entity\/(Q\d+),(tt|nm)(\d+)$/.exec(line);
+      if (m?.[2] === kind && !out.has(m[1]!)) out.set(m[1]!, Number(m[3]));
     }
   }
   return out;
@@ -161,6 +213,7 @@ export async function imdbOfItems(
 export function numbered(
   ceremonies: readonly (readonly CeremonyEntry[])[],
   imdbOf: (page: string) => number | undefined,
+  personOf: (page: string) => number | undefined = () => undefined,
 ): PrizeEntry[] {
   return ceremonies.flatMap((entries) => {
     const byName = new Map<string, number>();
@@ -168,62 +221,116 @@ export function numbered(
       const imdb = imdbOf(e.page);
       if (imdb !== undefined) byName.set(norm(e.name), imdb);
     }
-    return entries.flatMap(({ page, name, won, category }): PrizeEntry[] => {
+    return entries.flatMap(({ page, name, people, ...rest }): PrizeEntry[] => {
+      const { won, category, year } = rest;
+      const prize = {
+        won,
+        category,
+        year,
+        people: people.flatMap((p) => personOf(p) ?? []),
+      };
       const link = linkByHand(page);
-      if (link) return [{ link, won, category }];
+      if (link) return [{ link, ...prize }];
       const imdb = imdbOf(page) ?? byName.get(norm(name));
-      return imdb === undefined ? [] : [{ imdb, won, category }];
+      return imdb === undefined ? [] : [{ imdb, ...prize }];
     });
   });
 }
 
-/** All the Globes up to the year's ceremony; `read` counts the entries before the numbering. */
-export async function gatherGlobes(
-  year: number,
+/** Премия со страниц церемоний; `read` counts the entries before the numbering. */
+export async function gatherPrizes(
+  list: readonly Ceremony[],
+  rules: Rules,
   send: typeof fetch,
 ): Promise<{ ceremonies: number; read: number; entries: PrizeEntry[] }> {
   const ask = wikipedia(send);
-  const ceremonies = await readCeremonies(year, ask);
+  const ceremonies = await readCeremonies(list, rules, ask);
   const read = ceremonies.flat();
-  const items = await itemsOf(
-    read.map((e) => e.page),
-    ask,
-  );
-  const numbers = await imdbOfItems(items.values(), (q) =>
-    askWikidata(q, send),
-  );
-  const entries = numbered(ceremonies, (page) =>
-    numbers.get(items.get(page) ?? ''),
+  const sparql = (query: string) => askWikidata(query, send);
+  const numbersOf = async (pages: string[], kind: 'tt' | 'nm') => {
+    const direct = await imdbOfPages(pages, sparql, kind);
+    const items = await itemsOf(
+      pages.filter((page) => !direct.has(page)),
+      ask,
+    );
+    const numbers = await imdbOfItems(items.values(), sparql, kind);
+    return (page: string) =>
+      direct.get(page) ?? numbers.get(items.get(page) ?? '');
+  };
+  const entries = numbered(
+    ceremonies,
+    await numbersOf(
+      read.map((e) => e.page),
+      'tt',
+    ),
+    await numbersOf(
+      read.flatMap((e) => e.people),
+      'nm',
+    ),
   );
   return { ceremonies: ceremonies.length, read: read.length, entries };
 }
 
-/** The Globes for the file: by TMDB id, a title TMDB does not know left out. */
+/** «Глобусы» всех церемоний по год включительно. */
+export const gatherGlobes = (year: number, send: typeof fetch) =>
+  gatherPrizes(globeCeremonies(year), undefined, send);
+
+/**
+ * Премия для файла, по номерам TMDB. Фильма, которого TMDB не знает, в нём нет, но людям его
+ * награда остаётся, без ссылки. Две одинаковые (две серии одного сезона) — одна.
+ */
 export function packPrizes(
   entries: readonly PrizeEntry[],
   links: Links,
 ): PrizesFile {
   const cats: string[] = [];
   const titles: PrizesFile['titles'] = {};
-  for (const { imdb, link: byHand, won, category } of entries) {
+  const people = new Map<number, Set<string>>();
+  for (const entry of entries) {
+    const { imdb, link: byHand, won, category, year } = entry;
     const link = byHand ?? (imdb && links.get(imdb));
-    if (!link) continue;
+    if (!link && !entry.people?.length) continue;
     let cat = cats.indexOf(category);
     if (cat < 0) cat = cats.push(category) - 1;
-    (titles[titleKey(link)] ??= [[], []])[won ? 0 : 1].push(cat);
+    if (link) (titles[titleKey(link)] ??= [[], []])[won ? 0 : 1].push(cat);
+    if (!year) continue;
+    const work = link ? titleKey(link) : '';
+    const word = packPersonPrize({ cat, won, year, work });
+    for (const person of entry.people ?? []) {
+      people.set(person, (people.get(person) ?? new Set()).add(word));
+    }
   }
-  return { cats, titles };
+  return {
+    cats,
+    titles,
+    ...(people.size && {
+      people: Object.fromEntries(
+        [...people].map(([nm, words]) => [nm, [...words].join(' ')]),
+      ),
+    }),
+  };
 }
 
 /**
- * The Globes to write: the new ones, or last month's when the new hold far fewer titles
- * (the Wikipedia did not answer, or its pages changed their shape).
+ * Какую премию записать: новую или прошлого месяца, если в новой намного меньше фильмов или
+ * людей (источник не ответил или его страницы поменяли вид).
  */
 export function keepPrizes(
   next: PrizesFile | null,
   last: PrizesFile | undefined,
 ): PrizesFile | undefined {
-  const size = (p: PrizesFile) => Object.keys(p.titles).length;
-  if (!next) return last;
-  return last && size(next) < size(last) * 0.8 ? last : next;
+  if (!next || !last) return next ?? last;
+  const fewer = (field: 'titles' | 'people') =>
+    Object.keys(next[field] ?? {}).length <
+    Object.keys(last[field] ?? {}).length * 0.8;
+  return fewer('titles') || fewer('people') ? last : next;
+}
+
+/** «Оскары» так же; прежний файл хранил одни числа, с ними размер не сравнить. */
+export function keepOscars(
+  next: PrizesFile | null,
+  last: MemoryFile['oscars'] | undefined,
+): MemoryFile['oscars'] {
+  if (last && !('cats' in last)) return next ?? last;
+  return keepPrizes(next, last as PrizesFile | undefined) ?? {};
 }

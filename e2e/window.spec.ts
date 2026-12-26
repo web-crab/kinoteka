@@ -88,7 +88,7 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(
     win
       .getByRole('region', { name: 'Награды' })
-      .getByRole('link', { name: /Дети Мисс Эверс/ }),
+      .getByRole('link', { name: /Дети мисс Эверс/ }),
   ).toBeVisible();
 
   await page.keyboard.press('Escape');

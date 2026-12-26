@@ -70,29 +70,14 @@ export async function fillTop(
   return top;
 }
 
-/** The Oscar categories: what the Academy of Motion Picture Arts and Sciences gives. */
-export const OSCAR_CATEGORIES =
-  'SELECT ?cat WHERE { ?cat wdt:P1027 wd:Q212329 . }';
-
-/**
- * Two queries, Oscars won (P166) and nominated (P1411), counted by IMDb id, for the
- * categories given (`wd:Q102427`…). Asked over all awards at once, Wikidata gives up after
- * a minute; by the list of categories it answers in seconds.
- */
-export function oscarQueries(categories: readonly string[]): [string, string] {
-  const query = (prop: string, name: string) =>
-    `SELECT ?imdb (COUNT(?st) AS ?${name}) WHERE { VALUES ?cat { ${categories.join(' ')} } ?st ps:${prop} ?cat . ?x p:${prop} ?st . ?x wdt:P345 ?imdb . FILTER(STRSTARTS(?imdb, "tt")) } GROUP BY ?imdb`;
-  return [query('P166', 'won'), query('P1411', 'nom')];
-}
-
-/** A SPARQL query to Wikidata; the answer as CSV text. */
+/** Запрос SPARQL к Wikidata, ответ — CSV. POST: в адрес сотни страниц не поместятся. */
 export async function askWikidata(
   query: string,
   send: typeof fetch,
 ): Promise<string> {
-  const url = new URL(WIKIDATA);
-  url.searchParams.set('query', query);
-  const r = await send(url.href, {
+  const r = await send(WIKIDATA, {
+    method: 'POST',
+    body: new URLSearchParams({ query }),
     headers: { Accept: 'text/csv', 'User-Agent': AGENT },
   });
   if (!r.ok) throw new Error(`Wikidata: ${r.status}`);
@@ -109,8 +94,7 @@ export function buildMemoryFile(parts: {
   links: Links;
   /** A series' IMDb number → [seasons, episodes] aired. */
   episodes: ReadonlyMap<number, readonly [number, number]>;
-  /** IMDb number → [won, nominated]. */
-  oscars: Record<string, [number, number]>;
+  oscars: MemoryFile['oscars'];
   globes?: PrizesFile;
   emmys?: PrizesFile;
   tops: MemoryFile['tops'];
@@ -140,11 +124,6 @@ export function buildMemoryFile(parts: {
     }
     rows[link.media].set(link.tmdb, row);
   }
-  const oscars: Record<string, [number, number]> = {};
-  for (const [imdb, counts] of Object.entries(parts.oscars)) {
-    const link = parts.links.get(Number(imdb));
-    if (link?.media === 'movie') oscars[link.tmdb] = counts;
-  }
   return {
     v: 3,
     date: parts.date,
@@ -152,7 +131,7 @@ export function buildMemoryFile(parts: {
       movie: packTitles([...rows.movie.values()]),
       tv: packTitles([...rows.tv.values()]),
     },
-    oscars,
+    oscars: parts.oscars,
     ...(parts.globes && { globes: parts.globes }),
     ...(parts.emmys && { emmys: parts.emmys }),
     tops: parts.tops,
