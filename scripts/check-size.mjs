@@ -1,12 +1,12 @@
-// A guard against the fake backend in a real build, and the gzip size of what the first
-// screen loads: printed, not limited (no budget until a performance review sets one).
-// Usage: node scripts/check-size.mjs dist
+// Следит, чтобы фейковый бэкенд не попал в настоящую сборку, и печатает gzip-размер того, что
+// грузит первый экран: бюджета нет, пока его не задаст ревью производительности.
+// Запуск: node scripts/check-size.mjs dist
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const dir = process.argv[2] ?? 'dist';
-const LEAKS = ['kinoteka-test', 'kt-dev.'];
+const LEAKS = ['kt-dev.', 'fake-imdb-'];
 const TEXT = /\.(js|mjs|css|html|json|webmanifest|txt)$/;
 
 const html = readFileSync(join(dir, 'index.html'), 'utf8');
@@ -27,7 +27,7 @@ const css = tags
   .map((t) => attr(t, 'href'))
   .filter(local);
 
-// URLs start with the base path (/kinoteka/); files sit at the root of dir.
+// Адреса начинаются с базового пути (/kinoteka/), файлы лежат в корне dir.
 const fileOf = (url) => join(dir, url.replace(/^\/[^/]+\//, ''));
 const gz = (urls) =>
   urls.reduce(

@@ -13,7 +13,7 @@
 
 ## Режимы
 
-- **fake** — `npm run dev`, тесты и E2E. GitHub и TMDB подставные (`src/backend/fixtures`), данные в localStorage с префиксом `kt-dev.`, пароль входа — `kinoteka-test`. Запросы к api.github.com и api.themoviedb.org заблокированы; постеры в `dev` берутся с image.tmdb.org, в тестах — заглушка.
+- **fake** — `npm run dev`, тесты и E2E. GitHub и TMDB подставные (`src/backend/fixtures`), данные в localStorage с префиксом `kt-dev.`, пароль входа — `test`. `npm run dev:data` один раз собирает снимок настоящих данных (каталог, оценки, ответы TMDB) в папку рядом с репозиторием, и `dev` показывает его. Запросы к api.github.com и api.themoviedb.org заблокированы; постеры в `dev` берутся с image.tmdb.org, в тестах — заглушка.
 - **real** — `npm run dev:real` и сборка для сайта: настоящие GitHub и TMDB.
 
 ## Команды
@@ -21,6 +21,7 @@
 | Команда | Что делает |
 | --- | --- |
 | `npm run dev` | dev-сервер на http://localhost:8792/kinoteka/ (fake) |
+| `npm run dev:data` | снимок настоящих данных для `dev`; спросит пароль сайта |
 | `npm run dev:real` | dev-сервер на http://localhost:8793/kinoteka/ (real) |
 | `npm run check` | типы, ESLint и Vitest |
 | `npm run build` | сборка сайта в `dist/` (real) |

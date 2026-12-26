@@ -31,12 +31,13 @@ import tv1399 from './fixtures/tmdb/tv-1399.json';
 import season1399 from './fixtures/tmdb/tv-1399-season-8.json';
 import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
+import type { Snapshot } from './snapshot';
 import type { Backend } from './types';
 
-/** A page of the fake search: TMDB's has twenty, the fixtures hold less than that. */
+/** Страница фейкового поиска: у TMDB их по двадцать, в фикстурах столько не найдётся. */
 export const SEARCH_PAGE = 5;
 
-export const FAKE_PASSWORD = 'kinoteka-test';
+export const FAKE_PASSWORD = 'test';
 const PREFIX = 'kt-dev.';
 
 export interface FakeBackend extends Backend {
@@ -44,17 +45,17 @@ export interface FakeBackend extends Backend {
     log(): string[];
     catalog(): Catalog;
     failNext(status: number): void;
-    /** What imdb.json holds; null: the monthly build has not run yet. */
+    /** Что лежит в imdb.json; null — месячная сборка ещё не запускалась. */
     setMemory(file: MemoryFile | null): void;
   };
 }
 
-/** The fake data repo as stored under kt-dev.remote. */
+/** Фейковый репозиторий с данными, каким он лежит в kt-dev.remote. */
 interface RemoteState {
   catalog: Catalog;
   sha: string;
   log: string[];
-  /** The big catalog's mark: a state saved from other data is replaced by it. */
+  /** Метка каталога: состояние, сохранённое с других данных, он заменяет. */
   seed?: string;
 }
 
@@ -66,8 +67,8 @@ const initialState = (catalog: Catalog, seed?: string): RemoteState => ({
 });
 
 /**
- * Small: the tests' nine titles. Big: those and 41 more, so the dev server's lists
- * fill a screen. Its mark is the size of its data: an edit of the fixture shows at once.
+ * Малый — девять записей для тестов. Большой — они и ещё 41, чтобы списки dev-сервера без
+ * снимка заполняли экран. Его метка — размер данных: правка фикстуры видна сразу.
  */
 const BIG_CATALOG = {
   items: [...catalogFixture.items, ...devCatalog.items],
@@ -75,7 +76,7 @@ const BIG_CATALOG = {
 };
 const BIG_SEED = `big-${JSON.stringify(devCatalog).length}`;
 
-/** Test helper: the fake data repo starts from this catalog. */
+/** Для тестов: фейковый репозиторий начинает с этого каталога. */
 export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
   createKv(PREFIX, storage).set('remote', initialState(catalog));
 }
@@ -87,15 +88,15 @@ const DETAILS: Record<string, TmdbDetails> = {
   'tv:1399': tv1399,
 };
 
-/** The series of the fixtures that still airs (written by hand, not TMDB's answer). */
+/** Сериал фикстур, который ещё выходит (написан вручную, это не ответ TMDB). */
 const AIRING = { id: 100088, season: 3, episodes: 7, aired: 4 };
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Its season around today, an episode a week: the fourth came two days ago, the fifth
- * comes in five days, the seventh is the finale.
+ * Его сезон вокруг сегодняшнего дня, серия в неделю: четвёртая вышла два дня назад, пятая
+ * выйдет через пять дней, седьмая — финал.
  */
 function airingSeason(now: Date): TmdbEpisode[] {
   return Array.from({ length: AIRING.episodes }, (_, i) => {
@@ -130,13 +131,15 @@ const githubError = (status: number) =>
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
 
-/** Dev server and tests: data in localStorage, TMDB from fixtures, no real network. */
+/** Dev-сервер и тесты: правки в localStorage, TMDB из фикстур или снимка, настоящей сети нет. */
 export function createFakeBackend(
   opts: {
     storage?: Storage;
     images?: 'cdn' | 'local';
-    /** The dev server's default is big, the tests' small. */
+    /** По умолчанию у dev-сервера большой, у тестов малый. */
     catalog?: 'small' | 'big';
+    /** Снимок настоящих данных: вместо фикстур, у dev-сервера. */
+    snapshot?: Snapshot | null;
   } = {},
 ): FakeBackend {
   installNetworkGuard();
@@ -145,7 +148,8 @@ export function createFakeBackend(
   const big =
     (opts.catalog ??
       (import.meta.env.MODE === 'development' ? 'big' : 'small')) === 'big';
-  const seed = big ? BIG_SEED : undefined;
+  const { snapshot } = opts;
+  const seed = snapshot ? `real-${snapshot.date}` : big ? BIG_SEED : undefined;
   let failNext: number | null = null;
   let memory: MemoryFile | null = fakeMemoryFile(big);
   let memorySha = 1;
@@ -160,7 +164,11 @@ export function createFakeBackend(
           ...(seed ? { seed } : {}),
         }
       : initialState(
-          fix(structuredClone(big ? BIG_CATALOG : catalogFixture)),
+          fix(
+            structuredClone(
+              snapshot?.catalog ?? (big ? BIG_CATALOG : catalogFixture),
+            ),
+          ),
           seed,
         );
   };
@@ -178,6 +186,10 @@ export function createFakeBackend(
       return { catalog, sha };
     },
     async imdb(known) {
+      if (snapshot) {
+        const sha = `snapshot-${snapshot.date}`;
+        return { sha, text: sha === known ? null : await snapshot.imdb() };
+      }
       if (!memory) return null;
       const sha = `fake-imdb-${memorySha}`;
       return { sha, text: sha === known ? null : JSON.stringify(memory) };
@@ -209,7 +221,7 @@ export function createFakeBackend(
           [r.title, r.name, r.original_title, r.original_name].some((t) =>
             normalize(t).includes(q),
           ) &&
-          // By a year: the films and series of that year, no people.
+          // По году — фильмы и сериалы этого года, без людей.
           (!year ||
             (r.release_date ?? r.first_air_date ?? '').startsWith(`${year}`)),
       );
@@ -257,7 +269,7 @@ export function createFakeBackend(
     kvPrefix: PREFIX,
     testPassword: FAKE_PASSWORD,
     github: (cfg) => (cfg.gh ? github : null),
-    tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
+    tmdb: (cfg) => (cfg.tmdb ? (snapshot?.tmdb ?? tmdb) : null),
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>
       images === 'local'

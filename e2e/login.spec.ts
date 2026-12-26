@@ -4,7 +4,7 @@ test('a wrong password, then the test password', async ({ page }) => {
   await page.goto('?st=later');
   const dialog = page.getByRole('dialog', { name: 'Вход' });
   await expect(
-    dialog.getByText('Тестовый режим — пароль: kinoteka-test'),
+    dialog.getByText('Тестовый режим — пароль: test'),
   ).toBeVisible();
   await dialog.getByLabel('Пароль').fill('не тот пароль');
   await dialog.getByRole('button', { name: 'Войти' }).click();
