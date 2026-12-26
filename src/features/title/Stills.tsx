@@ -379,9 +379,9 @@ export function Viewer(props: {
                     i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
                 />
-                {/* Волосная линия, как у карточки (`CardFrame`): тёмный кадр не сливается с фоном. */}
+                {/* Волосная линия, вдвое ярче, чем у карточки: тёмный кадр не сливается с фоном. */}
                 {i === at && (
-                  <span className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-mauve-50/8 ring-inset" />
+                  <span className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-mauve-50/16 ring-inset" />
                 )}
               </button>
             ))}
