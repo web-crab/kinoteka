@@ -1,4 +1,5 @@
 import type { Card } from './card';
+import { listedAt } from './filters';
 import { withRefine, type CatalogPlace } from './place';
 import { refineCards } from './refine';
 import type { Kind } from './types';
@@ -56,7 +57,7 @@ const SHORT_LATER = withRefine(LATER, SHORT, 'score');
  * порядке списка) и общего топ-250 без записей каталога (`unseen`, в порядке топа).
  * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка; запись
  * стоит на странице один раз, пока в её списке есть другие. Только «Недавние» — список
- * как есть: пять добавленных последними. Тегов среди полок нет: они в колонке.
+ * как есть: пять положенных в «Напотом» последними. Тегов среди полок нет: они в колонке.
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
  */
 export function shelves(from: {
@@ -66,10 +67,11 @@ export function shelves(from: {
 }): HomePage {
   const { chance } = from;
   const shown = new Set<string>();
-  const added = (c: Card) => c.item.added ?? '';
+  // Когда запись положили в «Напотом»: порядок «Недавние» списка идёт по тому же.
+  const since = (c: Card) => listedAt(c.item);
   const dated = from.later
-    .filter((c) => added(c))
-    .sort((a, b) => added(a).localeCompare(added(b)));
+    .filter((c) => since(c))
+    .sort((a, b) => since(a).localeCompare(since(b)));
 
   /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
   const row = (all: readonly Card[]): Card[] => {
