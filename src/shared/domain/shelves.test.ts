@@ -206,16 +206,16 @@ describe('the shelves of the home page', () => {
     expect(find(page, 'latest')!.cards.every((c) => !c.ago)).toBe(true);
   });
 
-  it('waiting longest: two weeks at least, a title without the date left out; no shelf under five', () => {
+  it('waiting longest: two weeks at least, a title without the date left out; no shelf under three', () => {
     const later = [1, 2, 3, 4, 5, 6].map((d) => card({ updated: day(d) }));
     const at = (now: Date, cards = later) =>
       dates(find(build(cards, [], now), 'waiting')?.cards);
-    // Пятая запись лежит две недели без минуты, затем ровно две недели.
-    expect(at(new Date('2026-01-18T23:59:00.000Z'))).toBeUndefined();
-    expect(at(new Date('2026-01-19T00:00:00.000Z'))).toEqual(
-      [1, 2, 3, 4, 5].map(day),
+    // Третья запись лежит две недели без минуты, затем ровно две недели.
+    expect(at(new Date('2026-01-16T23:59:00.000Z'))).toBeUndefined();
+    expect(at(new Date('2026-01-17T00:00:00.000Z'))).toEqual(
+      [1, 2, 3].map(day),
     );
-    expect(at(NOW, [...later.slice(0, 4), card()])).toBeUndefined();
+    expect(at(NOW, [...later.slice(0, 2), card()])).toBeUndefined();
   });
 
   it('waiting longest: a title shown above gives its place to one not shown, or stands in its order', () => {
