@@ -119,14 +119,10 @@ function Layer(props: {
         }}
       />
       <div style={SHADE} className="absolute inset-0" />
-      {/* Слова нарисованы вдвое крупнее (`zoom`) и сжаты вдвое: `will-change` растит готовую
-          картинку, не рисуя буквы заново (иначе в конце они прыгали из мутных в чёткие), а с
-          запасом размера она остаётся чёткой и на экране 1×. `zoom` удваивает и отступы самой
-          кнопки, поэтому они пополам; `w-max` — чтобы место до края не делилось надвое. */}
       <button
         type="button"
         data-saver-title
-        className="group absolute bottom-[calc((6vh-1.4vw)/2)] left-[1.8vw] w-max max-w-[92vw] origin-bottom-left scale-50 rounded-[1.4vw] p-[1.4vw] text-left outline-none duration-500 [zoom:2] will-change-transform hover:scale-[0.525] motion-safe:transition-transform"
+        className="group absolute bottom-[calc(6vh-1.4vw)] left-[3.6vw] max-w-[92vw] origin-bottom-left rounded-[1.4vw] p-[1.4vw] text-left outline-none duration-500 will-change-transform hover:scale-[1.05] motion-safe:transition-transform"
         onClick={() => props.onOpen(item)}
       >
         <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/8 opacity-0 backdrop-blur-sm transition-opacity duration-500 group-hover:opacity-100" />
