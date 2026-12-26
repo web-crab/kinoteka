@@ -23,11 +23,11 @@ export const GRID =
 
 /** Подпись карточки: название или имя. Растёт вместе с карточкой, на телевизоре тоже. */
 export const CARD_NAME =
-  'truncate text-sm leading-tight font-semibold @min-[1144px]:text-[15px] @min-[1400px]:text-lg @min-[1400px]:leading-tight';
+  'truncate text-sm leading-tight font-semibold @min-[1144px]:text-[15px] @min-[1400px]:text-lg';
 
 /** Строка под подписью карточки. */
 export const CARD_LINE =
-  'text-[13px] leading-tight text-mauve-400 @min-[1400px]:text-base @min-[1400px]:leading-tight';
+  'text-[13px] leading-tight text-mauve-400 @min-[1400px]:text-base';
 
 /** Общее у сеток людей и сезонов: зазоры как у `GRID`, до 16 px, и столбцы от 664 px. */
 const SMALL =

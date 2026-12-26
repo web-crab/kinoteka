@@ -150,7 +150,7 @@ function Facts(props: {
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg lg:leading-tight @min-[1400px]:text-xl">
+          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg @min-[1400px]:text-xl">
             {orig}
           </span>
           {age}
