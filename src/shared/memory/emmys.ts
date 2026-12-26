@@ -6,7 +6,7 @@ import type { PrizeEntry } from './globes.ts';
 import { AGENT } from './job.ts';
 import { linkByHand } from './byHand.ts';
 import { sleep } from './links.ts';
-import { nameKey } from './names.ts';
+import { nameKey, own } from './names.ts';
 
 /** Номинация или победа на странице сериала. */
 export interface EmmyEntry {
@@ -364,7 +364,7 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
       if (!imdb || !type || !NAMED.has(type)) return;
       const t: Named = {
         imdb,
-        type,
+        type: own(type),
         year: Number(year) || 0,
         end: Number(end) || 0,
         factual: genres.includes('Documentary'),
@@ -374,7 +374,7 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
         if (!wanted.has(key)) continue;
         const same = index.get(key);
         if (same) same.push(t);
-        else index.set(key, [t]);
+        else index.set(own(key), [t]);
       }
     },
     get: (key: string): readonly Named[] => index.get(key) ?? [],
@@ -537,18 +537,23 @@ export async function gatherEmmys(
   send: typeof fetch,
   wait: (ms: number) => Promise<void> = sleep,
 ): Promise<Map<string, EmmyShow>> {
-  const ask = async (paths: readonly string[]): Promise<string[]> => {
-    const pages: string[] = [];
+  // Страницу разбирают сразу и не хранят: семь тысяч целиком не помещаются в 2 ГБ.
+  const askEach = async <T>(
+    paths: readonly string[],
+    read: (page: string) => T,
+  ): Promise<T[]> => {
+    const pages: T[] = [];
     let next = 0;
     const worker = async () => {
       while (next < paths.length) {
         const i = next++;
-        pages[i] = await askAcademy(paths[i]!, send, wait);
+        pages[i] = read(await askAcademy(paths[i]!, send, wait));
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     return pages;
   };
+  const ask = (paths: readonly string[]) => askEach(paths, (page) => page);
   let lists: string[];
   if (known.size) {
     const years = await ask(
@@ -562,10 +567,12 @@ export async function gatherEmmys(
     lists = await ask(found(map, /<loc>[^<]*?(\/sitemap_\d+\.xml)/g));
   }
   const slugs = found(lists.join(), /\/shows\/([a-z0-9-]+)["<]/g);
-  const pages = await ask(slugs.map((slug) => `/shows/${slug}`));
+  const pages = await askEach(
+    slugs.map((slug) => `/shows/${slug}`),
+    (page) => own(readShow(page)),
+  );
   const shows = new Map(known);
-  pages.forEach((page, i) => {
-    const show = readShow(page);
+  pages.forEach((show, i) => {
     if (show) shows.set(slugs[i]!, show);
   });
   return shows;
