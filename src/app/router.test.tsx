@@ -8,14 +8,14 @@ afterEach(() => vi.restoreAllMocks());
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const link = (name: RegExp) => screen.getByRole('link', { name });
 const win = (name: string) => screen.findByRole('dialog', { name });
-/** The address without the base and the step of history it is on. */
+/** Адрес без базового пути и его шаг истории. */
 const at = (router: AppRouter) => ({
   path: router.state.location.pathname,
   search: router.state.location.search,
   step: router.state.location.state.__TSR_index,
 });
 
-/** A computer: the left column stays usable beside the window. */
+/** Компьютер: левая колонка рядом с окном работает. */
 function wide() {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) =>
@@ -153,7 +153,7 @@ it('Esc goes one step back each time, down to the catalog', async () => {
     expect(at(router)).toEqual({ path: '/', search: { st: 'liked' }, step: 0 }),
   );
   expect(screen.queryByRole('dialog')).toBeNull();
-  // Back along the history, not a new step over the windows.
+  // Назад по истории, а не новый шаг поверх окон.
   expect(router.history.length).toBe(3);
 });
 
@@ -184,7 +184,7 @@ it('a left-column click is a step to the catalog, then does what was clicked', a
   );
   await waitFor(() => expect(services.view.get().st).toBe('later'));
   expect(screen.queryByRole('dialog')).toBeNull();
-  // «Назад» of the browser brings the window back.
+  // «Назад» браузера возвращает окно.
   act(() => router.history.back());
   expect(await win('Матрица')).toBeVisible();
 });
@@ -234,7 +234,7 @@ it('a sheet is an address too; Esc on it goes one step back', async () => {
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
-  // jsdom sends no «cancel» on Esc: the browser's own, by hand.
+  // jsdom по Esc не шлёт «cancel», как браузер: шлём сами.
   act(() => {
     document
       .querySelector('dialog[open]')!
@@ -247,8 +247,8 @@ it('a sheet is an address too; Esc on it goes one step back', async () => {
 });
 
 it('a direct link to a sheet over a window: closing the sheet leaves the window as it was', async () => {
-  const { router } = await renderApp({ path: '/person/2975/tags?sort=new' });
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+  const { router } = await renderApp({ path: '/person/2975/settings?sort=new' });
+  expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeVisible();
   expect(await win('Лоренс Фишбёрн')).toBeInTheDocument();
   act(() => {
     document
@@ -341,7 +341,7 @@ describe('cards are links', () => {
 });
 
 describe('the arrows to the neighbours of the list', () => {
-  /** The windows of the list's cards, in its order. */
+  /** Окна карточек списка, по порядку. */
   const cards = () =>
     cardLinks().map(
       (a) => /\/(?:movie|tv)\/\d+/.exec(a.getAttribute('href') ?? '')![0],
@@ -363,7 +363,7 @@ describe('the arrows to the neighbours of the list', () => {
         step: 1,
       }),
     );
-    // The first of the list has nothing before it.
+    // Перед первой в списке никого нет.
     expect(prev()).toBeNull();
     await user.click(await next());
     await waitFor(() =>

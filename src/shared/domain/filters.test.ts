@@ -7,7 +7,6 @@ import {
   kindCounts,
   normalizeView,
   searchCatalog,
-  tagCounts,
   tagLabel,
   tagLists,
   visibleItems,
@@ -18,7 +17,7 @@ const items = c.items;
 
 describe('sections', () => {
   it('counts every title of each list', () => {
-    // A list's count is the whole list: the type and the tags never change it.
+    // Счётчик списка — весь список: ни тип, ни теги его не меняют.
     expect(countByStatus(items)).toEqual({
       later: 3,
       liked: 3,
@@ -41,7 +40,7 @@ describe('sections', () => {
     expect(
       visibleItems(c, { st: 'liked', kd: 'all' }, friends).map((i) => i.id),
     ).toEqual(['movie:550', 'movie:129']);
-    // The type narrows it, as it does a list.
+    // Тип сужает её, как и список.
     expect(
       visibleItems(c, { st: 'liked', kd: 'cartoon' }, friends).map((i) => i.id),
     ).toEqual(['movie:129']);
@@ -57,10 +56,8 @@ describe('sections', () => {
     expect(tagLabel('')).toBe('');
   });
 
-  it('counts the titles of each tag, a title without a list among them', () => {
+  it("a tag's list holds only the titles that are in a list", () => {
     const loose = { ...items[0]!, id: 'movie:1', status: undefined };
-    expect(tagCounts([...items, loose]).get('пересмотреть')).toBe(3);
-    // A tag's list holds only the titles that are in a list.
     expect(tagLists({ ...c, items: [...items, loose] })[0]).toEqual({
       tag: 'пересмотреть',
       count: 2,
@@ -115,7 +112,7 @@ describe('view', () => {
       kd: 'all',
     });
     expect(normalizeView(null)).toEqual({ st: 'later', kd: 'all' });
-    // The tag choice a view kept before, when tags narrowed a list, is left out.
+    // Выбор тегов из старого вида, когда они сужали список, отбрасывается.
     expect(
       normalizeView({ st: 'liked', kd: 'film', tg: ['a'], nt: true }),
     ).toEqual({ st: 'liked', kd: 'film' });
@@ -123,7 +120,7 @@ describe('view', () => {
 });
 
 describe('the types of the search', () => {
-  // A TMDB title: not in the catalog.
+  // Запись TMDB: в каталоге её нет.
   const tmdb: Item[] = [{ ...items[3]!, id: 'movie:1', title: 'Другой фильм' }];
 
   it('counts the own matches of the query and the TMDB titles', () => {
@@ -137,7 +134,7 @@ describe('the types of the search', () => {
   });
 
   it("a title saved from TMDB's of the search counts once", () => {
-    // It stays among TMDB's until the next query, and the catalog's own search finds it too.
+    // До следующего запроса она остаётся среди найденного в TMDB, и поиск по каталогу её тоже находит.
     const saved = searchCatalog(items, 'друзь', 'all')[0]!;
     const found = [...tmdb, { ...saved, status: undefined, tags: undefined }];
     expect(kindCounts(c, 'друзь', found)).toEqual(
@@ -146,7 +143,7 @@ describe('the types of the search', () => {
   });
 
   it("on the search's first page: only its recent titles", () => {
-    // «Матрица» from the catalog, and a TMDB title.
+    // «Матрица» из каталога и запись TMDB.
     const recent = [items[0]!, ...tmdb];
     expect(kindCounts(c, '', recent)).toMatchObject({
       all: 2,

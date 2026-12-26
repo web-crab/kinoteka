@@ -47,21 +47,16 @@ export function kindCounts(
   ) as Record<KindFilter, number>;
 }
 
-/** Сколько записей с каждым тегом. */
-export function tagCounts(items: readonly Item[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const i of items) {
-    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
-  }
-  return counts;
-}
-
 /**
  * Теги как списки: каждый, пустой тоже, и сколько записей всего каталога с ним. Ни место,
  * ни тип счётчик не меняют.
  */
 export function tagLists(c: Catalog): { tag: string; count: number }[] {
-  const counts = tagCounts(c.items.filter((i) => i.status));
+  const counts = new Map<string, number>();
+  for (const i of c.items) {
+    if (!i.status) continue;
+    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
   return allTags(c).map((tag) => ({ tag, count: counts.get(tag) ?? 0 }));
 }
 

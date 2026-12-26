@@ -2,7 +2,6 @@ import { Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useOpen } from '../../app/overlay';
 import {
   addTag,
   allTags,
@@ -28,8 +27,8 @@ const EMPTY =
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
- * горят те, что стоят на записи, «+ Новый тег», который превращается в поле, и «Изменить…» —
- * лист тегов над окном. Само поле фокус не берёт: на телевизоре выехала бы клавиатура.
+ * горят те, что стоят на записи, и «+ Новый тег», который превращается в поле. Само поле
+ * фокус не берёт: на телевизоре выехала бы клавиатура.
  * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
  * «Назад» уводит из окна вместе с меню.
  * На компьютере — под кнопкой, 380 px, на телефоне — панель у нижнего края экрана.
@@ -38,7 +37,6 @@ export function TagMenu(props: { item: Item }) {
   const { item } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const openSheet = useOpen();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -207,7 +205,7 @@ export function TagMenu(props: { item: Item }) {
             className={cx(
               // Высота поля (40 px, не считая отступа над строкой): «Новый тег» превращается
               // в него, и меню не растёт.
-              'box-content flex min-h-10 items-center justify-between gap-2',
+              'box-content flex min-h-10 items-center',
               tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
             )}
           >
@@ -228,7 +226,6 @@ export function TagMenu(props: { item: Item }) {
                 />
               </form>
             ) : (
-              <>
                 <button
                   ref={addRef}
                   type="button"
@@ -238,17 +235,6 @@ export function TagMenu(props: { item: Item }) {
                   <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
                   Новый тег
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    openSheet({ to: '/tags' });
-                  }}
-                  className="inline-flex h-10 items-center rounded-lg px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
-                >
-                  Изменить…
-                </button>
-              </>
             )}
           </div>
         </div>

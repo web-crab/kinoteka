@@ -3,20 +3,18 @@ import { sheetStack } from './layers';
 import { ToastViewport } from './ToastViewport';
 
 /**
- * A modal <dialog>: focus, Esc and the backdrop come from the browser.
- * Esc and a click outside the panel call onClose; the caller decides what closing means.
+ * Модальный <dialog>: фокус, Esc и подложка — от браузера. Esc и щелчок мимо панели зовут
+ * onClose; что значит закрыть, решает тот, кто открыл.
  */
 export function Sheet(props: {
   open: boolean;
   onClose(): void;
   labelledBy?: string;
-  resetKey?: string;
   children: ReactNode;
 }) {
-  const { open, onClose, resetKey } = props;
+  const { open, onClose } = props;
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -28,10 +26,6 @@ export function Sheet(props: {
       if (dialog.open) dialog.close();
     };
   }, [open, id]);
-
-  useEffect(() => {
-    if (panelRef.current) panelRef.current.scrollTop = 0;
-  }, [resetKey]);
 
   return (
     <dialog
@@ -46,7 +40,7 @@ export function Sheet(props: {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div ref={panelRef} className="sheet-panel" data-sheet-panel>
+      <div className="sheet-panel" data-sheet-panel>
         {props.children}
       </div>
       <ToastViewport sheetId={id} />
