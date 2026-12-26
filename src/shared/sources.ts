@@ -2,11 +2,10 @@ import { useMemo } from 'react';
 import { useCfg, useServices } from '../app/context';
 import type { Services } from '../app/services';
 import type { GithubClient } from './github/client';
-import type { OmdbClient } from './omdb/client';
 import type { TmdbClient } from './tmdb/client';
 import type { WikidataClient } from './wikidata/client';
 
-// Where the data comes from: TMDB, OMDb, Wikidata. Only the data hooks in `shared` ask
+// Where the data comes from: TMDB, Wikidata. Only the data hooks in `shared` ask
 // here (`useCards`, `useTitleWindow`, …); screens never do (eslint.config.js).
 
 /** The TMDB client for the key in the settings; null without one. For the router's loaders. */
@@ -20,16 +19,6 @@ export function useTmdb(): TmdbClient | null {
   // backend.tmdb() reads only the TMDB key of the config.
   return useMemo(
     () => backend.tmdb({ tmdb: key, gh: '', repo: '' }),
-    [backend, key],
-  );
-}
-
-/** The OMDb client for the current key; null without one. */
-export function useOmdb(): OmdbClient | null {
-  const { backend } = useServices();
-  const key = useCfg().omdb ?? '';
-  return useMemo(
-    () => backend.omdb({ tmdb: '', gh: '', repo: '', omdb: key }),
     [backend, key],
   );
 }

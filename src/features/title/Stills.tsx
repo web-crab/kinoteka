@@ -27,10 +27,6 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
 /** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
 const ROW = 5;
 
-/** Плавно, если система не просит меньше движения. */
-const slide = (): ScrollBehavior =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
 /** Форма кадра. */
 const WIDE = { aspectRatio: '16 / 9' };
@@ -122,29 +118,25 @@ function Side(props: { label: string; next?: boolean; onClick(): void }) {
         props.next ? 'top-0 right-0 bottom-0' : 'inset-0',
       )}
     >
-      {/* Под указателем край темнеет, а стрелка, до того полупрозрачная, проступает и растёт;
-          нажатая — поддаётся: щелчок там листает кадр. */}
+      {/* Под указателем край темнеет, а стрелка, до того полупрозрачная, проступает: щелчок
+          там листает кадр. */}
       <span
         aria-hidden="true"
         style={{
           backgroundImage: `linear-gradient(to ${props.next ? 'left' : 'right'}, color-mix(in srgb, var(--color-mauve-950) 70%, transparent), transparent)`,
         }}
-        className="absolute inset-0 opacity-0 transition-[opacity,translate] duration-[175ms] ease-in-out group-hover:opacity-100"
+        className="absolute inset-0 opacity-0 group-hover:opacity-100"
       />
       {/* Просто стрелка; мягкий тёмный ореол — чтобы её было видно на светлом кадре. */}
       <span
         aria-hidden="true"
         style={{ filter: 'drop-shadow(0 1px 3px rgb(0 0 0 / 0.6))' }}
         className={cx(
-          'relative text-mauve-50 opacity-60 transition-opacity duration-[175ms] ease-in-out group-hover:opacity-100',
+          'relative text-mauve-50 opacity-60 group-hover:opacity-100',
           props.next && 'ml-auto',
         )}
       >
-        <Icon
-          size={32}
-          strokeWidth={2.2}
-          className="group-hover:scale-105 group-active:scale-95 motion-safe:transition-transform"
-        />
+        <Icon size={32} strokeWidth={2.2} />
       </span>
     </button>
   );
@@ -195,7 +187,8 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
 /**
  * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
- * 30 % экрана с боков), на телефоне — палец. Кадры записи, фото человека.
+ * 30 % экрана с боков), на телефоне — палец. Всё переключается сразу, без анимации. Кадры
+ * записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -212,40 +205,32 @@ export function Viewer(props: {
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
-  /** К кадру n, сразу или плавно. */
-  const scrollTo = (n: number, behavior: ScrollBehavior) => {
+  /** К кадру n, сразу. */
+  const scrollTo = (n: number) => {
     const track = trackRef.current;
-    track?.scrollTo({ left: n * track.clientWidth, behavior });
+    track?.scrollTo({ left: n * track.clientWidth, behavior: 'instant' });
   };
 
   // Первый кадр — сразу, как только кадры есть.
-  const place = useEffectEvent(() => scrollTo(at, 'instant'));
+  const place = useEffectEvent(() => scrollTo(at));
   useLayoutEffect(() => {
     if (of) place();
   }, [of]);
 
-  // Лента держит открытый кадр посередине: при открытии сразу, потом плавно.
-  const stripMoved = useRef(false);
+  // Лента держит открытый кадр посередине.
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
     if (!strip || !thumb) return;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
-    strip.scrollTo({
-      left,
-      behavior: stripMoved.current ? slide() : 'instant',
-    });
-    stripMoved.current = true;
+    strip.scrollTo({ left, behavior: 'instant' });
   }, [at, of]);
 
-  // Кадр, к которому едем: те, что мелькают по пути, не считаются.
-  const goingTo = useRef<number | null>(null);
   const go = (n: number) => {
     if (n < 0 || n >= of) return;
     setWant(n);
-    goingTo.current = n;
-    scrollTo(n, slide());
+    scrollTo(n);
   };
 
   // Стрелки пульта тоже: они листают кадр, а не двигают фокус.
@@ -277,14 +262,12 @@ export function Viewer(props: {
         <div className="relative flex-1 overflow-hidden">
           <div
             ref={trackRef}
-            // Кадр, на котором остановилось движение.
+            // Кадр, на котором остановился палец.
             onScroll={(e) => {
               const { scrollLeft, clientWidth } = e.currentTarget;
               const n = scrollLeft / clientWidth;
               const rest = Math.round(n);
               if (Math.abs(n - rest) > 0.02) return;
-              if (goingTo.current !== null && goingTo.current !== rest) return;
-              goingTo.current = null;
               setWant(rest);
             }}
             className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
@@ -342,10 +325,10 @@ export function Viewer(props: {
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
                 // Как в Telegram: открытый целиком и яркий, остальные узкие и тусклые, пока на них
-                // нет указателя; нажатый поддаётся.
+                // нет указателя.
                 style={i === at ? kind.thumb.open : undefined}
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 active:scale-[0.97] motion-safe:transition-transform',
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400',
                   kind.thumb.height,
                   i !== at && kind.thumb.closed,
                 )}
@@ -356,7 +339,7 @@ export function Viewer(props: {
                   sizes="78px"
                   fallback={noPicture}
                   className={cx(
-                    'absolute inset-0 size-full object-cover transition-opacity duration-[175ms] ease-in-out',
+                    'absolute inset-0 size-full object-cover',
                     i !== at && 'opacity-60 group-hover:opacity-100',
                   )}
                 />

@@ -42,10 +42,7 @@ function fakeServices(view?: unknown) {
 describe('createServices', () => {
   it('keeps the search history under kt-dev.recent', () => {
     const storage = new MemoryStorage();
-    storage.setItem(
-      'kt-dev.recent',
-      JSON.stringify({ titles: [matrix] }),
-    );
+    storage.setItem('kt-dev.recent', JSON.stringify({ titles: [matrix] }));
     const backend = createFakeBackend({ storage, images: 'local' });
     const services = createServices(backend, { storage, persist: false });
     expect(services.recent.get().titles).toEqual([matrix]);
@@ -71,7 +68,6 @@ describe('createServices', () => {
       tmdb: 'k',
       gh: 't',
       repo: 'web-crab/kinoteka-data',
-      omdb: '',
     });
     expect(services.view.get()).toEqual({ st: 'liked', kd: 'cartoon' });
     expect(services.catalog.get().catalog).toEqual({ items: [], tags: [] });
@@ -87,34 +83,8 @@ describe('createServices', () => {
       tmdb: '',
       gh: '',
       repo: 'web-crab/kinoteka-data',
-      omdb: '',
     });
     expect(services.view.get()).toEqual({ st: 'later', kd: 'all' });
-  });
-
-  it("a new OMDb key drops OMDb's answers without an IMDb answer, and only those: they are asked anew", () => {
-    const { services } = fakeServices();
-    const { queryClient } = services;
-    const omdb = (imdb: string) => ['omdb', 'movie', imdb];
-    queryClient.setQueryData(omdb('tt1'), { info: null, failed: true });
-    queryClient.setQueryData(omdb('tt2'), { info: null });
-    queryClient.setQueryData(omdb('tt3'), {
-      info: { award: null },
-    });
-    const kept = (key: unknown[]) =>
-      queryClient.getQueryData(key) !== undefined;
-    services.config.set((c) => ({ ...c, tmdb: 'another-tmdb' }));
-    expect([omdb('tt1'), omdb('tt2'), omdb('tt3')].map(kept)).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    services.config.set((c) => ({ ...c, omdb: 'new-omdb-key' }));
-    expect([omdb('tt1'), omdb('tt2'), omdb('tt3')].map(kept)).toEqual([
-      false,
-      false,
-      true,
-    ]);
   });
 
   it('a new TMDB key drops what failed with the old one, and only that: it is asked anew', async () => {

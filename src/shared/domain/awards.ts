@@ -7,13 +7,13 @@ export const AWARD_NAMES: Record<AwardName, string> = {
   globe: 'Золотой глобус',
 };
 
-/** Одна премия записи: «Эмми» сериала — из OMDb, остальные — из памяти. */
+/** Одна премия записи: все — из памяти. */
 export interface Award {
   name: AwardName;
   /** true — взята `count` раз; false — `count` номинаций и ни одной победы. */
   won: boolean;
   count: number;
-  /** У «Глобусов», а в окне и у «Оскаров»: взятые и номинации без победы. */
+  /** У «Глобусов» и «Эмми», а в окне и у «Оскаров»: взятые и номинации без победы. */
   categories?: { wins: readonly string[]; noms: readonly string[] };
 }
 

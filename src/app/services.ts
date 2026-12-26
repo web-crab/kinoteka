@@ -63,7 +63,6 @@ function readCfg(raw: unknown): Cfg {
     tmdb: text(o.tmdb),
     gh: text(o.gh),
     repo: text(o.repo) || DEFAULT_REPO,
-    omdb: text(o.omdb),
   };
 }
 
@@ -124,30 +123,16 @@ export function createServices(
     },
   });
   // Новый ключ TMDB: уходит то, что упало со старым («Сохранить» обновляет и поиск).
-  // Новый ключ OMDb: ответы OMDb без оценки или награды. Их выбрасывают, а не спрашивают
-  // здесь заново: запрос на экране держит старый клиент, пока React не отрисует с новым,
-  // и тогда спросит сам, уже с новым ключом.
-  const apiKeys = () => {
-    const cfg = config.get();
-    return { tmdb: cfg.tmdb, omdb: cfg.omdb ?? '' };
-  };
-  let keys = apiKeys();
+  // Его выбрасывают, а не спрашивают здесь заново: запрос на экране держит старый клиент,
+  // пока React не отрисует с новым, и тогда спросит сам, уже с новым ключом.
+  let tmdbKey = config.get().tmdb;
   config.subscribe(() => {
-    const next = apiKeys();
-    if (next.tmdb !== keys.tmdb) {
-      queryClient.removeQueries({
-        predicate: (q) =>
-          q.state.status === 'error' && q.queryKey[0] === 'tmdb',
-      });
-    }
-    if (next.omdb !== keys.omdb) {
-      queryClient.removeQueries({
-        queryKey: ['omdb'],
-        predicate: (q) =>
-          !(q.state.data as { info?: unknown } | undefined)?.info,
-      });
-    }
-    keys = next;
+    const next = config.get().tmdb;
+    if (next === tmdbKey) return;
+    tmdbKey = next;
+    queryClient.removeQueries({
+      predicate: (q) => q.state.status === 'error' && q.queryKey[0] === 'tmdb',
+    });
   });
   // `npm run dev` держит кэш в памяти: фейковые ответы приходят сразу, а перезагрузка
   // показывает то, что код собирает сейчас, а не копию от старой версии или другой ветки.

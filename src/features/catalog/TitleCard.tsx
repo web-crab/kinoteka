@@ -1,12 +1,10 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
-import { useEmmy } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useSeen } from '../../shared/lib/useSeen';
 import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
 import { CardFrame, PICTURE } from './CardFrame';
@@ -28,8 +26,8 @@ function Here() {
  * фокуса. Рисует карточку, готовую от `useCards`, всю сразу, без указателя (телевизор,
  * телефон): название, под ним годы с длиной фильма или числом серий («18 серий»), затем
  * жанры; на постере оценка, место в топе и награды, а там, где список показывает статусы, —
- * уголок со списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Свой запрос один:
- * «Эмми» сериала, когда карточка на виду (`useEmmy`).
+ * уголок со списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Своих
+ * запросов нет.
  */
 export function TitleCard(props: {
   card: Card;
@@ -46,10 +44,12 @@ export function TitleCard(props: {
   /** Зовётся, когда карточка открывает запись: поиск помнит, что открывали. */
   onOpen?(item: Item): void;
 }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const seen = useSeen(ref);
-  const card = useEmmy(props.card, seen);
+  const { card } = props;
+  // На постере вопрос «Убрать вместе с тегами?» (`CardCorner`).
+  const [asking, setAsking] = useState(false);
   const { item, status } = card;
+  // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
+  if (asking && status !== 'later') setAsking(false);
   const dimmed =
     props.dimSeen && !props.current && status != null && status !== 'later';
   return (
@@ -61,7 +61,6 @@ export function TitleCard(props: {
       <WindowLink
         to={titleTo(item)}
         item={item}
-        ref={ref}
         current={props.current}
         replace={props.replace}
         className={cx(
@@ -80,7 +79,7 @@ export function TitleCard(props: {
         <span className={cx('-mt-1', LINE)}>{card.line}</span>{' '}
         <span className={cx('-mt-1.5', LINE)}>{card.genreLine}</span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
-        <CardFrame className="-order-1">
+        <CardFrame className={cx('-order-1', asking && 'question-behind')}>
           <Poster
             item={item}
             sizes={props.sizes}
@@ -91,7 +90,9 @@ export function TitleCard(props: {
           {props.current && <Here />}
         </CardFrame>
       </WindowLink>
-      {!props.current && <CardCorner card={card} />}
+      {!props.current && (
+        <CardCorner card={card} asking={asking} onAsk={setAsking} />
+      )}
     </div>
   );
 }

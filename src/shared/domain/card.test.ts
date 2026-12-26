@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { readMemory } from '../memory/memory';
 import { toAward, toAwards } from './awards';
-import { toCard, withEmmy } from './card';
+import { toCard } from './card';
 import type { Item } from './types';
 
 // The memory of the fake backend, as the app's tests see it.
@@ -37,7 +37,6 @@ describe('toCard', () => {
       awards: toAwards([toAward('oscar', true, 4)]),
       more: '2 ч 16 мин',
       status: undefined,
-      imdb: '',
       imdbKind: false,
       facts: {
         year: 1999,
@@ -50,17 +49,26 @@ describe('toCard', () => {
     });
   });
 
-  it('a series: its years, seasons and episodes short on the card, in words for the window; its IMDb id for the Emmys', () => {
+  it('a series: its years, seasons and episodes short on the card, in words for the window; its Emmys', () => {
     expect(toCard(ARCANE, memory)).toMatchObject({
       line: '2021–2024, 18 серий',
       genreLine: 'Приключения',
       years: '2021–2024',
       genres: 'приключения, боевик',
       top: 3,
-      awards: null,
+      awards: { won: true, count: 8, text: 'Эмми 8' },
       more: '2 сезона, 18 серий',
-      imdb: 'tt11126994',
     });
+  });
+
+  it('two genres at most, the most telling; the filters keep them all', () => {
+    const genres = ['Action', 'Drama', 'Sci-Fi'];
+    const card = toCard(MATRIX, {
+      ...memory,
+      title: () => ({ id: 603, score10: 87, genres, runtime: 136 }),
+    });
+    expect(card.genres).toBe('фантастика, боевик');
+    expect(card.facts.genres).toEqual(genres);
   });
 
   it("the top of the list in place of its type: «Всё» numbers its own; a top's record has IMDb's type", () => {
@@ -126,15 +134,4 @@ it("a series' minutes are an episode's: the filters read them, the card never sh
   });
   expect(bare.facts.runtime).toBe(45);
   expect(shown(bare)).not.toContain('мин');
-});
-
-it("withEmmy: a series' Emmys with the memory's prizes; no awards while OMDb is asked; none, the same card", () => {
-  const emmy = toAward('emmy', true, 8);
-  const globe = toAward('globe', true, 2);
-  const arcane = toCard(ARCANE, memory);
-  const prized = { ...arcane, awards: toAwards([globe]) };
-  expect(withEmmy(arcane, emmy).awards).toEqual(toAwards([emmy]));
-  expect(withEmmy(prized, emmy).awards).toEqual(toAwards([emmy, globe]));
-  expect(withEmmy(prized, undefined).awards).toBeNull();
-  expect(withEmmy(prized, null)).toBe(prized);
 });
