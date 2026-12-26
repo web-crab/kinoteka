@@ -45,9 +45,7 @@ export function StatusRow(props: {
             className={segmentClass(
               on,
               cx(
-                // Кольцо фокуса на заливке списка тёмное: на «Топчике» коралловое пропало бы.
-                on &&
-                  'text-mauve-950 focus-visible:-outline-offset-4 focus-visible:outline-mauve-950',
+                on && 'on-fill text-mauve-950',
                 props.compact
                   ? cx(
                       'group justify-center gap-1.5',

@@ -112,10 +112,8 @@ export function TagMenu(props: { item: Item }) {
   // Меню закрылось, и фокус пропал (был в меню или на странице): назад на «+ Тег».
   useFocusBack(open, plusRef);
 
-  // Каждый раз меню открывается на первом чипе и без поля.
+  // Меню открывается на первом чипе; без поля — его убирает `close`.
   const openMenu = () => {
-    if (open) return;
-    setAdding(false);
     setOpen(true);
     setAim({ tag: tags[0] ?? null });
   };

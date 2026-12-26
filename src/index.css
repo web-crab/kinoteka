@@ -64,8 +64,10 @@
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
-  /* На коралловом коралловое кольцо не видно: там тёмное, чуть отступив от края. */
-  .bg-accent:focus-visible {
+  /* На яркой заливке коралловое кольцо терялось бы: там тёмное, чуть отступив от края.
+     `on-fill` — у того, что залито не классом `bg-accent`. */
+  .bg-accent:focus-visible,
+  .on-fill:focus-visible {
     outline-color: var(--color-mauve-950);
     outline-offset: -4px;
   }
