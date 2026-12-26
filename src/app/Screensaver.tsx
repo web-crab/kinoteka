@@ -82,7 +82,7 @@ const SHADE = {
 };
 
 /**
- * Кадр с названием, оценкой, годами, длиной и жанром: проступает поверх прежнего и медленно
+ * Кадр с названием, оценкой, главным жанром и длиной: проступает поверх прежнего и медленно
  * растёт. Название — самое крупное на экране, как в окне (`titleSize`). Слова — кнопка в
  * окно записи; под указателем они чуть растут, и за ними встаёт едва видная размытая плашка.
  */
@@ -141,14 +141,10 @@ function Layer(props: {
               {card.rating.toFixed(1)}
             </span>
           )}
+          {card.genreLine && <span>{card.genreLine}</span>}
           {/* Полностью, как в окне: «2 сезона, 18 серий». */}
-          <span>{[card.years, card.more].filter(Boolean).join(', ')}</span>
+          {card.more && <span>{card.more}</span>}
         </span>
-        {card.genreLine && (
-          <span className="relative mt-[0.35em] block text-[clamp(15px,1.3vw,24px)] font-medium text-mauve-300">
-            {card.genreLine}
-          </span>
-        )}
       </button>
     </div>
   );

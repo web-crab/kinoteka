@@ -12,7 +12,9 @@ import { GOOD } from './PosterInfo';
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
-/** Слайд: кадр во всё поле, поверх него слева внизу название, оценка и годы. */
+/**
+ * Слайд: кадр во всё поле, поверх него слева внизу название, оценка, главный жанр и длина.
+ */
 function Slide(props: {
   card: Card;
   /** Путь кадра; нет, пока TMDB не ответил. */
@@ -75,10 +77,11 @@ function Slide(props: {
               {rating.toFixed(1)}
             </span>
           )}
+          {card.genreLine && (
+            <span className="flex-none">{card.genreLine}</span>
+          )}
           {/* Полностью, как в окне: «2 сезона, 18 серий». */}
-          <span className="truncate">
-            {[card.years, card.more].filter(Boolean).join(', ')}
-          </span>
+          <span className="truncate">{card.more}</span>
         </span>
       </WindowLink>
     </div>
