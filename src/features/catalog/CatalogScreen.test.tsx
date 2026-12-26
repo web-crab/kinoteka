@@ -136,3 +136,12 @@ it('on a list «Очистить» empties the field and stays on the list', asy
   expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
   expect(router.state.location.search).toEqual({ st: 'liked' });
 });
+
+it('Tab in the header reaches the settings last, after the lists and the tags', async () => {
+  await renderApp({ path: '/' });
+  const settings = await screen.findByRole('button', { name: 'Настройки' });
+  const newTag = screen.getByRole('button', { name: 'Новый тег' });
+  expect(
+    newTag.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
