@@ -67,10 +67,14 @@ describe('sections', () => {
     });
   });
 
-  it('puts a title without updated last', () => {
-    expect(visibleItems(c, { st: 'later', kd: 'all' }).at(-1)!.id).toBe(
-      'movie:4935',
-    );
+  it('a title without updated goes by the date it was added', () => {
+    const newer = fix(structuredClone(fixture));
+    newer.items.find((i) => i.id === 'movie:4935')!.added =
+      '2027-01-01T00:00:00.000Z';
+    const first = (from: typeof c) =>
+      visibleItems(from, { st: 'later', kd: 'all' })[0]!.id;
+    expect(first(newer)).toBe('movie:4935');
+    expect(first(c)).not.toBe('movie:4935');
   });
 });
 

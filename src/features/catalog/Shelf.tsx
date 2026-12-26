@@ -1,4 +1,3 @@
-import { ChevronRight } from 'lucide-react';
 import type { Shelf } from '../../shared/domain/shelves';
 import { cx } from '../../shared/lib/cx';
 import { HEAD_TEXT } from '../../shared/ui/Block';
@@ -18,47 +17,48 @@ const SIZES =
   'auto, (max-width: 475px) 38vw, (max-width: 639px) 28vw, (max-width: 935px) 22vw, (max-width: 1023px) calc(20vw - 22px), (max-width: 1199px) calc(22vw - 65px), calc(20vw - 75px)';
 
 /**
- * Полка главной: название и, если в каталоге есть такой же список, сколько записей под него
- * подходит и ссылка туда; под ним ряд из пяти карточек, который листается вбок там, где пять
- * не помещаются. Пульт ходит по карточкам, ряд едет за фокусом.
+ * Стрелка у названия-ссылки: ростом со строчную букву и стоит с ней на одной линии. Свой
+ * рисунок, а не значок lucide: у того пустые поля, из-за них стрелка отъезжает от слова.
+ */
+function Arrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      width={6}
+      height={10}
+      viewBox="0 0 6 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="flex-none overflow-visible text-mauve-50 opacity-60 transition-opacity duration-200 ease-out group-hover:opacity-100"
+    >
+      <path d="M1 1l4 4-4 4" />
+    </svg>
+  );
+}
+
+/**
+ * Полка главной: название, ссылкой со стрелкой, если в каталоге есть такой же список; под
+ * ним ряд из пяти карточек, который листается вбок там, где пять не помещаются. Пульт
+ * ходит по карточкам, ряд едет за фокусом.
  */
 export function ShelfRow(props: { shelf: Shelf }) {
   const { shelf } = props;
-  const name = (
-    <>
-      <span className="truncate">{shelf.name}</span>
-      {shelf.count !== undefined && (
-        <>
-          {' '}
-          <span className="font-medium text-mauve-500 tabular-nums">
-            {shelf.count}
-          </span>
-        </>
-      )}
-    </>
-  );
-  const head = 'inline-flex max-w-full items-center gap-1.5 align-top';
   return (
     <section aria-label={shelf.name}>
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         {shelf.to ? (
           <PlaceLink
             to={shelf.to}
-            className={cx(
-              head,
-              'group rounded-md no-underline active:scale-[0.97] motion-safe:transition-transform',
-            )}
+            className="group inline-flex max-w-full items-baseline gap-[9px] rounded-md align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
           >
-            {name}
-            <ChevronRight
-              aria-hidden="true"
-              size={18}
-              strokeWidth={2.2}
-              className="flex-none text-mauve-500 group-hover:text-mauve-200"
-            />
+            <span className="truncate">{shelf.name}</span>
+            <Arrow />
           </PlaceLink>
         ) : (
-          <span className={head}>{name}</span>
+          <span className="block truncate">{shelf.name}</span>
         )}
       </h3>
       {/* Поле и отступ против него — место для рамки фокуса карточки, которую срезал бы ряд с

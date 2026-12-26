@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './card';
+import { listedAt } from './filters';
 import { toSearch } from './place';
 import { shelves, type Shelf } from './shelves';
 import type { Item, Kind } from './types';
@@ -10,7 +11,7 @@ function card(
   over: Partial<Pick<Card, 'rating' | 'top'>> & {
     kind?: Kind;
     tags?: string[];
-    added?: string;
+    updated?: string;
     minutes?: number;
   } = {},
 ): Card {
@@ -28,7 +29,7 @@ function card(
     poster: '',
     status: 'later',
     tags: over.tags,
-    added: over.added,
+    updated: over.updated,
   };
   return {
     item,
@@ -40,8 +41,11 @@ function card(
 
 /** Случайный порядок в тестах: как карточки созданы. */
 const asMade = (id: string) => Number(id.split(':')[1]);
+/** «Напотом», как его отдаёт список: положенные последними первыми. */
+const listed = (cards: Card[]) =>
+  [...cards].sort((a, b) => listedAt(b.item).localeCompare(listedAt(a.item)));
 const build = (later: Card[], unseen: Card[] = []) =>
-  shelves({ later, unseen, chance: asMade });
+  shelves({ later: listed(later), unseen, chance: asMade });
 const find = (page: { shelves: Shelf[] }, key: string) =>
   page.shelves.find((s) => s.key === key);
 const ids = (cards: readonly Card[] | undefined) =>
@@ -58,16 +62,15 @@ describe('the shelves of the home page', () => {
     expect(build([])).toEqual({ carousel: [], shelves: [] });
   });
 
-  it('the latest: the five added last, the newest first, whatever the type and the carousel; no count, no link', () => {
+  it('the latest: the five put into «Напотом» last, the newest first, whatever the type and the carousel; the link opens «Напотом»', () => {
     const later = [1, 7, 3, 6, 2, 5, 4].map((d) =>
-      card({ added: day(d), kind: 'cartoon' }),
+      card({ updated: day(d), kind: 'cartoon' }),
     );
     const shelf = find(build(later), 'latest')!;
     expect(ids(shelf.cards)).toEqual(
       [1, 3, 5, 6, 2].map((i) => later[i]!.item.id),
     );
-    expect(shelf.count).toBeUndefined();
-    expect(shelf.to).toBeUndefined();
+    expect(toSearch(shelf.to!)).toEqual({ st: 'later' });
     // Меньше трёх — полки нет.
     expect(find(build(later.slice(0, 2)), 'latest')).toBeUndefined();
   });
@@ -163,7 +166,6 @@ describe('the shelves of the home page', () => {
     expect(new Set(ids(shelf.cards))).toEqual(
       new Set(short.map((c) => c.item.id)),
     );
-    expect(shelf.count).toBe(4);
     expect(toSearch(shelf.to!)).toEqual({
       st: 'later',
       len: 'short',
@@ -174,23 +176,24 @@ describe('the shelves of the home page', () => {
     ).toBeUndefined();
   });
 
-  it('waiting longest: the oldest added first, a title without the date left out; no count, no link', () => {
-    const later = [5, 1, 0, 3, 2].map((d) => card(d ? { added: day(d) } : {}));
+  it('waiting longest: the longest in «Напотом» first, a title without the date left out; no link', () => {
+    const later = [5, 1, 0, 3, 2].map((d) =>
+      card(d ? { updated: day(d) } : {}),
+    );
     const shelf = find(build(later), 'waiting')!;
-    expect(shelf.cards.every((c) => c.item.added)).toBe(true);
-    expect(shelf.count).toBeUndefined();
+    expect(shelf.cards.every((c) => c.item.updated)).toBe(true);
     expect(shelf.to).toBeUndefined();
     // Сначала самые старые; запись, уже показанная выше, уступает место непоказанной.
     const twelve = [12, 1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((d) =>
-      card({ added: day(d) }),
+      card({ updated: day(d) }),
     );
     const page = shelves({
-      later: twelve,
+      later: listed(twelve),
       unseen: [],
       // Карусель тоже берёт пять самых новых: дни с 12-го по 8-й.
       chance: (id) => twelve.findIndex((c) => c.item.id === id) % 2,
     });
-    expect(find(page, 'waiting')!.cards.map((c) => c.item.added)).toEqual(
+    expect(find(page, 'waiting')!.cards.map((c) => c.item.updated)).toEqual(
       [1, 2, 3, 4, 5].map(day),
     );
   });
@@ -201,18 +204,17 @@ describe('the shelves of the home page', () => {
     ).toEqual([]);
   });
 
-  it('the top 250 not in the catalog: in the order of the top; no count, no link', () => {
+  it('the top 250 not in the catalog: in the order of the top; no link', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
     const shelf = find(build([], unseen), 'top')!;
     expect(ids(shelf.cards)).toEqual(ids(unseen));
-    expect(shelf.count).toBeUndefined();
     expect(shelf.to).toBeUndefined();
   });
 
   it('no title twice on the page while the lists have others', () => {
     const later = many(30, { minutes: 90 }).map((c, i) => ({
       ...c,
-      item: { ...c.item, added: day(i + 1), tags: ['a'] },
+      item: { ...c.item, updated: day(i + 1), tags: ['a'] },
     }));
     const page = build(later, many(10));
     const all = [...page.carousel, ...page.shelves.flatMap((s) => s.cards)];
@@ -229,7 +231,7 @@ describe('the shelves of the home page', () => {
   it('a short list repeats the titles shown above rather than hide', () => {
     const later = many(3).map((c, i) => ({
       ...c,
-      item: { ...c.item, added: day(i + 1) },
+      item: { ...c.item, updated: day(i + 1) },
     }));
     const page = build(later);
     expect(page.carousel).toHaveLength(3);

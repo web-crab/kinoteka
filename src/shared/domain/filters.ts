@@ -83,6 +83,12 @@ export function normalizeView(raw: unknown): View {
 }
 
 /**
+ * Когда запись попала в свой список: по этой дате идут и списки, и полки главной. У старых
+ * записей даты изменения нет — тогда дата добавления.
+ */
+export const listedAt = (i: Item): string => i.updated ?? i.added ?? '';
+
+/**
  * Записи списка и типа, сначала изменённые последними. С тегом — все записи с ним, какой
  * бы у них ни был статус.
  */
@@ -94,7 +100,7 @@ export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
         : i.status !== undefined && i.tags?.includes(tag),
     )
     .filter((i) => kindMatches(i, view.kd))
-    .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
+    .sort((a, b) => listedAt(b).localeCompare(listedAt(a)));
 }
 
 /** Свои записи, у которых запрос есть в названии, в оригинальном названии или в теге. */
