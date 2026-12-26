@@ -20,10 +20,13 @@ const CHIP =
   'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
- * Под открытым меню компьютера: длинный ряд чипов торчал бы из-под панели справа, а Tab и
- * пульт заходили бы под неё.
+ * Ряд чипов под открытым меню компьютера не рисуется: длинный торчал бы из-под панели справа,
+ * а Tab и пульт заходили бы под неё. Высоту он держит ту, с какой его накрыли (`auto` в
+ * {@link ROW}): тег, поставленный в меню, не переносит ряд, и меню не прыгает под курсором.
  */
-const COVERED = 'lg:invisible';
+const COVERED = 'lg:[content-visibility:hidden]';
+/** Свою высоту браузер запоминает, пока ряд виден, поэтому `auto` здесь всегда. */
+const ROW = 'flex flex-wrap gap-1.5 [contain-intrinsic-height:auto_36px]';
 
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
@@ -46,6 +49,8 @@ export function TagMenu(props: { item: Item }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  // Меню только что открыто щелчком, и второй щелчок двойного ещё может прийти.
+  const justOpened = useRef(false);
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const mine = item.tags ?? [];
   const tags = allTags(catalog);
@@ -114,6 +119,7 @@ export function TagMenu(props: { item: Item }) {
 
   // Меню открывается на первом чипе; без поля — его убирает `close`.
   const openMenu = () => {
+    justOpened.current = true;
     setOpen(true);
     setAim({ tag: tags[0] ?? null });
   };
@@ -121,7 +127,7 @@ export function TagMenu(props: { item: Item }) {
   return (
     <div
       ref={rootRef}
-      className="relative flex flex-wrap gap-1.5"
+      className="relative"
       onBlur={(e) => {
         const to = e.relatedTarget;
         if (
@@ -134,40 +140,46 @@ export function TagMenu(props: { item: Item }) {
         }
       }}
     >
-      {mine.map((tag) => (
-        <Link
-          key={tag}
-          to="/"
-          search={{ tag: [tag] }}
+      <div className={cx(ROW, open && COVERED)}>
+        {mine.map((tag) => (
+          <Link
+            key={tag}
+            to="/"
+            search={{ tag: [tag] }}
+            className={cx(
+              CHIP,
+              'bg-mauve-800 text-mauve-100 hover:bg-mauve-700',
+            )}
+          >
+            {tagLabel(tag)}
+          </Link>
+        ))}
+        <button
+          ref={plusRef}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={open}
+          onClick={() => (open ? close() : openMenu())}
           className={cx(
             CHIP,
-            'bg-mauve-800 text-mauve-100 hover:bg-mauve-700',
-            open && COVERED,
+            'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
           )}
         >
-          {tagLabel(tag)}
-        </Link>
-      ))}
-      <button
-        ref={plusRef}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={open}
-        onClick={() => (open ? close() : openMenu())}
-        className={cx(
-          CHIP,
-          'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
-          open && COVERED,
-        )}
-      >
-        <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-        Тег
-      </button>
+          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+          Тег
+        </button>
+      </div>
       {open && (
         <div
           data-menu
           role="group"
           aria-label="Теги фильма"
+          // Панель открывается поверх «+ Тег»: второй щелчок двойного достался бы чипу под
+          // курсором и поменял тег.
+          onClickCapture={(e) => {
+            if (justOpened.current && e.detail > 1) e.stopPropagation();
+            else justOpened.current = false;
+          }}
           className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-0 lg:bottom-auto lg:left-0 lg:max-h-[390px] lg:w-[440px] lg:rounded-[14px] lg:pb-3"
         >
           {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}

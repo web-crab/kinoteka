@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AppRouter } from '../../app/router';
 import fixture from '../../backend/fixtures/catalog.json';
@@ -73,6 +79,20 @@ it('a chip toggles at once and the menu stays', async () => {
   await user.click(m.getByRole('button', { name: 'Пересмотреть' }));
   expect(tagsOf(services)).not.toContain('пересмотреть');
   expect(filmChip('Пересмотреть')).toBeNull();
+});
+
+it('the second click of the double click that opened the menu toggles nothing', async () => {
+  const { user, services } = await renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  const chip = m.getByRole('button', { name: 'С друзьями' });
+  // Панель открылась поверх кнопки: второй щелчок достаётся чипу под курсором.
+  fireEvent.click(chip, { detail: 2 });
+  expect(tagsOf(services)).not.toContain('с друзьями');
+  fireEvent.click(chip, { detail: 1 });
+  expect(tagsOf(services)).toContain('с друзьями');
+  // Два быстрых щелчка по самому чипу — два переключения.
+  fireEvent.click(chip, { detail: 2 });
+  expect(tagsOf(services)).not.toContain('с друзьями');
 });
 
 it('«Новый тег» shows the field; Enter creates the tag and puts it on the title', async () => {

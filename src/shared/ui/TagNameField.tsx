@@ -50,7 +50,7 @@ export function TagNameField({
           type="submit"
           aria-label={save}
           disabled={!ready}
-          className="absolute top-0 right-0 grid size-10 place-items-center rounded-lg text-accent active:scale-[0.94] disabled:pointer-events-none disabled:text-mauve-500 motion-safe:transition-transform"
+          className="absolute top-1 right-1 grid size-8 place-items-center rounded-md text-accent active:scale-[0.94] disabled:pointer-events-none disabled:text-mauve-500 motion-safe:transition-transform"
         >
           {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
           <Check size={18} strokeWidth={2.6} aria-hidden="true" />

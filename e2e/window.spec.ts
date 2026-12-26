@@ -70,13 +70,13 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(friends).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(friends).toHaveAttribute('aria-pressed', 'true');
-  // Чип самой записи — ссылка на все записи с этим тегом.
-  await expect(
-    win.getByRole('link', { name: 'С друзьями', exact: true }),
-  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(win).toBeVisible();
+  // Чип самой записи — ссылка на все записи с этим тегом; под открытым меню его не видно.
+  await expect(
+    win.getByRole('link', { name: 'С друзьями', exact: true }),
+  ).toBeVisible();
 
   await win
     .getByRole('region', { name: 'В ролях' })
