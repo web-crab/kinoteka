@@ -18,25 +18,13 @@ const SIZES =
   'auto, (max-width: 475px) 38vw, (max-width: 639px) 28vw, (max-width: 935px) 22vw, (max-width: 1023px) calc(20vw - 22px), (max-width: 1199px) calc(22vw - 65px), calc(20vw - 75px)';
 
 /**
- * Полка главной: название и, если в каталоге есть такой же список, сколько записей под него
- * подходит и ссылка туда; под ним ряд из пяти карточек, который листается вбок там, где пять
- * не помещаются. Пульт ходит по карточкам, ряд едет за фокусом.
+ * Полка главной: название, ссылкой со стрелкой, если в каталоге есть такой же список; под
+ * ним ряд из пяти карточек, который листается вбок там, где пять не помещаются. Пульт
+ * ходит по карточкам, ряд едет за фокусом.
  */
 export function ShelfRow(props: { shelf: Shelf }) {
   const { shelf } = props;
-  const name = (
-    <>
-      <span className="truncate">{shelf.name}</span>
-      {shelf.count !== undefined && (
-        <>
-          {' '}
-          <span className="font-medium text-mauve-500 tabular-nums">
-            {shelf.count}
-          </span>
-        </>
-      )}
-    </>
-  );
+  const name = <span className="truncate">{shelf.name}</span>;
   const head = 'inline-flex max-w-full items-center gap-1.5 align-top';
   return (
     <section aria-label={shelf.name}>
@@ -53,7 +41,7 @@ export function ShelfRow(props: { shelf: Shelf }) {
             <ChevronRight
               aria-hidden="true"
               size={18}
-              strokeWidth={2.2}
+              strokeWidth={3.2}
               className="flex-none text-mauve-500 group-hover:text-mauve-200"
             />
           </PlaceLink>

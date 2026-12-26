@@ -58,7 +58,7 @@ describe('the shelves of the home page', () => {
     expect(build([])).toEqual({ carousel: [], shelves: [] });
   });
 
-  it('the latest: the five added last, the newest first, whatever the type and the carousel; no count, no link', () => {
+  it('the latest: the five added last, the newest first, whatever the type and the carousel; the link opens «Напотом»', () => {
     const later = [1, 7, 3, 6, 2, 5, 4].map((d) =>
       card({ added: day(d), kind: 'cartoon' }),
     );
@@ -66,8 +66,7 @@ describe('the shelves of the home page', () => {
     expect(ids(shelf.cards)).toEqual(
       [1, 3, 5, 6, 2].map((i) => later[i]!.item.id),
     );
-    expect(shelf.count).toBeUndefined();
-    expect(shelf.to).toBeUndefined();
+    expect(toSearch(shelf.to!)).toEqual({ st: 'later' });
     // Меньше трёх — полки нет.
     expect(find(build(later.slice(0, 2)), 'latest')).toBeUndefined();
   });
@@ -163,7 +162,6 @@ describe('the shelves of the home page', () => {
     expect(new Set(ids(shelf.cards))).toEqual(
       new Set(short.map((c) => c.item.id)),
     );
-    expect(shelf.count).toBe(4);
     expect(toSearch(shelf.to!)).toEqual({
       st: 'later',
       len: 'short',
@@ -174,11 +172,10 @@ describe('the shelves of the home page', () => {
     ).toBeUndefined();
   });
 
-  it('waiting longest: the oldest added first, a title without the date left out; no count, no link', () => {
+  it('waiting longest: the oldest added first, a title without the date left out; no link', () => {
     const later = [5, 1, 0, 3, 2].map((d) => card(d ? { added: day(d) } : {}));
     const shelf = find(build(later), 'waiting')!;
     expect(shelf.cards.every((c) => c.item.added)).toBe(true);
-    expect(shelf.count).toBeUndefined();
     expect(shelf.to).toBeUndefined();
     // Сначала самые старые; запись, уже показанная выше, уступает место непоказанной.
     const twelve = [12, 1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((d) =>
@@ -201,11 +198,10 @@ describe('the shelves of the home page', () => {
     ).toEqual([]);
   });
 
-  it('the top 250 not in the catalog: in the order of the top; no count, no link', () => {
+  it('the top 250 not in the catalog: in the order of the top; no link', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
     const shelf = find(build([], unseen), 'top')!;
     expect(ids(shelf.cards)).toEqual(ids(unseen));
-    expect(shelf.count).toBeUndefined();
     expect(shelf.to).toBeUndefined();
   });
 
