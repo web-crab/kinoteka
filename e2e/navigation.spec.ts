@@ -182,7 +182,8 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
   await expect(carousel.getByRole('link').first()).toBeVisible();
   // «Недавние»: the fixture's three titles of «Напотом», the newest first.
   const latest = page.getByRole('region', { name: 'Недавние' });
-  await expect(latest.getByRole('link')).toHaveCount(3);
+  // Название полки — тоже ссылка: считаются только карточки.
+  await expect(latest.locator('a[href*="/movie/"]')).toHaveCount(3);
   // A shelf is one row of five cards: on a computer they fit as the list's grid does,
   // on a phone the row scrolls sideways.
   const top = page.getByRole('region', { name: 'Из топ-250' });
