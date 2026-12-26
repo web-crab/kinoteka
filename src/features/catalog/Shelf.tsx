@@ -32,7 +32,7 @@ function Arrow() {
       strokeWidth={2.4}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="flex-none overflow-visible text-mauve-400 group-hover:text-mauve-50 motion-safe:transition-transform motion-safe:group-hover:translate-x-[3px]"
+      className="flex-none overflow-visible text-mauve-400 group-hover:text-mauve-50"
     >
       <path d="M1 1l4 4-4 4" />
     </svg>
