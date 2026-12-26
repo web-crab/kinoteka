@@ -17,6 +17,7 @@ export function TagNameField({
   save,
   ready,
   panel,
+  round,
   standing,
   ref,
   className,
@@ -29,6 +30,8 @@ export function TagNameField({
   ready: boolean;
   /** Стоит на светлой панели (меню, лист), а не на странице или колонке. */
   panel?: boolean;
+  /** Встаёт на место круглой кнопки: в меню тегов окна фильма. */
+  round?: boolean;
   /** Одно из многих, стоит всегда. */
   standing?: boolean;
   ref?: Ref<HTMLInputElement>;
@@ -47,7 +50,8 @@ export function TagNameField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cx(
-          'block h-10 w-full rounded-lg pr-11 pl-3 text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 lg:text-[15px]',
+          'block h-10 w-full pr-11 text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 lg:text-[15px]',
+          round ? 'rounded-full pl-4' : 'rounded-lg pl-3',
           panel ? 'bg-mauve-950' : 'bg-mauve-800/60',
           !standing && 'focus:outline-none',
         )}
@@ -57,7 +61,10 @@ export function TagNameField({
           type="submit"
           aria-label={save}
           disabled={!ready}
-          className="absolute top-1 right-1 grid size-8 place-items-center rounded-md bg-accent text-mauve-950 active:scale-[0.97] disabled:pointer-events-none disabled:bg-mauve-800 disabled:text-mauve-500 motion-safe:transition-transform"
+          className={cx(
+            'absolute top-1 right-1 grid size-8 place-items-center bg-accent text-mauve-950 active:scale-[0.97] disabled:pointer-events-none disabled:bg-mauve-800 disabled:text-mauve-500 motion-safe:transition-transform',
+            round ? 'rounded-full' : 'rounded-md',
+          )}
         >
           {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
           <Check size={16} strokeWidth={3} aria-hidden="true" />

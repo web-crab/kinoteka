@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
@@ -19,20 +19,19 @@ import { TagNameField } from '../../shared/ui/TagNameField';
 
 /** Чип тега: у записи под статусами и в меню, одного размера; 40 px, как поле и корзина. */
 const CHIP =
-  'inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-10 items-center gap-1.5 rounded-full text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
-/** Пустое место под тег, пунктиром, как «Новый тег» левой колонки. */
-const EMPTY =
-  'border border-dashed border-mauve-600 text-mauve-300 hover:border-mauve-400 hover:text-mauve-50';
+/** Чип со значком слева: слева поле уже, чтобы слово стояло посередине. */
+const MARKED = 'pr-4 pl-3';
 
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
- * горят те, что стоят на записи, «+ Новый тег», который превращается в поле, и «Изменить…» —
- * лист тегов над окном. Само поле фокус не берёт: на телевизоре выехала бы клавиатура.
+ * с галочкой те, что стоят на записи, «Новый тег», на месте которого встаёт поле такой же
+ * формы и ширины, и «Изменить…» — лист тегов над окном. Второе нажатие «+ Тег» закрывает. Само поле фокус не берёт: на телевизоре выехала бы клавиатура.
  * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
  * «Назад» уводит из окна вместе с меню.
- * На компьютере — под кнопкой, 380 px, на телефоне — панель у нижнего края экрана.
+ * На компьютере — под кнопкой, 400 px, на телефоне — панель у нижнего края экрана.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
@@ -125,7 +124,6 @@ export function TagMenu(props: { item: Item }) {
 
   // Каждый раз меню открывается на первом чипе и без поля.
   const openMenu = () => {
-    if (open) return;
     setAdding(false);
     setDraft('');
     setOpen(true);
@@ -153,7 +151,10 @@ export function TagMenu(props: { item: Item }) {
           key={tag}
           to="/"
           search={{ tag: [tag] }}
-          className={cx(CHIP, 'bg-mauve-800 text-mauve-100 hover:bg-mauve-700')}
+          className={cx(
+            CHIP,
+            'bg-mauve-800 px-4 text-mauve-100 hover:bg-mauve-700',
+          )}
         >
           {tagLabel(tag)}
         </Link>
@@ -163,8 +164,12 @@ export function TagMenu(props: { item: Item }) {
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={openMenu}
-        className={cx(CHIP, EMPTY)}
+        onClick={() => (open ? close() : openMenu())}
+        className={cx(
+          CHIP,
+          MARKED,
+          'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50 aria-expanded:bg-mauve-800 aria-expanded:text-mauve-50',
+        )}
       >
         <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
         Тег
@@ -174,12 +179,14 @@ export function TagMenu(props: { item: Item }) {
           data-menu
           role="group"
           aria-label="Теги фильма"
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-[14px] lg:pb-3"
+          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[390px] lg:w-[400px] lg:rounded-[14px] lg:pb-3"
         >
+          {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}
           {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 overflow-y-auto overscroll-y-contain">
               {tags.map((tag) => {
                 const on = mine.includes(tag);
+                const Mark = on ? Check : Plus;
                 return (
                   <button
                     key={tag}
@@ -190,27 +197,30 @@ export function TagMenu(props: { item: Item }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle(tag)}
+                    // Рамка фокуса внутри: снаружи её срезал бы край прокрутки.
                     className={cx(
                       CHIP,
+                      MARKED,
+                      'focus-visible:-outline-offset-2',
                       on
-                        ? 'bg-mauve-100 text-mauve-950'
-                        : 'bg-mauve-800 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50',
+                        ? 'bg-mauve-700 text-mauve-50'
+                        : 'bg-mauve-800/60 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
                     )}
                   >
+                    {/* Плюс и галочка одной ширины: нажатый чип не сдвигает соседей. */}
+                    <Mark
+                      size={16}
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                      className={cx('flex-none', !on && 'text-mauve-500')}
+                    />
                     {tagLabel(tag)}
                   </button>
                 );
               })}
             </div>
           )}
-          <div
-            className={cx(
-              // Высота поля (40 px, не считая отступа над строкой): «Новый тег» превращается
-              // в него, и меню не растёт.
-              'box-content flex min-h-10 items-center justify-between gap-2',
-              tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
-            )}
-          >
+          <div className="flex flex-none items-center gap-1.5">
             {adding ? (
               <form
                 className="flex-1"
@@ -224,32 +234,36 @@ export function TagMenu(props: { item: Item }) {
                   onChange={setDraft}
                   save="Добавить"
                   panel
+                  round
                   ready={Boolean(name)}
                 />
               </form>
             ) : (
-              <>
-                <button
-                  ref={addRef}
-                  type="button"
-                  onClick={() => setAdding(true)}
-                  className={cx(CHIP, EMPTY)}
-                >
-                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                  Новый тег
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    openSheet({ to: '/tags' });
-                  }}
-                  className="inline-flex h-10 items-center rounded-lg px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
-                >
-                  Изменить…
-                </button>
-              </>
+              <button
+                ref={addRef}
+                type="button"
+                onClick={() => setAdding(true)}
+                className="flex h-10 flex-1 items-center justify-between gap-2 rounded-full border border-dashed border-mauve-700 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:border-mauve-500 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+              >
+                Новый тег
+                <Plus
+                  size={18}
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                  className="flex-none"
+                />
+              </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                openSheet({ to: '/tags' });
+              }}
+              className="inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
+            >
+              Изменить…
+            </button>
           </div>
         </div>
       )}
