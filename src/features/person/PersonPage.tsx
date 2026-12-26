@@ -239,8 +239,7 @@ export function PersonPage(props: {
             )}
             {born.dates && (
               <div>
-                {born.dates}{' '}
-                <span className="text-mauve-400">{born.age}</span>
+                {born.dates} <span className="text-mauve-400">{born.age}</span>
               </div>
             )}
             {p.place && (
