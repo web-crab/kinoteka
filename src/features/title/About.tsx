@@ -6,7 +6,7 @@ export function About(props: { text: string }) {
   return (
     <section aria-label="О чём" className="min-w-0 flex-1">
       <h3 className={HEAD}>О чём</h3>
-      <p className="m-0 max-w-[65ch] text-base leading-relaxed text-mauve-100 @min-[1400px]:text-xl">
+      <p className="m-0 max-w-[65ch] text-base leading-relaxed text-mauve-100">
         {props.text}
       </p>
     </section>
