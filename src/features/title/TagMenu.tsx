@@ -234,7 +234,6 @@ export function TagMenu(props: { item: Item }) {
                   onChange={setDraft}
                   save="Добавить"
                   panel
-                  round
                   ready={Boolean(name)}
                 />
               </form>
@@ -243,7 +242,7 @@ export function TagMenu(props: { item: Item }) {
                 ref={addRef}
                 type="button"
                 onClick={() => setAdding(true)}
-                className="flex h-10 flex-1 items-center justify-between gap-2 rounded-full border border-dashed border-mauve-700 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:border-mauve-500 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+                className="flex h-10 flex-1 items-center justify-between gap-2 rounded-lg border border-dashed border-mauve-700 px-[11px] text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:border-mauve-500 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
               >
                 Новый тег
                 <Plus
@@ -260,7 +259,7 @@ export function TagMenu(props: { item: Item }) {
                 close();
                 openSheet({ to: '/tags' });
               }}
-              className="inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
+              className="inline-flex h-10 flex-none items-center rounded-lg px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
             >
               Изменить…
             </button>
