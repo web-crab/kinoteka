@@ -23,7 +23,7 @@ function Lines(props: { names: readonly string[]; won: boolean }) {
   return (
     <ul
       className={cx(
-        'm-0 mt-0.5 list-none p-0 text-[15px] leading-snug',
+        'm-0 mt-0.5 list-none p-0 text-sm leading-snug',
         props.won ? 'text-mauve-200' : 'text-mauve-400',
       )}
     >

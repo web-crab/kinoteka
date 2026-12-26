@@ -238,7 +238,9 @@ export function PersonPage(props: {
               </div>
             )}
             {born && <div>{born}</div>}
-            {p.place && <div className="text-mauve-400">{p.place}</div>}
+            {p.place && (
+              <div className="text-mauve-400 lg:basis-full">{p.place}</div>
+            )}
             <Links links={p.links} className="flex @min-[904px]:hidden" />
           </div>
           <Awards person={p} />
