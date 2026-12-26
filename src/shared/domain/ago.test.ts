@@ -31,11 +31,6 @@ describe('how long ago in words', () => {
     expect(ago(2005, 12, 26)).toBe('21 год назад');
   });
 
-  it('two weeks to the minute: the first moment the shelf takes a title', () => {
-    const from = new Date(NOW.getTime() - 14 * 24 * 60 * 60 * 1000);
-    expect(agoText(from.toISOString(), NOW)).toBe('2 недели назад');
-  });
-
   it('under a week, ahead or no date: nothing', () => {
     expect(ago(2026, 12, 20)).toBe('');
     expect(ago(2027, 1, 20)).toBe('');

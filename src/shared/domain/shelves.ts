@@ -12,8 +12,6 @@ export interface Shelf {
   /** «Давно ждут». */
   name: string;
   cards: readonly Card[];
-  /** «Давно ждут»: когда положили каждую из `cards`, по порядку: «2 года назад». */
-  ages?: readonly string[];
   /** Список, из которого собрана полка: туда ведёт название. */
   to?: CatalogPlace;
 }
@@ -82,6 +80,9 @@ export function shelves(from: {
   // Записи без даты полкам по дате не нужны.
   const listed = from.later.filter((c) => listedAt(c.item));
 
+  /** Записи, которых на странице ещё нет. */
+  const unshown = (all: readonly Card[]) =>
+    all.filter((c) => !shown.has(c.item.id));
   /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
   const row = (all: readonly Card[]): Card[] => {
     const taken = new Set<Card>();
@@ -95,38 +96,38 @@ export function shelves(from: {
       }
       return undefined;
     };
-    const fresh = all.filter((c) => !shown.has(c.item.id));
+    const fresh = unshown(all);
     const cards = ROW.map((kind) => take(fresh, [kind])).map(
       (card) => card ?? take(fresh, INSTEAD) ?? take(all, INSTEAD),
     );
     return cards.filter((c) => c !== undefined);
   };
-  /** Пять самых старых: сперва записи, которых на странице ещё нет; стоят по давности. */
-  const oldest = (all: readonly Card[]): Card[] => {
-    const isShown = (c: Card) => shown.has(c.item.id);
-    const picked = new Set(
-      [...all.filter((c) => !isShown(c)), ...all.filter(isShown)].slice(
-        0,
-        LONGEST,
-      ),
-    );
-    return all.filter((c) => picked.has(c));
+  /**
+   * «Давно ждут»: самые старые, сперва записи, которых на странице ещё нет; стоят по
+   * давности, у каждой её срок. Меньше `LONGEST` — пусто.
+   */
+  const waiting = (): Card[] => {
+    const long = listed
+      .filter((c) => now.getTime() - Date.parse(listedAt(c.item)) >= LONG)
+      .reverse();
+    if (long.length < LONGEST) return [];
+    const picked = [...new Set([...unshown(long), ...long])].slice(0, LONGEST);
+    return long
+      .filter((c) => picked.includes(c))
+      .map((c) => ({ ...c, ago: agoText(listedAt(c.item), now) }));
   };
+  /** Полка из готового ряда. */
   const shelf = (
     key: string,
     name: string,
-    all: readonly Card[],
+    cards: readonly Card[],
     to?: CatalogPlace,
-    cards = row(all),
   ): Shelf[] => {
-    if (all.length < SHELF_MIN) return [];
+    if (cards.length < SHELF_MIN) return [];
     for (const c of cards) shown.add(c.item.id);
     return [{ key, name, cards, to }];
   };
 
-  const long = listed
-    .filter((c) => now.getTime() - Date.parse(listedAt(c.item)) >= LONG)
-    .reverse();
   const best = byScore(from.later);
   const byChance = (cards: readonly Card[]) =>
     [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
@@ -135,22 +136,15 @@ export function shelves(from: {
   const carousel = pool.length < SHELF_MIN ? [] : row(pool);
   for (const c of carousel) shown.add(c.item.id);
   const list = [
-    ...shelf('latest', 'Недавние', listed, LATER, listed.slice(0, LATEST)),
+    ...shelf('latest', 'Недавние', listed.slice(0, LATEST), LATER),
     ...shelf(
       'short',
       'До двух часов',
-      refineCards(best, SHORT, 'all'),
+      row(refineCards(best, SHORT, 'all')),
       SHORT_LATER,
     ),
-    ...(long.length < LONGEST
-      ? []
-      : shelf('waiting', 'Давно ждут', long, undefined, oldest(long)).map(
-          (s) => ({
-            ...s,
-            ages: s.cards.map((c) => agoText(listedAt(c.item), now)),
-          }),
-        )),
-    ...shelf('top', 'Из топ-250', from.unseen),
+    ...shelf('waiting', 'Давно ждут', waiting()),
+    ...shelf('top', 'Из топ-250', row(from.unseen)),
   ];
   return { carousel, shelves: list };
 }

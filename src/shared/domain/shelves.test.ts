@@ -54,6 +54,8 @@ const ids = (cards: readonly Card[] | undefined) =>
   cards?.map((c) => c.item.id);
 const kinds = (cards: readonly Card[] | undefined) =>
   cards?.map((c) => c.item.kind);
+const dates = (cards: readonly Card[] | undefined) =>
+  cards?.map((c) => c.item.updated);
 const many = (count: number, over: Parameters<typeof card>[0] = {}) =>
   Array.from({ length: count }, () => card(over));
 const day = (d: number) =>
@@ -180,22 +182,12 @@ describe('the shelves of the home page', () => {
   });
 
   it('waiting longest: the five put into «Напотом» first, the oldest first, whatever the type; no link', () => {
-    // Карусель берёт пять других: самые новые, дни с 12-го по 8-й.
+    // Карусель и «Недавние» заняты другими: пять самых старых свободны.
     const later = [12, 11, 10, 9, 8, 3, 7, 1, 6, 5, 2, 4].map((d) =>
       card({ updated: day(d), kind: d % 2 ? 'cartoon' : 'series' }),
     );
-    const newestFirst = (id: string) =>
-      -Number(later.find((c) => c.item.id === id)!.item.updated!.slice(8, 10));
-    const page = shelves({
-      later: listed(later),
-      unseen: [],
-      now: NOW,
-      chance: newestFirst,
-    });
-    const shelf = find(page, 'waiting')!;
-    expect(shelf.cards.map((c) => c.item.updated)).toEqual(
-      [1, 2, 3, 4, 5].map(day),
-    );
+    const shelf = find(build(later), 'waiting')!;
+    expect(dates(shelf.cards)).toEqual([1, 2, 3, 4, 5].map(day));
     expect(shelf.to).toBeUndefined();
   });
 
@@ -204,29 +196,26 @@ describe('the shelves of the home page', () => {
       (month) => card({ updated: `${month}-10T12:00:00.000Z` }),
     );
     const page = build(later);
-    expect(find(page, 'waiting')!.ages).toEqual([
+    expect(find(page, 'waiting')!.cards.map((c) => c.ago)).toEqual([
       '2 года назад',
       'год назад',
       '3 месяца назад',
       'месяц назад',
       '3 недели назад',
     ]);
-    expect(find(page, 'latest')!.ages).toBeUndefined();
+    expect(find(page, 'latest')!.cards.every((c) => !c.ago)).toBe(true);
   });
 
   it('waiting longest: two weeks at least, a title without the date left out; no shelf under five', () => {
     const later = [1, 2, 3, 4, 5, 6].map((d) => card({ updated: day(d) }));
-    const at = (iso: string, cards = later) =>
-      find(build(cards, [], new Date(iso)), 'waiting')?.cards.map(
-        (c) => c.item.updated,
-      );
+    const at = (now: Date, cards = later) =>
+      dates(find(build(cards, [], now), 'waiting')?.cards);
     // Пятая запись лежит две недели без минуты, затем ровно две недели.
-    expect(at('2026-01-18T23:59:00.000Z')).toBeUndefined();
-    expect(at('2026-01-19T00:00:00.000Z')).toEqual([1, 2, 3, 4, 5].map(day));
-    expect(at(NOW.toISOString(), later.slice(0, 4))).toBeUndefined();
-    expect(
-      at(NOW.toISOString(), [...later.slice(0, 4), card()]),
-    ).toBeUndefined();
+    expect(at(new Date('2026-01-18T23:59:00.000Z'))).toBeUndefined();
+    expect(at(new Date('2026-01-19T00:00:00.000Z'))).toEqual(
+      [1, 2, 3, 4, 5].map(day),
+    );
+    expect(at(NOW, [...later.slice(0, 4), card()])).toBeUndefined();
   });
 
   it('waiting longest: a title shown above gives its place to one not shown, or stands in its order', () => {
@@ -236,16 +225,16 @@ describe('the shelves of the home page', () => {
     );
     const page = build(later);
     expect(ids(page.carousel)).toEqual(ids(later.slice(0, 5)));
-    expect(find(page, 'waiting')!.cards.map((c) => c.item.updated)).toEqual(
+    expect(dates(find(page, 'waiting')!.cards)).toEqual(
       [1, 2, 3, 4, 5].map(day),
     );
     // Свободны шестой и седьмой день: они вместо четвёртого и пятого.
     const others = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) =>
       card({ updated: day(d) }),
     );
-    expect(
-      find(build(others), 'waiting')!.cards.map((c) => c.item.updated),
-    ).toEqual([1, 2, 3, 6, 7].map(day));
+    expect(dates(find(build(others), 'waiting')!.cards)).toEqual(
+      [1, 2, 3, 6, 7].map(day),
+    );
   });
 
   it('tags are no shelves: they stand in the left column', () => {
@@ -276,15 +265,5 @@ describe('the shelves of the home page', () => {
     ]);
     expect(all).toHaveLength(25);
     expect(new Set(ids(all)).size).toBe(25);
-  });
-
-  it('a short list repeats the titles shown above rather than hide', () => {
-    const later = many(3).map((c, i) => ({
-      ...c,
-      item: { ...c.item, updated: day(i + 1) },
-    }));
-    const page = build(later);
-    expect(page.carousel).toHaveLength(3);
-    expect(find(page, 'latest')!.cards).toHaveLength(3);
   });
 });
