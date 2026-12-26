@@ -51,7 +51,7 @@ export function StatusRow(props: {
                       'group justify-center gap-1.5',
                       on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
                     )
-                  : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1 lg:text-[15px]',
+                  : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px]',
               ),
             )}
           >

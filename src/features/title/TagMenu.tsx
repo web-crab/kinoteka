@@ -18,7 +18,7 @@ import { TagNameField } from '../../shared/ui/TagNameField';
 
 /** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
-  'inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
 /**
  * Под открытым меню компьютера: длинный ряд чипов торчал бы из-под панели справа, а Tab и
@@ -172,7 +172,7 @@ export function TagMenu(props: { item: Item }) {
         onClick={() => (open ? close() : openMenu())}
         className={cx(
           CHIP,
-          'bg-mauve-900 pl-3 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
+          'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
           open && COVERED,
         )}
       >
