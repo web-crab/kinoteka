@@ -46,24 +46,19 @@ function Arrow() {
  */
 export function ShelfRow(props: { shelf: Shelf }) {
   const { shelf } = props;
-  const name = <span className="truncate">{shelf.name}</span>;
-  const head = 'inline-flex max-w-full items-baseline gap-[9px] align-top';
   return (
     <section aria-label={shelf.name}>
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         {shelf.to ? (
           <PlaceLink
             to={shelf.to}
-            className={cx(
-              head,
-              'group rounded-md no-underline active:scale-[0.97] motion-safe:transition-transform',
-            )}
+            className="group inline-flex max-w-full items-baseline gap-[9px] rounded-md align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
           >
-            {name}
+            <span className="truncate">{shelf.name}</span>
             <Arrow />
           </PlaceLink>
         ) : (
-          <span className={head}>{name}</span>
+          <span className="block truncate">{shelf.name}</span>
         )}
       </h3>
       {/* Поле и отступ против него — место для рамки фокуса карточки, которую срезал бы ряд с

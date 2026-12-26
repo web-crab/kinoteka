@@ -11,7 +11,7 @@ export interface Shelf {
   /** «Давно ждут». */
   name: string;
   cards: readonly Card[];
-  /** Список, куда ведёт название: записи полки в её порядке. */
+  /** Список, из которого собрана полка: туда ведёт название. */
   to?: CatalogPlace;
 }
 
@@ -42,13 +42,13 @@ const byScore = (cards: readonly Card[]): Card[] =>
 
 /** Выбор чипа «До 2 ч»: подходят фильмы и мультфильмы. */
 const SHORT = { len: 'short' };
-/** Всё «Напотом»: сначала изменённые последними, там ведёт полка недавних. */
+/** Всё «Напотом»: сначала изменённые последними, туда ведут «Недавние». */
 const LATER = {
   view: { st: 'later', kd: 'all' },
   searching: false,
   q: '',
 } as const;
-/** Место полки коротких: всё «Напотом» с этим чипом, сначала лучшие. */
+/** Туда ведёт «До двух часов». */
 const SHORT_LATER = withRefine(LATER, SHORT, 'score');
 
 /**
@@ -61,14 +61,16 @@ const SHORT_LATER = withRefine(LATER, SHORT, 'score');
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
  */
 export function shelves(from: {
+  /** В порядке списка (`visibleItems`): по `listedAt`, новые первыми. */
   later: readonly Card[];
   unseen: readonly Card[];
   chance(id: string): number;
 }): HomePage {
   const { chance } = from;
   const shown = new Set<string>();
-  // `later` идёт по дате попадания в «Напотом», новые первыми; без даты записи полкам не нужны.
+  // Записи без даты полкам по дате не нужны.
   const listed = from.later.filter((c) => listedAt(c.item));
+
   /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
   const row = (all: readonly Card[]): Card[] => {
     const taken = new Set<Card>();
@@ -92,11 +94,10 @@ export function shelves(from: {
     key: string,
     name: string,
     all: readonly Card[],
-    to?: Shelf['to'],
-    pick = row,
+    to?: CatalogPlace,
+    cards = row(all),
   ): Shelf[] => {
     if (all.length < SHELF_MIN) return [];
-    const cards = pick(all);
     for (const c of cards) shown.add(c.item.id);
     return [{ key, name, cards, to }];
   };
@@ -109,9 +110,7 @@ export function shelves(from: {
   const carousel = pool.length < SHELF_MIN ? [] : row(pool);
   for (const c of carousel) shown.add(c.item.id);
   const list = [
-    ...shelf('latest', 'Недавние', listed, LATER, (all) =>
-      all.slice(0, LATEST),
-    ),
+    ...shelf('latest', 'Недавние', listed, LATER, listed.slice(0, LATEST)),
     ...shelf(
       'short',
       'До двух часов',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './card';
+import { listedAt } from './filters';
 import { toSearch } from './place';
 import { shelves, type Shelf } from './shelves';
 import type { Item, Kind } from './types';
@@ -42,9 +43,7 @@ function card(
 const asMade = (id: string) => Number(id.split(':')[1]);
 /** «Напотом», как его отдаёт список: положенные последними первыми. */
 const listed = (cards: Card[]) =>
-  [...cards].sort((a, b) =>
-    (b.item.updated ?? '').localeCompare(a.item.updated ?? ''),
-  );
+  [...cards].sort((a, b) => listedAt(b.item).localeCompare(listedAt(a.item)));
 const build = (later: Card[], unseen: Card[] = []) =>
   shelves({ later: listed(later), unseen, chance: asMade });
 const find = (page: { shelves: Shelf[] }, key: string) =>
@@ -178,7 +177,9 @@ describe('the shelves of the home page', () => {
   });
 
   it('waiting longest: the longest in «Напотом» first, a title without the date left out; no link', () => {
-    const later = [5, 1, 0, 3, 2].map((d) => card(d ? { updated: day(d) } : {}));
+    const later = [5, 1, 0, 3, 2].map((d) =>
+      card(d ? { updated: day(d) } : {}),
+    );
     const shelf = find(build(later), 'waiting')!;
     expect(shelf.cards.every((c) => c.item.updated)).toBe(true);
     expect(shelf.to).toBeUndefined();
