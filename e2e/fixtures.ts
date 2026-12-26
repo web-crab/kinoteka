@@ -25,7 +25,7 @@ export { expect };
 /** Входит с паролем тестового файла входа. */
 export async function login(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Вход' });
-  await dialog.getByLabel('Пароль').fill('kinoteka-test');
+  await dialog.getByLabel('Пароль').fill('test');
   await dialog.getByRole('button', { name: 'Войти' }).click();
   await expect(dialog).toBeHidden();
 }

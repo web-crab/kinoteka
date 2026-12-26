@@ -17,11 +17,11 @@ const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
     ?.tags ?? [];
 const menu = () => screen.queryByRole('group', { name: 'Теги фильма' });
 const plus = () => within(win()).getByRole('button', { name: 'Тег' });
-/** A tag of the title: its chip under the lists, a link; the menu's of the same name is a button. */
+/** Тег записи: чип-ссылка под списками; одноимённый в меню — кнопка. */
 const filmChip = (name: string) => within(win()).queryByRole('link', { name });
 const pressed = (el: HTMLElement) => el.getAttribute('aria-pressed');
 
-/** The header with the tags comes with TMDB's answer. */
+/** Шапка с тегами приходит с ответом TMDB. */
 const loaded = () => within(win()).findByRole('button', { name: 'Тег' });
 
 async function openMenu(user: Awaited<ReturnType<typeof renderApp>>['user']) {
@@ -29,13 +29,13 @@ async function openMenu(user: Awaited<ReturnType<typeof renderApp>>['user']) {
   return within(menu()!);
 }
 
-/** The address without the base and the step of history. */
+/** Адрес без базового пути и шаг истории. */
 const at = (router: AppRouter) => ({
   path: router.state.location.pathname,
   step: router.state.location.state.__TSR_index,
 });
 
-/** Матрица with two tags, the second not the first of the catalog. */
+/** «Матрица» с двумя тегами, второй — не первый в каталоге. */
 function twoTags() {
   const catalog = fix(structuredClone(fixture));
   const matrix = catalog.items.find((i) => i.id === 'movie:603')!;
@@ -53,7 +53,7 @@ it("a title's chip leads to every title with the tag, of all lists and types: a 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(at(router)).toEqual({ path: '/', step: 1 });
   expect(router.state.location.search).toEqual({ tag: ['однажды'] });
-  // «Назад» brings the window back, over the list it was opened from.
+  // «Назад» возвращает окно над списком, из которого его открыли.
   act(() => router.history.back());
   await waitFor(() => expect(at(router).path).toBe('/movie/603'));
   expect(router.state.location.search).toMatchObject({ st: 'liked' });
@@ -97,7 +97,7 @@ it('a name that exists, in any case, puts that tag on and makes no new one', asy
   await user.type(m.getByRole('textbox', { name: FIELD }), 'Однажды');
   await user.click(m.getByRole('button', { name: ADD }));
   expect(tagsOf(services)).toContain('однажды');
-  // One on the title already stays on.
+  // Тот, что уже стоит на записи, остаётся.
   await user.click(m.getByRole('button', { name: NEW }));
   await user.type(m.getByRole('textbox', { name: FIELD }), 'пересмотреть');
   await user.click(m.getByRole('button', { name: ADD }));
@@ -160,28 +160,6 @@ it('the menu is no step of history: «Назад» leaves the window', async () 
   expect(at(router)).toEqual({ path: '/', step: 0 });
 });
 
-it('«Изменить…» opens the tags sheet over the title; «Назад» returns to it', async () => {
-  const { user, router } = await renderApp({
-    path: '/movie/603',
-    beneath: ['/'],
-  });
-  const m = await openMenu(user);
-  await user.click(m.getByRole('button', { name: 'Изменить…' }));
-  // Лист — отдельный шаг, над окном.
-  await waitFor(() =>
-    expect(at(router)).toEqual({
-      path: '/movie/603/tags',
-      step: 2,
-    }),
-  );
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
-  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
-  act(() => router.history.back());
-  expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
-  expect(at(router)).toEqual({ path: '/movie/603', step: 1 });
-  expect(menu()).toBeNull();
-});
-
 it('a left-column click with the menu open lands on the catalog', async () => {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) =>
@@ -203,7 +181,7 @@ it('a left-column click with the menu open lands on the catalog', async () => {
   await openMenu(user);
   await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  // A step of the catalog over the window's.
+  // Шаг каталога поверх шага окна.
   await waitFor(() => expect(at(router)).toEqual({ path: '/', step: 2 }));
 });
 

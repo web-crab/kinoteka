@@ -137,20 +137,6 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
   await expect(faces).toHaveCount(6);
 });
 
-test('the tags sheet from the menu opens with no field in focus', async ({
-  page,
-}) => {
-  const win = await openMatrix(page);
-  await win.getByRole('button', { name: 'Тег', exact: true }).click();
-  await page
-    .getByRole('group', { name: 'Теги фильма' })
-    .getByRole('button', { name: 'Изменить…' })
-    .click();
-  const sheet = page.getByRole('dialog', { name: 'Теги' });
-  // Диалог сам ставит фокус в первое поле, и на телевизоре выезжает клавиатура.
-  await expect(sheet.getByRole('heading', { name: 'Теги' })).toBeFocused();
-});
-
 test('on a computer the window stands right of the left column, which still works', async ({
   page,
 }) => {

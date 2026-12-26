@@ -4,7 +4,7 @@ import { renderApp } from '../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
-/** A computer: the left column stays usable beside the window. */
+/** Компьютер: левая колонка рядом с окном работает. */
 function wide() {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) =>
@@ -27,7 +27,7 @@ it('a title opens in a window, not a modal dialog; the list under it is inert', 
   expect(win.tagName).toBe('SECTION');
   expect(document.querySelector('dialog[open]')).toBeNull();
   expect(document.querySelector('main')).toHaveAttribute('inert');
-  // A phone: the window covers the header and the bottom bar too.
+  // Телефон: окно закрывает и шапку, и нижнюю полосу.
   expect(document.querySelector('header')).toHaveAttribute('inert');
 });
 
@@ -79,13 +79,13 @@ it('a sheet over the window closes back to it', async () => {
   });
   await screen.findByRole('dialog', { name: 'Матрица' });
   await act(() =>
-    router.navigate({ to: '/movie/$id/tags', params: { id: 603 } }),
+    router.navigate({ to: '/movie/$id/settings', params: { id: 603 } }),
   );
-  expect(await screen.findByRole('heading', { name: 'Теги' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeVisible();
   expect(document.querySelector('dialog[open]')).not.toBeNull();
-  // The window stays under the sheet.
+  // Окно остаётся под листом.
   expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeInTheDocument();
-  // jsdom sends no «cancel» on Esc: the browser's own, by hand. It closes the sheet alone.
+  // jsdom по Esc не шлёт «cancel», как браузер: шлём сами. Закрывается только лист.
   act(() => {
     document
       .querySelector('dialog[open]')!

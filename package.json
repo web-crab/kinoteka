@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 8792 --strictPort",
     "dev:real": "vite --mode real --port 8793 --strictPort",
+    "dev:data": "node -e \"import('vite').then((v) => v.runnerImport('./scripts/dev-data.ts'))\"",
     "build": "tsc --noEmit && vite build && cp dist/index.html dist/404.html",
     "build:e2e": "vite build --mode e2e --outDir dist-e2e && cp dist-e2e/index.html dist-e2e/404.html",
     "preview:e2e": "vite preview --mode e2e --outDir dist-e2e --port 4173 --strictPort",
