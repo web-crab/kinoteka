@@ -34,8 +34,11 @@ export interface MemoryFile {
   date: string;
   /** IMDb's titles by TMDB id: TMDB numbers films (movie) and series (tv) apart. */
   titles: Record<Media, PackedTitles>;
-  /** TMDB id of a film → [Oscars won, nominations]. */
-  oscars: Record<string, [number, number]>;
+  /**
+   * «Оскары» с категориями. В файле, собранном до 26.12.2026, — только числа: номер фильма
+   * на TMDB → [победы, номинации].
+   */
+  oscars: PrizesFile | Record<string, [number, number]>;
   /** The Golden Globes; a file built before 24.12.2026 has none. */
   globes?: PrizesFile;
   /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
@@ -105,6 +108,18 @@ function prizeOf(
   };
 }
 
+/** «Оскары» прежнего файла, без категорий: он лежит на устройстве, пока не придёт новый. */
+function oscarCount(
+  file: Record<string, [number, number]>,
+  title: Title,
+): Award | null {
+  const [won, noms] = (title.media === 'movie' && file[title.tmdb]) || [0, 0];
+  return won || noms ? toAward('oscar', won > 0, won || noms) : null;
+}
+
+const hasCategories = (file: MemoryFile['oscars']): file is PrizesFile =>
+  'cats' in file;
+
 const toRecord = (e: TopEntry, kind: Kind): Item => {
   const media = mediaOf(kind);
   return {
@@ -144,12 +159,10 @@ export function readMemory(raw: unknown): Memory | null {
   return {
     title: (title) => readRow(tables[title.media], title.tmdb),
     awards(title) {
-      const [won, nominated] = (title.media === 'movie' &&
-        oscars[title.tmdb]) || [0, 0];
-      const oscar =
-        won || nominated ? toAward('oscar', won > 0, won || nominated) : null;
       return [
-        oscar,
+        hasCategories(oscars)
+          ? prizeOf('oscar', oscars, title)
+          : oscarCount(oscars, title),
         prizeOf('emmy', raw.emmys, title),
         prizeOf('globe', raw.globes, title),
       ].filter((a) => a !== null);

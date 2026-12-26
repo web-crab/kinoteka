@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fishburne from '../../backend/fixtures/wikidata/nm0000401.json';
 import matrix from '../../backend/fixtures/wikidata/tt0133093.json';
 import type { WikidataAnswer } from './client';
-import { awardsOf, categoryName, filmAwards } from './map';
+import { awardsOf, categoryName } from './map';
 
 describe('categoryName', () => {
   const cases: [string, string, string][] = [
@@ -121,12 +121,5 @@ describe('awardsOf', () => {
       tmdb: null,
     });
     expect(entries[3]!.category).toBe('Мужская роль');
-  });
-});
-
-it('filmAwards names the categories without «Лучший» and sorts them by that name', () => {
-  expect(filmAwards(awardsOf(matrix as WikidataAnswer), 'oscar')).toEqual({
-    wins: ['Визуальные эффекты', 'Звук', 'Звуковой монтаж', 'Монтаж'],
-    noms: [],
   });
 });

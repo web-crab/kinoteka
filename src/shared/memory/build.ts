@@ -215,26 +215,3 @@ export function remembered(titles: Iterable<Title>): Title[] {
   }
   return kept;
 }
-
-const csvRows = (csv: string) =>
-  csv
-    .split(/\r?\n/)
-    .slice(1)
-    .map((line) => line.split(','))
-    .flatMap(([id, n]) => {
-      const imdb = idOf(id);
-      return imdb === null ? [] : [[imdb, Number(n)] as const];
-    });
-
-/** Wikidata's two answers (CSV «imdb,count»): Oscars won and nominated, by IMDb number. */
-export function oscarsFrom(
-  won: string,
-  nominated: string,
-): Record<string, [number, number]> {
-  const out: Record<string, [number, number]> = {};
-  for (const [imdb, n] of csvRows(won)) out[imdb] = [n, 0];
-  for (const [imdb, n] of csvRows(nominated)) {
-    out[imdb] = [out[imdb]?.[0] ?? 0, n];
-  }
-  return out;
-}

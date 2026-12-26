@@ -7,7 +7,7 @@ import { awardsOf } from './map';
 const FRESH = 24 * 24 * 60 * 60 * 1000;
 
 /**
- * The Oscars and Emmys of a title or a person. The parsed list is kept (a few hundred
+ * The Oscars and Emmys of a person (a title's are in the memory). The parsed list is kept (a few hundred
  * bytes, not the answer) and stays fresh as long as a timer waits, near the month the disk
  * keeps it: awards change once a year. No retry: the service is slow and a second try
  * would only keep the window waiting.
@@ -25,7 +25,7 @@ export function awardsOptions(
   });
 }
 
-/** The Oscars and Emmys of an IMDb id: a title's or a person's; nothing without one. */
+/** The Oscars and Emmys of a person by the IMDb id; nothing without one. */
 export function useAwards(imdbId: string | null | undefined) {
   return useQuery(awardsOptions(useWikidata(), imdbId));
 }

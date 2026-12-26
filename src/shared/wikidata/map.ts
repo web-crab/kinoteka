@@ -109,16 +109,3 @@ export function awardsOf(answer: WikidataAnswer): AwardEntry[] {
     })
     .sort((a, b) => order(a).localeCompare(order(b)));
 }
-
-/** A title's own categories of one award, wins and nominations apart, by name. */
-export function filmAwards(
-  entries: readonly AwardEntry[],
-  award: AwardName,
-): { wins: string[]; noms: string[] } {
-  const names = (won: boolean) =>
-    entries
-      .filter((e) => e.name === award && e.won === won)
-      .map((e) => e.category)
-      .sort((a, b) => a.localeCompare(b, 'ru'));
-  return { wins: names(true), noms: names(false) };
-}

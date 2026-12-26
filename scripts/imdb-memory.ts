@@ -23,7 +23,6 @@ import {
   KINDS,
   MIN_VOTES,
   mediaOf,
-  oscarsFrom,
   readBasics,
   readEpisode,
   readRatings,
@@ -41,18 +40,17 @@ import {
 } from '../src/shared/memory/emmys.ts';
 import {
   gatherGlobes,
+  keepOscars,
   keepPrizes,
   packPrizes,
   type PrizeEntry,
 } from '../src/shared/memory/globes.ts';
 import {
-  askWikidata,
   buildMemoryFile,
   fillTop,
   findOnTmdb,
-  OSCAR_CATEGORIES,
-  oscarQueries,
 } from '../src/shared/memory/job.ts';
+import { gatherOscars } from '../src/shared/memory/oscars.ts';
 import { imdbId } from '../src/shared/memory/codec.ts';
 import {
   findLink,
@@ -203,21 +201,6 @@ tops.all.slice(0, 30).forEach(([kind, place], i) => {
   console.log(`${String(i + 1).padStart(3)}. ${e.title} (${e.year}) ${kind}`);
 });
 
-const categories = (await askWikidata(OSCAR_CATEGORIES, fetch))
-  .split(/\r?\n/)
-  .flatMap((l) => {
-    const m = /entity\/(Q\d+)/.exec(l);
-    return m ? [`wd:${m[1]}`] : [];
-  });
-const [wonQuery, nominatedQuery] = oscarQueries(categories);
-const oscars = oscarsFrom(
-  await askWikidata(wonQuery, fetch),
-  await askWikidata(nominatedQuery, fetch),
-);
-console.log(
-  `\n«Оскары»: ${categories.length} категорий, ${Object.keys(oscars).length} фильмов, ${took()}`,
-);
-
 const emmys = numberedEmmys(shows.values(), names.get);
 console.log(
   `«Эмми»: ${emmys.entries.length} наград и номинаций с номером IMDb, без него ${emmys.lost.length} сериалов и передач. Больше всего наград у: ${emmys.lost
@@ -227,21 +210,29 @@ console.log(
     .join('; ')}`,
 );
 
-// The Golden Globes. The Wikipedia is not to stop the month's scores: when it fails, last
-// month's Globes stay in the file.
-let globes: PrizeEntry[] | null = null;
-try {
-  const { ceremonies, read, entries } = await gatherGlobes(
-    new Date().getUTCFullYear(),
-    fetch,
-  );
-  globes = entries;
-  console.log(
-    `«Глобусы»: ${ceremonies} церемоний, ${entries.length} из ${read} записей с номером IMDb, ${took()}`,
-  );
-} catch (e) {
-  console.log(`«Глобусы»: не вышло (${String(e)}), остаётся прошлый месяц`);
+// «Оскары» и «Глобусы» из Википедии. Она не должна сорвать оценки месяца: не вышло —
+// в файле остаётся премия прошлого месяца.
+async function fromWikipedia(
+  name: string,
+  gather: typeof gatherGlobes,
+): Promise<PrizeEntry[] | null> {
+  try {
+    const { ceremonies, read, entries } = await gather(
+      new Date().getUTCFullYear(),
+      fetch,
+    );
+    console.log(
+      `${name}: ${ceremonies} церемоний, ${entries.length} из ${read} записей с номером IMDb, ${took()}`,
+    );
+    return entries;
+  } catch (e) {
+    console.log(`${name}: не вышло (${String(e)}), остаётся прошлый месяц`);
+    return null;
+  }
 }
+// По очереди: Википедия не любит частых запросов.
+const oscars = await fromWikipedia('«Оскары»', gatherOscars);
+const globes = await fromWikipedia('«Глобусы»', gatherGlobes);
 
 // IMDb → TMDB: the rated titles and those with prizes, asked once and kept between months.
 const links = readLinks(
@@ -252,8 +243,9 @@ const wanted = [
   ...titles.filter((t) => t.votes >= MIN_VOTES),
   ...[
     ...new Set([
-      ...Object.keys(oscars).map(Number),
-      ...[...(globes ?? []), ...emmys.entries].flatMap((e) => e.imdb ?? []),
+      ...[...(oscars ?? []), ...(globes ?? []), ...emmys.entries].flatMap(
+        (e) => e.imdb ?? [],
+      ),
     ]),
   ]
     .filter((imdb) => !kept.has(imdb))
@@ -294,7 +286,7 @@ const file = buildMemoryFile({
   titles,
   links,
   episodes,
-  oscars,
+  oscars: keepOscars(oscars && packPrizes(oscars, links), last.oscars),
   globes: keepPrizes(globes && packPrizes(globes, links), last.globes),
   emmys: keepPrizes(
     emmys.entries.length ? packPrizes(emmys.entries, links) : null,
@@ -306,5 +298,5 @@ const text = JSON.stringify(file);
 await writeFile(out, text + '\n');
 const count = (p: { ids: string }) => (p.ids ? p.ids.split(',').length : 0);
 console.log(
-  `\n${out}: ${count(file.titles.movie)} фильмов, ${count(file.titles.tv)} сериалов, ${Object.keys(file.oscars).length} фильмов с «Оскарами», ${Math.round(text.length / 1024)} КБ, ${took()}`,
+  `\n${out}: ${count(file.titles.movie)} фильмов, ${count(file.titles.tv)} сериалов, ${Math.round(text.length / 1024)} КБ, ${took()}`,
 );

@@ -5,11 +5,13 @@ import {
   ceremonyPages,
   norm,
   readCeremony,
+  type CategoryOf,
   type CeremonyEntry,
 } from './ceremonies.ts';
 import { imdbNumber, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
 import { linkByHand } from './byHand.ts';
+import type { MemoryFile } from './memory.ts';
 import { sleep, type Link, type Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
@@ -84,11 +86,12 @@ export function wikipedia(
 
 /** Every ceremony's entries up to the year's; a page not written yet gives none. */
 async function readCeremonies(
-  year: number,
+  names: readonly string[],
+  categoryOf: CategoryOf | undefined,
   ask: AskWikipedia,
 ): Promise<CeremonyEntry[][]> {
   const out: CeremonyEntry[][] = [];
-  for (const titles of chunks(ceremonyPages(year), 20)) {
+  for (const titles of chunks(names, 20)) {
     const { pages = [] } = await ask(titles, {
       prop: 'revisions',
       rvprop: 'content',
@@ -96,7 +99,7 @@ async function readCeremonies(
     });
     for (const page of pages) {
       const text = page.revisions?.[0]?.slots.main.content;
-      if (text) out.push(readCeremony(text));
+      if (text) out.push(readCeremony(text, categoryOf));
     }
   }
   return out;
@@ -130,6 +133,40 @@ export async function itemsOf(
       const to = moved.get(title);
       const item = to?.tofragment ? undefined : items.get(to?.to ?? title);
       if (item) out.set(name, item);
+    }
+  }
+  return out;
+}
+
+/** Адрес страницы, каким его пишет Wikidata: «'» и «?» кодами, скобки и запятые как есть. */
+const addressOf = (page: string) => {
+  const name = page.charAt(0).toUpperCase() + page.slice(1);
+  return `https://en.wikipedia.org/wiki/${encodeURIComponent(
+    name.replace(/ /g, '_'),
+  )
+    .replace(/%(3B|40|24|2C|2F|3A)/g, decodeURIComponent)
+    .replace(/'/g, '%27')}`;
+};
+
+/**
+ * Страницы Википедии → номера IMDb одним вопросом к Wikidata. Переадресаций она не знает:
+ * о ненайденных спрашивают саму Википедию (`itemsOf`), а та пускает десяток раз в минуту.
+ */
+export async function imdbOfPages(
+  pages: Iterable<string>,
+  ask: (query: string) => Promise<string>,
+): Promise<Map<string, number>> {
+  const byAddress = new Map([...new Set(pages)].map((p) => [addressOf(p), p]));
+  const out = new Map<string, number>();
+  for (const some of chunks([...byAddress.keys()], 500)) {
+    const csv = await ask(
+      `SELECT ?page ?imdb WHERE { VALUES ?page { ${some.map((a) => `<${a}>`).join(' ')} } ?page schema:about ?item . ?item wdt:P345 ?imdb . }`,
+    );
+    for (const line of csv.split(/\r?\n/)) {
+      const m = /^"?(.+?)"?,(tt\d+)$/.exec(line);
+      const page = m && byAddress.get(m[1]!);
+      const imdb = imdbNumber(m?.[2]);
+      if (page && imdb !== null && !out.has(page)) out.set(page, imdb);
     }
   }
   return out;
@@ -178,25 +215,32 @@ export function numbered(
 }
 
 /** All the Globes up to the year's ceremony; `read` counts the entries before the numbering. */
-export async function gatherGlobes(
-  year: number,
+export async function gatherPrizes(
+  names: readonly string[],
+  categoryOf: CategoryOf | undefined,
   send: typeof fetch,
 ): Promise<{ ceremonies: number; read: number; entries: PrizeEntry[] }> {
   const ask = wikipedia(send);
-  const ceremonies = await readCeremonies(year, ask);
+  const ceremonies = await readCeremonies(names, categoryOf, ask);
   const read = ceremonies.flat();
+  const sparql = (query: string) => askWikidata(query, send);
+  const pages = read.map((e) => e.page);
+  const direct = await imdbOfPages(pages, sparql);
   const items = await itemsOf(
-    read.map((e) => e.page),
+    pages.filter((page) => !direct.has(page)),
     ask,
   );
-  const numbers = await imdbOfItems(items.values(), (q) =>
-    askWikidata(q, send),
-  );
-  const entries = numbered(ceremonies, (page) =>
-    numbers.get(items.get(page) ?? ''),
+  const numbers = await imdbOfItems(items.values(), sparql);
+  const entries = numbered(
+    ceremonies,
+    (page) => direct.get(page) ?? numbers.get(items.get(page) ?? ''),
   );
   return { ceremonies: ceremonies.length, read: read.length, entries };
 }
+
+/** «Глобусы» всех церемоний по год включительно. */
+export const gatherGlobes = (year: number, send: typeof fetch) =>
+  gatherPrizes(ceremonyPages(year), undefined, send);
 
 /** The Globes for the file: by TMDB id, a title TMDB does not know left out. */
 export function packPrizes(
@@ -226,4 +270,13 @@ export function keepPrizes(
   const size = (p: PrizesFile) => Object.keys(p.titles).length;
   if (!next) return last;
   return last && size(next) < size(last) * 0.8 ? last : next;
+}
+
+/** «Оскары» так же; прежний файл хранил одни числа, с ними размер не сравнить. */
+export function keepOscars(
+  next: PrizesFile | null,
+  last: MemoryFile['oscars'] | undefined,
+): MemoryFile['oscars'] {
+  if (last && !('cats' in last)) return next ?? last;
+  return keepPrizes(next, last as PrizesFile | undefined) ?? {};
 }

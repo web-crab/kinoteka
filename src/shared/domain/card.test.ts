@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { readMemory } from '../memory/memory';
-import { toAward, toAwards } from './awards';
+import { toAwards } from './awards';
 import { toCard } from './card';
 import type { Item } from './types';
 
@@ -34,7 +34,7 @@ describe('toCard', () => {
       rating: 8.7,
       top: 118,
       topKind: 'film',
-      awards: toAwards([toAward('oscar', true, 4)]),
+      awards: toAwards(memory.awards(MATRIX)),
       more: '2 ч 16 мин',
       status: undefined,
       imdbKind: false,

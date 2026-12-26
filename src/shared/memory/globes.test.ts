@@ -2,7 +2,9 @@ import { expect, test, vi } from 'vitest';
 import type { Links } from './links';
 import {
   imdbOfItems,
+  imdbOfPages,
   itemsOf,
+  keepOscars,
   keepPrizes,
   numbered,
   packPrizes,
@@ -136,4 +138,32 @@ test("last month's Globes stay when the new ones failed or lost their titles", (
   expect(keepPrizes(next, last)).toBe(next);
   expect(keepPrizes(next, undefined)).toBe(next);
   expect(keepPrizes(null, undefined)).toBeUndefined();
+});
+
+test('the Oscars: a file of numbers alone gives way to categories, and stays without them', () => {
+  const numbers: Record<string, [number, number]> = { '603': [4, 4] };
+  const next: PrizesFile = { cats: ['Звук'], titles: { m603: [[0], []] } };
+  expect(keepOscars(next, numbers)).toBe(next);
+  expect(keepOscars(null, numbers)).toBe(numbers);
+  expect(keepOscars(null, next)).toBe(next);
+  expect(keepOscars(null, undefined)).toEqual({});
+});
+
+test('pages into IMDb numbers by their addresses, as Wikidata writes them', async () => {
+  const ask = vi.fn(async () =>
+    [
+      'page,imdb',
+      'https://en.wikipedia.org/wiki/Schindler%27s_List,tt0108052',
+      '"https://en.wikipedia.org/wiki/Me,_Myself_(film)",tt0000002',
+      'https://en.wikipedia.org/wiki/Who%3F,nm0000001',
+    ].join('\r\n'),
+  );
+  expect(
+    await imdbOfPages(["schindler's List", 'Me, Myself (film)', 'Who?'], ask),
+  ).toEqual(
+    new Map([
+      ["schindler's List", 108052],
+      ['Me, Myself (film)', 2],
+    ]),
+  );
 });

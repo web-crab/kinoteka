@@ -14,7 +14,8 @@ export interface CeremonyEntry {
   name: string;
 }
 
-function ordinal(n: number): string {
+/** «1st», «22nd», «83rd». */
+export function ordinal(n: number): string {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -27,6 +28,9 @@ export function ceremonyPages(year: number): string[] {
     (_, i) => `${ordinal(i + 1)} Golden Globe Awards`,
   );
 }
+
+/** Награда без номинантов: всё, что под ней, — взято. */
+export const SPECIAL = 'Особая награда';
 
 const genreOf = (s: string) =>
   /musical|comedy/i.test(s)
@@ -77,6 +81,8 @@ export function categoryOf(name: string): string | null {
 const clean = (text: string) =>
   text
     .replace(/<!--[\s\S]*?-->/g, '')
+    // Отозванная номинация зачёркнута.
+    .replace(/<s>.*?<\/s>/g, '')
     .replace(/<ref[^>]*\/>/g, '')
     .replace(/<ref[\s\S]*?<\/ref>/g, '')
     .replace(/&nbsp;/g, ' ')
@@ -102,10 +108,20 @@ function nameOf(heading: string): string {
 const cellText = (cell: string) =>
   cell.replace(/^[^[{|]*=[^[{|]*\|/, '').trim();
 
+/** Категория в шапке клетки: страница, куда ведёт её ссылка, и слова, что видны. */
+interface OwnCategory {
+  name: string;
+  shown: string;
+}
+
 /** «{{Award category|#F9EFAA|Best Director}}» → «Best Director». */
-function ownCategory(text: string): string | null {
-  const own = /\{\{Award category\|[^|]*\|(.+?)\}\}/i.exec(text);
-  return own && nameOf(own[1]!);
+function ownCategory(text: string): OwnCategory | null {
+  const own = /\{\{Award ?category\|[^|]*\|(.+?)\}\}/i.exec(text)?.[1];
+  if (!own) return null;
+  return {
+    name: nameOf(own),
+    shown: own.replace(new RegExp(LINK, 'g'), (_, p, t) => t ?? p).trim(),
+  };
 }
 
 /** A title's name to compare by: no quotes, no case. */
@@ -135,7 +151,10 @@ interface Group {
   entries: { deep: boolean; bold: boolean; text: string }[];
 }
 
-function readGroups(text: string): Group[] {
+/** Категория по-русски: `name` — её страница, `shown` — слова шапки; null — не награда. */
+export type CategoryOf = (name: string, shown?: string) => string | null;
+
+function readGroups(text: string, categoryOf: CategoryOf): Group[] {
   const lines = clean(text).split('\n');
   const groups: Group[] = [];
   let group: Group | null = null;
@@ -148,8 +167,8 @@ function readGroups(text: string): Group[] {
   let headRow = false;
   let cell = -1;
   let over = '';
-  const start = (name: string) => {
-    const category = categoryOf(name);
+  const start = (name: string, shown?: string) => {
+    const category = categoryOf(name, shown);
     group = category ? { category, winnersAlone, entries: [] } : null;
     if (group) groups.push(group);
   };
@@ -204,13 +223,15 @@ function readGroups(text: string): Group[] {
       cell++;
       const body = cellText(line.slice(1));
       const own = ownCategory(body);
-      if (own) start(own);
+      if (own) start(own.name, own.shown);
       else if (heads.length) start(heads[Math.min(cell, heads.length - 1)]!);
       else group = null;
       if (!own && body.startsWith("'''")) add(body, false);
-    } else if (/^\{\{Award category/i.test(line)) {
+    } else if (line.startsWith(';')) {
+      start(nameOf(line.slice(1)));
+    } else if (/^\{\{Award ?category/i.test(line)) {
       const own = ownCategory(line);
-      if (own) start(own);
+      if (own) start(own.name, own.shown);
     } else if (/^[*:]/.test(line)) {
       add(line.replace(/^[*:\s]+/, ''), /^[*:]{2}/.test(line));
     } else if (line.startsWith("'''")) add(line, false);
@@ -219,8 +240,11 @@ function readGroups(text: string): Group[] {
 }
 
 /** Every win and nomination of a ceremony's page, in its order. */
-export function readCeremony(text: string): CeremonyEntry[] {
-  const groups = readGroups(text);
+export function readCeremony(
+  text: string,
+  category: CategoryOf = categoryOf,
+): CeremonyEntry[] {
+  const groups = readGroups(text, category);
   // A title in quotes, without a link: the page links it elsewhere.
   const pages = new Map<string, string>();
   for (const { text } of groups.flatMap((g) => g.entries)) {
@@ -234,7 +258,9 @@ export function readCeremony(text: string): CeremonyEntry[] {
     const marked = entries.some((e) => e.bold);
     const nested = entries.some((e) => e.deep);
     return entries.flatMap((e) => {
-      const won = marked ? e.bold : winnersAlone || (nested && !e.deep);
+      const won =
+        category === SPECIAL ||
+        (marked ? e.bold : winnersAlone || (nested && !e.deep));
       for (const part of namedIn(e.text)) {
         const { page, name } = linkIn(part) ?? {
           page: pages.get(norm(part)),

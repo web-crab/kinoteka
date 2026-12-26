@@ -16,24 +16,24 @@ import type { TmdbListItem } from '../shared/tmdb/types';
 import devImdb from './fixtures/dev/imdb.json';
 import devEmmys from './fixtures/dev/emmys.json';
 import devGlobes from './fixtures/dev/globes.json';
+import devOscars from './fixtures/dev/oscars.json';
 import devScores from './fixtures/dev/scores.json';
 import emmysFixture from './fixtures/emmys.json';
 import imdbFixture from './fixtures/imdb.json';
+import oscarsFixture from './fixtures/oscars.json';
 import scoresFixture from './fixtures/scores.json';
 import topFixture from './fixtures/tmdb/top.json';
 
 // Память в фейковом репозитории с данными, собранная тем же кодом, что и настоящая: что
 // наборы IMDb говорят о фильмах из фикстур (imdb.json: тип, годы, минуты, жанры, сезоны и
-// номер TMDB, который сборка узнаёт у TMDB), их оценки и «Оскары» (scores.json), «Эмми»
-// (emmys.json, как у Телеакадемии), топы из top.json. «Аниматрица» на IMDb — видео: в памяти
+// номер TMDB, который сборка узнаёт у TMDB), их оценки (scores.json), «Оскары» и «Эмми»
+// (oscars.json, emmys.json), топы из top.json. «Аниматрица» на IMDb — видео: в памяти
 // её нет. У dev-сервера — ещё 41 запись большого каталога и «Глобусы» всех (fixtures/dev);
 // топы те же.
 
 interface ScoreFixture {
   title: string;
   score: number;
-  /** [победы, номинации без побед]. */
-  oscars?: number[];
 }
 
 interface ImdbFixture {
@@ -109,7 +109,6 @@ function topOf(kind: Kind): TopEntry[] {
 export function fakeMemoryFile(big = false): MemoryFile {
   const { imdb: known, scores } = big ? BIG : SMALL;
   const titles: Title[] = [];
-  const oscars: Record<string, [number, number]> = {};
   for (const [id, f] of Object.entries(known)) {
     const imdb = imdbNumber(id)!;
     const given = scores[id];
@@ -126,7 +125,6 @@ export function fakeMemoryFile(big = false): MemoryFile {
       score10: Math.round(given.score * 10),
       votes: MIN_VOTES,
     });
-    if (given.oscars) oscars[imdb] = given.oscars as [number, number];
   }
   const four = Object.fromEntries(KINDS.map((k) => [k, topOf(k)])) as Record<
     Kind,
@@ -143,8 +141,8 @@ export function fakeMemoryFile(big = false): MemoryFile {
         f.seasons ? [[imdbNumber(id)!, [f.seasons, f.episodes ?? 0]]] : [],
       ),
     ),
-    oscars,
     // JSON не знает пар: списков у записи всегда два.
+    oscars: (big ? devOscars : oscarsFixture) as unknown as PrizesFile,
     emmys: (big ? devEmmys : emmysFixture) as unknown as PrizesFile,
     globes: big ? (devGlobes as unknown as PrizesFile) : undefined,
     // «Всё»: четыре топа по очереди: «Аркейн» 12-й, «Унесённые призраками» 43-й.
