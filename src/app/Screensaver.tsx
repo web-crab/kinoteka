@@ -78,7 +78,7 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
  */
 const SHADE = {
   backgroundImage:
-    'linear-gradient(to top, rgb(12 9 12 / 0.7), rgb(12 9 12 / 0.4) 18%, transparent 45%), radial-gradient(ellipse 75% 70% at 0% 100%, rgb(12 9 12 / 0.85), rgb(12 9 12 / 0.55) 45%, transparent)',
+    'linear-gradient(to top, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.4) 18%, transparent 45%), radial-gradient(ellipse 75% 70% at 0% 100%, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.55) 45%, transparent)',
 };
 
 /**

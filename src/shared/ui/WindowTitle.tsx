@@ -85,7 +85,7 @@ export function WindowTitle(props: {
         tabIndex={-1}
         className={cx(
           // Длинное название заходит на чистый кадр: тень держит белые буквы на светлом небе.
-          'm-0 min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(12_9_12/0.6),0_1px_4px_rgb(12_9_12/0.45)]',
+          'm-0 min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(0_0_0/0.6),0_1px_4px_rgb(0_0_0/0.45)]',
           titleSize(props.title),
         )}
       >
