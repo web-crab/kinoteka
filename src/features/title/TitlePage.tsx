@@ -141,7 +141,7 @@ function Facts(props: {
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
-    <span className="inline-flex flex-none rounded-sm px-1.5 text-xs leading-5 font-semibold text-mauve-200 ring-[1.65px] ring-mauve-400/55 ring-inset @min-[1400px]:text-sm @min-[1400px]:leading-6">
+    <span className="inline-flex flex-none rounded-sm bg-mauve-400 px-1 text-xs leading-[18px] font-semibold text-mauve-950 @min-[1400px]:text-sm @min-[1400px]:leading-[22px]">
       {data.age}
     </span>
   );
