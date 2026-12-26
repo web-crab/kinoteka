@@ -45,10 +45,11 @@ export function NewTag(props: {
       ref={buttonRef}
       type="button"
       onClick={() => onAdding(true)}
-      // Поле сбоку на пиксель уже, чем у строк колонки: с рамкой слово и плюс встают под
-      // названия и счётчики тегов.
+      // Поле сбоку уже, чем у строк колонки, на толщину рамки: слово и плюс встают под
+      // названия и счётчики тегов. Нажатие гасит, а не сжимает (решение пользователя
+      // 26.12.2026): строка превращается в поле на том же месте.
       className={cx(
-        'flex h-10 w-full flex-none items-center justify-between rounded-lg border border-dashed border-mauve-700 px-[11px] text-[15px] font-medium text-mauve-400 hover:border-mauve-500 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform',
+        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-700 px-2.5 text-[15px] font-medium text-mauve-400 hover:border-mauve-500 hover:text-mauve-100 active:opacity-70 motion-safe:transition-opacity',
         props.round && ROUND,
       )}
     >
@@ -95,6 +96,7 @@ function NewTagForm(props: {
         value={draft}
         onChange={setDraft}
         save={props.save}
+        placeholder="Новый тег"
         ready={Boolean(name)}
       />
     </form>

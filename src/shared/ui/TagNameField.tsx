@@ -14,6 +14,7 @@ export function TagNameField({
   value,
   onChange,
   save,
+  placeholder = 'Название тега',
   ready,
   ref,
   className,
@@ -22,6 +23,8 @@ export function TagNameField({
   onChange(value: string): void;
   /** Имя кнопки в поле — что она сделает; `null` — кнопки нет: решают рядом с полем. */
   save: string | null;
+  /** Подсказка в пустом поле; у нового тега — слова кнопки, на месте которой оно встало. */
+  placeholder?: string;
   /** Есть что сохранять. */
   ready: boolean;
   ref?: Ref<HTMLInputElement>;
@@ -33,7 +36,7 @@ export function TagNameField({
         ref={ref}
         autoFocus
         aria-label="Название тега"
-        placeholder="Название тега"
+        placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="done"
         maxLength={30}
