@@ -1,12 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { Title } from './build';
-import {
-  askWikidata,
-  buildMemoryFile,
-  fillTop,
-  findOnTmdb,
-  oscarQueries,
-} from './job';
+import { askWikidata, buildMemoryFile, fillTop, findOnTmdb } from './job';
 import { readMemory, type TopEntry } from './memory';
 
 const answer = (body: unknown, status = 200) =>
@@ -111,18 +105,11 @@ test('a top keeps the order and takes the next for one TMDB does not know', asyn
   ]);
 });
 
-test('the Oscar queries: the categories the Academy gives, won and nominated', () => {
-  const [won, nominated] = oscarQueries(['wd:Q102427', 'wd:Q103360']);
-  expect(won).toContain('VALUES ?cat { wd:Q102427 wd:Q103360 }');
-  expect(won).toContain('ps:P166');
-  expect(nominated).toContain('ps:P1411');
-});
-
 test('Wikidata answers in CSV', async () => {
   const send = vi.fn<typeof fetch>(async () => new Response('imdb,won\n'));
   expect(await askWikidata('SELECT 1', send)).toBe('imdb,won\n');
-  const [url, init] = send.mock.calls[0]!;
-  expect(new URL(String(url)).searchParams.get('query')).toBe('SELECT 1');
+  const [, init] = send.mock.calls[0]!;
+  expect(String(init?.body)).toBe('query=SELECT+1');
   expect(init?.headers).toMatchObject({ Accept: 'text/csv' });
 });
 
@@ -160,7 +147,7 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
       [7, null],
     ]),
     episodes: new Map([[944947, [8, 73]]]),
-    oscars: { '133093': [4, 4], '944947': [1, 1], '7': [1, 1] },
+    oscars: { cats: ['Звук'], titles: { m603: [[0], []] } },
     tops: {
       film: [entry('tt0000278')],
       series: [],
@@ -190,9 +177,8 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   });
   expect(memory.title({ media: 'movie', tmdb: 1399 })).toBeNull();
   expect(memory.awards({ media: 'movie', tmdb: 603 })).toMatchObject([
-    { name: 'oscar', won: true, count: 4 },
+    { name: 'oscar', won: true, count: 1 },
   ]);
-  expect(Object.keys(file.oscars)).toEqual(['603']);
   expect(memory.tops.film[0]!.id).toBe('movie:278');
   expect(memory.tops.all.map((i) => i.id)).toEqual(['movie:278']);
 });

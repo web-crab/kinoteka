@@ -225,6 +225,27 @@ export function readRow(table: TitleTable, id: number): TitleRow | null {
 export const titleKey = (t: { media: 'movie' | 'tv'; tmdb: number }): string =>
   `${t.media === 'movie' ? 'm' : 't'}${t.tmdb}`;
 
+/** Награда человека в файле: место категории в `cats`, победа, год церемонии, чей ключ. */
+export interface PersonPrize {
+  cat: number;
+  won: boolean;
+  year: number;
+  /** `titleKey` работы; '' — без работы или TMDB её не знает. */
+  work: string;
+}
+
+/** «3+1997m133958»: награды человека — такие слова через пробел. */
+export const packPersonPrize = (p: PersonPrize): string =>
+  `${p.cat}${p.won ? '+' : '-'}${p.year}${p.work}`;
+
+export const readPersonPrizes = (words: string): PersonPrize[] =>
+  [...words.matchAll(/(\d+)([+-])(\d{4})([mt]\d+)?/g)].map((m) => ({
+    cat: Number(m[1]),
+    won: m[2] === '+',
+    year: Number(m[3]),
+    work: m[4] ?? '',
+  }));
+
 /** 68646 → «tt0068646». */
 export const imdbId = (n: number): string => `tt${String(n).padStart(7, '0')}`;
 

@@ -1,17 +1,12 @@
 import {
   AWARD_NAMES,
-  toAwards,
-  withCategories,
   type Award,
   type Awards,
 } from '../../shared/domain/awards';
 import type { ReactNode } from 'react';
-import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { Laurels } from '../../shared/ui/Laurels';
-import { filmAwards } from '../../shared/wikidata/map';
-import { useAwards } from '../../shared/wikidata/queries';
 
 /**
  * Категории текстом, несколько строк вместо столбца: первая как есть, остальные со строчной
@@ -23,7 +18,7 @@ function Lines(props: { names: readonly string[]; won: boolean }) {
   return (
     <ul
       className={cx(
-        'm-0 mt-0.5 list-none p-0 text-[15px] leading-snug',
+        'm-0 mt-0.5 list-none p-0 text-sm leading-snug',
         props.won ? 'text-mauve-200' : 'text-mauve-400',
       )}
     >
@@ -70,8 +65,7 @@ function Row(props: {
 }
 
 /** Одна премия: победы, под ними номинации своей строкой; без победы — «Оскар, номинации». */
-function Prize(props: { award: Award; loading: boolean }) {
-  const { award } = props;
+function Prize({ award }: { award: Award }) {
   const { wins, noms } = award.categories ?? { wins: [], noms: [] };
   const name = AWARD_NAMES[award.name];
   const own = award.won ? wins : noms;
@@ -82,17 +76,6 @@ function Prize(props: { award: Award; loading: boolean }) {
         count={award.count}
         won={award.won}
       >
-        {props.loading && (
-          <div aria-hidden="true" className="mt-2 flex flex-col gap-2.5">
-            {Array.from({ length: Math.min(award.count, 4) }, (_, i) => (
-              <span
-                key={i}
-                className="block h-4 rounded bg-mauve-800 motion-safe:animate-pulse"
-                style={{ width: `${90 - i * 8}%` }}
-              />
-            ))}
-          </div>
-        )}
         {own.length > 0 && <Lines names={own} won={award.won} />}
       </Row>
       {award.won && noms.length > 0 && (
@@ -106,29 +89,10 @@ function Prize(props: { award: Award; loading: boolean }) {
 
 /**
  * Награды рядом с описанием, таким же разделом: каждая премия с числом и категориями,
- * сначала победы. Общее число у заголовка — только когда премий несколько. Числа — из
- * карточки, категории «Эмми» и «Глобусов» — из памяти, «Оскаров» — из Wikidata (первый раз
- * 3–8 с, до них серые полоски). Нет наград — нет раздела.
+ * сначала победы. Общее число у заголовка — только когда премий несколько. Всё — из
+ * памяти, как на карточке. Нет наград — нет раздела.
  */
-export function AwardsPanel(props: {
-  media: Media;
-  imdb: string | null;
-  /** Награды из карточки записи. */
-  awards: Awards | null;
-}) {
-  const { media, imdb } = props;
-  const wd = useAwards(media === 'movie' ? imdb : null);
-  const list = props.awards?.list ?? [];
-  const known = list.find((a) => a.name === 'oscar');
-  const oscar = withCategories(
-    'oscar',
-    known,
-    wd.data && filmAwards(wd.data, 'oscar'),
-  );
-  const awards = toAwards([
-    ...(oscar ? [oscar] : []),
-    ...list.filter((a) => a !== known),
-  ]);
+export function AwardsPanel({ awards }: { awards: Awards | null }) {
   if (!awards) return null;
   return (
     <section
@@ -143,11 +107,7 @@ export function AwardsPanel(props: {
       </h3>
       <div className="flex flex-col gap-5">
         {awards.list.map((award) => (
-          <Prize
-            key={award.name}
-            award={award}
-            loading={award.name === 'oscar' && wd.isPending && imdb !== null}
-          />
+          <Prize key={award.name} award={award} />
         ))}
       </div>
     </section>

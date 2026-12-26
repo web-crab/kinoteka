@@ -43,7 +43,8 @@ it("the professions as TMDB gives them, then «Добавлено»: the catalog
   expect(result.current.tabs.at(-1)!.works.map((w) => w.id)).toEqual([
     'movie:603',
   ]);
-  expect(result.current.born).toMatch(/^30\.07\.1961 \(\d+ (год|года|лет)\)$/);
+  expect(result.current.born.dates).toBe('30.07.1961');
+  expect(result.current.born.age).toMatch(/^\d+ (год|года|лет)$/);
   expect(result.current.error).toBeNull();
 });
 
@@ -66,7 +67,7 @@ it("the awards come with their work's record from the person's credits, for its 
   await waitFor(() => expect(person.result.current.person).toBeDefined());
   const p: PersonWindow = person.result.current.person!;
   const { result } = renderHook(() => usePersonAwards(p), { wrapper });
-  await waitFor(() => expect(result.current.length).toBeGreaterThan(0));
+  await waitFor(() => expect(result.current).toHaveLength(5));
   const emmy = result.current.find((a) => a.award.work?.tmdb === 133958);
   expect(emmy?.item?.id).toBe('movie:133958');
   const unknown = result.current.find((a) => !a.award.work?.tmdb);

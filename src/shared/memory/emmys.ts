@@ -6,7 +6,7 @@ import type { PrizeEntry } from './globes.ts';
 import { AGENT } from './job.ts';
 import { linkByHand } from './byHand.ts';
 import { sleep } from './links.ts';
-import { nameKey } from './names.ts';
+import { nameKey, own } from './names.ts';
 
 /** Номинация или победа на странице сериала. */
 export interface EmmyEntry {
@@ -14,7 +14,11 @@ export interface EmmyEntry {
   won: boolean;
   /** Категория, как в адресе академии: «outstanding-drama-series». */
   category: string;
+  /** Чья награда: адрес страницы человека у академии и имя. */
+  bios: Bio[];
 }
+
+export type Bio = readonly [slug: string, name: string];
 
 export interface EmmyShow {
   title: string;
@@ -28,6 +32,18 @@ const decode = (s: string) =>
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&amp;/g, '&')
     .trim();
+
+/** Кому награда: блок `entrants`, до названия сериала. */
+function readBios(item: string): Bio[] {
+  const [, block = ''] = item.split('class="entrants');
+  const bios = new Map<string, string>();
+  for (const [, slug, name] of block
+    .split('class="show-name')[0]!
+    .matchAll(/<a href="[^"]*\/bios\/([^"/]+)"[^>]*>([^<]*)<\/a>/g)) {
+    if (name!.trim()) bios.set(slug!, decode(name!));
+  }
+  return [...bios];
+}
 
 /** Страница сериала; null — это не она (сайт поменял вид или ответил чем-то другим). */
 export function readShow(html: string): EmmyShow | null {
@@ -45,6 +61,7 @@ export function readShow(html: string): EmmyShow | null {
           year: Number(m[1]),
           won: item.includes('winner-badge'),
           category: m[2]!,
+          bios: readBios(item),
         },
       ];
     });
@@ -347,7 +364,7 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
       if (!imdb || !type || !NAMED.has(type)) return;
       const t: Named = {
         imdb,
-        type,
+        type: own(type),
         year: Number(year) || 0,
         end: Number(end) || 0,
         factual: genres.includes('Documentary'),
@@ -357,22 +374,35 @@ export function nameIndex(shows: Iterable<EmmyShow>) {
         if (!wanted.has(key)) continue;
         const same = index.get(key);
         if (same) same.push(t);
-        else index.set(key, [t]);
+        else index.set(own(key), [t]);
       }
     },
     get: (key: string): readonly Named[] => index.get(key) ?? [],
   };
 }
 
+/** Награда сериала и чья она у академии. */
+export interface EmmyPrize extends PrizeEntry {
+  /** Категория, как у академии. */
+  slug: string;
+  bios: readonly Bio[];
+}
+
 /**
  * Награды с номерами IMDb. Церемония за церемонией: под одним названием академия держит и
- * старый сериал, и новый. `lost` — сериалы с номинациями, которым никто не подошёл.
+ * старый сериал, и новый. `lost` — сериалы с номинациями, которым никто не подошёл; их
+ * награды — в `rest`: людям они всё равно считаются.
  */
 export function numberedEmmys(
   shows: Iterable<EmmyShow>,
   namesakes: (key: string) => readonly Named[],
-): { entries: PrizeEntry[]; lost: { title: string; count: number }[] } {
-  const entries: PrizeEntry[] = [];
+): {
+  entries: EmmyPrize[];
+  rest: EmmyPrize[];
+  lost: { title: string; count: number }[];
+} {
+  const entries: EmmyPrize[] = [];
+  const rest: EmmyPrize[] = [];
   const lost: { title: string; count: number }[] = [];
   for (const { title, entries: all } of shows) {
     const years = new Map<number, EmmyEntry[]>();
@@ -392,44 +422,60 @@ export function numberedEmmys(
             namesakes,
           );
       if (!found) count += prizes.length;
-      else {
-        for (const { won, category } of prizes) {
-          entries.push({
-            ...('link' in found ? found : { imdb: found.imdb }),
-            won,
-            category: emmyCategory(category)!,
-          });
-        }
+      for (const { won, category, bios } of prizes) {
+        const prize = {
+          won,
+          category: emmyCategory(category)!,
+          year,
+          slug: category,
+          bios,
+        };
+        if (!found) rest.push(prize);
+        else if ('link' in found) entries.push({ ...found, ...prize });
+        else entries.push({ imdb: found.imdb, ...prize });
       }
     }
     if (count) lost.push({ title, count });
   }
   entries.sort((a, b) => rankOf(a.category) - rankOf(b.category));
-  return { entries, lost };
+  return { entries, rest, lost };
 }
 
 /** emmys.json в репозитории с данными: прошлые церемонии не меняются, их не спрашивают снова. */
 export interface EmmysFile {
-  v: 1;
+  /** 2: с людьми. Файл без них собирается заново. */
+  v: 2;
   cats: string[];
-  /** Адрес сериала у академии → название и награды: [год, победа 1 или 0, место в `cats`]. */
-  shows: Record<string, [string, [number, 0 | 1, number][]]>;
+  /** Страницы людей у академии: [адрес, имя]. */
+  bios: Bio[];
+  /**
+   * Адрес сериала у академии → название и награды: [год, победа 1 или 0, место в `cats`,
+   * места в `bios`…].
+   */
+  shows: Record<string, [string, [number, 0 | 1, number, ...number[]][]]>;
 }
 
 export function packEmmys(shows: ReadonlyMap<string, EmmyShow>): EmmysFile {
   const cats: string[] = [];
   const at = new Map<string, number>();
-  const file: EmmysFile = { v: 1, cats, shows: {} };
+  const bios: Bio[] = [];
+  const bioAt = new Map<string, number>();
+  const file: EmmysFile = { v: 2, cats, bios, shows: {} };
   for (const slug of [...shows.keys()].sort()) {
     const { title, entries } = shows.get(slug)!;
     if (!entries.length) continue;
     file.shows[slug] = [
       title,
-      entries.map(({ year, won, category }) => {
+      entries.map(({ year, won, category, bios: whose }) => {
         let cat = at.get(category);
         if (cat === undefined)
           at.set(category, (cat = cats.push(category) - 1));
-        return [year, won ? 1 : 0, cat];
+        const people = whose.map((bio) => {
+          let i = bioAt.get(bio[0]);
+          if (i === undefined) bioAt.set(bio[0], (i = bios.push(bio) - 1));
+          return i;
+        });
+        return [year, won ? 1 : 0, cat, ...people];
       }),
     ];
   }
@@ -438,17 +484,18 @@ export function packEmmys(shows: ReadonlyMap<string, EmmyShow>): EmmysFile {
 
 /** Сериалы из файла; пусто — файла нет или он другого вида. */
 export function unpackEmmys(raw: unknown): Map<string, EmmyShow> {
-  const { v, cats, shows } = (raw ?? {}) as Partial<EmmysFile>;
-  if (v !== 1 || !cats || !shows) return new Map();
+  const { v, cats, bios, shows } = (raw ?? {}) as Partial<EmmysFile>;
+  if (v !== 2 || !cats || !bios || !shows) return new Map();
   return new Map(
     Object.entries(shows).map(([slug, [title, entries]]) => [
       slug,
       {
         title,
-        entries: entries.map(([year, won, cat]) => ({
+        entries: entries.map(([year, won, cat, ...people]) => ({
           year,
           won: won === 1,
           category: cats[cat]!,
+          bios: people.map((i) => bios[i]!),
         })),
       },
     ]),
@@ -490,18 +537,23 @@ export async function gatherEmmys(
   send: typeof fetch,
   wait: (ms: number) => Promise<void> = sleep,
 ): Promise<Map<string, EmmyShow>> {
-  const ask = async (paths: readonly string[]): Promise<string[]> => {
-    const pages: string[] = [];
+  // Страницу разбирают сразу и не хранят: семь тысяч целиком не помещаются в 2 ГБ.
+  const askEach = async <T>(
+    paths: readonly string[],
+    read: (page: string) => T,
+  ): Promise<T[]> => {
+    const pages: T[] = [];
     let next = 0;
     const worker = async () => {
       while (next < paths.length) {
         const i = next++;
-        pages[i] = await askAcademy(paths[i]!, send, wait);
+        pages[i] = read(await askAcademy(paths[i]!, send, wait));
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     return pages;
   };
+  const ask = (paths: readonly string[]) => askEach(paths, (page) => page);
   let lists: string[];
   if (known.size) {
     const years = await ask(
@@ -515,10 +567,12 @@ export async function gatherEmmys(
     lists = await ask(found(map, /<loc>[^<]*?(\/sitemap_\d+\.xml)/g));
   }
   const slugs = found(lists.join(), /\/shows\/([a-z0-9-]+)["<]/g);
-  const pages = await ask(slugs.map((slug) => `/shows/${slug}`));
+  const pages = await askEach(
+    slugs.map((slug) => `/shows/${slug}`),
+    (page) => own(readShow(page)),
+  );
   const shows = new Map(known);
-  pages.forEach((page, i) => {
-    const show = readShow(page);
+  pages.forEach((show, i) => {
     if (show) shows.set(slugs[i]!, show);
   });
   return shows;

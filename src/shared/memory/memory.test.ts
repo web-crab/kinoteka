@@ -75,7 +75,21 @@ test('a series: its score and genres, the year it ended (null running), seasons,
   expect(memory.title(series(603))).toBeNull();
 });
 
-test('the Oscars of a film: the wins, else the nominations', () => {
+test('the Oscars with their categories, as the other prizes', () => {
+  const memory = readMemory({
+    ...structuredClone(FILE),
+    oscars: { cats: ['Звук', 'Монтаж'], titles: { m603: [[0, 1], [0]] } },
+  })!;
+  expect(memory.awards(film(603))).toEqual([
+    {
+      ...toAward('oscar', true, 2),
+      categories: { wins: ['Звук', 'Монтаж'], noms: ['Звук'] },
+    },
+  ]);
+  expect(memory.awards(film(550))).toEqual([]);
+});
+
+test('a file from before the categories: the Oscars by number alone', () => {
   const memory = readMemory(structuredClone(FILE))!;
   expect(memory.awards(film(603))).toEqual([toAward('oscar', true, 4)]);
   expect(memory.awards(film(550))).toEqual([toAward('oscar', false, 1)]);
@@ -190,4 +204,55 @@ test('a file of another shape is no memory', () => {
   const four: Record<string, unknown> = { ...FILE.tops };
   delete four.all;
   expect(readMemory({ ...FILE, tops: four })).toBeNull();
+});
+
+test("a person's prizes by the IMDb id: wins first, the Oscar before the others, the newer first", () => {
+  const memory = readMemory({
+    ...structuredClone(FILE),
+    oscars: {
+      cats: ['Почётная награда', 'Режиссёр'],
+      titles: {},
+      people: { 401: '1-2000m603 0+1990' },
+    },
+    emmys: {
+      cats: ['Мужская роль'],
+      titles: {},
+      people: { 401: '0+1993 0+1997t1399' },
+    },
+  })!;
+  expect(memory.personAwards('nm0000401')).toEqual([
+    {
+      name: 'oscar',
+      won: true,
+      year: 1990,
+      category: 'Почётная награда',
+      work: null,
+    },
+    {
+      name: 'emmy',
+      won: true,
+      year: 1997,
+      category: 'Мужская роль',
+      work: { media: 'tv', tmdb: 1399 },
+    },
+    {
+      name: 'emmy',
+      won: true,
+      year: 1993,
+      category: 'Мужская роль',
+      work: null,
+    },
+    {
+      name: 'oscar',
+      won: false,
+      year: 2000,
+      category: 'Режиссёр',
+      work: { media: 'movie', tmdb: 603 },
+    },
+  ]);
+  expect(memory.personAwards('nm0000402')).toEqual([]);
+  // Файл, собранный до людей.
+  expect(readMemory(structuredClone(FILE))!.personAwards('nm0000401')).toEqual(
+    [],
+  );
 });
