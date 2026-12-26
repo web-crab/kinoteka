@@ -4,8 +4,9 @@ import { cx } from '../lib/cx';
 
 /**
  * Поле названия тега, одно на все места: новый тег в колонке и в меню окна фильма,
- * переименование у названия списка. 40 px в высоту, без рамки и кольца фокуса: тёмная
- * плашка, фокус виден по курсору (вид выбран пользователем из десяти, 25.12.2026). Кнопка
+ * переименование у названия списка. 40 px в высоту, фон темнее всего вокруг, рамка
+ * коралловая: поле встаёт на место пунктирной строки, и без рамки там оставалась пустота
+ * (решение пользователя 26.12.2026). Кольца фокуса нет, его роль у рамки. Кнопка
  * сохранения 32 px стоит внутри поля справа и горит, когда есть что сохранять; погасшая
  * щелчок не ловит — он достаётся полю под ней, и фокус из поля не уходит. Поле появляется
  * на месте нажатой кнопки и фокус берёт само.
@@ -39,7 +40,7 @@ export function TagNameField({
         maxLength={30}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="block h-10 w-full rounded-lg bg-mauve-800/60 pr-11 pl-3 text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 focus:outline-none lg:text-[15px]"
+        className="block h-10 w-full rounded-lg border border-accent bg-mauve-950 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 focus:outline-none lg:text-[15px]"
       />
       {save !== null && (
         <button
