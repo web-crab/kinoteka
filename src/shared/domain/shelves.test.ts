@@ -44,8 +44,10 @@ const asMade = (id: string) => Number(id.split(':')[1]);
 /** «Напотом», как его отдаёт список: положенные последними первыми. */
 const listed = (cards: Card[]) =>
   [...cards].sort((a, b) => listedAt(b.item).localeCompare(listedAt(a.item)));
-const build = (later: Card[], unseen: Card[] = []) =>
-  shelves({ later: listed(later), unseen, chance: asMade });
+/** Полгода спустя: всё с датой из января лежит в «Напотом» дольше двух недель. */
+const NOW = new Date('2026-07-01T12:00:00.000Z');
+const build = (later: Card[], unseen: Card[] = [], now = NOW) =>
+  shelves({ later: listed(later), unseen, now, chance: asMade });
 const find = (page: { shelves: Shelf[] }, key: string) =>
   page.shelves.find((s) => s.key === key);
 const ids = (cards: readonly Card[] | undefined) =>
@@ -142,6 +144,7 @@ describe('the shelves of the home page', () => {
     const reversed = shelves({
       later,
       unseen: [],
+      now: NOW,
       chance: (id) => -Number(id.split(':')[1]),
     });
     expect(ids(reversed.carousel)).toEqual(
@@ -176,26 +179,58 @@ describe('the shelves of the home page', () => {
     ).toBeUndefined();
   });
 
-  it('waiting longest: the longest in «Напотом» first, a title without the date left out; no link', () => {
-    const later = [5, 1, 0, 3, 2].map((d) =>
-      card(d ? { updated: day(d) } : {}),
+  it('waiting longest: the five put into «Напотом» first, the oldest first, whatever the type; no link', () => {
+    // Карусель берёт пять других: самые новые, дни с 12-го по 8-й.
+    const later = [12, 11, 10, 9, 8, 3, 7, 1, 6, 5, 2, 4].map((d) =>
+      card({ updated: day(d), kind: d % 2 ? 'cartoon' : 'series' }),
     );
-    const shelf = find(build(later), 'waiting')!;
-    expect(shelf.cards.every((c) => c.item.updated)).toBe(true);
+    const newestFirst = (id: string) =>
+      -Number(later.find((c) => c.item.id === id)!.item.updated!.slice(8, 10));
+    const page = shelves({
+      later: listed(later),
+      unseen: [],
+      now: NOW,
+      chance: newestFirst,
+    });
+    const shelf = find(page, 'waiting')!;
+    expect(shelf.cards.map((c) => c.item.updated)).toEqual(
+      [1, 2, 3, 4, 5].map(day),
+    );
     expect(shelf.to).toBeUndefined();
-    // Сначала самые старые; запись, уже показанная выше, уступает место непоказанной.
-    const twelve = [12, 1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((d) =>
+  });
+
+  it('waiting longest: two weeks at least, a title without the date left out; no shelf under five', () => {
+    const later = [1, 2, 3, 4, 5, 6].map((d) => card({ updated: day(d) }));
+    const at = (iso: string, cards = later) =>
+      find(build(cards, [], new Date(iso)), 'waiting')?.cards.map(
+        (c) => c.item.updated,
+      );
+    // Пятая запись лежит две недели без минуты, затем ровно две недели.
+    expect(at('2026-01-18T23:59:00.000Z')).toBeUndefined();
+    expect(at('2026-01-19T00:00:00.000Z')).toEqual([1, 2, 3, 4, 5].map(day));
+    expect(at(NOW.toISOString(), later.slice(0, 4))).toBeUndefined();
+    expect(
+      at(NOW.toISOString(), [...later.slice(0, 4), card()]),
+    ).toBeUndefined();
+  });
+
+  it('waiting longest: a title shown above gives its place to one not shown, or stands in its order', () => {
+    // Карусель и «Недавние» заняли семь записей из восьми, свободен только третий день.
+    const later = [1, 2, 4, 5, 6, 3, 7, 8].map((d) =>
       card({ updated: day(d) }),
     );
-    const page = shelves({
-      later: listed(twelve),
-      unseen: [],
-      // Карусель тоже берёт пять самых новых: дни с 12-го по 8-й.
-      chance: (id) => twelve.findIndex((c) => c.item.id === id) % 2,
-    });
+    const page = build(later);
+    expect(ids(page.carousel)).toEqual(ids(later.slice(0, 5)));
     expect(find(page, 'waiting')!.cards.map((c) => c.item.updated)).toEqual(
       [1, 2, 3, 4, 5].map(day),
     );
+    // Свободны шестой и седьмой день: они вместо четвёртого и пятого.
+    const others = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) =>
+      card({ updated: day(d) }),
+    );
+    expect(
+      find(build(others), 'waiting')!.cards.map((c) => c.item.updated),
+    ).toEqual([1, 2, 3, 6, 7].map(day));
   });
 
   it('tags are no shelves: they stand in the left column', () => {
@@ -236,6 +271,5 @@ describe('the shelves of the home page', () => {
     const page = build(later);
     expect(page.carousel).toHaveLength(3);
     expect(find(page, 'latest')!.cards).toHaveLength(3);
-    expect(find(page, 'waiting')!.cards).toHaveLength(3);
   });
 });

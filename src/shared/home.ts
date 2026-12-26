@@ -45,6 +45,7 @@ export function useHome(): Home {
     ...shelves({
       later: cards.filter((c) => owned.has(c.item.id)),
       unseen: top.cards.filter((c) => !owned.has(c.item.id)),
+      now: new Date(),
       chance: (id) => chance(SEED, id),
     }),
     ready: true,
