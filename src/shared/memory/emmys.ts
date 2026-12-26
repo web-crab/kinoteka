@@ -537,18 +537,23 @@ export async function gatherEmmys(
   send: typeof fetch,
   wait: (ms: number) => Promise<void> = sleep,
 ): Promise<Map<string, EmmyShow>> {
-  const ask = async (paths: readonly string[]): Promise<string[]> => {
-    const pages: string[] = [];
+  // Страницу разбирают сразу и не хранят: семь тысяч целиком не помещаются в 2 ГБ.
+  const askEach = async <T>(
+    paths: readonly string[],
+    read: (page: string) => T,
+  ): Promise<T[]> => {
+    const pages: T[] = [];
     let next = 0;
     const worker = async () => {
       while (next < paths.length) {
         const i = next++;
-        pages[i] = await askAcademy(paths[i]!, send, wait);
+        pages[i] = read(await askAcademy(paths[i]!, send, wait));
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     return pages;
   };
+  const ask = (paths: readonly string[]) => askEach(paths, (page) => page);
   let lists: string[];
   if (known.size) {
     const years = await ask(
@@ -562,10 +567,13 @@ export async function gatherEmmys(
     lists = await ask(found(map, /<loc>[^<]*?(\/sitemap_\d+\.xml)/g));
   }
   const slugs = found(lists.join(), /\/shows\/([a-z0-9-]+)["<]/g);
-  const pages = await ask(slugs.map((slug) => `/shows/${slug}`));
+  const pages = await askEach(
+    slugs.map((slug) => `/shows/${slug}`),
+    // Копия через JSON: кусок строки в V8 держит в памяти всю страницу, из которой вырезан.
+    (page) => JSON.parse(JSON.stringify(readShow(page))) as EmmyShow | null,
+  );
   const shows = new Map(known);
-  pages.forEach((page, i) => {
-    const show = readShow(page);
+  pages.forEach((show, i) => {
     if (show) shows.set(slugs[i]!, show);
   });
   return shows;
