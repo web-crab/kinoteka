@@ -47,9 +47,12 @@ export function NewTag(props: {
       onClick={() => onAdding(true)}
       // Поле сбоку уже, чем у строк колонки, на толщину рамки: слово и плюс встают под
       // названия и счётчики тегов. Нажатие гасит, а не сжимает (решение пользователя
-      // 26.12.2026): строка превращается в поле на том же месте.
+      // 26.12.2026): строка превращается в поле на том же месте, и слова не должны
+      // сдвинуться. Поэтому кегль — как у поля (на телефоне 16 px: от меньшего iPhone
+      // приближает страницу), и у обоих свой слой (`will-change`): меню стоит на дробном
+      // пикселе, и без слоя кнопка и поле округляли строку по-разному.
       className={cx(
-        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-700 px-2.5 text-[15px] font-medium text-mauve-400 hover:border-mauve-500 hover:text-mauve-100 active:opacity-70 motion-safe:transition-opacity',
+        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-700 px-2.5 text-base font-medium text-mauve-400 lg:text-[15px] hover:border-mauve-500 hover:text-mauve-100 will-change-transform active:opacity-70 motion-safe:transition-opacity',
         props.round && ROUND,
       )}
     >

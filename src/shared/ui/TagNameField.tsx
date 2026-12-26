@@ -4,7 +4,7 @@ import { cx } from '../lib/cx';
 
 /**
  * Поле названия тега, одно на все места: новый тег в колонке и в меню окна фильма,
- * переименование у названия списка. 40 px в высоту, плашка того же тона, что у поиска, тонкая серая
+ * переименование у названия списка. 40 px в высоту, фон темнее того, на чём стоит (950, 50 %), тонкая серая
  * рамка; в фокусе — коралловое кольцо 2 px внутри поля, как у поиска (решение пользователя
  * 26.12.2026). Галочка сохранения — значок без подложки, как крестик поиска; коралловая,
  * когда есть что сохранять. Погасшая щелчок не ловит — он достаётся полю под ней, и фокус
@@ -42,7 +42,8 @@ export function TagNameField({
         maxLength={30}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-800/60 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent placeholder:text-mauve-400 focus:outline-2 focus:-outline-offset-2 focus:outline-accent lg:text-[15px]"
+        // Свой слой — в пару кнопке «Новый тег» (`NewTag`).
+        className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-950/50 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent will-change-transform placeholder:text-mauve-400 focus:outline-2 focus:-outline-offset-2 focus:outline-accent lg:text-[15px]"
       />
       {save !== null && (
         <button
