@@ -1,7 +1,6 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Clapperboard, X } from 'lucide-react';
 import {
-  type CSSProperties,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -152,8 +151,8 @@ export interface ViewerKind {
   one: string;
   prev: string;
   next: string;
-  /** Классы картинки в ленте: высота и ширина, пока она не открыта. */
-  thumb: { height: string; closed: string; open: CSSProperties };
+  /** Классы миниатюры в ленте: высота и ширина, у открытой те же. */
+  thumb: string;
   /** Адреса большой картинки и той, что в ленте. */
   big(url: (size: ImageSize) => string): {
     src: string;
@@ -169,7 +168,7 @@ const FRAMES: ViewerKind = {
   one: 'Кадр',
   prev: 'Предыдущий кадр',
   next: 'Следующий кадр',
-  thumb: { height: 'h-11', closed: 'w-10', open: WIDE },
+  thumb: 'h-11 w-16',
   big: (url) => ({
     src: url('w1280'),
     srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
@@ -187,8 +186,8 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
 /**
  * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
- * 30 % экрана с боков), на телефоне — палец. Всё переключается сразу, без анимации. Кадры
- * записи, фото человека.
+ * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
+ * движется только лента миниатюр. Кадры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -202,6 +201,7 @@ export function Viewer(props: {
   const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  const placedRef = useRef(false);
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
@@ -217,14 +217,18 @@ export function Viewer(props: {
     if (of) place();
   }, [of]);
 
-  // Лента держит открытый кадр посередине.
+  // Лента держит открытый кадр посередине: первый раз встаёт сразу, потом едет. Фокус пульта,
+  // если он на ленте, идёт за открытым: иначе он остался бы на прежнем и мог уехать с экрана.
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
     if (!strip || !thumb) return;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
-    strip.scrollTo({ left, behavior: 'instant' });
+    strip.scrollTo({ left, behavior: placedRef.current ? 'auto' : 'instant' });
+    placedRef.current = true;
+    if (strip.contains(document.activeElement))
+      thumb.focus({ preventScroll: true });
   }, [at, of]);
 
   const go = (n: number) => {
@@ -255,8 +259,7 @@ export function Viewer(props: {
         back(router);
       }}
     >
-      {/* Кадр над лентой всех, как в Telegram; лента — выше полосы телефона без кнопки
-          «Домой». */}
+      {/* Кадр над лентой всех; лента — выше полосы телефона без кнопки «Домой». */}
       <div className="flex size-full flex-col pb-[env(safe-area-inset-bottom)]">
         {/* Со скрытым переполнением кадр уступает ленте место. */}
         <div className="relative flex-1 overflow-hidden">
@@ -307,14 +310,14 @@ export function Viewer(props: {
           )}
         </div>
         {/* Ребёнок flex с автоотступами: посередине, пока лента помещается, с начала, когда
-            она листается. */}
+            она листается. Не сжимается: иначе у последней миниатюры пропало бы поле справа. */}
         <div
           ref={stripRef}
           role="group"
           aria-label={kind.strip}
-          className="relative flex flex-none overflow-x-auto px-4 py-2.5 [scrollbar-width:none]"
+          className="relative flex flex-none overflow-x-auto px-6 py-2.5 [scrollbar-width:none] motion-safe:scroll-smooth"
         >
-          <div className="mx-auto flex gap-1">
+          <div className="mx-auto flex flex-none gap-1">
             {stills.map((path, i) => (
               <button
                 key={path}
@@ -324,25 +327,30 @@ export function Viewer(props: {
                 // По Tab доступен только открытый: по ленте ходят стрелки.
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
-                // Как в Telegram: открытый целиком и яркий, остальные узкие и тусклые, пока на них
-                // нет указателя.
-                style={i === at ? kind.thumb.open : undefined}
+                // Открытый стоит отдельно: соседи с обеих сторон отступают от него. Отступ —
+                // сдвиг, а не поле: ширина и место миниатюр в макете не меняются, при листании
+                // едут только две. Остальные тусклые, пока на них нет указателя.
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400',
-                  kind.thumb.height,
-                  i !== at && kind.thumb.closed,
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 motion-safe:transition-transform',
+                  kind.thumb,
+                  i < at && '-translate-x-2.5',
+                  i > at && 'translate-x-2.5',
                 )}
               >
                 <TmdbImage
                   src={backend.imageUrl(path, kind.small)}
                   srcSet={`${backend.imageUrl(path, kind.small)} 300w`}
-                  sizes="78px"
+                  sizes="64px"
                   fallback={noPicture}
                   className={cx(
                     'absolute inset-0 size-full object-cover',
-                    i !== at && 'opacity-60 group-hover:opacity-100',
+                    i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
                 />
+                {/* Тонкий светлый край: чёрный кадр не теряется на чёрном. */}
+                {i === at && (
+                  <span className="absolute inset-0 rounded-md inset-ring inset-ring-white/20" />
+                )}
               </button>
             ))}
           </div>
