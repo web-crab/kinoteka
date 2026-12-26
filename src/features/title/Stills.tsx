@@ -366,7 +366,7 @@ export function Viewer(props: {
                   GLIDE,
                   kind.thumb,
                   i < at && '-translate-x-[calc(14%+2px)]',
-                  i === at && 'z-1 scale-128',
+                  i === at && 'scale-128',
                   i > at && 'translate-x-[calc(14%+2px)]',
                 )}
               >
