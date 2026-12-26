@@ -1,4 +1,6 @@
+import { agoText } from './ago';
 import type { Card } from './card';
+import { listedAt } from './filters';
 import { withRefine, type CatalogPlace } from './place';
 import { refineCards } from './refine';
 import type { Kind } from './types';
@@ -9,10 +11,8 @@ export interface Shelf {
   key: string;
   /** «Давно ждут». */
   name: string;
-  /** Сколько записей откроет название — там, где оно ведёт ко всем. */
-  count?: number;
   cards: readonly Card[];
-  /** Список с фильтром и порядком полки: в нём ровно её записи. */
+  /** Список, из которого собрана полка: туда ведёт название. */
   to?: CatalogPlace;
 }
 
@@ -34,10 +34,14 @@ const ROW: readonly Kind[] = [
 const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
 /** Сколько слайдов в карусели. */
 const SLIDES = ROW.length;
-/** Сколько записей в «Последнем». */
+/** Сколько записей в «Недавних». */
 const LATEST = 5;
 /** Список короче не показывается: ни полкой, ни каруселью. */
 const SHELF_MIN = 3;
+/** Сколько записей в «Давно ждут». */
+const LONGEST = 5;
+/** Сколько запись лежит в «Напотом», чтобы попасть в «Давно ждут»: две недели. */
+const LONG = 14 * 24 * 60 * 60 * 1000;
 
 /** По оценке IMDb, без оценки — в конце; равные остаются как пришли. */
 const byScore = (cards: readonly Card[]): Card[] =>
@@ -45,12 +49,14 @@ const byScore = (cards: readonly Card[]): Card[] =>
 
 /** Выбор чипа «До 2 ч»: подходят фильмы и мультфильмы. */
 const SHORT = { len: 'short' };
-/** Место полки коротких: всё «Напотом» с этим чипом, сначала лучшие. */
-const SHORT_LATER = withRefine(
-  { view: { st: 'later', kd: 'all' }, searching: false, q: '' },
-  SHORT,
-  'score',
-);
+/** Всё «Напотом»: сначала изменённые последними, туда ведут «Недавние». */
+const LATER = {
+  view: { st: 'later', kd: 'all' },
+  searching: false,
+  q: '',
+} as const;
+/** Туда ведёт «До двух часов». */
+const SHORT_LATER = withRefine(LATER, SHORT, 'score');
 
 /**
  * Главная по порядку: карусель — сперва новое из «Ждётся» (`fresh`, из любых списков, в его
@@ -58,24 +64,30 @@ const SHORT_LATER = withRefine(
  * ответы на «что посмотреть» из «Напотом» (`later`, карточки в порядке списка) и общего топ-250
  * без записей каталога (`unseen`, в порядке топа).
  * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка; запись
- * стоит на странице один раз, пока в её списке есть другие. Только «Последнее» — список
- * как есть: пять добавленных последними. Тегов среди полок нет: они в колонке.
+ * стоит на странице один раз, пока в её списке есть другие. Без подбора по типам — две
+ * полки по дате: «Недавние» — список как есть, пять положенных в «Напотом» последними;
+ * «Давно ждут» — до пяти самых старых из тех, что лежат там две недели и дольше, старые
+ * первыми. Тегов среди полок нет: они в колонке.
  * С новым карусель есть, даже когда остального меньше трёх.
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
  */
 export function shelves(from: {
+  /** В порядке списка (`visibleItems`): по `listedAt`, новые первыми. */
   later: readonly Card[];
   unseen: readonly Card[];
   fresh?: readonly Card[];
+  /** Сейчас: от него считаются две недели «Давно ждут». */
+  now: Date;
   chance(id: string): number;
 }): HomePage {
-  const { chance } = from;
+  const { chance, now } = from;
   const shown = new Set<string>();
-  const added = (c: Card) => c.item.added ?? '';
-  const dated = from.later
-    .filter((c) => added(c))
-    .sort((a, b) => added(a).localeCompare(added(b)));
+  // Записи без даты полкам по дате не нужны.
+  const listed = from.later.filter((c) => listedAt(c.item));
 
+  /** Записи, которых на странице ещё нет. */
+  const unshown = (all: readonly Card[]) =>
+    all.filter((c) => !shown.has(c.item.id));
   /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
   const row = (all: readonly Card[]): Card[] => {
     const taken = new Set<Card>();
@@ -89,22 +101,35 @@ export function shelves(from: {
       }
       return undefined;
     };
-    const fresh = all.filter((c) => !shown.has(c.item.id));
+    const fresh = unshown(all);
     const cards = ROW.map((kind) => take(fresh, [kind])).map(
       (card) => card ?? take(fresh, INSTEAD) ?? take(all, INSTEAD),
     );
     return cards.filter((c) => c !== undefined);
   };
+  /**
+   * «Давно ждут»: самые старые, сперва записи, которых на странице ещё нет; стоят по
+   * давности, у каждой её срок.
+   */
+  const waiting = (): Card[] => {
+    const long = listed
+      .filter((c) => now.getTime() - Date.parse(listedAt(c.item)) >= LONG)
+      .reverse();
+    const picked = [...new Set([...unshown(long), ...long])].slice(0, LONGEST);
+    return long
+      .filter((c) => picked.includes(c))
+      .map((c) => ({ ...c, ago: agoText(listedAt(c.item), now) }));
+  };
+  /** Полка из готового ряда. */
   const shelf = (
     key: string,
     name: string,
-    all: readonly Card[],
-    to?: Shelf['to'],
+    cards: readonly Card[],
+    to?: CatalogPlace,
   ): Shelf[] => {
-    if (all.length < SHELF_MIN) return [];
-    const cards = row(all);
+    if (cards.length < SHELF_MIN) return [];
     for (const c of cards) shown.add(c.item.id);
-    return [{ key, name, cards, to, ...(to && { count: all.length }) }];
+    return [{ key, name, cards, to }];
   };
 
   const best = byScore(from.later);
@@ -120,20 +145,16 @@ export function shelves(from: {
       : row(pool.filter((c) => !led.has(c.item.id)));
   const carousel = [...fresh, ...random].slice(0, SLIDES);
   for (const c of carousel) shown.add(c.item.id);
-  const latest = dated.length < SHELF_MIN ? [] : dated.slice(-LATEST).reverse();
-  for (const c of latest) shown.add(c.item.id);
   const list = [
-    ...(latest.length
-      ? [{ key: 'latest', name: 'Последнее', cards: latest }]
-      : []),
+    ...shelf('latest', 'Недавние', listed.slice(0, LATEST), LATER),
     ...shelf(
       'short',
-      'Короткие: до 2 ч',
-      refineCards(best, SHORT, 'all'),
+      'До двух часов',
+      row(refineCards(best, SHORT, 'all')),
       SHORT_LATER,
     ),
-    ...shelf('waiting', 'Давно ждут', dated),
-    ...shelf('top', 'Из топ-250', from.unseen),
+    ...shelf('waiting', 'Давно ждут', waiting()),
+    ...shelf('top', 'Из топ-250', row(from.unseen)),
   ];
   return { carousel, shelves: list };
 }

@@ -47,21 +47,16 @@ export function kindCounts(
   ) as Record<KindFilter, number>;
 }
 
-/** Сколько записей с каждым тегом. */
-export function tagCounts(items: readonly Item[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const i of items) {
-    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
-  }
-  return counts;
-}
-
 /**
  * Теги как списки: каждый, пустой тоже, и сколько записей всего каталога с ним. Ни место,
  * ни тип счётчик не меняют.
  */
 export function tagLists(c: Catalog): { tag: string; count: number }[] {
-  const counts = tagCounts(c.items.filter((i) => i.status));
+  const counts = new Map<string, number>();
+  for (const i of c.items) {
+    if (!i.status) continue;
+    for (const t of i.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
   return allTags(c).map((tag) => ({ tag, count: counts.get(tag) ?? 0 }));
 }
 
@@ -83,6 +78,12 @@ export function normalizeView(raw: unknown): View {
 }
 
 /**
+ * Когда запись попала в свой список: по этой дате идут и списки, и полки главной. У старых
+ * записей даты изменения нет — тогда дата добавления.
+ */
+export const listedAt = (i: Item): string => i.updated ?? i.added ?? '';
+
+/**
  * Записи списка и типа, сначала изменённые последними. С тегом — все записи с ним, какой
  * бы у них ни был статус.
  */
@@ -94,7 +95,7 @@ export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
         : i.status !== undefined && i.tags?.includes(tag),
     )
     .filter((i) => kindMatches(i, view.kd))
-    .sort((a, b) => (b.updated ?? '').localeCompare(a.updated ?? ''));
+    .sort((a, b) => listedAt(b).localeCompare(listedAt(a)));
 }
 
 /** Свои записи, у которых запрос есть в названии, в оригинальном названии или в теге. */

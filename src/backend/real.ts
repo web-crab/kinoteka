@@ -2,7 +2,6 @@ import type { SealedBox } from '../shared/crypto/seal';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import { createGithubClient } from '../shared/github/client';
 import { createTmdbClient } from '../shared/tmdb/client';
-import { createWikidataClient } from '../shared/wikidata/client';
 import type { Backend } from './types';
 
 const isSealedBox = (v: unknown): v is SealedBox => {
@@ -25,7 +24,6 @@ export function createRealBackend(
   const send: typeof fetch =
     opts.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const base = opts.base ?? import.meta.env.BASE_URL;
-  const wikidata = createWikidataClient({ fetch: opts.fetch });
   return {
     mode: 'real',
     kvPrefix: 'kt.',
@@ -39,7 +37,6 @@ export function createRealBackend(
         : null,
     tmdb: (cfg) =>
       cfg.tmdb ? createTmdbClient({ key: cfg.tmdb, fetch: opts.fetch }) : null,
-    wikidata: () => wikidata,
     async accessBox() {
       try {
         const r = await send(`${base}access.json?t=${Date.now()}`, {

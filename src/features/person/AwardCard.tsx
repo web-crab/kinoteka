@@ -1,19 +1,18 @@
 import { titleTo } from '../../app/overlay';
 import { WindowLink } from '../../app/WindowLink';
-import { AWARD_NAMES } from '../../shared/domain/awards';
+import { AWARD_NAMES, type PersonAward } from '../../shared/domain/awards';
 import type { Item } from '../../shared/domain/types';
 import { Wreath } from '../../shared/ui/Laurels';
 import { Poster } from '../../shared/ui/Poster';
-import type { AwardEntry } from '../../shared/wikidata/map';
 
 /**
- * «Оскар» или «Эмми» человека: постер работы (из его же титров, иначе заглушка), награда и
+ * «Оскар», «Эмми» или «Глобус» человека: постер работы (из его же титров, иначе заглушка), награда и
  * год, категория до двух строк; название работы — только для программы чтения с экрана.
- * Ссылка на работу, если Wikidata знает её номер TMDB, иначе просто текст. На компьютере
+ * Ссылка на работу, если у неё есть номер TMDB, иначе просто текст. На компьютере
  * карточка высотой с ленту: постер растёт вместе с ней, категория — до четырёх строк.
  */
 export function AwardCard(props: {
-  award: AwardEntry;
+  award: PersonAward;
   /** Запись работы из титров человека (`usePersonAwards`). */
   item: Item | undefined;
 }) {
@@ -36,7 +35,7 @@ export function AwardCard(props: {
           <span className="text-mauve-400 text-xs">Номинация</span>
         )}
         {/* Работу показывает постер; программа чтения с экрана слышит название. */}
-        {work && <span className="sr-only">«{work.title}»</span>}
+        {item && <span className="sr-only">«{item.title}»</span>}
       </span>
       {/* На экране первый, для программы чтения с экрана и в тексте — последний. */}
       <Poster
@@ -55,9 +54,9 @@ export function AwardCard(props: {
     'flex w-[280px] flex-none gap-3 rounded-xl bg-mauve-900 p-2.5 text-left lg:w-auto';
   return (
     <li className="flex flex-none">
-      {work?.media && work.tmdb ? (
+      {work ? (
         <WindowLink
-          to={titleTo({ media: work.media, tmdb: work.tmdb })}
+          to={titleTo(work)}
           item={item}
           className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
         >

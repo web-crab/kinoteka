@@ -1,7 +1,6 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Clapperboard, X } from 'lucide-react';
 import {
-  type CSSProperties,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -28,8 +27,12 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
 const ROW = 5;
 
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
-/** Форма кадра. */
-const WIDE = { aspectRatio: '16 / 9' };
+/**
+ * Движение ленты просмотрщика: им едут и яркость меняют миниатюры, у них же время и кривую
+ * берёт сдвиг самой ленты.
+ */
+const GLIDE =
+  'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-200 motion-safe:ease-[ease]';
 
 /**
  * Кадры записи внизу её окна: один ряд в сетке карточек, сколько в ней колонок, остальные
@@ -68,10 +71,7 @@ export function Stills(props: {
           >
             {/* Как карточка записи. */}
             <CardFrame className="block">
-              <span
-                style={WIDE}
-                className="relative isolate grid place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400"
-              >
+              <span className="relative isolate grid aspect-video place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400">
                 <TmdbImage
                   src={backend.imageUrl(path, 'w300')}
                   srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w780')} 780w`}
@@ -152,8 +152,8 @@ export interface ViewerKind {
   one: string;
   prev: string;
   next: string;
-  /** Классы картинки в ленте: высота и ширина, пока она не открыта. */
-  thumb: { height: string; closed: string; open: CSSProperties };
+  /** Размер миниатюры в ленте, классами. */
+  thumb: string;
   /** Адреса большой картинки и той, что в ленте. */
   big(url: (size: ImageSize) => string): {
     src: string;
@@ -169,7 +169,7 @@ const FRAMES: ViewerKind = {
   one: 'Кадр',
   prev: 'Предыдущий кадр',
   next: 'Следующий кадр',
-  thumb: { height: 'h-11', closed: 'w-10', open: WIDE },
+  thumb: 'h-9.5 w-14',
   big: (url) => ({
     src: url('w1280'),
     srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
@@ -187,8 +187,8 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
 /**
  * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
- * 30 % экрана с боков), на телефоне — палец. Всё переключается сразу, без анимации. Кадры
- * записи, фото человека.
+ * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
+ * движется только лента миниатюр. Кадры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -202,8 +202,15 @@ export function Viewer(props: {
   const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  const placedRef = useRef(false);
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
+
+  /** Картинка ленты: она же стоит под большой, пока та грузится. */
+  const small = (path: string) => {
+    const src = backend.imageUrl(path, kind.small);
+    return { src, srcSet: `${src} 300w`, sizes: '72px' };
+  };
 
   /** К кадру n, сразу. */
   const scrollTo = (n: number) => {
@@ -217,14 +224,34 @@ export function Viewer(props: {
     if (of) place();
   }, [of]);
 
-  // Лента держит открытый кадр посередине.
+  // Лента держит открытый кадр посередине, пока ей есть куда листаться: прокручена она сразу, а
+  // на глазах доезжает сдвигом. Плавная прокрутка браузера шла бы вразнобой с миниатюрами.
+  // Фокус, если он на ленте, идёт за открытым: иначе он мог бы уехать с экрана.
   useLayoutEffect(() => {
     const strip = stripRef.current;
+    const line = strip?.firstElementChild;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
-    if (!strip || !thumb) return;
+    if (!strip || !line || !thumb) return;
+    // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас, и заменяет
+    // его. Снять его надо до прокрутки: сдвинутая вправо, лента листалась бы дальше своего конца.
+    const rest = parseFloat(getComputedStyle(line).translate) || 0;
+    if (rest) for (const last of line.getAnimations()) last.cancel();
+    const before = strip.scrollLeft;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
     strip.scrollTo({ left, behavior: 'instant' });
+    const from = strip.scrollLeft - before + rest;
+    if (placedRef.current && from) {
+      // У тех, кто просил меньше движения, время здесь 0: лента просто на месте.
+      const glide = getComputedStyle(thumb);
+      line.animate([{ translate: `${from}px` }, { translate: '0px' }], {
+        duration: parseFloat(glide.transitionDuration) * 1000,
+        easing: glide.transitionTimingFunction,
+      });
+    }
+    placedRef.current = true;
+    if (strip.contains(document.activeElement))
+      thumb.focus({ preventScroll: true });
   }, [at, of]);
 
   const go = (n: number) => {
@@ -255,8 +282,7 @@ export function Viewer(props: {
         back(router);
       }}
     >
-      {/* Кадр над лентой всех, как в Telegram; лента — выше полосы телефона без кнопки
-          «Домой». */}
+      {/* Кадр над лентой всех; лента — выше полосы телефона без кнопки «Домой». */}
       <div className="flex size-full flex-col pb-[env(safe-area-inset-bottom)]">
         {/* Со скрытым переполнением кадр уступает ленте место. */}
         <div className="relative flex-1 overflow-hidden">
@@ -275,8 +301,15 @@ export function Viewer(props: {
             {stills.map((path) => (
               <div
                 key={path}
-                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400"
+                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
               >
+                {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
+                    миниатюре экран на миг пустел. */}
+                <TmdbImage
+                  {...small(path)}
+                  fallback={null}
+                  className="size-full object-contain"
+                />
                 <TmdbImage
                   {...kind.big((size) => backend.imageUrl(path, size))}
                   fallback={noPicture}
@@ -307,14 +340,16 @@ export function Viewer(props: {
           )}
         </div>
         {/* Ребёнок flex с автоотступами: посередине, пока лента помещается, с начала, когда
-            она листается. */}
+            она листается. Не сжимается: иначе у последней миниатюры пропало бы поле справа.
+            Поля и `relative` — у него: пока он едет, место миниатюр считается от него, и с
+            полями у самой ленты середина сбивалась бы на поле. */}
         <div
           ref={stripRef}
           role="group"
           aria-label={kind.strip}
-          className="relative flex flex-none overflow-x-auto px-4 py-2.5 [scrollbar-width:none]"
+          className="flex flex-none overflow-x-auto py-3 [scrollbar-width:none]"
         >
-          <div className="mx-auto flex gap-1">
+          <div className="relative mx-auto flex flex-none gap-1 px-4">
             {stills.map((path, i) => (
               <button
                 key={path}
@@ -324,25 +359,30 @@ export function Viewer(props: {
                 // По Tab доступен только открытый: по ленте ходят стрелки.
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
-                // Как в Telegram: открытый целиком и яркий, остальные узкие и тусклые, пока на них
-                // нет указателя.
-                style={i === at ? kind.thumb.open : undefined}
+                // Линза: соседи отступают на половину прироста открытого (14 %) и ещё на 2 px.
+                // Рамки фокуса нет: он всегда на открытом, а его видно и так.
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400',
-                  kind.thumb.height,
-                  i !== at && kind.thumb.closed,
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 outline-none',
+                  GLIDE,
+                  kind.thumb,
+                  i < at && '-translate-x-[calc(14%+2px)]',
+                  i === at && 'scale-128',
+                  i > at && 'translate-x-[calc(14%+2px)]',
                 )}
               >
                 <TmdbImage
-                  src={backend.imageUrl(path, kind.small)}
-                  srcSet={`${backend.imageUrl(path, kind.small)} 300w`}
-                  sizes="78px"
+                  {...small(path)}
                   fallback={noPicture}
                   className={cx(
                     'absolute inset-0 size-full object-cover',
-                    i !== at && 'opacity-60 group-hover:opacity-100',
+                    GLIDE,
+                    i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
                 />
+                {/* Волосная линия, вдвое ярче, чем у карточки: тёмный кадр не сливается с фоном. */}
+                {i === at && (
+                  <span className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-mauve-50/16 ring-inset" />
+                )}
               </button>
             ))}
           </div>

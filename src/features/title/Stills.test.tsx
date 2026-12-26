@@ -5,7 +5,7 @@ import { renderApp } from '../../test/renderApp';
 
 const frames = () => screen.findByRole('region', { name: 'Кадры' });
 const viewer = () => screen.findByRole('dialog', { name: 'Кадры' });
-/** The address without the base and the step of history it is on. */
+/** Адрес без базы и шаг истории, на котором он стоит. */
 const at = (router: AppRouter) => ({
   path: router.state.location.pathname,
   search: router.state.location.search,
@@ -35,7 +35,7 @@ it('a frame opens over the window, the whole screen, a step of history; «Зак
   );
   expect(screen.queryByRole('dialog', { name: 'Кадры' })).toBeNull();
   expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeVisible();
-  // Back along the history, not a new step.
+  // Назад по истории, а не новый шаг.
   expect(router.history.length).toBe(3);
 });
 
@@ -77,10 +77,10 @@ it('Esc closes the frames, not the window beneath them', async () => {
     beneath: ['/', '/movie/603'],
   });
   const v = await viewer();
-  // The window's own Esc stays quiet under the frames…
+  // Собственный Esc окна под кадрами молчит…
   await user.keyboard('{Escape}');
   expect(at(router)).toMatchObject({ path: '/movie/603/stills', step: 2 });
-  // …the modal dialog's cancel (the browser's Esc) is one step back.
+  // …а cancel модального окна (Esc браузера) — один шаг назад.
   const cancel = new Event('cancel', { cancelable: true });
   fireEvent(v, cancel);
   expect(cancel.defaultPrevented).toBe(true);
@@ -98,4 +98,21 @@ it('a link straight to the frames: closing them leaves their window', async () =
     expect(at(router)).toMatchObject({ path: '/movie/603', step: 0 }),
   );
   expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
+});
+
+it('the focus on the strip goes with the open frame when the arrows turn the frames', async () => {
+  const { user } = await renderApp({
+    path: '/movie/603/stills?n=3',
+    images: 'cdn',
+  });
+  const strip = within(await viewer()).getByRole('group', {
+    name: 'Все кадры',
+  });
+  const thumb = (n: number) =>
+    within(strip).getByRole('button', { name: `Кадр ${n} из 19` });
+  thumb(3).focus();
+  await user.keyboard('{ArrowRight}');
+  expect(thumb(4)).toHaveFocus();
+  await user.keyboard('{ArrowLeft}{ArrowLeft}');
+  expect(thumb(2)).toHaveFocus();
 });

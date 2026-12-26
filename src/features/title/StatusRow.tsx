@@ -6,9 +6,9 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
  * Четыре списка одной плашкой, у каждого значок и имя; нажатый — список записи, залит своим
- * цветом, значок сплошной, как уголок её карточки. Кнопки, а не радио: стрелки пульта не должны менять
- * список. На телефоне четыре ячейки во всю ширину, значок над именем; на компьютере ряд по
- * ширине имён, значок рядом.
+ * цветом, значок сплошной, как уголок её карточки. Кнопки, а не радио: стрелки пульта не
+ * должны менять список. На телефоне четыре ячейки во всю ширину, значок над именем; на
+ * компьютере ряд 440 px, как меню тегов под ним (`TagMenu`), значок рядом с именем.
  */
 export function StatusRow(props: {
   value: Status | undefined;
@@ -27,7 +27,7 @@ export function StatusRow(props: {
         SEGMENTS,
         props.compact
           ? 'inline-flex flex-none'
-          : 'grid w-full grid-cols-4 lg:inline-flex lg:w-auto lg:self-start',
+          : 'grid w-full grid-cols-4 lg:flex lg:w-[440px]',
       )}
     >
       {STATUSES.map((s) => {
@@ -45,13 +45,13 @@ export function StatusRow(props: {
             className={segmentClass(
               on,
               cx(
-                on && 'text-mauve-950',
+                on && 'on-fill text-mauve-950',
                 props.compact
                   ? cx(
                       'group justify-center gap-1.5',
                       on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
                     )
-                  : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-row lg:gap-2 lg:px-3.5 lg:text-[15px]',
+                  : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px]',
               ),
             )}
           >

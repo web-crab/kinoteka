@@ -57,7 +57,7 @@ export function SearchHome() {
           <button
             type="button"
             aria-label="Очистить историю"
-            className="text-sm font-medium text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+            className="-mx-2 -my-1 rounded-md px-2 py-1 text-sm font-medium text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
             onClick={clear}
           >
             Очистить

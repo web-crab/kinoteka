@@ -9,6 +9,7 @@ import {
   paletteInHtml,
   preconnect,
 } from './vite-plugins/index.ts';
+import { devData } from './vite-plugins/devData.ts';
 
 const DAY = 24 * 60 * 60;
 
@@ -20,6 +21,7 @@ export default defineConfig({
     tailwindcss(),
     paletteInHtml(),
     accessJson(),
+    devData(),
     preconnect(),
     VitePWA({
       registerType: 'autoUpdate',

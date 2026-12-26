@@ -11,11 +11,13 @@ import {
   type EmmyShow,
 } from './emmys';
 
-const item = (year: number, category: string, won = false) => `
+const item = (year: number, category: string, won = false, entrants = '') => `
 <div class="nomination-item position-relative">
   <span class="nominee-badge${won ? ' winner-badge' : ''}">${won ? 'Winner' : 'Nominee'}</span>
   <h6><a href="https://www.televisionacademy.com/awards/nominees-winners/${year}/${category}">
     Some Award - ${year}</a></h6>
+  <div class="entrants mb-0">${entrants}</div>
+  <div class="show-name mb-0"><a href="/bios/not-a-nominee">Show</a></div>
 </div>`;
 
 const page = (title: string, ...items: string[]) =>
@@ -43,6 +45,7 @@ const show = (
     year,
     category,
     won,
+    bios: [],
   })),
 });
 
@@ -71,6 +74,24 @@ test("a show's page: its title, each award with its year, the wins", () => {
     ),
   );
   expect(readShow('<title>Just a moment…</title>')).toBeNull();
+});
+
+test('whose the award is: the links of its own block; a part played is no person', () => {
+  const [entry] = readShow(
+    page(
+      'Fargo',
+      item(
+        2014,
+        'outstanding-writing-for-a-miniseries',
+        true,
+        '<a href="/bios/noah-hawley">Noah Hawley</a>, <i>Writer</i> <a href="https://www.televisionacademy.com/bios/x-y">X &amp; Y</a>, as <i>Lorne Malvo</i>',
+      ),
+    ),
+  )!.entries;
+  expect(entry!.bios).toEqual([
+    ['noah-hawley', 'Noah Hawley'],
+    ['x-y', 'X & Y'],
+  ]);
 });
 
 test('the many categories of the years come under a few names; an honor is no award', () => {
@@ -229,11 +250,13 @@ test('the file keeps the shows; one of another shape gives none', () => {
   const shows = new Map([
     ['fargo', show('Fargo', [2014, 'a', true], [2015, 'b'])],
   ]);
+  shows.get('fargo')!.entries[1]!.bios = [['x-y', 'X Y']];
   expect(unpackEmmys(JSON.parse(JSON.stringify(packEmmys(shows))))).toEqual(
     shows,
   );
   expect(unpackEmmys(null).size).toBe(0);
-  expect(unpackEmmys({ v: 2 }).size).toBe(0);
+  // Собранный до людей: собирается заново.
+  expect(unpackEmmys({ v: 1, cats: [], shows: { a: ['A', []] } }).size).toBe(0);
 });
 
 test('without the file every show of the site is asked, with it the nominees of two years alone', async () => {

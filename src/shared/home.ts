@@ -54,6 +54,7 @@ export function useHome(): Home {
       ),
       unseen: top.cards.filter((c) => !owned.has(c.item.id)),
       fresh: fresh.cards,
+      now: new Date(),
       chance: (id) => chance(SEED, id),
     }),
     ready: true,

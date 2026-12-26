@@ -180,9 +180,10 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
   // The carousel: titles at random, the first on show.
   const carousel = page.getByRole('region', { name: 'Наугад' });
   await expect(carousel.getByRole('link').first()).toBeVisible();
-  // «Последнее»: the fixture's three titles of «Напотом», the newest first.
-  const latest = page.getByRole('region', { name: 'Последнее' });
-  await expect(latest.getByRole('link')).toHaveCount(3);
+  // «Недавние»: the fixture's three titles of «Напотом», the newest first.
+  const latest = page.getByRole('region', { name: 'Недавние' });
+  // Название полки — тоже ссылка: считаются только карточки.
+  await expect(latest.locator('a[href*="/movie/"]')).toHaveCount(3);
   // A shelf is one row of five cards: on a computer they fit as the list's grid does,
   // on a phone the row scrolls sideways.
   const top = page.getByRole('region', { name: 'Из топ-250' });

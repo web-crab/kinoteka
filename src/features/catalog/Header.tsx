@@ -56,14 +56,15 @@ export function Header(props: { place: Place; inert?: boolean }) {
       }}
       className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden"
     >
-      <div className="flex h-16 items-center gap-2 lg:contents">
+      <div className="flex h-16 items-center gap-2 max-lg:pr-12 lg:contents">
         <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
           <div className="flex items-center lg:w-full lg:gap-1">
             {/* Логотип ведёт на главную. */}
             <PlaceLink
               to={pickHome(place)}
               current={home}
-              className="inline-flex rounded-md text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
+              // Поля — под кольцо фокуса: оно внутри края и без них легло бы на буквы.
+              className="-mx-2 -my-1 inline-flex rounded-md px-2 py-1 text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
             >
               <Logo />
             </PlaceLink>
@@ -76,27 +77,6 @@ export function Header(props: { place: Place; inert?: boolean }) {
           )}
         </div>
         <SearchBox />
-        <div className="flex flex-none items-center gap-2 lg:order-last lg:mt-auto lg:pt-5 lg:pl-3">
-          {/* Только dev-сервер: зовёт заставку сразу, не дожидаясь простоя. */}
-          {DEV && (
-            <button
-              type="button"
-              className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
-              onClick={() => window.dispatchEvent(new Event(START))}
-            >
-              <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
-              Скринсейвер
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Настройки"
-            className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto"
-            onClick={() => open({ to: '/settings' })}
-          >
-            <Settings aria-hidden="true" size={20} />
-          </button>
-        </div>
       </div>
       <StatusTabs />
       <TopLink />
@@ -113,6 +93,29 @@ export function Header(props: { place: Place; inert?: boolean }) {
           <TagFilter alone={!typed} />
         </div>
         <AddTag adding={adding} onAdding={setAdding} />
+      </div>
+      {/* Последними и в разметке: Tab идёт сверху вниз, как видно в колонке. На телефоне они
+          наверху, справа от поиска, на месте, которое оставляет им его ряд. */}
+      <div className="absolute top-3 right-4 flex flex-none items-center gap-2 lg:static lg:mt-auto lg:pt-5 lg:pl-3">
+        {/* Только dev-сервер: зовёт заставку сразу, не дожидаясь простоя. */}
+        {DEV && (
+          <button
+            type="button"
+            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
+            onClick={() => window.dispatchEvent(new Event(START))}
+          >
+            <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
+            Скринсейвер
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label="Настройки"
+          className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto"
+          onClick={() => open({ to: '/settings' })}
+        >
+          <Settings aria-hidden="true" size={20} />
+        </button>
       </div>
       <UpdateCard />
     </header>

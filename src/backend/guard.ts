@@ -15,8 +15,8 @@ function hostOf(input: RequestInfo | URL): string | null {
 }
 
 /**
- * Fake mode and tests: requests to the real GitHub, TMDB and Wikidata fail at once.
- * Calling it again changes nothing.
+ * Тестовый режим и тесты: запросы к настоящим GitHub и TMDB, а из сборки памяти — и к
+ * Wikidata падают сразу. Второй вызов ничего не меняет.
  */
 export function installNetworkGuard(
   target: { fetch: typeof fetch } = globalThis,

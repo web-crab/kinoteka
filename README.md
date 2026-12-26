@@ -8,12 +8,12 @@
 - React 19, TypeScript, Vite, Tailwind; React Compiler вместо ручных `memo`.
 - Адреса — TanStack Router: место каталога (список, тип, теги, запрос) — в адресе, окна фильма и человека, теги и настройки — маршруты поверх каталога. Карточки — настоящие ссылки; окно грузится заранее при наведении и фокусе с пульта, прокрутка каталога и окон запоминается.
 - Каталог — `data.json` в закрытом репозитории: сайт читает и пишет его через GitHub Contents API токеном, который хранится в браузере.
-- Ответы TMDB, OMDb и Wikidata кешируются в IndexedDB (TanStack Query): карточки, топы, награды и 20 последних открытых окон; поиск — только в памяти. Постеры — в service worker.
+- Ответы TMDB кешируются в IndexedDB (TanStack Query): 20 последних открытых окон; поиск — только в памяти. Оценки, топы и награды — в памяти IMDb, файле из репозитория с данными. Постеры — в service worker.
 - PWA: после первого запуска каталог и последние открытые окна работают без сети.
 
 ## Режимы
 
-- **fake** — `npm run dev`, тесты и E2E. GitHub и TMDB подставные (`src/backend/fixtures`), данные в localStorage с префиксом `kt-dev.`, пароль входа — `kinoteka-test`. Запросы к api.github.com и api.themoviedb.org заблокированы; постеры в `dev` берутся с image.tmdb.org, в тестах — заглушка.
+- **fake** — `npm run dev`, тесты и E2E. GitHub и TMDB подставные (`src/backend/fixtures`), данные в localStorage с префиксом `kt-dev.`, пароль входа — `test`. `npm run dev:data` один раз собирает снимок настоящих данных (каталог, оценки, ответы TMDB) в папку рядом с репозиторием, и `dev` показывает его. Запросы к api.github.com и api.themoviedb.org заблокированы; постеры в `dev` берутся с image.tmdb.org, в тестах — заглушка.
 - **real** — `npm run dev:real` и сборка для сайта: настоящие GitHub и TMDB.
 
 ## Команды
@@ -21,6 +21,7 @@
 | Команда | Что делает |
 | --- | --- |
 | `npm run dev` | dev-сервер на http://localhost:8792/kinoteka/ (fake) |
+| `npm run dev:data` | снимок настоящих данных для `dev`; спросит пароль сайта |
 | `npm run dev:real` | dev-сервер на http://localhost:8793/kinoteka/ (real) |
 | `npm run check` | типы, ESLint и Vitest |
 | `npm run build` | сборка сайта в `dist/` (real) |

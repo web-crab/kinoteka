@@ -3,7 +3,6 @@ import {
   kindOfTitle,
   MIN_VOTES,
   endedOf,
-  oscarsFrom,
   readBasics,
   readEpisode,
   readRatings,
@@ -199,14 +198,4 @@ test('the year a series ended: none while it runs; a miniseries without one ende
   expect(endedOf(t({ type: 'tvMiniSeries', year: '2019', end: '' }))).toBe(
     2019,
   );
-});
-
-test('the Oscars from the two answers of Wikidata', () => {
-  const won = 'imdb,won\r\ntt0167260,11\r\ntt0133093,4\r\n';
-  const nominated = 'imdb,nom\r\ntt0167260,10\r\ntt0111161,7\r\n';
-  expect(oscarsFrom(won, nominated)).toEqual({
-    '167260': [11, 10],
-    '133093': [4, 0],
-    '111161': [0, 7],
-  });
 });

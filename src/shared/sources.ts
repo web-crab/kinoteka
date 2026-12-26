@@ -3,27 +3,26 @@ import { useCfg, useServices } from '../app/context';
 import type { Services } from '../app/services';
 import type { GithubClient } from './github/client';
 import type { TmdbClient } from './tmdb/client';
-import type { WikidataClient } from './wikidata/client';
 
-// Where the data comes from: TMDB, Wikidata. Only the data hooks in `shared` ask
-// here (`useCards`, `useTitleWindow`, …); screens never do (eslint.config.js).
+// Откуда берутся данные: TMDB и репозиторий с памятью IMDb. Спрашивают здесь только хуки
+// данных в `shared` (`useCards`, `useTitleWindow`, …), экраны — никогда (eslint.config.js).
 
-/** The TMDB client for the key in the settings; null without one. For the router's loaders. */
+/** Клиент TMDB по ключу из настроек; null — ключа нет. Для загрузчиков маршрутов. */
 export const tmdbOf = ({ backend, config }: Services): TmdbClient | null =>
   backend.tmdb({ tmdb: config.get().tmdb, gh: '', repo: '' });
 
-/** The TMDB client for the current key; the same object while the key stays. */
+/** Клиент TMDB по нынешнему ключу; пока ключ тот же, тот же и объект. */
 export function useTmdb(): TmdbClient | null {
   const { backend } = useServices();
   const key = useCfg().tmdb;
-  // backend.tmdb() reads only the TMDB key of the config.
+  // backend.tmdb() читает из настроек только ключ TMDB.
   return useMemo(
     () => backend.tmdb({ tmdb: key, gh: '', repo: '' }),
     [backend, key],
   );
 }
 
-/** The data repo for the IMDb memory; null without a GitHub token. The same object while they stay. */
+/** Репозиторий с данными, где память IMDb; null — нет токена GitHub. Объект тоже один. */
 export function useGithub(): GithubClient | null {
   const { backend } = useServices();
   const { gh, repo } = useCfg();
@@ -31,9 +30,4 @@ export function useGithub(): GithubClient | null {
     () => backend.github({ tmdb: '', gh, repo }),
     [backend, gh, repo],
   );
-}
-
-/** Wikidata for the Oscars and Emmys: no key, the same client always. */
-export function useWikidata(): WikidataClient {
-  return useServices().backend.wikidata();
 }

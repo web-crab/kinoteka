@@ -147,7 +147,7 @@ function Facts(props: {
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = data.age && (
-    <span className="inline-flex flex-none rounded-md bg-mauve-50/15 px-1.5 text-[13px] leading-[22px] font-semibold text-mauve-100">
+    <span className="inline-flex flex-none rounded-sm bg-mauve-300 px-1 text-xs leading-[18px] font-semibold text-mauve-950 @min-[1400px]:text-sm @min-[1400px]:leading-[22px]">
       {data.age}
     </span>
   );
@@ -399,11 +399,7 @@ export function TitlePage(props: {
           {base && card && (
             <div className="relative z-[3] mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14">
               <About text={shown.overview} />
-              <AwardsPanel
-                media={media}
-                imdb={data.imdb}
-                awards={card.awards}
-              />
+              <AwardsPanel awards={card.awards} />
             </div>
           )}
           {shown.crew.length > 0 && (

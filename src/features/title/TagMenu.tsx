@@ -2,11 +2,9 @@ import { Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useOpen } from '../../app/overlay';
 import {
   addTag,
   allTags,
-  cleanTag,
   commitMessage,
   findTag,
   toggleTag,
@@ -15,42 +13,47 @@ import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
-import { TagNameField } from '../../shared/ui/TagNameField';
+import { NewTag } from '../../shared/ui/NewTag';
 
-/** Чип тега: у записи под статусами и в меню, одного размера; 40 px, как поле и корзина. */
+/** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
-  'inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
 
-/** Пустое место под тег, пунктиром, как «Новый тег» левой колонки. */
-const EMPTY =
-  'border border-dashed border-mauve-600 text-mauve-300 hover:border-mauve-400 hover:text-mauve-50';
+/**
+ * Ряд чипов под открытым меню компьютера не рисуется: длинный торчал бы из-под панели справа,
+ * а Tab и пульт заходили бы под неё. Высоту он держит ту, с какой его накрыли (`auto` в
+ * {@link ROW}): тег, поставленный в меню, не переносит ряд, и меню не прыгает под курсором.
+ */
+const COVERED = 'lg:[content-visibility:hidden]';
+/** Свою высоту браузер запоминает, пока ряд виден, поэтому `auto` здесь всегда. */
+const ROW = 'flex flex-wrap gap-1.5 [contain-intrinsic-height:auto_36px]';
 
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
- * горят те, что стоят на записи, «+ Новый тег», который превращается в поле, и «Изменить…» —
- * лист тегов над окном. Само поле фокус не берёт: на телевизоре выехала бы клавиатура.
+ * белые те, что стоят на записи, и «Новый тег», тот же, что в колонке ({@link NewTag}).
+ * Само поле при открытии меню фокус не берёт: на телевизоре выехала бы клавиатура.
  * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
  * «Назад» уводит из окна вместе с меню.
- * На компьютере — под кнопкой, 380 px, на телефоне — панель у нижнего края экрана.
+ * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
+ * телефоне — панель у нижнего края экрана.
  */
 export function TagMenu(props: { item: Item }) {
   const { item } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const openSheet = useOpen();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState('');
   // Куда уйдёт фокус, когда меню нарисуется: на чип тега или на «Новый тег» (null).
   const [aim, setAim] = useState<{ tag: string | null } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const plusRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  // Меню только что открыто щелчком, и второй щелчок двойного ещё может прийти.
+  const justOpened = useRef(false);
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const mine = item.tags ?? [];
   const tags = allTags(catalog);
-  const name = cleanTag(draft);
 
   const toggle = (tag: string) => {
     const on = !mine.includes(tag);
@@ -60,8 +63,7 @@ export function TagMenu(props: { item: Item }) {
     );
   };
   // Имя, которое в каталоге есть в любом регистре, ставит тот тег; новый сперва создаётся.
-  const submit = () => {
-    if (!name) return;
+  const submit = (name: string) => {
     const same = findTag(catalog, name);
     if (!same) {
       services.catalog.change(
@@ -69,19 +71,11 @@ export function TagMenu(props: { item: Item }) {
         commitMessage.tag(true, name, item.title),
       );
     } else if (!mine.includes(same)) toggle(same);
-    setAdding(false);
-    setDraft('');
     setAim({ tag: same ?? name });
-  };
-  const stopAdding = () => {
-    setAdding(false);
-    setDraft('');
-    setAim({ tag: null });
   };
   const close = () => {
     setOpen(false);
     setAdding(false);
-    setDraft('');
   };
 
   useEffect(() => {
@@ -106,7 +100,7 @@ export function TagMenu(props: { item: Item }) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
       if (adding) {
-        stopAdding();
+        setAdding(false);
         return;
       }
       close();
@@ -123,11 +117,9 @@ export function TagMenu(props: { item: Item }) {
   // Меню закрылось, и фокус пропал (был в меню или на странице): назад на «+ Тег».
   useFocusBack(open, plusRef);
 
-  // Каждый раз меню открывается на первом чипе и без поля.
+  // Меню открывается на первом чипе; без поля — его убирает `close`.
   const openMenu = () => {
-    if (open) return;
-    setAdding(false);
-    setDraft('');
+    justOpened.current = true;
     setOpen(true);
     setAim({ tag: tags[0] ?? null });
   };
@@ -135,7 +127,7 @@ export function TagMenu(props: { item: Item }) {
   return (
     <div
       ref={rootRef}
-      className="relative flex flex-wrap gap-1.5"
+      className="relative"
       onBlur={(e) => {
         const to = e.relatedTarget;
         if (
@@ -148,36 +140,51 @@ export function TagMenu(props: { item: Item }) {
         }
       }}
     >
-      {mine.map((tag) => (
-        <Link
-          key={tag}
-          to="/"
-          search={{ tag: [tag] }}
-          className={cx(CHIP, 'bg-mauve-800 text-mauve-100 hover:bg-mauve-700')}
+      <div className={cx(ROW, open && COVERED)}>
+        {mine.map((tag) => (
+          <Link
+            key={tag}
+            to="/"
+            search={{ tag: [tag] }}
+            className={cx(
+              CHIP,
+              'bg-mauve-800 text-mauve-100 hover:bg-mauve-700',
+            )}
+          >
+            {tagLabel(tag)}
+          </Link>
+        ))}
+        <button
+          ref={plusRef}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={open}
+          onClick={() => (open ? close() : openMenu())}
+          className={cx(
+            CHIP,
+            'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-50',
+          )}
         >
-          {tagLabel(tag)}
-        </Link>
-      ))}
-      <button
-        ref={plusRef}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={open}
-        onClick={openMenu}
-        className={cx(CHIP, EMPTY)}
-      >
-        <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-        Тег
-      </button>
+          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+          Тег
+        </button>
+      </div>
       {open && (
         <div
           data-menu
           role="group"
           aria-label="Теги фильма"
-          className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:left-0 lg:mt-1.5 lg:max-h-[360px] lg:w-[380px] lg:rounded-[14px] lg:pb-3"
+          // Панель открывается поверх «+ Тег»: второй щелчок двойного достался бы чипу под
+          // курсором и поменял тег.
+          onClickCapture={(e) => {
+            if (justOpened.current && e.detail > 1) e.stopPropagation();
+            else justOpened.current = false;
+          }}
+          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-0 lg:bottom-auto lg:left-0 lg:max-h-[390px] lg:w-[440px] lg:rounded-[14px] lg:pb-3"
         >
+          {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}
           {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 overflow-y-auto overscroll-y-contain">
               {tags.map((tag) => {
                 const on = mine.includes(tag);
                 return (
@@ -203,54 +210,13 @@ export function TagMenu(props: { item: Item }) {
               })}
             </div>
           )}
-          <div
-            className={cx(
-              // Высота поля (40 px, не считая отступа над строкой): «Новый тег» превращается
-              // в него, и меню не растёт.
-              'box-content flex min-h-10 items-center justify-between gap-2',
-              tags.length > 0 && 'mt-3 border-t border-mauve-800 pt-3',
-            )}
-          >
-            {adding ? (
-              <form
-                className="flex-1"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submit();
-                }}
-              >
-                <TagNameField
-                  value={draft}
-                  onChange={setDraft}
-                  save="Добавить"
-                  panel
-                  ready={Boolean(name)}
-                />
-              </form>
-            ) : (
-              <>
-                <button
-                  ref={addRef}
-                  type="button"
-                  onClick={() => setAdding(true)}
-                  className={cx(CHIP, EMPTY)}
-                >
-                  <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                  Новый тег
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    openSheet({ to: '/tags' });
-                  }}
-                  className="inline-flex h-10 items-center rounded-lg px-3 text-[15px] font-medium whitespace-nowrap text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100"
-                >
-                  Изменить…
-                </button>
-              </>
-            )}
-          </div>
+          <NewTag
+            adding={adding}
+            onAdding={setAdding}
+            onSubmit={submit}
+            save="Добавить"
+            buttonRef={addRef}
+          />
         </div>
       )}
     </div>

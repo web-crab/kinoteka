@@ -9,8 +9,8 @@ const PHOTOS: ViewerKind = {
   one: 'Фото',
   prev: 'Предыдущее фото',
   next: 'Следующее фото',
-  thumb: { height: 'h-14', closed: 'w-7', open: { aspectRatio: '2 / 3' } },
-  // A photo stands 2:3 and fills the height: about two thirds of it wide.
+  thumb: 'h-11.25 w-7.5',
+  // Фото 2:3 во всю высоту: ширина — около двух третей её.
   big: (url) => ({
     src: url('h632'),
     srcSet: `${url('h632')} 421w, ${url('original')} 1400w`,
@@ -20,8 +20,7 @@ const PHOTOS: ViewerKind = {
 };
 
 /**
- * A person's photos over the person's window, the whole screen, from photo `n` (from 1):
- * the viewer of a title's frames.
+ * Фото человека поверх его окна, во весь экран, с фото `n` (от 1): просмотрщик кадров записи.
  */
 export function PhotoViewer(props: { id: number; n: number }) {
   const photos = usePersonWindow(props.id).data?.photos ?? NO_PHOTOS;

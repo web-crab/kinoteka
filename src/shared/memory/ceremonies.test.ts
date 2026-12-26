@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { categoryOf, ceremonyPages, readCeremony } from './ceremonies';
+import { categoryOf, globeCeremonies, readCeremony } from './ceremonies';
 
 const read = (text: string) =>
   readCeremony(text).map(
@@ -115,6 +115,38 @@ test('a category in Russian; null for what is not a category', () => {
 });
 
 test('the pages of every ceremony up to the year', () => {
-  expect(ceremonyPages(2026).at(-1)).toBe('83rd Golden Globe Awards');
-  expect(ceremonyPages(2026)[10]).toBe('11th Golden Globe Awards');
+  expect(globeCeremonies(2026).at(-1)).toEqual({
+    page: '83rd Golden Globe Awards',
+    year: 2026,
+  });
+  expect(globeCeremonies(2026)[10]!.page).toBe('11th Golden Globe Awards');
+});
+
+test('whose the prize is: the actor, not the part; the writers, not the author of the book', () => {
+  const people = (category: string, entry: string) =>
+    readCeremony(
+      `==Winners==\n{|\n|\n{{Award category|#F9EFAA|${category}}}\n${entry}\n|}`,
+    ).map((e) => e.people);
+  expect(
+    people(
+      'Best Actor – Drama',
+      "* '''[[Daniel Day-Lewis]] – ''[[Lincoln (film)|Lincoln]]'' as [[Abraham Lincoln]]'''",
+    ),
+  ).toEqual([['Daniel Day-Lewis']]);
+  expect(
+    people(
+      'Best Screenplay',
+      "* ''[[Becket (1964 film)|Becket]]'' – [[Edward Anhalt]] and [[A B]] from ''[[Becket]]'' by [[Jean Anouilh]]",
+    ),
+  ).toEqual([['Edward Anhalt', 'A B']]);
+  expect(
+    people(
+      'Best Original Song',
+      `* "[[City of Stars]]" from ''[[La La Land]]'' &ndash; Music by [[Justin Hurwitz]]`,
+    ),
+  ).toEqual([['Justin Hurwitz']]);
+  // Фильму — фильма: режиссёр в строке для справки.
+  expect(
+    people('Best Picture', "* ''[[Pinky (film)|Pinky]]'' by [[Elia Kazan]]"),
+  ).toEqual([[]]);
 });

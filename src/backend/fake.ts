@@ -11,7 +11,6 @@ import { GithubError, type GithubClient } from '../shared/github/client';
 import { readMemory, type MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
-import type { WikidataAnswer, WikidataClient } from '../shared/wikidata/client';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -35,17 +34,16 @@ import searchFixture from './fixtures/tmdb/search.json';
 import tv100088 from './fixtures/tmdb/tv-100088.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import season1399 from './fixtures/tmdb/tv-1399-season-8.json';
-import wikidataFishburne from './fixtures/wikidata/nm0000401.json';
-import wikidataMatrix from './fixtures/wikidata/tt0133093.json';
 import { DEV_PAST, devDetails, devSeason } from './fakeFollow';
 import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
+import type { Snapshot } from './snapshot';
 import type { Backend } from './types';
 
-/** Страница фейкового поиска: у TMDB их двадцать, а в фикстурах записей меньше. */
+/** Страница фейкового поиска: у TMDB их по двадцать, в фикстурах столько не найдётся. */
 export const SEARCH_PAGE = 5;
 
-export const FAKE_PASSWORD = 'kinoteka-test';
+export const FAKE_PASSWORD = 'test';
 const PREFIX = 'kt-dev.';
 
 export interface FakeBackend extends Backend {
@@ -53,17 +51,17 @@ export interface FakeBackend extends Backend {
     log(): string[];
     catalog(): Catalog;
     failNext(status: number): void;
-    /** Что лежит в imdb.json; null — ежемесячная сборка ещё не запускалась. */
+    /** Что лежит в imdb.json; null — месячная сборка ещё не запускалась. */
     setMemory(file: MemoryFile | null): void;
   };
 }
 
-/** Фейковый репозиторий с данными, как он лежит под kt-dev.remote. */
+/** Фейковый репозиторий с данными, каким он лежит в kt-dev.remote. */
 interface RemoteState {
   catalog: Catalog;
   sha: string;
   log: string[];
-  /** Отметка большого каталога: состояние, сохранённое из других данных, заменяется им. */
+  /** Метка каталога: состояние, сохранённое с других данных, он заменяет. */
   seed?: string;
 }
 
@@ -75,8 +73,8 @@ const initialState = (catalog: Catalog, seed?: string): RemoteState => ({
 });
 
 /**
- * Малый — девять записей тестов. Большой — они и ещё 44, чтобы списки dev-сервера занимали
- * экран. Его отметка — размер данных: правка фикстуры видна сразу.
+ * Малый — девять записей для тестов. Большой — они и ещё 44, чтобы списки dev-сервера без
+ * снимка заполняли экран. Его метка — размер данных: правка фикстуры видна сразу.
  */
 const BIG_CATALOG = {
   items: [...catalogFixture.items, ...devCatalog.items],
@@ -84,7 +82,7 @@ const BIG_CATALOG = {
 };
 const BIG_SEED = `big-${JSON.stringify(devCatalog).length}`;
 
-/** Помощник тестов: фейковый репозиторий начинает с этого каталога. */
+/** Для тестов: фейковый репозиторий начинает с этого каталога. */
 export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
   createKv(PREFIX, storage).set('remote', initialState(catalog));
 }
@@ -96,14 +94,14 @@ const DETAILS: Record<string, TmdbDetails> = {
   'tv:1399': tv1399,
 };
 
-/** Сериал фикстур, который ещё выходит (написан руками, это не ответ TMDB). */
+/** Сериал фикстур, который ещё выходит (написан вручную, это не ответ TMDB). */
 const AIRING = { id: 100088, season: 3, episodes: 7, aired: 4 };
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Его сезон вокруг сегодняшнего дня, по серии в неделю: четвёртая вышла два дня назад, пятая
+ * Его сезон вокруг сегодняшнего дня, серия в неделю: четвёртая вышла два дня назад, пятая
  * выйдет через пять дней, седьмая — финал.
  */
 function airingSeason(now: Date): TmdbEpisode[] {
@@ -154,10 +152,6 @@ const PEOPLE: Record<number, TmdbPerson> = {
   6384: person6384,
   9340: person9340,
 };
-const AWARDS: Record<string, WikidataAnswer> = {
-  nm0000401: wikidataFishburne,
-  tt0133093: wikidataMatrix,
-};
 const COLLECTIONS: Record<number, TmdbCollection> = {
   2344: collection2344,
 };
@@ -183,13 +177,15 @@ const fingerprint = (text: string): string => {
   return (hash >>> 0).toString(16);
 };
 
-/** Dev-сервер и тесты: данные в localStorage, TMDB из фикстур, настоящей сети нет. */
+/** Dev-сервер и тесты: правки в localStorage, TMDB из фикстур или снимка, настоящей сети нет. */
 export function createFakeBackend(
   opts: {
     storage?: Storage;
     images?: 'cdn' | 'local';
     /** По умолчанию у dev-сервера большой, у тестов малый. */
     catalog?: 'small' | 'big';
+    /** Снимок настоящих данных: вместо фикстур, у dev-сервера. */
+    snapshot?: Snapshot | null;
   } = {},
 ): FakeBackend {
   installNetworkGuard();
@@ -198,13 +194,15 @@ export function createFakeBackend(
   const big =
     (opts.catalog ??
       (import.meta.env.MODE === 'development' ? 'big' : 'small')) === 'big';
-  const seed = big ? BIG_SEED : undefined;
+  const { snapshot } = opts;
+  const seed = snapshot ? `real-${snapshot.date}` : big ? BIG_SEED : undefined;
   let failNext: number | null = null;
   let memory: MemoryFile | null = fakeMemoryFile(big);
   let memorySha = 1;
   // Прошлая сборка follow.json: по ней задача замечает перенос, «Закрыт» и дождавшихся.
-  let followed: FollowFile | null = big ? DEV_PAST : null;
+  let followed: FollowFile | null = big && !snapshot ? DEV_PAST : null;
   let released: ReleasedFile | null = null;
+  let snapshotMemory: Promise<ReturnType<typeof readMemory>> | undefined;
 
   const load = (): RemoteState => {
     const saved = kv.get<Partial<RemoteState> | null>('remote', null);
@@ -216,7 +214,11 @@ export function createFakeBackend(
           ...(seed ? { seed } : {}),
         }
       : initialState(
-          fix(structuredClone(big ? BIG_CATALOG : catalogFixture)),
+          fix(
+            structuredClone(
+              snapshot?.catalog ?? (big ? BIG_CATALOG : catalogFixture),
+            ),
+          ),
           seed,
         );
   };
@@ -234,6 +236,10 @@ export function createFakeBackend(
       return { catalog, sha };
     },
     async imdb(known) {
+      if (snapshot) {
+        const sha = `snapshot-${snapshot.date}`;
+        return { sha, text: sha === known ? null : await snapshot.imdb() };
+      }
       if (!memory) return null;
       const sha = `fake-imdb-${memorySha}`;
       return { sha, text: sha === known ? null : JSON.stringify(memory) };
@@ -244,7 +250,14 @@ export function createFakeBackend(
       // страница, а здесь без задержки — раньше.
       const late = kv.get<number>('followDelay', 0);
       if (late) await new Promise((done) => setTimeout(done, late));
-      const remembered = memory && readMemory(memory);
+      // У снимка — его память и его ответы TMDB: в них даты настоящего каталога.
+      snapshotMemory ??= snapshot
+        ?.imdb()
+        .then((text) => readMemory(JSON.parse(text) as MemoryFile))
+        .catch(() => null);
+      const remembered = snapshot
+        ? await snapshotMemory
+        : memory && readMemory(memory);
       const built = await buildFollow({
         catalog: load().catalog,
         inMemory: remembered
@@ -253,7 +266,8 @@ export function createFakeBackend(
         prev: followed,
         released,
         today: isoDay(new Date()),
-        ask: (item) => jobDetails(item.media, item.tmdb),
+        ask: (item) =>
+          (snapshot?.tmdb.details ?? jobDetails)(item.media, item.tmdb),
       });
       followed = built.file;
       released = built.released;
@@ -288,7 +302,7 @@ export function createFakeBackend(
           [r.title, r.name, r.original_title, r.original_name].some((t) =>
             normalize(t).includes(q),
           ) &&
-          // С годом — только фильмы и сериалы того года, без людей.
+          // По году — фильмы и сериалы этого года, без людей.
           (!year ||
             (r.release_date ?? r.first_air_date ?? '').startsWith(`${year}`)),
       );
@@ -341,19 +355,12 @@ export function createFakeBackend(
   // запросов не видят.
   const jobDetails = tmdb.details;
 
-  const wikidata: WikidataClient = {
-    async awards(imdbId) {
-      return structuredClone(AWARDS[imdbId] ?? { results: { bindings: [] } });
-    },
-  };
-
   return {
     mode: 'fake',
     kvPrefix: PREFIX,
     testPassword: FAKE_PASSWORD,
     github: (cfg) => (cfg.gh ? github : null),
-    tmdb: (cfg) => (cfg.tmdb ? tmdb : null),
-    wikidata: () => wikidata,
+    tmdb: (cfg) => (cfg.tmdb ? (snapshot?.tmdb ?? tmdb) : null),
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>
       images === 'local'
