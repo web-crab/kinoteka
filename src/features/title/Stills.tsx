@@ -32,7 +32,7 @@ const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
  * берёт сдвиг самой ленты.
  */
 const GLIDE =
-  'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-260 motion-safe:ease-[ease]';
+  'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-200 motion-safe:ease-[ease]';
 
 /**
  * Кадры записи внизу её окна: один ряд в сетке карточек, сколько в ней колонок, остальные
@@ -206,6 +206,12 @@ export function Viewer(props: {
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
+  /** Картинка ленты: она же стоит под большой, пока та грузится. */
+  const small = (path: string) => {
+    const src = backend.imageUrl(path, kind.small);
+    return { src, srcSet: `${src} 300w`, sizes: '72px' };
+  };
+
   /** К кадру n, сразу. */
   const scrollTo = (n: number) => {
     const track = trackRef.current;
@@ -295,8 +301,15 @@ export function Viewer(props: {
             {stills.map((path) => (
               <div
                 key={path}
-                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400"
+                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
               >
+                {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
+                    миниатюре экран на миг пустел. */}
+                <TmdbImage
+                  {...small(path)}
+                  fallback={null}
+                  className="size-full object-contain"
+                />
                 <TmdbImage
                   {...kind.big((size) => backend.imageUrl(path, size))}
                   fallback={noPicture}
@@ -358,9 +371,7 @@ export function Viewer(props: {
                 )}
               >
                 <TmdbImage
-                  src={backend.imageUrl(path, kind.small)}
-                  srcSet={`${backend.imageUrl(path, kind.small)} 300w`}
-                  sizes="72px"
+                  {...small(path)}
                   fallback={noPicture}
                   className={cx(
                     'absolute inset-0 size-full object-cover',
@@ -368,6 +379,10 @@ export function Viewer(props: {
                     i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
                 />
+                {/* Волосная линия, как у карточки (`CardFrame`): тёмный кадр не сливается с фоном. */}
+                {i === at && (
+                  <span className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-mauve-50/8 ring-inset" />
+                )}
               </button>
             ))}
           </div>

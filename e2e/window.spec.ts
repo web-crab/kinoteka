@@ -3,7 +3,7 @@ import { expect, login, statusTab, test } from './fixtures';
 
 const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
-/** The Matrix from the Топчик list. */
+/** «Матрица» из списка «Топчик». */
 async function openMatrix(page: Page) {
   await page.goto('');
   await login(page);
@@ -33,7 +33,7 @@ test("a person's awards: on a computer down to the photo's bottom, on a phone a 
   const card = (await cards.first().boundingBox())!;
   const poster = (await cards.first().locator('img').boundingBox())!;
   if (wide(page)) {
-    // Taller cards, the bottom on the photo's; the poster as tall as the card lets it.
+    // Карточки выше, низ — у низа фото; постер такой высоты, какую даёт карточка.
     expect(card.y + card.height).toBeCloseTo(photo.y + photo.height, 0);
     expect(card.y).toBeGreaterThan(photo.y);
     expect(poster.height).toBeGreaterThan(card.height - 30);
@@ -59,18 +59,18 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
 
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Теги фильма' });
-  // The focus on the first chip, in no field: a TV brings up no keyboard.
+  // Фокус на первом чипе, а не в поле: на телевизоре клавиатура не выезжает.
   await expect(
     menu.getByRole('button', { name: 'пересмотреть' }),
   ).toBeFocused();
   await expect(win.getByRole('textbox')).toHaveCount(0);
-  // Tab goes to the next chip (the TV's browser moves it by arrows); Enter puts the tag on.
+  // Tab ведёт к следующему чипу (браузер телевизора — стрелками), Enter ставит тег.
   await page.keyboard.press('Tab');
   const friends = menu.getByRole('button', { name: 'с друзьями' });
   await expect(friends).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(friends).toHaveAttribute('aria-pressed', 'true');
-  // The title's own chip is a link to every title with the tag.
+  // Чип самой записи — ссылка на все записи с этим тегом.
   await expect(
     win.getByRole('link', { name: 'С друзьями', exact: true }),
   ).toBeVisible();
@@ -107,7 +107,7 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
   const win = await openMatrix(page);
   const faces = win.getByRole('region', { name: 'В ролях' }).getByRole('link');
   await expect(faces).not.toHaveCount(0);
-  // Screen width, faces in a row, rows.
+  // Ширина экрана, лиц в ряду, рядов.
   for (const [width, row, rows] of [
     [390, 2, 3],
     [600, 4, 2],
@@ -126,8 +126,8 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
     expect(new Set(boxes.map((b) => b.top)).size, `${width} px`).toBe(rows);
     for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(120);
   }
-  // At 1280 px all 14 fit: no button. On a phone «Все 14» shows the rest and «Свернуть»
-  // folds them again.
+  // На 1280 px помещаются все 14: кнопки нет. На телефоне «Все 14» показывает остальных, а
+  // «Свернуть» снова их прячет.
   const all = win.getByRole('button', { name: 'Все 14' });
   await expect(all).toBeHidden();
   await page.setViewportSize({ width: 390, height: 800 });
@@ -177,7 +177,7 @@ test('on a phone the window covers the screen; Esc is a step back', async ({
   const win = await openMatrix(page);
   const box = await win.boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: 390 });
-  // The bar of lists at the bottom is under the window.
+  // Полоса списков внизу — под окном.
   expect(
     await page.evaluate(() =>
       Boolean(
@@ -233,8 +233,9 @@ test('the frames: the whole screen on a click, ← → and the sides (a swipe on
   await expect(viewer).toBeVisible();
   await expect(page).toHaveURL(/\/movie\/603\/stills\?(.*&)?n=2/);
   await expect(viewer.getByText('2 / 19')).toBeVisible();
-  // Each frame has the whole screen; the one opened is in it.
-  const slide = (n: number) => viewer.locator('img').nth(n).locator('..');
+  // У каждого кадра весь экран; на виду — открытый.
+  const slide = (n: number) =>
+    viewer.locator('img[sizes="100vw"]').nth(n).locator('..');
   const size = page.viewportSize()!;
   await expect(slide(1)).toBeInViewport({ ratio: 1 });
 
@@ -249,7 +250,7 @@ test('the frames: the whole screen on a click, ← → and the sides (a swipe on
     await page.keyboard.press('ArrowLeft');
     await expect(viewer.getByText('2 / 19')).toBeVisible();
   } else {
-    // A phone swipes: no sides over the frame, and where the frames come to rest is the number.
+    // На телефоне листают пальцем: боков над кадром нет, а номер — у кадра, на котором встали.
     await expect(next).toBeHidden();
     await page.mouse.move(size.width / 2, size.height / 2);
     await page.mouse.wheel(size.width, 0);
@@ -274,8 +275,8 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; a
   const strip = viewer.getByRole('group', { name: 'Все кадры' });
   const current = strip.locator('[aria-current]');
   await expect(current).toHaveAccessibleName('Кадр 3 из 19');
-  // Under the frame, not over it.
-  const slide = viewer.locator('img').nth(2).locator('..');
+  // Под кадром, а не поверх него.
+  const slide = viewer.locator('img[sizes="100vw"]').nth(2).locator('..');
   const frameBox = (await slide.boundingBox())!;
   const stripBox = (await strip.boundingBox())!;
   expect(stripBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height);
@@ -284,7 +285,7 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; a
   await other.click();
   await expect(viewer.getByText('15 / 19')).toBeVisible();
   await expect(current).toHaveAccessibleName('Кадр 15 из 19');
-  // The strip keeps the open one in sight.
+  // Лента держит открытый на виду.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(current).toHaveAccessibleName('Кадр 17 из 19');
@@ -301,7 +302,7 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Матрица');
   const panel = (await win.boundingBox())!;
-  // Once it has slid in.
+  // Когда она уже выехала.
   await expect(async () => {
     const box = (await bar.boundingBox())!;
     expect(box.y).toBeCloseTo(panel.y, 0);
@@ -313,7 +314,7 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
     'aria-pressed',
     'true',
   );
-  // Back at the header, the bar goes.
+  // Снова у шапки — полосы нет.
   await win
     .getByRole('heading', { name: 'Матрица', exact: true })
     .scrollIntoViewIfNeeded();
@@ -361,7 +362,7 @@ test('the seasons of a series: one row of posters under the header, «Все» f
   const win = page.getByRole('dialog');
   const seasons = win.getByRole('region', { name: 'Сезоны' });
   const posters = seasons.getByRole('button', { name: /^\d+ сезон/ });
-  // Eight seasons: seven in a row on a computer, four on a phone, the rest by the button.
+  // Восемь сезонов: на компьютере семь в ряд, на телефоне четыре, остальные по кнопке.
   await expect(posters).toHaveCount(wide(page) ? 7 : 4);
   const boxes = await posters.evaluateAll((all) =>
     all.map((b) => Math.round(b.getBoundingClientRect().top)),
@@ -399,7 +400,7 @@ test('a season past the first row, opened by a link: the rows stay open when ano
   await posters.nth(1).click();
   await expect(posters.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(posters).toHaveCount(8);
-  // Only the button folds the rows.
+  // Ряды сворачивает только кнопка.
   await seasons.getByRole('button', { name: 'Свернуть' }).click();
   await expect(posters).not.toHaveCount(8);
 });
