@@ -1,5 +1,5 @@
 import { useCatalog } from '../app/context';
-import { bornText } from './domain/person';
+import { bornText, type Born } from './domain/person';
 import type { Item } from './domain/types';
 import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
@@ -23,11 +23,12 @@ export interface Person {
   error: string | null;
   /** Профессии по числу работ, затем «Добавлено», если в каталоге что-то есть. */
   tabs: readonly PersonTabView[];
-  /** «30 июля 1961, 65 лет»; '' — даты нет. */
-  born: string;
+  /** Даты и возраст; пустые — даты нет. */
+  born: Born;
 }
 
 const NO_TABS: readonly PersonTabView[] = [];
+const NO_BORN: Born = { dates: '', age: '' };
 
 /** Ключ вкладки с работами из каталога. */
 export const IN_CATALOG = 'catalog';
@@ -41,7 +42,7 @@ export function usePerson(id: number): Person {
   const { catalog } = useCatalog();
   const error = answer.isError ? answer.error.message : null;
   const p = answer.data;
-  if (!p) return { person: undefined, error, tabs: NO_TABS, born: '' };
+  if (!p) return { person: undefined, error, tabs: NO_TABS, born: NO_BORN };
   const owned = new Set(catalog.items.map((i) => i.id));
   const mine = new Map<string, Item>();
   for (const tab of p.tabs) {

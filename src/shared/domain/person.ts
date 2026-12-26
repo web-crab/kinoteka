@@ -8,28 +8,37 @@ import { plural } from './titleMeta';
 const text = (iso: string) =>
   new Date(iso).toLocaleDateString('ru', { timeZone: 'UTC' });
 
+/** Даты рождения и смерти и возраст — порознь: окно пишет возраст приглушённо. */
+export interface Born {
+  dates: string;
+  age: string;
+}
+
 /**
- * «30.07.1961 (65 лет)»; у умершего — «08.02.1931 — 05.03.2020 (89 лет)», без даты рождения
- * «умер 05.03.2020»; без обеих — ''. Возраст — полные годы на `today` или на день смерти.
+ * «30.07.1961» и «65 лет»; у умершего — «08.02.1931 — 05.03.2020» и «89 лет», без даты рождения
+ * «умер 05.03.2020» без возраста; без обеих — пусто. Возраст — полные годы на `today` или на
+ * день смерти.
  */
 export function bornText(
   birthday: string,
   deathday: string,
   today: Date,
   female = false,
-): string {
+): Born {
   if (!birthday) {
-    return deathday ? `${female ? 'умерла' : 'умер'} ${text(deathday)}` : '';
+    const died = deathday
+      ? `${female ? 'умерла' : 'умер'} ${text(deathday)}`
+      : '';
+    return { dates: died, age: '' };
   }
   const end = deathday || dayOf(today);
   // «07-30»: был ли в последний год день рождения.
   const before = end.slice(5) < birthday.slice(5);
   const age = parseInt(end) - parseInt(birthday) - (before ? 1 : 0);
-  const years = plural(age, 'год', 'года', 'лет');
   const dates = deathday
     ? `${text(birthday)} — ${text(deathday)}`
     : text(birthday);
-  return `${dates} (${years})`;
+  return { dates, age: plural(age, 'год', 'года', 'лет') };
 }
 
 /**
