@@ -226,19 +226,19 @@ export function Viewer(props: {
     const line = strip?.firstElementChild;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
     if (!strip || !line || !thumb) return;
+    // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас, и заменяет
+    // его. Снять его надо до прокрутки: сдвинутая вправо, лента листалась бы дальше своего конца.
+    const rest = parseFloat(getComputedStyle(line).translate) || 0;
+    if (rest) for (const last of line.getAnimations()) last.cancel();
     const before = strip.scrollLeft;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
     strip.scrollTo({ left, behavior: 'instant' });
-    const moved = strip.scrollLeft - before;
-    if (placedRef.current && moved) {
-      // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас, и
-      // заменяет его, а не идёт с ним вместе.
-      const rest = parseFloat(getComputedStyle(line).translate) || 0;
-      for (const last of line.getAnimations()) last.cancel();
+    const from = strip.scrollLeft - before + rest;
+    if (placedRef.current && from) {
       // У тех, кто просил меньше движения, время здесь 0: лента просто на месте.
       const glide = getComputedStyle(thumb);
-      line.animate([{ translate: `${moved + rest}px` }, { translate: '0px' }], {
+      line.animate([{ translate: `${from}px` }, { translate: '0px' }], {
         duration: parseFloat(glide.transitionDuration) * 1000,
         easing: glide.transitionTimingFunction,
       });
