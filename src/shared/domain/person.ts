@@ -1,17 +1,12 @@
 import type { Card } from './card';
+import { dayOf } from './schedule';
 import { plural } from './titleMeta';
 
 // Окно человека: строка рождения и порядок работ.
 
-const DATE = /^(\d{4})-(\d{2})-(\d{2})/;
-
-const dateOf = (s: string) => {
-  const m = DATE.exec(s);
-  return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) } : null;
-};
-
-/** «1961-07-30» → «30.07.1961». */
-const text = (iso: string) => iso.replace(DATE, '$3.$2.$1');
+/** «1961-07-30» → «30.07.1961». UTC: день без времени, иначе западнее Гринвича он на день раньше. */
+const text = (iso: string) =>
+  new Date(iso).toLocaleDateString('ru', { timeZone: 'UTC' });
 
 /**
  * «30.07.1961 (65 лет)»; у умершего — «08.02.1931 — 05.03.2020 (89 лет)», без даты рождения
@@ -23,20 +18,17 @@ export function bornText(
   today: Date,
   female = false,
 ): string {
-  const born = dateOf(birthday);
-  const died = dateOf(deathday);
-  if (!born) {
-    return died ? `${female ? 'умерла' : 'умер'} ${text(deathday)}` : '';
+  if (!birthday) {
+    return deathday ? `${female ? 'умерла' : 'умер'} ${text(deathday)}` : '';
   }
-  const end = died ?? {
-    y: today.getFullYear(),
-    mo: today.getMonth() + 1,
-    d: today.getDate(),
-  };
-  const before = end.mo < born.mo || (end.mo === born.mo && end.d < born.d);
-  const age = end.y - born.y - (before ? 1 : 0);
+  const end = deathday || dayOf(today);
+  // «07-30»: был ли в последний год день рождения.
+  const before = end.slice(5) < birthday.slice(5);
+  const age = parseInt(end) - parseInt(birthday) - (before ? 1 : 0);
   const years = plural(age, 'год', 'года', 'лет');
-  const dates = died ? `${text(birthday)} — ${text(deathday)}` : text(birthday);
+  const dates = deathday
+    ? `${text(birthday)} — ${text(deathday)}`
+    : text(birthday);
   return `${dates} (${years})`;
 }
 
