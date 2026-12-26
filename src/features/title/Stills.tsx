@@ -187,7 +187,7 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
  * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
- * движется только лента миниатюр. Кадры записи, фото человека.
+ * движутся только миниатюры у открытой. Кадры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -201,7 +201,6 @@ export function Viewer(props: {
   const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const placedRef = useRef(false);
   const [want, setWant] = useState(props.n - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
@@ -217,16 +216,16 @@ export function Viewer(props: {
     if (of) place();
   }, [of]);
 
-  // Лента держит открытый кадр посередине: первый раз встаёт сразу, потом едет. Фокус пульта,
-  // если он на ленте, идёт за открытым: иначе он остался бы на прежнем и мог уехать с экрана.
+  // Лента держит открытый кадр посередине и встаёт на него сразу: плавная прокрутка уводила бы
+  // всю ленту в одну сторону, и не было бы видно, как соседи расходятся. Фокус пульта, если он
+  // на ленте, идёт за открытым: иначе он остался бы на прежнем и мог уехать с экрана.
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
     if (!strip || !thumb) return;
     const left =
       thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
-    strip.scrollTo({ left, behavior: placedRef.current ? 'auto' : 'instant' });
-    placedRef.current = true;
+    strip.scrollTo({ left, behavior: 'instant' });
     if (strip.contains(document.activeElement))
       thumb.focus({ preventScroll: true });
   }, [at, of]);
@@ -315,7 +314,7 @@ export function Viewer(props: {
           ref={stripRef}
           role="group"
           aria-label={kind.strip}
-          className="relative flex flex-none overflow-x-auto px-6 py-2.5 [scrollbar-width:none] motion-safe:scroll-smooth"
+          className="relative flex flex-none overflow-x-auto px-7 py-3.5 [scrollbar-width:none]"
         >
           <div className="mx-auto flex flex-none gap-1">
             {stills.map((path, i) => (
@@ -327,14 +326,17 @@ export function Viewer(props: {
                 // По Tab доступен только открытый: по ленте ходят стрелки.
                 tabIndex={i === at ? 0 : -1}
                 onClick={() => go(i)}
-                // Открытый стоит отдельно: соседи с обеих сторон отступают от него. Отступ —
-                // сдвиг, а не поле: ширина и место миниатюр в макете не меняются, при листании
-                // едут только две. Остальные тусклые, пока на них нет указателя.
+                // Открытый крупнее и стоит отдельно: соседи с обеих сторон отступают от него. Это
+                // сдвиг и масштаб, а не поля: ширина и место миниатюр в макете не меняются.
+                // Движение — у открытого и двух соседей (`.still-*` в index.css).
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 motion-safe:transition-transform',
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400',
                   kind.thumb,
-                  i < at && '-translate-x-2.5',
-                  i > at && 'translate-x-2.5',
+                  i < at && '-translate-x-5',
+                  i === at - 1 && 'still-left',
+                  i === at && 'still-open z-1 scale-125',
+                  i === at + 1 && 'still-right',
+                  i > at && 'translate-x-5',
                 )}
               >
                 <TmdbImage
