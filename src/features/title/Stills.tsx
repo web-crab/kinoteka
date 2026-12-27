@@ -300,26 +300,34 @@ export function Viewer(props: {
             }}
             className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
           >
-            {stills.map((path) => (
-              <div
-                key={path}
-                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
-              >
-                {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
-                    миниатюре экран на миг пустел. */}
-                <TmdbImage
-                  {...small(path)}
-                  fallback={null}
-                  className="size-full object-contain"
-                />
-                <TmdbImage
-                  {...kind.big((size) => backend.imageUrl(path, size))}
-                  spare
-                  fallback={noPicture}
-                  className="size-full object-contain"
-                />
-              </div>
-            ))}
+            {stills.map((path) => {
+              const big = kind.big((size) => backend.imageUrl(path, size));
+              const fit = 'size-full object-contain';
+              return (
+                <div
+                  key={path}
+                  className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
+                >
+                  {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
+                      миниатюре экран на миг пустел. */}
+                  <TmdbImage {...small(path)} fallback={null} className={fit} />
+                  {/* Не загрузилась — то же место занимает `src`: его размер есть в
+                      документации TMDB, а w1920 из набора нет, и он может пропасть. */}
+                  <TmdbImage
+                    {...big}
+                    fallback={
+                      <TmdbImage
+                        {...big}
+                        srcSet={big.src}
+                        fallback={noPicture}
+                        className={fit}
+                      />
+                    }
+                    className={fit}
+                  />
+                </div>
+              );
+            })}
           </div>
           {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
           <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">
