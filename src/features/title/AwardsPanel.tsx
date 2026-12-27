@@ -8,7 +8,7 @@ import { Laurels } from '../../shared/ui/Laurels';
 
 /**
  * Категории столбцом, каждая с новой строки. Взятая не раз (два актёра фильма) стоит один
- * раз, с числом.
+ * раз, с тихим числом после имени, как счётчики на сайте.
  */
 function Lines({ names }: { names: readonly string[] }) {
   const times = new Map<string, number>();
@@ -18,7 +18,7 @@ function Lines({ names }: { names: readonly string[] }) {
       {[...times].map(([name, n]) => (
         <li key={name}>
           {name}
-          {n > 1 && ` ×${n}`}
+          {n > 1 && <span className="text-mauve-400"> {n}</span>}
         </li>
       ))}
     </ul>
