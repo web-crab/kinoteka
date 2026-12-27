@@ -105,3 +105,18 @@ it('Enter sends a password filled in without an input event, as password manager
   await user.keyboard('{Enter}');
   await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
 });
+
+it('Enter logs in even when a browser extension cancels it after the page', async () => {
+  const cancel = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') e.preventDefault();
+  };
+  window.addEventListener('keydown', cancel);
+  try {
+    const { user, services } = await renderApp({ cfg: signedOut });
+    const field = within(await login()).getByLabelText('Пароль');
+    await user.type(field, `${FAKE_PASSWORD}{Enter}`);
+    await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
+  } finally {
+    window.removeEventListener('keydown', cancel);
+  }
+});

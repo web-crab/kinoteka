@@ -90,6 +90,13 @@ export function LoginPage(props: { box: SealedBox }) {
             aria-invalid={error !== ''}
             aria-describedby="login-error"
             onChange={() => setError('')}
+            // Сам, не дожидаясь браузера: расширения с паролями отменяют Enter в поле, которое
+            // взяло фокус при загрузке, и форма молчала, пока в поле не щёлкнут ещё раз.
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              void submit();
+            }}
             className="peer block h-14 w-full rounded-2xl border border-mauve-800 bg-mauve-900 pr-14 pl-5 text-lg text-mauve-50 caret-accent placeholder:text-mauve-400"
           />
           <button
