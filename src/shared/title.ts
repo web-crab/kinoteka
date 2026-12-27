@@ -5,9 +5,8 @@ import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { comingEpisodes, dayOf } from './domain/schedule';
-import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
-import { useOwnedAt } from './owned';
+import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
 import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
 import {
@@ -38,11 +37,8 @@ export interface Title {
   error: string | null;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
-  /**
-   * «Похожее» (`similarOf`), как только прочитана память; записи каталога, какими они были,
-   * когда ответил TMDB, — только на свободные места.
-   */
-  similar: readonly Card[];
+  /** Память прочитана, или её нет: «Похожее» можно выбирать по оценкам. */
+  ready: boolean;
   /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
   coming: readonly Episode[];
 }
@@ -70,13 +66,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
-  const owned = useOwnedAt(data);
-  const pool = useCards(
-    data ? similarPool(data.recommendations, data.parts) : [],
-    {
-      status: true,
-    },
-  );
+  const ready = useMemory().settled;
   return {
     mine,
     base,
@@ -85,7 +75,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     noKey,
     error: details.isError ? details.error.message : null,
     parts,
-    similar: pool.ready ? similarOf(pool.cards, owned) : [],
+    ready,
     coming: data?.episodes.length
       ? comingEpisodes(data.episodes, dayOf(new Date()))
       : NO_EPISODES,

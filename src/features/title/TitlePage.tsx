@@ -40,6 +40,7 @@ import { AwardsPanel } from './AwardsPanel';
 import { Neighbours } from './Neighbours';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
+import { Similar } from './Similar';
 import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
@@ -191,7 +192,7 @@ export function TitlePage(props: {
   const itemId = `${media}:${id}`;
   const services = useServices();
   const nav = useOverlay();
-  const { mine, base, card, data, noKey, error, parts, similar, coming } =
+  const { mine, base, card, data, noKey, error, parts, ready, coming } =
     useTitle(media, id, nav.item);
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
@@ -366,7 +367,7 @@ export function TitlePage(props: {
               <PeopleGrid people={shown.cast} />
             </section>
           )}
-          <CatalogGrid name="Похожее" cards={similar} dimSeen />
+          {ready && <Similar key={itemId} data={data} />}
           <Stills media={media} id={id} stills={data.stills} />
         </div>
       )}

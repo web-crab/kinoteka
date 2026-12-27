@@ -5,13 +5,13 @@ import { expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { fix, removeItem, setStatus } from './domain/catalog';
+import { fix } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
 
-// What the window's screen does with it is TitlePage's (TitlePage.test.tsx): «Похожее»'s
-// choice and order, the basket, a 404, no key. Here, where the window takes its data from.
+// Что с этим делает экран — в TitlePage.test.tsx (корзина, 404, нет ключа), «Похожее» — в
+// similar.test.tsx. Здесь — откуда окно берёт данные.
 
 function setup(cfg: Partial<Cfg> = {}, matrix = true) {
   const catalog = fix(structuredClone(fixture));
@@ -52,58 +52,7 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
     [605, null],
     [624860, null],
   ]);
-  expect(result.current.similar.length).toBeGreaterThan(0);
   expect(result.current.error).toBeNull();
-});
-
-it('a title saved from «Похожее» keeps its place until the next answer, then stands with the own', async () => {
-  const { services, wrapper } = setup();
-  const { result, rerender } = renderHook(({ id }) => useTitle('movie', id), {
-    wrapper,
-    initialProps: { id: 603 },
-  });
-  await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
-  const shown = () =>
-    result.current.similar.map((c) => [c.item.tmdb, c.status]);
-  // Новый — первым, хотя у TMDB свой стоит раньше.
-  expect(shown()).toEqual([
-    [280, null],
-    [550, 'liked'],
-  ]);
-  const t2 = result.current.similar[0]!;
-  act(() =>
-    services.catalog.change(
-      setStatus(t2.item, 'later', t2.item.kind, '2026-12-21T10:00:00.000Z'),
-      'Напотом: Терминатор 2',
-    ),
-  );
-  expect(shown()).toEqual([
-    [280, 'later'],
-    [550, 'liked'],
-  ]);
-  // Другое окно и обратно: сохранённый — уже свой, а свои стоят в порядке TMDB.
-  rerender({ id: 13 });
-  await waitFor(() => expect(result.current.data?.item.tmdb).toBe(13));
-  rerender({ id: 603 });
-  await waitFor(() => expect(result.current.data?.item.tmdb).toBe(603));
-  expect(shown()).toEqual([
-    [550, 'liked'],
-    [280, 'later'],
-  ]);
-});
-
-it('an own title removed from «Похожее» keeps its place until the next answer', async () => {
-  const { services, wrapper } = setup();
-  const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
-  await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
-  act(() =>
-    services.catalog.change(removeItem('movie:550'), 'Убрано: Бойцовский клуб'),
-  );
-  // У TMDB он раньше 280: став новым, он прыгнул бы вперёд из-под пальца.
-  expect(result.current.similar.map((c) => [c.item.tmdb, c.status])).toEqual([
-    [280, null],
-    [550, null],
-  ]);
 });
 
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {
@@ -148,7 +97,6 @@ it("without a TMDB key: the catalog's record and its card, no answer and no erro
     data: undefined,
     error: null,
     parts: [],
-    similar: [],
   });
   expect(result.current.base?.status).toBe('liked');
 });
