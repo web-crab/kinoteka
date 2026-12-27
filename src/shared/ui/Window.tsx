@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { focusLost } from '../lib/useFocusBack';
 import { sheetStack } from './layers';
 
 /**
@@ -34,8 +35,7 @@ export function Window(props: {
   useEffect(
     () => () => {
       // Окно закрыл щелчок в колонке (поле поиска, список): фокус уже там.
-      const active = document.activeElement;
-      if (active && active !== document.body) return;
+      if (!focusLost()) return;
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }

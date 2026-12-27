@@ -11,6 +11,7 @@ import {
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { pickList, pickTag } from '../../shared/domain/place';
 import { plural } from '../../shared/domain/titleMeta';
+import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
@@ -43,8 +44,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   // он переходит на «Объединить», и второе нажатие объединяет, как второй Enter в поле.
   const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const active = document.activeElement;
-    if (merge !== null && (!active || active === document.body)) {
+    if (merge !== null && focusLost()) {
       yes.current?.focus();
     }
   }, [merge]);
@@ -74,7 +74,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       );
     }
     onDone();
-    goTo(pickTag(here, to), { replace: true });
+    goTo(pickTag(here, to));
   };
   return (
     <form
@@ -167,7 +167,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
             );
             services.notify(`Тег «${tagLabel(tag)}» удалён`);
             // Под удалённым тегом — последний статус; имени тега в адресе не остаётся.
-            goTo(pickList(here, here.view.st), { replace: true });
+            goTo(pickList(here, here.view.st));
           }}
         >
           Удалить
@@ -217,8 +217,7 @@ export function ListTitle(props: {
     const button = ref.current?.querySelector('button');
     if (!button) return;
     refocus.current = false;
-    const active = document.activeElement;
-    if (!active || active === document.body) button.focus();
+    if (focusLost()) button.focus();
   });
   if (tag === null) {
     return (

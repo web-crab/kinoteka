@@ -46,6 +46,10 @@ export function allTags(c: Catalog): string[] {
   ];
 }
 
+/** Есть ли тег в каталоге: удалённый или переименованный остаётся в старых адресах. */
+export const hasTag = (c: Catalog, tag: string): boolean =>
+  allTags(c).includes(tag);
+
 /** Тег с этим именем, как бы ни отличался регистр: «Однажды» — это «однажды». */
 export function findTag(c: Catalog, name: string): string | undefined {
   return allTags(c).find((t) => t.toLowerCase() === name.toLowerCase());
@@ -112,7 +116,7 @@ export function toggleTag(id: string, tag: string, on: boolean): Recipe {
 
 export function addTag(id: string, tag: string): Recipe {
   return (c) => {
-    if (!allTags(c).includes(tag)) c.tags.push(tag);
+    if (!hasTag(c, tag)) c.tags.push(tag);
     const x = find(c, id);
     if (!x) return;
     x.tags = (x.tags ?? []).filter((t) => t !== tag);

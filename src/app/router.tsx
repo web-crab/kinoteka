@@ -244,7 +244,7 @@ function PersonRouteWindow(): ReactNode {
   const { id } = personRoute.useParams();
   const { sort, tab } = personRoute.useSearch();
   const navigate = personRoute.useNavigate();
-  // Порядок и вкладка, как место каталога, — не шаги истории.
+  // Порядок и вкладка — не шаги истории: «Назад» уводит из окна.
   const set = (change: PersonSearch) =>
     void navigate({
       to: '.',

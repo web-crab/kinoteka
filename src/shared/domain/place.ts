@@ -155,7 +155,6 @@ const isList = (p: CatalogPlace): boolean => !(p.searching || p.top || p.home);
 export const samePlace = (a: CatalogPlace, b: CatalogPlace): boolean =>
   a.searching === b.searching &&
   !a.top === !b.top &&
-  !a.home === !b.home &&
   a.tag === b.tag &&
   listOf(a) === listOf(b);
 

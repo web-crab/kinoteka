@@ -88,6 +88,22 @@ it('the type of the same list is no step of history', async () => {
   );
 });
 
+it('a click in the field of the open search loads nothing again: the page would jump to its top', async () => {
+  const { user, router } = await renderApp({ path: '/?q=мат' });
+  const loads = vi.fn();
+  router.subscribe('onBeforeLoad', loads);
+  await user.click(searchbox());
+  expect(loads).not.toHaveBeenCalled();
+});
+
+it('a tag the catalog no longer has is no step to return to', async () => {
+  const { user, router } = await renderApp({ path: '/?tag=["нет такого"]' });
+  await user.click(screen.getByRole('tab', { name: /^Фильмы/ }));
+  await waitFor(() =>
+    expect(at(router)).toMatchObject({ search: { kind: 'film' }, step: 0 }),
+  );
+});
+
 it('an address with a query opens the search with it', async () => {
   await renderApp({ path: '/?q=мат' });
   expect(searchbox()).toHaveValue('мат');

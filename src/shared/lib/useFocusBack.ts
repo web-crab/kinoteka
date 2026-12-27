@@ -1,5 +1,9 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
+/** Фокус пропал вместе с тем, что его держало; ушедший в другое место — не пропал. */
+export const focusLost = (): boolean =>
+  !document.activeElement || document.activeElement === document.body;
+
 /**
  * Меню или поле закрылось под фокусом, и фокус пропал вместе с ним: пульт начал бы с верха
  * страницы. Возвращает фокус кнопке, которая его открывала. Фокус, ушедший в другое место,
@@ -11,8 +15,7 @@ export function useFocusBack(
 ) {
   const was = useRef(open);
   useEffect(() => {
-    const active = document.activeElement;
-    if (was.current && !open && (!active || active === document.body)) {
+    if (was.current && !open && focusLost()) {
       button.current?.focus();
     }
     was.current = open;

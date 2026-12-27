@@ -83,8 +83,8 @@ export function TagMenu(props: { item: Item }) {
     (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
   }, [aim]);
 
-  // Щелчок или Tab в другом месте окна закрывает меню. Не левая колонка: её щелчок сам
-  // закрывает окно вместе с меню.
+  // Щелчок или Tab в другом месте окна закрывает меню. Не левая колонка: переход
+  // к месту каталога сам закрывает окно вместе с меню.
   useEffect(() => {
     if (!open) return;
     const outside = (target: EventTarget | null) =>

@@ -28,6 +28,7 @@ import { Tabs } from '../../shared/ui/Tabs';
 import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceLink } from './PlaceLink';
 import { ListTitle } from './ListTitle';
+import { focusLost } from '../../shared/lib/useFocusBack';
 import { useGoTo } from './useGoTo';
 
 /** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
@@ -221,8 +222,7 @@ export function ListHead(props: {
   const chosen = Object.keys(refineOf(here)).length;
   const was = useRef(chosen);
   useEffect(() => {
-    const active = document.activeElement;
-    if (chosen < was.current && (!active || active === document.body)) {
+    if (chosen < was.current && focusLost()) {
       stops(filters.current, CHOICE)[0]?.focus();
     }
     was.current = chosen;

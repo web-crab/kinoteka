@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the provider and its hooks belong together */
 import { rootRouteId, useSearch } from '@tanstack/react-router';
 import { createContext, use, type ReactNode } from 'react';
-import { allTags } from '../shared/domain/catalog';
+import { hasTag } from '../shared/domain/catalog';
 import {
   pickList,
   readCatalogSearch,
@@ -59,7 +59,7 @@ export function useCatalogPlace(): CatalogPlace {
   const last = useStore(useServices().view);
   const { catalog } = useCatalog();
   const place = toPlace(search, last);
-  return place.tag === undefined || allTags(catalog).includes(place.tag)
+  return place.tag === undefined || hasTag(catalog, place.tag)
     ? place
     : pickList(place, place.view.st);
 }
