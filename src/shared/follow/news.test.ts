@@ -204,6 +204,29 @@ describe('newsOf', () => {
     expect(series({ last: { ...last, episode: 1 } }).now?.kind).toBe('season');
   });
 
+  it('keeps the start of the season under its later episodes', () => {
+    const seasons = [
+      { n: 2, day: '2025-11-01' },
+      { n: 3, day: '2026-11-25' },
+    ];
+    expect(series({ last, seasons }).season).toEqual({
+      kind: 'season',
+      season: 3,
+      day: '2026-11-25',
+    });
+    expect(
+      series({ last: { ...last, finale: true }, seasons }).season?.kind,
+    ).toBe('finale');
+    // Сезон начался давно, а серии ещё идут: новость о нём кончилась.
+    expect(
+      series({ last, seasons: [{ n: 3, day: '2026-10-01' }] }).season,
+    ).toBeUndefined();
+    // День сезона прошёл, а серий в TMDB нет: он не начался.
+    expect(
+      series({ last, seasons: [{ n: 4, day: '2026-12-01' }] }).season,
+    ).toBeUndefined();
+  });
+
   it('calls the first episode ahead a season', () => {
     expect(
       series({
@@ -323,6 +346,20 @@ describe('newsOf', () => {
     expect(series({ last, trailer: '2026-12-24' }).now?.kind).toBe('trailer');
   });
 
+  it('does not let a trailer hide the episode while the season runs', () => {
+    const next = { season: 3, episode: 6, day: '2026-12-28' };
+    expect(series({ last, next, trailer: '2026-12-24' }).now?.kind).toBe(
+      'episode',
+    );
+    expect(
+      series({
+        last,
+        next: { season: 4, episode: 1, day: '2027-01-14' },
+        trailer: '2026-12-24',
+      }).now?.kind,
+    ).toBe('trailer');
+  });
+
   it('counts an episode of stale data as out once its day has passed', () => {
     const next = { season: 3, episode: 6, day: '2026-12-24' };
     expect(series({ last, next })).toEqual({
@@ -347,6 +384,7 @@ describe('newsOf', () => {
       }),
     ).toEqual({
       now: { kind: 'season', season: 1, episode: 1, day: '2026-12-24' },
+      season: { kind: 'season', season: 1, episode: 1, day: '2026-12-24' },
     });
   });
 

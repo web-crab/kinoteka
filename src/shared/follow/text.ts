@@ -39,6 +39,31 @@ function nowLine({ kind, season, episode }: Now): string {
   }
 }
 
+/**
+ * Вышедшее с днём: остаётся и после того, как новость увидели; о трейлере и закрытии — ''. Года
+ * нет и в январе: вышедшему не больше шестидесяти дней.
+ */
+export function outText({ now }: News): string {
+  if (!now) return '';
+  const { kind, day, season, episode } = now;
+  const on = dayText(day, day);
+  switch (kind) {
+    case 'episode':
+      return `${episode} серия вышла ${on}`;
+    case 'season':
+      return `${season} сезон начался ${on}`;
+    case 'finale':
+      return `${season} сезон вышел целиком ${on}`;
+    case 'digital':
+      return `Вышел в цифре ${on}`;
+    case 'cinema':
+      return `Вышел в кино ${on}`;
+    case 'trailer':
+    case 'ended':
+      return '';
+  }
+}
+
 const AHEAD: Record<Next['kind'], (next: Next) => string> = {
   episode: (next) => `${next.episode} серия`,
   season: (next) => `${next.season} сезон`,
@@ -57,7 +82,11 @@ function nextLine(next: Next, today: string): string {
 const laterLine = ({ kind, season = 0 }: Later): string =>
   kind === 'season' && season > 1 ? `Объявлен ${season} сезон` : 'Даты нет';
 
-/** `fresh` — событие ещё не видели: коралловая плашка `now`; иначе плашка даты или «Без даты». */
+/**
+ * `fresh` — событие ещё не видели: коралловая плашка `now`; иначе плашка даты или «Без даты».
+ * Дата следующей серии того же сезона понятна и без слов: под ней остаётся вышедшая, иначе она
+ * пропала бы, как посмотренная.
+ */
 export function newsText(news: News, fresh: boolean, today: string): CardNews {
   const { now, next, later } = news;
   if (fresh && now) {
@@ -65,12 +94,15 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
   }
   if (next) {
     const badge = dayText(next.day, today);
-    return { badge, tone: 'date', line: nextLine(next, today) };
+    const same = next.kind === 'episode' && next.season === now?.season;
+    const line = (same && outText(news)) || nextLine(next, today);
+    return { badge, tone: 'date', line };
   }
   if (later) {
     return { badge: 'Без даты', tone: 'none', line: laterLine(later) };
   }
-  return { badge: '', tone: 'none', line: now ? nowLine(now) : '' };
+  const line = outText(news) || (now ? nowLine(now) : '');
+  return { badge: '', tone: 'none', line };
 }
 
 /**

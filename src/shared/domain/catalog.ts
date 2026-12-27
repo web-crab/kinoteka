@@ -68,6 +68,10 @@ export function kindOf(media: Media, genreIds: readonly number[]): Kind {
 
 const find = (c: Catalog, id: string) => c.items.find((i) => i.id === id);
 
+/**
+ * Кладёт запись в список. Бросил — «Следить», включённое раньше, снимается: сайт больше не зовёт.
+ * Включённое после этого держится, а отказ следить остаётся отказом.
+ */
 export function setStatus(
   base: Item,
   status: Status,
@@ -77,6 +81,9 @@ export function setStatus(
   return (c) => {
     const x = find(c, base.id);
     if (x) {
+      if (status === 'dropped' && x.status !== 'dropped' && x.follow) {
+        delete x.follow;
+      }
       x.status = status;
       x.kind = kind;
       x.updated = now;

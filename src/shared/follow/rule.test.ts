@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../domain/types.ts';
 import type { News, Now } from './news.ts';
-import { follows, hasNews, isNew, waiting } from './rule.ts';
+import { follows, hasNews, isNew, newsFor, waiting } from './rule.ts';
 
 const item = (fields: Partial<Item> = {}): Item => ({
   id: 'tv:1',
@@ -33,10 +33,60 @@ describe('follows', () => {
     expect(follows(item({ status: 'later' }), true)).toBe(true);
   });
 
+  it('follows a series of the watched, for its seasons, but not a film', () => {
+    expect(follows(item({ status: 'watched' }), false)).toBe(true);
+    expect(follows(film({ status: 'watched' }), false)).toBe(false);
+  });
+
+  it('leaves the dropped alone, even unreleased, until told to follow', () => {
+    expect(follows(item({ status: 'dropped' }), false)).toBe(false);
+    expect(follows(film({ status: 'dropped' }), true)).toBe(false);
+    expect(follows(item({ status: 'dropped', follow: true }), false)).toBe(
+      true,
+    );
+  });
+
   it('obeys the word of the user', () => {
     expect(follows(item({ follow: false }), false)).toBe(false);
     expect(follows(item({ follow: false }), true)).toBe(false);
     expect(follows(film({ status: 'later', follow: true }), false)).toBe(true);
+  });
+});
+
+describe('newsFor', () => {
+  const season: Now = { kind: 'season', season: 4, day: '2026-12-14' };
+  const airing: News = {
+    now: { kind: 'episode', season: 4, episode: 2, day: '2026-12-21' },
+    season,
+    next: { kind: 'episode', season: 4, episode: 3, day: '2026-12-28' },
+    status: 'Returning Series',
+  };
+  const watched = (fields: Partial<Item> = {}) =>
+    item({ status: 'watched', updated: '2026-11-01T10:00:00.000Z', ...fields });
+
+  it('tells a watched series of its seasons only', () => {
+    expect(newsFor(watched(), airing)).toEqual({
+      now: season,
+      status: 'Returning Series',
+    });
+    const next = { kind: 'season', season: 5, day: '2027-01-14' } as const;
+    expect(newsFor(watched(), { next })).toEqual({ next });
+    expect(
+      newsFor(watched(), { later: { kind: 'season', season: 5 } }),
+    ).toEqual({});
+  });
+
+  it('forgets the season that was out when the series was marked watched', () => {
+    const marked = watched({ updated: '2026-12-14T21:00:00.000Z' });
+    expect(newsFor(marked, airing)?.now).toBeUndefined();
+    const whole: Now = { kind: 'finale', season: 4, day: '2026-12-24' };
+    expect(newsFor(marked, { now: whole, season: whole })?.now).toEqual(whole);
+  });
+
+  it('tells everything where the user said «follow» and in the other lists', () => {
+    expect(newsFor(watched({ follow: true }), airing)).toBe(airing);
+    expect(newsFor(item(), airing)).toBe(airing);
+    expect(newsFor(watched(), undefined)).toBeUndefined();
   });
 });
 
@@ -119,6 +169,24 @@ describe('waiting', () => {
       'tv:4': { status: 'Ended' },
     };
     expect(ids(items, titles)).toEqual([]);
+  });
+
+  it('takes a watched series for a new season, not for an episode', () => {
+    const watched = { status: 'watched', updated: '2026-11-01' } as const;
+    const episode: Now = {
+      kind: 'episode',
+      season: 4,
+      episode: 2,
+      day: '2026-12-21',
+    };
+    const season: Now = { kind: 'season', season: 4, day: '2026-12-14' };
+    const list = waiting([series(1, watched), series(2, watched)], {
+      'tv:1': { now: episode },
+      'tv:2': { now: episode, season },
+    });
+    expect(list).toEqual([
+      { item: series(2, watched), news: { now: season }, fresh: true },
+    ]);
   });
 
   it('takes an unreleased record from any list', () => {

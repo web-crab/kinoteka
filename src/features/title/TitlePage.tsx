@@ -16,7 +16,7 @@ import { dayOf } from '../../shared/domain/schedule';
 import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { refreshFollow } from '../../shared/follow/queries';
-import { aheadText } from '../../shared/follow/text';
+import { aheadText, outText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
@@ -235,7 +235,10 @@ export function TitlePage(props: {
         setStatus(base, s.key, mine?.kind ?? base.kind, now()),
         commitMessage.status(s.name, base.title),
       );
-      services.notify(`«${base.title}» → ${s.name}`);
+      const quiet = s.key === 'dropped' && switchable && followed;
+      services.notify(
+        `«${base.title}» → ${s.name}${quiet ? ', больше не следим' : ''}`,
+      );
     });
   const remove = () => {
     if (!mine) return;
@@ -294,6 +297,7 @@ export function TitlePage(props: {
     <>
       <StatusRow value={mine?.status} onPick={pick} />
       <FollowSwitch
+        out={outText(news)}
         line={aheadText(news, dayOf(new Date()))}
         on={switchable ? followed : undefined}
         onToggle={follow}

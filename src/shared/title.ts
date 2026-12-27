@@ -9,7 +9,14 @@ import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
 import { newsOf, type News } from './follow/news';
 import { useFollowFile } from './follow/queries';
-import { awaited, closed, follows, hasNews, isNew } from './follow/rule';
+import {
+  awaited,
+  closed,
+  follows,
+  hasNews,
+  isNew,
+  newsFor,
+} from './follow/rule';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
@@ -106,11 +113,14 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const followed = mine
     ? follows(mine, awaited(news) || awaited(filed))
     : false;
-  // Законченный сериал без новостей: следить не за чем, хоть правило «Топчика» и держит его.
+  // Что из новостей касается записи: у «Смотрено» — только сезоны.
+  const told = mine ? newsFor(mine, news) : news;
+  const toldFiled = mine ? newsFor(mine, filed) : filed;
+  // Законченный сериал без новостей: следить не за чем, хоть правило и держит его.
   // Пока окно не ответило, о конце говорит память: выключатель не должен мелькнуть и исчезнуть.
   const over = data
-    ? closed(news.status) && !hasNews(news) && !filed?.now
-    : media === 'tv' && card?.facts.ended != null && !hasNews(filed);
+    ? closed(news.status) && !hasNews(told) && !toldFiled?.now
+    : media === 'tv' && card?.facts.ended != null && !hasNews(toldFiled);
   // Выбор самого пользователя выключатель не прячет: иначе его не отменить.
   const switchable = Boolean(
     mine?.follow !== undefined ||
@@ -138,7 +148,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     switchable,
     // Новое по файлу (его плашка на карточке) или по ответу окна.
     fresh: Boolean(
-      mine && followed && (isNew(mine, filed) || isNew(mine, news)),
+      mine && followed && (isNew(mine, toldFiled) || isNew(mine, told)),
     ),
     newsDay: [filed?.now?.day, news.now?.day]
       .flatMap((day) => day ?? [])
