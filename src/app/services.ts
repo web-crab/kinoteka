@@ -51,6 +51,8 @@ export interface Services {
    */
   restored: Promise<void> | null;
   clearTmdbCache(): Promise<void>;
+  /** Выход: копия follow.json и её запрос — часть личного каталога, на устройстве не остаются. */
+  forgetFollow(): Promise<void>;
 }
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -150,6 +152,10 @@ export function createServices(
       ])
     : null;
 
+  const followDisk = persist
+    ? idbMemoryDisk(backend.kvPrefix, 'follow')
+    : inMemoryDisk();
+
   return {
     backend,
     kv,
@@ -161,13 +167,15 @@ export function createServices(
     notify,
     queryClient,
     memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
-    followDisk: persist
-      ? idbMemoryDisk(backend.kvPrefix, 'follow')
-      : inMemoryDisk(),
+    followDisk,
     restored,
     async clearTmdbCache() {
       if (disk) await disk.clear();
       else queryClient.clear();
+    },
+    async forgetFollow() {
+      queryClient.removeQueries({ queryKey: ['follow'] });
+      await followDisk.drop();
     },
   };
 }

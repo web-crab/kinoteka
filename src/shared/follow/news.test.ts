@@ -142,7 +142,7 @@ describe('datesOf', () => {
     ).toEqual({ cinema: '2020-02-01' });
   });
 
-  it('falls back to release_date when there is only a premiere', () => {
+  it('keeps the date of a film with a premiere only apart from a cinema date', () => {
     expect(
       datesOf(
         'movie',
@@ -151,7 +151,7 @@ describe('datesOf', () => {
           release_dates: releases([{ type: 1, day: '2019-04-01' }]),
         }),
       ),
-    ).toEqual({ cinema: '2019-05-01' });
+    ).toEqual({ premiere: '2019-05-01' });
     expect(
       datesOf(
         'movie',
@@ -277,6 +277,40 @@ describe('newsOf', () => {
 
   it('keeps a film without dates for later', () => {
     expect(movie({})).toEqual({ unreleased: true, later: { kind: 'film' } });
+  });
+
+  it('does not take a festival premiere for the release, until a year has passed', () => {
+    expect(movie({ premiere: '2026-09-01' })).toEqual({
+      unreleased: true,
+      later: { kind: 'film' },
+    });
+    expect(movie({ premiere: '2026-09-01', status: 'Released' })).toEqual({
+      unreleased: true,
+      later: { kind: 'film' },
+      status: 'Released',
+    });
+    expect(movie({ premiere: '2027-01-20' })).toEqual({
+      unreleased: true,
+      next: { kind: 'cinema', day: '2027-01-20' },
+    });
+    expect(movie({ premiere: '2019-05-01' })).toEqual({});
+    expect(movie({ premiere: '2026-09-01', digital: '2026-12-20' })).toEqual({
+      now: { kind: 'digital', day: '2026-12-20' },
+    });
+  });
+
+  it('takes the status for the release of a title TMDB has no dates of', () => {
+    expect(movie({ status: 'Released' })).toEqual({ status: 'Released' });
+    expect(movie({ status: 'Post Production' }).unreleased).toBe(true);
+    for (const status of ['Ended', 'Canceled']) {
+      expect(series({ status, seasons: [{ n: 1, day: null }] })).toEqual({
+        status,
+      });
+    }
+    expect(
+      series({ status: 'Returning Series', seasons: [{ n: 1, day: null }] })
+        .unreleased,
+    ).toBe(true);
   });
 
   it('shows a trailer only when nothing newer is out', () => {

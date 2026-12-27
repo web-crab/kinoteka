@@ -334,6 +334,8 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     24: '22eb9b28',
     25: 'cccff1ca',
     26: 'c61967a7',
+    // Фикстуры без фильмов с одной премьерой: отпечаток тот же, а значения у таких фильмов новые.
+    27: 'c61967a7',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });

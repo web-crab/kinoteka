@@ -14,10 +14,17 @@ import { readFollow, type FollowFile } from './job';
 /** Как часто спрашивать у GitHub sha файла. */
 const FRESH_COPY = 6 * 60 * 60 * 1000;
 
+/** Через сколько спросить снова, если GitHub не ответил. */
+const RETRY = 5 * 60 * 1000;
+
+/** Копии, которые GitHub не подтвердил: они свежи только `RETRY`. */
+const unchecked = new WeakSet<FollowFile>();
+
 /**
  * Копия на устройстве; не чаще раза в шесть часов у GitHub спрашивается sha, а сам файл приходит,
- * только когда изменился. Без сети — копия; без файла в репозитории (задача ещё не поставлена)
- * или с файлом другой версии — ничего.
+ * только когда изменился. Без файла в репозитории (задача ещё не поставлена) или с файлом другой
+ * версии — ничего. GitHub не ответил: есть копия — она, но ненадолго; нет — ошибка, чтобы запрос
+ * повторился, а не считался шесть часов ответом «файла нет».
  */
 export function followOptions(
   github: GithubClient | null,
@@ -26,16 +33,31 @@ export function followOptions(
 ) {
   return queryOptions({
     queryKey: ['follow', github ? repo : ''],
-    queryFn: async (): Promise<FollowFile | null> =>
-      github
-        ? readThrough(
-            disk,
-            FRESH_COPY,
-            (known) => github.follow(known),
-            readFollow,
-          )
-        : null,
-    staleTime: FRESH_COPY,
+    queryFn: async (): Promise<FollowFile | null> => {
+      if (!github) return null;
+      let failure: { error: unknown } | undefined;
+      const file = await readThrough(
+        disk,
+        FRESH_COPY,
+        async (known) => {
+          try {
+            return await github.follow(known);
+          } catch (error) {
+            failure = { error };
+            throw error;
+          }
+        },
+        readFollow,
+      );
+      if (!failure) return file;
+      if (!file) throw failure.error;
+      unchecked.add(file);
+      return file;
+    },
+    staleTime: ({ state }) =>
+      state.data && unchecked.has(state.data) ? RETRY : FRESH_COPY,
+    // Иначе неподтверждённая копия, равная прежней, осталась бы прежним объектом — без пометки.
+    structuralSharing: false,
   });
 }
 

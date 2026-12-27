@@ -3,9 +3,12 @@
 // поэтому пути — с «.ts», а из сайта берутся только типы. Дни — строки «ГГГГ-ММ-ДД».
 import type { Media } from '../domain/types.ts';
 import type { TmdbDetails, TmdbEpisode } from '../tmdb/types.ts';
+import { closed } from './rule.ts';
 
 /** Сколько дней вышедшее остаётся новостью. */
 export const FRESH = 60;
+/** Сколько дней премьера без дат проката ещё не считается выходом. */
+const YEAR = 365;
 
 export interface Ep {
   season: number;
@@ -21,6 +24,11 @@ export interface Dates {
   /** Сезоны без нулевого: номер и день премьеры, null — дня нет. */
   seasons?: { n: number; day: string | null }[];
   cinema?: string;
+  /**
+   * Основная дата TMDB у фильма, у которого среди дат выхода одни премьеры (тип 1): обычно это день
+   * фестиваля, а не проката.
+   */
+  premiere?: string;
   digital?: string;
   /** День последнего трейлера. */
   trailer?: string;
@@ -88,9 +96,11 @@ function epOf(raw: TmdbEpisode | null | undefined): Ep | undefined {
 /**
  * Даты кино и цифры (тип 4) — самые ранние по всем странам. Не было проката (типы 2 и 3) — за кино
  * идут диски и ТВ (5 и 6), а без них основная дата TMDB: давно вышедший фильм не должен выглядеть
- * невышедшим.
+ * невышедшим. Где кроме неё есть только премьера, она — `premiere`, а не кино.
  */
-function filmDates(raw: TmdbDetails): Pick<Dates, 'cinema' | 'digital'> {
+function filmDates(
+  raw: TmdbDetails,
+): Pick<Dates, 'cinema' | 'premiere' | 'digital'> {
   const all = (raw.release_dates?.results ?? []).flatMap(
     (country) => country.release_dates ?? [],
   );
@@ -101,8 +111,12 @@ function filmDates(raw: TmdbDetails): Pick<Dates, 'cinema' | 'digital'> {
         return day && types.includes(release.type ?? 0) ? [day] : [];
       }),
     );
+  const shown = first(2, 3) ?? first(5, 6);
+  const main = dayOf(raw.release_date);
+  const festival = !shown && first(1) !== undefined;
   return {
-    cinema: first(2, 3) ?? first(5, 6) ?? dayOf(raw.release_date),
+    cinema: shown ?? (festival ? undefined : main),
+    premiere: festival ? main : undefined,
     digital: first(4),
   };
 }
@@ -187,18 +201,32 @@ function seriesNews(dates: Dates, today: string): News {
     if (dated) news.next = { kind: 'season', season: dated.n, day: dated.day };
   }
 
+  // Закрытый сериал: сезон без даты уже не выйдет, а без серий в TMDB он всё равно вышел.
+  const over = closed(dates.status);
   const undated = ahead.find((season) => season.day === null);
-  if (undated) news.later = { kind: 'season', season: undated.n };
+  if (undated && !over) news.later = { kind: 'season', season: undated.n };
 
   // Последней серией TMDB бывает спецвыпуск, его мы не берём: тогда о вышедшем говорят сезоны.
   const released =
-    last || passed || seasons.some(({ day }) => day !== null && day <= today);
+    over ||
+    last ||
+    passed ||
+    seasons.some(({ day }) => day !== null && day <= today);
   if (!released) news.unreleased = true;
   return news;
 }
 
 function filmNews(dates: Dates, today: string): News {
-  const { cinema, digital, trailer } = dates;
+  const { premiere, digital, trailer } = dates;
+  // Премьера впереди — дата как дата; прошедшая — ещё не выход, пока ей нет года: фестиваль бывает
+  // задолго до проката, а даты проката у TMDB появляются позже.
+  const festival =
+    premiere !== undefined &&
+    premiere <= today &&
+    premiere > addDays(today, -YEAR);
+  const cinema = dates.cinema ?? (festival ? undefined : premiere);
+  // Дат нет, а TMDB говорит «вышел»: старый фильм, о датах которого он не знает.
+  const known = dates.status === 'Released' && !festival;
   const news: News = {};
   const releases: Now[] = [];
   const ahead: Next[] = [];
@@ -216,8 +244,8 @@ function filmNews(dates: Dates, today: string): News {
     : releases;
   news.now = latest(out, today);
   news.next = ahead.sort((a, b) => a.day.localeCompare(b.day))[0];
-  if (!cinema && !digital) news.later = { kind: 'film' };
-  if (releases.length === 0) news.unreleased = true;
+  if (!cinema && !digital && !known) news.later = { kind: 'film' };
+  if (releases.length === 0 && !known) news.unreleased = true;
   return news;
 }
 

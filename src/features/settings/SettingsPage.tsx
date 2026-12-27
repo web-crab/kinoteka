@@ -115,6 +115,7 @@ export default function SettingsPage() {
                 }));
                 services.catalog.reset();
                 void services.clearTmdbCache();
+                void services.forgetFollow();
                 services.notify('Вы вышли');
                 nav.back();
               }}

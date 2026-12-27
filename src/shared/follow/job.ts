@@ -31,7 +31,13 @@ export function readFollow(raw: unknown): FollowFile | null {
   return raw as unknown as FollowFile;
 }
 
-/** Ответ TMDB о записи со всем нужным; 429 — ждать `Retry-After` и повторить до 10 раз. */
+/** TMDB такой записи не знает (404): номер удалён или слит с другим. Это ответ, а не сбой. */
+export class Gone extends Error {}
+
+/**
+ * Ответ TMDB о записи со всем нужным; 429 — ждать `Retry-After` и повторить до 10 раз, 404 —
+ * `Gone`.
+ */
 export async function tmdbDetails(
   media: Media,
   id: number,
@@ -48,7 +54,10 @@ export async function tmdbDetails(
   // Трейлеры на русском и английском, как на сайте: на русском их часто нет.
   url.searchParams.set('include_video_language', 'ru,en');
   const r = await tmdbGet(url, key, send, opts.wait);
-  if (!r.ok) throw new Error(`TMDB ${media}/${id}: ${r.status}`);
+  if (!r.ok) {
+    const message = `TMDB ${media}/${id}: ${r.status}`;
+    throw r.status === 404 ? new Gone(message) : new Error(message);
+  }
   return (await r.json()) as TmdbDetails;
 }
 
@@ -127,14 +136,17 @@ export async function buildFollow(parts: {
 }> {
   const { catalog, inMemory, prev, today, ask } = parts;
   const done = new Set(parts.released?.ids);
+  // Запись этого или прошлого года бывает в памяти IMDb и до выхода: оценки ставят с фестивалей.
+  const recent = (item: Item) =>
+    Number(item.year) >= Number(today.slice(0, 4)) - 1;
   const wanted = catalog.items.filter(
     (item) =>
       follows(item, false) ||
       // Дождались: спрашиваем и после того, как запись попала в память.
       awaited(prev?.titles[item.id]) ||
-      // Невышедшего в памяти IMDb нет: вышло ли остальное, скажет только TMDB. «Не следить» тут
+      // Невышедшего в памяти IMDb почти нет: вышло ли остальное, скажет только TMDB. «Не следить» тут
       // не в счёт: сайту всё равно надо знать, что фильм не вышел (кубик и полки его не берут).
-      (!inMemory(item) && !done.has(item.id)),
+      ((!inMemory(item) || recent(item)) && !done.has(item.id)),
   );
 
   const found: (News | undefined)[] = [];
@@ -152,6 +164,11 @@ export async function buildFollow(parts: {
       try {
         raw = await ask(item);
       } catch (e) {
+        // Записи в TMDB больше нет: ни новостей, ни вопросов о ней завтра.
+        if (e instanceof Gone) {
+          out.push(item.id);
+          continue;
+        }
         failed++;
         error ??= e instanceof Error ? e.message : String(e);
         found[i] = past && kept(item, past, today);

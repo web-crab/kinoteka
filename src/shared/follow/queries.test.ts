@@ -67,14 +67,38 @@ describe('followOptions', () => {
     expect(await disk.read()).toBeUndefined();
   });
 
-  it('no network: the copy on the disk; nothing saved: nothing', async () => {
+  it('no network: the copy on the disk; nothing saved: an error, to ask again', async () => {
     const offline = githubWith(async () => {
       throw new Error('Нет связи с GitHub');
     });
     await expect(
       fetchFollow(offline, await diskWith(7 * HOUR)),
     ).resolves.toEqual(OLD);
-    await expect(fetchFollow(offline)).resolves.toBeNull();
+    await expect(fetchFollow(offline)).rejects.toThrow('Нет связи с GitHub');
+  });
+
+  it('a copy GitHub could not confirm is asked about again in minutes, a confirmed one is not', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const client = new QueryClient();
+      const disk = await diskWith(7 * HOUR);
+      let online = false;
+      const github = githubWith(async () => {
+        if (!online) throw new Error('Нет связи с GitHub');
+        return { sha: 's2', text: JSON.stringify(NEW) };
+      });
+      const fetch = () => client.fetchQuery(followOptions(github, disk, 'x/y'));
+      await expect(fetch()).resolves.toEqual(OLD);
+      online = true;
+      vi.advanceTimersByTime(10 * 60 * 1000);
+      await expect(fetch()).resolves.toEqual(NEW);
+      expect(github.follow).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+      await fetch();
+      expect(github.follow).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a file of another version, or a broken one: nothing', async () => {

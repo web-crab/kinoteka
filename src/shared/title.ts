@@ -115,6 +115,8 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const switchable = Boolean(
     mine?.follow !== undefined ||
     (followed && !over) ||
+    // Идущий сериал: следующий сезон TMDB заведёт позже, подписаться можно уже сейчас.
+    (media === 'tv' && news.status && !closed(news.status)) ||
     news.next ||
     news.later ||
     news.unreleased,

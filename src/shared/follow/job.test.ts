@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Catalog, Item } from '../domain/types.ts';
 import type { TmdbDetails } from '../tmdb/types.ts';
 import {
+  Gone,
   buildFollow,
   readFollow,
   tmdbDetails,
@@ -154,6 +155,41 @@ describe('buildFollow', () => {
     expect(file.titles).toEqual({ 'tv:1': before });
     expect(released.ids).toEqual([]);
     expect(failed).toBe(2);
+  });
+
+  it('forgets a title TMDB has removed: no entry, not asked again, no failure', async () => {
+    const { built } = run(
+      [item('movie:2'), item('tv:1')],
+      { 'movie:2': new Gone('TMDB movie/2: 404'), 'tv:1': running },
+      {
+        prev: {
+          v: 1,
+          date: '2026-12-24',
+          titles: { 'movie:2': { unreleased: true, later: { kind: 'film' } } },
+        },
+      },
+    );
+    const { file, released, failed } = await built;
+    expect(Object.keys(file.titles)).toEqual(['tv:1']);
+    expect(released.ids).toEqual(['movie:2']);
+    expect(failed).toBe(0);
+  });
+
+  it('asks about a title of this or the last year though the memory holds it', async () => {
+    const fresh = [
+      item('movie:2', { year: '2026' }),
+      item('movie:5', { year: '2025' }),
+      item('movie:6', { year: '2024' }),
+    ];
+    const { built, asked } = run(
+      fresh,
+      { 'movie:2': coming, 'movie:5': old },
+      { inMemory: ['movie:2', 'movie:5', 'movie:6'] },
+    );
+    const { file, released } = await built;
+    expect(asked()).toEqual(['movie:2', 'movie:5']);
+    expect(file.titles['movie:2']?.unreleased).toBe(true);
+    expect(released.ids).toEqual(['movie:5']);
   });
 
   it('drops the stale news of a title TMDB keeps failing', async () => {
@@ -402,9 +438,9 @@ describe('tmdbDetails', () => {
     expect(call(send).url.searchParams.get('language')).toBe('ru-RU');
     // Трейлер часто только на английском.
     for (const n of [0, 1]) {
-      expect(
-        call(send, n).url.searchParams.get('include_video_language'),
-      ).toBe('ru,en');
+      expect(call(send, n).url.searchParams.get('include_video_language')).toBe(
+        'ru,en',
+      );
     }
     expect(call(send, 1).url.pathname).toBe('/3/tv/1399');
     expect(call(send, 1).url.searchParams.get('append_to_response')).toBe(
@@ -447,9 +483,12 @@ describe('tmdbDetails', () => {
     const gone = vi.fn<typeof fetch>(
       async () => new Response('', { status: 404 }),
     );
-    await expect(tmdbDetails('movie', 7, 'abc', gone)).rejects.toThrow(
-      'TMDB movie/7: 404',
-    );
+    const lost = tmdbDetails('movie', 7, 'abc', gone);
+    await expect(lost).rejects.toThrow('TMDB movie/7: 404');
+    await expect(lost).rejects.toBeInstanceOf(Gone);
+    await expect(
+      tmdbDetails('tv', 1, 'abc', busy, { wait: async () => {} }),
+    ).rejects.not.toBeInstanceOf(Gone);
   });
 });
 

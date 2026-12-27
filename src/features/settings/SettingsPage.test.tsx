@@ -131,9 +131,13 @@ it('the password file form needs both keys', async () => {
   ).toBeNull();
 });
 
-it('logout needs two clicks and clears keys, catalog and the TMDB cache', async () => {
+it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
   const clear = vi.spyOn(services, 'clearTmdbCache');
+  await services.followDisk.write({ sha: 's', checked: Date.now(), text: '' });
+  const followed = () =>
+    services.queryClient.getQueryCache().findAll({ queryKey: ['follow'] });
+  await waitFor(() => expect(followed()).not.toEqual([]));
   const dialog = await page();
   await user.click(
     within(dialog).getByRole('button', { name: 'Выйти на этом устройстве' }),
@@ -150,6 +154,10 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
   expect(services.catalog.get().catalog.items).toEqual([]);
   expect(services.catalog.get().sha).toBeNull();
   expect(clear).toHaveBeenCalledTimes(1);
+  await waitFor(async () =>
+    expect(await services.followDisk.read()).toBeUndefined(),
+  );
+  expect(followed().filter((q) => q.queryKey[1] === TEST_CFG.repo)).toEqual([]);
   expect(await screen.findByText('Вы вышли')).toBeVisible();
   expect(await screen.findByRole('dialog', { name: 'Вход' })).toBeVisible();
 });

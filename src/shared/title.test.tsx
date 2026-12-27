@@ -233,6 +233,44 @@ it('the news counted from the answer of the window, and whether the record is fo
   expect(result.current.fresh).toBe(true);
 });
 
+it('a running series with nothing announced can be followed; a closed one cannot', async () => {
+  const { wrapper, services } = setup();
+  let status = 'Returning Series';
+  const real = services.backend.tmdb.bind(services.backend);
+  services.backend.tmdb = (cfg) => {
+    const tmdb = real(cfg);
+    return (
+      tmdb && {
+        ...tmdb,
+        details: async (media, id) => ({
+          ...(await tmdb.details(media, id)),
+          status,
+          next_episode_to_air: null,
+          last_episode_to_air: {
+            air_date: '2020-01-01',
+            season_number: 1,
+            episode_number: 8,
+          },
+          seasons: [{ season_number: 1, air_date: '2019-11-01' }],
+          videos: { results: [] },
+        }),
+      }
+    );
+  };
+  const running = renderHook(() => useTitle('tv', 100088), { wrapper });
+  expect(running.result.current.switchable).toBe(false);
+  await waitFor(() => expect(running.result.current.data).toBeDefined());
+  expect(running.result.current.news).toEqual({ status });
+  expect(running.result.current.followed).toBe(false);
+  expect(running.result.current.switchable).toBe(true);
+  running.unmount();
+  status = 'Ended';
+  services.queryClient.clear();
+  const ended = renderHook(() => useTitle('tv', 100088), { wrapper });
+  await waitFor(() => expect(ended.result.current.data).toBeDefined());
+  expect(ended.result.current.switchable).toBe(false);
+});
+
 it('a finished series of «Топчик» has no switch before TMDB answers: the memory knows it ended', async () => {
   const { wrapper, services } = setup();
   const item = services.catalog
