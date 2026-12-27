@@ -1,9 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
-import { normalizeView } from '../shared/domain/filters';
 import { readRecent, type Recent } from '../shared/domain/recent';
-import type { Cfg, View } from '../shared/domain/types';
+import type { Cfg } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
 import { createStore, persistTo, type Store } from '../shared/store/store';
 import {
@@ -32,8 +31,6 @@ export interface Services {
   backend: Backend;
   kv: Kv;
   config: Store<Cfg>;
-  /** Последний список: его показывает пустой адрес. */
-  view: Store<View>;
   /** История поиска этого браузера. */
   recent: Store<Recent>;
   catalog: CatalogStore;
@@ -44,7 +41,7 @@ export interface Services {
   memoryDisk: MemoryDisk;
   /**
    * Копия кэша запросов, прочитанная из IndexedDB и дальше обновляемая; null — без
-   * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики окон
+   * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики страниц
    * (App, router.tsx): медленный диск — не дольше секунды.
    */
   restored: Promise<void> | null;
@@ -77,9 +74,7 @@ export function createServices(
 ): Services {
   const kv = createKv(backend.kvPrefix, opts.storage);
   const config = createStore(readCfg(kv.get<unknown>('cfg', null)));
-  const view = createStore(normalizeView(kv.get<unknown>('view', null)));
   persistTo(config, kv, 'cfg');
-  persistTo(view, kv, 'view');
   const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
   persistTo(recent, kv, 'recent');
 
@@ -152,7 +147,6 @@ export function createServices(
     backend,
     kv,
     config,
-    view,
     recent,
     catalog,
     toasts,

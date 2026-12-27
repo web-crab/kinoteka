@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useOverlay } from '../../app/overlay';
+import { useFromCard } from '../../app/pages';
 import {
   commitMessage,
   removeItem,
@@ -65,7 +65,7 @@ function Bars(props: { lines: number; testId?: string }) {
 }
 
 /**
- * «★ 8.7 IMDb» из памяти, крупно: главное число окна. Приглушённое «— IMDb», если фильма в
+ * «★ 8.7 IMDb» из памяти, крупно: главное число страницы. Приглушённое «— IMDb», если фильма в
  * ней нет; без памяти — ничего.
  */
 function Score(props: { value: number | null | undefined }) {
@@ -175,7 +175,7 @@ function Facts(props: {
 }
 
 /**
- * Окно фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
+ * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
  * описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры приходят
  * вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
  * остаются: фильм всё равно можно сохранить или убрать и вернуть.
@@ -190,9 +190,9 @@ export function TitlePage(props: {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
-  const nav = useOverlay();
+  const { item } = useFromCard();
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
-    useTitle(media, id, nav.item);
+    useTitle(media, id, item);
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -224,8 +224,8 @@ export function TitlePage(props: {
       commitMessage.remove(mine.title),
     );
     services.notify('Удалено');
-    // Окно остаётся; корзина исчезает вместе с записью.
-    document.getElementById('window-title')?.focus({ preventScroll: true });
+    // Страница остаётся; корзина исчезает вместе с записью.
+    document.getElementById('title-name')?.focus({ preventScroll: true });
   };
   // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
@@ -252,16 +252,16 @@ export function TitlePage(props: {
   );
 
   return (
-    <div className="relative pb-10">
+    <main aria-labelledby="title-name" className="page pb-10">
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} className="max-lg:hidden" />
       </StickyBar>
-      {/* Кадр лежит вне `PAGE`: он от края окна, а страница на очень широком экране стоит
-          посередине. Где он и как гаснет — `.window-backdrop` в index.css. */}
+      {/* Кадр лежит вне `PAGE`: он от края экрана, а содержимое на очень широком экране стоит
+          посередине. Где он и как гаснет — `.page-backdrop` в index.css. */}
       <div className="relative">
         {data?.backdrop && (
-          <div aria-hidden="true" className="window-backdrop">
+          <div aria-hidden="true" className="page-backdrop">
             <img
               src={services.backend.imageUrl(data.backdrop, 'w1280')}
               alt=""
@@ -286,7 +286,7 @@ export function TitlePage(props: {
                   kind: mine?.kind ?? base.kind,
                 }}
                 sizes={GRID_SIZES}
-                testId="window-poster"
+                testId="title-poster"
                 className="col-start-1 self-start"
               />
             ) : (
@@ -295,7 +295,7 @@ export function TitlePage(props: {
             {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
             <div className={WINDOW_SIDE}>
               <WindowTitle
-                id="window-title"
+                id="title-name"
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
                 end={<Neighbours id={itemId} />}
               />
@@ -370,6 +370,6 @@ export function TitlePage(props: {
           <Stills media={media} id={id} stills={data.stills} />
         </div>
       )}
-    </div>
+    </main>
   );
 }

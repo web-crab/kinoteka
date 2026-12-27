@@ -1,5 +1,4 @@
-import { personTo } from '../../app/overlay';
-import { WindowLink } from '../../app/WindowLink';
+import { Link } from '@tanstack/react-router';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { CardFrame, PICTURE } from './CardFrame';
@@ -8,13 +7,15 @@ import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
 
 /**
  * Человек в составе или в поиске: фото формой с постер, имя и роль или чем известен;
- * открывает окно человека шагом глубже. Под указателем ведёт себя как карточка записи.
+ * открывает страницу человека. Под указателем ведёт себя как карточка записи.
  */
 export function PersonCard(props: { person: PersonRef }) {
   const { person } = props;
   return (
-    <WindowLink
-      to={personTo(person.id)}
+    <Link
+      to="/person/$id"
+      params={{ id: person.id }}
+      preload="intent"
       className="group flex min-w-0 flex-col gap-2 text-left outline-none"
     >
       <CardFrame>
@@ -34,6 +35,6 @@ export function PersonCard(props: { person: PersonRef }) {
           </span>
         </>
       )}
-    </WindowLink>
+    </Link>
   );
 }

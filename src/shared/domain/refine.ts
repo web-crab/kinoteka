@@ -86,7 +86,8 @@ function acclaimed(card: Card): boolean {
 }
 
 /** Имена фильтров, они же в адресе. */
-type FilterKey = 'tone' | 'year' | 'len' | 'ep' | 'vol' | 'best' | 'ended';
+export type FilterKey =
+  'tone' | 'year' | 'len' | 'ep' | 'vol' | 'best' | 'ended';
 
 /**
  * Что сужает список сверх места, как это пишет адрес: выбранный вариант фильтра, у

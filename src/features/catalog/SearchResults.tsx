@@ -1,8 +1,9 @@
+import { useNavigate } from '@tanstack/react-router';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCfg, useRecent } from '../../app/context';
-import { useStepFlag } from '../../app/useStepFlag';
 import { useCards } from '../../shared/cards';
+import { readFind } from '../../shared/domain/place';
 import { addTitle } from '../../shared/domain/recent';
 import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
@@ -36,12 +37,17 @@ const WIDEST = 5;
 
 /**
  * Свои записи по запросу: один ряд, как и люди под ними; «Все N» показывает остальные (их
- * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает.
+ * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает. Раскрыт ли ряд, держит
+ * адрес: после «Назад» страница той же высоты, и прокрутка попадает на место.
  */
-function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
-  const { cards } = props;
+function OwnRow(props: {
+  cards: readonly Card[];
+  all: boolean;
+  onOpen(item: Item): void;
+}) {
+  const { cards, all } = props;
+  const navigate = useNavigate();
   const [columns, grid] = useColumns();
-  const [all, setAll] = useStepFlag('own');
   // Пока сетка не измерена (до первой отрисовки) — не больше самого широкого ряда: своих
   // записей на одну букву сотни.
   const row = columns || Math.min(cards.length, WIDEST);
@@ -65,7 +71,14 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
         <FoldButton
           open={all}
           count={cards.length}
-          onClick={() => setAll(!all)}
+          onClick={() =>
+            void navigate({
+              to: '/search',
+              search: (s) => ({ ...readFind(s), all: !all || undefined }),
+              replace: true,
+              resetScroll: false,
+            })
+          }
         />
       )}
     </>
@@ -77,7 +90,11 @@ function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
  * выдача TMDB, свои записи среди неё, по двадцать: «Ещё» просит следующую страницу. Тип
  * действует на записи, люди остаются при любом.
  */
-export function SearchResults(props: { search: Search }) {
+export function SearchResults(props: {
+  search: Search;
+  /** Свои записи раскрыты. */
+  all: boolean;
+}) {
   const hasKey = useCfg().tmdb !== '';
   const [, setRecent] = useRecent();
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
@@ -135,7 +152,7 @@ export function SearchResults(props: { search: Search }) {
     <>
       {own.length > 0 && (
         <Block title="Добавлено">
-          <OwnRow cards={own} onOpen={opened} />
+          <OwnRow cards={own} all={props.all} onOpen={opened} />
         </Block>
       )}
       {people.length > 0 && (

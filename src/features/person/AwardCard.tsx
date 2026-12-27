@@ -1,5 +1,4 @@
-import { titleTo } from '../../app/overlay';
-import { WindowLink } from '../../app/WindowLink';
+import { TitleLink } from '../../app/PageLinks';
 import { AWARD_NAMES, type PersonAward } from '../../shared/domain/awards';
 import type { Item } from '../../shared/domain/types';
 import { Wreath } from '../../shared/ui/Laurels';
@@ -55,13 +54,13 @@ export function AwardCard(props: {
   return (
     <li className="flex flex-none">
       {work ? (
-        <WindowLink
-          to={titleTo(work)}
+        <TitleLink
+          title={work}
           item={item}
           className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
         >
           {body}
-        </WindowLink>
+        </TitleLink>
       ) : (
         <div className={box}>{body}</div>
       )}

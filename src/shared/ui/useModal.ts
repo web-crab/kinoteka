@@ -2,9 +2,9 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import { sheetStack } from './layers';
 
 /**
- * A <dialog> of its own (not a `Sheet`) opened as a modal while it is mounted: the ref for
- * it and its id among the open sheets. Opened before the first paint: a closed dialog has
- * no width to measure. The window's Esc waits while it is open.
+ * Свой <dialog> (не `Sheet`), открытый модально, пока он смонтирован: его ref и id среди
+ * открытых листов. Открывается до первой отрисовки: у закрытого диалога нет ширины, которую
+ * можно измерить.
  */
 export function useModal() {
   const id = useId();

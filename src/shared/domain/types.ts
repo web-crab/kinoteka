@@ -28,12 +28,6 @@ export interface Catalog {
   [extra: string]: unknown;
 }
 
-/** A list and the type: what the catalog shows, or what it showed last. */
-export interface View {
-  st: Status;
-  kd: KindFilter;
-}
-
 export interface Cfg {
   tmdb: string;
   gh: string;

@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
-import { useOpen } from '../../app/overlay';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
@@ -8,17 +8,17 @@ import { Sheet } from '../../shared/ui/Sheet';
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
-/** The password opens the keys sealed in access.json; this browser keeps them. */
+/** Пароль открывает ключи, запечатанные в access.json; этот браузер их запоминает. */
 export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
   const { backend, config, notify } = useServices();
-  const open = useOpen();
+  const navigate = useNavigate();
   const titleId = useId();
   const passwordRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
 
-  // After the sheet's showModal(): the password field gets the focus.
+  // После showModal() листа: фокус — в поле пароля.
   useEffect(() => passwordRef.current?.focus(), []);
 
   return (
@@ -91,7 +91,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
             variant="ghost"
             onClick={() => {
               props.onDone();
-              open({ to: '/settings' });
+              void navigate({ to: '/settings' });
             }}
           >
             Ввести ключи вручную

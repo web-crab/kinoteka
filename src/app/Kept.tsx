@@ -1,0 +1,79 @@
+import { deepEqual, useElementScrollRestoration } from '@tanstack/react-router';
+import {
+  Activity,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { focusLost } from '../shared/lib/useFocusBack';
+
+/**
+ * Ставит прокрутку на место шага истории. Первой на странице, раньше её сеток: роутер делает
+ * это после них, и сетка успела бы нарисовать не те ряды.
+ */
+function Place(props: { page: unknown; y: number }) {
+  const { page } = props;
+  const place = useEffectEvent(() => {
+    window.scrollTo(0, props.y);
+  });
+  useLayoutEffect(() => {
+    place();
+  }, [page]);
+  return null;
+}
+
+/**
+ * Отдаёт фокус, когда страницу прячут, и берёт его обратно, когда показывают снова: пульт
+ * продолжает с той же карточки.
+ */
+function Focus(props: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const last = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const page = root.current;
+    if (focusLost()) last.current?.focus({ preventScroll: true });
+    return () => {
+      // В спрятанном браузер держит фокус ещё кадр: следующей странице он нужен сейчас.
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && page?.contains(at)) at.blur();
+    };
+  }, []);
+  return (
+    <div
+      ref={root}
+      className="contents"
+      onFocus={(e) => {
+        last.current = e.target;
+      }}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+/**
+ * Последняя страница своего вида: пока адрес показывает другую, она спрятана, а не удалена,
+ * и «Назад» её не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310). Роутер
+ * такого не умеет, поэтому рисует её оболочка, а не маршрут. Держать так стоит только то,
+ * куда возвращаются и что дорого рисовать: каталог и человека.
+ */
+export function Kept<T>(props: {
+  /** Что показывает адрес; null — другую страницу. */
+  now: T | null;
+  children(page: T): ReactNode;
+}) {
+  const { now } = props;
+  const [last, setLast] = useState(now);
+  // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
+  if (now !== null && !deepEqual(now, last)) setLast(now);
+  const saved = useElementScrollRestoration({ getElement: () => window });
+  if (last === null) return null;
+  return (
+    <Activity mode={now === null ? 'hidden' : 'visible'}>
+      <Place page={last} y={saved?.scrollY ?? 0} />
+      <Focus>{props.children(last)}</Focus>
+    </Activity>
+  );
+}

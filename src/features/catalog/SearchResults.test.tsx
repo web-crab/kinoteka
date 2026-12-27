@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TmdbError } from '../../shared/tmdb/client';
@@ -25,13 +25,10 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
   );
   expect(router.state.location.state.__TSR_index).toBe(2);
   expect(
-    await within(screen.getByRole('dialog')).findByRole('heading', {
-      name: 'Киану Ривз',
-    }),
+    await screen.findByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  act(() => router.history.back());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
   expect(searchbox()).toHaveValue('ривз');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(

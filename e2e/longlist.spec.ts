@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
 import { cards, expect, login, test } from './fixtures';
 
-// A long list draws only the rows near the screen. The top of 250 is the e2e's long list.
+// Длинный список рисует только строки у экрана. Здесь это топ-250.
 
-// The TV's remote: the browser's own spatial navigation moves the focus with the arrows.
+// Пульт телевизора: фокус стрелками двигает пространственная навигация самого браузера.
 test.use({ launchOptions: { args: ['--enable-spatial-navigation'] } });
 
 const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
-/** The focused element: a card of the list, or what else has the focus. */
+/** Что в фокусе: карточка списка или что-то другое. */
 const focused = (page: Page) =>
   page.evaluate(() => {
     const el = document.activeElement;
@@ -19,7 +19,7 @@ const focused = (page: Page) =>
   });
 
 async function openTop(page: Page) {
-  await page.goto('?top=film');
+  await page.goto('top?kind=film');
   await login(page);
   await expect(cards(page).first()).toBeVisible();
 }
@@ -29,7 +29,7 @@ test('the top of 250 draws only the rows near the screen', async ({ page }) => {
   const drawn = await cards(page).count();
   expect(drawn).toBeGreaterThan(0);
   expect(drawn).toBeLessThan(100);
-  // At the bottom, the last title is there.
+  // Внизу — последняя запись.
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await expect(
     page.getByRole('main').getByRole('link', { name: /№ 250 в топе/ }),
@@ -49,7 +49,7 @@ test('the remote walks the top down and up row by row: the focus is always on a 
     expect(await focused(page)).not.toMatch(/^не карточка/);
   }
   const down = await pageScroll(page);
-  // Sixty presses go a long way down: past the rows drawn at the start.
+  // Шестьдесят нажатий уводят далеко: за строки, нарисованные вначале.
   expect(down).toBeGreaterThan(3000);
   await expect(page.locator(':focus')).toBeInViewport();
   for (let i = 0; i < 60; i++) {
@@ -73,17 +73,17 @@ test('a focused card scrolled far away keeps the focus: Tab goes on from it', as
   await expect.poll(() => pageScroll(page)).toBeGreaterThan(3000);
   expect(await focused(page)).toBe(name);
   await page.keyboard.press('Tab');
-  // The next card of the row, not the start of the page.
+  // Следующая карточка ряда, а не начало страницы.
   expect(await focused(page)).not.toMatch(/^не карточка/);
   expect(await focused(page)).not.toBe(name);
 });
 
-test('a list of the left column over a window, then «Назад» twice: the top is back where it was scrolled', async ({
+test('a film, a list of the left column, then «Назад» twice: the top is back where it was scrolled', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the left column is a computer’s');
   await openTop(page);
-  // Deep enough that the first rows are no longer drawn; the first card wholly in sight.
+  // Так глубоко, что первых строк уже нет; берётся первая карточка, видная целиком.
   await page.evaluate(() => scrollTo(0, 2500));
   const firstInSight = () =>
     page.evaluate(
@@ -92,7 +92,7 @@ test('a list of the left column over a window, then «Назад» twice: the to
           .find((a) => a.getBoundingClientRect().top >= 0)
           ?.getAttribute('href') ?? '',
     );
-  // The rows there are drawn a frame after the scroll.
+  // Строки там рисуются кадром позже прокрутки.
   await expect.poll(firstInSight).not.toBe('');
   const href = await firstInSight();
   const deep = page.locator(`main a[href="${href}"]`);
@@ -105,19 +105,17 @@ test('a list of the left column over a window, then «Назад» twice: the to
   );
   const scrolled = await pageScroll(page);
   await deep.click();
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
   await page
     .getByRole('link', { name: /^Напотом \d+$/ })
     .first()
     .click();
-  await expect(win).toBeHidden();
-  await expect(page).toHaveURL(/\?st=later/);
+  await expect(page).toHaveURL(/\/later$/);
   await page.goBack();
   await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
   await page.goBack();
-  await expect(win).toBeHidden();
-  await expect(page).toHaveURL(/\?top=film$/);
+  await expect(page).toHaveURL(/\/top\?kind=film$/);
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
   await expect(deep).toBeInViewport();
 });

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { titleTo } from '../../app/overlay';
-import { WindowLink } from '../../app/WindowLink';
+import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import type { Item } from '../../shared/domain/types';
@@ -36,7 +35,7 @@ function Here() {
 }
 
 /**
- * Карточка-постер, ссылка на окно записи; окно начинает грузиться от наведения, касания или
+ * Карточка-постер, ссылка на страницу записи; она начинает грузиться от наведения, касания или
  * фокуса. Рисует карточку, готовую от `useCards`, всю сразу, без указателя (телевизор,
  * телефон): название, под ним годы с длиной фильма или числом серий («18 серий»), затем
  * жанры; на постере оценка, место в топе и награды, а там, где список показывает статусы, —
@@ -46,9 +45,9 @@ function Here() {
 export function TitleCard(props: {
   card: Card;
   sizes: string;
-  /** Запись открытого сейчас окна: приглушена, ничего не открывает. */
+  /** Запись открытой сейчас страницы: приглушена, ничего не открывает. */
   current?: boolean;
-  /** Открывается на месте открытого окна, на его шаге истории. */
+  /** Открывается на месте открытой страницы, на её шаге истории. */
   replace?: boolean;
   /**
    * Виденное (список не «Напотом») приглушено: в топе, фильмографии и «Похожем» ищут, что
@@ -72,8 +71,8 @@ export function TitleCard(props: {
     <div
       className={cx('group relative', props.current && 'pointer-events-none')}
     >
-      <WindowLink
-        to={titleTo(item)}
+      <TitleLink
+        title={item}
         item={item}
         current={props.current}
         replace={props.replace}
@@ -105,7 +104,7 @@ export function TitleCard(props: {
           <PosterInfo card={card} />
           {props.current && <Here />}
         </CardFrame>
-      </WindowLink>
+      </TitleLink>
       {!props.current && (
         <CardCorner card={card} asking={asking} onAsk={setAsking} />
       )}

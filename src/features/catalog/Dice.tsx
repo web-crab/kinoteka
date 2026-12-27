@@ -2,24 +2,21 @@ import { useRouter } from '@tanstack/react-router';
 import { Dices } from 'lucide-react';
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
-import { titleTo, useOpen, windowPath } from '../../app/overlay';
+import { openTitleId, useOpenTitle } from '../../app/pages';
 import { roll } from '../../shared/domain/dice';
 import { visibleItems } from '../../shared/domain/filters';
-import type { View } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 
-const LATER: View = { st: 'later', kd: 'all' };
-
 /**
- * Кубик у логотипа: открывает окно случайной записи из «Напотом», любого типа, не ту же
- * дважды подряд и не ту, чьё окно уже открыто. В «Напотом» пусто — кубика нет.
+ * Кубик у логотипа: открывает страницу случайной записи из «Напотом», любого типа, не ту же
+ * дважды подряд и не ту, чья страница уже открыта. В «Напотом» пусто — кубика нет.
  */
 export function Dice(props: { className?: string }) {
   const { catalog } = useCatalog();
-  const open = useOpen();
+  const open = useOpenTitle();
   const router = useRouter();
   const last = useRef<string>(undefined);
-  const items = visibleItems(catalog, LATER);
+  const items = visibleItems(catalog, { status: 'later' });
   if (!items.length) return null;
   return (
     <button
@@ -31,12 +28,12 @@ export function Dice(props: { className?: string }) {
         props.className,
       )}
       onClick={() => {
-        const { pathname } = router.latestLocation;
-        const others = items.filter((i) => windowPath(titleTo(i)) !== pathname);
+        const opened = openTitleId(router);
+        const others = items.filter((i) => i.id !== opened);
         const item = roll(others, Math.random, last.current);
         if (!item) return;
         last.current = item.id;
-        open(titleTo(item), item);
+        open(item);
       }}
     >
       <Dices

@@ -6,7 +6,7 @@ test('a second launch offline shows the catalog and a direct link', async ({
   page,
   context,
 }) => {
-  await page.goto('?st=later');
+  await page.goto('later');
   await login(page);
   await expect(cards(page)).toHaveCount(3);
   await page.evaluate(async () => {
@@ -25,7 +25,7 @@ test('a second launch offline shows the catalog and a direct link', async ({
   await page.goto('movie/603');
   await expect(
     page
-      .getByRole('dialog')
+      .getByRole('main')
       .getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
 });

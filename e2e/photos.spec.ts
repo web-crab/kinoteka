@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, login, test } from './fixtures';
 
-/** Every photo box in `scope` is 2:3 on screen: what jsdom cannot see. */
+/** Каждое фото в `scope` на экране 2:3: этого не видит jsdom. */
 async function expectTwoByThree(scope: Locator) {
   const photos = scope.getByTestId('person-photo');
   await expect(photos.first()).toBeVisible();
@@ -12,7 +12,7 @@ async function expectTwoByThree(scope: Locator) {
   }
 }
 
-test('person photos are 2:3 in the search, the title window and the person page', async ({
+test('person photos are 2:3 in the search, the title page and the person page', async ({
   page,
 }) => {
   await page.goto('');
@@ -26,7 +26,7 @@ test('person photos are 2:3 in the search, the title window and the person page'
     .getByRole('region', { name: 'Добавлено' })
     .getByRole('link', { name: /Матрица 1999/ })
     .click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('main');
   await expectTwoByThree(sheet.getByRole('region', { name: 'В ролях' }));
 
   await sheet.getByRole('link', { name: /^Киану Ривз/ }).click();

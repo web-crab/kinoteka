@@ -3,7 +3,7 @@ import { cards, expect, login, statusTab, test } from './fixtures';
 
 const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
-test('the catalog stays where it was scrolled: a window opens over it and «Назад» brings it back', async ({
+test('the catalog stays where it was scrolled: a film opens at its top and «Назад» brings the list back', async ({
   page,
 }) => {
   // Экран низкий: список прокручивается на любом.
@@ -21,15 +21,16 @@ test('the catalog stays where it was scrolled: a window opens over it and «На
   // Щелчок там, где карточка стоит: свой щелчок Playwright сперва прокручивает её на экран
   // целиком, а она бывает выше этого экрана.
   await cards(page).last().dispatchEvent('click');
-  const win = page.getByRole('dialog');
-  await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
-  expect(await pageScroll(page)).toBe(half);
-  await page.keyboard.press('Escape');
-  await expect(win).toBeHidden();
-  expect(await pageScroll(page)).toBe(half);
+  const win = page.getByRole('main');
+  await expect(page).toHaveURL(/\/(movie|tv)\//);
+  await expect(win.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  await expect.poll(() => pageScroll(page)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/liked$/);
+  await expect.poll(() => pageScroll(page)).toBe(half);
 });
 
-test("another part of the collection takes the place of the window, at its top: the browser's «Назад» goes to the catalog", async ({
+test("another part of the collection takes the place of the page, at its top: the browser's «Назад» goes to the catalog", async ({
   page,
 }) => {
   // Экран низкий: части ниже его края.
@@ -39,7 +40,7 @@ test("another part of the collection takes the place of the window, at its top: 
   await login(page);
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
@@ -49,30 +50,29 @@ test("another part of the collection takes the place of the window, at its top: 
     .getByRole('region', { name: 'Все части' })
     .getByRole('link', { name: /^Матрица: Перезагрузка/ });
   await part.scrollIntoViewIfNeeded();
-  expect(await win.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  expect(await pageScroll(page)).toBeGreaterThan(100);
   await part.click();
   await expect(
     win.getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/kinoteka\/movie\/604\?st=liked$/);
-  expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(page).toHaveURL(/\/kinoteka\/movie\/604$/);
+  expect(await pageScroll(page)).toBe(0);
   expect(await step()).toBe(2);
   await page.goBack();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+  await expect(page).toHaveURL(/\/kinoteka\/liked$/);
 });
 
-test('a window keeps its own scroll: a film from the filmography, «Назад», the person where it was', async ({
+test('a page keeps its own scroll: a film from the filmography, «Назад», the person where it was', async ({
   page,
 }) => {
-  // Экран низкий: окно человека прокручивается.
+  // Экран низкий: страница человека прокручивается.
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: 400 });
   await page.goto('');
   await login(page);
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   await win
     .getByRole('region', { name: 'В ролях' })
     .getByRole('link', { name: /^Киану Ривз/ })
@@ -80,18 +80,18 @@ test('a window keeps its own scroll: a film from the filmography, «Назад»
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
   const film = win.getByRole('tabpanel').getByRole('link').last();
   await film.scrollIntoViewIfNeeded();
-  const scrolled = await win.evaluate((el) => el.scrollTop);
+  const scrolled = await pageScroll(page);
   expect(scrolled).toBeGreaterThan(100);
   await film.click();
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeHidden();
-  // Новое окно открывается сверху.
-  expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
-  await page.keyboard.press('Escape');
+  // Новая страница открывается сверху.
+  expect(await pageScroll(page)).toBe(0);
+  await page.goBack();
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
-  await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(scrolled);
+  await expect.poll(() => pageScroll(page)).toBe(scrolled);
 });
 
-test("a film's window keeps its scroll: a title from «Похожее» at its bottom, «Назад», the film where it was", async ({
+test("a film's page keeps its scroll: a title from «Похожее» at its bottom, «Назад», the film where it was", async ({
   page,
 }) => {
   // Экран низкий: «Похожее» далеко под шапкой.
@@ -101,7 +101,7 @@ test("a film's window keeps its scroll: a title from «Похожее» at its b
   await login(page);
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   const title = win.getByRole('heading', { name: 'Матрица', exact: true });
   const similar = win
     .getByRole('region', { name: 'Похожее' })
@@ -110,16 +110,14 @@ test("a film's window keeps its scroll: a title from «Похожее» at its b
   await similar.scrollIntoViewIfNeeded();
   // Роутер помнит прокрутку того, что прислало событие `scroll`, а оно приходит со следующим
   // кадром: щелчок в том же кадре, какого человек не сделает, потерял бы её.
-  const scrolled = await win.evaluate(async (el) => {
-    await new Promise(requestAnimationFrame);
-    return el.scrollTop;
-  });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  const scrolled = await pageScroll(page);
   expect(scrolled).toBeGreaterThan(300);
   // Щелчок там, где карточка стоит: свой щелчок Playwright снова прокрутил бы карточку выше
-  // этого экрана, и окно осталось бы не там, где измерено.
+  // этого экрана, и страница осталась бы не там, где измерено.
   await similar.dispatchEvent('click');
   await expect(title).toBeHidden();
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await expect(title).toBeVisible();
-  await expect.poll(() => win.evaluate((el) => el.scrollTop)).toBe(scrolled);
+  await expect.poll(() => pageScroll(page)).toBe(scrolled);
 });

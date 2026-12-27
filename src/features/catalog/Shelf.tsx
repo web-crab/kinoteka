@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router';
 import type { Shelf } from '../../shared/domain/shelves';
 import { cx } from '../../shared/lib/cx';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import { PlaceLink } from './PlaceLink';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -50,13 +50,14 @@ export function ShelfRow(props: { shelf: Shelf }) {
     <section aria-label={shelf.name}>
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         {shelf.to ? (
-          <PlaceLink
-            to={shelf.to}
+          <Link
+            to="/$status"
+            {...shelf.to}
             className="group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-md px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
           >
             <span className="truncate">{shelf.name}</span>
             <Arrow />
-          </PlaceLink>
+          </Link>
         ) : (
           <span className="block truncate">{shelf.name}</span>
         )}

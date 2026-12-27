@@ -1,7 +1,7 @@
 import { allTags } from './catalog';
-import { isKindFilter, isStatus, KIND_FILTERS, STATUSES } from './labels';
+import { KIND_FILTERS, STATUSES } from './labels';
 import { capital } from './titleMeta';
-import type { Catalog, Item, KindFilter, Status, View } from './types';
+import type { Catalog, Item, KindFilter, Status } from './types';
 
 /** Строчные буквы, ё → е: так ищут в каталоге. */
 export function normalize(s: string | undefined): string {
@@ -63,20 +63,6 @@ export function tagLists(c: Catalog): { tag: string; count: number }[] {
 /** Тег на экране: с заглавной буквы. Каталог хранит его, как ввели. */
 export const tagLabel = capital;
 
-export const DEFAULT_VIEW: View = { st: 'later', kd: 'all' };
-
-/** Сохранённый вид; то, что он хранил раньше (теги, сужавшие список), отбрасывается. */
-export function normalizeView(raw: unknown): View {
-  const obj =
-    typeof raw === 'object' && raw !== null
-      ? (raw as Record<string, unknown>)
-      : {};
-  return {
-    st: isStatus(obj.st) ? obj.st : DEFAULT_VIEW.st,
-    kd: isKindFilter(obj.kd) ? obj.kd : DEFAULT_VIEW.kd,
-  };
-}
-
 /**
  * Когда запись попала в свой список: по этой дате идут и списки, и полки главной. У старых
  * записей даты изменения нет — тогда дата добавления.
@@ -84,17 +70,20 @@ export function normalizeView(raw: unknown): View {
 export const listedAt = (i: Item): string => i.updated ?? i.added ?? '';
 
 /**
- * Записи списка и типа, сначала изменённые последними. С тегом — все записи с ним, какой
- * бы у них ни был статус.
+ * Записи списка всех типов, сначала изменённые последними: по статусу или по тегу — тогда
+ * все с ним, какой бы у них ни был статус.
  */
-export function visibleItems(c: Catalog, view: View, tag?: string): Item[] {
+export function visibleItems(
+  c: Catalog,
+  list: { status: Status | null; tag?: string | null },
+): Item[] {
+  const { status, tag = null } = list;
   return c.items
     .filter((i) =>
-      tag === undefined
-        ? i.status === view.st
+      tag === null
+        ? i.status === status
         : i.status !== undefined && i.tags?.includes(tag),
     )
-    .filter((i) => kindMatches(i, view.kd))
     .sort((a, b) => listedAt(b).localeCompare(listedAt(a)));
 }
 

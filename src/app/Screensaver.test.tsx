@@ -57,7 +57,7 @@ async function idleApp(catalog: Catalog) {
     toFake: ['setTimeout', 'clearTimeout'],
     shouldAdvanceTime: true,
   });
-  const app = await renderApp({ catalog, view: { st: 'watched' } });
+  const app = await renderApp({ catalog, path: '/watched' });
   await screen.findByRole('link', { name: /^Во все тяжкие/ });
   const asked = vi.spyOn(app.backend.tmdb(TEST_CFG)!, 'details');
   act(() => void vi.advanceTimersByTime(IDLE));
@@ -90,7 +90,7 @@ it('a key closes it and goes no further: the focus and the history are as they w
   expect(saver()).toBeNull();
   expect(reached).not.toHaveBeenCalled();
   expect(card).toHaveFocus();
-  expect(router.state.location.pathname).toBe('/');
+  expect(router.state.location.pathname).toBe('/watched');
   expect(router.history.length).toBe(1);
 });
 

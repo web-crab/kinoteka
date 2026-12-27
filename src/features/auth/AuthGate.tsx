@@ -1,25 +1,24 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useCfg, useServices } from '../../app/context';
-import { useOpen } from '../../app/overlay';
 import type { SealedBox } from '../../shared/crypto/seal';
 import LoginSheet from './LoginSheet';
 
 /**
- * With both keys the catalog is pulled; without them the login opens when
- * access.json is next to the site, the settings otherwise. Runs again on
- * every change of the keys.
+ * С обоими ключами каталог загружается; без них открывается вход, если рядом с сайтом лежит
+ * access.json, а если нет — настройки. Повторяется при каждой смене ключей.
  */
 export function AuthGate() {
   const { backend, catalog } = useServices();
   const cfg = useCfg();
-  const open = useOpen();
+  const navigate = useNavigate();
   const [box, setBox] = useState<SealedBox | null>(null);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
   const keys = `${cfg.tmdb}\n${cfg.gh}\n${cfg.repo}`;
 
   const onSignedOut = useEffectEvent((found: SealedBox | null) => {
     if (found) setBox(found);
-    else open({ to: '/settings' });
+    else void navigate({ to: '/settings' });
   });
 
   useEffect(() => {

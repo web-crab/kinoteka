@@ -1,10 +1,17 @@
-import { useCatalog, useCatalogPlace } from '../../app/context';
+import { Link } from '@tanstack/react-router';
+import { useCatalog, useRecent } from '../../app/context';
 import { kindCounts } from '../../shared/domain/filters';
 import { KIND_FILTERS } from '../../shared/domain/labels';
-import { pickKind } from '../../shared/domain/place';
+import {
+  kindOf,
+  kindSearch,
+  type FindSearch,
+  type KindSearch,
+} from '../../shared/domain/place';
+import { recentTitles } from '../../shared/domain/recent';
+import type { KindFilter } from '../../shared/domain/types';
 import { useTopCounts } from '../../shared/memory/queries';
-import { PlaceLink } from './PlaceLink';
-import type { Place } from './usePlace';
+import { useSearch } from '../../shared/search';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
 export const GROUP_LABEL =
@@ -34,18 +41,13 @@ export function FilterLabel(props: { name: string; count?: number }) {
   );
 }
 
-/**
- * Типы со счётчиком: сколько записей покажет каждый в поиске или среди недавно открытых.
- * У топа тот же тип выбирает топ, счётчик — сколько в нём записей. Выбранный отмечен, как
- * открытый список.
- */
-export function KindTabs(props: { place: Place }) {
-  const { catalog } = useCatalog();
-  const here = useCatalogPlace();
-  const { view, top } = here;
-  const { q, extra } = props.place;
-  const counts = kindCounts(catalog, q, extra);
-  const topCounts = useTopCounts();
+/** Типы со счётчиком; выбранный отмечен, как открытый список. */
+function KindTabs(props: {
+  now: KindFilter;
+  counts: Record<KindFilter, number> | null;
+  /** Параметры этой же страницы с другим типом. */
+  search(kind: KindFilter): KindSearch;
+}) {
   return (
     <div
       role="group"
@@ -54,15 +56,49 @@ export function KindTabs(props: { place: Place }) {
     >
       <p className={GROUP_LABEL}>Тип</p>
       {KIND_FILTERS.map(([kd, name]) => (
-        <PlaceLink
+        <Link
           key={kd}
-          to={pickKind(here, kd)}
-          current={view.kd === kd}
+          to="."
+          search={props.search(kd)}
+          replace
+          activeOptions={{ exact: true }}
+          aria-current={props.now === kd ? 'page' : undefined}
           className={`${FILTER_BUTTON} rounded-full current:bg-mauve-800 current:text-mauve-50`}
         >
-          <FilterLabel name={name} count={top ? topCounts?.[kd] : counts[kd]} />
-        </PlaceLink>
+          <FilterLabel name={name} count={props.counts?.[kd]} />
+        </Link>
       ))}
     </div>
+  );
+}
+
+/** Типы топа: сколько в каждом записей. */
+export function TopKinds(props: { search: KindSearch }) {
+  return (
+    <KindTabs
+      now={kindOf(props.search)}
+      counts={useTopCounts()}
+      search={kindSearch}
+    />
+  );
+}
+
+/**
+ * Типы поиска: сколько записей покажет каждый — найденных, а на первой странице поиска —
+ * недавно открытых.
+ */
+export function SearchKinds(props: { search: FindSearch }) {
+  const { catalog } = useCatalog();
+  const [recent] = useRecent();
+  const { q = '' } = props.search;
+  const kind = kindOf(props.search);
+  const { items } = useSearch(q, kind);
+  const extra = q.trim() ? items : recentTitles(catalog.items, recent.titles);
+  return (
+    <KindTabs
+      now={kind}
+      counts={kindCounts(catalog, q, extra)}
+      search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
+    />
   );
 }

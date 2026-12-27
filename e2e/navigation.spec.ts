@@ -1,13 +1,13 @@
 import { cards, expect, login, statusTab, test } from './fixtures';
 
-test('movie → actor → movie → Назад → Esc → Esc; browser back does not reopen', async ({
+test('list → movie → actor → movie, and «Назад» all the way to the home page', async ({
   page,
 }) => {
   await page.goto('');
   await login(page);
   await statusTab(page, 'Топчик').click();
   await cards(page).first().click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('main');
   await expect(
     sheet.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
@@ -18,8 +18,7 @@ test('movie → actor → movie → Назад → Esc → Esc; browser back doe
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  // В адресе окна остаётся место каталога.
-  await expect(page).toHaveURL(/\/kinoteka\/person\/6384\?st=liked$/);
+  await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
   await sheet
     .getByRole('tabpanel')
     .getByRole('link', { name: /^Матрица: Перезагрузка/ })
@@ -27,21 +26,18 @@ test('movie → actor → movie → Назад → Esc → Esc; browser back doe
   await expect(
     sheet.getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  // Esc — «Назад» браузера: по одному окну.
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await expect(
     sheet.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
   await page.goBack();
-  await expect(page).not.toHaveURL(/\/kinoteka\/(movie|tv|person)\//);
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/kinoteka\/liked$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/kinoteka\/$/);
 });
 
 test('a direct link to /kinoteka/movie/603 survives a reload', async ({
@@ -50,12 +46,12 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await page.goto('');
   await login(page);
   await page.goto('movie/603');
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('main');
   const title = sheet.getByRole('heading', { name: 'Матрица', exact: true });
   await expect(title).toBeVisible();
   // Постер в шапке — как карточка сетки под ним: в столбце первого кадра
   // и той же ширины.
-  const poster = (await sheet.getByTestId('window-poster').boundingBox())!;
+  const poster = (await sheet.getByTestId('title-poster').boundingBox())!;
   const frame = (await sheet
     .getByRole('region', { name: 'Кадры' })
     .getByRole('button')
@@ -65,13 +61,14 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   expect(poster.width).toBeCloseTo(frame.width, 0);
   await page.reload();
   await expect(title).toBeVisible();
-  await page.keyboard.press('Escape');
+  // Домой с прямой ссылки ведёт логотип колонки.
+  if (page.viewportSize()!.width < 1024) return;
+  await page.getByRole('link', { name: 'Кинотека' }).click();
   await expect(page).toHaveURL(/\/kinoteka\/$/);
-  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(cards(page)).not.toHaveCount(0);
 });
 
-test('search page: history, a title closes back to the search, the field keeps its text under a list, a reload keeps the search', async ({
+test('search page: history, «Назад» from a title and from a list returns to the query, a reload keeps the search', async ({
   page,
 }) => {
   await page.goto('');
@@ -89,9 +86,8 @@ test('search page: history, a title closes back to the search, the field keeps i
     .getByRole('link')
     .first()
     .click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/movie\//);
+  await page.goBack();
   await clearField.click();
   const row = main
     .getByRole('list', { name: 'Недавние запросы' })
@@ -99,27 +95,27 @@ test('search page: history, a title closes back to the search, the field keeps i
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(40);
   // Поиск — один шаг истории, сколько в нём ни набирали.
-  await expect(page).toHaveURL(/\/kinoteka\/\?q=$/);
+  await expect(page).toHaveURL(/\/kinoteka\/search$/);
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(1);
 
   await field.fill('форрест');
   const found = page.getByRole('region', { name: 'Все результаты' });
   const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('main');
   await expect(
     sheet.getByRole('heading', { name: 'Форрест Гамп' }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
+  await page.goBack();
   await expect(field).toHaveValue('форрест');
   await expect(found).toBeVisible();
 
-  // Под списком запрос ждёт; поиск показывает его снова.
+  // Запрос живёт в своём шаге истории: на списке поле пустое.
   await statusTab(page, 'Топчик').click();
   await expect(found).toBeHidden();
+  await expect(field).toHaveValue('');
+  await page.goBack();
   await expect(field).toHaveValue('форрест');
-  await field.click();
   await expect(forrest).toBeVisible();
 
   // Перезагрузка сохраняет историю, а из адреса — поиск с его запросом.
@@ -137,7 +133,7 @@ test('search page: history, a title closes back to the search, the field keeps i
   ).toBeVisible();
 });
 
-test('search shows own titles first, then people and TMDB titles; a person closes back to the query', async ({
+test('search shows own titles first, then people and TMDB titles; «Назад» from a person returns to the query', async ({
   page,
 }) => {
   await page.goto('');
@@ -156,19 +152,18 @@ test('search shows own titles first, then people and TMDB titles; a person close
     /^Все результаты/,
   ]);
   await keanu.click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('main');
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/kinoteka\/person\/6384\?q=%D1%80%D0%B8$/);
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?q=%D1%80%D0%B8$/);
+  await expect(page).toHaveURL(/\/kinoteka\/person\/6384$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/kinoteka\/search\?q=%D1%80%D0%B8$/);
   await expect(field).toHaveValue('ри');
   await expect(keanu).toBeVisible();
 });
 
-test('the site opens on the home page: shelves in rows; a card’s window and «Назад» return to them', async ({
+test('the site opens on the home page: shelves in rows; a card’s page and «Назад» return to them', async ({
   page,
 }) => {
   await page.goto('');
@@ -200,10 +195,9 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
   expect(row).toEqual({ cards: 5, tops: 1, wider: phone });
   await latest.getByRole('link', { name: /Ходячий замок/ }).click();
   await expect(
-    page.getByRole('dialog').getByRole('heading', { name: 'Ходячий замок' }),
+    page.getByRole('main').getByRole('heading', { name: 'Ходячий замок' }),
   ).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/$/);
   await expect(latest).toBeVisible();
 });

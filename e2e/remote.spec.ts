@@ -21,7 +21,7 @@ test("the remote walks a list's head by rows: along the types to the order, down
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'a TV is a big screen');
-  await page.goto('?st=liked');
+  await page.goto('liked');
   await login(page);
   await expect(cards(page)).toHaveCount(3);
   const press = (key: string) => page.keyboard.press(key);
@@ -72,7 +72,7 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'a TV is a big screen');
-  await page.goto(`?tag=${encodeURIComponent('["с друзьями"]')}`);
+  await page.goto('tag/с друзьями');
   await login(page);
   await expect(cards(page)).toHaveCount(2);
   const press = (key: string) => page.keyboard.press(key);

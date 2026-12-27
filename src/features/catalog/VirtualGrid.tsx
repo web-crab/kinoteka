@@ -1,6 +1,6 @@
+import { useElementScrollRestoration } from '@tanstack/react-router';
 import {
   defaultRangeExtractor,
-  useVirtualizer,
   useWindowVirtualizer,
   type Range,
   type Virtualizer,
@@ -20,83 +20,60 @@ import { cx } from '../../shared/lib/cx';
 import { columnsOf, rowsToDraw } from '../../shared/lib/gridRows';
 
 /**
- * Rows drawn beyond each edge of the screen: the remote's next row is there already. One is
- * enough: a scroll draws the rows it brings in before its frame is painted.
+ * Ряды за каждым краем экрана: следующий ряд пульта уже нарисован. Хватает одного: прокрутка
+ * рисует новые ряды раньше, чем её кадр.
  */
 const OVERSCAN = 1;
 
-/** How a grid is laid out at its width: every card of a row is as tall as the others. */
+/** Раскладка сетки на её ширине: карточки ряда одной высоты. */
 interface Geometry {
   cols: number;
-  /** A row's height: a card, its title and the line under it on one line each. */
+  /** Высота ряда: карточка, под ней название и строка сведений, по одной строке. */
   row: number;
-  /** The gap between rows. */
+  /** Зазор между рядами. */
   gap: number;
 }
 
 /**
- * The last layout of a grid at each width of the screen, by its scroller: a list drawn
- * again (back to a step of history, another list) is at its true height at once, before
- * the router or the window gives it its scroll back.
+ * Последняя раскладка сетки на каждой ширине экрана: список, нарисованный снова (шаг назад,
+ * другой список), сразу своей настоящей высоты, до того как вернётся прокрутка.
  */
-const known = new Map<string, Geometry>();
-/** A first guess, put right before the first paint. */
+const known = new Map<number, Geometry>();
+/** Первая догадка: её поправят до первой отрисовки. */
 const GUESS: Geometry = { cols: 5, row: 400, gap: 20 };
 
 interface Props<T> {
   items: readonly T[];
   keyOf(item: T): string;
-  /** The classes of the grid: its columns and gaps; every row has them. */
+  /** Классы сетки, столбцы и зазоры: они у каждого ряда. */
   className: string;
-  /** The item whose row stays drawn wherever the page is: the address's target. */
+  /** Запись, чей ряд нарисован, где бы ни была страница: её назвал адрес. */
   keep?: string;
-  /** The grid scrolls in a window's panel, not with the page. */
-  inWindow?: boolean;
   render(item: T): ReactNode;
 }
 
+// Virtualizer держит состояние в изменяемом объекте, и React Compiler запомнил бы его навсегда:
+// то, что его читает, компилятор не трогает ('use no memo'). Ряды запоминает `Row`: прокрутка
+// не рисует карточки заново.
+
 /**
- * A long grid of cards that draws only the rows near the screen: a list of a few hundred
- * titles opens as fast as a screenful (the TV pays for every card: React, styles, layout).
- * The columns and gaps are the grid's own (`className`), read from the browser; the rows lie
- * one over another in a box of the grid's full height, so the page scrolls as before and the
- * router puts it back where it was. The focused card's row stays drawn (the remote never
- * loses the focus), and so does the row of `keep`. Without a layout (jsdom) every item is
- * drawn in one grid.
+ * Длинная сетка карточек, где нарисованы только ряды у экрана: список из сотен записей
+ * открывается так же быстро, как один экран (телевизор платит за каждую карточку: React,
+ * стили, раскладка). Столбцы и зазоры — у самой сетки (`className`), их читают из браузера;
+ * ряды лежат в коробке полной высоты, поэтому страница прокручивается как обычно и роутер
+ * возвращает её на место. Ряд карточки в фокусе остаётся нарисованным (пульт не теряет
+ * фокус), ряд `keep` тоже. Без раскладки (jsdom) нарисованы все карточки одной сеткой.
  */
 export function VirtualGrid<T>(props: Props<T>) {
-  return props.inWindow ? <PanelGrid {...props} /> : <PageGrid {...props} />;
-}
-
-// The virtualizer keeps its state in a mutable object, which the React Compiler would
-// cache as if it never changed: what reads it is left alone ('use no memo'). The rows are
-// memoized by hand (`Row`): a scroll draws no card again.
-
-function PageGrid<T>(props: Props<T>) {
   'use no memo';
   const ref = useRef<HTMLDivElement>(null);
-  const { geo, cols, onFocus, options } = useGridLayout(props, ref, 'page');
-  const virtualizer = useWindowVirtualizer(options);
-  return (
-    <Rows
-      {...props}
-      gridRef={ref}
-      geo={geo}
-      cols={cols}
-      onFocus={onFocus}
-      virtualizer={virtualizer}
-    />
-  );
-}
-
-function PanelGrid<T>(props: Props<T>) {
-  'use no memo';
-  const ref = useRef<HTMLDivElement>(null);
-  const { geo, cols, onFocus, options } = useGridLayout(props, ref, 'window');
-  // eslint-disable-next-line react-hooks/incompatible-library -- not compiled: see above
-  const virtualizer = useVirtualizer({
+  const { geo, cols, onFocus, options } = useGridLayout(props, ref);
+  // «Назад»: первые же нарисованные ряды — те, что были на экране (`Kept` ставит туда и саму
+  // прокрутку).
+  const saved = useElementScrollRestoration({ getElement: () => window });
+  const virtualizer = useWindowVirtualizer({
     ...options,
-    getScrollElement: () => ref.current?.closest('.window') ?? null,
+    initialOffset: () => saved?.scrollY ?? 0,
   });
   return (
     <Rows
@@ -110,31 +87,24 @@ function PanelGrid<T>(props: Props<T>) {
   );
 }
 
-/** Where the grid starts in its scroller: the page, or the window's panel. */
-function topOf(el: HTMLElement): number {
-  const panel = el.closest('.window');
-  const top = el.getBoundingClientRect().top;
-  return panel
-    ? top - panel.getBoundingClientRect().top + panel.scrollTop
-    : top + window.scrollY;
-}
+/** Где сетка начинается на странице. */
+const topOf = (el: HTMLElement) =>
+  el.getBoundingClientRect().top + window.scrollY;
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
 
 function useGridLayout<T>(
   props: Props<T>,
   ref: RefObject<HTMLDivElement | null>,
-  scroller: 'page' | 'window',
 ) {
   const { items, keyOf, keep } = props;
   const width = typeof window === 'undefined' ? 0 : window.innerWidth;
-  const id = `${scroller}:${width}`;
-  // null: no layout (jsdom: no ResizeObserver either): every item in one grid.
+  // null — раскладки нет (в jsdom нет и ResizeObserver): все записи одной сеткой.
   const [geo, setGeo] = useState<Geometry | null>(() =>
-    typeof ResizeObserver === 'undefined' ? null : (known.get(id) ?? GUESS),
+    typeof ResizeObserver === 'undefined' ? null : (known.get(width) ?? GUESS),
   );
   const [top, setTop] = useState(0);
-  // The focused card: its row stays drawn, or the focus would fall to the page.
+  // Карточка в фокусе: её ряд остаётся, иначе фокус пропал бы.
   const [focused, setFocused] = useState<string | null>(null);
 
   const measure = useEffectEvent(() => {
@@ -147,14 +117,14 @@ function useGridLayout<T>(
       return;
     }
     const was = geo ?? GUESS;
-    // A row drawn with other columns wraps: its height says nothing; the next pass does.
+    // Ряд, нарисованный с другим числом столбцов, переносится: высоту скажет следующий проход.
     const height = el.firstElementChild?.getBoundingClientRect().height;
     const next: Geometry = {
       cols,
       row: height && cols === was.cols ? height : was.row,
       gap: Number.parseFloat(style.rowGap) || 0,
     };
-    known.set(`${scroller}:${window.innerWidth}`, next);
+    known.set(window.innerWidth, next);
     if (
       !geo ||
       geo.cols !== next.cols ||
@@ -167,23 +137,17 @@ function useGridLayout<T>(
     if (!near(at, top)) setTop(at);
   });
 
-  // Before the paint: a new list, a new layout; then whatever changes size. Not on every
-  // scroll: each measure lays the page out.
+  // До отрисовки: новый список, новая раскладка; потом — всё, что меняет размер. Не на каждой
+  // прокрутке: каждое измерение раскладывает страницу.
   useLayoutEffect(() => measure(), [items, geo]);
-  // The grid's width (a turned phone, a resized window) and what it scrolls in growing (a
-  // block above it loaded); a font come late changes a row's height. Nothing that comes
-  // and goes with the rows: a scroll measures nothing.
+  // Ширина сетки (повёрнутый телефон, другой размер окна) и рост страницы (загрузился блок
+  // выше); поздний шрифт меняет высоту ряда. Ничего, что приходит и уходит с рядами.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => measure());
     ro.observe(el);
-    const panel = el.closest('.window');
-    for (const scrolled of panel
-      ? panel.children
-      : [document.documentElement]) {
-      ro.observe(scrolled);
-    }
+    ro.observe(document.documentElement);
     const fonts = document.fonts;
     const onFonts = () => measure();
     fonts?.addEventListener('loadingdone', onFonts);
@@ -225,7 +189,7 @@ function useGridLayout<T>(
         typeof window === 'undefined'
           ? undefined
           : { width: window.innerWidth, height: window.innerHeight },
-      // The rows' height: a new one moves every row below.
+      // С высотой ряда: новая сдвигает все ряды ниже.
       getItemKey: (index: number) => `${index}:${row}`,
     },
   };
@@ -237,7 +201,7 @@ function Rows<T>(
     geo: Geometry | null;
     cols: number;
     onFocus(e: FocusEvent<HTMLDivElement>): void;
-    virtualizer: Virtualizer<Window, Element> | Virtualizer<Element, Element>;
+    virtualizer: Virtualizer<Window, Element>;
   },
 ) {
   'use no memo';
@@ -275,7 +239,7 @@ function Rows<T>(
   );
 }
 
-/** One row of the grid, at its place in the box: drawn again only when it changes. */
+/** Ряд сетки на своём месте в коробке: рисуется заново, только когда изменился. */
 const Row = memo(function Row<T>(props: {
   index: number;
   y: number;

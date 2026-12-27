@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
@@ -36,9 +36,9 @@ const withQueries = (...searches: string[]): Catalog => ({
 });
 
 it('a click on the field opens the search page: «Поиск», no list current; the type counts the recent titles', async () => {
-  const { user, router } = await renderApp({ view: { st: 'liked' } });
+  const { user, router } = await renderApp({ path: '/liked' });
   await user.click(searchbox());
-  expect(router.state.location.pathname).toBe('/');
+  expect(router.state.location.pathname).toBe('/search');
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(tab('Всё 0')).toBeVisible();
@@ -57,7 +57,7 @@ it('typing from a list opens the search page with the results, type and tags wit
 it('focus alone does not open the search', async () => {
   const { user, router } = await renderApp();
   while (document.activeElement !== searchbox()) await user.tab();
-  expect(router.state.location.pathname).toBe('/');
+  expect(router.state.location.pathname).toBe('/later');
   expect(heading('Поиск')).toBeNull();
 });
 
@@ -67,13 +67,13 @@ const matrixCard = () =>
   });
 
 it('a card opened from the results saves the query to the data file, once; a click beside the cards does not', async () => {
-  const { user, services, backend } = await renderApp();
+  const { user, router, services, backend } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(main());
   expect(services.catalog.get().catalog.searches).toBeUndefined();
   await user.click(matrixCard());
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  act(() => router.history.back());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
   await user.click(matrixCard());
   expect(services.catalog.get().catalog.searches).toEqual(['мат']);
   await services.catalog.idle();
@@ -103,11 +103,11 @@ it('opening a result records the title and the query', async () => {
 });
 
 it('a title opened from a list is no recent title: only those opened from the search are', async () => {
-  const { user, storage } = await renderApp({ view: { st: 'liked' } });
+  const { user, storage } = await renderApp({ path: '/liked' });
   await user.click(
     within(main()).getByRole('link', { name: /^Матрица 1999(,| |$)/ }),
   );
-  expect(await screen.findByRole('dialog')).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Матрица' })).toBeVisible();
   expect(stored(storage)?.titles ?? []).toEqual([]);
 });
 
@@ -139,20 +139,8 @@ it('a query row puts its text in the field; its ✕ removes only it; «Очис�
   expect(backend.remote.log()).toEqual(['-search: нолан', 'clear searches']);
 });
 
-it('a tag is a list: from the search it opens its list, and clearing the field there keeps it', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
-  await user.type(searchbox(), 'мат');
-  await user.click(tab('Пересмотреть 2'));
-  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Очистить' }));
-  expect(searchbox()).toHaveValue('');
-  // Его записи из всех списков.
-  expect(heading('Пересмотреть 2')).toBeVisible();
-  expect(tab('Пересмотреть 2')).toHaveAttribute('aria-current', 'page');
-});
-
 it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
+  const { user, router } = await renderApp({ path: '/liked' });
   await user.type(searchbox(), 'форрест');
   await screen.findByRole('region', { name: 'Все результаты' });
   const all = screen.getByRole('link', { name: /^Всё \d+$/ });
@@ -161,7 +149,8 @@ it('back to the search from a list, the type counts match the results at once, n
   await user.click(tab('Топчик 3'));
   // На списке достаточно долго, чтобы закончилась любая пауза набора.
   await new Promise((r) => setTimeout(r, 400));
-  await user.click(searchbox());
+  act(() => router.history.back());
+  await screen.findByRole('region', { name: 'Все результаты' });
   expect(screen.getByRole('link', { name: /^Всё \d+$/ })).toHaveTextContent(
     counted!,
   );

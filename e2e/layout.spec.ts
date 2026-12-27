@@ -3,8 +3,8 @@ import { cards, expect, login, test } from './fixtures';
 test('the lists sit in a bar at the bottom of a phone and in a column on the left of a computer', async ({
   page,
 }, info) => {
-  // A list: the home page has no title.
-  await page.goto('?st=later');
+  // Список: у главной заголовка нет.
+  await page.goto('later');
   await login(page);
   const lists = await page
     .getByRole('navigation', { name: 'Статусы' })
@@ -18,7 +18,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   } else {
     expect(lists.x + lists.width).toBeLessThanOrEqual(260);
     expect(main.x).toBeGreaterThanOrEqual(248);
-    // The list title stands on one line with the logo: same top, same size.
+    // Название списка — на одной строке с логотипом: тот же верх, тот же размер.
     const logo = await page.getByRole('heading', { level: 1 }).boundingBox();
     const title = await page
       .getByRole('main')
@@ -26,7 +26,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
       .boundingBox();
     expect(title?.y).toBe(logo?.y);
     expect(title?.height).toBe(logo?.height);
-    // So does the first title of the search results.
+    // Как и первый заголовок в результатах поиска.
     await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
     const found = await page
       .getByRole('main')
@@ -34,7 +34,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
       .boundingBox();
     expect(found?.y).toBe(logo?.y);
     expect(found?.height).toBe(logo?.height);
-    // And the title of the search page.
+    // И заголовок страницы поиска.
     await page.getByRole('button', { name: 'Очистить', exact: true }).click();
     const home = await page
       .getByRole('main')
@@ -49,20 +49,20 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the test sets the widths itself');
-  await page.goto('?st=later');
+  await page.goto('later');
   await login(page);
   const main = page.getByRole('main');
   const card = cards(page).first();
   const columns = () =>
     card.evaluate((c) => {
-      // The grid around the card: its corner shares a box with the link.
+      // Сетка вокруг карточки: уголок стоит в одной коробке со ссылкой.
       let grid = c.parentElement!;
       while (getComputedStyle(grid).display !== 'grid') {
         grid = grid.parentElement!;
       }
       return getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     });
-  // The left column at 1024 px takes a column away: the cards keep their width.
+  // На 1024 px левая колонка отнимает столбец: ширина карточек прежняя.
   for (const [width, n] of [
     [390, 2],
     [475, 2],
@@ -82,14 +82,14 @@ test('title cards: 2 to 5 columns by the width of their page, 140 to 390 px wide
     expect(await columns(), `${width} px`).toBe(n);
     expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(140);
   }
-  // 1920 px: the page fills the space right of the left column.
+  // 1920 px: страница занимает всё место справа от колонки.
   await page.setViewportSize({ width: 1920, height: 900 });
   let box = (await main.boundingBox())!;
   expect(box.x).toBe(248);
   expect(box.x + box.width).toBe(1920);
   expect((await card.boundingBox())!.width).toBeLessThan(390);
-  // 2560 px: the cards stop at 390 px, half TMDB's widest poster; the rest is shared
-  // on both sides of the page.
+  // 2560 px: карточки останавливаются на 390 px, половине самого широкого постера TMDB;
+  // остаток — поровну по бокам страницы.
   await page.setViewportSize({ width: 2560, height: 900 });
   expect((await card.boundingBox())!.width).toBeCloseTo(390, 0);
   box = (await main.boundingBox())!;

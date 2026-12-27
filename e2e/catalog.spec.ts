@@ -17,16 +17,15 @@ test('search → add to Топчик → visible in the tab', async ({ page }) =
     .getByRole('region', { name: 'Все результаты' })
     .getByRole('link', { name: /^Форрест Гамп/ })
     .click();
-  const sheet = page.getByRole('dialog');
+  const sheet = page.getByRole('main');
   await expect(
     sheet.getByRole('heading', { name: 'Форрест Гамп' }),
   ).toBeVisible();
   const liked = sheet.getByRole('button', { name: 'Топчик', exact: true });
   await liked.click();
   await expect(liked).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
-  await page.getByRole('button', { name: 'Очистить' }).click();
+  // На телефоне полоса списков есть у каталога, у фильма — нет.
+  await page.goBack();
   await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(4);
   await expect(cards(page).first()).toHaveAccessibleName(/^Форрест Гамп/);
@@ -45,7 +44,7 @@ test('a tag is a list of its own: its titles of every list; a list leaves it', a
   });
   await friends.click();
   await expect(cards(page)).toHaveCount(2);
-  await expect(page).toHaveURL(/[?&]tag=/);
+  await expect(page).toHaveURL(/\/tag\//);
   await expect(friends).toHaveAttribute('aria-current', 'page');
   await expect(statusTab(page, 'Топчик')).not.toHaveAttribute('aria-current');
   await page.reload();
@@ -55,10 +54,10 @@ test('a tag is a list of its own: its titles of every list; a list leaves it', a
   await expect(friends).not.toHaveAttribute('aria-current');
 });
 
-test('tags: a new one from the navigation, put on a title in its window, renamed and deleted; the title stays', async ({
+test('tags: a new one from the navigation, put on a title on its page, renamed and deleted; the title stays', async ({
   page,
 }) => {
-  await page.goto('?st=liked');
+  await page.goto('liked');
   await login(page);
   const own = (name: string) => page.getByRole('link', { name, exact: true });
   const press = (name: string) =>
@@ -99,7 +98,7 @@ test('tags: a new one from the navigation, put on a title in its window, renamed
   await press('Под ёлку');
   await page.keyboard.press('Escape');
   await page
-    .getByRole('dialog')
+    .getByRole('main')
     .getByRole('link', { name: 'Под ёлку', exact: true })
     .click();
   await expect(cards(page)).toHaveCount(1);
@@ -118,8 +117,10 @@ test('tags: a new one from the navigation, put on a title in its window, renamed
   await press('Изменить тег');
   await press('Удалить тег');
   await press('Удалить');
+  // Списка тега больше нет: шаг назад — фильм, с которого его открыли, и ещё шаг — список.
+  await expect(page).toHaveURL(/\/movie\//);
+  await page.goBack();
   await expect(own('Праздники 1')).toHaveCount(0);
-  await statusTab(page, 'Топчик').click();
   await expect(cards(page)).toHaveCount(3);
 });
 
@@ -127,7 +128,7 @@ test('the tags of the left column are put in order with the mouse; a drag opens 
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'the phone has a row, no column');
-  await page.goto('?st=liked');
+  await page.goto('liked');
   await login(page);
   const rows = page.getByRole('navigation', { name: 'Теги' });
   const names = async () =>
@@ -169,8 +170,7 @@ test('the tags of the left column are put in order with the mouse; a drag opens 
   const last = ['С друзьями', 'Пересмотреть', 'Однажды'];
   await expect.poll(names).toEqual(last);
   // Перенос — не щелчок: открыт тот же список, а щелчок по строке по-прежнему открывает тег.
-  await expect(page).toHaveURL(/st=liked/);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/liked$/);
   await expect(cards(page)).toHaveCount(3);
   await page.reload();
   await expect(cards(page)).toHaveCount(3);
@@ -249,8 +249,8 @@ test('on the poster: the score and the top place at the upper left, the award at
     1,
   );
   expect(Math.abs(corner.y - its.y)).toBeLessThan(1);
-  // Нажатие сохраняет запись и не открывает окна.
+  // Нажатие сохраняет запись и не открывает её.
   await later.click();
   await expect(later).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/search\?/);
 });
