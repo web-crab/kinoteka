@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { fix, setStatus } from './domain/catalog';
+import { fix, removeItem, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
@@ -89,6 +89,20 @@ it('a title saved from «Похожее» keeps its place until the next answer,
   expect(shown()).toEqual([
     [550, 'liked'],
     [280, 'later'],
+  ]);
+});
+
+it('an own title removed from «Похожее» keeps its place until the next answer', async () => {
+  const { services, wrapper } = setup();
+  const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
+  await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
+  act(() =>
+    services.catalog.change(removeItem('movie:550'), 'Убрано: Бойцовский клуб'),
+  );
+  // У TMDB он раньше 280: став новым, он прыгнул бы вперёд из-под пальца.
+  expect(result.current.similar.map((c) => [c.item.tmdb, c.status])).toEqual([
+    [280, null],
+    [550, null],
   ]);
 });
 

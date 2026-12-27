@@ -70,7 +70,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
-  // Записи каталога, какими были, когда TMDB ответил: сохранённое из «Похожего» остаётся на месте.
   const owned = useOwnedAt(data);
   const pool = useCards(
     data ? similarPool(data.recommendations, data.parts) : [],
