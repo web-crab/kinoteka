@@ -22,6 +22,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
 import { Poster } from '../../shared/ui/Poster';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { TrashButton } from '../../shared/ui/TrashButton';
 import {
   TopPlate,
@@ -200,6 +201,8 @@ export function TitlePage(props: {
   const shown = data && withSeason(data, season);
   const [passed, sentinel] = usePassed();
   // Телефон: место под кадр держим и до ответа, иначе шапка прыгнула бы вниз.
+  const backdrop =
+    data?.backdrop && services.backend.imageUrl(data.backdrop, 'w1280');
   const framed = data ? Boolean(data.backdrop) : !noKey && !error;
   // Топ, в котором фильм нашла карточка: своего типа или соседнего, если IMDb считает его
   // иначе, чем TMDB (мультфильм или нет).
@@ -260,13 +263,14 @@ export function TitlePage(props: {
       {/* Кадр лежит вне `PAGE`: он от края окна, а страница на очень широком экране стоит
           посередине. Где он и как гаснет — `.window-backdrop` в index.css. */}
       <div className="relative">
-        {data?.backdrop && (
+        {backdrop && (
           <div aria-hidden="true" className="window-backdrop">
-            <img
-              src={services.backend.imageUrl(data.backdrop, 'w1280')}
-              alt=""
-              decoding="async"
-              crossOrigin="anonymous"
+            <TmdbImage
+              src={backdrop}
+              srcSet={`${backdrop} 1280w`}
+              sizes="100vw"
+              fallback={null}
+              className="size-full object-cover object-[center_25%]"
             />
           </div>
         )}
