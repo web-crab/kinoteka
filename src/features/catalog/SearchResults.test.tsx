@@ -23,7 +23,7 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/person/6384'),
   );
-  expect(router.state.location.state.__TSR_index).toBe(1);
+  expect(router.state.location.state.__TSR_index).toBe(2);
   expect(
     await within(screen.getByRole('dialog')).findByRole('heading', {
       name: 'Киану Ривз',

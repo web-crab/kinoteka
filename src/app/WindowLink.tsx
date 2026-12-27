@@ -1,27 +1,21 @@
 import { rootRouteId, useRouter, useSearch } from '@tanstack/react-router';
-import {
-  createContext,
-  use,
-  useRef,
-  type MouseEvent,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { createContext, use, useRef, type ReactNode, type Ref } from 'react';
 import { readCatalogSearch, type CatalogSearch } from '../shared/domain/place';
 import type { Item } from '../shared/domain/types';
+import { ownClick } from '../shared/lib/ownClick';
 import { useOpen, windowPath, type WindowTo } from './overlay';
 
 interface Scope {
   search: CatalogSearch;
-  /** The search as the address writes it: `?st=liked`, or empty. */
+  /** Место каталога, как его пишет адрес: `?st=liked` или пусто. */
   query: string;
 }
 
 const ScopeContext = createContext<Scope>({ search: {}, query: '' });
 
 /**
- * The catalog's place for every link to a window, from one subscription to the address:
- * a window opened or closed over the same place changes nothing here.
+ * Место каталога для всех ссылок на окна, от одной подписки на адрес: окно, открытое или
+ * закрытое над тем же местом, здесь ничего не меняет.
  */
 export function WindowLinkScope(props: { children: ReactNode }) {
   const router = useRouter();
@@ -40,8 +34,8 @@ export function WindowLinkScope(props: { children: ReactNode }) {
 const ListContext = createContext<readonly string[] | undefined>(undefined);
 
 /**
- * The titles of a list, by their whole ids in its order, for the links inside it: a window
- * opened from one of its cards has arrows to the neighbours.
+ * Записи списка, полными id по порядку, для ссылок внутри него: у окна, открытого с его
+ * карточки, есть стрелки к соседям.
  */
 export function WindowList(props: {
   ids: readonly string[];
@@ -50,23 +44,18 @@ export function WindowList(props: {
   return <ListContext value={props.ids}>{props.children}</ListContext>;
 }
 
-/** As the router's links wait: a pointer passing over a row of cards loads nothing. */
+/** Пауза, как у ссылок роутера: мышь, прошедшая над рядом карточек, ничего не загружает. */
 const PRELOAD_DELAY = 50;
 
-const ownClick = (e: MouseEvent) =>
-  !e.defaultPrevented &&
-  e.button === 0 &&
-  !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
-
 /**
- * A link to a window: a real `<a href>` (a new tab, a copied address); the catalog's place
- * goes along, so the catalog beneath stays as it is; the window loads ahead on a hover, a
- * touch or a focus (the TV's remote). A card passes its record: the window has the title
- * at once. Not the router's `<Link>`: that one rebuilds its address on every change of the
- * address, a cost per card that the TV would pay on every window opened. Measured on 409
- * cards, the CPU slowed 6×: a window opened and closed costs 50 ms of script here, 95–105 ms
- * with `<Link>` (2026-12-19). `<Link>` also drops a hover's or a focus's preload when the
- * card renders again (a new `state` object) and steps on the window already open.
+ * Ссылка на окно: настоящий `<a href>` (новая вкладка, скопированный адрес); место каталога
+ * идёт с ней, и каталог под окном остаётся как есть; окно загружается заранее по наведению,
+ * касанию и фокусу (пульт телевизора). Карточка передаёт свою запись: у окна сразу есть
+ * название. Не `<Link>` роутера: тот пересчитывает свой адрес при каждой смене адреса, и
+ * телевизор платил бы за каждую карточку при каждом открытом окне. Замер на 409 карточках с
+ * процессором, замедленным в 6 раз: открыть и закрыть окно — 50 мс скрипта здесь и 95–105 мс
+ * с `<Link>` (19.12.2026). Ещё `<Link>` бросает загрузку по наведению и фокусу, когда
+ * карточка рисуется снова (новый объект `state`), и добавляет шаг на уже открытое окно.
  */
 export function WindowLink({
   ref,
@@ -77,11 +66,11 @@ export function WindowLink({
   ref?: Ref<HTMLAnchorElement>;
   className?: string;
   'aria-label'?: string;
-  /** The window open now: no address and no click (not a link), marked as the current one. */
+  /** Открытое сейчас окно: ни адреса, ни щелчка (не ссылка), отмечено как текущее. */
   current?: boolean;
-  /** Opens in place of the window on screen, on its step of history: «Назад» skips it. */
+  /** Открывается вместо окна на экране, на его шаге истории: «Назад» его минует. */
   replace?: boolean;
-  /** Called as the link opens its window, not on a click that opens a new tab. */
+  /** Зовётся, когда ссылка открывает своё окно, а не новую вкладку. */
   onOpen?(): void;
   children: ReactNode;
 }) {
@@ -115,7 +104,7 @@ export function WindowLink({
         e.preventDefault();
         cancel();
         props.onOpen?.();
-        // A title opened in place of the window (a part of its collection) keeps no list.
+        // У записи, открытой вместо окна (часть его коллекции), списка нет.
         open(props.to, props.item, {
           replace: props.replace,
           list: props.replace ? undefined : list,

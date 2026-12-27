@@ -4,7 +4,6 @@ import {
   isRefined,
   NO_REFINE,
   ORDERS,
-  REFINE_KEYS,
   refineFor,
   type Order,
   type Refine,
@@ -143,22 +142,22 @@ export function toSearch(p: CatalogPlace): CatalogSearch {
   return s;
 }
 
-/** Адрес с заменённой частью каталога; часть окна (порядок у человека) остаётся. */
-export function withCatalog(
-  prev: Record<string, unknown>,
-  next: CatalogSearch,
-): Record<string, unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- часть каталога уходит
-  const { st, kind, tag, q, top, ...own } = prev;
-  for (const key of REFINE_KEYS) delete own[key];
-  return { ...own, ...next };
-}
-
 export const sameView = (a: View, b: View): boolean =>
   a.st === b.st && a.kd === b.kd;
 
 /** Список или список тега: то, у чего сетка под своей шапкой. */
 const isList = (p: CatalogPlace): boolean => !(p.searching || p.top || p.home);
+
+/**
+ * Одно и то же место: тот же список, тег, поиск или топ, пусть с другим типом, фильтрами,
+ * порядком или запросом. Переход внутри него — не шаг истории.
+ */
+export const samePlace = (a: CatalogPlace, b: CatalogPlace): boolean =>
+  a.searching === b.searching &&
+  !a.top === !b.top &&
+  !a.home === !b.home &&
+  a.tag === b.tag &&
+  listOf(a) === listOf(b);
 
 /** Список на экране; на главной, в поиске, топе и списке тега его нет. */
 export function listOf(p: CatalogPlace): Status | null {

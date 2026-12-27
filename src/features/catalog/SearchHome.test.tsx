@@ -29,7 +29,7 @@ function stored(storage: Storage) {
   } | null;
 }
 
-/** A catalog whose data file holds these queries of the search. */
+/** Каталог, в файле данных которого есть эти запросы поиска. */
 const withQueries = (...searches: string[]): Catalog => ({
   ...fix(structuredClone(fixture)),
   searches,
@@ -38,13 +38,11 @@ const withQueries = (...searches: string[]): Catalog => ({
 it('a click on the field opens the search page: «Поиск», no list current; the type counts the recent titles', async () => {
   const { user, router } = await renderApp({ view: { st: 'liked' } });
   await user.click(searchbox());
-  // The search is no step of the browser history: «Назад» does not lead out of it.
   expect(router.state.location.pathname).toBe('/');
-  expect(router.history.length).toBe(1);
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(tab('Всё 0')).toBeVisible();
-  // No recent titles, so no tags to choose.
+  // Недавних нет — и теги выбирать не из чего.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   expect(screen.getByText(HINT)).toBeVisible();
 });
@@ -148,7 +146,7 @@ it('a tag is a list: from the search it opens its list, and clearing the field t
   expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
   expect(searchbox()).toHaveValue('');
-  // Its titles of every list.
+  // Его записи из всех списков.
   expect(heading('Пересмотреть 2')).toBeVisible();
   expect(tab('Пересмотреть 2')).toHaveAttribute('aria-current', 'page');
 });
@@ -161,7 +159,7 @@ it('back to the search from a list, the type counts match the results at once, n
   await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
   const counted = all.textContent;
   await user.click(tab('Топчик 3'));
-  // Long enough on the list for any debounce to settle there.
+  // На списке достаточно долго, чтобы закончилась любая пауза набора.
   await new Promise((r) => setTimeout(r, 400));
   await user.click(searchbox());
   expect(screen.getByRole('link', { name: /^Всё \d+$/ })).toHaveTextContent(

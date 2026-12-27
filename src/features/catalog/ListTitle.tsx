@@ -74,7 +74,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       );
     }
     onDone();
-    goTo(pickTag(here, to));
+    goTo(pickTag(here, to), { replace: true });
   };
   return (
     <form
@@ -167,7 +167,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
             );
             services.notify(`Тег «${tagLabel(tag)}» удалён`);
             // Под удалённым тегом — последний статус; имени тега в адресе не остаётся.
-            goTo(pickList(here, here.view.st));
+            goTo(pickList(here, here.view.st), { replace: true });
           }}
         >
           Удалить

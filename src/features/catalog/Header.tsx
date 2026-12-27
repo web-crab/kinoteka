@@ -4,8 +4,7 @@ import { useCatalogPlace, useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
 import { DEV, START } from '../../app/dev';
 import { Logo } from '../../app/Logo';
-import { useRouter } from '@tanstack/react-router';
-import { toCatalog, useOpen } from '../../app/overlay';
+import { useOpen } from '../../app/overlay';
 import { AddTag } from './AddTag';
 import { Dice } from './Dice';
 import { KindTabs } from './KindTabs';
@@ -30,7 +29,6 @@ export function Header(props: { place: Place; inert?: boolean }) {
   const place = useCatalogPlace();
   const { top, home } = place;
   const typed = Boolean(top) || props.place.searching;
-  const router = useRouter();
   const open = useOpen();
   // Поле нового тега: на телефоне оно стоит на месте ряда.
   const [adding, setAdding] = useState(false);
@@ -39,21 +37,6 @@ export function Header(props: { place: Place; inert?: boolean }) {
     // встала бы внутрь неё.
     <header
       inert={props.inert}
-      // Щелчок здесь при открытом окне сперва уходит в каталог (своим шагом: «Назад» вернёт
-      // окно), а потом повторяется уже над списком.
-      onClickCapture={(e) => {
-        if (router.state.location.pathname === '/') return;
-        const target = (e.target as Element).closest<HTMLElement>(
-          'button, a, input, select, label',
-        );
-        if (!target) return;
-        e.preventDefault();
-        e.stopPropagation();
-        void toCatalog(router).then(() => {
-          target.focus({ preventScroll: true });
-          target.click();
-        });
-      }}
       className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden"
     >
       <div className="flex h-16 items-center gap-2 max-lg:pr-12 lg:contents">

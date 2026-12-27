@@ -7,12 +7,12 @@ import {
   pickTag,
   pickTop,
   readCatalogSearch,
+  samePlace,
   sameView,
   tagOf,
   searchFor,
   toPlace,
   toSearch,
-  withCatalog,
   type CatalogPlace,
 } from './place';
 import { NO_REFINE } from './refine';
@@ -336,29 +336,27 @@ describe('moves', () => {
     );
     expect(searchFor(search({}, 'м'), 'ма')).toEqual(search({}, 'ма'));
   });
+});
 
-  it("the catalog's part of an address replaces its own, a window's part stays", () => {
-    expect(
-      withCatalog(
-        {
-          sort: 'new',
-          st: 'liked',
-          tag: ['a'],
-          q: 'x',
-          top: 'series',
-          by: 'year',
-          year: 'old',
-          tone: 'light',
-          len: 'short',
-          ep: 'short',
-          vol: 'mini',
-          best: true,
-          ended: true,
-        },
-        { kind: 'film', q: 'мат' },
-      ),
-    ).toEqual({ sort: 'new', kind: 'film', q: 'мат' });
-  });
+it('the same place: only its type, filters, order or query differ', () => {
+  const later = list({});
+  expect(samePlace(later, pickKind(later, 'film'))).toBe(true);
+  expect(samePlace(later, { ...later, order: 'year' })).toBe(true);
+  expect(samePlace(search({}, ''), search({ kd: 'film' }, 'мат'))).toBe(true);
+  expect(samePlace(top('all'), top('film'))).toBe(true);
+  expect(samePlace(list({}, 'a'), list({ st: 'liked' }, 'a'))).toBe(true);
+  const places = [
+    later,
+    list({ st: 'liked' }),
+    list({}, 'a'),
+    list({}, 'b'),
+    search({ st: 'later' }, ''),
+    top('all', { st: 'later' }),
+    pickHome(later),
+  ];
+  for (const a of places) {
+    expect(places.filter((b) => samePlace(a, b))).toEqual([a]);
+  }
 });
 
 describe('the home page', () => {

@@ -6,7 +6,7 @@ const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
 test('the catalog stays where it was scrolled: a window opens over it and «Назад» brings it back', async ({
   page,
 }) => {
-  // Short enough for the list to scroll on any screen.
+  // Экран низкий: список прокручивается на любом.
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: 300 });
   await page.goto('');
@@ -18,8 +18,8 @@ test('the catalog stays where it was scrolled: a window opens over it and «На
   expect(half).toBeGreaterThan(40);
   await page.evaluate((y) => scrollTo(0, y), half);
   await expect.poll(() => pageScroll(page)).toBe(half);
-  // A click where the card is: Playwright's own first scrolls the whole card into view,
-  // and a card can be taller than this screen.
+  // Щелчок там, где карточка стоит: свой щелчок Playwright сперва прокручивает её на экран
+  // целиком, а она бывает выше этого экрана.
   await cards(page).last().dispatchEvent('click');
   const win = page.getByRole('dialog');
   await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
@@ -32,7 +32,7 @@ test('the catalog stays where it was scrolled: a window opens over it and «На
 test("another part of the collection takes the place of the window, at its top: the browser's «Назад» goes to the catalog", async ({
   page,
 }) => {
-  // Short enough for the parts to be below the fold.
+  // Экран низкий: части ниже его края.
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: 500 });
   await page.goto('');
@@ -44,7 +44,7 @@ test("another part of the collection takes the place of the window, at its top: 
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
   const step = () => page.evaluate(() => history.state?.__TSR_index);
-  expect(await step()).toBe(1);
+  expect(await step()).toBe(2);
   const part = win
     .getByRole('region', { name: 'Все части' })
     .getByRole('link', { name: /^Матрица: Перезагрузка/ });
@@ -56,7 +56,7 @@ test("another part of the collection takes the place of the window, at its top: 
   ).toBeVisible();
   await expect(page).toHaveURL(/\/kinoteka\/movie\/604\?st=liked$/);
   expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
-  expect(await step()).toBe(1);
+  expect(await step()).toBe(2);
   await page.goBack();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
@@ -65,7 +65,7 @@ test("another part of the collection takes the place of the window, at its top: 
 test('a window keeps its own scroll: a film from the filmography, «Назад», the person where it was', async ({
   page,
 }) => {
-  // Short enough for the person's window to scroll.
+  // Экран низкий: окно человека прокручивается.
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: 400 });
   await page.goto('');
@@ -84,7 +84,7 @@ test('a window keeps its own scroll: a film from the filmography, «Назад»
   expect(scrolled).toBeGreaterThan(100);
   await film.click();
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeHidden();
-  // A new window starts at its top.
+  // Новое окно открывается сверху.
   expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
   await page.keyboard.press('Escape');
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
@@ -94,7 +94,7 @@ test('a window keeps its own scroll: a film from the filmography, «Назад»
 test("a film's window keeps its scroll: a title from «Похожее» at its bottom, «Назад», the film where it was", async ({
   page,
 }) => {
-  // Short enough for «Похожее» to be far below the header.
+  // Экран низкий: «Похожее» далеко под шапкой.
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: 400 });
   await page.goto('');
@@ -108,15 +108,15 @@ test("a film's window keeps its scroll: a title from «Похожее» at its b
     .getByRole('link')
     .last();
   await similar.scrollIntoViewIfNeeded();
-  // The router remembers the scroll of what has sent a `scroll` event, and the event comes
-  // with the next frame: a click in the same frame, as no person can make, would lose it.
+  // Роутер помнит прокрутку того, что прислало событие `scroll`, а оно приходит со следующим
+  // кадром: щелчок в том же кадре, какого человек не сделает, потерял бы её.
   const scrolled = await win.evaluate(async (el) => {
     await new Promise(requestAnimationFrame);
     return el.scrollTop;
   });
   expect(scrolled).toBeGreaterThan(300);
-  // A click where the card is: Playwright's own would scroll again a card taller than this
-  // screen, and the window would be left elsewhere than measured.
+  // Щелчок там, где карточка стоит: свой щелчок Playwright снова прокрутил бы карточку выше
+  // этого экрана, и окно осталось бы не там, где измерено.
   await similar.dispatchEvent('click');
   await expect(title).toBeHidden();
   await page.keyboard.press('Escape');

@@ -18,7 +18,7 @@ test('movie → actor → movie → Назад → Esc → Esc; browser back doe
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  // The window's address keeps the catalog's place.
+  // В адресе окна остаётся место каталога.
   await expect(page).toHaveURL(/\/kinoteka\/person\/6384\?st=liked$/);
   await sheet
     .getByRole('tabpanel')
@@ -31,7 +31,7 @@ test('movie → actor → movie → Назад → Esc → Esc; browser back doe
   await expect(
     sheet.getByRole('heading', { name: 'Киану Ривз' }),
   ).toBeVisible();
-  // Esc is the browser's «Назад»: one window at a time.
+  // Esc — «Назад» браузера: по одному окну.
   await page.keyboard.press('Escape');
   await expect(
     sheet.getByRole('heading', { name: 'Матрица', exact: true }),
@@ -53,8 +53,8 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   const sheet = page.getByRole('dialog');
   const title = sheet.getByRole('heading', { name: 'Матрица', exact: true });
   await expect(title).toBeVisible();
-  // The header's poster is a card of the grid under it: in the column of the first
-  // frame, as wide.
+  // Постер в шапке — как карточка сетки под ним: в столбце первого кадра
+  // и той же ширины.
   const poster = (await sheet.getByTestId('window-poster').boundingBox())!;
   const frame = (await sheet
     .getByRole('region', { name: 'Кадры' })
@@ -82,7 +82,7 @@ test('search page: history, a title closes back to the search, the field keeps i
     name: 'Очистить',
     exact: true,
   });
-  // A card opened from the results remembers the query.
+  // Открытая из результатов карточка запоминает запрос.
   await field.fill('матрица');
   await main
     .getByRole('region', { name: 'Добавлено' })
@@ -98,9 +98,9 @@ test('search page: history, a title closes back to the search, the field keeps i
     .getByRole('button', { name: 'матрица', exact: true });
   await expect(row).toBeVisible();
   expect((await row.boundingBox())?.height).toBe(40);
-  // The search is in the address, but no step of the browser history.
+  // Поиск — один шаг истории, сколько в нём ни набирали.
   await expect(page).toHaveURL(/\/kinoteka\/\?q=$/);
-  expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(0);
+  expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(1);
 
   await field.fill('форрест');
   const found = page.getByRole('region', { name: 'Все результаты' });
@@ -115,14 +115,14 @@ test('search page: history, a title closes back to the search, the field keeps i
   await expect(field).toHaveValue('форрест');
   await expect(found).toBeVisible();
 
-  // A list keeps the query waiting; the search shows it again.
+  // Под списком запрос ждёт; поиск показывает его снова.
   await statusTab(page, 'Топчик').click();
   await expect(found).toBeHidden();
   await expect(field).toHaveValue('форрест');
   await field.click();
   await expect(forrest).toBeVisible();
 
-  // A reload keeps the history and, from the address, the search with its query.
+  // Перезагрузка сохраняет историю, а из адреса — поиск с его запросом.
   await page.reload();
   await expect(field).toHaveValue('форрест');
   await expect(forrest).toBeVisible();
@@ -144,7 +144,7 @@ test('search shows own titles first, then people and TMDB titles; a person close
   await login(page);
   const field = page.getByRole('searchbox', { name: 'Поиск' });
   const main = page.getByRole('main');
-  // «ри» finds own titles, a person and TMDB titles.
+  // «ри» находит свои записи, человека и записи TMDB.
   await field.fill('ри');
   const keanu = main
     .getByRole('region', { name: 'Люди' })
@@ -177,15 +177,15 @@ test('the site opens on the home page: shelves in rows; a card’s window and «
     'aria-current',
     'page',
   );
-  // The carousel: titles at random, the first on show.
+  // Карусель: случайные записи, показана первая.
   const carousel = page.getByRole('region', { name: 'Наугад' });
   await expect(carousel.getByRole('link').first()).toBeVisible();
-  // «Недавние»: the fixture's three titles of «Напотом», the newest first.
+  // «Недавние»: три записи «Напотом» из фикстуры, новые первыми.
   const latest = page.getByRole('region', { name: 'Недавние' });
   // Название полки — тоже ссылка: считаются только карточки.
   await expect(latest.locator('a[href*="/movie/"]')).toHaveCount(3);
-  // A shelf is one row of five cards: on a computer they fit as the list's grid does,
-  // on a phone the row scrolls sideways.
+  // Полка — один ряд из пяти карточек: на компьютере они стоят как в сетке списка,
+  // на телефоне ряд листается вбок.
   const top = page.getByRole('region', { name: 'Из топ-250' });
   const row = await top.getByRole('link').evaluateAll((links) => {
     const posters = links.map((l) => l.getBoundingClientRect());

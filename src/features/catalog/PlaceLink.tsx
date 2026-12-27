@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
 import { toSearch, type CatalogPlace } from '../../shared/domain/place';
+import { ownClick } from '../../shared/lib/ownClick';
+import { useGoTo } from './useGoTo';
 
-/** A place of the catalog as a link; going there replaces the address: no step of history. */
+/** Место каталога ссылкой; шаг это истории или замена адреса, решает `useGoTo`. */
 export function PlaceLink(props: {
   to: CatalogPlace;
   current?: boolean;
@@ -10,13 +12,18 @@ export function PlaceLink(props: {
   style?: CSSProperties;
   children: ReactNode;
 }) {
+  const goTo = useGoTo();
   return (
     <Link
       to="/"
       search={toSearch(props.to)}
-      replace
-      // The link marks itself: to the router a bare address, which shows the last list,
-      // is no list at all. Only an exact match may mark it as well.
+      onClick={(e) => {
+        if (!ownClick(e)) return;
+        e.preventDefault();
+        goTo(props.to);
+      }}
+      // Ссылка отмечает себя сама: пустой адрес, который показывает главную, для роутера —
+      // не список. Отметить её может ещё только точное совпадение.
       activeOptions={{ exact: true }}
       aria-current={props.current ? 'page' : undefined}
       className={props.className}

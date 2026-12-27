@@ -105,17 +105,6 @@ export function useOpen() {
   };
 }
 
-/** Каталог на своём месте: новым шагом или вместо этого. */
-export const toCatalog = (
-  router: AppRouter,
-  opts: { replace?: boolean } = {},
-) =>
-  router.navigate({
-    to: '/',
-    search: readCatalogSearch(router.state.location.search),
-    replace: opts.replace,
-  });
-
 /**
  * Шаг назад, как «Назад» браузера. На первом шаге (сюда привела ссылка) отступать некуда:
  * лист над окном уступает место окну, всё остальное — каталогу.
@@ -128,7 +117,11 @@ export function back(router: AppRouter): void {
   const { pathname, state } = router.state.location;
   const under = windowAt(pathname);
   if (!under || windowPath(under) === pathname) {
-    void toCatalog(router, { replace: true });
+    void router.navigate({
+      to: '/',
+      search: readCatalogSearch(router.state.location.search),
+      replace: true,
+    });
     return;
   }
   void router.navigate({

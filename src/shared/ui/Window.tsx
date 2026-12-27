@@ -9,17 +9,17 @@ import {
 import { sheetStack } from './layers';
 
 /**
- * The window of a film, a series or a person: a panel beside the left column on a
- * computer, the whole screen on a phone. Not a modal <dialog>: the left column keeps
- * working. On opening and on each new address, before it is painted, the window scrolls to
- * `startAt` (the top, or where this step of history left it) and the focus goes to the
- * title; on closing the focus returns where it was. Esc calls onEscape unless a sheet is
- * open over the window.
+ * Окно фильма, сериала или человека: на компьютере панель рядом с левой колонкой, на
+ * телефоне весь экран. Не модальный <dialog>: левая колонка продолжает работать. При
+ * открытии и на каждом новом адресе, до отрисовки, окно встаёт на `startAt` (начало или
+ * место, где его оставил этот шаг истории), а фокус — на название; при закрытии фокус
+ * возвращается, где был, если его не забрала левая колонка. Esc зовёт onEscape, если над
+ * окном нет листа.
  */
 export function Window(props: {
   labelledBy: string;
   resetKey: string;
-  /** The panel's `data-scroll-restoration-id`: the router remembers its scroll. */
+  /** `data-scroll-restoration-id` панели: её прокрутку помнит роутер. */
   scrollId?: string;
   startAt?: number;
   onEscape(): void;
@@ -27,12 +27,15 @@ export function Window(props: {
 }) {
   const { labelledBy, resetKey, onEscape } = props;
   const panelRef = useRef<HTMLElement>(null);
-  // What had the focus as the window opened: read on the first render, before the window
-  // takes the focus, and kept when React mounts it twice (StrictMode in development).
+  // Что было в фокусе, когда окно открылось: читается при первой отрисовке, пока окно фокус
+  // не забрало, и остаётся, когда React монтирует его дважды (StrictMode).
   const [opener] = useState(() => document.activeElement);
 
   useEffect(
     () => () => {
+      // Окно закрыл щелчок в колонке (поле поиска, список): фокус уже там.
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }

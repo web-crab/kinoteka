@@ -90,7 +90,7 @@ it('clicking a card opens /kinoteka/movie/603 with the item in history.state', a
     ),
   );
   expect(router.state.location.state).toMatchObject({
-    __TSR_index: 1,
+    __TSR_index: 2,
     item: { id: 'movie:603', title: 'Матрица' },
   });
 });
