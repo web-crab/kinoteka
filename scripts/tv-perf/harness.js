@@ -695,11 +695,15 @@
     await settle(400);
     pane.scrollTop = Math.round(innerHeight * screens);
     await settle(600);
-    if (shelf) {
-      // Карточки полок на телевизоре высокие: целиком на экране может не быть ни одной.
-      shownAll(shelf)[0].scrollIntoView({ block: 'center' });
-      await settle(600);
-    }
+    // Карточки на телевизоре высокие: целиком на экране может не быть ни одной. Ставим посередине
+    // первую с полки или первую, что начинается на экране.
+    var middle = shelf
+      ? shown(shelf)
+      : cardsOnTop().find(function (a) {
+          return a.getBoundingClientRect().top >= 0;
+        });
+    if (middle) middle.scrollIntoView({ block: 'center' });
+    await settle(600);
     await postersBy(performance.now());
     var cards = cardsInSight();
     var card = cards[(run.i + k) % cards.length];
