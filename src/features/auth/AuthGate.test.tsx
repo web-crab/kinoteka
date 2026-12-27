@@ -86,16 +86,11 @@ it('the test password logs in and refreshes', async () => {
   expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 
-it('«Ввести ключи вручную» opens the settings', async () => {
-  const { user, router } = await renderApp({ cfg: signedOut });
-  const form = await login();
-  await user.click(
-    within(form).getByRole('link', { name: 'Ввести ключи вручную' }),
-  );
+it('signed out, the settings open by their address: the keys can be entered without the password', async () => {
+  await renderApp({ cfg: signedOut, path: '/settings' });
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
-  expect(router.state.location.pathname).toBe('/settings');
   expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 

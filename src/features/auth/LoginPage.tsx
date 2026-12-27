@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
@@ -115,14 +114,6 @@ export function LoginPage(props: { box: SealedBox }) {
             Тестовый режим — пароль: {backend.testPassword}
           </p>
         )}
-        <p className="m-0 mt-2 text-center">
-          <Link
-            to="/settings"
-            className="inline-flex rounded-md px-2 py-1 text-sm text-mauve-400 no-underline hover:text-mauve-100 active:opacity-70"
-          >
-            Ввести ключи вручную
-          </Link>
-        </p>
       </form>
     </main>
   );
