@@ -5,19 +5,17 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import type { AppRouter } from '../../app/router';
 import fixture from '../../backend/fixtures/catalog.json';
 import { allTags, fix } from '../../shared/domain/catalog';
 import { renderApp } from '../../test/renderApp';
 
-afterEach(() => vi.restoreAllMocks());
-
 const NEW = 'Новый тег';
 const FIELD = 'Название тега';
 const ADD = 'Добавить';
 
-const win = () => screen.getByRole('dialog');
+const win = () => screen.getByRole('main');
 const tagsOf = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
   services.catalog.get().catalog.items.find((i) => i.id === 'movie:603')
     ?.tags ?? [];
@@ -49,20 +47,19 @@ function twoTags() {
   return catalog;
 }
 
-it("a title's chip leads to every title with the tag, of all lists and types: a step of the catalog", async () => {
+it("a title's chip leads to every title with the tag, of all lists and types: a step of history", async () => {
   const { user, router } = await renderApp({
-    path: '/movie/603?st=liked&kind=film&by=year',
+    path: '/movie/603',
     catalog: twoTags(),
   });
   await loaded();
   await user.click(filmChip('Однажды')!);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(at(router)).toEqual({ path: '/', step: 1 });
-  expect(router.state.location.search).toEqual({ tag: ['однажды'] });
-  // «Назад» возвращает окно над списком, из которого его открыли.
+  await waitFor(() =>
+    expect(at(router)).toEqual({ path: '/tag/однажды', step: 1 }),
+  );
+  expect(router.state.location.search).toEqual({});
   act(() => router.history.back());
   await waitFor(() => expect(at(router).path).toBe('/movie/603'));
-  expect(router.state.location.search).toMatchObject({ st: 'liked' });
 });
 
 it('a chip toggles at once and the menu stays', async () => {
@@ -168,7 +165,7 @@ it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
   expect(plus()).toHaveFocus();
 });
 
-it('the menu is no step of history: «Назад» leaves the window', async () => {
+it('the menu is no step of history: «Назад» leaves the page', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
@@ -176,36 +173,20 @@ it('the menu is no step of history: «Назад» leaves the window', async () 
   await openMenu(user);
   expect(at(router)).toEqual({ path: '/movie/603', step: 1 });
   act(() => router.history.back());
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(at(router)).toEqual({ path: '/', step: 0 });
+  await waitFor(() => expect(at(router)).toEqual({ path: '/', step: 0 }));
 });
 
 it('a left-column click with the menu open lands on the catalog', async () => {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) =>
-      ({
-        matches: true,
-        media: query,
-        onchange: null,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
   });
   await openMenu(user);
   await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  // Шаг каталога поверх шага окна.
-  await waitFor(() => expect(at(router)).toEqual({ path: '/', step: 2 }));
+  await waitFor(() => expect(at(router)).toEqual({ path: '/later', step: 2 }));
 });
 
-it('a click elsewhere in the window closes the menu', async () => {
+it('a click elsewhere on the page closes the menu', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
   await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));

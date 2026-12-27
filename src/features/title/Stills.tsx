@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Clapperboard, X } from 'lucide-react';
 import {
   useEffect,
@@ -9,8 +9,7 @@ import {
 } from 'react';
 import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
-import { back } from '../../app/overlay';
-import type { CatalogSearch } from '../../shared/domain/place';
+import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
@@ -38,8 +37,8 @@ const GLIDE =
   'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-200 motion-safe:ease-[ease]';
 
 /**
- * Кадры записи внизу её окна: один ряд в сетке карточек, сколько в ней колонок, остальные
- * сосчитаны на последнем. Кадр открывает все поверх окна, во весь экран, на себе.
+ * Кадры записи внизу её страницы: один ряд в сетке карточек, сколько в ней колонок, остальные
+ * сосчитаны на последнем. Кадр открывает все поверх страницы, во весь экран, на себе.
  */
 export function Stills(props: {
   media: Media;
@@ -55,10 +54,10 @@ export function Stills(props: {
   const of = stills.length;
   const open = (n: number) =>
     void navigate({
-      to: media === 'tv' ? '/tv/$id/stills' : '/movie/$id/stills',
-      params: { id },
-      search: (s: CatalogSearch) => ({ ...s, n }),
-      state: true,
+      to: '/$media/$id/stills',
+      params: { media, id },
+      search: (s: object) => ({ ...s, n }),
+      ...STAY,
     });
   return (
     <section aria-label="Кадры" className="relative mt-8">
@@ -190,14 +189,14 @@ const FRAMES: ViewerKind = {
   small: 'w300',
 };
 
-/** Кадры записи поверх её окна. */
-export function StillViewer(props: { media: Media; id: number; n: number }) {
+/** Кадры записи поверх её страницы. */
+export function StillViewer(props: { media: Media; id: number; n?: number }) {
   const stills = useStills(props.media, props.id);
   return <Viewer kind={FRAMES} pictures={stills} n={props.n} />;
 }
 
 /**
- * Картинки поверх окна, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
+ * Картинки поверх страницы, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
  * движется только лента миниатюр. Кадры записи, фото человека.
@@ -205,17 +204,17 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
 export function Viewer(props: {
   kind: ViewerKind;
   pictures: readonly string[];
-  n: number;
+  n?: number;
 }) {
   const { backend } = useServices();
-  const router = useRouter();
+  const close = useClose();
   const { kind, pictures: stills } = props;
   const of = stills.length;
   const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const placedRef = useRef(false);
-  const [want, setWant] = useState(props.n - 1);
+  const [want, setWant] = useState((props.n ?? 1) - 1);
   // Пока просмотр открыт, размер не меняется. Иначе при повороте телефона или расширении окна
   // Chrome заново загружал бы все открытые кадры, а о неудаче не сообщал: события `error` тогда
   // нет, и вместо запасной картинки остался бы битый значок.
@@ -295,7 +294,7 @@ export function Viewer(props: {
       className="sheet bg-mauve-950"
       onCancel={(e) => {
         e.preventDefault();
-        back(router);
+        close();
       }}
     >
       {/* Кадр над лентой всех; лента — выше полосы телефона без кнопки «Домой». */}
@@ -355,7 +354,7 @@ export function Viewer(props: {
             <button
               type="button"
               aria-label="Закрыть"
-              onClick={() => back(router)}
+              onClick={close}
               className={cx('relative z-[3] ml-auto', ICON_BUTTON)}
             >
               <X size={18} strokeWidth={2.2} aria-hidden="true" />

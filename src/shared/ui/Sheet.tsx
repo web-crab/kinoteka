@@ -1,32 +1,18 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { sheetStack } from './layers';
+import type { ReactNode } from 'react';
 import { ToastViewport } from './ToastViewport';
+import { useModal } from './useModal';
 
 /**
  * Модальный <dialog>: фокус, Esc и подложка — от браузера. Esc и щелчок мимо панели зовут
  * onClose; что значит закрыть, решает тот, кто открыл.
  */
 export function Sheet(props: {
-  open: boolean;
   onClose(): void;
   labelledBy?: string;
   children: ReactNode;
 }) {
-  const { open, onClose } = props;
-  const id = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!open || !dialog) return;
-    if (!dialog.open) dialog.showModal();
-    sheetStack.set((stack) => [...stack, id]);
-    return () => {
-      sheetStack.set((stack) => stack.filter((x) => x !== id));
-      if (dialog.open) dialog.close();
-    };
-  }, [open, id]);
-
+  const { onClose } = props;
+  const [dialogRef, id] = useModal();
   return (
     <dialog
       ref={dialogRef}

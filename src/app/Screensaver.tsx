@@ -14,11 +14,10 @@ import { useWide } from '../shared/lib/useWide';
 import { INPUTS, watchIdle } from '../shared/lib/watchIdle';
 import { useScreensaverTitles } from '../shared/screensaver';
 import { useStills } from '../shared/title';
-import { sheetStack } from '../shared/ui/layers';
 import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
 import { DEV, START } from './dev';
-import { titleTo, useOpen } from './overlay';
+import { useOpenTitle } from './pages';
 
 /** Столько без ввода — и появляются кадры. */
 export const IDLE = 5 * 60 * 1000;
@@ -32,7 +31,6 @@ const CROSS = 1600;
 const TRIES = 12;
 /** Указатель, сдвинутый меньше, стоял на месте: мышь на столе дрожит. */
 const NUDGE = 12;
-const KEY = 'screensaver';
 /** Сколько раз каждая запись была на заставке с загрузки страницы. */
 const times = new Map<string, number>();
 
@@ -84,7 +82,7 @@ const SHADE = {
 /**
  * Кадр с названием, оценкой, главным жанром и длиной: проступает поверх прежнего и медленно
  * растёт. Название — самое крупное на экране, как в окне (`titleSize`). Слова — кнопка в
- * окно записи; под указателем они чуть растут, и за ними встаёт едва видная размытая плашка.
+ * страницу записи; под указателем они чуть растут, и за ними встаёт едва видная размытая плашка.
  */
 function Layer(props: {
   frame: Frame;
@@ -172,10 +170,7 @@ function Frames(props: {
     if (!dialog) return;
     const before = document.activeElement;
     if (!dialog.open) dialog.showModal();
-    // Esc окна ждёт, пока над ним диалог.
-    sheetStack.set((stack) => [...stack, KEY]);
     return () => {
-      sheetStack.set((stack) => stack.filter((x) => x !== KEY));
       if (dialog.open) dialog.close();
       if (before instanceof HTMLElement && before.isConnected) {
         before.focus({ preventScroll: true });
@@ -218,17 +213,17 @@ function swallowTail() {
 
 /**
  * Кадры по очереди до первого ввода; он достаётся только заставке: OK (Enter) и щелчок по
- * названию открывают окно записи, остальное лишь закрывает. Движение указателя не закрывает
+ * названию открывают страницу записи, остальное лишь закрывает. Движение указателя не закрывает
  * ничего: ему ещё идти до названия.
  */
 function Running(props: { order: readonly Item[]; onClose(): void }) {
   const { onClose } = props;
   const frame = useFrames(props.order, onClose);
   const [pointing, setPointing] = useState(false);
-  const open = useOpen();
+  const open = useOpenTitle();
   const openTitle = (item: Item) => {
     onClose();
-    open(titleTo(item), item);
+    open(item);
   };
   const onInput = useEffectEvent((e: Event, from: { x: number; y: number }) => {
     if (e instanceof MouseEvent && e.type === 'pointermove') {
@@ -239,7 +234,7 @@ function Running(props: { order: readonly Item[]; onClose(): void }) {
     }
     // До первого кадра страницу ничто не закрывает: ввод — её.
     if (!frame) return onClose();
-    // Его щелчок открывает окно.
+    // Его щелчок открывает страницу.
     if (e.target instanceof Element && e.target.closest('[data-saver-title]')) {
       if (!(e instanceof KeyboardEvent)) return;
     }

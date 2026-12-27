@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCatalog, useCfg, useServices } from '../../app/context';
-import { useOverlay } from '../../app/overlay';
+import { useBack } from '../../app/pages';
 import { commitMessage } from '../../shared/domain/catalog';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
 import { rezkaHost, rezkaOf, setRezka } from '../../shared/domain/rezka';
@@ -8,15 +8,16 @@ import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
 import { Field } from '../../shared/ui/Field';
-import { NavRow } from '../../shared/ui/NavRow';
+import { PLACE } from '../../shared/ui/grid';
+import { PlaceTitle } from '../catalog/PlaceTitle';
 import { PasswordFileForm } from './PasswordFileForm';
 
 /** Ключи этого устройства, выгрузка, файл для входа и выход. */
-export default function SettingsPage() {
+export function SettingsPage() {
   const services = useServices();
   const cfg = useCfg();
   const { catalog } = useCatalog();
-  const nav = useOverlay();
+  const back = useBack();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [mirror, setMirror] = useState(rezkaOf(catalog));
   const [gh, setGh] = useState(cfg.gh);
@@ -24,86 +25,81 @@ export default function SettingsPage() {
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
 
   return (
-    <>
-      <h2
-        id="sheet-title"
-        className="m-0 font-display text-xl leading-[1.15] font-bold"
-      >
-        Настройки
-      </h2>
-      <Field
-        label="Ключ TMDB"
-        hint="API Key или API Read Access Token со страницы themoviedb.org/settings/api"
-        autoComplete="off"
-        spellCheck={false}
-        value={tmdb}
-        onChange={(e) => setTmdb(e.target.value)}
-      />
-      <Field
-        label="Токен GitHub"
-        hint="Fine-grained token с доступом Contents: Read and write к репозиторию ниже"
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        value={gh}
-        onChange={(e) => setGh(e.target.value)}
-      />
-      <Field
-        label="Репозиторий с данными"
-        autoComplete="off"
-        spellCheck={false}
-        value={repo}
-        onChange={(e) => setRepo(e.target.value)}
-      />
-      {/* Поле каталога, а не ключ: появляется вместе с каталогом. */}
-      {signedIn && (
+    <main className={PLACE}>
+      <PlaceTitle name="Настройки" />
+      <div className="max-w-[560px]">
         <Field
-          label="Зеркало HDRezka"
-          hint="Адрес зеркала, которое у вас открывается, например rezka.ag: в окне фильма появится ссылка на поиск по названию. Пусто — ссылки нет. Хранится вместе с кинотекой: одно на всех устройствах"
+          label="Ключ TMDB"
+          hint="API Key или API Read Access Token со страницы themoviedb.org/settings/api"
           autoComplete="off"
           spellCheck={false}
-          inputMode="url"
-          value={mirror}
-          onChange={(e) => setMirror(e.target.value)}
+          value={tmdb}
+          onChange={(e) => setTmdb(e.target.value)}
         />
-      )}
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <Button
-          onClick={() => {
-            services.config.set({
-              tmdb: tmdb.trim(),
-              gh: gh.trim(),
-              repo: repo.trim() || DEFAULT_REPO,
-            });
-            const host = rezkaHost(mirror);
-            if (signedIn && host !== rezkaOf(catalog)) {
-              services.catalog.change(
-                setRezka(host),
-                commitMessage.rezka(host),
-              );
+        <Field
+          label="Токен GitHub"
+          hint="Fine-grained token с доступом Contents: Read and write к репозиторию ниже"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={gh}
+          onChange={(e) => setGh(e.target.value)}
+        />
+        <Field
+          label="Репозиторий с данными"
+          autoComplete="off"
+          spellCheck={false}
+          value={repo}
+          onChange={(e) => setRepo(e.target.value)}
+        />
+        {/* Поле каталога, а не ключ: появляется вместе с каталогом. */}
+        {signedIn && (
+          <Field
+            label="Зеркало HDRezka"
+            hint="Адрес зеркала, которое у вас открывается, например rezka.ag: на странице фильма появится ссылка на поиск по названию. Пусто — ссылки нет. Хранится вместе с кинотекой: одно на всех устройствах"
+            autoComplete="off"
+            spellCheck={false}
+            inputMode="url"
+            value={mirror}
+            onChange={(e) => setMirror(e.target.value)}
+          />
+        )}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Button
+            onClick={() => {
+              services.config.set({
+                tmdb: tmdb.trim(),
+                gh: gh.trim(),
+                repo: repo.trim() || DEFAULT_REPO,
+              });
+              const host = rezkaHost(mirror);
+              if (signedIn && host !== rezkaOf(catalog)) {
+                services.catalog.change(
+                  setRezka(host),
+                  commitMessage.rezka(host),
+                );
+              }
+              services.notify('Сохранено');
+              back();
+            }}
+          >
+            Сохранить
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              downloadText(
+                `kinoteka-${new Date().toLocaleDateString('sv')}.json`,
+                JSON.stringify(catalog, null, 1),
+              )
             }
-            services.notify('Сохранено');
-            nav.back();
-          }}
-        >
-          Сохранить
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={() =>
-            downloadText(
-              `kinoteka-${new Date().toLocaleDateString('sv')}.json`,
-              JSON.stringify(catalog, null, 1),
-            )
-          }
-        >
-          Скачать кинотеку
-        </Button>
-      </div>
-      {signedIn && <PasswordFileForm />}
-      <NavRow
-        extra={
-          signedIn && (
+          >
+            Скачать кинотеку
+          </Button>
+        </div>
+        {signedIn && <PasswordFileForm />}
+        {signedIn && (
+          <div className="mt-7 border-t border-mauve-800 pt-[18px]">
             <ConfirmButton
               label="Выйти на этом устройстве"
               confirmLabel="Точно выйти?"
@@ -116,12 +112,12 @@ export default function SettingsPage() {
                 services.catalog.reset();
                 void services.clearTmdbCache();
                 services.notify('Вы вышли');
-                nav.back();
+                back();
               }}
             />
-          )
-        }
-      />
-    </>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }

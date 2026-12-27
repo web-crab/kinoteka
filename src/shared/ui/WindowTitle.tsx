@@ -1,14 +1,16 @@
 import { Hash } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
+import { focusLost } from '../lib/useFocusBack';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
 import { titleSize } from './titleSize';
 
 /**
- * Колонки шапки окна — сетка карточек под ней: постер в первой колонке, шириной с карточку,
+ * Колонки шапки фильма и человека — сетка карточек под ней: постер в первой колонке, шириной с карточку,
  * остальное рядом. Выше карточек под шапкой: над ними висит меню тегов, а вуаль открытой
  * записи — z-3.
  */
@@ -46,15 +48,15 @@ export interface TopRef {
 }
 
 /**
- * «# 21 в топ-250», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ
- * шагом истории над окном, прокрученный к записи.
+ * «# 21 в топ-250», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
+ * прокрученный к записи.
  */
 export function TopPlate(props: { top: TopRef }) {
   const { place, kind, id } = props.top;
   return (
     <Link
-      to="/"
-      search={{ top: kind }}
+      to="/top"
+      search={kindSearch(kind)}
       hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
       className={cx(CHIP, 'whitespace-nowrap tabular-nums')}
@@ -70,17 +72,24 @@ export function TopPlate(props: { top: TopRef }) {
 }
 
 /**
- * Название в шапке окна: самое крупное на экране (`titleSize`), справа от него `end`. На
- * телефоне — строкой над постером, на компьютере — первым в колонке рядом с ним.
+ * Название в шапке фильма или имя человека: самое крупное на экране (`titleSize`), справа от него `end`. На
+ * телефоне — строкой над постером, на компьютере — первым в колонке рядом с ним. Страницу
+ * открыли карточкой — карточки на экране больше нет, и фокус берёт название: пульт начинает
+ * отсюда.
  */
 export function WindowTitle(props: {
   id: string;
   title: string;
   end?: ReactNode;
 }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusLost()) ref.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
       <h2
+        ref={ref}
         id={props.id}
         tabIndex={-1}
         className={cx(

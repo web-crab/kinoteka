@@ -1,13 +1,5 @@
-/* eslint-disable react-refresh/only-export-components -- the provider and its hooks belong together */
-import { rootRouteId, useSearch } from '@tanstack/react-router';
+/* eslint-disable react-refresh/only-export-components -- провайдер и его хуки — вместе */
 import { createContext, use, type ReactNode } from 'react';
-import { allTags } from '../shared/domain/catalog';
-import {
-  pickList,
-  readCatalogSearch,
-  toPlace,
-  type CatalogPlace,
-} from '../shared/domain/place';
 import type { Recent } from '../shared/domain/recent';
 import type { Cfg } from '../shared/domain/types';
 import { useStore } from '../shared/store/store';
@@ -15,13 +7,22 @@ import type { CatalogState } from '../shared/sync/catalogStore';
 import type { Services } from './services';
 
 const ServicesContext = createContext<Services | null>(null);
+const CatalogContext = createContext<CatalogState | null>(null);
 
+/**
+ * Сервисы и состояние каталога. На каталог подписан сам провайдер, а не каждый экран: у
+ * спрятанной страницы (`Kept`) подписок нет, а контекст до неё доходит. Правка на странице
+ * фильма перерисовывает список под ней заранее, а не на «Назад».
+ */
 export function ServicesProvider(props: {
   services: Services;
   children: ReactNode;
 }) {
+  const catalog = useStore(props.services.catalog);
   return (
-    <ServicesContext value={props.services}>{props.children}</ServicesContext>
+    <ServicesContext value={props.services}>
+      <CatalogContext value={catalog}>{props.children}</CatalogContext>
+    </ServicesContext>
   );
 }
 
@@ -43,27 +44,8 @@ export function useRecent(): [
   return [useStore(recent), recent.set];
 }
 
-/**
- * Where the catalog is, by the address: a list, a tag's list or the search, the type and
- * the query. A bare address shows the home page. A tag the catalog no longer has (deleted
- * or renamed under its open list) is no list: the last one shows. Only the catalog's own
- * part of the address counts: a window's (the person's order) leaves the catalog under it
- * as it was.
- */
-export function useCatalogPlace(): CatalogPlace {
-  const search = useSearch({
-    from: rootRouteId,
-    select: readCatalogSearch,
-    structuralSharing: true,
-  });
-  const last = useStore(useServices().view);
-  const { catalog } = useCatalog();
-  const place = toPlace(search, last);
-  return place.tag === undefined || allTags(catalog).includes(place.tag)
-    ? place
-    : pickList(place, place.view.st);
-}
-
 export function useCatalog(): CatalogState {
-  return useStore(useServices().catalog);
+  const catalog = use(CatalogContext);
+  if (!catalog) throw new Error('ServicesProvider is missing');
+  return catalog;
 }

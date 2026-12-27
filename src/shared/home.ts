@@ -5,7 +5,7 @@ import type { Card } from './domain/card';
 import { chance } from './domain/dice';
 import { visibleItems } from './domain/filters';
 import { shelves, type Shelf } from './domain/shelves';
-import type { Item, View } from './domain/types';
+import type { Item } from './domain/types';
 import { useMemory } from './memory/queries';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
@@ -16,8 +16,6 @@ import { titleOptions } from './tmdb/windowQueries';
  * записи при каждом возврате на главную и другие после перезагрузки.
  */
 const SEED = Math.floor(Math.random() * 2 ** 32);
-
-const LATER: View = { st: 'later', kd: 'all' };
 
 export interface Home {
   /** Карусель: случайные записи; пусто, пока не прочитана память. */
@@ -37,7 +35,7 @@ export interface Home {
 export function useHome(): Home {
   const { catalog } = useCatalog();
   const { memory, settled } = useMemory();
-  const { cards } = useCards(visibleItems(catalog, LATER));
+  const { cards } = useCards(visibleItems(catalog, { status: 'later' }));
   const top = useTop('all');
   const owned = useOwnedAt(memory);
   if (!settled) return { carousel: [], shelves: [], ready: false };

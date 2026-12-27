@@ -12,7 +12,7 @@ const at = (router: AppRouter) => ({
   step: router.state.location.state.__TSR_index,
 });
 
-it('a frame opens over the window, the whole screen, a step of history; «Закрыть» is a step back', async () => {
+it('a frame opens over the page, the whole screen, a step of history; «Закрыть» is a step back', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
@@ -34,14 +34,14 @@ it('a frame opens over the window, the whole screen, a step of history; «Зак
     expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 }),
   );
   expect(screen.queryByRole('dialog', { name: 'Кадры' })).toBeNull();
-  expect(screen.getByRole('dialog', { name: 'Матрица' })).toBeVisible();
+  expect(screen.getByRole('main', { name: 'Матрица' })).toBeVisible();
   // Назад по истории, а не новый шаг.
   expect(router.history.length).toBe(3);
 });
 
 const player = (v: HTMLElement) => v.querySelector('iframe');
 
-it('«Трейлер» opens the trailer over the window, a step of history; «Закрыть» is a step back and the player goes', async () => {
+it('«Трейлер» opens the trailer over the page, a step of history; «Закрыть» is a step back and the player goes', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
@@ -71,16 +71,13 @@ it('the last frame has no next one; a number past the end shows the last', async
   ).toBeNull();
 });
 
-it('Esc closes the frames, not the window beneath them', async () => {
-  const { user, router } = await renderApp({
+it('Esc closes the frames: one step back', async () => {
+  const { router } = await renderApp({
     path: '/movie/603/stills?n=2',
     beneath: ['/', '/movie/603'],
   });
   const v = await viewer();
-  // Собственный Esc окна под кадрами молчит…
-  await user.keyboard('{Escape}');
-  expect(at(router)).toMatchObject({ path: '/movie/603/stills', step: 2 });
-  // …а cancel модального окна (Esc браузера) — один шаг назад.
+  // В jsdom Esc не шлёт cancel, как браузер: шлём сами.
   const cancel = new Event('cancel', { cancelable: true });
   fireEvent(v, cancel);
   expect(cancel.defaultPrevented).toBe(true);
@@ -89,15 +86,19 @@ it('Esc closes the frames, not the window beneath them', async () => {
   );
 });
 
-it('a link straight to the frames: closing them leaves their window', async () => {
+it('a link straight to the frames: closing them leaves their page', async () => {
   const { user, router } = await renderApp({ path: '/movie/603/stills?n=2' });
   await user.click(
     within(await viewer()).getByRole('button', { name: 'Закрыть' }),
   );
   await waitFor(() =>
-    expect(at(router)).toMatchObject({ path: '/movie/603', step: 0 }),
+    expect(at(router)).toMatchObject({
+      path: '/movie/603',
+      search: {},
+      step: 0,
+    }),
   );
-  expect(await screen.findByRole('dialog', { name: 'Матрица' })).toBeVisible();
+  expect(await screen.findByRole('main', { name: 'Матрица' })).toBeVisible();
 });
 
 it('the focus on the strip goes with the open frame when the arrows turn the frames', async () => {

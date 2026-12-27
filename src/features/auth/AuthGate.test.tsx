@@ -23,7 +23,7 @@ it('without keys shows the login when access.json exists', async () => {
     within(dialog).getByText(`Тестовый режим — пароль: ${FAKE_PASSWORD}`),
   ).toBeVisible();
   expect(within(dialog).getByLabelText('Пароль')).toHaveFocus();
-  expect(router.state.location.pathname).toBe('/');
+  expect(router.state.location.pathname).toBe('/later');
 });
 
 it('without keys and without access.json opens the settings', async () => {

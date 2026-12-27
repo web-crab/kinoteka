@@ -27,11 +27,10 @@ const matrix: Item = {
   poster: '',
 };
 
-function fakeServices(view?: unknown) {
+function fakeServices() {
   const storage = new MemoryStorage();
   storage.setItem('kt-dev.cfg', JSON.stringify(cfg));
   storage.setItem('kt-dev.data', JSON.stringify(fixture));
-  if (view) storage.setItem('kt-dev.view', JSON.stringify(view));
   const backend = createFakeBackend({ storage, images: 'local' });
   return {
     storage,
@@ -58,7 +57,6 @@ describe('createServices', () => {
       'kt.cfg',
       '{"tmdb":"k","gh":"t","repo":"web-crab/kinoteka-data"}',
     );
-    storage.setItem('kt.view', '{"st":"liked","kd":"cartoon"}');
     const fetch = vi.fn<typeof globalThis.fetch>();
     const services = createServices(createRealBackend({ fetch }), {
       storage,
@@ -69,7 +67,6 @@ describe('createServices', () => {
       gh: 't',
       repo: 'web-crab/kinoteka-data',
     });
-    expect(services.view.get()).toEqual({ st: 'liked', kd: 'cartoon' });
     expect(services.catalog.get().catalog).toEqual({ items: [], tags: [] });
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -84,7 +81,6 @@ describe('createServices', () => {
       gh: '',
       repo: 'web-crab/kinoteka-data',
     });
-    expect(services.view.get()).toEqual({ st: 'later', kd: 'all' });
   });
 
   it('a new TMDB key drops what failed with the old one, and only that: it is asked anew', async () => {
@@ -127,13 +123,9 @@ describe('createServices', () => {
     expect(queryClient.getQueryData(['card', 'movie', 1])).toBe('ok');
   });
 
-  it('persists config and view', () => {
+  it('persists config', () => {
     const { services, storage } = fakeServices();
-    services.view.set((v) => ({ ...v, st: 'watched' }));
     services.config.set((c) => ({ ...c, tmdb: 'new' }));
-    expect(JSON.parse(storage.getItem('kt-dev.view')!)).toMatchObject({
-      st: 'watched',
-    });
     expect(JSON.parse(storage.getItem('kt-dev.cfg')!)).toMatchObject({
       tmdb: 'new',
     });

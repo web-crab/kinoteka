@@ -6,35 +6,46 @@ import { Outlet, RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
-import { sameView } from '../shared/domain/place';
+import { Header } from '../features/catalog/Header';
+import { PersonPage } from '../features/person/PersonPage';
+import { pathOf } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
-import { ServicesProvider, useCatalogPlace, useServices } from './context';
+import { ServicesProvider } from './context';
+import { Kept } from './Kept';
 import { Notices } from './Notices';
 import { Screensaver } from './Screensaver';
-import { WindowLinkScope } from './WindowLink';
+import { useCatalogPage, usePersonOnPage } from './pages';
 import type { AppRouter } from './router';
 import type { Services } from './services';
 import { useAutoRefresh } from './useAutoRefresh';
 
-/** The page: the catalog, and the window or the sheet of the address over it. */
+/**
+ * Колонка и страница адреса рядом с ней. Каталог и человек рисуются здесь, а не маршрутом:
+ * последняя страница каждого вида спрятана, пока открыта другая (`Kept`). Двумя, а не одной:
+ * «список → фильм → актёр → „Назад“ → „Назад“» возвращается в тот же список. Фильм и
+ * настройки рисует их маршрут.
+ */
 export function Shell() {
   useAutoRefresh();
-  const services = useServices();
-  const place = useCatalogPlace();
-  // The last list is the one under the home page, the search and a top: they never become it.
-  useEffect(() => {
-    if (place.searching || place.top || place.home) return;
-    services.view.set((v) => (sameView(v, place.view) ? v : place.view));
-  }, [place, services.view]);
+  const catalog = useCatalogPage();
+  const person = usePersonOnPage();
   return (
-    <WindowLinkScope>
-      <CatalogScreen />
-      <Outlet />
+    <>
+      <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+        <Header />
+        <Kept now={catalog} pathOf={pathOf}>
+          {(page) => <CatalogScreen page={page} />}
+        </Kept>
+        <Kept now={person} pathOf={({ id }) => String(id)}>
+          {(person) => <PersonPage key={person.id} {...person} />}
+        </Kept>
+        <Outlet />
+      </div>
       <AuthGate />
       <Notices />
       <ToastViewport />
       <Screensaver />
-    </WindowLinkScope>
+    </>
   );
 }
 
@@ -52,9 +63,9 @@ export function App(props: { services: Services; router: AppRouter }) {
 }
 
 /**
- * The cards do not wait for the disk's copy of the cache, the queries do: TanStack's own
- * pause, as its persister has it. A query asked before the copy came would go to the network
- * for what the disk has; on a TV the copy takes a fifth of a second.
+ * Карточки копию кэша с диска не ждут, запросы ждут: это пауза самого TanStack, как у его
+ * persister. Запрос, заданный раньше копии, пошёл бы в сеть за тем, что есть на диске; на
+ * телевизоре копия приходит за пятую долю секунды.
  */
 function useRestoring(restored: Promise<void> | null): boolean {
   const [restoring, setRestoring] = useState(restored !== null);

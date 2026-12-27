@@ -46,18 +46,30 @@ export function allTags(c: Catalog): string[] {
   ];
 }
 
+/** Есть ли тег в каталоге: удалённый или переименованный остаётся в старых адресах. */
+export const hasTag = (c: Catalog, tag: string): boolean =>
+  allTags(c).includes(tag);
+
 /** Тег с этим именем, как бы ни отличался регистр: «Однажды» — это «однажды». */
 export function findTag(c: Catalog, name: string): string | undefined {
   return allTags(c).find((t) => t.toLowerCase() === name.toLowerCase());
 }
 
+/** Чего в имени тега не бывает: всё, кроме букв любого языка, цифр, пробела и - + & ' ’ . , ! ? : ( ) */
+const NOT_IN_TAG = /[^\p{L}\p{M}\p{Nd}\s\-+&'’.,!?:()]|[\uFE00-\uFE0F]/gu;
+
+/** Имя тега, пока его пишут: лишние знаки в поле не попадают. */
+export function tagInput(input: string): string {
+  return input.normalize('NFC').replace(NOT_IN_TAG, '');
+}
+
+/**
+ * Имя тега, каким его сохраняют; пустое — сохранять нечего. Без единой буквы или цифры имени
+ * нет: «.» и «..» в адресе страницы браузер понимает как путь.
+ */
 export function cleanTag(input: string): string {
-  return input
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^#+\s*/, '')
-    .slice(0, 30)
-    .trim();
+  const name = tagInput(input).replace(/\s+/g, ' ').trim().slice(0, 30).trim();
+  return /[\p{L}\p{Nd}]/u.test(name) ? name : '';
 }
 
 export function kindOf(media: Media, genreIds: readonly number[]): Kind {
@@ -112,7 +124,7 @@ export function toggleTag(id: string, tag: string, on: boolean): Recipe {
 
 export function addTag(id: string, tag: string): Recipe {
   return (c) => {
-    if (!allTags(c).includes(tag)) c.tags.push(tag);
+    if (!hasTag(c, tag)) c.tags.push(tag);
     const x = find(c, id);
     if (!x) return;
     x.tags = (x.tags ?? []).filter((t) => t !== tag);

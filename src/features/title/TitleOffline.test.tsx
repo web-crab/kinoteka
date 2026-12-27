@@ -21,7 +21,7 @@ it('offline, a title that is not cached says «Нет связи с TMDB» inste
   onlineManager.setOnline(false);
   await renderAppWith(services, { path: '/movie/999' });
   expect(
-    await within(screen.getByRole('dialog')).findByText('Нет связи с TMDB'),
+    await within(screen.getByRole('main')).findByText('Нет связи с TMDB'),
   ).toBeVisible();
   expect(screen.queryByTestId('credits-skeleton')).toBeNull();
 });

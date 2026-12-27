@@ -86,16 +86,8 @@ function acclaimed(card: Card): boolean {
 }
 
 /** Имена фильтров, они же в адресе. */
-const FILTER_KEYS = [
-  'tone',
-  'year',
-  'len',
-  'ep',
-  'vol',
-  'best',
-  'ended',
-] as const;
-type FilterKey = (typeof FILTER_KEYS)[number];
+export type FilterKey =
+  'tone' | 'year' | 'len' | 'ep' | 'vol' | 'best' | 'ended';
 
 /**
  * Что сужает список сверх места, как это пишет адрес: выбранный вариант фильтра, у
@@ -396,6 +388,3 @@ export function chipGroups(
 export interface RefineSearch extends Refine {
   by?: Exclude<Order, 'recent'>;
 }
-
-/** Имена выбора и порядка в адресе. */
-export const REFINE_KEYS = ['by', ...FILTER_KEYS] as const;

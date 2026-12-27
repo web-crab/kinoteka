@@ -20,9 +20,9 @@ const PHOTOS: ViewerKind = {
 };
 
 /**
- * Фото человека поверх его окна, во весь экран, с фото `n` (от 1): просмотрщик кадров записи.
+ * Фото человека поверх его страницы, во весь экран, с фото `n` (от 1): просмотрщик кадров записи.
  */
-export function PhotoViewer(props: { id: number; n: number }) {
+export function PhotoViewer(props: { id: number; n?: number }) {
   const photos = usePersonWindow(props.id).data?.photos ?? NO_PHOTOS;
   return <Viewer kind={PHOTOS} pictures={photos} n={props.n} />;
 }

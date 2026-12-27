@@ -1,9 +1,9 @@
 import { agoText } from './ago';
 import type { Card } from './card';
 import { listedAt } from './filters';
-import { withRefine, type CatalogPlace } from './place';
+import { withRefine, type ListSearch } from './place';
 import { refineCards } from './refine';
-import type { Kind } from './types';
+import type { Kind, Status } from './types';
 
 /** Полка главной: ряд карточек под названием. */
 export interface Shelf {
@@ -13,7 +13,13 @@ export interface Shelf {
   name: string;
   cards: readonly Card[];
   /** Список, из которого собрана полка: туда ведёт название. */
-  to?: CatalogPlace;
+  to?: ListTo;
+}
+
+/** Список по статусу: его адрес, как его пишет ссылка роутера. */
+interface ListTo {
+  params: { status: Status };
+  search: ListSearch;
 }
 
 /** Главная: карусель случайных записей и полки под ней. */
@@ -48,13 +54,12 @@ const byScore = (cards: readonly Card[]): Card[] =>
 /** Выбор чипа «До 2 ч»: подходят фильмы и мультфильмы. */
 const SHORT = { len: 'short' };
 /** Всё «Напотом»: сначала изменённые последними, туда ведут «Недавние». */
-const LATER = {
-  view: { st: 'later', kd: 'all' },
-  searching: false,
-  q: '',
-} as const;
+const LATER: ListTo = { params: { status: 'later' }, search: {} };
 /** Туда ведёт «До двух часов». */
-const SHORT_LATER = withRefine(LATER, SHORT, 'score');
+const SHORT_LATER: ListTo = {
+  ...LATER,
+  search: withRefine({}, SHORT, 'score'),
+};
 
 /**
  * Главная по порядку: карусель — случайные записи «Напотом» (чего нет по типу — из
@@ -120,7 +125,7 @@ export function shelves(from: {
     key: string,
     name: string,
     cards: readonly Card[],
-    to?: CatalogPlace,
+    to?: ListTo,
   ): Shelf[] => {
     if (cards.length < SHELF_MIN) return [];
     for (const c of cards) shown.add(c.item.id);

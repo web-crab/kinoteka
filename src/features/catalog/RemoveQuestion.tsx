@@ -4,6 +4,7 @@ import { itemOf } from '../../shared/domain/catalog';
 import { tagLabel } from '../../shared/domain/filters';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
 import { removeLater } from './removeLater';
 
@@ -33,10 +34,7 @@ export function RemoveQuestion(props: {
     keepRef.current?.focus({ preventScroll: true });
     return () => {
       // Фокус пропал вместе с вопросом — назад на уголок; ушедший в другое место не трогаем.
-      const active = document.activeElement;
-      if (!active || active === document.body) {
-        opener?.focus({ preventScroll: true });
-      }
+      if (focusLost()) opener?.focus({ preventScroll: true });
     };
   }, [corner]);
 

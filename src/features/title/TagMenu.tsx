@@ -28,13 +28,16 @@ const COVERED = 'lg:[content-visibility:hidden]';
 /** Свою высоту браузер запоминает, пока ряд виден, поэтому `auto` здесь всегда. */
 const ROW = 'flex flex-wrap gap-1.5 [contain-intrinsic-height:auto_36px]';
 
+/** Страница и левая колонка; уведомления и заставка меню не закрывают. */
+const AROUND = 'main, header';
+
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
- * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
+ * каталога с ним. «+ Тег» открывает меню: все теги каталога чипами,
  * белые те, что стоят на записи, и «Новый тег», тот же, что в колонке ({@link NewTag}).
  * Само поле при открытии меню фокус не берёт: на телевизоре выехала бы клавиатура.
- * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
- * «Назад» уводит из окна вместе с меню.
+ * Меню — не шаг истории: Esc, щелчок и Tab в другом месте закрывают только его,
+ * «Назад» уводит со страницы вместе с меню.
  * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
  * телефоне — панель у нижнего края экрана.
  */
@@ -83,19 +86,17 @@ export function TagMenu(props: { item: Item }) {
     (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
   }, [aim]);
 
-  // Щелчок или Tab в другом месте окна закрывает меню. Не левая колонка: её щелчок сам
-  // закрывает окно вместе с меню.
+  // Щелчок или Tab в другом месте страницы или в левой колонке закрывает меню.
   useEffect(() => {
     if (!open) return;
     const outside = (target: EventTarget | null) =>
       target instanceof Node &&
       !rootRef.current?.contains(target) &&
-      Boolean((target as Element).parentElement?.closest('[data-window]'));
+      Boolean((target as Element).parentElement?.closest(AROUND));
     const onDown = (e: PointerEvent) => {
       if (outside(e.target)) close();
     };
-    // Esc, где бы ни был фокус (он мог уйти на страницу): сперва поле, потом меню, окно —
-    // никогда.
+    // Esc, где бы ни был фокус (он мог уйти на страницу): сперва поле, потом меню.
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -134,7 +135,7 @@ export function TagMenu(props: { item: Item }) {
           open &&
           to instanceof Element &&
           !e.currentTarget.contains(to) &&
-          to.closest('[data-window]')
+          to.closest(AROUND)
         ) {
           close();
         }
@@ -144,8 +145,8 @@ export function TagMenu(props: { item: Item }) {
         {mine.map((tag) => (
           <Link
             key={tag}
-            to="/"
-            search={{ tag: [tag] }}
+            to="/tag/$tag"
+            params={{ tag }}
             className={cx(
               CHIP,
               'bg-mauve-800 text-mauve-100 hover:bg-mauve-700',

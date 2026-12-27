@@ -1,8 +1,7 @@
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useServices } from '../../app/context';
-import { titleTo } from '../../app/overlay';
-import { WindowLink } from '../../app/WindowLink';
+import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
@@ -49,8 +48,8 @@ function Slide(props: {
       {/* Темно только там, где слова: слева внизу. Остальной кадр как есть. */}
       <span className="absolute inset-0 bg-linear-to-t from-mauve-950/90 to-mauve-950/0 to-55%" />
       <span className="absolute inset-0 bg-linear-to-r from-mauve-950/50 to-mauve-950/0 to-45%" />
-      <WindowLink
-        to={titleTo(item)}
+      <TitleLink
+        title={item}
         item={item}
         className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
@@ -80,20 +79,20 @@ function Slide(props: {
           {card.genreLine && (
             <span className="flex-none">{card.genreLine}</span>
           )}
-          {/* Полностью, как в окне: «2 сезона, 18 серий». */}
+          {/* Полностью, как на странице: «2 сезона, 18 серий». */}
           <span className="truncate">{card.more}</span>
         </span>
-      </WindowLink>
+      </TitleLink>
     </div>
   );
 }
 
 /**
  * Карусель наверху главной: случайные записи по одной, у каждой её кадр (`useFrames`; ровное
- * поле, пока TMDB не ответил), на нём название, и всё вместе — ссылка на окно. Слайды — ряд,
+ * поле, пока TMDB не ответил), на нём название, и всё вместе — ссылка на страницу записи. Слайды — ряд,
  * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
  * виду. Полоска стоит под указателем и с фокусом внутри, не бежит у тех, кто просил меньше
- * движения, и ждёт, пока страницу закрывает окно. Пульт и Tab попадают на запись, не на
+ * движения. Пульт и Tab попадают на запись, не на
  * стрелки.
  */
 export function Carousel(props: { cards: readonly Card[] }) {

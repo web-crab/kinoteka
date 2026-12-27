@@ -5,7 +5,7 @@ import { renderApp } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
-const win = () => screen.getByRole('dialog');
+const win = () => screen.getByRole('main');
 const awards = () => within(win()).findByRole('region', { name: 'Награды' });
 
 it('an award card opens its work', async () => {
@@ -21,7 +21,7 @@ it('an award card opens its work', async () => {
   });
 });
 
-it('a card opens its title one window deeper', async () => {
+it('a card opens its title one step deeper', async () => {
   const user = userEvent.setup();
   const { router } = await renderApp({ path: '/person/2975' });
   const panel = await within(win()).findByRole('tabpanel');
@@ -37,7 +37,7 @@ it('a card opens its title one window deeper', async () => {
   });
 });
 
-it('the photo opens the photos over the window, a step of history; «Закрыть» is a step back', async () => {
+it('the photo opens the photos over the page, a step of history; «Закрыть» is a step back', async () => {
   const { user, router } = await renderApp({
     path: '/person/2975',
     beneath: ['/'],

@@ -3,9 +3,9 @@ import { cx } from '../../shared/lib/cx';
 import { PAGE } from '../../shared/ui/grid';
 
 /**
- * The thin bar that stays at the window's top once its header is scrolled away: the
- * title in one line and what `children` give (the lists, the arrows). It is there only
- * while shown: a screen reader and the remote meet the lists once.
+ * Тонкая полоса у верха страницы, когда её шапка прокручена: название в одну строку и то, что
+ * дают `children` (списки, стрелки). Она есть, только пока видна: программа чтения с экрана и
+ * пульт встречают списки один раз.
  */
 export function StickyBar(props: {
   shown: boolean;
@@ -17,8 +17,8 @@ export function StickyBar(props: {
       {props.shown && (
         <div
           role="toolbar"
-          aria-label="Шапка окна"
-          className="window-bar absolute inset-x-0 top-0 border-b border-mauve-800 bg-mauve-950/95 pt-[env(safe-area-inset-top)]"
+          aria-label="Шапка фильма"
+          className="page-bar absolute inset-x-0 top-0 border-b border-mauve-800 bg-mauve-950/95 pt-[env(safe-area-inset-top)]"
         >
           <div className={cx(PAGE, 'flex h-14 items-center gap-2.5 lg:gap-3')}>
             <span

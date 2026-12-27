@@ -16,7 +16,7 @@ const film = (id: number): Item => ({
 
 const ids = (items: readonly Item[]) => items.map((i) => i.tmdb);
 const cardIds = (cards: readonly Card[]) => cards.map((c) => c.item.tmdb);
-/** The cards of the pool with IMDb's scores. */
+/** Карточки с оценками IMDb. */
 const scored = (
   pool: readonly Item[],
   rating: (i: Item) => number | null,
@@ -26,12 +26,14 @@ const scores =
   (i: Item): number | null =>
     of[i.tmdb] ?? null;
 
+const NONE: ReadonlySet<string> = new Set();
+
 describe('similarPool', () => {
-  it('hides the films of the collection and the titles of the catalog, by the whole id', () => {
-    const similar = [film(604), film(280), film(550), film(13)];
-    const parts = [film(603), film(604)];
-    const catalog = [
-      film(550),
+  it('hides the films of the collection, by the whole id', () => {
+    const similar = [film(604), film(280), film(13)];
+    const parts = [
+      film(603),
+      film(604),
       {
         ...film(13),
         id: 'tv:13',
@@ -39,29 +41,37 @@ describe('similarPool', () => {
         kind: 'series' as const,
       },
     ];
-    expect(ids(similarPool(similar, [...parts, ...catalog]))).toEqual([
-      280, 13,
-    ]);
+    expect(ids(similarPool(similar, parts))).toEqual([280, 13]);
   });
 });
 
 describe('similarOf', () => {
-  it("puts IMDb's best score first, keeps TMDB's order on a tie, a title without a score last", () => {
-    const pool = [film(1), film(2), film(3), film(4), film(5)];
-    const cards = scored(pool, scores({ 1: 7, 2: 8, 4: 8, 5: 6.5 }));
-    expect(cardIds(similarOf(cards))).toEqual([2, 4, 1, 5, 3]);
+  it("chooses the five best by IMDb's score and leaves them in TMDB's order", () => {
+    const rates = [7, 4, 9, 5, 3, 8, 2, 6, 4, 7];
+    const cards = scored(
+      rates.map((_, i) => film(i)),
+      (i) => rates[i.tmdb]!,
+    );
+    expect(similarOf(cards, NONE).map((c) => c.rating)).toEqual([
+      7, 9, 8, 6, 7,
+    ]);
   });
 
-  it('shows the ten best of the whole pool', () => {
-    const pool = Array.from({ length: 30 }, (_, i) => film(i));
-    const shown = similarOf(scored(pool, (i) => 5 + i.tmdb / 10));
-    expect(shown).toHaveLength(10);
-    expect(shown[0]!.item.tmdb).toBe(29);
+  it('on a tie the earlier one is chosen, a title without a score last of all', () => {
+    const pool = [1, 2, 3, 4, 5, 6, 7].map(film);
+    const cards = scored(pool, scores({ 2: 6, 3: 8, 4: 6, 5: 8, 6: 8, 7: 6 }));
+    expect(cardIds(similarOf(cards, NONE))).toEqual([2, 3, 4, 5, 6]);
   });
 
-  it('leaves its input alone', () => {
-    const cards = scored([film(1), film(2)], scores({ 2: 8 }));
-    similarOf(cards);
-    expect(cardIds(cards)).toEqual([1, 2]);
+  it("the catalog's titles only fill the places the new ones leave: the best, after them, in TMDB's order", () => {
+    const pool = [1, 2, 3, 4, 5, 6, 7].map(film);
+    const cards = scored(pool, (i) => 5 + i.tmdb / 10);
+    const owned = new Set(['movie:1', 'movie:2', 'movie:3', 'movie:4']);
+    expect(cardIds(similarOf(cards, owned))).toEqual([5, 6, 7, 3, 4]);
+    expect(cardIds(similarOf(cards, new Set(['movie:7'])))).toEqual([
+      2, 3, 4, 5, 6,
+    ]);
+    const all = new Set(pool.map((i) => i.id));
+    expect(cardIds(similarOf(cards, all))).toEqual([3, 4, 5, 6, 7]);
   });
 });
