@@ -50,7 +50,7 @@ export function TagFilter(props: { alone?: boolean }) {
   const services = useServices();
   const { catalog } = useCatalog();
   const tags = tagLists(catalog);
-  const current = useParams({ strict: false }).tag;
+  const current = useParams({ strict: false, select: (p) => p.tag });
   const ref = useRef<HTMLElement>(null);
   // Новый тег встаёт в конец: ряд телефона и длинная колонка сами долистывают до него.
   const shown = useRef(current);

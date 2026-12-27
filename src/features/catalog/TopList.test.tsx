@@ -51,7 +51,10 @@ it(
     expect(router.state.location.search).toEqual({ kind: 'cartoon' });
     expect(router.state.location.hash).toBe('tmdb-129');
 
-    await router.navigate({ to: '/tv/$id', params: { id: 1396 } });
+    await router.navigate({
+      to: '/$media/$id',
+      params: { media: 'tv', id: 1396 },
+    });
     const series = await screen.findByRole('main', { name: /./ });
     const [place] = await within(series).findAllByRole('link', {
       name: '5-е место в топ-250 IMDb',

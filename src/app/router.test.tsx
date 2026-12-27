@@ -61,12 +61,15 @@ describe('the catalog', () => {
     expect(link(/^Пересмотреть \d+$/)).toHaveAttribute('aria-current', 'page');
   });
 
-  it('an unknown address says so', async () => {
-    await renderApp({ path: '/nope' });
-    expect(await screen.findByText('Такой страницы нет')).toBeVisible();
-    // Меню остаётся: отсюда есть куда уйти.
-    expect(link(/^Топчик \d+$/)).toBeVisible();
-  });
+  it.each(['/nope', '/movie/abc', '/book/603', '/person/0'])(
+    'an unknown address says so: %s',
+    async (path) => {
+      await renderApp({ path });
+      expect(await screen.findByText('Такой страницы нет')).toBeVisible();
+      // Меню остаётся: отсюда есть куда уйти.
+      expect(link(/^Топчик \d+$/)).toBeVisible();
+    },
+  );
 });
 
 describe('the search', () => {

@@ -642,24 +642,9 @@
       P.marks.head && (P.marks.lower || performance.now() - P.marks.head > 4000)
     );
   }
-  /** Фильм топа, который ещё не открывали: у каждого захода свои три места. */
-  async function openTop(k, dwell) {
-    scrollTo(0, 0);
-    await settle(800);
-    var cards = cardsOnTop();
-    var card = cards[(run.i * 3 + k) % cards.length];
-    var href = card.getAttribute('href').split('?')[0];
-    var o = await timed(
-      function () {
-        return cardsOnTop().find(function (a) {
-          return pathOf(a) === href;
-        });
-      },
-      openReady,
-      { dwell: dwell },
-    );
-    var c = await timed(
-      // «Назад» пульта: у фильма нет своей кнопки.
+  /** «Назад» пульта: у фильма нет своей кнопки. */
+  function goBack(watch) {
+    return timed(
       function () {
         return {
           click: function () {
@@ -670,8 +655,26 @@
       function () {
         return P.marks.gone;
       },
-      { armGone: true },
+      { armGone: true, watch: watch },
     );
+  }
+  /** Фильм топа, который ещё не открывали: у каждого захода свои три места. */
+  async function openTop(k, dwell) {
+    scrollTo(0, 0);
+    await settle(800);
+    var cards = cardsOnTop();
+    var card = cards[(run.i * 3 + k) % cards.length];
+    var href = pathOf(card);
+    var o = await timed(
+      function () {
+        return cardsOnTop().find(function (a) {
+          return pathOf(a) === href;
+        });
+      },
+      openReady,
+      { dwell: dwell },
+    );
+    var c = await goBack();
     return { open: o, close: c };
   }
   var pathOf = function (a) {
@@ -722,19 +725,7 @@
       openReady,
       { dwell: 500 },
     );
-    var c = await timed(
-      function () {
-        return {
-          click: function () {
-            history.back();
-          },
-        };
-      },
-      function () {
-        return P.marks.gone;
-      },
-      { armGone: true, watch: same },
-    );
+    var c = await goBack(same);
     var now = same();
     // Постеры каталога, нарисованные заново: сколько и когда последний из видимых. Нет таких —
     // картинки остались на месте. У спрятанной и показанной снова страницы браузер молчит.

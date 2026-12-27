@@ -222,15 +222,15 @@ export function ListHead(props: {
   /** Тег, чей это список; у списка по статусу — null. */
   tag: string | null;
   status: Status | null;
+  /** Тег без записей: только название. */
+  bare: boolean;
   search: ListSearch;
   count: number;
   kinds: Record<KindFilter, number>;
   /** Чипы типа по порядку ряда. */
   groups: readonly ChipGroup[];
 }) {
-  const { groups, search, tag, status } = props;
-  // Тег без записей: выбирать и упорядочивать нечего, страница говорит сама.
-  const bare = tag !== null && props.count === 0;
+  const { groups, search, tag, status, bare } = props;
   const title = useRef<HTMLDivElement>(null);
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);

@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useFromCard } from '../../app/pages';
+import { useLocation } from '@tanstack/react-router';
 import {
   commitMessage,
   removeItem,
@@ -190,7 +190,7 @@ export function TitlePage(props: {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
-  const { item } = useFromCard();
+  const item = useLocation({ select: (l) => l.state.item });
   const { mine, base, card, data, noKey, error, parts, similar, coming } =
     useTitle(media, id, item);
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и

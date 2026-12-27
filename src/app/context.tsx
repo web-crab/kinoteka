@@ -7,13 +7,22 @@ import type { CatalogState } from '../shared/sync/catalogStore';
 import type { Services } from './services';
 
 const ServicesContext = createContext<Services | null>(null);
+const CatalogContext = createContext<CatalogState | null>(null);
 
+/**
+ * Сервисы и состояние каталога. На каталог подписан сам провайдер, а не каждый экран: у
+ * спрятанной страницы (`Kept`) подписок нет, а контекст до неё доходит. Правка на странице
+ * фильма перерисовывает список под ней заранее, а не на «Назад».
+ */
 export function ServicesProvider(props: {
   services: Services;
   children: ReactNode;
 }) {
+  const catalog = useStore(props.services.catalog);
   return (
-    <ServicesContext value={props.services}>{props.children}</ServicesContext>
+    <ServicesContext value={props.services}>
+      <CatalogContext value={catalog}>{props.children}</CatalogContext>
+    </ServicesContext>
   );
 }
 
@@ -36,5 +45,7 @@ export function useRecent(): [
 }
 
 export function useCatalog(): CatalogState {
-  return useStore(useServices().catalog);
+  const catalog = use(CatalogContext);
+  if (!catalog) throw new Error('ServicesProvider is missing');
+  return catalog;
 }

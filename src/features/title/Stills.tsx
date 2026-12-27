@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
-import { useClose } from '../../app/pages';
+import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
@@ -51,11 +51,10 @@ export function Stills(props: {
   const of = stills.length;
   const open = (n: number) =>
     void navigate({
-      to: media === 'tv' ? '/tv/$id/stills' : '/movie/$id/stills',
-      params: { id },
+      to: '/$media/$id/stills',
+      params: { media, id },
       search: (s: object) => ({ ...s, n }),
-      state: true,
-      resetScroll: false,
+      ...STAY,
     });
   return (
     <section aria-label="Кадры" className="relative mt-8">
@@ -179,7 +178,7 @@ const FRAMES: ViewerKind = {
 };
 
 /** Кадры записи поверх её страницы. */
-export function StillViewer(props: { media: Media; id: number; n: number }) {
+export function StillViewer(props: { media: Media; id: number; n?: number }) {
   const stills = useStills(props.media, props.id);
   return <Viewer kind={FRAMES} pictures={stills} n={props.n} />;
 }
@@ -193,7 +192,7 @@ export function StillViewer(props: { media: Media; id: number; n: number }) {
 export function Viewer(props: {
   kind: ViewerKind;
   pictures: readonly string[];
-  n: number;
+  n?: number;
 }) {
   const { backend } = useServices();
   const close = useClose();
@@ -203,7 +202,7 @@ export function Viewer(props: {
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const placedRef = useRef(false);
-  const [want, setWant] = useState(props.n - 1);
+  const [want, setWant] = useState((props.n ?? 1) - 1);
   const at = Math.max(0, Math.min(want, of - 1));
 
   /** Картинка ленты: она же стоит под большой, пока та грузится. */

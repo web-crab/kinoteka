@@ -105,8 +105,8 @@ it('the arrow to a neighbour of the list drops the season', async () => {
   await user.click(card);
   await act(() =>
     router.navigate({
-      to: '/tv/$id',
-      params: { id: 94605 },
+      to: '/$media/$id',
+      params: { media: 'tv', id: 94605 },
       search: { season: 1 },
       replace: true,
       state: true,

@@ -26,8 +26,7 @@ import {
 import type { Status } from '../../shared/domain/types';
 import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { PAGE } from '../../shared/ui/grid';
-import { cx } from '../../shared/lib/cx';
+import { PLACE } from '../../shared/ui/grid';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
 import { ListHead } from './ListHead';
@@ -56,12 +55,14 @@ function CatalogList(props: {
   const refine = refineOf(search);
   const ofKind = all.filter((c) => kindMatches(c.item, kind));
   const cards = sortCards(refineCards(ofKind, refine, kind), orderOf(search));
+  // Выбирать и упорядочивать нечего, страница говорит сама.
   const bare = tag !== null && !all.length;
   return (
     <>
       <ListHead
         tag={tag}
         status={status}
+        bare={bare}
         search={search}
         count={all.length}
         kinds={countKinds(all, refine, kind)}
@@ -148,7 +149,7 @@ function Page({ page }: { page: CatalogPage }) {
  */
 export function CatalogScreen(props: { page: CatalogPage }) {
   return (
-    <main className={cx(PAGE, 'pt-4 pb-28 lg:pt-5 lg:pb-20')}>
+    <main className={PLACE}>
       <Page page={props.page} />
     </main>
   );

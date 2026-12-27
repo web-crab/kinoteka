@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Play, X } from 'lucide-react';
-import { useClose } from '../../app/pages';
+import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
 import { CHIP } from '../../shared/ui/OutLink';
@@ -20,11 +20,10 @@ export function TrailerButton(props: { media: Media; id: number }) {
       type="button"
       onClick={() =>
         void navigate({
-          to: props.media === 'tv' ? '/tv/$id/trailer' : '/movie/$id/trailer',
-          params: { id: props.id },
+          to: '/$media/$id/trailer',
+          params: { media: props.media, id: props.id },
           search: true,
-          state: true,
-          resetScroll: false,
+          ...STAY,
         })
       }
       className={CHIP}

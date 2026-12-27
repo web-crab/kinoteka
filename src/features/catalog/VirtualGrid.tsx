@@ -1,4 +1,4 @@
-import { useElementScrollRestoration } from '@tanstack/react-router';
+import { useElementScrollRestoration, useRouter } from '@tanstack/react-router';
 import {
   defaultRangeExtractor,
   useWindowVirtualizer,
@@ -69,11 +69,18 @@ export function VirtualGrid<T>(props: Props<T>) {
   const ref = useRef<HTMLDivElement>(null);
   const { geo, cols, onFocus, options } = useGridLayout(props, ref);
   // «Назад»: первые же нарисованные ряды — те, что были на экране (`Kept` ставит туда и саму
-  // прокрутку).
+  // прокрутку). На странице, которая уже открыта (развернули свои записи в поиске), — там, где
+  // она стоит: сетка, появляясь, прокручивает страницу к своему началу отсчёта.
+  const router = useRouter();
   const saved = useElementScrollRestoration({ getElement: () => window });
   const virtualizer = useWindowVirtualizer({
     ...options,
-    initialOffset: () => saved?.scrollY ?? 0,
+    initialOffset: () => {
+      const { location, resolvedLocation } = router.state;
+      return location.pathname === resolvedLocation?.pathname
+        ? window.scrollY
+        : (saved?.scrollY ?? 0);
+    },
   });
   return (
     <Rows

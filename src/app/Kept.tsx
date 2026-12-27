@@ -11,16 +11,17 @@ import { focusLost } from '../shared/lib/useFocusBack';
 
 /**
  * Ставит прокрутку на место шага истории. Первой на странице, раньше её сеток: роутер делает
- * это после них, и сетка успела бы нарисовать не те ряды.
+ * это после них, и сетка успела бы нарисовать не те ряды. Только когда место открывают: что
+ * делать с прокруткой, когда на нём меняется тип или вкладка, решает роутер (`resetScroll`).
  */
-function Place(props: { page: unknown; y: number }) {
-  const { page } = props;
+function Place(props: { path: string; y: number }) {
+  const { path } = props;
   const place = useEffectEvent(() => {
     window.scrollTo(0, props.y);
   });
   useLayoutEffect(() => {
     place();
-  }, [page]);
+  }, [path]);
   return null;
 }
 
@@ -62,6 +63,8 @@ function Focus(props: { children: ReactNode }) {
 export function Kept<T>(props: {
   /** Что показывает адрес; null — другую страницу. */
   now: T | null;
+  /** Место страницы: другой тип или вкладка — то же место. */
+  pathOf(page: T): string;
   children(page: T): ReactNode;
 }) {
   const { now } = props;
@@ -72,7 +75,7 @@ export function Kept<T>(props: {
   if (last === null) return null;
   return (
     <Activity mode={now === null ? 'hidden' : 'visible'}>
-      <Place page={last} y={saved?.scrollY ?? 0} />
+      <Place path={props.pathOf(last)} y={saved?.scrollY ?? 0} />
       <Focus>{props.children(last)}</Focus>
     </Activity>
   );

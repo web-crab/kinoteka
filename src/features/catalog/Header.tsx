@@ -28,10 +28,7 @@ export function Header() {
   const typed = page?.at === 'top' || page?.at === 'search';
   // Фильм и человек на телефоне — во весь экран: кадр начинается с верхнего края.
   const full = useMatches({
-    select: (matches) =>
-      matches.some((m) =>
-        ['/movie/$id', '/tv/$id', '/person/$id'].includes(m.routeId),
-      ),
+    select: (matches) => matches.some((m) => m.staticData.fullScreen),
   });
   // Поле нового тега: на телефоне оно стоит на месте ряда.
   const [adding, setAdding] = useState(false);

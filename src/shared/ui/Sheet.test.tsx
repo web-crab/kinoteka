@@ -13,7 +13,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 it('Sheet closes on Escape and on a backdrop click, not on a panel click', () => {
   const onClose = vi.fn();
   render(
-    <Sheet open onClose={onClose}>
+    <Sheet onClose={onClose}>
       <p>Внутри</p>
     </Sheet>,
     { wrapper },

@@ -82,3 +82,9 @@ export function withRefine(
  */
 export const withKind = (s: ListSearch, kind: KindFilter): ListSearch =>
   kindOf(s) === kind ? s : withRefine(kindSearch(kind), NO_REFINE, orderOf(s));
+
+/** Место страницы каталога: без типа, фильтров, порядка и запроса. */
+export function pathOf(page: CatalogPage): string {
+  if (page.at === 'list') return page.status;
+  return page.at === 'tag' ? `tag/${page.tag}` : page.at;
+}

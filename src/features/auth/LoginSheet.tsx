@@ -22,7 +22,7 @@ export default function LoginSheet(props: { box: SealedBox; onDone(): void }) {
   useEffect(() => passwordRef.current?.focus(), []);
 
   return (
-    <Sheet open onClose={props.onDone} labelledBy={titleId}>
+    <Sheet onClose={props.onDone} labelledBy={titleId}>
       <form
         autoComplete="on"
         onSubmit={async (e) => {

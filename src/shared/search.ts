@@ -89,12 +89,8 @@ export interface Search {
   error: Error | null;
 }
 
-/**
- * The search of a query: own titles at once; TMDB from two letters, after a pause for
- * typing (a query asked before, back from a list, shows at once). A year at the end of the
- * query («дюна 1984») also goes to TMDB apart from the text: the titles of that year first.
- */
-export function useSearch(q: string, kd: KindFilter): Search {
+/** Что нашёл TMDB: своя запись — такой, какая она в каталоге; любого типа. */
+export function useFound(q: string) {
   const { catalog } = useCatalog();
   const tmdb = useTmdb();
   const client = useQueryClient();
@@ -111,6 +107,17 @@ export function useSearch(q: string, kd: KindFilter): Search {
     current && enabled
       ? (answer.data?.items ?? []).map((i) => mine.get(i.id) ?? i)
       : [];
+  return { query, current, enabled, answer, items };
+}
+
+/**
+ * The search of a query: own titles at once; TMDB from two letters, after a pause for
+ * typing (a query asked before, back from a list, shows at once). A year at the end of the
+ * query («дюна 1984») also goes to TMDB apart from the text: the titles of that year first.
+ */
+export function useSearch(q: string, kd: KindFilter): Search {
+  const { catalog } = useCatalog();
+  const { query, current, enabled, answer, items } = useFound(q);
   return {
     query,
     current,

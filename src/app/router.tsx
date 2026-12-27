@@ -4,7 +4,6 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
-  notFound,
   Outlet,
   type RouterHistory,
 } from '@tanstack/react-router';
@@ -22,6 +21,7 @@ import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
 import { NotFound } from './NotFound';
+import { STAY } from './pages';
 import type { Services } from './services';
 
 /** Что видит каждый маршрут: сервисы и их клиент запросов. */
@@ -48,10 +48,10 @@ const homeRoute = createRoute({
 const listRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$status',
-  validateSearch: readList,
-  beforeLoad: ({ params }) => {
-    if (!isStatus(params.status)) throw notFound();
+  params: {
+    parse: ({ status }) => (isStatus(status) ? { status } : false),
   },
+  validateSearch: readList,
 });
 
 const tagRoute = createRoute({
@@ -78,19 +78,14 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
-/** Номер TMDB в адресе. */
-const tmdbId = {
-  parse: ({ id }: { id: string }) => ({ id: Number(id) }),
-  stringify: ({ id }: { id: number }) => ({ id: String(id) }),
-};
+// `parse` говорит false — адрес не этого маршрута: «Такой страницы нет». `stringify` нет
+// нарочно: с ним роутер собирал бы адрес каждой карточки заново на каждом шаге.
+
+/** Номер TMDB в адресе; null — там не номер. */
+const tmdbId = (raw: string) => (/^[1-9]\d*$/.test(raw) ? Number(raw) : null);
 
 // Другая запись — новая страница: от прежней ничего не остаётся.
 const remountDeps = ({ params }: { params: unknown }) => params;
-
-interface WindowLoad {
-  context: RouterContext;
-  params: { id: number };
-}
 
 /** О неудаче говорит сама страница (его запрос), загрузчик молчит. */
 const ignore = () => {};
@@ -106,72 +101,48 @@ function afterDisk(services: Services, load: () => void) {
  * карточки и своим скелетоном. Загруженное заранее (наведение, фокус) остаётся в памяти: на
  * диске — только открытые страницы (queryCache.ts).
  */
-const titleLoader =
-  (media: Media) =>
-  ({ context: { services }, params }: WindowLoad) => {
+function titleParams(raw: {
+  media: string;
+  id: string;
+}): { media: Media; id: number } | false {
+  const id = tmdbId(raw.id);
+  const { media } = raw;
+  return id && (media === 'movie' || media === 'tv') ? { media, id } : false;
+}
+
+const titleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$media/$id',
+  params: { parse: titleParams },
+  validateSearch: readSeason,
+  remountDeps,
+  staticData: { fullScreen: true },
+  loader: ({ context: { services }, params: { media, id } }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
     afterDisk(services, () => {
-      services.queryClient
-        .query(titleOptions(tmdb, media, params.id))
-        .catch(ignore);
+      services.queryClient.query(titleOptions(tmdb, media, id)).catch(ignore);
     });
-  };
-
-function personLoader({ context: { services }, params }: WindowLoad) {
-  const tmdb = tmdbOf(services);
-  if (!tmdb) return;
-  afterDisk(services, () => {
-    services.queryClient.query(personOptions(tmdb, params.id)).catch(ignore);
-  });
-}
-
-const movieRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: 'movie/$id',
-  params: tmdbId,
-  remountDeps,
-  loader: titleLoader('movie'),
-  component: MoviePage,
+  },
+  component: TitleRoute,
 });
 
 // Кадры и трейлер ложатся поверх страницы, и она остаётся под ними.
-function MoviePage(): ReactNode {
-  return (
-    <>
-      <TitlePage media="movie" id={movieRoute.useParams().id} />
-      <Outlet />
-    </>
-  );
-}
-
-const tvRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: 'tv/$id',
-  params: tmdbId,
-  validateSearch: readSeason,
-  remountDeps,
-  loader: titleLoader('tv'),
-  component: TvPage,
-});
-
-function TvPage(): ReactNode {
-  const { season } = tvRoute.useSearch();
-  const navigate = tvRoute.useNavigate();
+function TitleRoute(): ReactNode {
+  const { season } = titleRoute.useSearch();
+  const navigate = titleRoute.useNavigate();
   // Сезон, как и вкладка человека, — не шаг истории: «Назад» уводит со страницы.
   const setSeason = (n: number | null) =>
     void navigate({
       to: '.',
       search: (s: SeasonSearch) => ({ ...s, season: n ?? undefined }),
       replace: true,
-      state: true,
-      resetScroll: false,
+      ...STAY,
     });
   return (
     <>
       <TitlePage
-        media="tv"
-        id={tvRoute.useParams().id}
+        {...titleRoute.useParams()}
         season={season}
         onSeason={setSeason}
       />
@@ -180,7 +151,7 @@ function TvPage(): ReactNode {
   );
 }
 
-/** Кадр, с которого открывается просмотр, с 1: `/movie/603/stills?n=3`. */
+/** Картинка, с которой открывается просмотр, с 1: `/movie/603/stills?n=3`. */
 export interface StillsSearch {
   n?: number;
 }
@@ -191,42 +162,23 @@ const readStills = (raw: Record<string, unknown>): StillsSearch => {
 };
 
 /** Кадры поверх страницы фильма, во весь экран: шаг истории. */
-const movieStillsRoute = createRoute({
-  getParentRoute: () => movieRoute,
+const stillsRoute = createRoute({
+  getParentRoute: () => titleRoute,
   path: 'stills',
   validateSearch: readStills,
-  component: function MovieStills() {
-    const { id } = movieRoute.useParams();
-    const { n } = movieStillsRoute.useSearch();
-    return <StillViewer media="movie" id={id} n={n ?? 1} />;
-  },
-});
-
-const tvStillsRoute = createRoute({
-  getParentRoute: () => tvRoute,
-  path: 'stills',
-  validateSearch: readStills,
-  component: function TvStills() {
-    const { id } = tvRoute.useParams();
-    const { n } = tvStillsRoute.useSearch();
-    return <StillViewer media="tv" id={id} n={n ?? 1} />;
+  component: function StillsRoute() {
+    return (
+      <StillViewer {...titleRoute.useParams()} n={stillsRoute.useSearch().n} />
+    );
   },
 });
 
 /** Трейлер поверх страницы фильма: шаг истории. */
-const movieTrailerRoute = createRoute({
-  getParentRoute: () => movieRoute,
+const trailerRoute = createRoute({
+  getParentRoute: () => titleRoute,
   path: 'trailer',
-  component: function MovieTrailer() {
-    return <Trailer media="movie" id={movieRoute.useParams().id} />;
-  },
-});
-
-const tvTrailerRoute = createRoute({
-  getParentRoute: () => tvRoute,
-  path: 'trailer',
-  component: function TvTrailer() {
-    return <Trailer media="tv" id={tvRoute.useParams().id} />;
+  component: function TrailerRoute() {
+    return <Trailer {...titleRoute.useParams()} />;
   },
 });
 
@@ -243,12 +195,24 @@ export interface PersonSearch {
 const personRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'person/$id',
-  params: tmdbId,
+  params: {
+    parse: ({ id: raw }) => {
+      const id = tmdbId(raw);
+      return id ? { id } : false;
+    },
+  },
+  staticData: { fullScreen: true },
   validateSearch: (raw: Record<string, unknown>): PersonSearch => ({
     ...(raw.sort === 'new' ? { sort: 'new' as const } : {}),
     ...(typeof raw.tab === 'string' && raw.tab ? { tab: raw.tab } : {}),
   }),
-  loader: personLoader,
+  loader: ({ context: { services }, params }) => {
+    const tmdb = tmdbOf(services);
+    if (!tmdb) return;
+    afterDisk(services, () => {
+      services.queryClient.query(personOptions(tmdb, params.id)).catch(ignore);
+    });
+  },
 });
 
 /** Фото человека поверх его страницы: `/person/6384/photos?n=2`. */
@@ -257,9 +221,12 @@ const personPhotosRoute = createRoute({
   path: 'photos',
   validateSearch: readStills,
   component: function PersonPhotos() {
-    const { id } = personRoute.useParams();
-    const { n } = personPhotosRoute.useSearch();
-    return <PhotoViewer id={id} n={n ?? 1} />;
+    return (
+      <PhotoViewer
+        {...personRoute.useParams()}
+        n={personPhotosRoute.useSearch().n}
+      />
+    );
   },
 });
 
@@ -270,8 +237,7 @@ const routeTree = rootRoute.addChildren([
   searchRoute,
   topRoute,
   settingsRoute,
-  movieRoute.addChildren([movieStillsRoute, movieTrailerRoute]),
-  tvRoute.addChildren([tvStillsRoute, tvTrailerRoute]),
+  titleRoute.addChildren([stillsRoute, trailerRoute]),
   personRoute.addChildren([personPhotosRoute]),
 ]);
 
@@ -294,6 +260,10 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
 declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    /** На телефоне страница во весь экран, без шапки и полосы списков. */
+    fullScreen?: true;
+  }
   interface Register {
     router: AppRouter;
   }

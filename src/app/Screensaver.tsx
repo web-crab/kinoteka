@@ -14,7 +14,6 @@ import { useWide } from '../shared/lib/useWide';
 import { INPUTS, watchIdle } from '../shared/lib/watchIdle';
 import { useScreensaverTitles } from '../shared/screensaver';
 import { useStills } from '../shared/title';
-import { sheetStack } from '../shared/ui/layers';
 import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
 import { DEV, START } from './dev';
@@ -32,7 +31,6 @@ const CROSS = 1600;
 const TRIES = 12;
 /** Указатель, сдвинутый меньше, стоял на месте: мышь на столе дрожит. */
 const NUDGE = 12;
-const KEY = 'screensaver';
 /** Сколько раз каждая запись была на заставке с загрузки страницы. */
 const times = new Map<string, number>();
 
@@ -172,10 +170,7 @@ function Frames(props: {
     if (!dialog) return;
     const before = document.activeElement;
     if (!dialog.open) dialog.showModal();
-    // Верхний слой: сообщения показывает он.
-    sheetStack.set((stack) => [...stack, KEY]);
     return () => {
-      sheetStack.set((stack) => stack.filter((x) => x !== KEY));
       if (dialog.open) dialog.close();
       if (before instanceof HTMLElement && before.isConnected) {
         before.focus({ preventScroll: true });

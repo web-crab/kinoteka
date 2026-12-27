@@ -121,3 +121,41 @@ test("a film's page keeps its scroll: a title from «Похожее» at its bot
   await expect(title).toBeVisible();
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
 });
+
+test('what stays on the page keeps its scroll: another order of the filmography, own titles unfolded in the search', async ({
+  page,
+}) => {
+  // Экран низкий: прокручивается любая страница.
+  const width = page.viewportSize()!.width;
+  await page.setViewportSize({ width, height: 400 });
+  await page.goto('person/6384');
+  await login(page);
+  const order = page.getByRole('combobox', { name: 'Порядок' });
+  await order.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy(0, 120));
+  const person = await pageScroll(page);
+  expect(person).toBeGreaterThan(100);
+  await order.selectOption({ label: 'Сначала новые' });
+  await expect(page).toHaveURL(/sort=new/);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(await pageScroll(page)).toBe(person);
+  await page.getByRole('tab', { name: /^Режиссёр/ }).dispatchEvent('click');
+  await expect(page).toHaveURL(/tab=Directing/);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  // Работ режиссёра может не хватить на прежнюю высоту: тогда браузер ставит на самый низ.
+  const end = await page.evaluate(
+    () => document.documentElement.scrollHeight - innerHeight,
+  );
+  expect(await pageScroll(page)).toBe(Math.min(person, end));
+
+  await page.goto('search?q=а');
+  const all = page.getByRole('button', { name: /^Все \d+/ });
+  await all.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy(0, 40));
+  const found = await pageScroll(page);
+  expect(found).toBeGreaterThan(20);
+  await all.dispatchEvent('click');
+  await expect(page).toHaveURL(/all=true/);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(await pageScroll(page)).toBe(found);
+});

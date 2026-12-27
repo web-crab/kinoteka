@@ -27,11 +27,10 @@ const matrix: Item = {
   poster: '',
 };
 
-function fakeServices(view?: unknown) {
+function fakeServices() {
   const storage = new MemoryStorage();
   storage.setItem('kt-dev.cfg', JSON.stringify(cfg));
   storage.setItem('kt-dev.data', JSON.stringify(fixture));
-  if (view) storage.setItem('kt-dev.view', JSON.stringify(view));
   const backend = createFakeBackend({ storage, images: 'local' });
   return {
     storage,

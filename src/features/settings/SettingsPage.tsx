@@ -8,8 +8,7 @@ import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
 import { Field } from '../../shared/ui/Field';
-import { PAGE } from '../../shared/ui/grid';
-import { cx } from '../../shared/lib/cx';
+import { PLACE } from '../../shared/ui/grid';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { PasswordFileForm } from './PasswordFileForm';
 
@@ -26,7 +25,7 @@ export function SettingsPage() {
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
 
   return (
-    <main className={cx(PAGE, 'pt-4 pb-28 lg:pt-5 lg:pb-20')}>
+    <main className={PLACE}>
       <PlaceTitle name="Настройки" />
       <div className="max-w-[560px]">
         <Field

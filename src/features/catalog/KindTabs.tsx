@@ -11,7 +11,7 @@ import {
 import { recentTitles } from '../../shared/domain/recent';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTopCounts } from '../../shared/memory/queries';
-import { useSearch } from '../../shared/search';
+import { useFound } from '../../shared/search';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
 export const GROUP_LABEL =
@@ -92,7 +92,7 @@ export function SearchKinds(props: { search: FindSearch }) {
   const [recent] = useRecent();
   const { q = '' } = props.search;
   const kind = kindOf(props.search);
-  const { items } = useSearch(q, kind);
+  const { items } = useFound(q);
   const extra = q.trim() ? items : recentTitles(catalog.items, recent.titles);
   return (
     <KindTabs

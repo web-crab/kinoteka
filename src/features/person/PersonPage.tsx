@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp, Images } from 'lucide-react';
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
+import { STAY } from '../../app/pages';
 import type { PersonSearch } from '../../app/router';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
@@ -95,8 +96,7 @@ function Photo(props: { person: PersonWindow }) {
           to: '/person/$id/photos',
           params: { id: p.id },
           search: (s: object) => ({ ...s, n: 1 }),
-          state: true,
-          resetScroll: false,
+          ...STAY,
         })
       }
       className="group relative col-start-1 block w-full self-start outline-none"
@@ -177,8 +177,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
       params: { id },
       search,
       replace: true,
-      state: true,
-      resetScroll: false,
+      ...STAY,
     });
   const { person: p, error, tabs, born } = usePerson(id);
   const ids = useId();

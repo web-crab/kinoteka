@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 // Каталог под фильмом и человеком спрятан, а не удалён. Шаг, который его не касается (порядок
@@ -52,5 +52,24 @@ it('no step beyond the list draws it again, nor does «Назад» to it', asyn
   await waitFor(() => expect(router.state.location.pathname).toBe('/liked'));
   await settle();
   expect(cards().length).toBeGreaterThan(0);
+  expect(renders.grid).toBe(drawn);
+});
+
+it('a change made on the page of a film redraws the hidden list at once, not on «Назад»', async () => {
+  const { user, router } = await renderApp({ path: '/liked' });
+  const matrix = cards().find((a) =>
+    a.getAttribute('href')?.endsWith('/movie/603'),
+  )!;
+  await user.click(matrix);
+  const film = await page('Матрица');
+  await user.click(within(film).getByRole('button', { name: 'Смотрено' }));
+  // Список спрятан, но уже без этой записи.
+  await waitFor(() => expect(matrix).not.toBeInTheDocument());
+  await settle();
+  const drawn = renders.grid;
+  await act(async () => router.history.back());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/liked'));
+  await settle();
+  expect(cards()).toHaveLength(2);
   expect(renders.grid).toBe(drawn);
 });

@@ -1,4 +1,4 @@
-import { useRouter, useSearch } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useCatalogPage } from '../../app/pages';
@@ -11,8 +11,9 @@ import { useSearchFor } from './useSearchFor';
  * всегда запрос адреса, вне поиска оно пустое.
  */
 export function SearchBox() {
-  const at = useCatalogPage()?.at;
-  const q = readFind(useSearch({ strict: false })).q ?? '';
+  const page = useCatalogPage();
+  const at = page?.at;
+  const q = page?.at === 'search' ? (page.search.q ?? '') : '';
   const open = useSearchFor();
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();

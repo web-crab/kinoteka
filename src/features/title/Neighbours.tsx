@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { neighboursOf, titleOfId, titleTo, useFromCard } from '../../app/pages';
+import { neighboursOf, titleOfId, titleTo } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
 import { TOOL } from '../../shared/ui/buttonClass';
 
@@ -45,7 +45,7 @@ function Arrow(props: {
  * краю списка стрелка — тусклый знак, а не ссылка.
  */
 export function Neighbours(props: { id: string; className?: string }) {
-  const { list } = useFromCard();
+  const list = useLocation({ select: (l) => l.state.list });
   const neighbours = neighboursOf(list, props.id);
   if (!neighbours) return null;
   return (

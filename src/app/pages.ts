@@ -1,11 +1,10 @@
 import {
-  useLocation,
+  useMatch,
   useMatches,
   useNavigate,
   useRouter,
   type AnyRouteMatch,
 } from '@tanstack/react-router';
-import { isStatus } from '../shared/domain/labels';
 import type { CatalogPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
 import type { AppRouter, PersonSearch } from './router';
@@ -24,29 +23,30 @@ declare module '@tanstack/history' {
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */
 export function openTitleId(router: AppRouter): string | undefined {
-  for (const { routeId, params } of router.state.matches) {
-    if (routeId === '/movie/$id') return `movie:${params.id}`;
-    if (routeId === '/tv/$id') return `tv:${params.id}`;
-  }
-  return undefined;
+  const title = router.state.matches.find((m) => m.routeId === '/$media/$id');
+  return title && `${title.params.media}:${title.params.id}`;
 }
 
 /** Страница фильма или сериала. */
 export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
   return {
-    to: item.media === 'tv' ? ('/tv/$id' as const) : ('/movie/$id' as const),
-    params: { id: item.tmdb },
+    to: '/$media/$id' as const,
+    params: { media: item.media, id: item.tmdb },
   };
 }
+
+/**
+ * Что ложится поверх страницы или меняет её часть (кадры, сезон, вкладка), оставляет её где
+ * была: и прокрутку, и то, что передала карточка.
+ */
+export const STAY = { state: true, resetScroll: false } as const;
 
 function catalogPage(match: AnyRouteMatch | undefined): CatalogPage | null {
   switch (match?.routeId) {
     case '/':
       return { at: 'home' };
     case '/$status':
-      return isStatus(match.params.status)
-        ? { at: 'list', status: match.params.status, search: match.search }
-        : null;
+      return { at: 'list', status: match.params.status, search: match.search };
     case '/tag/$tag':
       return { at: 'tag', tag: match.params.tag, search: match.search };
     case '/search':
@@ -67,19 +67,17 @@ export const useCatalogPage = (): CatalogPage | null =>
 
 /** Человек, которого показывает адрес, под его фото тоже; null — там другая страница. */
 export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>
-  useMatches({
-    select: (matches): ({ id: number } & PersonSearch) | null => {
-      const match = matches.find((m) => m.routeId === '/person/$id');
-      if (!match) return null;
-      const { sort, tab } = match.search as PersonSearch;
-      return {
-        id: (match.params as { id: number }).id,
-        ...(sort && { sort }),
-        ...(tab && { tab }),
-      };
-    },
+  useMatch({
+    from: '/person/$id',
+    shouldThrow: false,
+    // Номер фото (`n`) в адресе — не для самой страницы.
+    select: ({ params: { id }, search: { sort, tab } }) => ({
+      id,
+      ...(sort && { sort }),
+      ...(tab && { tab }),
+    }),
     structuralSharing: true,
-  });
+  }) ?? null;
 
 /** Открывает страницу записи не ссылкой: кубик, заставка. */
 export function useOpenTitle() {
@@ -109,9 +107,8 @@ export function useClose() {
         to: '..',
         // Номер картинки остаётся с ней; у страницы свои параметры, как сезон.
         search: (s: object) => ({ ...s, n: undefined }),
-        state: true,
         replace: true,
-        resetScroll: false,
+        ...STAY,
       });
     }
   };
@@ -142,9 +139,3 @@ export function titleOfId(id: string): { media: Media; tmdb: number } {
   const [media, tmdb] = id.split(':');
   return { media: media === 'tv' ? 'tv' : 'movie', tmdb: Number(tmdb) };
 }
-
-/** Что карточка передала странице: у открытой по внешней ссылке ни записи, ни списка нет. */
-export const useFromCard = () => ({
-  item: useLocation({ select: (l) => l.state.item }),
-  list: useLocation({ select: (l) => l.state.list }),
-});

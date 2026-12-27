@@ -12,7 +12,7 @@ it('a toast shows inside the open sheet, above its backdrop', () => {
   render(
     <ServicesProvider services={services}>
       <ToastViewport />
-      <Sheet open onClose={() => {}}>
+      <Sheet onClose={() => {}}>
         <p>Шторка</p>
       </Sheet>
     </ServicesProvider>,
@@ -34,7 +34,7 @@ it('a sheet opened after the toast is gone does not show it again', () => {
     <ServicesProvider services={services}>
       <ToastViewport />
       {open && (
-        <Sheet open onClose={() => {}}>
+        <Sheet onClose={() => {}}>
           <p>Шторка</p>
         </Sheet>
       )}
