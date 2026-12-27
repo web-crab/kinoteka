@@ -181,6 +181,16 @@
         "poster_path": "/5M0j0B18abtBI5gi2RhfjjurTqb.jpg",
         "overview": "Киборг из будущего защищает подростка, от которого зависит судьба человечества.",
         "genre_ids": [28, 53, 878]
+      },
+      {
+        "id": 550,
+        "media_type": "movie",
+        "title": "Бойцовский клуб",
+        "original_title": "Fight Club",
+        "release_date": "1999-10-15",
+        "poster_path": "",
+        "overview": "Страховой работник и торговец мылом открывают подпольный клуб.",
+        "genre_ids": [18, 53]
       }
     ]
   },

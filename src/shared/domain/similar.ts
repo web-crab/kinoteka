@@ -5,8 +5,8 @@ import type { Item } from './types';
 const SHOWN = 5;
 
 /**
- * Из чего выбирает «Похожее»: рекомендации TMDB без фильмов коллекции и записей каталога —
- * по целому id (фильмы и сериалы TMDB нумерует отдельно).
+ * Из чего выбирает «Похожее»: рекомендации TMDB без фильмов коллекции — по целому id
+ * (фильмы и сериалы TMDB нумерует отдельно).
  */
 export function similarPool(
   similar: readonly Item[],
@@ -17,12 +17,17 @@ export function similarPool(
 }
 
 /**
- * «Похожее»: пять лучших рекомендаций по оценке IMDb. Сортировка устойчивая: при равной
- * оценке — порядок TMDB; без оценки — в конце. Порога нет: у фильмов он оставлял бы меньше
- * пяти, а сериалы проходили бы почти все.
+ * «Похожее»: пять лучших рекомендаций по оценке IMDb. Записи каталога (`owned`) — только на
+ * места, которых не заняли новые: видел всю двадцатку — раздел не пустеет. Сортировка
+ * устойчивая: при равной оценке — порядок TMDB; без оценки — в конце. Порога нет: у фильмов
+ * он оставлял бы меньше пяти, а сериалы проходили бы почти все.
  */
-export function similarOf(pool: readonly Card[]): Card[] {
+export function similarOf(
+  pool: readonly Card[],
+  owned: ReadonlySet<string>,
+): Card[] {
+  const isOwn = (c: Card) => Number(owned.has(c.item.id));
   return [...pool]
-    .sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1))
+    .sort((a, b) => isOwn(a) - isOwn(b) || (b.rating ?? -1) - (a.rating ?? -1))
     .slice(0, SHOWN);
 }

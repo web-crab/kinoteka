@@ -56,30 +56,40 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
   expect(result.current.error).toBeNull();
 });
 
-it('a title saved from «Похожее» stays there with its list until the next answer', async () => {
+it('a title saved from «Похожее» keeps its place until the next answer, then stands with the own', async () => {
   const { services, wrapper } = setup();
   const { result, rerender } = renderHook(({ id }) => useTitle('movie', id), {
     wrapper,
     initialProps: { id: 603 },
   });
   await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
-  const t2 = result.current.similar.find((c) => c.item.tmdb === 280)!;
-  expect(t2.status).toBeNull();
+  const shown = () =>
+    result.current.similar.map((c) => [c.item.tmdb, c.status]);
+  // Новый — первым, хотя у своего оценка выше.
+  expect(shown()).toEqual([
+    [280, null],
+    [550, 'liked'],
+  ]);
+  const t2 = result.current.similar[0]!;
   act(() =>
     services.catalog.change(
       setStatus(t2.item, 'later', t2.item.kind, '2026-12-21T10:00:00.000Z'),
       'Напотом: Терминатор 2',
     ),
   );
-  expect(
-    result.current.similar.map((c) => [c.item.tmdb, c.status]),
-  ).toContainEqual([280, 'later']);
-  // Another window and back: the catalog's titles are hidden again.
+  expect(shown()).toEqual([
+    [280, 'later'],
+    [550, 'liked'],
+  ]);
+  // Другое окно и обратно: сохранённый — уже свой, а свои стоят по оценке.
   rerender({ id: 13 });
   await waitFor(() => expect(result.current.data?.item.tmdb).toBe(13));
   rerender({ id: 603 });
   await waitFor(() => expect(result.current.data?.item.tmdb).toBe(603));
-  expect(result.current.similar.map((c) => c.item.tmdb)).not.toContain(280);
+  expect(shown()).toEqual([
+    [550, 'liked'],
+    [280, 'later'],
+  ]);
 });
 
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {

@@ -39,8 +39,8 @@ export interface Title {
   /** «Все части», own titles with their lists. */
   parts: readonly Card[];
   /**
-   * «Похожее» (`similarOf`), как только прочитана память; без записей каталога, какими они
-   * были, когда ответил TMDB.
+   * «Похожее» (`similarOf`), как только прочитана память; записи каталога, какими они были,
+   * когда ответил TMDB, — только на свободные места.
    */
   similar: readonly Card[];
   /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
@@ -70,17 +70,11 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
-  // Записи каталога, какими были, когда TMDB ответил: сохранённое из «Похожего» остаётся.
+  // Записи каталога, какими были, когда TMDB ответил: сохранённое из «Похожего» остаётся на месте.
   const owned = useOwnedAt(data);
-  const pool = useCards(
-    data
-      ? similarPool(data.similar, [
-          ...data.parts,
-          ...[...owned].map((ownId) => ({ id: ownId })),
-        ])
-      : [],
-    { status: true },
-  );
+  const pool = useCards(data ? similarPool(data.similar, data.parts) : [], {
+    status: true,
+  });
   return {
     mine,
     base,
@@ -89,7 +83,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     noKey,
     error: details.isError ? details.error.message : null,
     parts,
-    similar: pool.ready ? similarOf(pool.cards) : [],
+    similar: pool.ready ? similarOf(pool.cards, owned) : [],
     coming: data?.episodes.length
       ? comingEpisodes(data.episodes, dayOf(new Date()))
       : NO_EPISODES,
