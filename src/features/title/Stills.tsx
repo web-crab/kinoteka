@@ -26,6 +26,9 @@ import { CardFrame, PICTURE } from '../catalog/CardFrame';
 /** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
 const ROW = 5;
 
+/** Ширина картинки в дорожке просмотрщика; `clientWidth` округлён, а шаг прокрутки дробный. */
+const step = (track: Element) => track.getBoundingClientRect().width;
+
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
 /**
  * Движение ленты просмотрщика: им едут и яркость меняют миниатюры, у них же время и кривую
@@ -228,7 +231,7 @@ export function Viewer(props: {
   /** К кадру n, сразу. */
   const scrollTo = (n: number) => {
     const track = trackRef.current;
-    track?.scrollTo({ left: n * track.clientWidth, behavior: 'instant' });
+    track?.scrollTo({ left: n * step(track), behavior: 'instant' });
   };
 
   // Первый кадр — сразу, как только кадры есть.
@@ -303,8 +306,7 @@ export function Viewer(props: {
             ref={trackRef}
             // Кадр, на котором остановился палец.
             onScroll={(e) => {
-              const { scrollLeft, clientWidth } = e.currentTarget;
-              const n = scrollLeft / clientWidth;
+              const n = e.currentTarget.scrollLeft / step(e.currentTarget);
               const rest = Math.round(n);
               if (Math.abs(n - rest) > 0.02) return;
               setWant(rest);

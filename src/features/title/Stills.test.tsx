@@ -136,3 +136,18 @@ it('a big frame that fails in every size gives way to w1280 alone, then to the i
   expect(big()).toBeNull();
   expect(cell.querySelector('svg')).not.toBeNull();
 });
+
+// clientWidth округлён, а шаг прокрутки дробный (телефон 1080 точек при плотности 2,625): к
+// двадцатой картинке расхождение перерастало допуск, и счётчик вставал.
+it('the counter follows a swipe on a screen of a fractional width', async () => {
+  await renderApp({ path: '/movie/603/stills', images: 'cdn' });
+  const v = await viewer();
+  await within(v).findByText('1 / 19');
+  const track = v.querySelector('.snap-x')!;
+  const width = 411.49;
+  Object.defineProperty(track, 'clientWidth', { value: 411 });
+  track.getBoundingClientRect = () => new DOMRect(0, 0, width, 800);
+  track.scrollLeft = 18 * width;
+  fireEvent.scroll(track);
+  expect(within(v).getByText('19 / 19')).toBeVisible();
+});

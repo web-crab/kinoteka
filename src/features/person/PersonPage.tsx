@@ -46,7 +46,7 @@ function Awards(props: { person: PersonWindow }) {
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
-      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
+      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0">
         {list.map(({ award: a, item }) => (
           <AwardCard
             key={`${a.name}-${a.won}-${a.year}-${a.category}-${a.work?.media}-${a.work?.tmdb}`}
