@@ -95,7 +95,12 @@ export function TitleCard(props: {
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={CARD_NAME}>{item.title}</span>{' '}
         <span className={cx('-mt-1', LINE)}>
-          {card.news?.line || card.line}
+          {/* Неувиденная новость светлее прочих строк, увиденная и дата — как они. */}
+          {card.news?.tone === 'new' ? (
+            <span className="text-mauve-100">{card.news.line}</span>
+          ) : (
+            card.news?.line || card.line
+          )}
         </span>{' '}
         <span className={cx('-mt-1.5 first-letter:uppercase', LINE)}>
           {card.ago ? <Ago>{card.ago}</Ago> : card.genreLine}

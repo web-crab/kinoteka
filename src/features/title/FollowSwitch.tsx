@@ -1,7 +1,13 @@
+import { Hourglass } from 'lucide-react';
+import { useId } from 'react';
 import { cx } from '../../shared/lib/cx';
 
+const ROW =
+  'flex min-h-12 w-full items-center gap-3 rounded-xl bg-mauve-900 px-3.5 py-2 text-left lg:w-[440px]';
+
 /**
- * «Что дальше» у записи и выключатель «Следить», между списками и тегами. `line` '' — сказать
+ * Выключатель «Следить» и «что дальше» у записи, между списками и тегами, шириной в ряд списков.
+ * Нажимается вся строка; часы — значок «Ждётся», при нажатии переворачиваются. `line` '' — сказать
  * нечего; `on` undefined — выключателя нет; без того и другого нет и блока.
  */
 export function FollowSwitch(props: {
@@ -10,39 +16,71 @@ export function FollowSwitch(props: {
   onToggle(): void;
 }) {
   const { line, on } = props;
+  const lineId = useId();
   if (!line && on === undefined) return null;
-  return (
-    <div className="flex min-h-12 w-full items-center gap-3.5 rounded-xl bg-mauve-900 px-3.5 py-1 lg:w-auto lg:self-start">
-      {line && (
-        <span className="min-w-0 flex-1 text-sm font-semibold text-mauve-50">
+  const icon = (
+    <Hourglass
+      aria-hidden="true"
+      size={18}
+      strokeWidth={2.2}
+      className={cx(
+        'flex-none motion-safe:transition-transform motion-safe:duration-300',
+        on ? 'rotate-180 text-mauve-50' : 'text-mauve-400',
+      )}
+    />
+  );
+  if (on === undefined) {
+    return (
+      <div className={ROW}>
+        {icon}
+        <span className="min-w-0 text-sm font-medium text-mauve-100">
           {line}
         </span>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label="Следить"
+      aria-describedby={line ? lineId : undefined}
+      onClick={props.onToggle}
+      className={cx(
+        ROW,
+        'hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform',
       )}
-      {on !== undefined && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          onClick={props.onToggle}
-          className="ml-auto flex h-10 flex-none items-center gap-2 text-sm font-semibold text-mauve-300 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
-        >
+    >
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-mauve-50">
           Следить
+        </span>
+        {line && (
           <span
-            aria-hidden="true"
-            className={cx(
-              'flex h-5 w-9 rounded-full p-0.5',
-              on ? 'bg-accent' : 'bg-mauve-700',
-            )}
+            id={lineId}
+            className="mt-0.5 block text-[13px] leading-tight text-mauve-300"
           >
-            <span
-              className={cx(
-                'size-4 rounded-full bg-mauve-50 motion-safe:transition-transform',
-                on && 'translate-x-4',
-              )}
-            />
+            {line}
           </span>
-        </button>
-      )}
-    </div>
+        )}
+      </span>
+      {/* Серый, как любой выбор: коралловый над ним — список «Топчик». */}
+      <span
+        aria-hidden="true"
+        className={cx(
+          'flex h-5 w-9 flex-none rounded-full p-0.5',
+          on ? 'bg-mauve-50' : 'bg-mauve-700',
+        )}
+      >
+        <span
+          className={cx(
+            'size-4 rounded-full motion-safe:transition-transform',
+            on ? 'translate-x-4 bg-mauve-950' : 'bg-mauve-300',
+          )}
+        />
+      </span>
+    </button>
   );
 }

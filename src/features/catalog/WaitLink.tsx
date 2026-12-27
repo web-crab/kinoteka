@@ -7,7 +7,7 @@ import { BAR_TAB, PlaceLink, SIDE_ROW } from './PlaceLink';
 
 /**
  * «Ждётся» над «Топ-250» в левой колонке, на компьютере: сколько нового — коралловым, затем
- * сколько записей всего, как у статусов.
+ * сколько записей всего, как у статусов. Часы коралловые, только когда есть новое.
  */
 export function WaitRow() {
   const place = useCatalogPlace();
@@ -18,11 +18,14 @@ export function WaitRow() {
         aria-hidden="true"
         size={18}
         strokeWidth={2.2}
-        className="flex-none text-accent"
+        className={cx(
+          'flex-none',
+          fresh > 0 ? 'text-accent' : 'text-mauve-400',
+        )}
       />
       <span className="min-w-0 flex-1 truncate text-left">Ждётся</span>{' '}
       {fresh > 0 && (
-        <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-white">
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-mauve-950 tabular-nums">
           <span className="sr-only">новых: </span>
           {fresh}
         </span>
@@ -32,7 +35,10 @@ export function WaitRow() {
   );
 }
 
-/** Пятая ячейка нижней полосы телефона: вместо чисел — точка, когда есть новое. */
+/**
+ * Пятая ячейка нижней полосы телефона: вместо чисел — точка, когда есть новое; тёмный
+ * край отделяет её от коралловых часов открытого списка.
+ */
 export function WaitTab() {
   const place = useCatalogPlace();
   const { fresh } = useFollowing();
@@ -50,7 +56,7 @@ export function WaitTab() {
           className="group-current:text-accent"
         />
         {fresh > 0 && (
-          <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent">
+          <span className="absolute -top-1 -right-1.5 size-3 rounded-full border-2 border-mauve-950 bg-accent">
             <span className="sr-only">Есть новое</span>
           </span>
         )}

@@ -9,13 +9,20 @@ import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 export const GOOD = 7;
 
 /** Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. */
-const CHIP = cx(
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-medium text-mauve-50 tabular-nums',
+const CHIP_SHAPE = cx(
+  'flex items-center gap-1 rounded-full px-2 py-[3px] text-xs tabular-nums',
   ON_POSTER_SHADOW,
+);
+const CHIP = cx(
+  'bg-mauve-950/85 font-medium text-mauve-50',
+  CHIP_SHAPE,
   ON_POSTER_EDGE,
 );
 
-/** Плашка новости «Ждётся»: на постере карточки и на слайде карусели. */
+/**
+ * Плашка новости «Ждётся»: на постере карточки и на слайде карусели. Та же, что у оценки, а новое
+ * залито коралловым с тёмным текстом, как уголок и кнопки.
+ */
 export function NewsBadge({
   news,
   className,
@@ -26,11 +33,9 @@ export function NewsBadge({
   return (
     <span
       className={cx(
-        'rounded-lg px-2 py-1 text-xs font-semibold',
-        ON_POSTER_SHADOW,
         news.tone === 'new'
-          ? 'bg-accent text-white'
-          : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
+          ? cx('bg-accent font-semibold text-mauve-950', CHIP_SHAPE)
+          : CHIP,
         className,
       )}
     >

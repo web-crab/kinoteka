@@ -56,7 +56,12 @@ function Slide(props: {
         item={item}
         className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
-        {news?.badge && <NewsBadge news={news} className="self-start" />}
+        {news?.badge && (
+          <NewsBadge
+            news={news}
+            className="self-start lg:px-3 lg:py-1 lg:text-sm"
+          />
+        )}
         <span
           className={cx(
             'line-clamp-2 max-w-[18em] pb-[0.06em]',
