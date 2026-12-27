@@ -63,9 +63,9 @@ describe('newsText', () => {
     [{ kind: 'season', season: 4 } as const, 'Объявлен 4 сезон'],
     [{ kind: 'season', season: 1 } as const, 'Даты нет'],
     [{ kind: 'film' } as const, 'Даты нет'],
-  ])('announced without a date: %o', (later, line) => {
+  ])('announced without a date, no badge: %o', (later, line) => {
     expect(newsText({ later }, false, TODAY)).toEqual({
-      badge: 'Без даты',
+      badge: '',
       tone: 'none',
       line,
     });

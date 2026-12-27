@@ -5,7 +5,7 @@ import type { Later, News, Next, Now, NowKind } from './news';
 export interface CardNews {
   /** Плашка на постере; '' — без неё. */
   badge: string;
-  /** Коралловая (ещё не видели), тёмная с датой или тёмная без неё. */
+  /** Коралловая (ещё не видели), тёмная с датой или плашки нет. */
   tone: 'new' | 'date' | 'none';
   line: string;
 }
@@ -57,7 +57,7 @@ function nextLine(next: Next, today: string): string {
 const laterLine = ({ kind, season = 0 }: Later): string =>
   kind === 'season' && season > 1 ? `Объявлен ${season} сезон` : 'Даты нет';
 
-/** `fresh` — событие ещё не видели: коралловая плашка `now`; иначе плашка даты или «Без даты». */
+/** `fresh` — событие ещё не видели: коралловая плашка `now`; иначе плашка даты, без даты её нет. */
 export function newsText(news: News, fresh: boolean, today: string): CardNews {
   const { now, next, later } = news;
   if (fresh && now) {
@@ -67,10 +67,8 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
     const badge = dayText(next.day, today);
     return { badge, tone: 'date', line: nextLine(next, today) };
   }
-  if (later) {
-    return { badge: 'Без даты', tone: 'none', line: laterLine(later) };
-  }
-  return { badge: '', tone: 'none', line: now ? nowLine(now) : '' };
+  const line = later ? laterLine(later) : now ? nowLine(now) : '';
+  return { badge: '', tone: 'none', line };
 }
 
 /**
