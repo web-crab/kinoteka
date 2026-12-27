@@ -21,7 +21,6 @@ export function LoginPage(props: { box: SealedBox }) {
   const { backend, config } = useServices();
   const formRef = useRef<HTMLFormElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const [password, setPassword] = useState('');
   const [step, setStep] = useState<'ask' | 'check' | 'done'>('ask');
   const [error, setError] = useState('');
 
@@ -31,6 +30,9 @@ export function LoginPage(props: { box: SealedBox }) {
   }, []);
 
   const submit = async () => {
+    // Из самого поля, не из состояния: менеджер паролей заполняет его без события ввода, и
+    // React узнал бы о пароле, только когда фокус уйдёт.
+    const password = passwordRef.current?.value;
     if (step !== 'ask' || !password) return;
     setStep('check');
     setError('');
@@ -88,23 +90,15 @@ export function LoginPage(props: { box: SealedBox }) {
             enterKeyHint="go"
             aria-invalid={error !== ''}
             aria-describedby="login-error"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError('');
-            }}
-            className="block h-14 w-full rounded-2xl border border-mauve-800 bg-mauve-900 pr-14 pl-5 text-lg text-mauve-50 caret-accent placeholder:text-mauve-400"
+            onChange={() => setError('')}
+            className="peer block h-14 w-full rounded-2xl border border-mauve-800 bg-mauve-900 pr-14 pl-5 text-lg text-mauve-50 caret-accent placeholder:text-mauve-400"
           />
           <button
             type="submit"
             aria-label={step === 'ask' ? 'Войти' : 'Проверяю…'}
             aria-busy={step !== 'ask'}
-            className={cx(
-              'absolute top-2 right-2 grid size-10 place-items-center rounded-xl active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform',
-              password
-                ? 'bg-accent text-mauve-950'
-                : 'bg-mauve-800 text-mauve-400',
-            )}
+            // Коралловая, когда есть что отправить: это знает браузер, поле неуправляемое.
+            className="absolute top-2 right-2 grid size-10 place-items-center rounded-xl bg-accent text-mauve-950 peer-placeholder-shown:bg-mauve-800 peer-placeholder-shown:text-mauve-400 active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform"
           >
             <ArrowRight aria-hidden="true" size={20} strokeWidth={2.2} />
           </button>

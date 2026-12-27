@@ -98,3 +98,15 @@ it('«Ввести ключи вручную» opens the settings', async () => 
   expect(router.state.location.pathname).toBe('/settings');
   expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
+
+it('Enter sends a password filled in without an input event, as password managers do', async () => {
+  const { user, services } = await renderApp({ cfg: signedOut });
+  const field = within(await login()).getByLabelText('Пароль');
+  Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    'value',
+  )!.set!.call(field, FAKE_PASSWORD);
+  field.focus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
+});
