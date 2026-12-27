@@ -18,62 +18,61 @@ import {
   type TitleTable,
 } from './codec';
 
-/** A place of a top as the memory file keeps it: what a card needs. */
+/** Место топа, как его хранит файл памяти: то, что нужно карточке. */
 export interface TopEntry {
   imdb: string;
   tmdb: number;
-  /** TMDB's name in Russian. */
+  /** Русское название из TMDB. */
   title: string;
   orig: string;
   year: string;
-  /** TMDB's poster path; '' without one. */
+  /** Путь постера TMDB; '' — постера нет. */
   poster: string;
 }
 
-/** `imdb.json` of the data repo, written once a month by the build script. */
+/** `imdb.json` из репозитория с данными, раз в месяц его пишет скрипт сборки. */
 export interface MemoryFile {
   /**
-   * 3: what a card shows of each title, by TMDB id. Before it: 1, the scores by IMDb id;
-   * 2, the scores alone by TMDB id.
+   * 3: что карточка показывает о записи, по номеру TMDB. До него: 1 — оценки по номеру
+   * IMDb; 2 — одни оценки по номеру TMDB.
    */
   v: 3;
-  /** When it was built: «2026-12-01». */
+  /** Когда собран: «2026-12-01». */
   date: string;
-  /** IMDb's titles by TMDB id: TMDB numbers films (movie) and series (tv) apart. */
+  /** Записи IMDb по номеру TMDB: фильмы (movie) и сериалы (tv) он нумерует отдельно. */
   titles: Record<Media, PackedTitles>;
   /**
    * «Оскары» с категориями. В файле, собранном до 26.12.2026, — только числа: номер фильма
    * на TMDB → [победы, номинации].
    */
   oscars: PrizesFile | Record<string, [number, number]>;
-  /** The Golden Globes; a file built before 24.12.2026 has none. */
+  /** «Золотые глобусы»; в файле, собранном до 24.12.2026, их нет. */
   globes?: PrizesFile;
   /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
   emmys?: PrizesFile;
-  /** The 250 best of each type, and of all (`all`): places of the four, the best first. */
+  /** 250 лучших каждого типа и всех вместе (`all`): места четырёх типов, лучшие первыми. */
   tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
 
 type Title = Pick<Item, 'media' | 'tmdb'>;
 
-/** What the site reads from the memory: at once, by the TMDB id any list or record gives. */
+/** Что сайт читает из памяти: сразу, по номеру TMDB из любого списка или записи. */
 export interface Memory {
   /**
-   * What IMDb's datasets say of a title, as the file keeps it: the score, genres, a film's
-   * minutes, a series' end, seasons and IMDb number (`toCard` makes them text); null when
-   * the memory does not hold it.
+   * Что наборы IMDb знают о записи, как это хранит файл: оценка, жанры, минуты фильма, конец
+   * сериала, сезоны и номер IMDb (текст из них делает `toCard`); null — в памяти её нет.
    */
   title(title: Title): TitleRow | null;
   /**
-   * A title's Oscars (films), Emmys and Golden Globes: of each the wins, else the
-   * nominations. Apart from `title`: a short film has its Oscars, but no row.
+   * «Оскары» (у фильмов), «Эмми» и «Глобусы» записи: у каждой премии победы, а без них —
+   * номинации. Отдельно от `title`: у короткометражки «Оскары» есть, а строки нет.
    */
   awards(title: Title): readonly Award[];
   /** Награды человека по его номеру IMDb («nm0000401»): по одной, победы первыми. */
   personAwards(imdb: string): PersonAward[];
   /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
   tops: Record<KindFilter, Item[]>;
-  /** A title's place in a top by its whole id, the first 1; null outside it. */
+  /** Место записи в топе по её полному id, первое — 1; null — её там нет. */
   place(top: KindFilter, title: Pick<Item, 'id'>): number | null;
 }
 
@@ -109,11 +108,10 @@ function prizeOf(
 ): Award | null {
   const [won = [], lost = []] = file?.titles?.[titleKey(title)] ?? [];
   if (!file || !(won.length || lost.length)) return null;
-  const names = (cats: readonly number[]) =>
-    cats.flatMap((i) => file.cats[i] ?? []);
+  const counted = won.length ? won : lost;
   return {
-    ...toAward(name, won.length > 0, won.length || lost.length),
-    categories: { wins: names(won), noms: names(lost) },
+    ...toAward(name, won.length > 0, counted.length),
+    categories: counted.flatMap((i) => file.cats[i] ?? []),
   };
 }
 
@@ -159,7 +157,7 @@ const toRecord = (e: TopEntry, kind: Kind): Item => {
   };
 };
 
-/** The memory from the file as JSON gives it; null for a file of another shape. */
+/** Память из файла, как его отдаёт JSON; null — файл другого вида. */
 export function readMemory(raw: unknown): Memory | null {
   if (!isFile(raw)) return null;
   const tables: Record<Media, TitleTable> = {
@@ -179,7 +177,7 @@ export function readMemory(raw: unknown): Memory | null {
       return item ? [item] : [];
     }),
   };
-  // A top's places by id, made when a card first asks.
+  // Места топа по id: собираются, когда карточка спросит впервые.
   const places = new Map<KindFilter, Map<string, number>>();
   return {
     title: (title) => readRow(tables[title.media], title.tmdb),

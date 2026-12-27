@@ -27,15 +27,14 @@ function Lines({ names }: { names: readonly string[] }) {
 
 /** Одна премия: слева число в лаврах, как на карточке, справа имя и категории. */
 function Prize({ award }: { award: Award }) {
-  const { won, count, categories } = award;
-  const names = (won ? categories?.wins : categories?.noms) ?? [];
+  const { won, count, categories = [] } = award;
   return (
     <div className="grid grid-cols-[3rem_1fr] gap-x-2.5">
       <div className="col-start-2 row-start-1 min-w-0">
         <div className="text-base leading-6 font-semibold text-mauve-50">
           {AWARD_NAMES[award.name]}
         </div>
-        {names.length > 0 && <Lines names={names} />}
+        {categories.length > 0 && <Lines names={categories} />}
       </div>{' '}
       <div className="col-start-1 row-start-1 flex h-6 items-center text-[15px] font-semibold tabular-nums">
         <Laurels nomination={!won}>{count}</Laurels>
@@ -45,15 +44,12 @@ function Prize({ award }: { award: Award }) {
 }
 
 /**
- * Награды рядом с описанием, таким же разделом: каждая премия с числом и категориями,
- * только победы. Когда ни одной победы нет ни в одной премии, раздел — «Номинации»; от
- * наград его отличают заголовок и серые ветви. Общего числа нет: оно на карточке. Всё —
- * из памяти. Нет ни наград, ни номинаций — нет раздела.
+ * Награды рядом с описанием, таким же разделом: только победы, а когда их нет ни в одной
+ * премии — «Номинации», с серыми ветвями. Всё — из памяти.
  */
 export function AwardsPanel({ awards }: { awards: Awards | null }) {
   if (!awards) return null;
   const title = awards.won ? 'Награды' : 'Номинации';
-  const shown = awards.list.filter((award) => award.won === awards.won);
   return (
     <section
       aria-label={title}
@@ -61,7 +57,7 @@ export function AwardsPanel({ awards }: { awards: Awards | null }) {
     >
       <h3 className={HEAD}>{title}</h3>
       <div className="flex flex-col gap-5">
-        {shown.map((award) => (
+        {awards.list.map((award) => (
           <Prize key={award.name} award={award} />
         ))}
       </div>
