@@ -86,7 +86,6 @@
     loaf: [],
     ev: [],
     paints: [],
-    drawn: [],
     marks: {},
     lcp: 0,
   });
@@ -137,11 +136,6 @@
       render: e.renderStart ? end - e.renderStart : 0,
       top: top,
     });
-  });
-  // Картинка нарисована. Время — когда об этом сообщили: точное браузер у чужих картинок скрывает.
-  observe('element', function (e) {
-    if (e.element && e.element.closest('main'))
-      P.drawn.push([performance.now(), e.element]);
   });
   observe('largest-contentful-paint', function (e) {
     P.lcp = e.renderTime || e.startTime;
@@ -452,7 +446,6 @@
     var s = since(t0);
     var out = { toLastFrame: r1(s.last - t0) };
     if (watched) {
-      out.t0 = t0;
       out.toCard = await watched;
     }
     for (var k in P.marks)
@@ -727,17 +720,6 @@
     );
     var c = await goBack(same);
     var now = same();
-    // Постеры каталога, нарисованные заново: сколько и когда последний из видимых. Нет таких —
-    // картинки остались на месте. У спрятанной и показанной снова страницы браузер молчит.
-    var again = P.drawn.filter(function (d) {
-      var r = d[1].getBoundingClientRect();
-      return d[0] >= c.t0 && r.bottom > 0 && r.top < innerHeight;
-    });
-    c.redrawn = again.length;
-    c.holes = again.length
-      ? Math.max(0, r1(again[again.length - 1][0] - c.t0) - c.toCard)
-      : 0;
-    delete c.t0;
     c.shift = now ? r1(Math.abs(now.getBoundingClientRect().top - was)) : -1;
     return { open: o, close: c };
   }
