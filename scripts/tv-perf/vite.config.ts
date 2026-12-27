@@ -24,6 +24,21 @@ const freshPosters = (): Plugin => ({
   },
 });
 
+/**
+ * Момент, когда картинка нарисована, а не только загружена (Element Timing): по нему стенд
+ * видит мигание постеров у страницы, которую нарисовали заново.
+ */
+const timedPictures = (): Plugin => ({
+  name: 'tv-perf:timed-pictures',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/src/shared/ui/TmdbImage.tsx')) return null;
+    if (!code.includes('alt=""'))
+      this.error(`${id}: картинка изменилась, поправьте scripts/tv-perf`);
+    return code.replace('alt=""', 'alt="" {...{ elementtiming: "picture" }}');
+  },
+});
+
 const root = process.env.TV_PERF_ROOT!;
 const { default: project } = (await import(`${root}/vite.config.ts`)) as {
   default: UserConfig;
@@ -34,5 +49,9 @@ const plugins = (project.plugins as PluginOption[])
 
 export default mergeConfig(
   { ...project, plugins: [] },
-  { root, base: '/__base__/', plugins: [plugins, freshPosters()] },
+  {
+    root,
+    base: '/__base__/',
+    plugins: [plugins, freshPosters(), timedPictures()],
+  },
 );

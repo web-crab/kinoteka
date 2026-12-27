@@ -71,6 +71,10 @@ const LABELS = {
   to_head: 'шапка',
   to_lower: 'всё окно',
   to_gone: 'закрыто',
+  toCard: 'та же карточка на экране',
+  holes: 'дыры вместо постеров, мс',
+  redrawn: 'постеров нарисовано заново',
+  shift: 'сдвиг карточки, px',
   tmdbSlowest: 'ответ TMDB',
 };
 const rows = new Map();

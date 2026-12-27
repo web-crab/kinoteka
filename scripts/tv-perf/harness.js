@@ -86,6 +86,7 @@
     loaf: [],
     ev: [],
     paints: [],
+    drawn: [],
     marks: {},
     lcp: 0,
   });
@@ -136,6 +137,11 @@
       render: e.renderStart ? end - e.renderStart : 0,
       top: top,
     });
+  });
+  // Картинка нарисована. Время — когда об этом сообщили: точное браузер у чужих картинок скрывает.
+  observe('element', function (e) {
+    if (e.element && e.element.closest('main'))
+      P.drawn.push([performance.now(), e.element]);
   });
   observe('largest-contentful-paint', function (e) {
     P.lcp = e.renderTime || e.startTime;
@@ -413,6 +419,18 @@
     }
   }
 
+  /** Через сколько после `t0` кадр впервые нарисован с тем, что ищет `test`; -1 — за 20 с нет. */
+  async function watchFrames(test, t0) {
+    while (performance.now() < t0 + 20000) {
+      await frame();
+      if (test()) {
+        await sleep(0);
+        return r1(performance.now() - t0);
+      }
+    }
+    return -1;
+  }
+
   /** Presses what `sel` finds (with `dwell`, focused first, as the remote does) and waits for `ready`. */
   async function timed(sel, ready, extra) {
     extra = extra || {};
@@ -426,12 +444,17 @@
     }
     P.marks = extra.armGone ? { armGone: true } : {};
     var t0 = performance.now();
+    var watched = extra.watch ? watchFrames(extra.watch, t0) : null;
     el.click();
     await waitFor(ready);
     var pics = await postersBy(t0);
     await settle(700);
     var s = since(t0);
     var out = { toLastFrame: r1(s.last - t0) };
+    if (watched) {
+      out.t0 = t0;
+      out.toCard = await watched;
+    }
     for (var k in P.marks)
       if (k !== 'armGone' && k !== 'cards')
         out['to_' + k] = r1(P.marks[k] - t0);
@@ -626,6 +649,90 @@
     );
     return { open: o, close: c };
   }
+  var pathOf = function (a) {
+    return a.getAttribute('href').split('?')[0];
+  };
+  /** Карточки, которые видны целиком; широкий кадр карусели — не карточка. */
+  function cardsInSight() {
+    return shownAll(CARD).filter(function (a) {
+      var r = a.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight && r.width < innerWidth / 3;
+    });
+  }
+  /**
+   * Открывает карточку страницы, прокрученной на `screens` экранов, и возвращается «Назад».
+   * toCard — когда та же карточка снова на экране, shift — на сколько она сдвинулась.
+   */
+  async function thereAndBack(k, screens, shelf) {
+    scrollTo(0, 0);
+    await settle(400);
+    scrollTo(0, Math.round(innerHeight * screens));
+    await settle(600);
+    if (shelf) {
+      // Карточки полок на телевизоре высокие: целиком на экране может не быть ни одной.
+      shownAll(shelf)[0].scrollIntoView({ block: 'center' });
+      await settle(600);
+    }
+    await postersBy(performance.now());
+    var cards = cardsInSight();
+    var card = cards[(run.i + k) % cards.length];
+    if (!card) throw new Error('нет карточки на экране');
+    var path = pathOf(card);
+    var was = card.getBoundingClientRect().top;
+    var same = function () {
+      if (document.querySelector('.window')) return null;
+      return cardsInSight().find(function (a) {
+        return pathOf(a) === path;
+      });
+    };
+    var o = await timed(
+      function () {
+        return card;
+      },
+      openReady,
+      { dwell: 500 },
+    );
+    var c = await timed(
+      function () {
+        return {
+          click: function () {
+            history.back();
+          },
+        };
+      },
+      function () {
+        return P.marks.gone;
+      },
+      { armGone: true, watch: same },
+    );
+    var now = same();
+    // Постеры каталога, нарисованные заново: сколько и когда последний из видимых. Нет таких —
+    // картинки остались на месте. У спрятанной и показанной снова страницы браузер молчит.
+    var again = P.drawn.filter(function (d) {
+      var r = d[1].getBoundingClientRect();
+      return d[0] >= c.t0 && r.bottom > 0 && r.top < innerHeight;
+    });
+    c.redrawn = again.length;
+    c.holes = again.length
+      ? Math.max(0, r1(again[again.length - 1][0] - c.t0) - c.toCard)
+      : 0;
+    delete c.t0;
+    c.shift = now ? r1(Math.abs(now.getBoundingClientRect().top - was)) : -1;
+    return { open: o, close: c };
+  }
+  async function goHome() {
+    var base = '/' + BUILD;
+    Array.prototype.find
+      .call(document.querySelectorAll('header a'), function (a) {
+        return a.getAttribute('href').replace(/\/$/, '') === base;
+      })
+      .click();
+    await waitFor(function () {
+      return !location.search && hasCard();
+    });
+    await settle();
+  }
+
   var topLink = function () {
     return document.querySelector('nav[aria-label="Топы"] a');
   };
@@ -680,6 +787,20 @@
         await openTop(1, 500),
         await openTop(2, 500),
       ];
+    },
+    // «Назад» на страницу, прокрученную вниз: где каталога под окном нет, он рисуется заново.
+    'назад в список': async function () {
+      await goList(lists()[0].st);
+      return [await thereAndBack(0, 4), await thereAndBack(3, 2)];
+    },
+    'назад в топ': async function () {
+      await goTop();
+      return [await thereAndBack(0, 6), await thereAndBack(3, 3)];
+    },
+    'назад на главную': async function () {
+      await goHome();
+      var shelf = 'main section h3 ~ div a[href*="/movie/"]';
+      return [await thereAndBack(0, 0, shelf), await thereAndBack(2, 0, shelf)];
     },
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {
