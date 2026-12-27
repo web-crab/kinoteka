@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
@@ -32,7 +32,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   const { tag, onDone } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [draft, setDraft] = useState(tagLabel(tag));
   // Тег, с которым этот объединится: о нём спросило первое «Сохранить».
   const [merge, setMerge] = useState<string | null>(null);
@@ -51,8 +51,9 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   const submit = () => {
     const name = cleanTag(draft);
     if (!name) return;
-    // На экране имя с заглавной буквы: нетронутое поле — не правка.
-    if (name === tag || name === tagLabel(tag)) {
+    // На экране имя с заглавной буквы: нетронутое поле — не правка, даже если в старом имени
+    // есть знаки, которых теперь не пишут.
+    if (name === tag || draft === tagLabel(tag) || name === tagLabel(tag)) {
       onDone();
       return;
     }
@@ -64,17 +65,22 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       return;
     }
     const to = other ?? name;
-    services.catalog.change(
-      renameTag(tag, to),
-      commitMessage.renameTag(tag, to),
-    );
-    if (other !== undefined) {
-      services.notify(
-        `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
+    // Имя меняется вместе со страницей, в одной отрисовке: раньше или позже на экране на миг
+    // был бы адрес без тега.
+    const stop = router.subscribe('onBeforeRouteMount', () => {
+      stop();
+      services.catalog.change(
+        renameTag(tag, to),
+        commitMessage.renameTag(tag, to),
       );
-    }
+      if (other !== undefined) {
+        services.notify(
+          `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
+        );
+      }
+    });
     onDone();
-    void navigate({
+    void router.navigate({
       to: '/tag/$tag',
       params: { tag: to },
       search: true,
@@ -166,6 +172,9 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
           type="button"
           className={buttonClass('primary', 'bg-red-400!')}
           onClick={() => {
+            // Вопрос закрыт сразу: второе нажатие увело бы ещё на шаг, а на «Вперёд» он стоял
+            // бы снова.
+            onDone();
             // Сперва уходим, потом удаляем: на миг на экране был бы список без тега.
             const stop = router.subscribe('onResolved', () => {
               stop();
@@ -214,8 +223,7 @@ export function ListTitle(props: {
   } | null>(null);
   const what = doing && doing.tag === tag ? doing.what : null;
   const ref = useRef<HTMLDivElement>(null);
-  // Поле или вопрос закрылись под фокусом — он возвращается на «⋯». Сразу после
-  // переименования кнопки ещё нет: адрес догоняет каталог, — тогда на следующем проходе.
+  // Поле или вопрос закрылись под фокусом — он возвращается на «⋯».
   const refocus = useRef(false);
   const stop = () => {
     refocus.current = true;

@@ -1,7 +1,6 @@
 import {
   useMatch,
   useMatches,
-  useNavigate,
   useRouter,
   type AnyRouteMatch,
 } from '@tanstack/react-router';
@@ -81,8 +80,12 @@ export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>
 
 /** Открывает страницу записи не ссылкой: кубик, заставка. */
 export function useOpenTitle() {
-  const navigate = useNavigate();
-  return (item: Item) => void navigate({ ...titleTo(item), state: { item } });
+  const router = useRouter();
+  return (item: Item) => {
+    // Уже открыта: второй такой же шаг увёл бы её наверх и лишил стрелок к соседям.
+    if (openTitleId(router) === item.id) return;
+    void router.navigate({ ...titleTo(item), state: { item } });
+  };
 }
 
 /** «Назад» браузера; на первом шаге, куда привела ссылка, — на главную. */

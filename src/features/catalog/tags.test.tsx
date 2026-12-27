@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { cards, renderApp } from '../../test/renderApp';
 
@@ -136,4 +136,29 @@ it('the address of a tag the catalog has not says so and has nothing to change',
   await renderApp({ path: '/tag/нет такого' });
   expect(await screen.findByText('Такого тега нет')).toBeVisible();
   expect(screen.queryByRole('button', { name: EDIT })).toBeNull();
+});
+
+it('a deleted tag asks nothing on its old step', async () => {
+  const app = await renderApp({ path: FRIENDS, beneath: ['/liked'] });
+  await choose(app, DELETE);
+  await press(app.user, 'Удалить');
+  await waitFor(() => expect(place(app).path).toBe('/liked'));
+  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
+  act(() => app.router.history.forward());
+  expect(await screen.findByText('Такого тега нет')).toBeVisible();
+  expect(screen.queryByRole('group', { name: DELETE })).toBeNull();
+});
+
+it('a renamed tag is never shown as a missing one on the way', async () => {
+  const app = await renderApp({ path: FRIENDS });
+  let missing = 0;
+  const watch = new MutationObserver(() => {
+    if (screen.queryByText('Такого тега нет')) missing++;
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  await rename(app, 'Компания');
+  await waitFor(() => expect(place(app).path).toBe('/tag/Компания'));
+  await waitFor(() => expect(saved(app).tags).toContain('Компания'));
+  watch.disconnect();
+  expect(missing).toBe(0);
 });

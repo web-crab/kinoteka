@@ -51,14 +51,21 @@ const matrixLater = () =>
   });
 
 /** The app after `IDLE` without input. */
-async function idleApp(catalog: Catalog) {
+async function idleApp(
+  catalog: Catalog,
+  path = '/watched',
+  // Чего ждать на открытой странице.
+  shown = /^Во все тяжкие/,
+) {
   // The pause's timer starts with the app: the timers are the test's from before it.
   vi.useFakeTimers({
     toFake: ['setTimeout', 'clearTimeout'],
     shouldAdvanceTime: true,
   });
-  const app = await renderApp({ catalog, path: '/watched' });
-  await screen.findByRole('link', { name: /^Во все тяжкие/ });
+  const app = await renderApp({ catalog, path });
+  await screen.findAllByRole(path === '/watched' ? 'link' : 'heading', {
+    name: shown,
+  });
   const asked = vi.spyOn(app.backend.tmdb(TEST_CFG)!, 'details');
   act(() => void vi.advanceTimersByTime(IDLE));
   return { ...app, asked };
@@ -104,6 +111,16 @@ it('OK opens the window of the title on screen, a step over the catalog', async 
     expect(router.state.location.pathname).toBe('/movie/603'),
   );
   expect(router.history.length).toBe(2);
+});
+
+it('OK on a frame of the title already open adds no step', async () => {
+  wide();
+  const { router } = await idleApp(matrixLater(), '/movie/603', /Матрица/);
+  await eventually(() => expect(saver()).toBeVisible());
+  fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+  expect(saver()).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(router.history.length).toBe(1);
 });
 
 it('a click on the title opens its window', async () => {
