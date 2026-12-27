@@ -116,3 +116,23 @@ it('the focus on the strip goes with the open frame when the arrows turn the fra
   await user.keyboard('{ArrowLeft}{ArrowLeft}');
   expect(thumb(2)).toHaveFocus();
 });
+
+it('a big frame whose sizes all fail falls back to its plain address, then to the icon', async () => {
+  await renderApp({
+    path: '/movie/603/stills',
+    beneath: ['/'],
+    images: 'cdn',
+  });
+  const v = await viewer();
+  const big = () => v.querySelector('img[srcset*="w1280"], img[data-spare]');
+  await waitFor(() => expect(big()).not.toBeNull());
+  const count = () => v.querySelectorAll('img').length;
+  const before = count();
+  fireEvent.error(big()!); // с CORS
+  fireEvent.error(big()!); // без него
+  const spare = v.querySelector('img[data-spare]');
+  expect(spare).toHaveAttribute('src', expect.stringContaining('/w1280/'));
+  expect(spare).not.toHaveAttribute('srcset');
+  fireEvent.error(spare!);
+  expect(count()).toBe(before - 1);
+});

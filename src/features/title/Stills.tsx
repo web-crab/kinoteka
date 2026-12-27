@@ -172,7 +172,9 @@ const FRAMES: ViewerKind = {
   thumb: 'h-9.5 w-14',
   big: (url) => ({
     src: url('w1280'),
-    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
+    // w1920 — телевизору и компьютеру: w1280 на них растянут в полтора раза. Оригинал (до
+    // 3840 px) занял бы вчетверо больше памяти, а на телевизоре от w1920 не отличается.
+    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w`,
     sizes: '100vw',
   }),
   small: 'w300',
@@ -312,6 +314,7 @@ export function Viewer(props: {
                 />
                 <TmdbImage
                   {...kind.big((size) => backend.imageUrl(path, size))}
+                  spare
                   fallback={noPicture}
                   className="size-full object-contain"
                 />
