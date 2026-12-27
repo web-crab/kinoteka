@@ -838,10 +838,16 @@
     },
     // Человек → фильм из его работ → «Назад»: фильмография длинная, и её может не быть под фильмом.
     'назад к человеку': async function () {
-      await goTop();
+      // На фейке актёры есть только у «Матрицы».
+      if (MODE === 'fake') await goList('liked');
+      else await goTop();
       scrollTo(0, 0);
       await settle();
-      cardsOnTop()[0].click();
+      cardsOnTop()
+        .find(function (el) {
+          return MODE !== 'fake' || /\/movie\/603$/.test(pathOf(el));
+        })
+        .click();
       var face = 'section[aria-label="В ролях"] a[href*="/person/"]';
       await waitFor(function () {
         return shown(face);
