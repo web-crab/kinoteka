@@ -9,8 +9,8 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { Laurels } from '../../shared/ui/Laurels';
 
 /**
- * Категории текстом, несколько строк вместо столбца: первая как есть, остальные со строчной
- * буквы. Взятая не раз (два актёра фильма) стоит один раз, с числом.
+ * Категории столбцом, каждая с новой строки. Взятая не раз (два актёра фильма) стоит один
+ * раз, с числом.
  */
 function Lines(props: { names: readonly string[]; won: boolean }) {
   const times = new Map<string, number>();
@@ -22,10 +22,9 @@ function Lines(props: { names: readonly string[]; won: boolean }) {
         props.won ? 'text-mauve-200' : 'text-mauve-400',
       )}
     >
-      {[...times].map(([name, n], i) => (
-        <li key={name} className="inline">
-          {i > 0 && ', '}
-          {i > 0 ? name.charAt(0).toLowerCase() + name.slice(1) : name}
+      {[...times].map(([name, n]) => (
+        <li key={name}>
+          {name}
           {n > 1 && ` ×${n}`}
         </li>
       ))}
@@ -64,36 +63,27 @@ function Row(props: {
   );
 }
 
-/** Одна премия: победы, под ними номинации своей строкой; без победы — «Оскар, номинации». */
+/** Одна премия: победы или, у фильма без наград, номинации — «Оскар, номинации». */
 function Prize({ award }: { award: Award }) {
-  const { wins, noms } = award.categories ?? { wins: [], noms: [] };
+  const { won, count, categories } = award;
+  const names = (won ? categories?.wins : categories?.noms) ?? [];
   const name = AWARD_NAMES[award.name];
-  const own = award.won ? wins : noms;
   return (
-    <div className="flex flex-col gap-2.5">
-      <Row
-        name={award.won ? name : `${name}, номинации`}
-        count={award.count}
-        won={award.won}
-      >
-        {own.length > 0 && <Lines names={own} won={award.won} />}
-      </Row>
-      {award.won && noms.length > 0 && (
-        <Row name="Номинации" count={noms.length} won={false}>
-          <Lines names={noms} won={false} />
-        </Row>
-      )}
-    </div>
+    <Row name={won ? name : `${name}, номинации`} count={count} won={won}>
+      {names.length > 0 && <Lines names={names} won={won} />}
+    </Row>
   );
 }
 
 /**
  * Награды рядом с описанием, таким же разделом: каждая премия с числом и категориями,
- * сначала победы. Общее число у заголовка — только когда премий несколько. Всё — из
- * памяти, как на карточке. Нет наград — нет раздела.
+ * только победы. Номинации — лишь когда ни одной победы нет ни в одной премии, как и число
+ * на карточке. Общее число у заголовка — только когда премий несколько. Всё — из памяти.
+ * Нет ни наград, ни номинаций — нет раздела.
  */
 export function AwardsPanel({ awards }: { awards: Awards | null }) {
   if (!awards) return null;
+  const shown = awards.list.filter((award) => award.won === awards.won);
   return (
     <section
       aria-label="Награды"
@@ -101,12 +91,12 @@ export function AwardsPanel({ awards }: { awards: Awards | null }) {
     >
       <h3 className={HEAD}>
         Награды
-        {awards.list.length > 1 && (
+        {shown.length > 1 && (
           <Laurels nomination={!awards.won}>{awards.count}</Laurels>
         )}
       </h3>
       <div className="flex flex-col gap-5">
-        {awards.list.map((award) => (
+        {shown.map((award) => (
           <Prize key={award.name} award={award} />
         ))}
       </div>
