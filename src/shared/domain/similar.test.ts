@@ -46,28 +46,33 @@ describe('similarPool', () => {
 });
 
 describe('similarOf', () => {
-  it("shows the five best by IMDb's score, the best first", () => {
-    const pool = Array.from({ length: 20 }, (_, i) => film(i));
-    const cards = scored(pool, (i) => 5 + i.tmdb / 10);
-    expect(cardIds(similarOf(cards, NONE))).toEqual([19, 18, 17, 16, 15]);
+  it("chooses the five best by IMDb's score and leaves them in TMDB's order", () => {
+    const rates = [7, 4, 9, 5, 3, 8, 2, 6, 4, 7];
+    const cards = scored(
+      rates.map((_, i) => film(i)),
+      (i) => rates[i.tmdb]!,
+    );
+    expect(similarOf(cards, NONE).map((c) => c.rating)).toEqual([
+      7, 9, 8, 6, 7,
+    ]);
   });
 
-  it("keeps TMDB's order on a tie, a title without a score last", () => {
-    const pool = [1, 2, 3, 4, 5].map(film);
-    const cards = scored(pool, scores({ 1: 7, 2: 8, 4: 8, 5: 6.5 }));
-    expect(cardIds(similarOf(cards, NONE))).toEqual([2, 4, 1, 5, 3]);
-  });
-
-  it("the catalog's titles only fill the places the new ones leave, the best first", () => {
+  it('on a tie the earlier one is chosen, a title without a score last of all', () => {
     const pool = [1, 2, 3, 4, 5, 6, 7].map(film);
-    const cards = scored(pool, (i) => 9 - i.tmdb / 10);
+    const cards = scored(pool, scores({ 2: 6, 3: 8, 4: 6, 5: 8, 6: 8, 7: 6 }));
+    expect(cardIds(similarOf(cards, NONE))).toEqual([2, 3, 4, 5, 6]);
+  });
+
+  it("the catalog's titles only fill the places the new ones leave: the best, after them, in TMDB's order", () => {
+    const pool = [1, 2, 3, 4, 5, 6, 7].map(film);
+    const cards = scored(pool, (i) => 5 + i.tmdb / 10);
     const owned = new Set(['movie:1', 'movie:2', 'movie:3', 'movie:4']);
-    expect(cardIds(similarOf(cards, owned))).toEqual([5, 6, 7, 1, 2]);
-    expect(cardIds(similarOf(cards, new Set(['movie:1'])))).toEqual([
+    expect(cardIds(similarOf(cards, owned))).toEqual([5, 6, 7, 3, 4]);
+    expect(cardIds(similarOf(cards, new Set(['movie:7'])))).toEqual([
       2, 3, 4, 5, 6,
     ]);
     const all = new Set(pool.map((i) => i.id));
-    expect(cardIds(similarOf(cards, all))).toEqual([1, 2, 3, 4, 5]);
+    expect(cardIds(similarOf(cards, all))).toEqual([3, 4, 5, 6, 7]);
   });
 
   it('leaves its input alone', () => {

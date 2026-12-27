@@ -65,7 +65,7 @@ it('a title saved from «Похожее» keeps its place until the next answer,
   await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
   const shown = () =>
     result.current.similar.map((c) => [c.item.tmdb, c.status]);
-  // Новый — первым, хотя у своего оценка выше.
+  // Новый — первым, хотя у TMDB свой стоит раньше.
   expect(shown()).toEqual([
     [280, null],
     [550, 'liked'],
@@ -81,7 +81,7 @@ it('a title saved from «Похожее» keeps its place until the next answer,
     [280, 'later'],
     [550, 'liked'],
   ]);
-  // Другое окно и обратно: сохранённый — уже свой, а свои стоят по оценке.
+  // Другое окно и обратно: сохранённый — уже свой, а свои стоят в порядке TMDB.
   rerender({ id: 13 });
   await waitFor(() => expect(result.current.data?.item.tmdb).toBe(13));
   rerender({ id: 603 });
