@@ -5,9 +5,8 @@ import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { comingEpisodes, dayOf } from './domain/schedule';
-import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
-import { useOwnedAt } from './owned';
+import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
 import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
 import {
@@ -19,37 +18,34 @@ import {
 const NO_STILLS: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
 
-/** All a title's window shows, ready to draw. */
+/** Всё, что показывает окно фильма, готовым к отрисовке. */
 export interface Title {
-  /** The catalog's record, with its list and tags; none for a title not saved. */
+  /** Запись каталога со списком и тегами; у несохранённого её нет. */
   mine: Item | undefined;
   /**
-   * The record the window shows: the catalog's; after the basket, the one it last had (a
-   * list puts the title back as it was); the card's the window was opened from, with
-   * TMDB's type once it answers; TMDB's.
+   * Запись, которую показывает окно: из каталога; после корзины — последняя, что была (список
+   * вернёт фильм таким же); от карточки, с которой окно открыли, — с типом TMDB, когда он
+   * ответит; от самого TMDB.
    */
   base: Item | undefined;
-  /** What the title's card shows: score, award, top place, years, length, genres. */
+  /** То же, что на карточке: оценка, награда, место в топе, годы, длина, жанры. */
   card: Card | null;
-  /** TMDB's answer: none until it comes, without a key or after an error. */
+  /** Ответ TMDB: нет, пока он не пришёл, без ключа и после ошибки. */
   data: TitleWindow | undefined;
   noKey: boolean;
-  /** TMDB's error text. */
+  /** Текст ошибки TMDB. */
   error: string | null;
-  /** «Все части», own titles with their lists. */
+  /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
-  /**
-   * «Похожее»: once the memory is read, at once in its order; without the catalog's titles
-   * of when TMDB answered.
-   */
-  similar: readonly Card[];
-  /** A running series: the episodes ahead today, the nearest first; [] otherwise. */
+  /** Память прочитана, или её нет: «Похожее» можно выбирать по оценкам. */
+  ready: boolean;
+  /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
   coming: readonly Episode[];
 }
 
 /**
- * The window of a film or a series: the record, its card, TMDB's answer and the cards of
- * its blocks. `passed`: the record the card that opened the window gave.
+ * Окно фильма или сериала: запись, её карточка, ответ TMDB и карточки разделов.
+ * `passed` — запись от карточки, с которой окно открыли.
  */
 export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
@@ -61,8 +57,8 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const [kept, setKept] = useState(mine);
   if (mine && mine !== kept) setKept(mine);
   const fromCard = passed?.id === itemId ? passed : undefined;
-  // A new record takes TMDB's type wherever it was opened from: a top's card gives its
-  // top's, from IMDb's genres (21.12). Until TMDB answers, or without it, the card's.
+  // Новая запись берёт тип TMDB, откуда бы её ни открыли: карточка топа даёт тип своего
+  // топа, по жанрам IMDb (21.12). Пока TMDB не ответил или без него — тип карточки.
   const typed =
     fromCard && data && fromCard.kind !== data.item.kind
       ? { ...fromCard, kind: data.item.kind }
@@ -70,17 +66,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
-  // The catalog's titles as they were when TMDB answered: one saved from «Похожее» stays.
-  const owned = useOwnedAt(data);
-  const pool = useCards(
-    data
-      ? similarPool(data.similar, [
-          ...data.parts,
-          ...[...owned].map((ownId) => ({ id: ownId })),
-        ])
-      : [],
-    { status: true },
-  );
+  const ready = useMemory().settled;
   return {
     mine,
     base,
@@ -89,7 +75,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     noKey,
     error: details.isError ? details.error.message : null,
     parts,
-    similar: pool.ready ? similarOf(pool.cards) : [],
+    ready,
     coming: data?.episodes.length
       ? comingEpisodes(data.episodes, dayOf(new Date()))
       : NO_EPISODES,
@@ -97,8 +83,8 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 }
 
 /**
- * The season chosen in a series' window: its plot and regulars. null while none is chosen,
- * while it is on its way and when it did not come: the series' own stay on the screen.
+ * Выбранный в окне сериала сезон: его описание и актёры. null, пока сезон не выбран, пока он
+ * в пути и если не пришёл: на экране остаётся то, что у самого сериала.
  */
 export function useSeason(
   id: number,
@@ -107,21 +93,21 @@ export function useSeason(
   return useSeasonWindow(id, season).data ?? null;
 }
 
-/** A title's frames, for the frame viewer: TMDB's answer alone, no cards. */
+/** Кадры фильма для их просмотра: только ответ TMDB, без карточек. */
 export function useStills(media: Media, id: number): readonly string[] {
   return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
 }
 
-/** YouTube's id of a title's trailer; '' without one or before TMDB's answer. */
+/** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */
 export function useTrailer(media: Media, id: number): string {
   return useTitleWindow(media, id).data?.trailer ?? '';
 }
 
 /**
- * The type a card saves its title with: TMDB's, wherever it is saved from (21.12). A top's
- * card has IMDb's (`imdbKind`): the title's window is asked, from the cache when a hover or
- * a focus has loaded it (the window then opens at once). Without TMDB or on its error, the
- * card's.
+ * Тип, с которым карточка сохраняет фильм: тип TMDB, откуда бы ни сохраняли (21.12). У
+ * карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
+ * уже загрузили наведение или фокус (тогда и окно откроется сразу). Без TMDB или при его
+ * ошибке — тип карточки.
  */
 export function useSavedKind(): (card: Card) => Promise<Kind> {
   const client = useQueryClient();

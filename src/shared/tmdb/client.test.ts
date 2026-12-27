@@ -98,10 +98,10 @@ describe('TMDB client', () => {
     await tmdb.details('movie', 603);
     await tmdb.details('tv', 1399);
     expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar,release_dates,images,videos',
+      'credits,recommendations,release_dates,images,videos',
     );
     expect(urlOf(fetch, 1).searchParams.get('append_to_response')).toBe(
-      'credits,recommendations,similar,content_ratings,external_ids,images,videos',
+      'credits,recommendations,content_ratings,external_ids,images,videos',
     );
   });
 

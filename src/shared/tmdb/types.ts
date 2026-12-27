@@ -72,7 +72,6 @@ export interface TmdbDetails extends TmdbListItem {
   created_by?: TmdbPersonRef[];
   credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
   recommendations?: { results?: TmdbListItem[] };
-  similar?: { results?: TmdbListItem[] };
   backdrop_path?: string | null;
   belongs_to_collection?: { id: number; name: string } | null;
   /** У сериала — минуты серии, обычная длина первой; часто пусто. */

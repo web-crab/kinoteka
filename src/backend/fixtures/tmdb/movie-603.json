@@ -171,22 +171,20 @@
         "poster_path": "/qEWiBXJGXK28jGBAm8oFKKTB0WD.jpg",
         "overview": "Война людей и машин подходит к развязке.",
         "genre_ids": [12, 28, 53, 878]
-      }
-    ]
-  },
-  "similar": {
-    "results": [
+      },
       {
-        "id": 604,
-        "title": "Матрица: Перезагрузка",
-        "original_title": "The Matrix Reloaded",
-        "release_date": "2003-05-15",
-        "poster_path": "/9TGHDvWrqKBzwDxDodHYXEmOE6J.jpg",
-        "overview": "Нео и его союзники готовятся защитить Зион от армии машин.",
-        "genre_ids": [12, 28, 53, 878]
+        "id": 550,
+        "media_type": "movie",
+        "title": "Бойцовский клуб",
+        "original_title": "Fight Club",
+        "release_date": "1999-10-15",
+        "poster_path": "",
+        "overview": "Страховой работник и торговец мылом открывают подпольный клуб.",
+        "genre_ids": [18, 53]
       },
       {
         "id": 280,
+        "media_type": "movie",
         "title": "Терминатор 2: Судный день",
         "original_title": "Terminator 2: Judgment Day",
         "release_date": "1991-07-03",
