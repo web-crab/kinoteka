@@ -92,7 +92,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       aria-label="Переименовать тег"
       // На компьютере поле выше названия и выступает из его строки, как «⋯»: страница
       // под ним не сдвигается.
-      className="mb-5 flex flex-wrap items-center gap-2 lg:-mt-2 lg:mb-[13px]"
+      className="mb-5 flex flex-wrap items-start gap-2 lg:-mt-2 lg:mb-[13px]"
       onSubmit={(e) => {
         e.preventDefault();
         submit();

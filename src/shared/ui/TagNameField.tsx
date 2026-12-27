@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import type { Ref } from 'react';
-import { tagInput } from '../domain/catalog';
+import { cleanTag, tagInput } from '../domain/catalog';
 import { cx } from '../lib/cx';
 
 /**
@@ -57,6 +57,13 @@ export function TagNameField({
           <Check size={18} strokeWidth={2.6} aria-hidden="true" />
         </button>
       )}
+      {/* Иначе непонятно, почему «..» не сохраняется. Лишний знак поле просто не принимает. */}
+      <p
+        role="status"
+        className="m-0 mt-1.5 text-[13px] text-red-400 empty:hidden"
+      >
+        {value.trim() && !cleanTag(value) && 'Нужна буква или цифра'}
+      </p>
     </div>
   );
 }
