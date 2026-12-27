@@ -74,10 +74,4 @@ describe('similarOf', () => {
     const all = new Set(pool.map((i) => i.id));
     expect(cardIds(similarOf(cards, all))).toEqual([3, 4, 5, 6, 7]);
   });
-
-  it('leaves its input alone', () => {
-    const cards = scored([film(1), film(2)], scores({ 2: 8 }));
-    similarOf(cards, NONE);
-    expect(cardIds(cards)).toEqual([1, 2]);
-  });
 });

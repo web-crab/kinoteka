@@ -1,4 +1,5 @@
 import type { Card } from './card';
+import { sortCards } from './refine';
 import type { Item } from './types';
 
 /** Сколько похожих в окне. */
@@ -18,11 +19,7 @@ export function similarPool(
 
 /** Лучшие по оценке IMDb в прежнем порядке; при равной — кто раньше, без оценки — последние. */
 function best(cards: readonly Card[], count: number): Card[] {
-  const chosen = new Set(
-    [...cards]
-      .sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1))
-      .slice(0, count),
-  );
+  const chosen = new Set(sortCards(cards, 'score').slice(0, count));
   return cards.filter((c) => chosen.has(c));
 }
 

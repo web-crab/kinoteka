@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useCatalog } from '../app/context';
 
 /**
- * The ids of the catalog's titles as they were when `answer` came. A list that leaves out
- * own titles keeps one saved from it in its place, its card now with its list, until the
- * next answer: a card does not move from under the finger or the remote's focus. One taken
- * out of the catalog since is own no more: the list shows it again.
+ * Номера записей каталога, какими они были, когда пришёл `answer`. Список, который прячет
+ * свои записи или ставит их после новых, держит добавленную с карточки на её месте, уже с её
+ * списком, до следующего ответа: карточка не уходит из-под пальца и фокуса пульта. Убранная с
+ * тех пор из каталога — больше не своя.
  */
 export function useOwnedAt(answer: unknown): ReadonlySet<string> {
   const { catalog } = useCatalog();

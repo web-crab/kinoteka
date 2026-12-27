@@ -18,7 +18,7 @@ export interface TmdbClient {
   ): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
-  /** The films of one series («Матрица»). */
+  /** Фильмы одной серии («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
   /** Серии сезона с датами: расписание идущего сериала. */
   season(id: number, season: number): Promise<TmdbSeason>;

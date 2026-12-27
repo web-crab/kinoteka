@@ -68,10 +68,10 @@ export interface TitleWindow {
   /** Первые 14 (два ряда по семь), персонаж — в sub. */
   cast: PersonRef[];
   /**
-   * Рекомендации TMDB без повторов, в его порядке: до 20. Его же `similar` не берём: там
+   * Рекомендации TMDB в его порядке: до 20, для «Похожего». Его же `similar` не берём: там
    * совпадения жанров и ключевых слов, на фильм мало похожие.
    */
-  similar: Item[];
+  recommendations: Item[];
   collection: { id: number; name: string } | null;
   /** Фильмы коллекции по датам, открытый тоже; [] — коллекции нет. */
   parts: Item[];
@@ -301,10 +301,9 @@ export function mapTitleWindow(
     heads,
     writers.map((w) => maker(w, w.role)),
   );
-  const seen = new Set<number>();
-  const similar = (raw.recommendations?.results ?? [])
-    .filter((x) => !seen.has(x.id) && Boolean(seen.add(x.id)))
-    .map((x) => toItem(x, isMedia(x.media_type) ? x.media_type : media));
+  const recommendations = (raw.recommendations?.results ?? []).map((x) =>
+    toItem(x, isMedia(x.media_type) ? x.media_type : media),
+  );
   const imdb =
     (media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id) || null;
   const collection = raw.belongs_to_collection;
@@ -327,7 +326,7 @@ export function mapTitleWindow(
     cast: (raw.credits?.cast ?? [])
       .slice(0, 14)
       .map((p) => ref(p, p.character || '')),
-    similar,
+    recommendations,
     collection: collection
       ? { id: collection.id, name: collection.name }
       : null,

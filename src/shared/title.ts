@@ -36,7 +36,7 @@ export interface Title {
   noKey: boolean;
   /** Текст ошибки TMDB. */
   error: string | null;
-  /** «Все части», own titles with their lists. */
+  /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /**
    * «Похожее» (`similarOf`), как только прочитана память; записи каталога, какими они были,
@@ -72,9 +72,12 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
   // Записи каталога, какими были, когда TMDB ответил: сохранённое из «Похожего» остаётся на месте.
   const owned = useOwnedAt(data);
-  const pool = useCards(data ? similarPool(data.similar, data.parts) : [], {
-    status: true,
-  });
+  const pool = useCards(
+    data ? similarPool(data.recommendations, data.parts) : [],
+    {
+      status: true,
+    },
+  );
   return {
     mine,
     base,
