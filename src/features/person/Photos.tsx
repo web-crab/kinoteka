@@ -10,12 +10,12 @@ const PHOTOS: ViewerKind = {
   prev: 'Предыдущее фото',
   next: 'Следующее фото',
   thumb: 'h-11.25 w-7.5',
-  // Фото 2:3 во всю высоту: ширина — около двух третей её.
   big: (url) => ({
     src: url('h632'),
     srcSet: `${url('h632')} 421w, ${url('original')} 1400w`,
-    sizes: '(min-aspect-ratio: 2/3) 67vh, 100vw',
   }),
+  // Фото 2:3 во всю высоту: ширина — около двух третей её.
+  sizes: () => '(min-aspect-ratio: 2/3) 67vh, 100vw',
   small: 'w185',
 };
 

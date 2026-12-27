@@ -158,8 +158,9 @@ export interface ViewerKind {
   big(url: (size: ImageSize) => string): {
     src: string;
     srcSet: string;
-    sizes: string;
   };
+  /** Ширина большой картинки (`sizes`): её спрашивают один раз, при открытии. */
+  sizes(): string;
   small: ImageSize;
 }
 
@@ -172,11 +173,17 @@ const FRAMES: ViewerKind = {
   thumb: 'h-9.5 w-14',
   big: (url) => ({
     src: url('w1280'),
-    // w1920 — телевизору и компьютеру: w1280 на них растянут в полтора раза. Оригинал (до
-    // 3840 px) занял бы вчетверо больше памяти, а на телевизоре от w1920 не отличается.
+    // w1920 — экранам, где кадр шире 1280 точек: телевизору и почти всем компьютерам.
+    // Оригинал (до 3840 px) занял бы вчетверо больше памяти, а на телевизоре от w1920 не
+    // отличается.
     srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w`,
-    sizes: '100vw',
   }),
+  // Кадр 16:9 ограничен и высотой: под ним лента, 62 px. Минус 4 % — чтобы большой телефон
+  // (до 1320 точек) не брал w1920 вдвое тяжелее ради незаметной разницы.
+  sizes: () => {
+    const width = Math.min(innerWidth, ((innerHeight - 62) * 16) / 9);
+    return `${Math.round(width * 0.96)}px`;
+  },
   small: 'w300',
 };
 
@@ -206,6 +213,10 @@ export function Viewer(props: {
   const stripRef = useRef<HTMLDivElement>(null);
   const placedRef = useRef(false);
   const [want, setWant] = useState(props.n - 1);
+  // Пока просмотр открыт, размер не меняется. Иначе при повороте телефона или расширении окна
+  // Chrome заново загружал бы все открытые кадры, а о неудаче не сообщал: события `error` тогда
+  // нет, и вместо запасной картинки остался бы битый значок.
+  const [sizes] = useState(kind.sizes);
   const at = Math.max(0, Math.min(want, of - 1));
 
   /** Картинка ленты: она же стоит под большой, пока та грузится. */
@@ -301,7 +312,10 @@ export function Viewer(props: {
             className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
           >
             {stills.map((path) => {
-              const big = kind.big((size) => backend.imageUrl(path, size));
+              const big = {
+                ...kind.big((size) => backend.imageUrl(path, size)),
+                sizes,
+              };
               const fit = 'size-full object-contain';
               return (
                 <div

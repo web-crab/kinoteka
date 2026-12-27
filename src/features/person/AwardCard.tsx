@@ -45,8 +45,8 @@ export function AwardCard(props: {
             kind: work?.media === 'tv' ? 'series' : 'film',
           }
         }
-        // Ширина постера идёт от высоты ленты и на компьютере меняется с экраном: от 68 до
-        // 249 px. `auto` — браузер измеряет её сам, число — для тех, кто не умеет.
+        // Ширина постера идёт от высоты ленты и на компьютере меняется с экраном: от 68 px
+        // примерно до 270. `auto` — браузер измеряет её сам, число — для тех, кто не умеет.
         sizes="auto, (min-width: 1024px) 160px, 56px"
         className="-order-1 w-14 flex-none self-start rounded-lg! lg:w-auto lg:self-stretch"
       />
