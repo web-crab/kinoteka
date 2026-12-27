@@ -354,7 +354,10 @@ describe('change', () => {
     const remote = new FakeRemote(catalog(), 's1');
     const { store } = setup({ saved: catalog(), remote });
     const arcane = catalog().items.find((i) => i.id === 'tv:94605')!;
-    store.change(setStatus(arcane, 'watched', 'animseries', now), 'Смотрено: Аркейн');
+    store.change(
+      setStatus(arcane, 'watched', 'animseries', now),
+      'Смотрено: Аркейн',
+    );
     await store.idle();
     expect(
       remote.pushes[0]!.catalog.items.find((i) => i.id === 'tv:94605'),
@@ -438,5 +441,22 @@ describe('reset', () => {
     expect(store.get().sha).toBeNull();
     expect(kv.get('data', null)).toEqual({ items: [], tags: [] });
     expect(kv.get('sha', 'x')).toBeNull();
+  });
+
+  it('after a reset firstPull waits for the pull of the next login', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ remote });
+    await store.refresh();
+    await store.firstPull();
+    store.setRemote(null);
+    store.reset();
+    let pulled = false;
+    void store.firstPull().then(() => (pulled = true));
+    await store.refresh();
+    expect(pulled).toBe(false);
+    store.setRemote(remote);
+    await store.refresh();
+    await store.firstPull();
+    expect(pulled).toBe(true);
   });
 });

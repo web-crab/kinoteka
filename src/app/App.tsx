@@ -23,7 +23,7 @@ import { useAutoRefresh } from './useAutoRefresh';
  * Колонка и страница адреса рядом с ней. Каталог и человек рисуются здесь, а не маршрутом:
  * последняя страница каждого вида спрятана, пока открыта другая (`Kept`). Двумя, а не одной:
  * «список → фильм → актёр → „Назад“ → „Назад“» возвращается в тот же список. Фильм и
- * настройки рисует их маршрут.
+ * настройки рисует их маршрут. Без ключей на месте всего этого — вход (`AuthGate`).
  */
 export function Shell() {
   useAutoRefresh();
@@ -31,17 +31,18 @@ export function Shell() {
   const person = usePersonOnPage();
   return (
     <>
-      <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <Header />
-        <Kept now={catalog} pathOf={pathOf}>
-          {(page) => <CatalogScreen page={page} />}
-        </Kept>
-        <Kept now={person} pathOf={({ id }) => String(id)}>
-          {(person) => <PersonPage key={person.id} {...person} />}
-        </Kept>
-        <Outlet />
-      </div>
-      <AuthGate />
+      <AuthGate>
+        <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+          <Header />
+          <Kept now={catalog} pathOf={pathOf}>
+            {(page) => <CatalogScreen page={page} />}
+          </Kept>
+          <Kept now={person} pathOf={({ id }) => String(id)}>
+            {(person) => <PersonPage key={person.id} {...person} />}
+          </Kept>
+          <Outlet />
+        </div>
+      </AuthGate>
       <Notices />
       <ToastViewport />
       <Screensaver />

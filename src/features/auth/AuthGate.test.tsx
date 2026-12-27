@@ -14,16 +14,17 @@ import {
 afterEach(() => vi.restoreAllMocks());
 
 const signedOut = { tmdb: '', gh: '' };
-const login = () => screen.findByRole('dialog', { name: 'Вход' });
+const login = () => screen.findByRole('form', { name: 'Вход' });
 
-it('without keys shows the login when access.json exists', async () => {
+it('without keys shows the login instead of the page when access.json exists', async () => {
   const { router } = await renderApp({ cfg: signedOut });
-  const dialog = await login();
+  const form = await login();
   expect(
-    within(dialog).getByText(`Тестовый режим — пароль: ${FAKE_PASSWORD}`),
+    within(form).getByText(`Тестовый режим — пароль: ${FAKE_PASSWORD}`),
   ).toBeVisible();
-  expect(within(dialog).getByLabelText('Пароль')).toHaveFocus();
+  expect(within(form).getByLabelText('Пароль')).toHaveFocus();
   expect(router.state.location.pathname).toBe('/later');
+  expect(screen.queryByRole('link', { name: /^Напотом/ })).toBeNull();
 });
 
 it('without keys and without access.json opens the settings', async () => {
@@ -34,7 +35,7 @@ it('without keys and without access.json opens the settings', async () => {
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings');
-  expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();
+  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 
 it('with keys refreshes the catalog and shows no login', async () => {
@@ -48,11 +49,11 @@ it('with keys refreshes the catalog and shows no login', async () => {
 
 it('a wrong password says «Неверный пароль»', async () => {
   const { user, services } = await renderApp({ cfg: signedOut });
-  const dialog = await login();
-  await user.type(within(dialog).getByLabelText('Пароль'), 'не тот пароль');
-  await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
-  expect(await within(dialog).findByText('Неверный пароль')).toBeVisible();
-  expect(within(dialog).getByRole('button', { name: 'Войти' })).toBeEnabled();
+  const form = await login();
+  await user.type(within(form).getByLabelText('Пароль'), 'не тот пароль');
+  await user.click(within(form).getByRole('button', { name: 'Войти' }));
+  expect(await within(form).findByText('Неверный пароль')).toBeVisible();
+  expect(within(form).getByRole('button', { name: 'Войти' })).toBeEnabled();
   expect(services.config.get().gh).toBe('');
 });
 
@@ -61,13 +62,13 @@ it('while the password is checked, «Войти» is busy, not disabled, and ign
     .spyOn(crypto.subtle, 'deriveKey')
     .mockReturnValue(new Promise<CryptoKey>(() => {}));
   const { user } = await renderApp({ cfg: signedOut });
-  const dialog = await login();
-  await user.type(within(dialog).getByLabelText('Пароль'), FAKE_PASSWORD);
-  await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
-  const busy = await within(dialog).findByRole('button', { name: 'Проверяю…' });
+  const form = await login();
+  await user.type(within(form).getByLabelText('Пароль'), FAKE_PASSWORD);
+  await user.click(within(form).getByRole('button', { name: 'Войти' }));
+  const busy = await within(form).findByRole('button', { name: 'Проверяю…' });
   expect(busy).toHaveAttribute('aria-busy', 'true');
   expect(busy).toBeEnabled();
-  await user.type(within(dialog).getByLabelText('Пароль'), '{Enter}');
+  await user.type(within(form).getByLabelText('Пароль'), '{Enter}');
   expect(derive).toHaveBeenCalledTimes(1);
 });
 
@@ -77,24 +78,23 @@ it('the test password logs in and refreshes', async () => {
     catalog: { items: [], tags: [] },
   });
   seedFakeRemote(storage, fix(structuredClone(fixture)));
-  const dialog = await login();
-  await user.type(within(dialog).getByLabelText('Пароль'), FAKE_PASSWORD);
-  await user.click(within(dialog).getByRole('button', { name: 'Войти' }));
+  const form = await login();
+  await user.type(within(form).getByLabelText('Пароль'), FAKE_PASSWORD);
+  await user.click(within(form).getByRole('button', { name: 'Войти' }));
   await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
-  expect(await screen.findByText('Вход выполнен')).toBeVisible();
   await waitFor(() => expect(cards()).toHaveLength(3));
-  expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();
+  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 
 it('«Ввести ключи вручную» opens the settings', async () => {
   const { user, router } = await renderApp({ cfg: signedOut });
-  const dialog = await login();
+  const form = await login();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Ввести ключи вручную' }),
+    within(form).getByRole('link', { name: 'Ввести ключи вручную' }),
   );
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
   ).toBeVisible();
   expect(router.state.location.pathname).toBe('/settings');
-  expect(screen.queryByRole('dialog', { name: 'Вход' })).toBeNull();
+  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });

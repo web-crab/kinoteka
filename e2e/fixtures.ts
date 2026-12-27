@@ -3,7 +3,8 @@ import { test as base, expect, type Page } from '@playwright/test';
 /**
  * Отвечает только сервер предпросмотра: любой другой адрес отрезан. Загрузчик из index.html
  * (src/app/loader.ts) не рисуется: он держит страницу первые секунды, и щелчок под ним ждёт
- * или повторяется, когда страница уже прокручена.
+ * или повторяется, когда страница уже прокручена. Тест о нём самом ставит `loader` в
+ * sessionStorage.
  */
 export const test = base.extend({
   context: async ({ context }, provide) => {
@@ -12,9 +13,10 @@ export const test = base.extend({
       (route) => route.abort(),
     );
     await context.addInitScript(() =>
-      document.addEventListener('DOMContentLoaded', () =>
-        document.getElementById('loader')?.remove(),
-      ),
+      document.addEventListener('DOMContentLoaded', () => {
+        if (sessionStorage.getItem('loader')) return;
+        document.getElementById('loader')!.style.display = 'none';
+      }),
     );
     await provide(context);
   },
@@ -24,10 +26,10 @@ export { expect };
 
 /** Входит с паролем тестового файла входа. */
 export async function login(page: Page) {
-  const dialog = page.getByRole('dialog', { name: 'Вход' });
-  await dialog.getByLabel('Пароль').fill('test');
-  await dialog.getByRole('button', { name: 'Войти' }).click();
-  await expect(dialog).toBeHidden();
+  const form = page.getByRole('form', { name: 'Вход' });
+  await form.getByLabel('Пароль').fill('test');
+  await form.getByRole('button', { name: 'Войти' }).click();
+  await expect(form).toBeHidden();
 }
 
 export const statusTab = (page: Page, name: string) =>
