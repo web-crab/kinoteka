@@ -77,7 +77,7 @@ const TOP_PLACES: Record<KindFilter, number> = {
  * («Оскар», «Эмми», «Глобус»); одна оценка ни о чём не говорит.
  */
 function acclaimed(card: Card): boolean {
-  if (card.awards?.list.some((a) => a.won)) return true;
+  if (card.awards?.won) return true;
   return (
     card.top !== null &&
     card.topKind !== null &&
