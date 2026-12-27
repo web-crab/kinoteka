@@ -4,7 +4,8 @@
 import type { Catalog, Item, Media } from '../domain/types.ts';
 import type { TmdbDetails } from '../tmdb/types.ts';
 import { FRESH, addDays, datesOf, newsOf, type News } from './news.ts';
-import { follows, hasNews } from './rule.ts';
+import { tmdbGet } from '../memory/links.ts';
+import { awaited, closed, follows, hasNews } from './rule.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 /** Сколько записей спрашивать одновременно. */
@@ -30,8 +31,6 @@ export function readFollow(raw: unknown): FollowFile | null {
   return raw as unknown as FollowFile;
 }
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 /** Ответ TMDB о записи со всем нужным; 429 — ждать `Retry-After` и повторить до 10 раз. */
 export async function tmdbDetails(
   media: Media,
@@ -48,26 +47,10 @@ export async function tmdbDetails(
   url.searchParams.set('language', 'ru-RU');
   // Трейлеры на русском и английском, как на сайте: на русском их часто нет.
   url.searchParams.set('include_video_language', 'ru,en');
-  // Токен v4 начинается с eyJ и идёт заголовком, ключ v3 — параметром, как на сайте.
-  const bearer = key.startsWith('eyJ');
-  if (!bearer) url.searchParams.set('api_key', key);
-  const headers: Record<string, string> = bearer
-    ? { Authorization: `Bearer ${key}` }
-    : {};
-  for (let tries = 0; ; tries++) {
-    const r = await send(url.href, { headers });
-    if (r.status === 429 && tries < 10) {
-      const seconds = Number(r.headers.get('Retry-After')) || 1;
-      await (opts.wait ?? sleep)(seconds * 1000);
-      continue;
-    }
-    if (!r.ok) throw new Error(`TMDB ${media}/${id}: ${r.status}`);
-    return (await r.json()) as TmdbDetails;
-  }
+  const r = await tmdbGet(url, key, send, opts.wait);
+  if (!r.ok) throw new Error(`TMDB ${media}/${id}: ${r.status}`);
+  return (await r.json()) as TmdbDetails;
 }
-
-const closed = (status: string | undefined): boolean =>
-  status === 'Ended' || status === 'Canceled';
 
 /** Вчерашняя новость в сегодняшней: перенос даты и «Закрыт». */
 export function withPast(
@@ -144,15 +127,11 @@ export async function buildFollow(parts: {
 }> {
   const { catalog, inMemory, prev, today, ask } = parts;
   const done = new Set(parts.released?.ids);
-  const awaited = (item: Item): boolean => {
-    const past = prev?.titles[item.id];
-    return Boolean(past?.unreleased || past?.waited);
-  };
   const wanted = catalog.items.filter(
     (item) =>
       follows(item, false) ||
       // Дождались: спрашиваем и после того, как запись попала в память.
-      awaited(item) ||
+      awaited(prev?.titles[item.id]) ||
       // Невышедшего в памяти IMDb нет: вышло ли остальное, скажет только TMDB. «Не следить» тут
       // не в счёт: сайту всё равно надо знать, что фильм не вышел (кубик и полки его не берут).
       (!inMemory(item) && !done.has(item.id)),
@@ -186,7 +165,7 @@ export async function buildFollow(parts: {
       );
       if (follows(item, false) || news.unreleased) {
         found[i] = entry(item, news);
-      } else if (awaited(item) && hasNews(news)) {
+      } else if (awaited(prev?.titles[item.id]) && hasNews(news)) {
         found[i] = { ...news, waited: true };
       } else {
         out.push(item.id);

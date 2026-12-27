@@ -1,5 +1,6 @@
 import type { SealedBox } from '../shared/crypto/seal';
 import { fix } from '../shared/domain/catalog';
+import { chance } from '../shared/domain/dice';
 import { normalize } from '../shared/domain/filters';
 import type { Catalog, Media } from '../shared/domain/types';
 import {
@@ -7,6 +8,7 @@ import {
   type FollowFile,
   type ReleasedFile,
 } from '../shared/follow/job';
+import { addDays } from '../shared/follow/news';
 import { GithubError, type GithubClient } from '../shared/github/client';
 import { readMemory, type MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
@@ -121,11 +123,7 @@ function airingSeason(now: Date): TmdbEpisode[] {
 const UPCOMING = 900001;
 
 function upcomingFilm(now: Date): TmdbDetails {
-  const after = (days: number) => {
-    const day = new Date(now);
-    day.setDate(day.getDate() + days);
-    return isoDay(day);
-  };
+  const after = (days: number) => addDays(isoDay(now), days);
   return {
     id: UPCOMING,
     title: 'Маяк на краю карты',
@@ -167,15 +165,6 @@ const githubError = (status: number) =>
   );
 
 const notFound = () => new TmdbError(404, 'TMDB: ошибка 404');
-
-/** Короткий отпечаток текста: sha фейкового follow.json. */
-const fingerprint = (text: string): string => {
-  let hash = 0;
-  for (let i = 0; i < text.length; i++) {
-    hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
-  }
-  return (hash >>> 0).toString(16);
-};
 
 /** Dev-сервер и тесты: правки в localStorage, TMDB из фикстур или снимка, настоящей сети нет. */
 export function createFakeBackend(
@@ -251,12 +240,11 @@ export function createFakeBackend(
       const late = kv.get<number>('followDelay', 0);
       if (late) await new Promise((done) => setTimeout(done, late));
       // У снимка — его память и его ответы TMDB: в них даты настоящего каталога.
-      snapshotMemory ??= snapshot
-        ?.imdb()
-        .then((text) => readMemory(JSON.parse(text) as MemoryFile))
-        .catch(() => null);
       const remembered = snapshot
-        ? await snapshotMemory
+        ? await (snapshotMemory ??= snapshot
+            .imdb()
+            .then((text) => readMemory(JSON.parse(text) as MemoryFile))
+            .catch(() => null))
         : memory && readMemory(memory);
       const built = await buildFollow({
         catalog: load().catalog,
@@ -272,7 +260,8 @@ export function createFakeBackend(
       followed = built.file;
       released = built.released;
       const text = JSON.stringify(built.file);
-      const sha = `fake-follow-${fingerprint(text)}`;
+      // Отпечаток текста — sha фейкового файла.
+      const sha = `fake-follow-${chance(0, text).toString(16)}`;
       return { sha, text: sha === known ? null : text };
     },
     async push(c, sha, message) {

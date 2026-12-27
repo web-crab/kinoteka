@@ -169,7 +169,7 @@ export const sameView = (a: View, b: View): boolean =>
   a.st === b.st && a.kd === b.kd;
 
 /** Список или список тега: то, у чего сетка под своей шапкой. */
-const isList = (p: CatalogPlace): boolean =>
+export const isList = (p: CatalogPlace): boolean =>
   !(p.searching || p.top || p.home || p.wait);
 
 /** Список на экране; на главной, в поиске, топе, «Ждётся» и списке тега его нет. */

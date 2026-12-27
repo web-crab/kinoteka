@@ -6,7 +6,7 @@ import { Outlet, RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
-import { sameView } from '../shared/domain/place';
+import { isList, sameView } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider, useCatalogPlace, useServices } from './context';
 import { Notices } from './Notices';
@@ -23,7 +23,7 @@ export function Shell() {
   const place = useCatalogPlace();
   // Последний список — тот, что под главной, поиском, топом и «Ждётся»: они им не становятся.
   useEffect(() => {
-    if (place.searching || place.top || place.home || place.wait) return;
+    if (!isList(place)) return;
     services.view.set((v) => (sameView(v, place.view) ? v : place.view));
   }, [place, services.view]);
   return (

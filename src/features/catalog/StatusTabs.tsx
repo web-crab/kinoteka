@@ -4,7 +4,8 @@ import { countByStatus } from '../../shared/domain/filters';
 import { STATUSES } from '../../shared/domain/labels';
 import { listOf, pickList } from '../../shared/domain/place';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
-import { PlaceLink } from './PlaceLink';
+import { cx } from '../../shared/lib/cx';
+import { BAR_TAB, PlaceLink } from './PlaceLink';
 import { WaitTab } from './WaitLink';
 
 /**
@@ -26,7 +27,10 @@ export function StatusTabs() {
           to={pickList(place, s.key)}
           current={listOf(place) === s.key}
           style={{ '--status': s.color } as CSSProperties}
-          className="group flex h-[58px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-medium text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform lg:h-10 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-[15px] lg:text-mauve-300 lg:current:bg-mauve-800 lg:not-current:hover:bg-mauve-800/60"
+          className={cx(
+            BAR_TAB,
+            'lg:h-10 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-[15px] lg:text-mauve-300 lg:current:bg-mauve-800 lg:not-current:hover:bg-mauve-800/60',
+          )}
         >
           <StatusIcon
             status={s.key}

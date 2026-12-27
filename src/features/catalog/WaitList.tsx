@@ -19,15 +19,16 @@ export function WaitList() {
     { status: true },
   );
   const today = dayOf(new Date());
-  const news = new Map(
-    list.map((w) => [w.item.id, newsText(w.news, w.fresh, today)]),
-  );
   return (
     <>
       <PlaceTitle name="Ждётся" count={settled ? list.length : undefined} />
       {!settled ? null : list.length ? (
         <CatalogGrid
-          cards={cards.map((c) => withNews(c, news.get(c.item.id)))}
+          // Карточки — в порядке списка, одна к одной.
+          cards={cards.map((c, i) => {
+            const w = list[i];
+            return withNews(c, w && newsText(w.news, w.fresh, today));
+          })}
           long
         />
       ) : (

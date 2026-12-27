@@ -1,7 +1,7 @@
 import { Hash } from 'lucide-react';
 import { useCatalogPlace } from '../../app/context';
 import { pickTop } from '../../shared/domain/place';
-import { PlaceLink } from './PlaceLink';
+import { PlaceLink, SIDE_ROW } from './PlaceLink';
 import { WaitRow } from './WaitLink';
 
 /**
@@ -19,7 +19,7 @@ export function TopLink() {
       <PlaceLink
         to={pickTop(place, place.view.kd)}
         current={Boolean(place.top)}
-        className="flex h-10 min-w-0 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-mauve-300 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform"
+        className={SIDE_ROW}
       >
         <Hash
           aria-hidden="true"

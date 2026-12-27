@@ -9,7 +9,7 @@ import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
 import { newsOf, type News } from './follow/news';
 import { useFollowFile } from './follow/queries';
-import { follows, hasNews, isNew } from './follow/rule';
+import { awaited, closed, follows, hasNews, isNew } from './follow/rule';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
@@ -103,16 +103,13 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const filed = useFollowFile().file?.titles[itemId];
   // Дождавшееся помнит только файл (`waited`, а в день выхода — ещё вчерашнее `unreleased`),
   // как и список «Ждётся».
-  const awaited = Boolean(
-    news.unreleased || filed?.unreleased || filed?.waited,
-  );
-  const followed = mine ? follows(mine, awaited) : false;
+  const followed = mine
+    ? follows(mine, awaited(news) || awaited(filed))
+    : false;
   // Законченный сериал без новостей: следить не за чем, хоть правило «Топчика» и держит его.
   // Пока окно не ответило, о конце говорит память: выключатель не должен мелькнуть и исчезнуть.
   const over = data
-    ? (news.status === 'Ended' || news.status === 'Canceled') &&
-      !hasNews(news) &&
-      !filed?.now
+    ? closed(news.status) && !hasNews(news) && !filed?.now
     : media === 'tv' && card?.facts.ended != null && !hasNews(filed);
   // Выбор самого пользователя выключатель не прячет: иначе его не отменить.
   const switchable = Boolean(

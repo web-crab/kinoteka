@@ -6,7 +6,7 @@ import type { Catalog, Item } from './domain/types';
 import type { FollowFile } from './follow/job';
 import type { News } from './follow/news';
 import { useFollowFile } from './follow/queries';
-import { follows, isNew, waiting, type Waiting } from './follow/rule';
+import { awaited, follows, isNew, waiting, type Waiting } from './follow/rule';
 
 /**
  * Под слежкой ли запись каталога. Дождавшееся (`waited`) остаётся под слежкой и после выхода,
@@ -18,10 +18,7 @@ function followedIn(
   item: Item,
 ): boolean {
   const record = itemOf(catalog, item.id);
-  const news = file?.titles[item.id];
-  return record
-    ? follows(record, news?.unreleased === true || news?.waited === true)
-    : false;
+  return record ? follows(record, awaited(file?.titles[item.id])) : false;
 }
 
 /** Для карточки: новость записи под слежкой, пока её не видели. Список для этого не собирается. */

@@ -197,10 +197,22 @@ export function TitlePage(props: {
   const itemId = `${media}:${id}`;
   const services = useServices();
   const nav = useOverlay();
-  const title = useTitle(media, id, nav.item);
-  const { mine, base, card, data, noKey, error, parts, similar, coming } =
-    title;
-  const { news, followed, switchable, fresh, newsDay } = title;
+  const {
+    mine,
+    base,
+    card,
+    data,
+    noKey,
+    error,
+    parts,
+    similar,
+    coming,
+    news,
+    followed,
+    switchable,
+    fresh,
+    newsDay,
+  } = useTitle(media, id, nav.item);
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);

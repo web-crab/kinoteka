@@ -12,6 +12,14 @@ export function follows(item: Item, unreleased: boolean): boolean {
   );
 }
 
+/** Ждали невышедшим: не вышло или дождались (`waited`) — под слежкой и без слова пользователя. */
+export const awaited = (n: News | undefined): boolean =>
+  Boolean(n?.unreleased || n?.waited);
+
+/** Сериал закончен или закрыт: новых серий не будет. */
+export const closed = (status: string | undefined): boolean =>
+  status === 'Ended' || status === 'Canceled';
+
 /** Новое: есть `now` позже `seen`, а без него — позже дня `updated` или `added`. */
 export function isNew(item: Item, news: News | undefined): boolean {
   const day = news?.now?.day;
@@ -50,9 +58,7 @@ export function waiting(
   return items
     .flatMap((item) => {
       const news = titles[item.id];
-      return news &&
-        hasNews(news) &&
-        follows(item, news.unreleased === true || news.waited === true)
+      return news && hasNews(news) && follows(item, awaited(news))
         ? [{ item, news, fresh: isNew(item, news) }]
         : [];
     })

@@ -2,7 +2,8 @@ import { Hourglass } from 'lucide-react';
 import { useCatalogPlace } from '../../app/context';
 import { pickWait } from '../../shared/domain/place';
 import { useFollowing } from '../../shared/following';
-import { PlaceLink } from './PlaceLink';
+import { cx } from '../../shared/lib/cx';
+import { BAR_TAB, PlaceLink, SIDE_ROW } from './PlaceLink';
 
 /**
  * «Ждётся» над «Топ-250» в левой колонке, на компьютере: сколько нового — коралловым, затем
@@ -12,11 +13,7 @@ export function WaitRow() {
   const place = useCatalogPlace();
   const { list, fresh } = useFollowing();
   return (
-    <PlaceLink
-      to={pickWait(place)}
-      current={place.wait}
-      className="flex h-10 min-w-0 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-mauve-300 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-900 motion-safe:transition-transform"
-    >
+    <PlaceLink to={pickWait(place)} current={place.wait} className={SIDE_ROW}>
       <Hourglass
         aria-hidden="true"
         size={18}
@@ -43,7 +40,7 @@ export function WaitTab() {
     <PlaceLink
       to={pickWait(place)}
       current={place.wait}
-      className="group flex h-[58px] min-w-0 flex-col items-center justify-center gap-1 text-[11px] font-medium text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform lg:hidden"
+      className={cx(BAR_TAB, 'lg:hidden')}
     >
       <span className="relative flex-none">
         <Hourglass
