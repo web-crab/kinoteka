@@ -1,13 +1,12 @@
 import type { Card } from './card';
 import type { Item } from './types';
 
-/** How many similar titles the window shows. */
-const SHOWN = 10;
+/** Сколько похожих в окне. */
+const SHOWN = 5;
 
 /**
- * What «Похожее» chooses from: TMDB's one answer (recommendations and similar titles)
- * without the films of the collection and the titles of the catalog, by the whole id
- * (TMDB numbers films and series apart).
+ * Из чего выбирает «Похожее»: рекомендации TMDB без фильмов коллекции и записей каталога —
+ * по целому id (фильмы и сериалы TMDB нумерует отдельно).
  */
 export function similarPool(
   similar: readonly Item[],
@@ -18,8 +17,9 @@ export function similarPool(
 }
 
 /**
- * «Похожее»: the ten best cards of the pool (`useCards`) by IMDb's score. The sort is
- * stable: a tie keeps TMDB's order; a title without a score goes last.
+ * «Похожее»: пять лучших рекомендаций по оценке IMDb. Сортировка устойчивая: при равной
+ * оценке — порядок TMDB; без оценки — в конце. Порога нет: у фильмов он оставлял бы меньше
+ * пяти, а сериалы проходили бы почти все.
  */
 export function similarOf(pool: readonly Card[]): Card[] {
   return [...pool]

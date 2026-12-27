@@ -67,7 +67,10 @@ export interface TitleWindow {
   heads: Maker[];
   /** Первые 14 (два ряда по семь), персонаж — в sub. */
   cast: PersonRef[];
-  /** Рекомендации, затем похожие, без повторов: до 40, по странице тех и других. */
+  /**
+   * Рекомендации TMDB без повторов, в его порядке: до 20. Его же `similar` не берём: там
+   * совпадения жанров и ключевых слов, на фильм мало похожие.
+   */
   similar: Item[];
   collection: { id: number; name: string } | null;
   /** Фильмы коллекции по датам, открытый тоже; [] — коллекции нет. */
@@ -299,10 +302,7 @@ export function mapTitleWindow(
     writers.map((w) => maker(w, w.role)),
   );
   const seen = new Set<number>();
-  const similar = [
-    ...(raw.recommendations?.results ?? []),
-    ...(raw.similar?.results ?? []),
-  ]
+  const similar = (raw.recommendations?.results ?? [])
     .filter((x) => !seen.has(x.id) && Boolean(seen.add(x.id)))
     .map((x) => toItem(x, isMedia(x.media_type) ? x.media_type : media));
   const imdb =

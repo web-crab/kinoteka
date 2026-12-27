@@ -196,10 +196,7 @@ await each('Фильмы и сериалы', titles, async (title) => {
   if (!raw) return;
   full++;
   keepTitle(raw, media);
-  for (const t of [
-    ...(raw.recommendations?.results ?? []),
-    ...(raw.similar?.results ?? []),
-  ]) {
+  for (const t of raw.recommendations?.results ?? []) {
     keepTitle(t, mediaOf(t, media));
   }
   const people = [

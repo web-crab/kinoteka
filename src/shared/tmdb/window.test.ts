@@ -177,19 +177,16 @@ describe('mapTitleWindow', () => {
     );
   });
 
-  it('similar keeps every title once, recommendations first', () => {
+  it("similar is TMDB's recommendations in their order, every title once", () => {
     const raw = movie();
-    const many = Array.from({ length: 30 }, (_, i) => ({
-      id: 1000 + i,
+    const rec = (id: number) => ({
+      id,
       media_type: 'movie',
-      title: `Фильм ${i}`,
-    }));
-    raw.recommendations = { results: [many[0]!, many[1]!] };
-    raw.similar = { results: many };
+      title: `Фильм ${id}`,
+    });
+    raw.recommendations = { results: [rec(2), rec(1), rec(2), rec(3)] };
     const ids = mapTitleWindow(raw, 'movie').similar.map((i) => i.tmdb);
-    expect(ids).toHaveLength(30);
-    expect(new Set(ids).size).toBe(30);
-    expect(ids.slice(0, 3)).toEqual([1000, 1001, 1002]);
+    expect(ids).toEqual([2, 1, 3]);
   });
 
   it('episode time under or over an hour', () => {

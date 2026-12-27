@@ -9,8 +9,8 @@ import type {
 
 export interface TmdbClient {
   /**
-   * Films, series and people of a query, a page of twenty. With a year: the films released
-   * and the series first aired that year, the first twenty of each, no people.
+   * Фильмы, сериалы и люди по запросу, страница в двадцать. С годом — фильмы, вышедшие в нём,
+   * и сериалы, начавшиеся в нём: первые двадцать тех и других, без людей.
    */
   search(
     query: string,
@@ -20,9 +20,9 @@ export interface TmdbClient {
   person(id: number): Promise<TmdbPerson>;
   /** The films of one series («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
-  /** A season's episodes with their dates: a running series' schedule. */
+  /** Серии сезона с датами: расписание идущего сериала. */
   season(id: number, season: number): Promise<TmdbSeason>;
-  /** A season a person chose in the series' window: its plot and its regulars. */
+  /** Сезон, выбранный в окне сериала: его описание и постоянные актёры. */
   seasonWindow(id: number, season: number): Promise<TmdbSeason>;
 }
 
@@ -38,7 +38,7 @@ export class TmdbError extends Error {
 
 const API = 'https://api.themoviedb.org/3';
 
-/** TMDB API v3 in Russian. A v4 token (starts with eyJ) goes as Bearer, a v3 key as api_key. */
+/** TMDB API v3 на русском. Токен v4 (начинается с eyJ) идёт как Bearer, ключ v3 — в api_key. */
 export function createTmdbClient(opts: {
   key: string;
   fetch?: typeof fetch;
@@ -59,7 +59,7 @@ export function createTmdbClient(opts: {
         headers: bearer ? { Authorization: `Bearer ${opts.key}` } : {},
       });
     } catch (e) {
-      // fetch rejects with a TypeError when there is no network.
+      // Без сети fetch падает с TypeError.
       if (e instanceof TypeError) throw new TmdbError(0, 'Нет связи с TMDB');
       throw e;
     }
@@ -81,8 +81,8 @@ export function createTmdbClient(opts: {
           ...(page > 1 ? { page: String(page) } : {}),
         });
       }
-      // The search of all has no year: films and series are asked apart, each by its own
-      // year; the films first.
+      // У общего поиска нет года: фильмы и сериалы спрашиваются порознь, каждые по своему
+      // году; фильмы первыми.
       const [films, series] = await Promise.all([
         get<TmdbSearchResponse>('/search/movie', {
           ...params,
@@ -100,16 +100,15 @@ export function createTmdbClient(opts: {
         ],
       };
     },
-    // The age mark of a film is among its release dates; a series has its own ratings and
-    // keeps the IMDb id among the external ids. The frames come without a language: a
-    // frame with one has the title written on it. The videos in Russian and in English:
-    // asked in Russian alone, most titles have no trailer.
+    // Возраст фильма — среди дат выхода; у сериала свои оценки возраста, а номер IMDb — среди
+    // внешних. Кадры — без языка: на кадре с языком написано название. Видео — на русском и
+    // английском: на одном русском у большинства трейлера нет.
     details: (media, id) =>
       get(`/${media}/${id}`, {
         append_to_response:
           media === 'movie'
-            ? 'credits,recommendations,similar,release_dates,images,videos'
-            : 'credits,recommendations,similar,content_ratings,external_ids,images,videos',
+            ? 'credits,recommendations,release_dates,images,videos'
+            : 'credits,recommendations,content_ratings,external_ids,images,videos',
         include_image_language: 'null',
         include_video_language: 'ru,en',
       }),
