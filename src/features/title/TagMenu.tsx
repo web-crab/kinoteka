@@ -28,12 +28,15 @@ const COVERED = 'lg:[content-visibility:hidden]';
 /** Свою высоту браузер запоминает, пока ряд виден, поэтому `auto` здесь всегда. */
 const ROW = 'flex flex-wrap gap-1.5 [contain-intrinsic-height:auto_36px]';
 
+/** Окно и левая колонка; уведомления и заставка меню не закрывают. */
+const AROUND = '[data-window], header';
+
 /**
  * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
  * каталога с ним, шаг каталога над окном. «+ Тег» открывает меню: все теги каталога чипами,
  * белые те, что стоят на записи, и «Новый тег», тот же, что в колонке ({@link NewTag}).
  * Само поле при открытии меню фокус не берёт: на телевизоре выехала бы клавиатура.
- * Меню — не шаг истории: Esc, щелчок и Tab в другом месте окна закрывают только его,
+ * Меню — не шаг истории: Esc, щелчок и Tab в другом месте закрывают только его,
  * «Назад» уводит из окна вместе с меню.
  * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
  * телефоне — панель у нижнего края экрана.
@@ -83,14 +86,14 @@ export function TagMenu(props: { item: Item }) {
     (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
   }, [aim]);
 
-  // Щелчок или Tab в другом месте окна закрывает меню. Не левая колонка: переход
-  // к месту каталога сам закрывает окно вместе с меню.
+  // Щелчок или Tab в другом месте окна или в левой колонке закрывает меню: под настройками,
+  // открытыми оттуда, оно забирало бы их Esc.
   useEffect(() => {
     if (!open) return;
     const outside = (target: EventTarget | null) =>
       target instanceof Node &&
       !rootRef.current?.contains(target) &&
-      Boolean((target as Element).parentElement?.closest('[data-window]'));
+      Boolean((target as Element).parentElement?.closest(AROUND));
     const onDown = (e: PointerEvent) => {
       if (outside(e.target)) close();
     };
@@ -134,7 +137,7 @@ export function TagMenu(props: { item: Item }) {
           open &&
           to instanceof Element &&
           !e.currentTarget.contains(to) &&
-          to.closest('[data-window]')
+          to.closest(AROUND)
         ) {
           close();
         }

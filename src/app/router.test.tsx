@@ -1,5 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import fixture from '../backend/fixtures/catalog.json';
+import { deleteTag, fix } from '../shared/domain/catalog';
 import { cards as cardLinks, renderApp } from '../test/renderApp';
 import type { AppRouter } from './router';
 
@@ -102,6 +104,79 @@ it('a tag the catalog no longer has is no step to return to', async () => {
   await waitFor(() =>
     expect(at(router)).toMatchObject({ search: { kind: 'film' }, step: 0 }),
   );
+});
+
+it('«Назад» to an earlier search puts its query in the field, though the field has the focus', async () => {
+  const { user, router } = await renderApp({ path: '/?q=мат' });
+  await user.click(link(/^Топчик \d+$/));
+  await waitFor(() => expect(at(router).step).toBe(1));
+  await user.clear(searchbox());
+  await user.type(searchbox(), 'нолан');
+  await waitFor(() => expect(at(router).step).toBe(2));
+  act(() => router.history.back());
+  await waitFor(() => expect(at(router).step).toBe(1));
+  act(() => router.history.back());
+  await waitFor(() => expect(at(router).search).toEqual({ q: 'мат' }));
+  expect(searchbox()).toHaveFocus();
+  await waitFor(() => expect(searchbox()).toHaveValue('мат'));
+});
+
+it('own titles unfolded in the search are unfolded again after «Назад»', async () => {
+  const { user, router } = await renderApp({ path: '/?q=а' });
+  await user.click(screen.getByRole('button', { name: /^Все \d+/ }));
+  await user.click(link(/^Топчик \d+$/));
+  await waitFor(() => expect(at(router).step).toBe(1));
+  act(() => router.history.back());
+  expect(
+    await screen.findByRole('button', { name: /^Свернуть/ }),
+  ).toBeVisible();
+});
+
+describe('«Назад» always changes the screen, a tag gone from the catalog too', () => {
+  const drop = (services: Awaited<ReturnType<typeof renderApp>>['services']) =>
+    act(() => services.catalog.change(deleteTag('пересмотреть'), 'Удалён тег'));
+  const TAG = '/?tag=["пересмотреть"]';
+
+  it('the list shown in place of the tag is not shown twice', async () => {
+    const { router, services } = await renderApp({
+      path: TAG,
+      beneath: ['/', '/?st=liked'],
+      view: { st: 'liked' },
+    });
+    drop(services);
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
+    );
+  });
+
+  it('nothing before that list: the home page', async () => {
+    const { router, services } = await renderApp({
+      path: '/?st=liked',
+      beneath: [TAG],
+      view: { st: 'liked' },
+    });
+    drop(services);
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
+    );
+  });
+
+  it('from a window it is the list under the window', async () => {
+    const { router } = await renderApp({
+      path: '/movie/603?st=liked',
+      beneath: ['/', '/?st=liked'],
+    });
+    act(() => router.history.back());
+    await waitFor(() =>
+      expect(at(router)).toEqual({
+        path: '/',
+        search: { st: 'liked' },
+        step: 1,
+      }),
+    );
+  });
 });
 
 it('an address with a query opens the search with it', async () => {
@@ -536,6 +611,26 @@ describe('the home page', () => {
     );
     expect(await shelf('Недавние')).toBeVisible();
   });
+
+  it.each([0, 0.99])(
+    'the dice over a window never rolls the title of that window (%s)',
+    async (random) => {
+      wide();
+      vi.spyOn(Math, 'random').mockReturnValue(random);
+      const catalog = fix(structuredClone(fixture));
+      catalog.items = catalog.items.filter((i) =>
+        ['movie:157336', 'movie:129'].includes(i.id),
+      );
+      const { user, router } = await renderApp({
+        path: '/movie/129',
+        catalog,
+      });
+      await user.click(screen.getByRole('button', { name: /^Случайно/ }));
+      await waitFor(() =>
+        expect(at(router)).toMatchObject({ path: '/movie/157336', step: 1 }),
+      );
+    },
+  );
 
   it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
     const { user, router, services } = await renderApp({ path: '/' });

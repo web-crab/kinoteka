@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router';
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useCatalogPlace } from '../../app/context';
@@ -12,11 +13,22 @@ export function SearchBox() {
   const { searching, q, top } = useCatalogPlace();
   const open = useSearchFor();
   const inputRef = useRef<HTMLInputElement>(null);
+  const { history } = useRouter();
+  // Последний переход — по истории, а не набор.
+  const travelled = useRef(false);
+  useEffect(
+    () =>
+      history.subscribe(({ action }) => {
+        travelled.current = action.type !== 'PUSH' && action.type !== 'REPLACE';
+      }),
+    [history],
+  );
   // Запрос, пришедший со стороны («Назад», недавний запрос), встаёт в поле; пока в нём
-  // печатают, поле впереди адреса и остаётся как есть.
+  // печатают, поле впереди адреса и остаётся как есть. «Назад» фокус из поля не уводит.
   useEffect(() => {
     const field = inputRef.current;
-    if (field && searching && document.activeElement !== field) field.value = q;
+    if (!field || !searching) return;
+    if (travelled.current || document.activeElement !== field) field.value = q;
   }, [searching, q]);
   return (
     // На компьютере это первая строка колонки, всегда на плашке; у поиска и у топа, куда

@@ -1,7 +1,8 @@
+import { useRouter } from '@tanstack/react-router';
 import { Dices } from 'lucide-react';
 import { useRef } from 'react';
 import { useCatalog } from '../../app/context';
-import { titleTo, useOpen } from '../../app/overlay';
+import { titleTo, useOpen, windowPath } from '../../app/overlay';
 import { roll } from '../../shared/domain/dice';
 import { visibleItems } from '../../shared/domain/filters';
 import type { View } from '../../shared/domain/types';
@@ -10,12 +11,13 @@ import { cx } from '../../shared/lib/cx';
 const LATER: View = { st: 'later', kd: 'all' };
 
 /**
- * The dice by the logo: opens the window of a title of «Напотом» at random, any type,
- * never the same twice in a row. Nothing in «Напотом»: no dice.
+ * Кубик у логотипа: открывает окно случайной записи из «Напотом», любого типа, не ту же
+ * дважды подряд и не ту, чьё окно уже открыто. В «Напотом» пусто — кубика нет.
  */
 export function Dice(props: { className?: string }) {
   const { catalog } = useCatalog();
   const open = useOpen();
+  const router = useRouter();
   const last = useRef<string>(undefined);
   const items = visibleItems(catalog, LATER);
   if (!items.length) return null;
@@ -29,7 +31,9 @@ export function Dice(props: { className?: string }) {
         props.className,
       )}
       onClick={() => {
-        const item = roll(items, Math.random, last.current);
+        const { pathname } = router.latestLocation;
+        const others = items.filter((i) => windowPath(titleTo(i)) !== pathname);
+        const item = roll(others, Math.random, last.current);
         if (!item) return;
         last.current = item.id;
         open(titleTo(item), item);

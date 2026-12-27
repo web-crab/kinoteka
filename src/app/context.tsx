@@ -1,11 +1,9 @@
-/* eslint-disable react-refresh/only-export-components -- the provider and its hooks belong together */
+/* eslint-disable react-refresh/only-export-components -- провайдер и его хуки — вместе */
 import { rootRouteId, useSearch } from '@tanstack/react-router';
 import { createContext, use, type ReactNode } from 'react';
-import { hasTag } from '../shared/domain/catalog';
 import {
-  pickList,
   readCatalogSearch,
-  toPlace,
+  shownPlace,
   type CatalogPlace,
 } from '../shared/domain/place';
 import type { Recent } from '../shared/domain/recent';
@@ -44,11 +42,10 @@ export function useRecent(): [
 }
 
 /**
- * Where the catalog is, by the address: a list, a tag's list or the search, the type and
- * the query. A bare address shows the home page. A tag the catalog no longer has (deleted
- * or renamed under its open list) is no list: the last one shows. Only the catalog's own
- * part of the address counts: a window's (the person's order) leaves the catalog under it
- * as it was.
+ * Где каталог, по адресу: список, список тега или поиск, тип и запрос. Пустой адрес —
+ * главная. Тег, которого в каталоге больше нет (удалён или переименован под открытым
+ * списком), — не список: на его месте последний (`shownPlace`). Считается только своя часть
+ * адреса: часть окна (порядок у человека) оставляет каталог под ним как был.
  */
 export function useCatalogPlace(): CatalogPlace {
   const search = useSearch({
@@ -58,10 +55,7 @@ export function useCatalogPlace(): CatalogPlace {
   });
   const last = useStore(useServices().view);
   const { catalog } = useCatalog();
-  const place = toPlace(search, last);
-  return place.tag === undefined || hasTag(catalog, place.tag)
-    ? place
-    : pickList(place, place.view.st);
+  return shownPlace(search, last, catalog);
 }
 
 export function useCatalog(): CatalogState {

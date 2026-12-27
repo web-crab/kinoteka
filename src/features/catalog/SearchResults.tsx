@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useCfg, useRecent } from '../../app/context';
+import { useStepFlag } from '../../app/useStepFlag';
 import { useCards } from '../../shared/cards';
 import { addTitle } from '../../shared/domain/recent';
 import type { Card } from '../../shared/domain/card';
@@ -40,7 +41,7 @@ const WIDEST = 5;
 function OwnRow(props: { cards: readonly Card[]; onOpen(item: Item): void }) {
   const { cards } = props;
   const [columns, grid] = useColumns();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useStepFlag('own');
   // Пока сетка не измерена (до первой отрисовки) — не больше самого широкого ряда: своих
   // записей на одну букву сотни.
   const row = columns || Math.min(cards.length, WIDEST);

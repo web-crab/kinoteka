@@ -212,3 +212,20 @@ it('a click elsewhere in the window closes the menu', async () => {
   await waitFor(() => expect(menu()).toBeNull());
   expect(at(router)).toEqual({ path: '/movie/603', step: 0 });
 });
+
+it('the settings opened from the left column close the menu: Esc is theirs', async () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: true,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+  const { user, router } = await renderApp({ path: '/movie/603' });
+  await openMenu(user);
+  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  await waitFor(() => expect(at(router).path).toBe('/movie/603/settings'));
+  expect(menu()).toBeNull();
+});

@@ -1,3 +1,4 @@
+import { hasTag } from './catalog';
 import { DEFAULT_VIEW } from './filters';
 import { isKindFilter, isStatus } from './labels';
 import {
@@ -9,7 +10,7 @@ import {
   type Refine,
   type RefineSearch,
 } from './refine';
-import type { Kind, KindFilter, Status, View } from './types';
+import type { Catalog, Kind, KindFilter, Status, View } from './types';
 
 /**
  * Каталог в адресе: список, список тега или поиск, тип и запрос; или 250 лучших по оценке
@@ -126,6 +127,18 @@ export function toPlace(s: CatalogSearch, last: View): CatalogPlace {
       ? { view: { st: s.st ?? DEFAULT_VIEW.st, kd }, searching: false, q: '' }
       : { view: { st: last.st, kd }, searching: false, q: '', tag };
   return withRefine(place, s, s.by ?? 'recent');
+}
+
+/** Место на экране: тега, которого в каталоге больше нет, — последний список. */
+export function shownPlace(
+  s: CatalogSearch,
+  last: View,
+  catalog: Catalog,
+): CatalogPlace {
+  const place = toPlace(s, last);
+  return place.tag === undefined || hasTag(catalog, place.tag)
+    ? place
+    : pickList(place, place.view.st);
 }
 
 /** Адрес места, полностью. */
