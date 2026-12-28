@@ -61,9 +61,8 @@ export function LoginPage(props: { box: SealedBox }) {
         ref={formRef}
         aria-label="Вход"
         autoComplete="on"
-        // Шириной с логотип; на узком телефоне чуть шире него.
         className={cx(
-          'login-form absolute inset-x-0 top-[calc(50%-4px)] mx-auto w-[max(min(380px,64vw),264px)] transition-opacity duration-200',
+          'login-form absolute inset-x-0 top-[calc(50%-4px)] mx-auto w-80 max-w-[calc(100%-32px)] transition-opacity duration-200',
           step === 'done' && 'opacity-0',
         )}
         onSubmit={(e) => {
@@ -106,7 +105,8 @@ export function LoginPage(props: { box: SealedBox }) {
             // Коралловая, когда есть что отправить: это знает браузер, поле неуправляемое.
             className="absolute top-2 right-2 grid size-10 place-items-center rounded-xl bg-accent text-mauve-950 peer-placeholder-shown:bg-mauve-800 peer-placeholder-shown:text-mauve-400 active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform"
           >
-            <ArrowRight aria-hidden="true" size={20} strokeWidth={2.2} />
+            {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
+            <ArrowRight aria-hidden="true" size={20} strokeWidth={2.6} />
           </button>
         </div>
         <p

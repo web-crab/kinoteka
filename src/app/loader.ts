@@ -33,10 +33,14 @@ const rest = () =>
 
 const letters = () => loader?.querySelectorAll<HTMLElement>('.ld-w') ?? [];
 
-/** Волна бежит, пока чего-то ждут; остановленная, она доводит каждую букву до места. */
-export function setWave(on: boolean): void {
-  if (on !== calm) return;
+/**
+ * Волна бежит, пока чего-то ждут; остановленная, она доводит каждую букву до места, а не
+ * начатая уже не начнётся. Через сколько миллисекунд буквы встанут, говорит ответ.
+ */
+export function setWave(on: boolean): number {
+  if (on !== calm) return 0;
   calm = !on;
+  let left = 0;
   for (const letter of letters()) {
     if (on) {
       letter.style.animation = 'none';
@@ -50,11 +54,14 @@ export function setWave(on: boolean): void {
       if (at?.currentIteration == null) wave.cancel();
       else {
         // Буква на месте в начале и в середине круга.
-        const half = (at.progress ?? 0) <= 0.5 ? 0.5 : 1;
+        const progress = at.progress ?? 0;
+        const half = progress <= 0.5 ? 0.5 : 1;
         wave.effect?.updateTiming({ iterations: at.currentIteration + half });
+        left = Math.max(left, (half - progress) * Number(at.duration));
       }
     }
   }
+  return left;
 }
 
 /** Логотип на экране; убранный (вышли из кинотеки) собирается заново. */
@@ -75,18 +82,17 @@ export function showLoader(): void {
 }
 
 /**
- * Экран входа: собравшись, логотип приподнимается и замирает, под ним — поле. Через сколько
+ * Экран входа: волны нет, и собравшийся логотип приподнимается, под ним — поле. Через сколько
  * миллисекунд ему появиться, говорит ответ.
  */
 export function showLogin(): number {
   const mine = ++turn;
   if (!loader) return 0;
   show(loader);
+  busyTill = Math.max(busyTill, performance.now() + setWave(false));
   const ms = rest();
   void wait(ms).then(() => {
-    if (turn !== mine) return;
-    loader.classList.add('login');
-    setWave(false);
+    if (turn === mine) loader.classList.add('login');
   });
   return ms;
 }
