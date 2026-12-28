@@ -12,7 +12,7 @@ it('the prizes together: the wins of all; nominations only when nothing was won'
     count: 12,
     text: 'Оскар 7, Золотой глобус 5',
   });
-  expect(awards?.list).toHaveLength(3);
+  expect(awards?.list.map((a) => a.name)).toEqual(['oscar', 'globe']);
   expect(
     toAwards([toAward('oscar', false, 2), toAward('globe', false, 3)]),
   ).toMatchObject({
@@ -21,13 +21,4 @@ it('the prizes together: the wins of all; nominations only when nothing was won'
     text: 'номинации: Оскар 2, Золотой глобус 3',
   });
   expect(toAwards([])).toBeNull();
-});
-
-it('the prizes won stand before the ones only nominated for, else in their order', () => {
-  const awards = toAwards([
-    toAward('oscar', false, 1),
-    toAward('globe', true, 1),
-    toAward('emmy', true, 2),
-  ]);
-  expect(awards?.list.map((a) => a.name)).toEqual(['globe', 'emmy', 'oscar']);
 });

@@ -15,8 +15,8 @@ export interface Award {
   /** true — взята `count` раз; false — `count` номинаций и ни одной победы. */
   won: boolean;
   count: number;
-  /** Взятые и номинации без победы; нет — у «Оскаров» из прежнего файла памяти. */
-  categories?: { wins: readonly string[]; noms: readonly string[] };
+  /** Взятые, а без побед — номинации; нет — у «Оскаров» из прежнего файла памяти. */
+  categories?: readonly string[];
 }
 
 /** Одна награда человека: взятая или номинация. */
@@ -46,7 +46,7 @@ export interface Awards {
   count: number;
   /** Что посчитано, для программы чтения с экрана: «Оскар 7, Золотой глобус 5», «номинации: Оскар 2». */
   text: string;
-  /** Сначала взятые премии, потом те, где одни номинации. */
+  /** Посчитанные премии: взятые, а побед нет — все, где номинации. */
   list: readonly Award[];
 }
 
@@ -54,16 +54,15 @@ export interface Awards {
 export function toAwards(list: readonly Award[]): Awards | null {
   if (!list.length) return null;
   const wins = list.filter((a) => a.won);
-  const lost = list.filter((a) => !a.won);
   const won = wins.length > 0;
-  const counted = won ? wins : lost;
+  const counted = won ? wins : list;
   return {
     won,
     count: counted.reduce((sum, a) => sum + a.count, 0),
     text:
       (won ? '' : 'номинации: ') +
       counted.map((a) => `${AWARD_NAMES[a.name]} ${a.count}`).join(', '),
-    list: [...wins, ...lost],
+    list: counted,
   };
 }
 
