@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <!-- Фон до CSS приложения, без белой вспышки. Цвета — только `var(--color-…)`: значения из палитры подставляет сборка (paletteInHtml в vite-plugins). Только html: стиль вне слоёв перебил бы body из @layer base. -->
-    <style>html{background:var(--color-mauve-950);color-scheme:dark}</style>
+    <style>html{background:var(--color-mauve-950);color-scheme:dark;scrollbar-gutter:stable}html:has(#loader:not(.out)){overflow:hidden}</style>
+    <!-- Место под полосу прокрутки есть всегда, а самой полосы под загрузкой нет: иначе на телевизоре она появлялась вместе со страницей и сдвигала логотип. -->
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"

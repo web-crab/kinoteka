@@ -31,3 +31,29 @@ test('the loader stays until the pictures on screen are there', async ({
   send();
   await expect(loader).toHaveCount(0);
 });
+
+test('after a logout the letters stand still over the password again', async ({
+  page,
+}) => {
+  await page.addInitScript(() => sessionStorage.setItem('loader', 'on'));
+  const loader = page.locator('#loader');
+  const running = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('.ld-w')]
+          .flatMap((letter) => letter.getAnimations())
+          .filter((wave) => wave.playState === 'running').length,
+    );
+  await page.goto('later');
+  for (let i = 0; i < 2; i++) {
+    await expect(loader).toHaveClass('login');
+    await expect.poll(running).toBe(0);
+    await login(page);
+    await expect(loader).toHaveCount(0);
+    await page.getByRole('link', { name: 'Настройки' }).click();
+    await page.getByRole('button', { name: 'Выйти на этом' }).click();
+    await page.getByRole('button', { name: 'Точно выйти?' }).click();
+  }
+  await expect(loader).toHaveClass('login');
+  await expect.poll(running).toBe(0);
+});

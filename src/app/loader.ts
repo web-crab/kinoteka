@@ -77,6 +77,9 @@ function show(on: HTMLElement) {
   if (on.isConnected) return;
   on.classList.remove('out');
   document.body.append(on);
+  // Вставленный заново элемент браузер анимирует с начала: и волну, которую останавливали.
+  for (const letter of letters()) letter.style.animationDelay = '';
+  calm = false;
   busyTill = performance.now() + INTRO;
 }
 

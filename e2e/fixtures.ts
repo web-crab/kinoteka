@@ -15,7 +15,10 @@ export const test = base.extend({
     await context.addInitScript(() =>
       document.addEventListener('DOMContentLoaded', () => {
         if (sessionStorage.getItem('loader')) return;
-        document.getElementById('loader')!.style.display = 'none';
+        const loader = document.getElementById('loader')!;
+        loader.style.display = 'none';
+        // Уходящий: страницу под ним можно листать.
+        loader.classList.add('out');
       }),
     );
     await provide(context);

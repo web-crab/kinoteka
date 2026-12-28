@@ -28,9 +28,6 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
-  html:has(dialog[open]) {
-    overflow: hidden;
-  }
   body {
     margin: 0;
     background: var(--color-mauve-950);
@@ -214,6 +211,13 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
+}
+
+/* Вне слоёв, как и стиль html в index.html: слой он перебил бы. Диалог ложится и на место
+   полосы прокрутки. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 /* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
