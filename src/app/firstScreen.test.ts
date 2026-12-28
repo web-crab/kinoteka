@@ -113,6 +113,36 @@ describe('firstScreen', () => {
     ).toBe(87);
   });
 
+  it('waits for the TMDB answers of the page, but no longer than the limit', async () => {
+    vi.useFakeTimers();
+    const { services, pull, memory, drawn } = setup();
+    const ask = (key: string, answer: Promise<void>) =>
+      void services.queryClient.prefetchQuery({
+        queryKey: ['tmdb', key],
+        queryFn: () => answer.then(() => key),
+      });
+    const film = deferred();
+    drawn();
+    ask('film', film.promise);
+    let done = false;
+    void firstScreen(services, { limit: 8000 }).then(() => (done = true));
+    pull.resolve();
+    memory.resolve();
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(done).toBe(false);
+    film.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(true);
+
+    done = false;
+    ask('silent', new Promise(() => {}));
+    void firstScreen(services, { limit: 8000 }).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+  });
+
   it('without the network shows what there is', async () => {
     const { services, pull, memory, drawn } = setup({ fail: true });
     drawn();

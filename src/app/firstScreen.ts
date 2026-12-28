@@ -14,18 +14,29 @@ export async function loadMemory(services: Services): Promise<void> {
   await queryClient.prefetchQuery(memoryOptions(github, memoryDisk, repo));
 }
 
+/** Как часто смотреть, пришли ли ответы TMDB, мс. */
+const LOOK = 50;
+
 /**
  * Готово, когда для первого экрана есть все данные: прочитана память IMDb (жанры, оценки,
- * годы и длина каждой карточки) и каталог пришёл с GitHub; его загрузку уже начал AuthGate.
- * Без сети — то, что лежит на устройстве. Сеть, которая не отвечает, ждут не дольше `limit`.
- * Картинок здесь ещё нет: их ждёт `picturesReady`.
+ * годы и длина каждой карточки), каталог пришёл с GitHub (его загрузку уже начал AuthGate) и
+ * TMDB ответил на то, о чём страница уже спросила: без ответа фильма его страница пуста.
+ * Без сети — то, что лежит на устройстве. Сеть, которая не отвечает, ждут не дольше `limit`
+ * на всё вместе. Картинок здесь ещё нет: их ждёт `picturesReady`.
  */
-export function firstScreen(
+export async function firstScreen(
   services: Services,
   { limit = 8000 }: { limit?: number } = {},
 ): Promise<void> {
-  return Promise.race([
-    Promise.all([loadMemory(services), services.catalog.idle()]).then(() => {}),
-    sleep(limit),
-  ]);
+  const { catalog, queryClient, restored } = services;
+  let late = false;
+  const data = async () => {
+    // Запросы страницы стоят, пока не прочитана копия с диска (`restored`).
+    await Promise.all([loadMemory(services), catalog.idle(), restored]);
+    while (!late && queryClient.isFetching({ queryKey: ['tmdb'] })) {
+      await sleep(LOOK);
+    }
+  };
+  await Promise.race([data(), sleep(limit)]);
+  late = true;
 }
