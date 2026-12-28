@@ -7,11 +7,11 @@ const NONE = { src: '', times: 0 };
 
 /**
  * Картинка TMDB: ленивая (кроме `eager`), украшение, с CORS, чтобы её мог хранить service
- * worker, и никогда не битая. CDN TMDB отдаёт Access-Control-Allow-Origin только запросу с Origin, а Vary:
- * Origin не пишет, и так на год: картинка, однажды загруженная без CORS (постеры старого
- * сайта в w342 и w185, его люди в w185), с CORS из кэша браузера не берётся. Поэтому
- * незагрузившаяся пробуется ещё раз без CORS, а потом уступает место `fallback` — пока не
- * вернётся пропавшая сеть.
+ * worker, и никогда не битая. CDN TMDB отдаёт Access-Control-Allow-Origin только запросу с
+ * Origin, а Vary: Origin не пишет, и так на год: картинка, однажды загруженная без CORS
+ * (постеры старого сайта в w342 и w185, его люди в w185), с CORS из кэша браузера не берётся.
+ * Поэтому незагрузившаяся пробуется ещё раз без CORS, а потом уступает место `fallback` — пока
+ * не вернётся пропавшая сеть.
  */
 export function TmdbImage(props: {
   src: string;
@@ -25,6 +25,8 @@ export function TmdbImage(props: {
    * `auto` в `sizes` есть только у ленивых, здесь работают запасные ступени.
    */
   eager?: boolean;
+  /** Самая большая картинка экрана — раньше остальных. */
+  fetchPriority?: 'high';
 }) {
   // Неудачи считаются для одного адреса: другая картинка начинает заново.
   const [failed, setFailed] = useState(NONE);
@@ -46,6 +48,7 @@ export function TmdbImage(props: {
       sizes={props.sizes}
       alt=""
       loading={props.eager ? 'eager' : 'lazy'}
+      fetchPriority={props.fetchPriority}
       decoding="async"
       crossOrigin={times === 0 ? 'anonymous' : undefined}
       onError={() => setFailed({ src: props.src, times: times + 1 })}

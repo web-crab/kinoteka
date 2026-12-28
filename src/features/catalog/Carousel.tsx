@@ -2,10 +2,12 @@ import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
+import type { ImageSize } from '../../backend/types';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { titleSize } from '../../shared/ui/titleSize';
+import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { GOOD } from './PosterInfo';
 
 const ARROW =
@@ -24,25 +26,38 @@ function Slide(props: {
   const { backend } = useServices();
   const { card, frame } = props;
   const { item, rating } = card;
+  const url = (size: ImageSize) => backend.imageUrl(frame ?? '', size);
+  const picture = frame && {
+    src: url('w1280'),
+    // w1920 — широкому или плотному экрану: w1280, растянутый на карусель компьютера, мылит.
+    // Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только экрану, где
+    // карусель шире 1920 точек: телевизору он ничего не добавляет.
+    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`,
+    sizes: '(max-width: 1023px) 100vw, calc(100vw - 300px)',
+    className: 'absolute inset-0 size-full object-cover object-[center_25%]',
+  };
   return (
     <div
       inert={!props.shown}
       className="relative h-full w-full flex-none snap-center overflow-hidden"
     >
-      {frame && (
-        <img
-          alt=""
-          aria-hidden="true"
-          // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта,
-          // а не когда он выезжает. Первый — самая большая картинка страницы.
-          fetchPriority={props.first ? 'high' : 'auto'}
-          decoding="async"
-          src={backend.imageUrl(frame, 'w1280')}
-          // Кадр как он есть у TMDB (от 1920 px) — широкому или плотному экрану: w1280,
-          // растянутый на карусель компьютера, мылит.
-          srcSet={`${backend.imageUrl(frame, 'w780')} 780w, ${backend.imageUrl(frame, 'w1280')} 1280w, ${backend.imageUrl(frame, 'original')} 1920w`}
-          sizes="(max-width: 1023px) 100vw, calc(100vw - 300px)"
-          className="absolute inset-0 size-full object-cover object-[center_25%]"
+      {picture && (
+        // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
+        // когда он выезжает. Первый — самая большая картинка страницы.
+        <TmdbImage
+          {...picture}
+          eager
+          fetchPriority={props.first ? 'high' : undefined}
+          // Не загрузилась — то же место занимает `src`: w1920 нет в документации TMDB, и он
+          // может пропасть.
+          fallback={
+            <TmdbImage
+              {...picture}
+              eager
+              srcSet={picture.src}
+              fallback={null}
+            />
+          }
         />
       )}
       {/* Темно только там, где слова: слева внизу. Остальной кадр как есть. */}
