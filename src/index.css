@@ -231,6 +231,36 @@
   }
 }
 
+/* Баннер похожего (`SimilarLead`): навели на то, что ведёт на фильм, — кадр ближе, а его свет
+   на фоне ярче. На «Напотом» — нет: она никуда не ведёт. На телефоне наведения нет, а
+   прилипшее после касания осталось бы гореть. */
+.lead-shade {
+  opacity: 0.42;
+  transition: opacity 300ms ease-out;
+  will-change: opacity;
+}
+.lead:has(a:focus-visible) .lead-shade {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .lead:has(a:hover) .lead-shade {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lead-frame {
+    transition: scale 300ms ease-out;
+  }
+  .lead:has(a:focus-visible) .lead-frame {
+    scale: 1.04;
+  }
+  @media (hover: hover) {
+    .lead:has(a:hover) .lead-frame {
+      scale: 1.04;
+    }
+  }
+}
+
 /* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
    следующую. Не у тех, кто просил меньше движения: у них карусель стоит. */
 @keyframes carousel-bar {

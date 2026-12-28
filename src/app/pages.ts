@@ -39,6 +39,8 @@ export const similarTo = (item: Item) => ({
   to: '/$media/$id/similar' as const,
   params: { media: item.media, id: item.tmdb },
   state: { item },
+  // Наведение и фокус начинают запрос заранее, как у ссылки на фильм.
+  preload: 'intent' as const,
 });
 
 /**

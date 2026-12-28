@@ -55,7 +55,12 @@ function once(data: InfiniteData<Portion>): Suggestion[][] {
   );
 }
 
-function similarOptions(tmdb: TmdbClient | null, media: Media, id: number) {
+/** Запрос страницы похожего; его же начинает заранее её маршрут. */
+export function similarOptions(
+  tmdb: TmdbClient | null,
+  media: Media,
+  id: number,
+) {
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'similar', media, id],
     queryFn: tmdb
@@ -99,6 +104,8 @@ export interface SimilarList {
   more: (() => void) | null;
   loadingMore: boolean;
   error: Error | null;
+  /** Первая порция не пришла: спросить снова. */
+  retry(): void;
 }
 
 /**
@@ -142,5 +149,6 @@ export function useSimilarList(
     more: answer.hasNextPage ? () => void answer.fetchNextPage() : null,
     loadingMore: answer.isFetchingNextPage,
     error: answer.error,
+    retry: () => void answer.refetch(),
   };
 }

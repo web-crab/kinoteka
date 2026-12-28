@@ -21,6 +21,7 @@ import {
   readList,
   readSimilar,
 } from '../shared/domain/place';
+import { similarOptions } from '../shared/similar';
 import { tmdbOf } from '../shared/sources';
 import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
@@ -138,6 +139,16 @@ const similarRoute = createRoute({
   path: '$media/$id/similar',
   params: { parse: titleParams },
   validateSearch: readSimilar,
+  loader: ({ context: { services }, params: { media, id } }) => {
+    const tmdb = tmdbOf(services);
+    if (!tmdb) return;
+    afterDisk(services, () => {
+      const { queryClient } = services;
+      // Название и части коллекции — из ответа окна.
+      queryClient.query(titleOptions(tmdb, media, id)).catch(ignore);
+      queryClient.infiniteQuery(similarOptions(tmdb, media, id)).catch(ignore);
+    });
+  },
 });
 
 // Кадры и трейлер ложатся поверх страницы, и она остаётся под ними.

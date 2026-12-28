@@ -29,7 +29,7 @@ export function TitleLink(props: {
   current?: boolean;
   /** Открывается вместо страницы на экране, на её шаге истории: «Назад» её минует. */
   replace?: boolean;
-  /** Вторая ссылка туда же (кадр рядом с кнопкой): пульт, Tab и чтение с экрана её обходят. */
+  /** Ещё одна ссылка туда же (название, кадр рядом с кнопкой): пульт и Tab её обходят. */
   twin?: boolean;
   /** Зовётся, когда ссылка открывает страницу здесь, а не в новой вкладке. */
   onOpen?(): void;
@@ -52,7 +52,7 @@ export function TitleLink(props: {
       replace={replace}
       preload="intent"
       className={className}
-      {...(props.twin && { tabIndex: -1, 'aria-hidden': true })}
+      tabIndex={props.twin ? -1 : undefined}
       onClick={(e) => {
         if (ownClick(e)) props.onOpen?.();
       }}

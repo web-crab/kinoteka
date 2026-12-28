@@ -64,8 +64,9 @@ function Later({ card }: { card: Card }) {
 /**
  * Лучшее из похожего баннером над списком, от фильтров не зависит. Вид «Цвет кадра» (выбор
  * пользователя 28.12.2026): фон — тот же кадр, размытый и притушенный до 35 %, резкий стоит
- * рядом целиком. Жанра и места в топе нет: жанр у похожего почти всегда тот же, а место
- * повторяет оценку.
+ * рядом целиком. Всё, что ведёт на фильм (название, кадр, «Подробнее»), под указателем и в
+ * фокусе отвечает одинаково: кадр ближе, его свет на фоне ярче. Жанра и места в топе нет: жанр
+ * у похожего почти всегда тот же, а место повторяет оценку.
  */
 export function SimilarLead(props: {
   card: Card;
@@ -80,12 +81,12 @@ export function SimilarLead(props: {
   return (
     <section
       aria-label={item.title}
-      className="relative mb-6 overflow-hidden rounded-2xl lg:mb-7"
+      className="lead relative mb-6 overflow-hidden rounded-2xl lg:mb-7"
     >
       {/* Запас по краям: у края размытие смешалось бы с пустотой и посветлело. */}
       <div
         aria-hidden="true"
-        className="absolute -inset-16 blur-3xl brightness-35 saturate-[1.35]"
+        className="absolute -inset-16 blur-3xl brightness-60 saturate-[1.35]"
       >
         <TmdbImage
           src={src('w300')}
@@ -95,6 +96,12 @@ export function SimilarLead(props: {
           className="size-full object-cover"
         />
       </div>
+      {/* 60 % под ней дают 35 %. Кадр «зажигается», когда она светлеет (index.css): гаснет
+          непрозрачность, а размытие второй раз не считается. */}
+      <div
+        aria-hidden="true"
+        className="lead-shade absolute inset-0 bg-black"
+      />
       <div className="relative flex flex-col-reverse gap-4 p-3 pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9">
         <div className="flex min-w-0 flex-col gap-3 max-lg:px-1.5 lg:gap-4 lg:py-3">
           <h3
@@ -103,7 +110,9 @@ export function SimilarLead(props: {
               titleSize(item.title),
             )}
           >
-            {item.title}
+            <TitleLink title={item} item={item} twin className="no-underline">
+              {item.title}
+            </TitleLink>
           </h3>
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[15px] text-mauve-100 lg:text-base @min-[1400px]:text-lg">
             {rating !== undefined && (
@@ -136,10 +145,7 @@ export function SimilarLead(props: {
               item={item}
               className={buttonClass(
                 'ghost',
-                cx(
-                  'on-fill bg-mauve-50! text-mauve-950! hover:bg-mauve-200!',
-                  BUTTON,
-                ),
+                cx('bg-mauve-50! text-mauve-950! hover:bg-mauve-200!', BUTTON),
               )}
             >
               Подробнее
@@ -147,21 +153,23 @@ export function SimilarLead(props: {
             <Later card={card} />
           </div>
         </div>
-        <TitleLink
-          title={item}
-          item={item}
-          twin
-          className="relative block aspect-video overflow-hidden rounded-xl"
-        >
-          <TmdbImage
-            src={src('w1280')}
-            srcSet={`${src('w780')} 780w, ${src('w1280')} 1280w`}
-            sizes="(max-width: 1023px) calc(100vw - 56px), calc(54vw - 190px)"
-            fallback={null}
-            className="size-full object-cover"
-          />
-          <span className="absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset" />
-        </TitleLink>
+        <div aria-hidden="true">
+          <TitleLink
+            title={item}
+            item={item}
+            twin
+            className="relative block aspect-video overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out active:scale-[0.99]"
+          >
+            <TmdbImage
+              src={src('w1280')}
+              srcSet={`${src('w780')} 780w, ${src('w1280')} 1280w`}
+              sizes="(max-width: 1023px) calc(100vw - 56px), calc(54vw - 190px)"
+              fallback={null}
+              className="lead-frame size-full object-cover"
+            />
+            <span className="absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset" />
+          </TitleLink>
+        </div>
       </div>
       <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />
     </section>
