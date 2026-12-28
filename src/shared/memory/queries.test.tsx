@@ -108,7 +108,9 @@ it('no copy yet: the file is waited for and kept, already read', async () => {
   const disk = inMemoryDisk();
   const github = githubWith(async () => ({ sha: 's1', text: TEXT }));
   expect(matrixIn(await fetchMemory(github, disk))).toBe(87);
-  expect((await disk.read())?.memory).toEqual(MEMORY);
+  await waitFor(async () =>
+    expect((await disk.read())?.memory).toEqual(MEMORY),
+  );
 });
 
 it('no network: the copy on the disk; nothing at all: no memory', async () => {

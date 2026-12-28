@@ -28,7 +28,8 @@ async function fetchMemory(
   const { sha, text } = answer;
   const memory = text === null ? saved?.memory : packMemory(parse(text));
   if (!memory) return null;
-  await disk.write({ sha, checked: Date.now(), memory });
+  // Запись держит страницу десятки миллисекунд, а первый экран ждёт саму память, не копию.
+  idle(() => void disk.write({ sha, checked: Date.now(), memory }));
   return memory;
 }
 
