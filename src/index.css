@@ -92,6 +92,18 @@
     --frame-height: calc(56.25vw + 40px);
     --frame-room: 35vw;
   }
+  /* Страница под открытой (`Kept`): не рисуется, а стили и раскладку браузер помнит, поэтому
+     ширина та же, что на виду: экран без левой колонки. */
+  .kept-under {
+    position: fixed;
+    inset: 0 0 auto;
+    content-visibility: hidden;
+  }
+  @media (min-width: 1024px) {
+    .kept-under {
+      left: 248px;
+    }
+  }
   /* Полоса у верха страницы, когда шапка прокручена: въезжает. */
   .page-bar {
     animation: page-bar-in 160ms ease-out;

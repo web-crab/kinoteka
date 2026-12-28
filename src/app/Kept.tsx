@@ -2,11 +2,13 @@ import { deepEqual, useElementScrollRestoration } from '@tanstack/react-router';
 import {
   Activity,
   useEffectEvent,
+  useInsertionEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { cx } from '../shared/lib/cx';
 import { focusLost } from '../shared/lib/useFocusBack';
 import { StartContext, type Start } from './pages';
 
@@ -26,6 +28,16 @@ function Place(props: { start: Start; y: number }) {
 }
 
 /**
+ * Обрывает переходы CSS на странице: каждый сразу встаёт в свой конец. Чтение анимаций заодно
+ * досчитывает стили, и переход, который начал бы следующий кадр, тоже здесь.
+ */
+function settle(page: HTMLElement | null) {
+  for (const a of page?.getAnimations?.({ subtree: true }) ?? []) {
+    if (a instanceof CSSTransition) a.cancel();
+  }
+}
+
+/**
  * Отдаёт фокус, когда страницу прячут, и берёт его обратно, когда показывают снова: пульт
  * продолжает с той же карточки.
  */
@@ -34,11 +46,16 @@ function Focus(props: { children: ReactNode }) {
   const last = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const page = root.current;
+    // Наведение кончилось, пока страница была спрятана: постер не сжимается на виду.
+    settle(page);
     if (focusLost()) last.current?.focus({ preventScroll: true });
     return () => {
       // В спрятанном браузер держит фокус ещё кадр: следующей странице он нужен сейчас.
       const at = document.activeElement;
       if (at instanceof HTMLElement && page?.contains(at)) at.blur();
+      // Постер без фокуса сжимается. В спрятанном (`.kept-under`) этот переход не кончался бы, и
+      // браузер готовил бы кадр за кадром всё время, пока открыта другая страница.
+      settle(page);
     };
   }, []);
   return (
@@ -72,11 +89,21 @@ function LetGo({ shown }: { shown: boolean }) {
   return null;
 }
 
+/** Умеет ли браузер прятать страницу, не забывая её раскладку; в jsdom нет и `supports`. */
+const KEEPS_LAYOUT =
+  typeof CSS !== 'undefined' &&
+  'supports' in CSS &&
+  CSS.supports('content-visibility', 'hidden');
+
 /**
  * Последняя страница своего вида: пока адрес показывает другую, она спрятана, а не удалена,
  * и «Назад» её не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310). Роутер
  * такого не умеет, поэтому рисует её оболочка, а не маршрут. Держать так стоит только то,
  * куда возвращаются и что дорого рисовать: каталог и человека.
+ *
+ * `<Activity>` прячет через `display: none`, и браузер забывает стили и раскладку сотен
+ * элементов: на «Назад» он считал бы их заново. Поэтому `display` снимается, а страницу прячет
+ * `.kept-under` с `content-visibility: hidden`: та же ширина, вне потока, раскладка цела.
  */
 export function Kept<T>(props: {
   /** Что показывает адрес; null — другую страницу. */
@@ -96,16 +123,27 @@ export function Kept<T>(props: {
     const stays = last !== null && props.still(last.page, now);
     setLast({ page: now, start: stays ? last.start : { y } });
   }
+  const root = useRef<HTMLDivElement>(null);
+  const hidden = now === null;
+  // Сразу за `<Activity>`, раньше эффектов раскладки: между ними React возвращает фокус и
+  // читает прокрутку, браузер раскладывал бы страницу без списка и забывал его.
+  useInsertionEffect(() => {
+    if (!hidden || !KEEPS_LAYOUT) return;
+    const page = root.current?.firstElementChild;
+    if (page instanceof HTMLElement) page.style.removeProperty('display');
+  }, [hidden]);
   return (
     <>
-      <LetGo shown={now !== null} />
+      <LetGo shown={!hidden} />
       {last !== null && (
-        <Activity mode={now === null ? 'hidden' : 'visible'}>
-          <Place start={last.start} y={y} />
-          <StartContext value={last.start}>
-            <Focus>{props.children(last.page)}</Focus>
-          </StartContext>
-        </Activity>
+        <div ref={root} className={cx(hidden && KEEPS_LAYOUT && 'kept-under')}>
+          <Activity mode={hidden ? 'hidden' : 'visible'}>
+            <Place start={last.start} y={y} />
+            <StartContext value={last.start}>
+              <Focus>{props.children(last.page)}</Focus>
+            </StartContext>
+          </Activity>
+        </div>
       )}
     </>
   );
