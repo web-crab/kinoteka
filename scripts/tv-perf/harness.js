@@ -533,7 +533,7 @@
     style.textContent =
       '@layer kt-stand{.' +
       ALL_SEEN +
-      ' main [data-row] a:is([href*="/movie/"],[href*="/tv/"]){opacity:.5;filter:grayscale(100%)}}';
+      ' main [data-row] a:is([href*="/movie/"],[href*="/tv/"])>*{opacity:.5;filter:grayscale(100%)}}';
     document.head.append(style);
     document.documentElement.classList.add(ALL_SEEN);
   }

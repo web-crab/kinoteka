@@ -1,10 +1,11 @@
 /* Виденное приглушено накладкой цвета страницы: на вид как opacity 0.5, но без отдельного слоя
    на карточку. Серого нет. */
-main [data-row] a {
+main [data-row] a,
+main [data-row] a * {
   filter: none;
   opacity: 1;
 }
-main [data-row] a.grayscale::after,
+main [data-row] a:is(.grayscale, :has(.grayscale))::after,
 .kt-all-seen main [data-row] a:is([href*='/movie/'], [href*='/tv/'])::after {
   content: '';
   position: absolute;

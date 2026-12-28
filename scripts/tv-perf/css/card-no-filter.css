@@ -1,4 +1,5 @@
 /* Виденное только полупрозрачное: без filter. */
-main [data-row] a {
+main [data-row] a,
+main [data-row] a * {
   filter: none;
 }
