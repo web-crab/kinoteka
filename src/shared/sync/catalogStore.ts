@@ -19,6 +19,7 @@ export interface CatalogStore {
    * сохранять некуда и когда сохранение не удалось: её просто нет.
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
+  /** Спрашивает каталог; пока ответа нет, второй раз не спрашивает. */
   refresh(): Promise<void>;
   /** Отправляет несохранённые правки ещё раз, по порядку. */
   retry(): void;
@@ -29,8 +30,6 @@ export interface CatalogStore {
   busy(): boolean;
   /** Готово, когда очередь пуста. */
   idle(): Promise<void>;
-  /** Готово, когда закончился первый запрос каталога, удачно или нет. */
-  firstPull(): Promise<void>;
 }
 
 interface Pending {
@@ -80,8 +79,8 @@ export function createCatalogStore(opts: {
   // Растёт в reset() и setRemote(): ответы прежних запросов не нужны.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
-  let pulledOnce!: () => void;
-  const firstPull = new Promise<void>((resolve) => (pulledOnce = resolve));
+  // Запрос каталога, который уже стоит в очереди или идёт.
+  let refreshing: Promise<void> | null = null;
 
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
@@ -110,14 +109,6 @@ export function createCatalogStore(opts: {
     queue = run.catch(() => {});
     return run;
   };
-
-  async function pullNow() {
-    try {
-      await pull();
-    } finally {
-      pulledOnce();
-    }
-  }
 
   async function pull() {
     const client = remote;
@@ -187,7 +178,7 @@ export function createCatalogStore(opts: {
         if (!kept) return;
         notify(errorText(e));
         // Что сейчас на GitHub — под несохранённые правки; без сети спрашивать незачем.
-        if (!(e instanceof GithubError && e.status === 0)) await pullNow();
+        if (!(e instanceof GithubError && e.status === 0)) await pull();
         return;
       }
     }
@@ -235,7 +226,15 @@ export function createCatalogStore(opts: {
       send();
     },
 
-    refresh: () => enqueue(pullNow),
+    refresh() {
+      if (!refreshing) {
+        const asked = enqueue(pull).finally(() => {
+          if (refreshing === asked) refreshing = null;
+        });
+        refreshing = asked;
+      }
+      return refreshing;
+    },
 
     retry() {
       const client = remote;
@@ -248,6 +247,7 @@ export function createCatalogStore(opts: {
     setRemote(next) {
       remote = next;
       epoch++;
+      refreshing = null;
       // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда.
       if (!next && stalled().length) {
         pending = pending.filter((p) => !p.stalled);
@@ -265,8 +265,6 @@ export function createCatalogStore(opts: {
     },
 
     busy: saving,
-
-    firstPull: () => firstPull,
 
     async idle() {
       let current: Promise<void>;

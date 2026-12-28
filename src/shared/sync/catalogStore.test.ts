@@ -419,7 +419,6 @@ describe('refresh', () => {
     store.subscribe(told);
     const write = vi.spyOn(kv, 'set');
     await store.refresh();
-    await store.firstPull();
     expect(remote.reads).toBe(0);
     expect(store.get()).toBe(before);
     expect(told).not.toHaveBeenCalled();
@@ -493,6 +492,21 @@ describe('refresh', () => {
       unsaved: 0,
     });
     expect(notes).toEqual(['Нет связи с GitHub']);
+  });
+
+  it('asked again before the answer, it asks GitHub once; a new remote is asked anew', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), remote });
+    await Promise.all([store.refresh(), store.refresh()]);
+    expect(remote.pulls).toBe(1);
+    await store.refresh();
+    expect(remote.pulls).toBe(2);
+    const other = new FakeRemote(catalog(), 's9');
+    const first = store.refresh();
+    store.setRemote(other);
+    await Promise.all([first, store.refresh()]);
+    expect(other.pulls).toBeGreaterThan(0);
+    expect(store.get().sha).toBe('s9');
   });
 
   it('does nothing without a remote', async () => {
