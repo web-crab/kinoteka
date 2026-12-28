@@ -69,29 +69,31 @@ export function similarOptions(
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'similar', media, id],
     queryFn: tmdb
-      ? async ({ pageParam }): Promise<Portion> => {
+      ? async ({ pageParam: { from, known } }): Promise<Portion> => {
           const ask = (page: number) => tmdb.recommendations(media, id, page);
-          // Сколько страниц всего, говорит только ответ: остальные — после первой.
-          const from = pageParam * PORTION + 1;
-          const first = await ask(from);
-          const pages = first.total_pages ?? 1;
-          const count = Math.min(PORTION, pages - from + 1);
+          // Сколько страниц всего, говорит первый ответ: сначала он, потом остальные. У
+          // следующих порций это уже известно, и страницы идут разом.
+          const head = known ? [] : [await ask(from)];
+          const pages = known || (head[0]?.total_pages ?? 1);
+          const next = from + head.length;
+          const last = Math.min(from + PORTION - 1, pages);
           const rest = await Promise.all(
-            Array.from({ length: Math.max(0, count - 1) }, (_, i) =>
-              ask(from + 1 + i),
-            ),
+            Array.from({ length: last - next + 1 }, (_, i) => ask(next + i)),
           );
           return {
             pages,
-            found: [first, ...rest]
+            found: [...head, ...rest]
               .flatMap((r) => r.results)
               .map((r) => toSuggestion(r, media)),
           };
         }
       : skipToken,
-    initialPageParam: 0,
-    getNextPageParam: (last, _all, portion) =>
-      (portion + 1) * PORTION < last.pages ? portion + 1 : undefined,
+    // `known` — сколько страниц всего; 0 — ещё неизвестно.
+    initialPageParam: { from: 1, known: 0 },
+    getNextPageParam: (last, _all, { from }) =>
+      from + PORTION <= last.pages
+        ? { from: from + PORTION, known: last.pages }
+        : undefined,
     // Устаревший ответ спросил бы заново все порции и переставил бы их под рукой.
     staleTime: Infinity,
     gcTime: HOUR,
@@ -117,7 +119,7 @@ export interface SimilarList {
  * Страница похожего. В баннере — лучшее из того, чего нет в каталоге (решение пользователя
  * 28.12.2026); каким каталог был, когда страницу открыли, помнит `useOwnedAt`, поэтому
  * сохранённое отсюда с места не уходит. `hidden` — части его коллекции: о них говорит
- * страница фильма.
+ * страница фильма. Другому фильму — другая страница (`key`).
  */
 export function useSimilarList(
   media: Media,
@@ -125,23 +127,26 @@ export function useSimilarList(
   hidden: readonly Pick<Item, 'id'>[],
 ): SimilarList {
   const answer = useInfiniteQuery(similarOptions(useTmdb(), media, id));
-  const key = `${media}:${id}`;
-  const owned = useOwnedAt(key);
-  const [asked, setAsked] = useState({ key, count: 0 });
-  const away = new Set(hidden.map((i) => i.id));
-  const found = (answer.data ?? [])
-    .flat()
-    .filter(({ item }) => !away.has(item.id));
+  const owned = useOwnedAt(`${media}:${id}`);
+  // Сколько порций просили на этой странице; 0 — «Ещё» не жали.
+  const [asked, setAsked] = useState(0);
+  const found = (answer.data ?? []).flat();
   const { cards, ready } = useCards(
-    found.map(({ item }) => item),
+    similarPool(
+      found.map(({ item }) => item),
+      hidden,
+    ),
     { status: true },
   );
   const about = new Map(found.map((s) => [s.item.id, s]));
   // Из первого ответа, чтобы «Ещё» баннер не меняла.
   const near = new Set(answer.data?.[0]?.map(({ item }) => item.id));
   const lead = leadOf(
-    cards.filter((c) => near.has(c.item.id)),
-    ({ item }) => !owned.has(item.id) && !!about.get(item.id)?.backdrop,
+    cards,
+    ({ item }) =>
+      near.has(item.id) &&
+      !owned.has(item.id) &&
+      !!about.get(item.id)?.backdrop,
   );
   const of = lead && about.get(lead.item.id);
   const rest = cards.filter((c) => c !== lead);
@@ -151,12 +156,9 @@ export function useSimilarList(
   // Страницу открыли заново, а ответов в кэше несколько: «Ещё» здесь уже жали, и «Назад»
   // нужна прежняя высота.
   const again = (answer.data?.length ?? 0) > 1 ? whole : 1;
-  const count = Math.min(
-    whole,
-    asked.key === key && asked.count ? asked.count : again,
-  );
+  const count = Math.min(whole, asked || again);
   const more = () => {
-    setAsked({ key, count: count + 1 });
+    setAsked(count + 1);
     if (count >= whole) void answer.fetchNextPage();
   };
   return {

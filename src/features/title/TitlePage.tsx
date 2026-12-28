@@ -371,7 +371,7 @@ export function TitlePage(props: {
               <PeopleGrid people={shown.cast} />
             </section>
           )}
-          {ready && base && <Similar key={itemId} data={data} base={base} />}
+          {ready && <Similar key={itemId} data={data} />}
           <Stills media={media} id={id} stills={data.stills} />
         </div>
       )}

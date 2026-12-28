@@ -482,6 +482,14 @@ describe('the page of similar titles', () => {
     expect(await page('Матрица')).toBeVisible();
   });
 
+  it('says so when TMDB knows nothing similar', async () => {
+    await renderApp({ path: '/movie/13/similar' });
+    expect(await screen.findByText(/не знает ничего похожего/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Попробовать снова' })).toBe(
+      null,
+    );
+  });
+
   it('a filter and an order are no steps of history, and a film opened from it comes back to them', async () => {
     const { user, router } = await renderApp({ path: '/movie/603/similar' });
     await user.click(await screen.findByRole('button', { name: /^1990–2014/ }));

@@ -5,6 +5,7 @@ import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
+import { Button } from '../../shared/ui/Button';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { titleSize } from '../../shared/ui/titleSize';
@@ -12,6 +13,11 @@ import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { GOOD } from '../catalog/PosterInfo';
 import { removeLater } from '../catalog/removeLater';
 import { useLater } from '../catalog/useLater';
+
+/** Плашка баннера и место слов и кадра на ней: скелет держит те же. */
+const PLATE = 'mb-6 rounded-2xl lg:mb-7';
+const LAYOUT =
+  'flex flex-col-reverse gap-4 p-3 pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9';
 
 /** На телефоне кнопки делят ряд поровну. */
 const BUTTON = 'max-lg:flex-1 max-lg:px-3';
@@ -41,8 +47,8 @@ function Later({ card }: { card: Card }) {
   }
   const question = asking && saved;
   return (
-    <button
-      type="button"
+    <Button
+      variant="veil"
       aria-pressed={saved}
       onBlur={() => setAsking(false)}
       onClick={() => {
@@ -50,17 +56,11 @@ function Later({ card }: { card: Card }) {
         setAsking(false);
         removeLater(services, card.item);
       }}
-      className={buttonClass(
-        'ghost',
-        cx(
-          'pointer-events-auto bg-mauve-50/14! text-mauve-50! hover:bg-mauve-50/22!',
-          BUTTON,
-        ),
-      )}
+      className={cx('pointer-events-auto', BUTTON)}
     >
       {!question && <StatusIcon status="later" size={18} solid={saved} />}
       {question ? 'Убрать с тегами?' : saved ? 'В «Напотом»' : 'Напотом'}
-    </button>
+    </Button>
   );
 }
 
@@ -84,7 +84,7 @@ export function SimilarLead(props: {
   return (
     <section
       aria-label={item.title}
-      className="lead relative mb-6 overflow-hidden rounded-2xl lg:mb-7"
+      className={cx('lead relative overflow-hidden', PLATE)}
     >
       {/* Запас по краям: у края размытие смешалось бы с пустотой и посветлело. */}
       <div
@@ -115,7 +115,7 @@ export function SimilarLead(props: {
       >
         {null}
       </TitleLink>
-      <div className="pointer-events-none relative flex flex-col-reverse gap-4 p-3 pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9">
+      <div className={cx('pointer-events-none relative', LAYOUT)}>
         <div className="flex min-w-0 flex-col gap-3 max-lg:px-1.5 lg:gap-4 lg:py-3">
           <h3
             className={cx(
@@ -155,11 +155,8 @@ export function SimilarLead(props: {
               title={item}
               item={item}
               className={buttonClass(
-                'ghost',
-                cx(
-                  'pointer-events-auto bg-mauve-50! text-mauve-950! hover:bg-mauve-200!',
-                  BUTTON,
-                ),
+                'light',
+                cx('pointer-events-auto', BUTTON),
               )}
             >
               Подробнее
@@ -180,5 +177,22 @@ export function SimilarLead(props: {
       </div>
       <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />
     </section>
+  );
+}
+
+const BONE = 'block rounded-md bg-mauve-800';
+
+/** Место баннера, пока список в пути. */
+export function LeadSkeleton() {
+  return (
+    <div className={cx('bg-mauve-900', PLATE, LAYOUT)}>
+      <div className="flex flex-col gap-3 max-lg:px-1.5 lg:gap-4">
+        <span className={cx(BONE, 'h-8 w-3/4 lg:h-12')} />
+        <span className={cx(BONE, 'h-5 w-1/2')} />
+        <span className={cx(BONE, 'h-[68px] w-11/12 lg:h-20')} />
+        <span className={cx(BONE, 'mt-1 h-11 w-full rounded-xl lg:w-64')} />
+      </div>
+      <span className={cx(BONE, 'aspect-video rounded-xl')} />
+    </div>
   );
 }

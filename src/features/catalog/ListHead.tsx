@@ -16,9 +16,10 @@ import {
 import type { ChipGroup } from '../../shared/domain/refine';
 import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { Tabs } from '../../shared/ui/Tabs';
 import { ListTitle } from './ListTitle';
-import { CHOICE, Filters, lines, OrderMenu, stops, walk } from './ListTools';
+import { Filters, OrderMenu } from './ListTools';
 
 /** Типы вкладками, у каждой счётчик; панель рисует `CatalogScreen`. */
 function KindSwitch(props: {

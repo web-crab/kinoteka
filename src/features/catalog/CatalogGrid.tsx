@@ -60,7 +60,6 @@ export function CatalogGrid(props: {
           current={props.current}
           replace={props.replace}
           onOpen={props.onOpen}
-          dimSeen={props.dimSeen}
         />
       </section>
     );

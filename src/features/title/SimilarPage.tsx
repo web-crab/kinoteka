@@ -15,27 +15,19 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { Item, Kind } from '../../shared/domain/types';
-import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
+import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { useSimilarList, type SimilarList } from '../../shared/similar';
 import { useTitle } from '../../shared/title';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { buttonClass } from '../../shared/ui/buttonClass';
+import { NOTE } from '../../shared/ui/Block';
+import { Button } from '../../shared/ui/Button';
 import { GRID, PLACE } from '../../shared/ui/grid';
 import { MoreButton } from '../../shared/ui/MoreButton';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import {
-  CHOICE,
-  Filters,
-  lines,
-  OrderMenu,
-  stops,
-  walk,
-} from '../catalog/ListTools';
+import { Filters, OrderMenu } from '../catalog/ListTools';
 import { PlaceTitle } from '../catalog/PlaceTitle';
-import { SimilarLead } from './SimilarLead';
-
-const NOTE = 'm-0 text-base leading-tight text-mauve-400';
+import { LeadSkeleton, SimilarLead } from './SimilarLead';
 
 /** «Похожее на фильм «Матрица»»: ссылка туда — только название. */
 function Heading({ base }: { base: Item | undefined }) {
@@ -58,8 +50,6 @@ function Heading({ base }: { base: Item | undefined }) {
   );
 }
 
-const BONE = 'block rounded-md bg-mauve-800';
-
 /** Место баннера, чипов и карточек, пока список в пути: страница не прыгнет, когда он придёт. */
 function Skeleton() {
   return (
@@ -68,15 +58,7 @@ function Skeleton() {
       aria-hidden="true"
       className="motion-safe:animate-pulse"
     >
-      <div className="mb-6 flex flex-col-reverse gap-4 rounded-2xl bg-mauve-900 p-3 pb-4 lg:mb-7 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9">
-        <div className="flex flex-col gap-3 max-lg:px-1.5 lg:gap-4">
-          <span className={cx(BONE, 'h-8 w-3/4 lg:h-12')} />
-          <span className={cx(BONE, 'h-5 w-1/2')} />
-          <span className={cx(BONE, 'h-[68px] w-11/12 lg:h-20')} />
-          <span className={cx(BONE, 'mt-1 h-11 w-full rounded-xl lg:w-64')} />
-        </div>
-        <span className={cx(BONE, 'aspect-video rounded-xl')} />
-      </div>
+      <LeadSkeleton />
       <div className="mb-4 flex gap-2 overflow-hidden lg:mb-5">
         {[0, 1, 2, 3].map((i) => (
           <span
@@ -107,15 +89,16 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   const refine = refineFor(page.search, kind);
   const order = page.search.by ?? 'recent';
   // Фильтры и порядок — внутри порции: «Ещё» добавляет снизу, показанное стоит на месте.
-  const cards = portions.flatMap((p) =>
+  const shown = portions.map((p) =>
     sortCards(refineCards(p, refine, kind), order),
   );
+  const cards = shown.flat();
   // Пришла следующая порция. Фокус с «Ещё» — на первую новую карточку: кнопка уехала вниз
   // на десятки карточек, а то и пропала. Под фильтры ничего не подошло — на экране ничего не
   // изменилось, и об этом надо сказать.
-  const was = useRef({ portions: portions.length, cards: cards.length });
-  const grown = useEffectEvent((from: number) => {
-    const first = cards[from]?.item;
+  const was = useRef(portions.length);
+  const grown = useEffectEvent(() => {
+    const first = shown.at(-1)?.[0]?.item;
     if (!first) {
       services.notify('Среди новых под фильтры ничего не подошло');
     } else if (focusLost() || document.activeElement === button.current) {
@@ -125,10 +108,9 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
     }
   });
   useEffect(() => {
-    const before = was.current;
-    was.current = { portions: portions.length, cards: cards.length };
-    if (portions.length > before.portions) grown(before.cards);
-  }, [portions.length, cards.length]);
+    if (portions.length > was.current) grown();
+    was.current = portions.length;
+  }, [portions.length]);
   // Порядок в разметке первый, а на широком экране стоит справа, в строке первых чипов.
   const onKeyDown = (e: KeyboardEvent) => {
     const [first = [], ...rest] = lines(stops(filters.current, CHOICE));
@@ -181,22 +163,18 @@ function Similar(props: { page: Page; kind: Kind; hidden: readonly Item[] }) {
   const { page } = props;
   const list = useSimilarList(page.media, page.id, props.hidden);
   if (list.pending) return <Skeleton />;
-  if (!list.portions.length) {
+  if (!list.lead && !list.portions.length) {
+    if (!list.error) {
+      return <p className={NOTE}>TMDB не знает ничего похожего.</p>;
+    }
     return (
       <>
-        <p className={`${NOTE} mb-4`}>{list.error?.message}</p>
-        <button
-          type="button"
-          onClick={list.retry}
-          className={buttonClass('ghost')}
-        >
+        <p className={`${NOTE} mb-4`}>{list.error.message}</p>
+        <Button variant="ghost" onClick={list.retry}>
           Попробовать снова
-        </button>
+        </Button>
       </>
     );
-  }
-  if (!list.lead && !list.portions.some((p) => p.length)) {
-    return <p className={NOTE}>TMDB не знает ничего похожего.</p>;
   }
   return <List page={page} kind={props.kind} list={list} />;
 }
@@ -207,11 +185,7 @@ function Similar(props: { page: Page; kind: Kind; hidden: readonly Item[] }) {
  */
 export function SimilarPage(props: Page) {
   const passed = useLocation({ select: (l) => l.state.item });
-  const { base, data, parts, noKey, error } = useTitle(
-    props.media,
-    props.id,
-    passed,
-  );
+  const { base, data, noKey, error } = useTitle(props.media, props.id, passed);
   let body = <Skeleton />;
   if (noKey) {
     body = (
@@ -223,13 +197,7 @@ export function SimilarPage(props: Page) {
     body = <p className={NOTE}>{error}</p>;
   } else if (base && data) {
     // Ответ окна нужен для частей коллекции: их среди похожего нет.
-    body = (
-      <Similar
-        page={props}
-        kind={base.kind}
-        hidden={parts.map((c) => c.item)}
-      />
-    );
+    body = <Similar page={props} kind={base.kind} hidden={data.parts} />;
   }
   return (
     <main aria-labelledby="similar-name" className={PLACE}>

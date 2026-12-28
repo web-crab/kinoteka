@@ -47,6 +47,20 @@ export interface Stubs {
 }
 
 const PAGE = 20;
+
+/** Страница списка, как её отдаёт TMDB. */
+function pageOf<T>(all: readonly T[], params: URLSearchParams) {
+  const page = Number(params.get('page') ?? 1);
+  return {
+    page,
+    total_pages: Math.max(1, Math.ceil(all.length / PAGE)),
+    results: all.slice((page - 1) * PAGE, page * PAGE),
+  };
+}
+
+const readJson = (file: string): unknown =>
+  JSON.parse(gunzipSync(readFileSync(file)).toString());
+
 const plain = (s: string | undefined) =>
   (s ?? '').toLowerCase().replaceAll('ё', 'е');
 
@@ -72,23 +86,14 @@ function search(stubs: Stubs, path: string, params: URLSearchParams) {
   const found = [...titles, ...people].sort(
     (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0),
   );
-  const page = Number(params.get('page') ?? 1);
-  return {
-    page,
-    total_pages: Math.max(1, Math.ceil(found.length / PAGE)),
-    results: found.slice((page - 1) * PAGE, page * PAGE),
-  };
+  return pageOf(found, params);
 }
 
 /** Советов у TMDB сотни, а в снимке — первая страница: дальше идут советы её записей. */
 const SIMILAR = 300;
 
-/** Похожее страницами; `read` — полный ответ снимка о записи, null — его нет. */
-function similar(
-  path: string,
-  page: number,
-  read: (path: string) => TmdbDetails | null,
-) {
+/** Всё похожее; `read` — полный ответ снимка о записи, null — его нет. */
+function similar(path: string, read: (path: string) => TmdbDetails | null) {
   const [, media, id] = path.split('/');
   const found = new Map<number, TmdbListItem>();
   const queue = [Number(id)];
@@ -101,12 +106,7 @@ function similar(
       queue.push(t.id);
     }
   }
-  const all = [...found.values()].slice(0, SIMILAR);
-  return {
-    page,
-    total_pages: Math.max(1, Math.ceil(all.length / PAGE)),
-    results: all.slice((page - 1) * PAGE, page * PAGE),
-  };
+  return [...found.values()].slice(0, SIMILAR);
 }
 
 function fromStubs(
@@ -151,9 +151,9 @@ export function devData(): Plugin {
       }
       let stubs: Stubs | undefined;
       const readStubs = () =>
-        (stubs ??= JSON.parse(
-          gunzipSync(readFileSync(join(dir, 'stubs.json.gz'))).toString(),
-        ) as Stubs);
+        (stubs ??= readJson(join(dir, 'stubs.json.gz')) as Stubs);
+      // Собрать похожее — десятки файлов, а просят его страниц по пять подряд.
+      const similars = new Map<string, TmdbListItem[]>();
 
       const answer = async (url: URL): Promise<string | Buffer | null> => {
         const path = url.pathname;
@@ -168,14 +168,11 @@ export function devData(): Plugin {
         if (/^\/(movie|tv)\/\d+\/recommendations$/.test(asked)) {
           const read = (title: string) => {
             const file = join(dir, 'tmdb', answerFile(title));
-            return existsSync(file)
-              ? (JSON.parse(
-                  gunzipSync(readFileSync(file)).toString(),
-                ) as TmdbDetails)
-              : null;
+            return existsSync(file) ? (readJson(file) as TmdbDetails) : null;
           };
-          const page = Number(url.searchParams.get('page') ?? 1);
-          return JSON.stringify(similar(asked, page, read));
+          const all = similars.get(asked) ?? similar(asked, read);
+          similars.set(asked, all);
+          return JSON.stringify(pageOf(all, url.searchParams));
         }
         if (
           !/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked)
