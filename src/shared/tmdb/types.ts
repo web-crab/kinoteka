@@ -75,7 +75,7 @@ export interface TmdbDetails extends TmdbListItem {
   last_air_date?: string | null;
   created_by?: TmdbPersonRef[];
   credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
-  recommendations?: { results?: TmdbListItem[] };
+  recommendations?: { results?: TmdbListItem[]; total_pages?: number };
   belongs_to_collection?: { id: number; name: string } | null;
   /** У сериала — минуты серии, обычная длина первой; часто пусто. */
   episode_run_time?: number[];

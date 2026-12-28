@@ -2,14 +2,13 @@ import {
   infiniteQueryOptions,
   skipToken,
   useInfiniteQuery,
-  type InfiniteData,
 } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCatalog, useServices } from '../app/context';
 import { useCards } from './cards';
 import { toCard, type Card } from './domain/card';
 import { leadOf, similarOf, similarPool } from './domain/similar';
-import type { Item, Media } from './domain/types';
+import type { Media } from './domain/types';
 import { useMemory } from './memory/queries';
 import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
@@ -28,7 +27,10 @@ export function useSimilar(data: TitleWindow): readonly Card[] {
   const { memory } = useMemory();
   const [five] = useState(() => {
     const owned = new Set(catalog.get().catalog.items.map((i) => i.id));
-    const pool = similarPool(data.recommendations, data.parts);
+    const pool = similarPool(
+      data.recommendations.map(({ item }) => item),
+      data.parts,
+    );
     return similarOf(
       pool.map((item) => toCard(item, memory)),
       owned,
@@ -37,8 +39,9 @@ export function useSimilar(data: TitleWindow): readonly Card[] {
   return useCards(five, { status: true }).cards;
 }
 
-/** Страниц TMDB в одном запросе, по двадцать записей. */
+/** Страниц TMDB в одном запросе, по двадцать записей; первая приходит с самим фильмом. */
 const PORTION = 5;
+const PAGE = 20;
 /**
  * Записей в порции на экране. Столбцов в сетке (`GRID`) от двух до пяти, 60 делится на все:
  * последний ряд полон при любой ширине, пока есть что добавить.
@@ -46,58 +49,49 @@ const PORTION = 5;
 const STEP = 60;
 const HOUR = 60 * 60 * 1000;
 
-interface Portion {
-  /** Сколько страниц у TMDB всего. */
-  pages: number;
-  found: Suggestion[];
-}
-
-/** Ответы, каждая запись один раз: на соседних страницах TMDB повторяется. */
-function once(data: InfiniteData<Portion>): Suggestion[][] {
+/** Каждая запись один раз: на соседних страницах TMDB повторяется. */
+function once(found: readonly Suggestion[]): Suggestion[] {
   const seen = new Set<string>();
-  return data.pages.map(({ found }) =>
-    found.filter(({ item }) => !seen.has(item.id) && seen.add(item.id)),
-  );
+  return found.filter(({ item }) => !seen.has(item.id) && seen.add(item.id));
 }
 
-/** Запрос страницы похожего; его же начинает заранее её маршрут. */
+/**
+ * Рекомендации после первой страницы, `pages` — сколько их всего (`recommendationPages`);
+ * одна — спрашивать нечего. Дальше число страниц говорит последний ответ: ответ фильма лежит
+ * на диске до месяца. Этот же запрос начинает заранее маршрут страницы похожего.
+ */
 export function similarOptions(
   tmdb: TmdbClient | null,
   media: Media,
   id: number,
+  pages: number,
 ) {
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'similar', media, id],
     queryFn: tmdb
-      ? async ({ pageParam: { from, known } }): Promise<Portion> => {
-          const ask = (page: number) => tmdb.recommendations(media, id, page);
-          // Сколько страниц всего, говорит первый ответ: сначала он, потом остальные. У
-          // следующих порций это уже известно, и страницы идут разом.
-          const head = known ? [] : [await ask(from)];
-          const pages = known || (head[0]?.total_pages ?? 1);
-          const next = from + head.length;
-          const last = Math.min(from + PORTION - 1, pages);
-          const rest = await Promise.all(
-            Array.from({ length: last - next + 1 }, (_, i) => ask(next + i)),
+      ? async ({ pageParam: { from, to } }) => {
+          const answers = await Promise.all(
+            Array.from({ length: to - from + 1 }, (_, i) =>
+              tmdb.recommendations(media, id, from + i),
+            ),
           );
           return {
-            pages,
-            found: [...head, ...rest]
+            found: answers
               .flatMap((r) => r.results)
               .map((r) => toSuggestion(r, media)),
+            pages: answers.at(-1)?.total_pages ?? 1,
           };
         }
       : skipToken,
-    // `known` — сколько страниц всего; 0 — ещё неизвестно.
-    initialPageParam: { from: 1, known: 0 },
-    getNextPageParam: (last, _all, { from }) =>
-      from + PORTION <= last.pages
-        ? { from: from + PORTION, known: last.pages }
+    initialPageParam: { from: 2, to: Math.min(PORTION, pages) },
+    getNextPageParam: (last, _all, { to }) =>
+      to < last.pages
+        ? { from: to + 1, to: Math.min(to + PORTION, last.pages) }
         : undefined,
+    enabled: pages > 1,
     // Устаревший ответ спросил бы заново все порции и переставил бы их под рукой.
     staleTime: Infinity,
     gcTime: HOUR,
-    select: once,
   });
 }
 
@@ -106,61 +100,71 @@ export interface SimilarList {
   lead: { card: Card; backdrop: string; about: string } | null;
   /** Остальное порциями по `STEP`: фильтры и порядок действуют внутри своей. */
   portions: readonly (readonly Card[])[];
+  /** Сколько карточек первой порции ещё в пути: на их месте заглушки. */
+  ghosts: number;
+  /** Память IMDb ещё читается: без оценок лучшего не выбрать. */
   pending: boolean;
   /** Показывает следующую порцию; null — больше нет. */
   more: (() => void) | null;
   loadingMore: boolean;
   error: Error | null;
-  /** Первая порция не пришла: спросить снова. */
-  retry(): void;
 }
 
 /**
- * Страница похожего. В баннере — лучшее из того, чего нет в каталоге (решение пользователя
+ * Страница похожего. Первая двадцатка и баннер стоят сразу, из ответа самого фильма, остальное
+ * встаёт следом. В баннере — лучшее из того, чего нет в каталоге (решение пользователя
  * 28.12.2026); каким каталог был, когда страницу открыли, помнит `useOwnedAt`, поэтому
- * сохранённое отсюда с места не уходит. `hidden` — части его коллекции: о них говорит
- * страница фильма. Другому фильму и новому открытию — другая страница (`key`). `shown` —
- * сколько порций раскрыто, помнит шаг истории: «Назад» нужна прежняя высота.
+ * сохранённое отсюда с места не уходит. Частей коллекции здесь нет: о них говорит страница
+ * фильма. Другому фильму и новому открытию — другая страница (`key`). `shown` — сколько порций
+ * раскрыто, помнит шаг истории: «Назад» нужна прежняя высота.
  */
 export function useSimilarList(
-  media: Media,
-  id: number,
-  hidden: readonly Pick<Item, 'id'>[],
+  data: TitleWindow,
   shown: number | undefined,
   show: (portions: number) => void,
 ): SimilarList {
-  const answer = useInfiniteQuery(similarOptions(useTmdb(), media, id));
-  const opened = useOwnedAt(`${media}:${id}`);
+  // Ответ фильма могут обновить, пока страница открыта: карточки переставились бы под рукой.
+  const [{ item, recommendations: near, recommendationPages: pages }] =
+    useState(data);
+  const answer = useInfiniteQuery(
+    similarOptions(useTmdb(), item.media, item.tmdb, pages),
+  );
+  const opened = useOwnedAt(item.id);
   // Страницу открыли раньше, чем каталог пришёл с GitHub: свои — и те, что пришли.
   const { first } = useCatalog();
   const [early] = useState(!first);
   const owned = new Set(opened);
   if (early) for (const { id } of first?.items ?? []) owned.add(id);
-  const found = (answer.data ?? []).flat();
+  const later = answer.data?.pages.map((p) => p.found) ?? [];
+  const found = once([...near, ...later.flat()]);
   const { cards, ready } = useCards(
     similarPool(
-      found.map(({ item }) => item),
-      hidden,
+      found.map((s) => s.item),
+      data.parts,
     ),
     { status: true },
   );
   const about = new Map(found.map((s) => [s.item.id, s]));
-  // Из первого ответа, чтобы «Ещё» баннер не меняла.
-  const near = new Set(answer.data?.[0]?.map(({ item }) => item.id));
-  const lead = leadOf(
-    cards,
-    ({ item }) =>
-      near.has(item.id) &&
-      !owned.has(item.id) &&
-      !!about.get(item.id)?.backdrop,
-  );
+  const leadAmong = (from: readonly Suggestion[]) => {
+    const ids = new Set(from.map((s) => s.item.id));
+    return leadOf(
+      cards.filter((c) => ids.has(c.item.id)),
+      (c) => !owned.has(c.item.id) && !!about.get(c.item.id)?.backdrop,
+    );
+  };
+  // Сначала среди пришедших с фильмом, потом в первом ответе: ни он, ни «Ещё» баннер не меняют.
+  const lead = leadAmong(near) ?? leadAmong(later[0] ?? []);
   const of = lead && about.get(lead.item.id);
   const rest = cards.filter((c) => c !== lead);
-  const whole = answer.hasNextPage
-    ? Math.max(1, Math.floor(rest.length / STEP))
-    : Math.ceil(rest.length / STEP);
+  const filling = pages > 1 && answer.isPending;
+  const failed = answer.isError && !answer.data;
+  const whole =
+    filling || failed || answer.hasNextPage
+      ? Math.max(1, Math.floor(rest.length / STEP))
+      : Math.ceil(rest.length / STEP);
   const count = Math.min(whole, shown ?? 1);
   const more = () => {
+    if (failed) return void answer.refetch();
     show(count + 1);
     if (count >= whole) void answer.fetchNextPage();
   };
@@ -172,10 +176,13 @@ export function useSimilarList(
     portions: Array.from({ length: count }, (_, i) =>
       rest.slice(i * STEP, (i + 1) * STEP),
     ),
-    pending: answer.isPending || !ready,
-    more: count < whole || answer.hasNextPage ? more : null,
+    ghosts: filling
+      ? Math.max(0, Math.min(STEP, pages * PAGE - 1) - rest.length)
+      : 0,
+    pending: !ready,
+    more:
+      !filling && (failed || count < whole || answer.hasNextPage) ? more : null,
     loadingMore: answer.isFetchingNextPage,
     error: answer.error,
-    retry: () => void answer.refetch(),
   };
 }

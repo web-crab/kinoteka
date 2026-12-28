@@ -1,7 +1,15 @@
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
 import { DIRECTING } from './jobs';
-import { isMedia, sexOf, toItem, type PersonRef, type Sex } from './map';
+import {
+  isMedia,
+  sexOf,
+  toItem,
+  toSuggestion,
+  type PersonRef,
+  type Sex,
+  type Suggestion,
+} from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -68,10 +76,12 @@ export interface TitleWindow {
   /** Первые 14 (два ряда по семь), персонаж — в sub. */
   cast: PersonRef[];
   /**
-   * Рекомендации TMDB в его порядке: до 20, для «Похожего». Его же `similar` не берём: там
-   * совпадения жанров и ключевых слов, на фильм мало похожие.
+   * Рекомендации TMDB в его порядке, первая страница: до 20, для «Похожего». Его же
+   * `similar` не берём: там совпадения жанров и ключевых слов, на фильм мало похожие.
    */
-  recommendations: Item[];
+  recommendations: Suggestion[];
+  /** Сколько страниц рекомендаций всего. */
+  recommendationPages: number;
   collection: { id: number; name: string } | null;
   /** Фильмы коллекции по датам, открытый тоже; [] — коллекции нет. */
   parts: Item[];
@@ -302,7 +312,7 @@ export function mapTitleWindow(
     writers.map((w) => maker(w, w.role)),
   );
   const recommendations = (raw.recommendations?.results ?? []).map((x) =>
-    toItem(x, isMedia(x.media_type) ? x.media_type : media),
+    toSuggestion(x, isMedia(x.media_type) ? x.media_type : media),
   );
   const imdb =
     (media === 'tv' ? raw.external_ids?.imdb_id : raw.imdb_id) || null;
@@ -327,6 +337,7 @@ export function mapTitleWindow(
       .slice(0, 14)
       .map((p) => ref(p, p.character || '')),
     recommendations,
+    recommendationPages: raw.recommendations?.total_pages ?? 1,
     collection: collection
       ? { id: collection.id, name: collection.name }
       : null,

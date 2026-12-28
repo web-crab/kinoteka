@@ -149,9 +149,16 @@ const similarRoute = createRoute({
     if (!tmdb) return;
     afterDisk(services, () => {
       const { queryClient } = services;
-      // Название и части коллекции — из ответа окна.
-      queryClient.query(titleOptions(tmdb, media, id)).catch(ignore);
-      queryClient.infiniteQuery(similarOptions(tmdb, media, id)).catch(ignore);
+      // Название, части коллекции и первая двадцатка — из ответа окна.
+      queryClient
+        .query(titleOptions(tmdb, media, id))
+        .then(({ recommendationPages: pages }) => {
+          if (pages < 2) return;
+          return queryClient.infiniteQuery(
+            similarOptions(tmdb, media, id, pages),
+          );
+        })
+        .catch(ignore);
     });
   },
 });

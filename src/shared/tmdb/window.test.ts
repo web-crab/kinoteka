@@ -183,7 +183,7 @@ describe('mapTitleWindow', () => {
       results: [2, 1, 3].map((id) => ({ id, title: `Фильм ${id}` })),
     };
     const { recommendations } = mapTitleWindow(raw, 'movie');
-    expect(recommendations.map((i) => i.id)).toEqual([
+    expect(recommendations.map((r) => r.item.id)).toEqual([
       'movie:2',
       'movie:1',
       'movie:3',

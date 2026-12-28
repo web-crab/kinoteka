@@ -10,6 +10,7 @@ import {
 } from '../../shared/domain/place';
 import {
   chipGroups,
+  isRefined,
   refineCards,
   refineFor,
   sortCards,
@@ -19,9 +20,9 @@ import { focusLost } from '../../shared/lib/useFocusBack';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { useSimilarList, type SimilarList } from '../../shared/similar';
 import { useTitle } from '../../shared/title';
+import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { NOTE } from '../../shared/ui/Block';
-import { Button } from '../../shared/ui/Button';
 import { GRID, PLACE } from '../../shared/ui/grid';
 import { MoreButton } from '../../shared/ui/MoreButton';
 import { CatalogGrid } from '../catalog/CatalogGrid';
@@ -84,7 +85,7 @@ function Skeleton() {
 /** Баннер, фильтры с порядком, карточки и «Ещё»; список уже пришёл. */
 function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   const { page, kind } = props;
-  const { lead, portions, more, loadingMore, error } = props.list;
+  const { lead, portions, ghosts, more, loadingMore, error } = props.list;
   const services = useServices();
   const tools = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
@@ -123,7 +124,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   };
   return (
     <>
-      {lead && <SimilarLead {...lead} />}
+      {lead ? <SimilarLead {...lead} /> : ghosts > 0 && <LeadSkeleton />}
       <div
         onKeyDown={onKeyDown}
         className="-mx-4 -mt-1 mb-4 flex items-start gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:justify-between lg:overflow-visible lg:p-0"
@@ -149,7 +150,13 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
         />
       </div>
       <div ref={grid}>
-        <CatalogGrid cards={cards} long dimSeen />
+        {/* Под фильтром сколько придёт, неизвестно: заглушек нет. */}
+        <CatalogGrid
+          cards={cards}
+          ghosts={isRefined(refine) ? 0 : ghosts}
+          long
+          dimSeen
+        />
       </div>
       {error && !loadingMore && (
         <p className={`${NOTE} mt-8 text-center`}>{error.message}</p>
@@ -163,14 +170,12 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   );
 }
 
-/** Список, его скелет или почему его нет. */
-function Similar(props: { page: Page; kind: Kind; hidden: readonly Item[] }) {
+/** Список, его скелет или слова, что его нет. */
+function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
   const { page } = props;
   const navigate = useNavigate();
   const list = useSimilarList(
-    page.media,
-    page.id,
-    props.hidden,
+    props.data,
     page.shown,
     (shown) =>
       void navigate({
@@ -183,17 +188,7 @@ function Similar(props: { page: Page; kind: Kind; hidden: readonly Item[] }) {
   );
   if (list.pending) return <Skeleton />;
   if (!list.lead && !list.portions.length) {
-    if (!list.error) {
-      return <p className={NOTE}>TMDB не знает ничего похожего.</p>;
-    }
-    return (
-      <>
-        <p className={`${NOTE} mb-4`}>{list.error.message}</p>
-        <Button variant="ghost" onClick={list.retry}>
-          Попробовать снова
-        </Button>
-      </>
-    );
+    return <p className={NOTE}>TMDB не знает ничего похожего.</p>;
   }
   return <List page={page} kind={props.kind} list={list} />;
 }
@@ -215,8 +210,7 @@ export function SimilarPage(props: Page) {
   } else if (error && !data) {
     body = <p className={NOTE}>{error}</p>;
   } else if (base && data) {
-    // Ответ окна нужен для частей коллекции: их среди похожего нет.
-    body = <Similar page={props} kind={base.kind} hidden={data.parts} />;
+    body = <Similar page={props} kind={base.kind} data={data} />;
   }
   return (
     <main aria-labelledby="similar-name" className={PLACE}>

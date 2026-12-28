@@ -510,14 +510,21 @@ describe('the page of similar titles', () => {
 
   it('«Назад» finds as many titles as «Ещё» has shown, a new opening starts with sixty', async () => {
     const { user, router, backend } = await renderApp({ path: '/later' });
-    vi.spyOn(backend.tmdb(TEST_CFG)!, 'recommendations').mockImplementation(
-      async (_media, _id, n) => ({
-        total_pages: 4,
-        results: Array.from({ length: 20 }, (_, i) => ({
-          id: 1000 + n * 20 + i,
-          title: 'Фильм',
-        })),
-      }),
+    const tmdb = backend.tmdb(TEST_CFG)!;
+    const answer = (n: number) => ({
+      total_pages: 4,
+      results: Array.from({ length: 20 }, (_, i) => ({
+        id: 1000 + n * 20 + i,
+        title: 'Фильм',
+      })),
+    });
+    const details = tmdb.details.bind(tmdb);
+    vi.spyOn(tmdb, 'details').mockImplementation(async (media, id) => ({
+      ...(await details(media, id)),
+      recommendations: answer(1),
+    }));
+    vi.spyOn(tmdb, 'recommendations').mockImplementation(
+      async (_media, _id, n) => answer(n),
     );
     const open = (id: number) =>
       act(() =>
