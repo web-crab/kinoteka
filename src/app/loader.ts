@@ -7,6 +7,8 @@ import type { Services } from './services';
  * 950 мс, с запасом на первую отрисовку (index.html, #loader).
  */
 const INTRO = 1500;
+/** Подъём подхватывает последнюю букву, пока она садится на место: за столько до её конца, мс. */
+const LAP = 350;
 /** После входа логотип возвращается на середину и только потом может уйти. */
 const SETTLE = 900;
 /** Шрифты ждут не дольше. */
@@ -81,16 +83,26 @@ export function showLoader(): void {
   setWave(true);
 }
 
+/** Через сколько миллисекунд сядет последняя буква: от первой отрисовки, а не от старта. */
+function landing(): number {
+  const letter = [...(loader?.querySelectorAll('.ld-l') ?? [])].at(-1);
+  const left = (letter?.getAnimations() ?? []).map(
+    (rise) =>
+      Number(rise.effect?.getComputedTiming().endTime ?? 0) -
+      Number(rise.currentTime ?? 0),
+  );
+  return Math.max(0, ...left);
+}
+
 /**
- * Экран входа: волны нет, и собравшийся логотип приподнимается, под ним — поле. Через сколько
- * миллисекунд ему появиться, говорит ответ.
+ * Экран входа: волны нет, логотип приподнимается одним движением с последней буквой, под ним
+ * — поле. Через сколько миллисекунд ему появиться, говорит ответ.
  */
 export function showLogin(): number {
   const mine = ++turn;
   if (!loader) return 0;
   show(loader);
-  busyTill = Math.max(busyTill, performance.now() + setWave(false));
-  const ms = rest();
+  const ms = Math.max(setWave(false), landing() - LAP, 0);
   void wait(ms).then(() => {
     if (turn === mine) loader.classList.add('login');
   });

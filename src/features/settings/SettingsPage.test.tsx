@@ -150,3 +150,17 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
   expect(await screen.findByText('Вы вышли')).toBeVisible();
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });
+
+it('logout opens the login even when the step before is the settings too', async () => {
+  const { user, router } = await renderApp({
+    path: '/settings',
+    beneath: ['/later', '/settings'],
+  });
+  const main = await page();
+  await user.click(
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(router.state.location.pathname).toBe('/');
+});

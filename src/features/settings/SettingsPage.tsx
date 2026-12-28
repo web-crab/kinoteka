@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCatalog, useCfg, useServices } from '../../app/context';
 import { useBack } from '../../app/pages';
@@ -18,6 +19,7 @@ export function SettingsPage() {
   const cfg = useCfg();
   const { catalog } = useCatalog();
   const back = useBack();
+  const navigate = useNavigate();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [mirror, setMirror] = useState(rezkaOf(catalog));
   const [gh, setGh] = useState(cfg.gh);
@@ -112,7 +114,9 @@ export function SettingsPage() {
                 services.catalog.reset();
                 void services.clearTmdbCache();
                 services.notify('Вы вышли');
-                back();
+                // Не «Назад»: прошлый шаг бывает тоже настройками (шестерёнку нажали
+                // дважды), а на них входа нет.
+                void navigate({ to: '/', replace: true });
               }}
             />
           </div>
