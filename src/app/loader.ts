@@ -2,13 +2,8 @@ import { firstScreen } from './firstScreen';
 import { picturesReady } from './pictures';
 import type { Services } from './services';
 
-/**
- * За сколько собирается логотип, мс: последняя буква начинает на 7 × 55 мс и всплывает
- * 950 мс, с запасом на первую отрисовку (index.html, #loader).
- */
-const INTRO = 1500;
 /** Подъём подхватывает последнюю букву, пока она садится на место: за столько до её конца, мс. */
-const LAP = 350;
+const LAP = 382;
 /** После входа логотип опускается на середину и только потом может уйти (CSS .ld-logo). */
 const SETTLE = 850;
 /** Сколько он стоит там спокойно, пока главная ещё не готова; дальше по буквам бежит волна. */
@@ -23,8 +18,8 @@ const wait = (ms: number) =>
 
 /** Логотип из index.html: на экране раньше скриптов. В тестах его нет. */
 const loader = document.getElementById('loader');
-/** Раньше этого времени логотип не трогают: он ещё собирается или едет. */
-let busyTill = INTRO;
+/** До этого времени логотип опускается после входа, и его не трогают. */
+let busyTill = 0;
 /** Волна по буквам остановлена. */
 let calm = false;
 /** Когда встанет последняя буква остановленной волны. */
@@ -32,10 +27,22 @@ let stillAt = 0;
 /** Растёт с каждой командой: начатое прежней уже не закончится. */
 let turn = 0;
 
+/** Через сколько миллисекунд сядет последняя буква: от первой отрисовки, а не от старта. */
+function landing(): number {
+  const letter = [...(loader?.querySelectorAll('.ld-l') ?? [])].at(-1);
+  const left = (letter?.getAnimations() ?? []).map(
+    (rise) =>
+      Number(rise.effect?.getComputedTiming().endTime ?? 0) -
+      Number(rise.currentTime ?? 0),
+  );
+  return Math.max(0, ...left);
+}
+
+/** Сколько логотипу ещё собираться или ехать: раньше он не уходит. */
 const rest = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 0
-    : Math.max(0, busyTill - performance.now());
+    : Math.max(landing(), busyTill - performance.now());
 
 const letters = () => loader?.querySelectorAll<HTMLElement>('.ld-w') ?? [];
 
@@ -80,7 +87,7 @@ function show(on: HTMLElement) {
   // Вставленный заново элемент браузер анимирует с начала: и волну, которую останавливали.
   for (const letter of letters()) letter.style.animationDelay = '';
   calm = false;
-  busyTill = performance.now() + INTRO;
+  busyTill = 0;
 }
 
 /** Ещё неизвестно, что показать. */
@@ -90,17 +97,6 @@ export function showLoader(): void {
   show(loader);
   loader.classList.remove('login');
   setWave(true);
-}
-
-/** Через сколько миллисекунд сядет последняя буква: от первой отрисовки, а не от старта. */
-function landing(): number {
-  const letter = [...(loader?.querySelectorAll('.ld-l') ?? [])].at(-1);
-  const left = (letter?.getAnimations() ?? []).map(
-    (rise) =>
-      Number(rise.effect?.getComputedTiming().endTime ?? 0) -
-      Number(rise.currentTime ?? 0),
-  );
-  return Math.max(0, ...left);
 }
 
 /**

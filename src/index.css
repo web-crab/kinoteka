@@ -251,7 +251,7 @@ body:has(> #loader:not(.out)) .carousel-bar {
   }
 }
 .login-form {
-  animation: login-form 0.4s ease calc(var(--after, 0ms) + 0.2s) backwards;
+  animation: login-form 0.382s ease calc(var(--after, 0ms) + 0.236s) backwards;
 }
 
 /* Вопрос на постере (`RemoveQuestion`): постер с плашками и уголком отступает, вопрос встаёт
