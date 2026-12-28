@@ -132,7 +132,7 @@ function SearchPage(props: { search: FindSearch }) {
         <PlaceTitle name="Поиск" />
         {!search.query && <ClearHistory />}
       </div>
-      <KindRow>
+      <KindRow page="search">
         <KindTabs
           now={kind}
           counts={

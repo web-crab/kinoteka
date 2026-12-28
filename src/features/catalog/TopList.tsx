@@ -57,7 +57,7 @@ export function TopList(props: { kind: KindFilter }) {
   return (
     <>
       <PlaceTitle name="Топ-250" />
-      <KindRow>
+      <KindRow page="top">
         <KindTabs now={props.kind} counts={counts} search={kindSearch} />
       </KindRow>
       <KindPanel kind={props.kind}>{body}</KindPanel>

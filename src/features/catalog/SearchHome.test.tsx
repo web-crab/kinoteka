@@ -155,3 +155,14 @@ it('back to the search from a list, the type counts match the results at once, n
     counted!,
   );
 });
+
+it('a type with no recent titles says so instead of an empty page', async () => {
+  const { user } = await renderApp({
+    path: '/search',
+    recent: { titles: [matrix] },
+  });
+  const recent = () => screen.getByRole('region', { name: 'Недавно открытые' });
+  expect(within(recent()).getByRole('link', { name: /Матрица/ })).toBeVisible();
+  await user.click(screen.getByRole('tab', { name: 'Мультсериалы' }));
+  expect(recent()).toHaveTextContent('Среди недавно открытых таких нет');
+});

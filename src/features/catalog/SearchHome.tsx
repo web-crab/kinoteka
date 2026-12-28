@@ -104,12 +104,17 @@ export function SearchHome(props: { kind: KindFilter }) {
           ))}
         </ul>
       )}
-      {titles.length > 0 && (
+      {recent.titles.length > 0 && (
         <section
           aria-label="Недавно открытые"
           className={queries.length ? 'mt-10' : undefined}
         >
-          <CatalogGrid cards={titles} onOpen={opened} />
+          {titles.length ? (
+            <CatalogGrid cards={titles} onOpen={opened} />
+          ) : (
+            // Чисел у типов до запроса нет: без слов страница была бы просто пустой.
+            <p className={NOTE}>Среди недавно открытых таких нет</p>
+          )}
         </section>
       )}
     </>

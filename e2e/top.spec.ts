@@ -129,3 +129,22 @@ test('on a computer the left column leads to the top of the type chosen; the typ
   await item.click();
   await expect(page).toHaveURL(/\/top\?kind=cartoon$/);
 });
+
+test('on a phone the chosen type is in sight: from the search to the top, after a reload, in a list', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', 'on a computer all types fit');
+  await page.goto('');
+  await login(page);
+  await page.goto('search');
+  await page.getByRole('tab', { name: 'Мультсериалы' }).click();
+  await page.getByRole('link', { name: 'Топ-250 IMDb' }).click();
+  await expect(page).toHaveURL(/\/top\?kind=animseries$/);
+  const type = kindTab(page, 'Мультсериалы');
+  await expect(type).toBeInViewport({ ratio: 0.95 });
+  await page.reload();
+  await expect(type).toBeInViewport({ ratio: 0.95 });
+  await statusTab(page, 'Напотом').click();
+  await expect(page).toHaveURL(/\/later\?kind=animseries$/);
+  await expect(type).toBeInViewport({ ratio: 0.95 });
+});
