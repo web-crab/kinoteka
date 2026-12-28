@@ -13,6 +13,13 @@ export const test = base.extend<{ loader: boolean }>({
       (url) => url.origin !== 'http://localhost:4173',
       (route) => route.abort(),
     );
+    // Полосу прокрутки Playwright прячет, а место под неё (index.html) на Linux остаётся
+    // (сколько — решает браузер): страница была бы уже окна, а тесты меряют её по окну.
+    await context.addInitScript(() =>
+      document.addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.scrollbarGutter = 'auto';
+      }),
+    );
     if (!loader)
       await context.addInitScript(() =>
         document.addEventListener('DOMContentLoaded', () => {
