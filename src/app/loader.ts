@@ -28,7 +28,11 @@ const parts = (selector: string) => [
   ...(loader?.querySelectorAll<HTMLElement>(selector) ?? []),
 ];
 
-/** Через сколько миллисекунд доиграют анимации и переходы этих частей; длины знает CSS. */
+/**
+ * Через сколько миллисекунд доиграют анимации и переходы этих частей; длины знает CSS. Сколько
+ * прошло — по часам от начала: `currentTime` стоит на последнем кадре, и после долгой задачи
+ * собранный логотип ждал бы ещё до 100 мс. Начала нет — анимация ещё не пошла.
+ */
 const left = (selector: string) =>
   Math.max(
     0,
@@ -37,7 +41,9 @@ const left = (selector: string) =>
       .map(
         (move) =>
           Number(move.effect?.getComputedTiming().endTime ?? 0) -
-          Number(move.currentTime ?? 0),
+          (move.startTime == null
+            ? Number(move.currentTime ?? 0)
+            : performance.now() - Number(move.startTime)),
       ),
   );
 

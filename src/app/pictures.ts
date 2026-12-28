@@ -3,9 +3,10 @@ import type { Services } from './services';
 const frame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-/** Картинки, которые сейчас на экране: у спрятанной страницы размеров нет. */
+/** Картинки, которые сейчас на экране. У спрятанной страницы (`Kept`) размеры есть, её не ждать. */
 const onScreen = () =>
   [...document.images].filter((img) => {
+    if (img.closest('.kept-under')) return false;
     const { width, height, top, right, bottom, left } =
       img.getBoundingClientRect();
     return (
