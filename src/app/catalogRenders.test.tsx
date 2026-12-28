@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { addTag } from '../shared/domain/catalog';
 
 // Каталог под фильмом и человеком спрятан, а не удалён. Шаг, который его не касается (порядок
 // человека, другая страница, «Назад»), не должен рисовать его заново: на телевизоре сетка из
@@ -52,6 +53,23 @@ it('no step beyond the list draws it again, nor does «Назад» to it', asyn
   await waitFor(() => expect(router.state.location.pathname).toBe('/liked'));
   await settle();
   expect(cards().length).toBeGreaterThan(0);
+  expect(renders.grid).toBe(drawn);
+});
+
+it('neither the save of a change nor a pull with nothing new draws the list again', async () => {
+  const { services } = await renderApp({ path: '/liked' });
+  await waitFor(() => expect(renders.grid).toBeGreaterThan(0));
+  await settle();
+  // Запись другого списка: сама правка рисует список один раз.
+  const other = services.catalog
+    .get()
+    .catalog.items.find((i) => i.status === 'later')!;
+  act(() => services.catalog.change(addTag(other.id, 'новый'), 'тест'));
+  const drawn = renders.grid;
+  await act(() => services.catalog.idle());
+  await act(() => services.catalog.refresh());
+  await settle();
+  expect(services.catalog.get().catalog.tags).toContain('новый');
   expect(renders.grid).toBe(drawn);
 });
 

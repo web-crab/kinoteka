@@ -1,4 +1,4 @@
-import { fix } from '../domain/catalog';
+import { fix, keepSame } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient } from '../github/client';
 import type { Kv } from '../storage/kv';
@@ -96,7 +96,12 @@ export function createCatalogStore(opts: {
     // send it with, and would show it as saved.
     kv.set('data', unsaved ? base : catalog);
     kv.set('sha', sha);
-    store.set((s) => ({ ...s, catalog, sha, unsaved }));
+    store.set((s) => {
+      const same = keepSame(s.catalog, catalog);
+      return same === s.catalog && sha === s.sha && unsaved === s.unsaved
+        ? s
+        : { ...s, catalog: same, sha, unsaved };
+    });
   };
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);

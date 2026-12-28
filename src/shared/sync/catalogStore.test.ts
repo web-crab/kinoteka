@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
-import { addTag, fix, setStatus } from '../domain/catalog';
+import { addTag, fix, removeItem, setStatus } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient, type Pulled } from '../github/client';
 import { createKv } from '../storage/kv';
@@ -354,7 +354,10 @@ describe('change', () => {
     const remote = new FakeRemote(catalog(), 's1');
     const { store } = setup({ saved: catalog(), remote });
     const arcane = catalog().items.find((i) => i.id === 'tv:94605')!;
-    store.change(setStatus(arcane, 'watched', 'animseries', now), 'Смотрено: Аркейн');
+    store.change(
+      setStatus(arcane, 'watched', 'animseries', now),
+      'Смотрено: Аркейн',
+    );
     await store.idle();
     expect(
       remote.pushes[0]!.catalog.items.find((i) => i.id === 'tv:94605'),
@@ -427,6 +430,40 @@ describe('refresh', () => {
     await store.refresh();
     expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', unsaved: 0 });
     expect(notes).toEqual([]);
+  });
+});
+
+// Карточки узнают запись по ссылке: новый объект на каждую правку рисовал бы весь список.
+describe('identity', () => {
+  it('a change renews only its own title; the save that follows, nothing', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1', remote });
+    const before = store.get().catalog;
+    store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
+    const changed = store.get().catalog;
+    const renewed = changed.items.filter((item, i) => item !== before.items[i]);
+    expect(renewed.map((i) => i.id)).toEqual(['movie:603']);
+    await store.idle();
+    expect(store.get().sha).toBe('s2');
+    expect(store.get().catalog).toBe(changed);
+  });
+
+  it('a removed title leaves the others as they are', () => {
+    const { store } = setup({ saved: catalog() });
+    const [, ...rest] = store.get().catalog.items;
+    store.change(removeItem('movie:603'), 'delete: Матрица');
+    const left = store.get().catalog.items;
+    expect(left).toHaveLength(rest.length);
+    expect(left.every((item, i) => item === rest[i])).toBe(true);
+  });
+
+  it('a pull with nothing new says nothing to its listeners', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1', remote });
+    const listener = vi.fn();
+    store.subscribe(listener);
+    await store.refresh();
+    expect(listener).not.toHaveBeenCalled();
   });
 });
 
