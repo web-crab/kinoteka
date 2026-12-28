@@ -6,6 +6,7 @@ import {
   readKind,
   readList,
   refineOf,
+  unfolds,
   withKind,
   withRefine,
 } from './place';
@@ -89,4 +90,18 @@ it('the type alone, for a top', () => {
     kind: 'cartoon',
   });
   expect(readKind({ kind: 'person' })).toStrictEqual({});
+});
+
+describe('unfolds', () => {
+  it('is true only for own titles unfolded or folded in the same search', () => {
+    const folded = { at: 'search', search: { q: 'мат' } } as const;
+    const open = { at: 'search', search: { q: 'мат', all: true } } as const;
+    expect(unfolds(folded, open)).toBe(true);
+    expect(unfolds(open, folded)).toBe(true);
+    expect(unfolds(open, { at: 'search', search: { q: 'матр' } })).toBe(false);
+    expect(
+      unfolds(folded, { at: 'search', search: { q: 'мат', kind: 'film' } }),
+    ).toBe(false);
+    expect(unfolds({ at: 'home' }, folded)).toBe(false);
+  });
 });

@@ -8,20 +8,20 @@ import {
   type ReactNode,
 } from 'react';
 import { focusLost } from '../shared/lib/useFocusBack';
+import { StartContext, type Start } from './pages';
 
 /**
- * Ставит прокрутку на место шага истории. Первой на странице, раньше её сеток: роутер делает
- * это после них, и сетка успела бы нарисовать не те ряды. Только когда место открывают: что
- * делать с прокруткой, когда на нём меняется тип или вкладка, решает роутер (`resetScroll`).
+ * Ставит прокрутку на место страницы. Первой на странице, раньше её сеток: роутер делает это
+ * после них, и сетка успела бы нарисовать не те ряды.
  */
-function Place(props: { path: string; y: number }) {
-  const { path } = props;
+function Place(props: { start: Start; y: number }) {
+  const { start } = props;
   const place = useEffectEvent(() => {
     window.scrollTo(0, props.y);
   });
   useLayoutEffect(() => {
     place();
-  }, [path]);
+  }, [start]);
   return null;
 }
 
@@ -81,22 +81,30 @@ function LetGo({ shown }: { shown: boolean }) {
 export function Kept<T>(props: {
   /** Что показывает адрес; null — другую страницу. */
   now: T | null;
-  /** Место страницы: другой тип или вкладка — то же место. */
-  pathOf(page: T): string;
+  /** Переход, который прокрутку не трогает (`resetScroll: false`): вкладка, порядок. */
+  still(from: T, to: T): boolean;
   children(page: T): ReactNode;
 }) {
   const { now } = props;
-  const [last, setLast] = useState(now);
-  // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
-  if (now !== null && !deepEqual(now, last)) setLast(now);
   const saved = useElementScrollRestoration({ getElement: () => window });
+  const y = saved?.scrollY ?? 0;
+  const [last, setLast] = useState<{ page: T; start: Start } | null>(
+    now === null ? null : { page: now, start: { y } },
+  );
+  // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
+  if (now !== null && (last === null || !deepEqual(now, last.page))) {
+    const stays = last !== null && props.still(last.page, now);
+    setLast({ page: now, start: stays ? last.start : { y } });
+  }
   return (
     <>
       <LetGo shown={now !== null} />
       {last !== null && (
         <Activity mode={now === null ? 'hidden' : 'visible'}>
-          <Place path={props.pathOf(last)} y={saved?.scrollY ?? 0} />
-          <Focus>{props.children(last)}</Focus>
+          <Place start={last.start} y={y} />
+          <StartContext value={last.start}>
+            <Focus>{props.children(last.page)}</Focus>
+          </StartContext>
         </Activity>
       )}
     </>

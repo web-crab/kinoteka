@@ -8,7 +8,7 @@ import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { Header } from '../features/catalog/Header';
 import { PersonPage } from '../features/person/PersonPage';
-import { pathOf } from '../shared/domain/place';
+import { unfolds } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
 import { Kept } from './Kept';
@@ -33,10 +33,10 @@ export function Shell() {
     <>
       <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
         <Header />
-        <Kept now={catalog} pathOf={pathOf}>
+        <Kept now={catalog} still={unfolds}>
           {(page) => <CatalogScreen page={page} />}
         </Kept>
-        <Kept now={person} pathOf={({ id }) => String(id)}>
+        <Kept now={person} still={(a, b) => a.id === b.id}>
           {(person) => <PersonPage key={person.id} {...person} />}
         </Kept>
         <Outlet />

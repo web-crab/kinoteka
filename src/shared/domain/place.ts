@@ -83,8 +83,12 @@ export function withRefine(
 export const withKind = (s: ListSearch, kind: KindFilter): ListSearch =>
   kindOf(s) === kind ? s : withRefine(kindSearch(kind), NO_REFINE, orderOf(s));
 
-/** Место страницы каталога: без типа, фильтров, порядка и запроса. */
-export function pathOf(page: CatalogPage): string {
-  if (page.at === 'list') return page.status;
-  return page.at === 'tag' ? `tag/${page.tag}` : page.at;
-}
+/**
+ * Между этими страницами прокрутка остаётся, где была: свои записи того же поиска раскрыли или
+ * свернули. Всё остальное (другой список, тип, фильтр, порядок, запрос) начинается сверху.
+ */
+export const unfolds = (from: CatalogPage, to: CatalogPage): boolean =>
+  from.at === 'search' &&
+  to.at === 'search' &&
+  from.search.q === to.search.q &&
+  kindOf(from.search) === kindOf(to.search);

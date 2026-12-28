@@ -1,6 +1,7 @@
 import { useElementScrollRestoration, useRouter } from '@tanstack/react-router';
 import {
   defaultRangeExtractor,
+  observeWindowOffset,
   useWindowVirtualizer,
   type Range,
   type Virtualizer,
@@ -16,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useStart } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
 import { columnsOf, rowsToDraw } from '../../shared/lib/gridRows';
 
@@ -32,15 +34,19 @@ interface Geometry {
   row: number;
   /** Зазор между рядами. */
   gap: number;
+  /** Где сетка начинается на странице. */
+  top: number;
 }
 
 /**
- * Последняя раскладка сетки на каждой ширине экрана: список, нарисованный снова (шаг назад,
- * другой список), сразу своей настоящей высоты, до того как вернётся прокрутка.
+ * Последняя раскладка сетки на каждой ширине экрана, каждой страницы и любой: список,
+ * нарисованный снова (шаг назад, другой список), сразу своей настоящей высоты, до того как
+ * вернётся прокрутка. У страниц разный только верх: от него зависит, какие ряды на экране.
  */
-const known = new Map<number, Geometry>();
+const known = new Map<string, Geometry>();
+const at = (path = '') => window.innerWidth + path;
 /** Первая догадка: её поправят до первой отрисовки. */
-const GUESS: Geometry = { cols: 5, row: 400, gap: 20 };
+const GUESS: Geometry = { cols: 5, row: 400, gap: 20, top: 0 };
 
 interface Props<T> {
   items: readonly T[];
@@ -82,6 +88,15 @@ export function VirtualGrid<T>(props: Props<T>) {
         : (saved?.scrollY ?? 0);
     },
   });
+  // Другая страница в той же сетке (список, тип топа): её ряды — сразу там, куда встанет
+  // прокрутка, а не на глубине прежней страницы.
+  const start = useStart();
+  const [placed, setPlaced] = useState(start);
+  if (placed !== start) {
+    setPlaced(start);
+    // eslint-disable-next-line react-hooks/immutability -- Virtualizer изменяемый, своего способа сказать это до отрисовки у него нет
+    virtualizer.scrollOffset = start.y;
+  }
   return (
     <Rows
       {...props}
@@ -94,6 +109,13 @@ export function VirtualGrid<T>(props: Props<T>) {
   );
 }
 
+/**
+ * Прокрутка без начала и конца: сетка их не показывает, а библиотека рисовала бы её лишний раз
+ * на первом кадре каждой прокрутки и через 150 мс после последнего.
+ */
+const observeOffset: typeof observeWindowOffset = (instance, report) =>
+  observeWindowOffset(instance, (offset) => report(offset, true));
+
 /** Где сетка начинается на странице. */
 const topOf = (el: HTMLElement) =>
   el.getBoundingClientRect().top + window.scrollY;
@@ -105,12 +127,15 @@ function useGridLayout<T>(
   ref: RefObject<HTMLDivElement | null>,
 ) {
   const { items, keyOf, keep } = props;
-  const width = typeof window === 'undefined' ? 0 : window.innerWidth;
+  const router = useRouter();
   // null — раскладки нет (в jsdom нет и ResizeObserver): все записи одной сеткой.
   const [geo, setGeo] = useState<Geometry | null>(() =>
-    typeof ResizeObserver === 'undefined' ? null : (known.get(width) ?? GUESS),
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : (known.get(at(router.state.location.pathname)) ??
+        known.get(at()) ??
+        GUESS),
   );
-  const [top, setTop] = useState(0);
   // Карточка в фокусе: её ряд остаётся, иначе фокус пропал бы.
   const [focused, setFocused] = useState<string | null>(null);
 
@@ -130,18 +155,19 @@ function useGridLayout<T>(
       cols,
       row: height && cols === was.cols ? height : was.row,
       gap: Number.parseFloat(style.rowGap) || 0,
+      top: topOf(el),
     };
-    known.set(window.innerWidth, next);
+    known.set(at(), next);
+    known.set(at(router.state.location.pathname), next);
     if (
       !geo ||
       geo.cols !== next.cols ||
       !near(geo.row, next.row) ||
-      !near(geo.gap, next.gap)
+      !near(geo.gap, next.gap) ||
+      !near(geo.top, next.top)
     ) {
       setGeo(next);
     }
-    const at = topOf(el);
-    if (!near(at, top)) setTop(at);
   });
 
   // До отрисовки: новый список, новая раскладка; потом — всё, что меняет размер. Не на каждой
@@ -189,9 +215,10 @@ function useGridLayout<T>(
       count: geo ? rows : 0,
       estimateSize: () => row,
       gap: geo?.gap ?? 0,
-      scrollMargin: top,
+      scrollMargin: geo?.top ?? 0,
       overscan: OVERSCAN,
       rangeExtractor,
+      observeElementOffset: observeOffset,
       initialRect:
         typeof window === 'undefined'
           ? undefined
@@ -256,15 +283,18 @@ const Row = memo(function Row<T>(props: {
   render(item: T): ReactNode;
   className: string;
 }) {
-  const from = props.index * props.cols;
+  // По отдельности: вызов `props.render(…)` компилятор считает зависимостью от всех `props`, и
+  // ряд, сменивший только место, рисовал бы все свои карточки заново.
+  const { items, cols, keyOf, render } = props;
+  const from = props.index * cols;
   return (
     <div
       data-row={props.index}
       className={cx(props.className, 'absolute inset-x-0 top-0')}
       style={{ transform: `translateY(${props.y}px)` }}
     >
-      {props.items.slice(from, from + props.cols).map((item) => (
-        <Fragment key={props.keyOf(item)}>{props.render(item)}</Fragment>
+      {items.slice(from, from + cols).map((item) => (
+        <Fragment key={keyOf(item)}>{render(item)}</Fragment>
       ))}
     </div>
   );
