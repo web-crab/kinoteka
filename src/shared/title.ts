@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCatalog, useCfg } from '../app/context';
+import { useCatalog } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
@@ -14,8 +14,9 @@ import {
   useSeasonWindow,
   useTitleWindow,
 } from './tmdb/windowQueries';
+import { useTrouble, type Trouble } from './trouble';
 
-const NO_STILLS: readonly string[] = [];
+const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
 
 /** Всё, что показывает окно фильма, готовым к отрисовке. */
@@ -32,9 +33,8 @@ export interface Title {
   card: Card | null;
   /** Ответ TMDB: нет, пока он не пришёл, без ключа и после ошибки. */
   data: TitleWindow | undefined;
-  noKey: boolean;
-  /** Текст ошибки TMDB. */
-  error: string | null;
+  /** Почему его нет и не будет; null — он есть или ещё в пути. */
+  trouble: Trouble | null;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожее» можно выбирать по оценкам. */
@@ -50,8 +50,8 @@ export interface Title {
 export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
-  const noKey = !useCfg().tmdb;
   const details = useTitleWindow(media, id);
+  const trouble = useTrouble(details);
   const data = details.data;
   const mine = itemOf(catalog, itemId);
   const [kept, setKept] = useState(mine);
@@ -72,8 +72,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     base,
     card,
     data,
-    noKey,
-    error: details.isError ? details.error.message : null,
+    trouble,
     parts,
     ready,
     coming: data?.episodes.length
@@ -95,7 +94,25 @@ export function useSeason(
 
 /** Кадры фильма для их просмотра: только ответ TMDB, без карточек. */
 export function useStills(media: Media, id: number): readonly string[] {
-  return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+  return useTitleWindow(media, id).data?.stills ?? NO_PICTURES;
+}
+
+/**
+ * Постеры фильма для их просмотра, главный первым. Постер шапки — из каталога или от карточки
+ * (`passed`) — у TMDB мог смениться или не войти в список: тогда первым стоит он, чтобы
+ * просмотр открывался с него.
+ */
+export function usePosters(
+  media: Media,
+  id: number,
+  passed?: Item,
+): readonly string[] {
+  const itemId = `${media}:${id}`;
+  const mine = itemOf(useCatalog().catalog, itemId);
+  const posters = useTitleWindow(media, id).data?.posters;
+  if (!posters) return NO_PICTURES;
+  const shown = (mine ?? (passed?.id === itemId ? passed : undefined))?.poster;
+  return shown && !posters.includes(shown) ? [shown, ...posters] : posters;
 }
 
 /** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */

@@ -372,6 +372,25 @@ describe('the arrows to the neighbours of the list', () => {
     );
   });
 
+  it('they leave with the page, not before it: the name beside them does not jump', async () => {
+    const { user, router } = await renderApp({ path: '/liked' });
+    await user.click(cardLinks()[0]!);
+    await next();
+    const arrows = screen.getByRole('group', { name: 'Соседние в списке' });
+    const gone: Node[] = [];
+    const note = (records: MutationRecord[]) => {
+      for (const r of records) gone.push(...r.removedNodes);
+    };
+    const watch = new MutationObserver(note);
+    watch.observe(document.body, { childList: true, subtree: true });
+    back(router);
+    await waitFor(() => expect(arrows).not.toBeInTheDocument());
+    note(watch.takeRecords());
+    watch.disconnect();
+    expect(gone.some((node) => node.contains(arrows))).toBe(true);
+    expect(gone).not.toContain(arrows);
+  });
+
   it('the last title of the list has nothing after it', async () => {
     const { user, router } = await renderApp({ path: '/liked' });
     const list = cards();

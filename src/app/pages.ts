@@ -4,20 +4,34 @@ import {
   useRouter,
   type AnyRouteMatch,
 } from '@tanstack/react-router';
+import { useState } from 'react';
 import type { CatalogPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
+import type { PersonRef } from '../shared/tmdb/map';
 import type { AppRouter, PersonSearch } from './router';
 
 declare module '@tanstack/history' {
   interface HistoryState {
     /** Запись, от карточки: у страницы сразу есть название. */
     item?: Item;
+    /** Человек, от карточки: у страницы сразу есть имя и фото. */
+    person?: PersonRef;
     /**
      * Полные id списка, в котором стояла карточка, по порядку: по ним ходят к соседям
      * стрелки страницы фильма.
      */
     list?: readonly string[];
   }
+}
+
+/**
+ * Что передала странице карточка, с которой её открыли. Читается один раз, при открытии: адрес
+ * меняется раньше страницы, и, уходя, она осталась бы без названия, картинки и стрелок.
+ */
+export function useHanded() {
+  const router = useRouter();
+  const [state] = useState(() => router.state.location.state);
+  return state;
 }
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */

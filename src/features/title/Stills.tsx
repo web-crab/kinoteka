@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react';
 import { useServices } from '../../app/context';
-import type { ImageSize } from '../../backend/types';
 import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
@@ -21,9 +20,13 @@ import { useModal } from '../../shared/ui/useModal';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
+import { FRAMES, type ViewerKind } from './viewerKinds';
 
 /** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
 const ROW = 5;
+
+/** Ширина картинки в дорожке просмотрщика; `clientWidth` округлён, а шаг прокрутки дробный. */
+const step = (track: Element) => track.getBoundingClientRect().width;
 
 const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
 /**
@@ -141,42 +144,6 @@ function Side(props: { label: string; next?: boolean; onClick(): void }) {
   );
 }
 
-/** Как просмотрщик называет свои картинки и как их рисует. */
-export interface ViewerKind {
-  /** Диалог: «Кадры». */
-  all: string;
-  /** Лента: «Все кадры». */
-  strip: string;
-  /** Одна из них: «Кадр». */
-  one: string;
-  prev: string;
-  next: string;
-  /** Размер миниатюры в ленте, классами. */
-  thumb: string;
-  /** Адреса большой картинки и той, что в ленте. */
-  big(url: (size: ImageSize) => string): {
-    src: string;
-    srcSet: string;
-    sizes: string;
-  };
-  small: ImageSize;
-}
-
-const FRAMES: ViewerKind = {
-  all: 'Кадры',
-  strip: 'Все кадры',
-  one: 'Кадр',
-  prev: 'Предыдущий кадр',
-  next: 'Следующий кадр',
-  thumb: 'h-9.5 w-14',
-  big: (url) => ({
-    src: url('w1280'),
-    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
-    sizes: '100vw',
-  }),
-  small: 'w300',
-};
-
 /** Кадры записи поверх её страницы. */
 export function StillViewer(props: { media: Media; id: number; n?: number }) {
   const stills = useStills(props.media, props.id);
@@ -187,7 +154,7 @@ export function StillViewer(props: { media: Media; id: number; n?: number }) {
  * Картинки поверх страницы, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
- * движется только лента миниатюр. Кадры записи, фото человека.
+ * движется только лента миниатюр. Кадры и постеры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -203,6 +170,10 @@ export function Viewer(props: {
   const stripRef = useRef<HTMLDivElement>(null);
   const placedRef = useRef(false);
   const [want, setWant] = useState((props.n ?? 1) - 1);
+  // Пока просмотр открыт, размер не меняется. Иначе при повороте телефона или расширении окна
+  // Chrome заново загружал бы все открытые кадры, а о неудаче не сообщал: события `error` тогда
+  // нет, и вместо запасной картинки остался бы битый значок.
+  const [sizes] = useState(kind.sizes);
   const at = Math.max(0, Math.min(want, of - 1));
 
   /** Картинка ленты: она же стоит под большой, пока та грузится. */
@@ -214,7 +185,7 @@ export function Viewer(props: {
   /** К кадру n, сразу. */
   const scrollTo = (n: number) => {
     const track = trackRef.current;
-    track?.scrollTo({ left: n * track.clientWidth, behavior: 'instant' });
+    track?.scrollTo({ left: n * step(track), behavior: 'instant' });
   };
 
   // Первый кадр — сразу, как только кадры есть.
@@ -289,33 +260,44 @@ export function Viewer(props: {
             ref={trackRef}
             // Кадр, на котором остановился палец.
             onScroll={(e) => {
-              const { scrollLeft, clientWidth } = e.currentTarget;
-              const n = scrollLeft / clientWidth;
+              const n = e.currentTarget.scrollLeft / step(e.currentTarget);
               const rest = Math.round(n);
               if (Math.abs(n - rest) > 0.02) return;
               setWant(rest);
             }}
             className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
           >
-            {stills.map((path) => (
-              <div
-                key={path}
-                className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
-              >
-                {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
-                    миниатюре экран на миг пустел. */}
-                <TmdbImage
-                  {...small(path)}
-                  fallback={null}
-                  className="size-full object-contain"
-                />
-                <TmdbImage
-                  {...kind.big((size) => backend.imageUrl(path, size))}
-                  fallback={noPicture}
-                  className="size-full object-contain"
-                />
-              </div>
-            ))}
+            {stills.map((path) => {
+              const big = {
+                ...kind.big((size) => backend.imageUrl(path, size)),
+                sizes,
+              };
+              const fit = 'size-full object-contain';
+              return (
+                <div
+                  key={path}
+                  className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
+                >
+                  {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
+                      миниатюре экран на миг пустел. */}
+                  <TmdbImage {...small(path)} fallback={null} className={fit} />
+                  {/* Не загрузилась — то же место занимает `src`: его размер есть в
+                      документации TMDB, а w1920 из набора нет, и он может пропасть. */}
+                  <TmdbImage
+                    {...big}
+                    fallback={
+                      <TmdbImage
+                        {...big}
+                        srcSet={big.src}
+                        fallback={noPicture}
+                        className={fit}
+                      />
+                    }
+                    className={fit}
+                  />
+                </div>
+              );
+            })}
           </div>
           {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
           <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">

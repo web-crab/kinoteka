@@ -67,7 +67,9 @@ export function Seasons(props: {
               type="button"
               aria-pressed={on}
               onClick={() => choose(on ? null : s.n)}
-              className="group flex min-w-0 flex-col gap-2 text-left outline-none"
+              // `items-stretch` не лишний: Chrome телевизора (132) сам содержимое кнопки не
+              // растягивает, и постер выходил 0×0.
+              className="group flex min-w-0 flex-col items-stretch gap-2 text-left outline-none"
             >
               <CardFrame className={cx(on && 'ring-3 ring-accent')}>
                 <span

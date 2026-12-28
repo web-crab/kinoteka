@@ -1,7 +1,14 @@
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
 import { DIRECTING } from './jobs';
-import { isMedia, sexOf, toItem, type PersonRef, type Sex } from './map';
+import {
+  isMedia,
+  picturesOf,
+  sexOf,
+  toItem,
+  type PersonRef,
+  type Sex,
+} from './map';
 import type {
   TmdbCollection,
   TmdbDetails,
@@ -51,6 +58,8 @@ export interface TitleWindow {
   backdrop: string;
   /** Кадры без надписей, до 20, без того, что в шапке. */
   stills: string[];
+  /** Постеры, до 20: главный, русские, затем остальные; [] — ни одного. */
+  posters: string[];
   /** «США, Австралия»: до трёх; '' — нет. */
   countries: string;
   /** Серия сериала: «по 45 мин»; '' — неизвестно или это фильм. */
@@ -166,6 +175,8 @@ export function ageOf(raw: TmdbDetails, media: Media): string {
 
 /** Сколько кадров показывает их лента. */
 const STILLS = 20;
+/** Сколько постеров показывает их просмотр: у известных фильмов их сотни. */
+const POSTERS = 20;
 
 const ref = (p: TmdbPersonRef, sub = ''): PersonRef => ({
   id: p.id,
@@ -182,6 +193,13 @@ const maker = (p: TmdbPersonRef, role: string): Maker => ({
   sex: sexOf(p.gender),
   roles: [role],
 });
+
+/** Главный постер, за ним русские, дальше порядок TMDB. */
+function postersOf(raw: TmdbDetails): string[] {
+  const all = raw.images?.posters ?? [];
+  const russian = all.filter((p) => p.iso_639_1 === 'ru');
+  return picturesOf(raw.poster_path, [...russian, ...all]).slice(0, POSTERS);
+}
 
 /** Создатели сериала и режиссёры. */
 function headsOf(raw: TmdbDetails): Maker[] {
@@ -317,6 +335,7 @@ export function mapTitleWindow(
       .filter((b) => !b.iso_639_1 && b.file_path !== backdrop)
       .slice(0, STILLS)
       .map((b) => b.file_path),
+    posters: postersOf(raw),
     countries: countriesOf(raw, media),
     episode: episodeOf(raw, media),
     age: ageOf(raw, media),

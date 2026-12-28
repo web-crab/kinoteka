@@ -71,7 +71,7 @@ test('a series: its score and genres, the year it ended (null running), seasons,
     seasons: 2,
     episodes: 18,
   });
-  // TMDB numbers films and series apart: series 603 is another title.
+  // TMDB нумерует фильмы и сериалы отдельно: сериал 603 — другая запись.
   expect(memory.title(series(603))).toBeNull();
 });
 
@@ -83,7 +83,7 @@ test('the Oscars with their categories, as the other prizes', () => {
   expect(memory.awards(film(603))).toEqual([
     {
       ...toAward('oscar', true, 2),
-      categories: { wins: ['Звук', 'Монтаж'], noms: ['Звук'] },
+      categories: ['Звук', 'Монтаж'],
     },
   ]);
   expect(memory.awards(film(550))).toEqual([]);
@@ -109,11 +109,11 @@ test('the Golden Globes after the Oscars, with their categories; films and serie
     toAward('oscar', true, 4),
     {
       ...toAward('globe', true, 1),
-      categories: { wins: ['Музыка'], noms: ['Песня', 'Песня'] },
+      categories: ['Музыка'],
     },
   ]);
   expect(memory.awards(series(94605))).toMatchObject([
-    toAward('globe', false, 1),
+    { ...toAward('globe', false, 1), categories: ['Песня'] },
   ]);
 });
 
@@ -127,7 +127,7 @@ test("a series' Emmys stand between the Oscars and the Globes; an older file has
   expect(memory.awards(series(94605))).toMatchObject([
     {
       ...toAward('emmy', true, 1),
-      categories: { wins: ['Грим'], noms: ['Грим'] },
+      categories: ['Грим'],
     },
     toAward('globe', true, 1),
   ]);
@@ -167,7 +167,7 @@ test('«Всё»: the places of the four tops, the best first, as their records'
     'tv:1396',
   ]);
   expect(memory.tops.all[1]).toBe(memory.tops.film[0]);
-  // A place the file does not hold is left out.
+  // Места, которого в файле нет, нет и в ответе.
   const odd = structuredClone(FILE);
   odd.tops.all = [
     ['film', 5],
@@ -181,7 +181,7 @@ test('a place in a top by the whole id: the first is 1, outside the top null', (
   expect(memory.place('film', { id: 'movie:278' })).toBe(1);
   expect(memory.place('all', { id: 'movie:278' })).toBe(2);
   expect(memory.place('all', { id: 'tv:94605' })).toBe(1);
-  // TMDB numbers films and series apart; a cartoon is not among the films.
+  // TMDB нумерует фильмы и сериалы отдельно; мультфильма среди фильмов нет.
   expect(memory.place('film', { id: 'tv:278' })).toBeNull();
   expect(memory.place('film', { id: 'movie:129' })).toBeNull();
   expect(memory.place('cartoon', { id: 'movie:129' })).toBe(1);
@@ -190,7 +190,7 @@ test('a place in a top by the whole id: the first is 1, outside the top null', (
 test('a file of another shape is no memory', () => {
   expect(readMemory(null)).toBeNull();
   expect(readMemory({})).toBeNull();
-  // The files before: the scores by IMDb id (1), the scores alone by TMDB id (2).
+  // Прежние файлы: оценки по номеру IMDb (1), одни оценки по номеру TMDB (2).
   expect(readMemory({ ...FILE, v: 1 })).toBeNull();
   expect(readMemory({ ...FILE, v: 2 })).toBeNull();
   expect(readMemory({ ...FILE, titles: { ids: '', scores: '' } })).toBeNull();

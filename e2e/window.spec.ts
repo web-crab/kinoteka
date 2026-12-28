@@ -208,7 +208,7 @@ test('the frames: the whole screen on a click, ← → and the sides (a swipe on
   await expect(viewer.getByText('2 / 19')).toBeVisible();
   // У каждого кадра весь экран; на виду — открытый.
   const slide = (n: number) =>
-    viewer.locator('img[sizes="100vw"]').nth(n).locator('..');
+    viewer.locator('img:not([sizes="72px"])').nth(n).locator('..');
   const size = page.viewportSize()!;
   await expect(slide(1)).toBeInViewport({ ratio: 1 });
 
@@ -249,7 +249,7 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; a
   const current = strip.locator('[aria-current]');
   await expect(current).toHaveAccessibleName('Кадр 3 из 19');
   // Под кадром, а не поверх него.
-  const slide = viewer.locator('img[sizes="100vw"]').nth(2).locator('..');
+  const slide = viewer.locator('img:not([sizes="72px"])').nth(2).locator('..');
   const frameBox = (await slide.boundingBox())!;
   const stripBox = (await strip.boundingBox())!;
   expect(stripBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height);

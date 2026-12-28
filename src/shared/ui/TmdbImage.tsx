@@ -1,15 +1,17 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
-/** The icon in place of a picture: centred, a quarter of the width, 14 to 48 px. */
+/** Значок на месте картинки: посередине, четверть ширины, от 14 до 48 px. */
 export const NO_PICTURE = 'h-auto w-1/4 min-w-3.5 max-w-12';
 
+const NONE = { src: '', times: 0 };
+
 /**
- * A TMDB picture: lazy, decorative, with CORS so the service worker can keep it, and never a
- * broken picture. TMDB's CDN answers with Access-Control-Allow-Origin only a request that has
- * Origin and says no Vary: Origin, for a year: a picture once loaded without CORS (the old
- * site's posters at w342 and w185, its people at w185) fails with CORS from the browser's
- * cache. So a picture that fails loads once more without CORS; failing again, it gives way to
- * `fallback`.
+ * Картинка TMDB: ленивая, украшение, с CORS, чтобы её мог хранить service worker, и никогда
+ * не битая. CDN TMDB отдаёт Access-Control-Allow-Origin только запросу с Origin, а Vary:
+ * Origin не пишет, и так на год: картинка, однажды загруженная без CORS (постеры старого
+ * сайта в w342 и w185, его люди в w185), с CORS из кэша браузера не берётся. Поэтому
+ * незагрузившаяся пробуется ещё раз без CORS, а потом уступает место `fallback` — пока не
+ * вернётся пропавшая сеть.
  */
 export function TmdbImage(props: {
   src: string;
@@ -18,13 +20,20 @@ export function TmdbImage(props: {
   className: string;
   fallback: ReactNode;
 }) {
-  // Failures count for one address: another picture starts over.
-  const [failed, setFailed] = useState({ src: '', times: 0 });
+  // Неудачи считаются для одного адреса: другая картинка начинает заново.
+  const [failed, setFailed] = useState(NONE);
   const times = failed.src === props.src ? failed.times : 0;
-  if (times > 1) return props.fallback;
+  const lost = times > 1;
+  useEffect(() => {
+    if (!lost) return;
+    const again = () => setFailed(NONE);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [lost]);
+  if (lost) return props.fallback;
   return (
     <img
-      // A new element for the second try: a fresh request, not the failed one.
+      // Второй попытке новый элемент: свежий запрос, а не тот, что не удался.
       key={times}
       src={props.src}
       srcSet={props.srcSet}

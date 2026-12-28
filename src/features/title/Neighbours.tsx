@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { neighboursOf, titleOfId, titleTo } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
@@ -44,8 +44,12 @@ function Arrow(props: {
  * страницы, поэтому «Назад» по-прежнему ведёт в список. У открытой не из списка их нет; на
  * краю списка стрелка — тусклый знак, а не ссылка.
  */
-export function Neighbours(props: { id: string; className?: string }) {
-  const list = useLocation({ select: (l) => l.state.list });
+export function Neighbours(props: {
+  id: string;
+  list: readonly string[] | undefined;
+  className?: string;
+}) {
+  const { list } = props;
   const neighbours = neighboursOf(list, props.id);
   if (!neighbours) return null;
   return (

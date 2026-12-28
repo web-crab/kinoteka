@@ -5,6 +5,8 @@ import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { focusLost } from '../lib/useFocusBack';
+import type { Trouble } from '../trouble';
+import { EmptyState } from './EmptyState';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
 import { titleSize } from './titleSize';
@@ -40,8 +42,59 @@ export function WindowBlank() {
   );
 }
 
+/**
+ * Место сведений, пока TMDB не ответил: две полоски, у фильма и человека одни. Ширина слов у всех
+ * разная, угадывать её незачем (решение пользователя 28.12.2026). `children` — сами слова,
+ * невидимые: они держат высоту, чтобы рейтинг под ними не прыгал; сведениям в одну строку
+ * достаётся одна полоска. Просвет между строками и полосками — `className`.
+ */
+export function FactsBlank(props: { className: string; children?: ReactNode }) {
+  const { children } = props;
+  return (
+    <div
+      data-testid="facts-skeleton"
+      aria-hidden="true"
+      className="relative w-full motion-safe:animate-pulse"
+    >
+      {children && (
+        <div
+          className={cx('invisible flex flex-col items-start', props.className)}
+        >
+          {children}
+        </div>
+      )}
+      <div
+        className={cx(
+          'flex flex-col',
+          props.className,
+          Boolean(children) && 'absolute inset-0 overflow-hidden',
+        )}
+      >
+        <span className="my-0.5 h-5 w-[300px] max-w-full flex-none rounded-md bg-mauve-800" />
+        <span className="my-0.5 h-[15px] w-[240px] max-w-4/5 flex-none rounded-md bg-mauve-800 lg:h-[18px] @min-[1400px]:h-5" />
+      </div>
+    </div>
+  );
+}
+
+/** На месте сведений — почему их нет и не будет: нужен ключ TMDB или его ошибка. */
+export function WindowTrouble(props: { trouble: Trouble }) {
+  const { trouble } = props;
+  return (
+    <div className="w-full lg:mt-2">
+      {trouble === 'noKey' ? (
+        <EmptyState title="Нужен ключ TMDB">
+          Чтобы увидеть сведения, добавьте ключ в настройках.
+        </EmptyState>
+      ) : (
+        <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
+      )}
+    </div>
+  );
+}
+
 /** Место в топ-250: своего типа или соседнего, если TMDB считает тип иначе. */
-export interface TopRef {
+interface TopRef {
   place: number;
   kind: KindFilter;
   id: number;
