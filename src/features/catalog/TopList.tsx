@@ -1,16 +1,15 @@
 import { useLocation } from '@tanstack/react-router';
 import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
-import type { Card } from '../../shared/domain/card';
-import type { KindFilter } from '../../shared/domain/types';
+import type { Item, KindFilter } from '../../shared/domain/types';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
 
-const cardKey = (card: Card) => card.item.id;
-const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
+const keyOf = (item: Item) => item.id;
+const anchor = (item: Item) => `tmdb-${item.tmdb}`;
 
 const NOTE = 'm-0 text-base leading-tight text-mauve-400';
 
@@ -23,20 +22,20 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTop(props.kind);
-  const { cards } = top;
+  const { items, cardOf } = top;
   const hash = useLocation({ select: (l) => l.hash });
   let body;
-  if (cards.length) {
+  if (items.length) {
     body = (
-      <TitleList ids={cards.map(cardKey)}>
+      <TitleList ids={items.map(keyOf)}>
         <VirtualGrid
-          items={cards}
-          keyOf={cardKey}
-          keep={cards.find((card) => anchor(card) === hash)?.item.id}
+          items={items}
+          keyOf={keyOf}
+          keep={items.find((item) => anchor(item) === hash)?.id}
           className={GRID}
-          render={(card) => (
-            <div id={anchor(card)} className="min-w-0">
-              <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
+          render={(item) => (
+            <div id={anchor(item)} className="min-w-0">
+              <TitleCard card={cardOf(item)} sizes={GRID_SIZES} dimSeen />
             </div>
           )}
         />

@@ -42,7 +42,7 @@ export function useHome(): Home {
   return {
     ...shelves({
       later: cards.filter((c) => owned.has(c.item.id)),
-      unseen: top.cards.filter((c) => !owned.has(c.item.id)),
+      unseen: top.items.filter((i) => !owned.has(i.id)).map(top.cardOf),
       now: new Date(),
       chance: (id) => chance(SEED, id),
     }),

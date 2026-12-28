@@ -1,56 +1,70 @@
 import { useCatalog } from '../app/context';
 import { toCard, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
-import type { Item, KindFilter } from './domain/types';
+import type { Catalog, Item, KindFilter } from './domain/types';
+import type { Memory } from './memory/memory';
 import { useMemory } from './memory/queries';
 
 const NO_ITEMS: readonly Item[] = [];
 
 export interface Cards {
   cards: readonly Card[];
-  /** The memory has been read, or there is none: an order by score will hold. */
+  /** Память прочитана, или её нет: порядок по оценке уже не изменится. */
   ready: boolean;
 }
 
-/**
- * Any list of titles as cards (`toCard`), at once. `status`: each card carries its list in
- * the catalog, null for a title not in it; `top`: places in that top, not in each title's type.
- */
-export function useCards(
-  items: readonly Item[],
-  { top, status = false }: { top?: KindFilter; status?: boolean } = {},
-): Cards {
-  const { memory, settled } = useMemory();
-  const { catalog } = useCatalog();
-  const cards = items.map((item) =>
+interface Options {
+  /** Топ, по которому нумеруются карточки; без него — место каждой в топе её типа. */
+  top?: KindFilter;
+  /** На карточке — список записи в каталоге; null — её там нет. */
+  status?: boolean;
+}
+
+/** Собирает карточку записи (`toCard`) из памяти и каталога на экране. */
+const maker =
+  (memory: Memory | null, catalog: Catalog, { top, status = false }: Options) =>
+  (item: Item): Card =>
     toCard(item, memory, {
       top,
       status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
-    }),
-  );
-  return { cards, ready: settled };
+    });
+
+const PLAIN: Options = {};
+
+/** Любой список записей карточками, сразу. */
+export function useCards(
+  items: readonly Item[],
+  options: Options = PLAIN,
+): Cards {
+  const { memory, settled } = useMemory();
+  const { catalog } = useCatalog();
+  return { cards: items.map(maker(memory, catalog, options)), ready: settled };
 }
 
-/** The card of the title a window shows; null without a record. */
+/** Карточка записи, чья страница открыта; null — записи нет. */
 export function useTitleCard(item: Item | undefined): Card | null {
   const { memory } = useMemory();
   return item ? toCard(item, memory) : null;
 }
 
 /**
- * The 250 best of a type or of all, from the memory, as cards numbered in this top, own
- * titles with their lists. `pending`: the memory is still being read; `missing`: there is
- * none (the monthly build has not run, or there is no GitHub token).
+ * 250 лучших типа или всех, из памяти: записи по местам и карточка записи, с её местом здесь
+ * и списком. Карточку собирают, когда рисуют: на экране их полтора десятка. `pending` —
+ * память ещё читается; `missing` — её нет (месячная сборка не запускалась, нет токена GitHub).
  */
 export function useTop(kind: KindFilter): {
-  cards: readonly Card[];
+  items: readonly Item[];
+  cardOf(item: Item): Card;
   pending: boolean;
   missing: boolean;
 } {
   const { memory, settled } = useMemory();
-  const { cards } = useCards(memory?.tops[kind] ?? NO_ITEMS, {
-    top: kind,
-    status: true,
-  });
-  return { cards, pending: !settled, missing: settled && !memory };
+  const { catalog } = useCatalog();
+  const cardOf = maker(memory, catalog, { top: kind, status: true });
+  return {
+    items: memory?.tops[kind] ?? NO_ITEMS,
+    cardOf,
+    pending: !settled,
+    missing: settled && !memory,
+  };
 }
