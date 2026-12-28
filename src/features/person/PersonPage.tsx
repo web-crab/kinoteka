@@ -130,20 +130,6 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
   );
 }
 
-/** Заготовки карточек, пока работ или их оценок нет. Мигают одним слоем, а не каждая своим. */
-function CardBlanks(props: { count: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cx(GRID, 'mt-3 motion-safe:animate-pulse')}
-    >
-      {Array.from({ length: props.count }, (_, i) => (
-        <TitleCardBlank key={i} />
-      ))}
-    </div>
-  );
-}
-
 /** Место фильмографии под шапкой и ряд над её карточками: у заготовки те же. */
 const WORKS = 'mt-8 lg:mt-10';
 const WORKS_HEAD = 'flex flex-wrap items-center gap-3';
@@ -151,24 +137,32 @@ const WORKS_HEAD = 'flex flex-wrap items-center gap-3';
 /** Два ряда карточек на компьютере: столько видно под шапкой. */
 const BLANKS = 10;
 
-/** Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки. */
+/**
+ * Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки.
+ * Мигает одним слоем, а не каждая карточка своим.
+ */
 function WorksBlank() {
   return (
-    <div aria-hidden="true" className={WORKS}>
-      <div className={cx(WORKS_HEAD, 'motion-safe:animate-pulse')}>
+    <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
+      <div className={WORKS_HEAD}>
         <span className="h-10 w-64 rounded-xl bg-mauve-900" />
         <span className="ml-auto flex h-[19px] items-center">
           <span className="h-4 w-36 rounded-md bg-mauve-800" />
         </span>
       </div>
-      <CardBlanks count={BLANKS} />
+      <div className={cx(GRID, 'mt-3')}>
+        {Array.from({ length: BLANKS }, (_, i) => (
+          <TitleCardBlank key={i} />
+        ))}
+      </div>
     </div>
   );
 }
 
 /**
  * Работы карточками списка, в выбранном порядке. «Сначала лучшие» — по оценкам IMDb из
- * памяти: пока она не прочитана, стоят заготовки, чтобы карточки не прыгали.
+ * памяти: пока она не прочитана, карточек нет, чтобы они не прыгали. Заготовка тут не нужна:
+ * память ждёт экран с логотипом (`firstScreen`).
  */
 function Filmography(props: {
   works: readonly Item[];
@@ -178,9 +172,7 @@ function Filmography(props: {
 }) {
   const { works, order } = props;
   const { cards, ready } = useCards(works, { status: true });
-  if (order === 'best' && !ready) {
-    return <CardBlanks count={Math.min(works.length, BLANKS)} />;
-  }
+  if (order === 'best' && !ready) return null;
   const sorted = sortWorks(cards, order);
   // Только ряды у экрана: у известного актёра работ сотня и больше.
   return (
