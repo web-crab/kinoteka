@@ -271,7 +271,8 @@
     return Array.prototype.filter.call(
       document.querySelectorAll(sel),
       function (e) {
-        return e.getClientRects().length > 0;
+        // Спрятанная страница помнит раскладку (`.kept-under`): размеры у неё есть, а на экране её нет.
+        return e.checkVisibility() && e.getClientRects().length > 0;
       },
     );
   }
@@ -555,7 +556,9 @@
       var all = document.documentElement.classList.contains(ALL_SEEN);
       cardsOnTop().forEach(function (a) {
         passed.add(a.href);
-        if (all || a.classList.contains('grayscale')) dimmed.add(a.href);
+        // Приглушение — на ссылке карточки, а с 28.12.2026 внутри неё.
+        if (all || a.matches('.grayscale') || a.querySelector('.grayscale'))
+          dimmed.add(a.href);
       });
     }
     countCards();
@@ -772,6 +775,93 @@
         );
       }
       return out;
+    },
+    // Другой список, когда нынешний прокручен на четыре экрана: сетка не должна рисоваться дважды.
+    'список из глубины': async function () {
+      var ls = lists();
+      await goList(ls[0].st);
+      var out = [];
+      for (var i = 0; i < 3; i++) {
+        var st = ls[(i + 1) % 2].st;
+        scrollTo(0, innerHeight * 4);
+        await settle(600);
+        out.push(
+          await timed(statusLink(st), function () {
+            return onList(st);
+          }),
+        );
+      }
+      return out;
+    },
+    // Первые два чипа: включить и снять.
+    фильтр: async function () {
+      await goList(lists()[0].st);
+      scrollTo(0, 0);
+      var out = [];
+      for (var i = 0; i < 4; i++) {
+        var chip = function () {
+          // Снимаем тот, что нажат: от выбора другие чипы гаснут, и счёт по порядку сбился бы.
+          return i % 2
+            ? shown('[aria-label="Фильтры"] button[aria-pressed="true"]')
+            : shownAll('[aria-label="Фильтры"] button:enabled')[i >> 1];
+        };
+        if (!chip()) break;
+        var was = location.search;
+        out.push(
+          await timed(chip, function () {
+            return location.search !== was;
+          }),
+        );
+      }
+      return out;
+    },
+    // Стрелка вниз на пульте: фокус на карточку под этой, страница догоняет. moved — от фокуса
+    // до кадра, где новый ряд на месте.
+    'пульт по топу': async function () {
+      await goTop();
+      scrollTo(0, 0);
+      await settle(800);
+      var t0 = performance.now();
+      cardsOnTop()[0].focus();
+      var moved = [];
+      for (var i = 0; i < 15; i++) {
+        await sleep(250);
+        var at = document.activeElement.getBoundingClientRect();
+        var next = cardsOnTop()
+          .map(function (a) {
+            return [a, a.getBoundingClientRect()];
+          })
+          .filter(function (c) {
+            return (
+              c[1].top > at.bottom - 5 && Math.abs(c[1].left - at.left) < 5
+            );
+          })
+          .sort(function (a, b) {
+            return a[1].top - b[1].top;
+          })[0];
+        if (!next) break;
+        var t = performance.now();
+        next[0].focus({ preventScroll: true });
+        next[0].scrollIntoView({ block: 'center' });
+        await frame();
+        await sleep(0);
+        moved.push(performance.now() - t);
+      }
+      var n = moved.length;
+      moved.sort(function (a, b) {
+        return a - b;
+      });
+      var s = since(t0);
+      return {
+        rows: n,
+        moved: r1(moved[n >> 1] || -1),
+        movedWorst: r1(moved[n - 1] || -1),
+        longTasks: s.longTasks,
+        longMax: s.longMax,
+        loafScript: s.script,
+        loafStyleLayout: s.styleLayout,
+        loafPaint: s.paintCommit,
+      };
     },
     'топ-250': function () {
       return timed(topLink, onTop);
