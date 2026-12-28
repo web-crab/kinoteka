@@ -112,8 +112,8 @@ function Facts(props: { person: PersonWindow; born: Born }) {
 }
 
 /**
- * Место сведений, пока TMDB не ответил: две полоски во всю высоту строки, у первой она выше, как
- * у имени на родном языке. В узкой колонке телефона полоски короче, но так же одна к другой.
+ * Место сведений, пока TMDB не ответил: две полоски в высоту строки без двух пикселей сверху и
+ * снизу; первая выше, как имя на родном языке. В узкой колонке телефона полоски короче, но так же одна к другой.
  */
 function FactsBlank() {
   return (
@@ -123,8 +123,8 @@ function FactsBlank() {
       className={cx(FACTS, 'motion-safe:animate-pulse')}
     >
       <div className="flex w-full flex-col gap-1.5 lg:gap-1">
-        <span className="h-6 w-[300px] max-w-full rounded-md bg-mauve-800" />
-        <span className="h-[19px] w-[240px] max-w-4/5 rounded-md bg-mauve-800 lg:h-[22px] @min-[1400px]:h-6" />
+        <span className="my-0.5 h-5 w-[300px] max-w-full rounded-md bg-mauve-800" />
+        <span className="my-0.5 h-[15px] w-[240px] max-w-4/5 rounded-md bg-mauve-800 lg:h-[18px] @min-[1400px]:h-5" />
       </div>
     </div>
   );
