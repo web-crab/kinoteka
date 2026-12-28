@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <!-- Фон до CSS приложения, без белой вспышки. Цвета — только `var(--color-…)`: значения из палитры подставляет сборка (paletteInHtml в vite-plugins). Только html: стиль вне слоёв перебил бы body из @layer base. -->
-    <style>html{background:var(--color-mauve-950);color-scheme:dark}</style>
+    <style>html{background:var(--color-mauve-950);color-scheme:dark;scrollbar-gutter:stable}html:has(#loader:not(.out)){overflow:hidden}</style>
+    <!-- Место под полосу прокрутки есть всегда, а самой полосы под загрузкой нет: иначе на телевизоре она появлялась вместе со страницей и сдвигала логотип. -->
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -18,31 +19,35 @@
     <meta name="apple-mobile-web-app-title" content="Кинотека" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
-    <!-- Лоадер (#loader в body): буквы по одной всплывают с лёгким отскоком, потом по слову бежит волна
-         (утверждено). Анимации — только transform и opacity на HTML-элементах: их ведёт видеокарта, и они
+    <!-- Лоадер (#loader в body): буквы по одной всплывают с лёгким отскоком, а если и через 0,4 с
+         после этого страница не готова, по слову бежит волна (утверждено). Появление — ровно секунда по золотому сечению: буква едет и проявляется 618 мс, последняя
+         начинает на 382-й (7 × 54,6), путь — 61,8 % высоты. Анимации — только transform и opacity на HTML-элементах: их ведёт видеокарта, и они
          не встают, пока грузятся скрипты. Появление — на букве (.ld-l), волна — на элементе внутри (.ld-w):
          две анимации на одном элементе Chrome не отдаёт видеокарте и пересчитывает каждый кадр в главном
          потоке. Слои (will-change) — заранее, иначе на телевизоре их создание съедает первые кадры ухода.
          Без inset — его нет в старых браузерах телевизоров. -->
     <style>
       #loader{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--color-mauve-950);fill:var(--color-mauve-100);will-change:opacity;transition:opacity .45s ease .1s}
-      .ld-logo{position:relative;width:380px;max-width:64vw;will-change:transform,opacity}
+      .ld-logo{position:relative;width:380px;max-width:64vw;will-change:transform,opacity;transition:transform .75s cubic-bezier(.45,0,.2,1)}
       .ld-logo::before{content:'';display:block;padding-top:12.847%}
-      .ld-l{position:absolute;top:0;height:100%;will-change:transform,opacity;animation:ld-up .95s cubic-bezier(.34,1.35,.64,1) calc(var(--i) * 55ms) both,ld-in .6s linear calc(var(--i) * 55ms) both}
-      .ld-w{display:block;height:100%;will-change:transform;animation:ld-wave 2.2s cubic-bezier(.45,0,.55,1) calc(1.15s + var(--i) * 90ms) infinite}
+      .ld-l{position:absolute;top:0;height:100%;will-change:transform,opacity;animation:ld-up .618s cubic-bezier(.34,1.35,.64,1) calc(var(--i) * 54.6ms) both,ld-in .618s linear calc(var(--i) * 54.6ms) both}
+      .ld-w{display:block;height:100%;will-change:transform;animation:ld-wave 2.2s cubic-bezier(.45,0,.55,1) calc(1.4s + var(--i) * 90ms) infinite}
       .ld-w svg{display:block;width:100%;height:100%}
-      @keyframes ld-up{from{transform:translateY(75%)}to{transform:none}}
+      @keyframes ld-up{from{transform:translateY(61.8%)}to{transform:none}}
       @keyframes ld-in{from{opacity:0}to{opacity:1}}
       @keyframes ld-wave{0%,50%,100%{transform:none}25%{transform:translateY(-16%)}}
+      /* Вход: слово приподнимается, под ним встаёт поле пароля (features/auth/LoginPage.tsx).
+         Опускается оно медленнее: время — .ld-logo выше. */
+      #loader.login .ld-logo{transform:translateY(-64px);transition:transform .618s cubic-bezier(.3,0,.2,1)}
       /* Уход: слово чуть растёт и гаснет вместе с фоном. */
       #loader.out{opacity:0;pointer-events:none}
       #loader.out .ld-logo{transform:scale(1.06);opacity:0;transition:transform .5s cubic-bezier(.3,0,.2,1),opacity .35s ease}
-      @media (prefers-reduced-motion:reduce){.ld-l,.ld-w{animation:none}}
+      @media (prefers-reduced-motion:reduce){.ld-l,.ld-w{animation:none}.ld-logo,#loader.login .ld-logo{transition:none}}
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <!-- Лоадер: логотип до скриптов; уходит, когда первый экран готов (src/app/loader.ts). -->
+    <!-- Лоадер: логотип до скриптов; он же логотип входа; уходит, когда первый экран готов (src/app/loader.ts). -->
     <div id="loader" aria-hidden="true">
       <div class="ld-logo">
         <i class="ld-l" style="--i:0;left:0%;width:13.488%"><i class="ld-w"><svg viewBox="62 237 821 782"><path d="M257 995L70 995L70 245L276 245L276 717L646 245L865 245L610 560L875 995L640 995L478 722L257 995Z"/></svg></i></i>
