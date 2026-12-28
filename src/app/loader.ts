@@ -7,7 +7,10 @@ import type { Services } from './services';
 const LAP = 382;
 /** Опустившись после входа, логотип столько стоит на середине и только потом может уйти. */
 const PAUSE = 100;
-/** Сколько он стоит там ещё, пока главная не готова; дальше по буквам бежит волна. */
+/**
+ * Сколько он стоит там ещё, пока главная не готова; дальше по буквам бежит волна. Столько же —
+ * у первой волны, после сборки логотипа (задержка `.ld-w` в index.html).
+ */
 const STILL = 400;
 /** Шрифты ждут не дольше. */
 const FONTS = 2000;
@@ -128,6 +131,8 @@ export async function hideLoader(services: Services): Promise<void> {
   ]);
   await sleep(left('.ld-l'));
   if (turn !== mine) return;
+  // Тает спокойно: волна, которая ещё не началась, посреди ухода уже не побежит.
+  stopWave();
   loader.classList.add('out');
   await sleep(GONE);
   if (turn === mine) loader.remove();

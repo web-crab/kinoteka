@@ -19,8 +19,8 @@
     <meta name="apple-mobile-web-app-title" content="Кинотека" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
-    <!-- Лоадер (#loader в body): буквы по одной всплывают с лёгким отскоком, потом по слову бежит волна
-         (утверждено). Появление — ровно секунда по золотому сечению: буква едет и проявляется 618 мс, последняя
+    <!-- Лоадер (#loader в body): буквы по одной всплывают с лёгким отскоком, а если и через 0,4 с
+         после этого страница не готова, по слову бежит волна (утверждено). Появление — ровно секунда по золотому сечению: буква едет и проявляется 618 мс, последняя
          начинает на 382-й (7 × 54,6), путь — 61,8 % высоты. Анимации — только transform и opacity на HTML-элементах: их ведёт видеокарта, и они
          не встают, пока грузятся скрипты. Появление — на букве (.ld-l), волна — на элементе внутри (.ld-w):
          две анимации на одном элементе Chrome не отдаёт видеокарте и пересчитывает каждый кадр в главном
@@ -31,7 +31,7 @@
       .ld-logo{position:relative;width:380px;max-width:64vw;will-change:transform,opacity;transition:transform .75s cubic-bezier(.45,0,.2,1)}
       .ld-logo::before{content:'';display:block;padding-top:12.847%}
       .ld-l{position:absolute;top:0;height:100%;will-change:transform,opacity;animation:ld-up .618s cubic-bezier(.34,1.35,.64,1) calc(var(--i) * 54.6ms) both,ld-in .618s linear calc(var(--i) * 54.6ms) both}
-      .ld-w{display:block;height:100%;will-change:transform;animation:ld-wave 2.2s cubic-bezier(.45,0,.55,1) calc(.815s + var(--i) * 90ms) infinite}
+      .ld-w{display:block;height:100%;will-change:transform;animation:ld-wave 2.2s cubic-bezier(.45,0,.55,1) calc(1.4s + var(--i) * 90ms) infinite}
       .ld-w svg{display:block;width:100%;height:100%}
       @keyframes ld-up{from{transform:translateY(61.8%)}to{transform:none}}
       @keyframes ld-in{from{opacity:0}to{opacity:1}}
