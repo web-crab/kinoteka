@@ -17,13 +17,13 @@ import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
-import { Blank } from '../../shared/ui/Blank';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { TrashButton } from '../../shared/ui/TrashButton';
 import {
+  FactsBlank,
   TopPlate,
   type TopRef,
   WINDOW_FACTS,
@@ -110,14 +110,10 @@ function Marks(props: {
   );
 }
 
-/** Знак возраста: светлый ярлык; без цвета — его место. */
-const AGE =
-  'inline-flex flex-none rounded-sm px-1 text-xs leading-[18px] font-semibold @min-[1400px]:text-sm @min-[1400px]:leading-[22px]';
-
 /**
- * Сведения и под ними оценка. Пока TMDB не ответил, на месте слов полоски — по тем же словам:
- * всё, кроме стран, возраста и длины серии, карточка уже знает. Поэтому строк и переносов
- * столько же, и оценка под ними стоит на месте.
+ * Сведения и под ними оценка. Пока TMDB не ответил, на месте сведений две полоски, а высоту держат
+ * сами слова, невидимые: всё, кроме стран, возраста и длины серии, карточка уже знает. Поэтому
+ * строк и переносов столько же, и оценка стоит на месте.
  */
 function Facts(props: {
   base: Item | undefined;
@@ -131,72 +127,51 @@ function Facts(props: {
   // Три куска: годы и страны; длина; жанры. На компьютере в ряд, на телефоне каждый
   // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
   // сериал видно по сезонам, фильм — по длине.
-  const when = [card?.years, data?.countries].filter(Boolean).join(', ');
-  // Длину серии знает только TMDB: до ответа место держит обычная.
+  // Страны, длину серии и возраст знает только TMDB: до ответа место держат обычные.
+  const when = [card?.years, data ? data.countries : 'США']
+    .filter(Boolean)
+    .join(', ');
   const episode = data ? data.episode : base?.media === 'tv' ? 'по 45 мин' : '';
   const more = card && lengthText(card.more, card.facts.episodes, episode);
   const genres = card && capital(card.genres);
   const hasOrig = !card || (Boolean(orig) && orig !== base?.title);
-  const pulse = !data && 'motion-safe:animate-pulse';
-  const age = data ? (
-    data.age && (
-      <span className={cx(AGE, 'bg-mauve-300 text-mauve-950')}>{data.age}</span>
-    )
-  ) : (
-    <span aria-hidden="true" className={cx(AGE, 'w-7 bg-mauve-800')}>
-      {NBSP}
+  const ageText = data ? data.age : '16+';
+  const age = ageText && (
+    <span className="inline-flex flex-none rounded-sm bg-mauve-300 px-1 text-xs leading-[18px] font-semibold text-mauve-950 @min-[1400px]:text-sm @min-[1400px]:leading-[22px]">
+      {ageText}
     </span>
   );
-  return (
-    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
+  const words = (
+    <div className="flex w-full min-w-0 flex-col items-start gap-1.5 lg:gap-2.5">
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
-        <div
-          className={cx(
-            'flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1',
-            pulse,
-          )}
-        >
+        <div className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg @min-[1400px]:text-xl">
-            {data ? (
-              orig
-            ) : (
-              <Blank className={card ? undefined : 'w-36'}>{orig}</Blank>
-            )}
+            {orig || NBSP}
           </span>
           {age}
         </div>
       )}
-      <div
-        data-testid={data ? undefined : 'facts-skeleton'}
-        className={cx(WINDOW_FACTS, pulse)}
-      >
-        {(!data || when || (!hasOrig && age)) && (
+      <div className={WINDOW_FACTS}>
+        {(when || (!hasOrig && age)) && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            {data ? (
-              when && <span>{when}</span>
-            ) : (
-              <Blank>
-                {when}
-                {/* Место под «, США». */}
-                <span className="inline-block w-[3em]" />
-              </Blank>
-            )}
+            {when && <span>{when}</span>}
             {!hasOrig && age}
           </div>
         )}
-        {!card ? (
-          <>
-            <Blank className="w-24" />
-            <Blank className="w-32" />
-          </>
-        ) : (
-          [more && glued(more), genres].map(
-            (text, i) =>
-              text && <div key={i}>{data ? text : <Blank>{text}</Blank>}</div>,
-          )
+        {[more && glued(more), genres].map(
+          (text, i) => text && <div key={i}>{text}</div>,
         )}
       </div>
+    </div>
+  );
+  return (
+    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
+      {data ? (
+        words
+      ) : (
+        <FactsBlank className="gap-1.5 lg:gap-2.5">{words}</FactsBlank>
+      )}
       <Marks card={card} top={props.top}>
         {base && data?.trailer && (
           <TrailerButton media={base.media} id={base.tmdb} />

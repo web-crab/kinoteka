@@ -23,6 +23,7 @@ import {
 } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
+  FactsBlank,
   WINDOW_FACTS,
   WINDOW_HEADER,
   WindowBlank,
@@ -84,16 +85,16 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
-const FACTS = cx(
-  'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
-  WINDOW_FACTS,
-);
-
 /** Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. */
 function Facts(props: { person: PersonWindow; born: Born }) {
   const { person: p, born } = props;
   return (
-    <div className={FACTS}>
+    <div
+      className={cx(
+        'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
+        WINDOW_FACTS,
+      )}
+    >
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
         <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
@@ -107,25 +108,6 @@ function Facts(props: { person: PersonWindow; born: Born }) {
       )}
       {p.place && <div className="text-mauve-400 lg:basis-full">{p.place}</div>}
       <Links links={p.links} className="flex @min-[904px]:hidden" />
-    </div>
-  );
-}
-
-/**
- * Место сведений, пока TMDB не ответил: две полоски в высоту строки без двух пикселей сверху и
- * снизу; первая выше, как имя на родном языке. В узкой колонке телефона полоски короче, но так же одна к другой.
- */
-function FactsBlank() {
-  return (
-    <div
-      data-testid="facts-skeleton"
-      aria-hidden="true"
-      className={cx(FACTS, 'motion-safe:animate-pulse')}
-    >
-      <div className="flex w-full flex-col gap-1.5 lg:gap-1">
-        <span className="my-0.5 h-5 w-[300px] max-w-full rounded-md bg-mauve-800" />
-        <span className="my-0.5 h-[15px] w-[240px] max-w-4/5 rounded-md bg-mauve-800 lg:h-[18px] @min-[1400px]:h-5" />
-      </div>
     </div>
   );
 }
@@ -292,7 +274,9 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                 <WindowTrouble noKey={noKey} error={error} />
               </div>
             ) : (
-              <FactsBlank />
+              <div className="col-[2/-1] self-start lg:mt-2 lg:self-auto">
+                <FactsBlank className="gap-1.5 lg:gap-1" />
+              </div>
             )}
             {p && <Awards person={p} />}
           </div>
