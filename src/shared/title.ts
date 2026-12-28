@@ -15,7 +15,7 @@ import {
   useTitleWindow,
 } from './tmdb/windowQueries';
 
-const NO_STILLS: readonly string[] = [];
+const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
 
 /** Всё, что показывает окно фильма, готовым к отрисовке. */
@@ -95,7 +95,25 @@ export function useSeason(
 
 /** Кадры фильма для их просмотра: только ответ TMDB, без карточек. */
 export function useStills(media: Media, id: number): readonly string[] {
-  return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+  return useTitleWindow(media, id).data?.stills ?? NO_PICTURES;
+}
+
+/**
+ * Постеры фильма для их просмотра, главный первым. Постер шапки — из каталога или от карточки
+ * (`passed`) — у TMDB мог смениться или не войти в список: тогда первым стоит он, чтобы
+ * просмотр открывался с него.
+ */
+export function usePosters(
+  media: Media,
+  id: number,
+  passed?: Item,
+): readonly string[] {
+  const itemId = `${media}:${id}`;
+  const mine = itemOf(useCatalog().catalog, itemId);
+  const posters = useTitleWindow(media, id).data?.posters;
+  if (!posters) return NO_PICTURES;
+  const shown = (mine ?? (passed?.id === itemId ? passed : undefined))?.poster;
+  return shown && !posters.includes(shown) ? [shown, ...posters] : posters;
 }
 
 /** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */

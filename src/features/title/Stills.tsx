@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react';
 import { useServices } from '../../app/context';
-import type { ImageSize } from '../../backend/types';
 import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
@@ -21,6 +20,7 @@ import { useModal } from '../../shared/ui/useModal';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
+import { FRAMES, type ViewerKind } from './viewerKinds';
 
 /** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
 const ROW = 5;
@@ -144,51 +144,6 @@ function Side(props: { label: string; next?: boolean; onClick(): void }) {
   );
 }
 
-/** Как просмотрщик называет свои картинки и как их рисует. */
-export interface ViewerKind {
-  /** Диалог: «Кадры». */
-  all: string;
-  /** Лента: «Все кадры». */
-  strip: string;
-  /** Одна из них: «Кадр». */
-  one: string;
-  prev: string;
-  next: string;
-  /** Размер миниатюры в ленте, классами. */
-  thumb: string;
-  /** Адреса большой картинки и той, что в ленте. */
-  big(url: (size: ImageSize) => string): {
-    src: string;
-    srcSet: string;
-  };
-  /** Ширина большой картинки (`sizes`): её спрашивают один раз, при открытии. */
-  sizes(): string;
-  small: ImageSize;
-}
-
-const FRAMES: ViewerKind = {
-  all: 'Кадры',
-  strip: 'Все кадры',
-  one: 'Кадр',
-  prev: 'Предыдущий кадр',
-  next: 'Следующий кадр',
-  thumb: 'h-9.5 w-14',
-  big: (url) => ({
-    src: url('w1280'),
-    // w1920 — экранам, где кадр шире 1280 точек: телевизору и почти всем компьютерам.
-    // Оригинал (до 3840 px) занял бы вчетверо больше памяти, а на телевизоре от w1920 не
-    // отличается.
-    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w`,
-  }),
-  // Кадр 16:9 ограничен и высотой: под ним лента, 62 px. Минус 4 % — чтобы большой телефон
-  // (до 1320 точек) не брал w1920 вдвое тяжелее ради незаметной разницы.
-  sizes: () => {
-    const width = Math.min(innerWidth, ((innerHeight - 62) * 16) / 9);
-    return `${Math.round(width * 0.96)}px`;
-  },
-  small: 'w300',
-};
-
 /** Кадры записи поверх её страницы. */
 export function StillViewer(props: { media: Media; id: number; n?: number }) {
   const stills = useStills(props.media, props.id);
@@ -199,7 +154,7 @@ export function StillViewer(props: { media: Media; id: number; n?: number }) {
  * Картинки поверх страницы, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
- * движется только лента миниатюр. Кадры записи, фото человека.
+ * движется только лента миниатюр. Кадры и постеры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;

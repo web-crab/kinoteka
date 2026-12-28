@@ -389,7 +389,43 @@
       }
     ],
     "logos": [],
-    "posters": []
+    "posters": [
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "en",
+        "file_path": "/poster-en.jpg",
+        "width": 2000
+      },
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": null,
+        "file_path": "/iLWzJxatuwwMT76dtMuwh3FEp2X.jpg",
+        "width": 2000
+      },
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "ru",
+        "file_path": "/poster-ru.jpg",
+        "width": 2000
+      },
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": "ru",
+        "file_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+        "width": 2000
+      },
+      {
+        "aspect_ratio": 0.667,
+        "height": 3000,
+        "iso_639_1": null,
+        "file_path": "/cz2tKU9d9thHwgu2NvT4eDrf0vD.jpg",
+        "width": 2000
+      }
+    ]
   },
   "videos": {
     "results": [

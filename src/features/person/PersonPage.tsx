@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDownUp, Images } from 'lucide-react';
+import { ArrowDownUp } from 'lucide-react';
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { STAY } from '../../app/pages';
@@ -22,9 +22,10 @@ import {
   WindowTitle,
 } from '../../shared/ui/WindowTitle';
 import { OutLink } from '../../shared/ui/OutLink';
-import { CardFrame, PICTURE } from '../catalog/CardFrame';
+import { PICTURE } from '../catalog/CardFrame';
 import { TitleCard } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
+import { HeadPicture } from '../title/HeadPicture';
 import { AwardCard } from './AwardCard';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 
@@ -74,24 +75,15 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
-/**
- * Фото человека; если их больше одного — кнопка, которая открывает все поверх страницы, во весь
- * экран (шаг истории), их число в её углу.
- */
+/** Фото человека; если их больше одного — кнопка ко всем (шаг истории). */
 function Photo(props: { person: PersonWindow }) {
   const { person: p } = props;
   const navigate = useNavigate();
-  const photo = (
-    <PersonPhoto person={p} sizes={GRID_SIZES} imgClassName={PICTURE} />
-  );
-  if (p.photos.length < 2) {
-    return <div className="col-start-1 self-start">{photo}</div>;
-  }
   return (
-    <button
-      type="button"
-      aria-label={`Фото: ${p.photos.length}`}
-      onClick={() =>
+    <HeadPicture
+      name="Фото"
+      count={p.photos.length}
+      onOpen={() =>
         void navigate({
           to: '/person/$id/photos',
           params: { id: p.id },
@@ -99,19 +91,9 @@ function Photo(props: { person: PersonWindow }) {
           ...STAY,
         })
       }
-      className="group relative col-start-1 block w-full self-start outline-none"
     >
-      <CardFrame className="block">
-        {photo}
-        <span
-          aria-hidden="true"
-          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-medium text-mauve-50 tabular-nums"
-        >
-          <Images size={14} strokeWidth={2.2} />
-          {p.photos.length}
-        </span>
-      </CardFrame>
-    </button>
+      <PersonPhoto person={p} sizes={GRID_SIZES} imgClassName={PICTURE} />
+    </HeadPicture>
   );
 }
 

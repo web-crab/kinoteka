@@ -20,8 +20,7 @@ import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
-import { Poster } from '../../shared/ui/Poster';
-import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { PAGE } from '../../shared/ui/grid';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { TrashButton } from '../../shared/ui/TrashButton';
 import {
@@ -39,6 +38,7 @@ import { GOOD } from '../catalog/PosterInfo';
 import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { Neighbours } from './Neighbours';
+import { HeadPoster } from './Posters';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
 import { Similar } from './Similar';
@@ -284,19 +284,7 @@ export function TitlePage(props: {
         >
           <div className={WINDOW_HEADER}>
             {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
-            {base ? (
-              <Poster
-                item={{
-                  poster: base.poster,
-                  kind: mine?.kind ?? base.kind,
-                }}
-                sizes={GRID_SIZES}
-                testId="title-poster"
-                className="col-start-1 self-start"
-              />
-            ) : (
-              <WindowBlank />
-            )}
+            {base ? <HeadPoster item={base} /> : <WindowBlank />}
             {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
             <div className={WINDOW_SIDE}>
               <WindowTitle
