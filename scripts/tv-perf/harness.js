@@ -11,24 +11,60 @@
     run = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
   } catch (e) {}
   var visit = run && run.plan[run.i];
-  var active = visit && visit.build === BUILD;
+  // `go` ставит страница между заходами (next.html), она же стёрла прошлый заход. Открыли
+  // вариант сами — замера нет.
+  var active = visit && visit.build === BUILD && run.go;
 
-  // Без кэша: у каждого захода свои адреса постеров (imageUrl в сборке стенда дописывает
-  // kt-perf.visit), а перед замером стирается всё, что сайт хранит на устройстве, кроме входа.
-  // Удаление базы встаёт в очередь раньше, чем сайт её откроет: скрипты сайта идут позже.
+  // Без кэша: у каждого захода свои адреса постеров, imageUrl в сборке стенда дописывает
+  // kt-perf.visit. У обоих запусков захода они одни.
   try {
     localStorage.setItem(
       'kt-perf.visit',
       active ? run.id + '-' + run.i : 'm' + Date.now(),
     );
     if (active) {
-      indexedDB.deleteDatabase('keyval-store');
-      Object.keys(localStorage).forEach(function (k) {
-        if (/^kt(-dev)?\./.test(k) && !/^kt(-dev)?\.(cfg|remote)$/.test(k))
-          localStorage.removeItem(k);
-      });
+      run.go = false;
+      localStorage.setItem(RUN_KEY, JSON.stringify(run));
     }
   } catch (e) {}
+
+  // Что испортило заход: он повторится. Пульт и указатель до сайта не доходят.
+  var spoiled = '';
+  if (active) {
+    // Случайное (подборка главной) у всех заходов одно и то же.
+    var seed = 20261228;
+    Math.random = function () {
+      seed = (seed + 0x6d2b79f5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    var size = innerWidth + '×' + innerHeight;
+    addEventListener('resize', function () {
+      if (innerWidth + '×' + innerHeight !== size)
+        spoiled = 'сменился размер окна';
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) spoiled = 'экран погас или страницу закрыли';
+    });
+    ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (type) {
+      addEventListener(
+        type,
+        function (e) {
+          // 1536 и дальше телевизор LG шлёт сам: указатель показан или спрятан.
+          if (!e.isTrusted || e.keyCode >= 1536) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          spoiled = 'нажали пульт';
+        },
+        { capture: true, passive: false },
+      );
+    });
+    if (navigator.wakeLock)
+      document.addEventListener('DOMContentLoaded', function () {
+        navigator.wakeLock.request('screen').catch(function () {});
+      });
+  }
   // Ответы API — мимо кэша браузера; в GitHub ничего не пишется, что бы ни нажали на стенде.
   var realFetch = window.fetch;
   window.fetch = function (input, init) {
@@ -231,6 +267,10 @@
         watchImgs();
         for (var k in MARKS) if (!P.marks[k] && shown(MARKS[k])) P.marks[k] = t;
         if (P.marks.armGone && !P.marks.gone && !onFilm()) P.marks.gone = t;
+        if (P.next && P.next.test()) {
+          P.first = t;
+          P.next = null;
+        }
       }, 0);
     });
   }
@@ -304,8 +344,14 @@
     var rs = performance.getEntriesByType('resource').filter(function (r) {
       return r.startTime >= t0 && r.name.indexOf(host) >= 0;
     });
+    // Прежний код спрашивает постер по два раза: второй раз — из памяти браузера.
+    var names = new Set(
+      rs.map(function (r) {
+        return r.name;
+      }),
+    );
     return {
-      n: rs.length,
+      n: names.size,
       slowest: r1(
         Math.max.apply(
           null,
@@ -370,47 +416,61 @@
   }
 
   // --- The run ---
-  var overlay;
+  // Полоса внизу справа: непрозрачная, своего размера и меняется только между шагами, у всех
+  // вариантов одна. Невидимый щит под ней не пускает к карточкам указатель: наведение рисует.
+  var strip;
   function say(text) {
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.style.cssText =
-        'position:fixed;right:16px;bottom:16px;z-index:2147483647;pointer-events:none;background:#000c;color:#fff;font:600 20px/1.3 system-ui,sans-serif;padding:10px 16px;border-radius:10px;max-width:40vw';
-      // Outside <body>: the DOM watch does not see it.
-      document.documentElement.appendChild(overlay);
+    if (!strip) {
+      var shield = document.createElement('div');
+      shield.style.cssText =
+        'position:fixed;inset:0;z-index:2147483646;cursor:none';
+      var box = document.createElement('div');
+      box.style.cssText =
+        'position:fixed;right:20px;bottom:20px;z-index:2147483647;width:520px;height:90px;box-sizing:border-box;padding:12px 18px;background:#1b151b;border:2px solid #4a3f4a;border-radius:14px;color:#fff;font:600 21px/1.35 system-ui,sans-serif;contain:strict';
+      strip = document.createElement('div');
+      strip.style.cssText = 'white-space:pre;overflow:hidden';
+      var bar = document.createElement('div');
+      bar.style.cssText =
+        'position:absolute;left:0;bottom:0;height:8px;background:#ff5a4e;width:' +
+        (100 * (run.i + run.phase / 2)) / run.plan.length +
+        '%';
+      box.append(strip, bar);
+      // Вне <body>: наблюдатель за страницей их не видит.
+      document.documentElement.append(shield, box);
     }
-    overlay.textContent = text;
+    strip.textContent =
+      'Заход ' +
+      (run.i + 1) +
+      ' из ' +
+      run.plan.length +
+      (visit.round
+        ? ' · круг ' + visit.round + ' из ' + run.rounds
+        : ' · разминка') +
+      '\n' +
+      STAND.name +
+      ': ' +
+      text;
+  }
+  /** Число захода уходит с его местом в плане: испорченный отчёт пропустит. */
+  function record(name, v) {
+    post({
+      kind: 'step',
+      run: run.id,
+      at: run.i,
+      build: visit.build,
+      round: visit.round,
+      step: name,
+      v: v,
+    });
   }
   async function step(name, fn) {
-    say(
-      STAND.name +
-        ' · круг ' +
-        visit.round +
-        ' из ' +
-        run.rounds +
-        ' · ' +
-        name +
-        ' — пульт не трогать',
-    );
+    say(name);
+    // Полоса дорисовалась и сайт успокоился раньше, чем шаг начнёт счёт.
+    await settle(500);
     try {
-      var v = await fn();
-      post({
-        kind: 'step',
-        run: run.id,
-        build: visit.build,
-        round: visit.round,
-        step: name,
-        v: v,
-      });
+      record(name, await fn());
     } catch (e) {
-      post({
-        kind: 'step-error',
-        run: run.id,
-        build: visit.build,
-        round: visit.round,
-        step: name,
-        msg: String(e && e.message).slice(0, 200),
-      });
+      spoiled = name + ': ' + String(e && e.message).slice(0, 160);
     }
   }
 
@@ -438,6 +498,16 @@
       if (extra.dwell) await sleep(extra.dwell);
     }
     P.marks = extra.armGone ? { armGone: true } : {};
+    P.first = 0;
+    P.next = null;
+    if (extra.cards) {
+      var before = face();
+      P.next = {
+        test: function () {
+          return ready() && face() !== before;
+        },
+      };
+    }
     var t0 = performance.now();
     var watched = extra.watch ? watchFrames(extra.watch, t0) : null;
     el.click();
@@ -446,6 +516,7 @@
     await settle(700);
     var s = since(t0);
     var out = { toLastFrame: r1(s.last - t0) };
+    if (P.first) out.toFirst = r1(P.first - t0);
     if (watched) {
       out.toCard = await watched;
     }
@@ -471,6 +542,10 @@
     return shownAll(CARD).filter(function (a) {
       return top && top.contains(a);
     });
+  }
+  /** Какие карточки на экране: сменились — новый список виден. */
+  function face() {
+    return cardsOnTop().slice(0, 10).map(pathOf).join();
   }
   var hasCard = function () {
     return cardsOnTop().length > 0;
@@ -595,13 +670,16 @@
         }
       }
     })();
-    for (var i = 0; i < steps; i++) {
-      scrollBy({ top: Math.round(innerHeight * 0.6), behavior: 'smooth' });
+    // Место каждого шага задано числом: от нынешнего (scrollBy) страница, пропустившая кадры,
+    // прошла бы меньше и рисовала бы меньше.
+    for (var i = 1; i <= steps; i++) {
+      scrollTo({ top: Math.round(innerHeight * 0.6) * i, behavior: 'smooth' });
       await sleep(450);
       countCards();
     }
     var end = performance.now();
     going = false;
+    var behind = r1(Math.round(innerHeight * 0.6) * steps - scrollY);
     var pics = await postersBy(end);
     var s = since(t0);
     var over = gaps.filter(function (g) {
@@ -612,6 +690,7 @@
     });
     return {
       frames: gaps.length,
+      behind: behind,
       cardsPassed: passed.size,
       cardsDimmed: dimmed.size,
       slowFrames: over.length,
@@ -654,12 +733,12 @@
       { armGone: true, watch: watch },
     );
   }
-  /** Фильм топа, который ещё не открывали: у каждого захода свои три места. */
+  /** Фильм топа, который заход ещё не открывал. У всех заходов фильмы одни. */
   async function openTop(k, dwell) {
     scrollTo(0, 0);
     await settle(800);
     var cards = cardsOnTop();
-    var card = cards[(run.i * 3 + k) % cards.length];
+    var card = cards[k % cards.length];
     var href = pathOf(card);
     var o = await timed(
       function () {
@@ -705,7 +784,7 @@
     await settle(600);
     await postersBy(performance.now());
     var cards = cardsInSight();
-    var card = cards[(run.i + k) % cards.length];
+    var card = cards[k % cards.length];
     if (!card) throw new Error('нет карточки на экране');
     var path = pathOf(card);
     var was = card.getBoundingClientRect().top;
@@ -769,9 +848,13 @@
       for (var i = 0; i < 4; i++) {
         var st = ls[(i + 1) % 2].st;
         out.push(
-          await timed(statusLink(st), function () {
-            return onList(st);
-          }),
+          await timed(
+            statusLink(st),
+            function () {
+              return onList(st);
+            },
+            { cards: true },
+          ),
         );
       }
       return out;
@@ -786,9 +869,13 @@
         scrollTo(0, innerHeight * 4);
         await settle(600);
         out.push(
-          await timed(statusLink(st), function () {
-            return onList(st);
-          }),
+          await timed(
+            statusLink(st),
+            function () {
+              return onList(st);
+            },
+            { cards: true },
+          ),
         );
       }
       return out;
@@ -808,9 +895,13 @@
         if (!chip()) break;
         var was = location.search;
         out.push(
-          await timed(chip, function () {
-            return location.search !== was;
-          }),
+          await timed(
+            chip,
+            function () {
+              return location.search !== was;
+            },
+            { cards: true },
+          ),
         );
       }
       return out;
@@ -873,7 +964,7 @@
       };
     },
     'топ-250': function () {
-      return timed(topLink, onTop);
+      return timed(topLink, onTop, { cards: true });
     },
     'прокрутка топа': async function () {
       await goTop();
@@ -942,23 +1033,40 @@
     },
   };
 
-  async function runVisit() {
-    say(STAND.name + ' · запуск — пульт не трогать');
+  /** Запуск сайта: до карточек, до постеров, работа главного потока. */
+  async function startTest() {
     await waitFor(hasCard, 90000);
     var pics = await postersBy(0);
     await settle(1500);
     var nav = performance.getEntriesByType('navigation')[0];
-    var s0 = since(0);
-    var v = {
+    var s = since(0);
+    // Когда пришёл код сайта: дорога до компьютера идёт через туннель, и её время случайно.
+    var code = Math.max.apply(
+      null,
+      [0].concat(
+        performance
+          .getEntriesByType('resource')
+          .filter(function (r) {
+            return (
+              /\.js$/.test(r.name) && r.name.indexOf('/' + BUILD + '/') >= 0
+            );
+          })
+          .map(function (r) {
+            return r.responseEnd;
+          }),
+      ),
+    );
+    return {
       toCards: r1(P.marks.cards),
+      codeToCards: r1(P.marks.cards - code),
       toPosters: pics.toPosters,
       posters: pics.posters,
       lcp: r1(P.lcp),
       domReady: nav ? r1(nav.domContentLoadedEventEnd) : -1,
-      longTasks: s0.longTasks,
-      longMax: s0.longMax,
-      script: s0.script,
-      styleLayout: s0.styleLayout,
+      longTasks: s.longTasks,
+      longMax: s.longMax,
+      script: s.script,
+      styleLayout: s.styleLayout,
       cards: document.querySelectorAll(CARD).length,
       nodes: document.getElementsByTagName('*').length,
       images: requests(0, 'image.tmdb.org').n,
@@ -972,42 +1080,93 @@
           return { t: r1(f.t), d: r1(f.d), top: f.top };
         }),
     };
-    post({
-      kind: 'step',
-      run: run.id,
-      build: visit.build,
-      round: visit.round,
-      step: 'старт',
-      v: v,
+  }
+  /** Ждёт секунду без долгих задач, не дольше `ms`. */
+  async function quiet(ms) {
+    var until = performance.now() + ms;
+    while (performance.now() < until) {
+      var last = P.lt[P.lt.length - 1];
+      if (!last || performance.now() - last[0] - last[1] > 1000) return;
+      await sleep(100);
+    }
+  }
+  /** Сколько записей сайт положил на устройство. */
+  function onDisk() {
+    return new Promise(function (done) {
+      var ask = indexedDB.open('keyval-store');
+      ask.onerror = function () {
+        done(-1);
+      };
+      ask.onsuccess = function () {
+        var db = ask.result;
+        var end = function (n) {
+          db.close();
+          done(n);
+        };
+        if (!db.objectStoreNames.contains('keyval')) return end(0);
+        var count = db.transaction('keyval').objectStore('keyval').count();
+        count.onsuccess = function () {
+          end(count.result);
+        };
+        count.onerror = function () {
+          end(-1);
+        };
+      };
     });
-    for (var i = 0; i < STAND.steps.length; i++)
+  }
+
+  /**
+   * Заход — два запуска. Первый — на пустом устройстве: сайт скачивает каталог и память и кладёт их
+   * на диск. Второй — обычный, каким сайт открывают каждый день, и все шаги идут в нём: иначе запись
+   * на диск попадала бы в первый шаг у тех вариантов, что откладывают её на потом.
+   */
+  async function runVisit() {
+    if (run.phase === 0) {
+      say('первый запуск');
+      record('первый запуск', await startTest());
+      say('сайт кладёт своё на устройство');
+      // Отложенное сайт делает не позже чем через 5 с (`idle`).
+      await sleep(5500);
+      await quiet(8000);
+      run.phase = 1;
+      run.disk = MODE === 'real' ? await onDisk() : 0;
+      return;
+    }
+    say('обычный запуск');
+    record('обычный запуск', await startTest());
+    await sleep(2000);
+    await quiet(8000);
+    for (var i = 0; i < STAND.steps.length && !spoiled; i++)
       await step(STAND.steps[i], STEPS[STAND.steps[i]]);
   }
 
-  function next() {
-    run.i++;
+  /** Обратно на страницу между заходами; `over` — заход кончился, она запишет его итог. */
+  function next(over) {
+    if (spoiled || over)
+      run.result = {
+        ms: Date.now() - run.startedAt,
+        spoiled: spoiled,
+        clean: run.clean,
+        calm: run.calm,
+        disk: run.disk,
+        size: innerWidth + '×' + innerHeight + ' · ' + devicePixelRatio,
+      };
     localStorage.setItem(RUN_KEY, JSON.stringify(run));
-    var to = run.plan[run.i];
-    post({ kind: 'visit', run: run.id, done: run.i, of: run.plan.length });
-    setTimeout(function () {
-      location.href = to
-        ? '/' + to.build + '/' + STAND.start
-        : '/?done=' + run.id;
-    }, 1000);
+    location.replace('/__perf/next');
   }
 
   if (active) {
     document.addEventListener('DOMContentLoaded', function () {
-      runVisit().then(next, function (e) {
-        post({
-          kind: 'visit-error',
-          run: run.id,
-          build: BUILD,
-          msg: String(e && e.message).slice(0, 200),
-        });
-        say('Замер: ошибка — ' + (e && e.message) + '. Дальше через 3 с');
-        setTimeout(next, 1500);
-      });
+      var steps = run.phase === 1;
+      runVisit().then(
+        function () {
+          next(steps);
+        },
+        function (e) {
+          spoiled = String(e && e.message).slice(0, 200);
+          next(steps);
+        },
+      );
     });
   } else if (BUILD) {
     var sent = 0;

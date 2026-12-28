@@ -4,6 +4,7 @@
 // Без real — фейковые данные: проверить сценарий на компьютере. С real входит только
 // пользователь, своим паролем, на телевизоре. После «Стереть ключи» стенд гаснет сам.
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
@@ -12,6 +13,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { Resolver } from 'node:dns/promises';
 import { createServer } from 'node:http';
@@ -28,9 +30,11 @@ const LIMIT = 3 * 3600e3;
 
 const [command, modeArg] = process.argv.slice(2);
 const MODE = modeArg === 'real' ? 'real' : 'fake';
-const stand = JSON.parse(
-  readFileSync(process.env.TV_PERF_STAND ?? join(HERE, 'stand.json'), 'utf8'),
-);
+/** Читается на каждый запрос: варианты меняются, не поднимая стенд заново, и вход остаётся. */
+const readStand = () =>
+  JSON.parse(
+    readFileSync(process.env.TV_PERF_STAND ?? join(HERE, 'stand.json'), 'utf8'),
+  );
 const refOf = (v) => v.ref ?? '.';
 const distOf = (ref) =>
   join(OUT, `${MODE}-${ref === '.' ? 'here' : ref.replace(/\W+/g, '-')}`);
@@ -50,10 +54,29 @@ function sourceOf(ref) {
   return dir;
 }
 
+/** Из чего собран сайт: у сборки, чей код с тех пор сменился, отпечаток другой. */
+const SITE = ['src', 'index.html', 'public', 'vite.config.ts', 'vite-plugins'];
+const git = (...args) =>
+  execFileSync('git', args, { cwd: REPO, maxBuffer: 1 << 30 });
+function printOf(ref) {
+  const hash = createHash('sha1').update(
+    git('ls-tree', ref === '.' ? 'HEAD' : ref, ...SITE, 'package-lock.json'),
+  );
+  if (ref === '.') hash.update(git('diff', 'HEAD', '--', ...SITE));
+  return hash.digest('hex');
+}
+const markOf = (ref) => join(distOf(ref), '.built');
+const isFresh = (ref) =>
+  existsSync(markOf(ref)) && readFileSync(markOf(ref), 'utf8') === printOf(ref);
+
 function build() {
   mkdirSync(OUT, { recursive: true });
   // Варианты с одними стилями — одна сборка: стили подставляет сервер.
-  for (const ref of new Set(Object.values(stand.variants).map(refOf))) {
+  for (const ref of new Set(Object.values(readStand().variants).map(refOf))) {
+    if (isFresh(ref)) {
+      console.log(`${ref} (${MODE}): сборка свежая`);
+      continue;
+    }
     console.log(`собираю ${ref} (${MODE})`);
     execFileSync(
       join(REPO, 'node_modules/.bin/vite'),
@@ -76,6 +99,7 @@ function build() {
         stdio: 'inherit',
       },
     );
+    writeFileSync(markOf(ref), printOf(ref));
   }
 }
 
@@ -99,6 +123,11 @@ const lan = () =>
 let tunnelUrl = '';
 let tunnel = null;
 
+/** Где стенд открыт и где тот же стенд — другой сайт: домашний адрес, на фейке — номер вместо имени. */
+const siteUrl = () => tunnelUrl || `http://localhost:${PORT}`;
+const apartUrl = () =>
+  `http://${MODE === 'real' ? lan() : '127.0.0.1'}:${PORT}/__perf/apart`;
+
 function openTunnel() {
   tunnel = spawn(
     'cloudflared',
@@ -118,24 +147,30 @@ function openTunnel() {
     const found = /https:\/\/([\w-]+\.trycloudflare\.com)/.exec(String(chunk));
     if (!found || host) return;
     host = found[1];
-    void named(host).then(() => {
+    void named(host).then((found) => {
       tunnelUrl = `https://${host}`;
-      console.log(`[perf] туннель ${tunnelUrl} — можно открывать`);
+      console.log(
+        found
+          ? `[perf] туннель ${tunnelUrl} — можно открывать`
+          : `[perf] туннель ${tunnelUrl} открыт, но его имени в DNS всё нет: поднимите стенд заново`,
+      );
     });
   });
 }
 
 /**
  * Имя туннеля появляется в DNS не сразу. Спросить раньше — и роутер запомнит, что его нет:
- * телевизор тогда не откроет адрес. Поэтому ждём его у DNS Cloudflare, мимо роутера.
+ * телевизор тогда не откроет адрес. Поэтому ждём его у DNS Cloudflare, мимо роутера, до пяти
+ * минут: 28.12.2026 имя появилось на третьей.
  */
 async function named(host) {
   const dns = new Resolver();
   dns.setServers(['1.1.1.1']);
-  for (let i = 0; i < 60; i++) {
-    if (await dns.resolve4(host).catch(() => null)) return;
+  for (let i = 0; i < 300; i++) {
+    if (await dns.resolve4(host).catch(() => null)) return true;
     await new Promise((done) => setTimeout(done, 1000));
   }
+  return false;
 }
 
 let stopping = false;
@@ -154,6 +189,7 @@ function record(body) {
   } catch {
     return;
   }
+  entry.time = Date.now();
   appendFileSync(LOG, `${JSON.stringify(entry)}\n`);
   const line = JSON.stringify(entry);
   console.log(`[perf] ${line.length > 400 ? `${line.slice(0, 400)}…` : line}`);
@@ -161,17 +197,40 @@ function record(body) {
   if (entry.kind === 'erased' && MODE === 'real') setTimeout(stop, 3000);
 }
 
-const tag = (variant) => {
-  const v = variant && stand.variants[variant];
-  const info = {
+/** Что сейчас меряется: варианты, шаги, круги. */
+function infoNow() {
+  const stand = readStand();
+  return {
     mode: MODE,
-    variant,
-    name: v?.name,
+    names: Object.fromEntries(
+      Object.entries(stand.variants).map(([key, v]) => [key, v.name]),
+    ),
     steps: stand.steps,
     rounds: stand.rounds,
     start: stand.start ?? '',
-    variants: stand.variants,
+    apart: apartUrl(),
   };
+}
+
+/** То же и готовы ли сборки: другая `version` значит, что нужен другой прогон. */
+function planNow() {
+  const stand = readStand();
+  const refs = [...new Set(Object.values(stand.variants).map(refOf))];
+  return {
+    ...infoNow(),
+    // Другой прогон начнётся сам, когда закончится этот.
+    auto: !!stand.auto,
+    ready: refs.every(isFresh),
+    version: createHash('sha1')
+      .update(JSON.stringify([stand, refs.map(printOf)]))
+      .digest('hex')
+      .slice(0, 12),
+  };
+}
+
+const tag = (variant) => {
+  const v = variant && readStand().variants[variant];
+  const info = { ...infoNow(), variant, name: v?.name };
   const css = v?.css
     ? `<style>${readFileSync(join(HERE, 'css', v.css), 'utf8')}</style>`
     : '';
@@ -182,10 +241,11 @@ const tag = (variant) => {
 function serve(req, res) {
   const url = new URL(req.url, 'http://x');
   const path = decodeURIComponent(url.pathname);
-  const send = (status, body, type = 'text/plain; charset=utf-8') => {
+  const send = (status, body, type = 'text/plain; charset=utf-8', more) => {
     res.writeHead(status, {
       'content-type': type,
       'cache-control': 'no-store',
+      ...more,
     });
     res.end(body);
   };
@@ -202,6 +262,14 @@ function serve(req, res) {
     return;
   }
   if (req.method !== 'GET') return send(405, '');
+  if (path === '/__perf/apart') {
+    const page = readFileSync(join(HERE, 'apart.html'), 'utf8');
+    return send(
+      200,
+      page.replace('__BACK__', `${siteUrl()}/__perf/next?apart`),
+      TYPES['.html'],
+    );
+  }
   const from = req.socket.remoteAddress ?? '';
   const here = from === '::1' || from.endsWith('127.0.0.1');
   if (MODE === 'real' && !here) {
@@ -218,12 +286,24 @@ function serve(req, res) {
     const page = readFileSync(join(HERE, 'start.html'), 'utf8');
     return send(200, page.replace('<head>', `<head>${tag()}`), TYPES['.html']);
   }
-  if (path === '/__perf/harness.js')
-    return send(200, readFileSync(join(HERE, 'harness.js')), TYPES['.js']);
+  if (path === '/__perf/next') {
+    const page = readFileSync(join(HERE, 'next.html'), 'utf8');
+    return send(200, page.replace('<head>', `<head>${tag()}`), TYPES['.html']);
+  }
+  if (path === '/__perf/stand')
+    return send(200, JSON.stringify(planNow()), TYPES['.json']);
+  const own = /^\/__perf\/(harness\.js|run\.mjs|progress\.mjs|page\.css)$/.exec(
+    path,
+  );
+  if (own)
+    return send(
+      200,
+      readFileSync(join(HERE, own[1])),
+      TYPES[extname(own[1]).replace('.mjs', '.js')],
+    );
+  const { variants } = readStand();
   const [, key, rest] = /^\/(\w+)\/(.*)$/.exec(path) ?? [];
-  const variant = Object.hasOwn(stand.variants, key ?? '')
-    ? stand.variants[key]
-    : null;
+  const variant = Object.hasOwn(variants, key ?? '') ? variants[key] : null;
   if (!variant) return send(404, 'нет такого варианта');
   const dist = distOf(refOf(variant));
   const wanted = join(dist, normalize(`/${rest}`));
@@ -242,9 +322,11 @@ function serve(req, res) {
 }
 
 function up() {
-  for (const v of Object.values(stand.variants)) {
-    if (existsSync(join(distOf(refOf(v)), 'index.html'))) continue;
-    console.log(`нет сборки «${v.name}»: сначала build ${modeArg ?? ''}`);
+  for (const v of Object.values(readStand().variants)) {
+    if (isFresh(refOf(v))) continue;
+    console.log(
+      `сборки «${v.name}» нет или она старая: сначала build ${modeArg ?? ''}`,
+    );
     process.exit(1);
   }
   createServer(serve).listen(PORT, '0.0.0.0', () => {

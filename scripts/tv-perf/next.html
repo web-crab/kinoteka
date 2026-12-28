@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кинотека · замер идёт</title>
+    <link rel="stylesheet" href="/__perf/page.css" />
+  </head>
+  <body>
+    <div id="progress"></div>
+    <p style="margin-top: 28px">
+      <b>Пульт не трогайте:</b> <span id="now"></span>
+    </p>
+    <script type="module">
+      // Страница между заходами. Каждый вариант уходит с неё в одинаковых условиях: устройство
+      // пустое, процесс браузера новый (`apart.html`), телевизор отдохнул.
+      import { RUN_KEY, finished } from '/__perf/run.mjs';
+      import { drawProgress } from '/__perf/progress.mjs';
+
+      const STAND = window.__stand;
+      const post = (entry) =>
+        fetch('/__perf/log', {
+          method: 'POST',
+          body: JSON.stringify({ ...entry, mode: STAND.mode }),
+          keepalive: true,
+        }).catch(() => {});
+      const save = (run) => localStorage.setItem(RUN_KEY, JSON.stringify(run));
+      const say = (text) => (document.getElementById('now').textContent = text);
+      // Вход и сам замер остаются, остальное сайт кладёт заново.
+      const KEEP = /^kt-perf\.|^kt(-dev)?\.cfg$/;
+
+      async function wipe() {
+        for (const { name } of await indexedDB.databases())
+          await new Promise((done) => {
+            const ask = indexedDB.deleteDatabase(name);
+            ask.onsuccess = ask.onerror = () => done();
+            // Прежняя страница ещё не отпустила базу: удалится, как только отпустит.
+            setTimeout(done, 5000);
+          });
+        for (const name of (await globalThis.caches?.keys()) ?? [])
+          await caches.delete(name);
+        for (const worker of (await navigator.serviceWorker?.getRegistrations()) ??
+          [])
+          await worker.unregister();
+        sessionStorage.clear();
+        for (const key of Object.keys(localStorage))
+          if (!KEEP.test(key)) localStorage.removeItem(key);
+      }
+      /** Что осталось на устройстве; у всех заходов должны быть одни нули. */
+      const leftovers = async () => ({
+        databases: (await indexedDB.databases()).length,
+        caches: ((await globalThis.caches?.keys()) ?? []).length,
+        session: sessionStorage.length,
+        local: Object.keys(localStorage).filter((k) => !KEEP.test(k)).length,
+      });
+      /** Ждёт, пока секунду подряд кадры идут ровно; не меньше `least` и не дольше 15 с. */
+      async function calm(least) {
+        const t0 = performance.now();
+        let last = t0;
+        let good = 0;
+        for (;;) {
+          const t = await new Promise(requestAnimationFrame);
+          good = t - last < 25 ? good + (t - last) : 0;
+          last = t;
+          const waited = t - t0;
+          if ((waited > least && good > 1000) || waited > 15000)
+            return Math.round(waited);
+        }
+      }
+
+      let run = JSON.parse(localStorage.getItem(RUN_KEY) ?? 'null');
+      if (!run) location.replace('/');
+      else {
+        navigator.wakeLock?.request('screen').catch(() => {});
+        if (run.result) {
+          const { result, ...rest } = run;
+          const visit = run.plan[run.i];
+          post({ kind: 'visit', run: run.id, at: run.i, ...visit, ...result });
+          run = finished(rest, result);
+          save(run);
+        }
+        drawProgress(document.getElementById('progress'), run, STAND.names);
+        const visit = run.plan[run.i];
+        if (!visit) {
+          post({ kind: 'done', run: run.id });
+          setTimeout(() => location.replace('/?done'), 300);
+        } else if (!location.search.includes('apart')) {
+          if (run.phase === 0) {
+            say('стираю всё, что оставил прошлый заход…');
+            await wipe();
+            run.clean = await leftovers();
+            run.startedAt = Date.now();
+            save(run);
+          }
+          const title = `Заход ${run.i + 1} из ${run.plan.length}`;
+          location.replace(`${STAND.apart}#${encodeURIComponent(title)}`);
+        } else {
+          say('жду, пока телевизор отдохнёт…');
+          run.calm = await calm(2000);
+          run.go = true;
+          save(run);
+          location.replace(`/${visit.build}/${STAND.start}`);
+        }
+      }
+    </script>
+  </body>
+</html>

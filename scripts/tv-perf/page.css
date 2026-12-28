@@ -1,0 +1,134 @@
+/* Страницы самого стенда, не сайта: читают их с дивана. Анимаций нет: они мешали бы остыть. */
+* {
+  box-sizing: border-box;
+}
+html {
+  background: #0c090c;
+  color: #f3eef3;
+  color-scheme: dark;
+}
+body {
+  font:
+    26px/1.4 system-ui,
+    sans-serif;
+  margin: 0;
+  padding: 44px 72px;
+}
+h1 {
+  font-size: 44px;
+  line-height: 1.15;
+  margin: 0 0 12px;
+}
+p {
+  margin: 8px 0;
+  color: #c9bfc9;
+  max-width: 1300px;
+}
+b,
+#state {
+  color: #fff;
+}
+.row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+button,
+a.b {
+  font:
+    700 28px/1 system-ui,
+    sans-serif;
+  color: #fff;
+  background: #2a222a;
+  border: 3px solid #4a3f4a;
+  border-radius: 16px;
+  padding: 20px 30px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.main {
+  background: #ff5a4e;
+  border-color: #ff5a4e;
+}
+button:focus,
+a.b:focus {
+  outline: 5px solid #fff;
+  outline-offset: 4px;
+}
+small {
+  color: #8f838f;
+  font-size: 20px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Полоса замера и таблица «вариант × круг». */
+.count {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 40px;
+}
+.count strong {
+  font-size: 64px;
+  line-height: 1.1;
+  color: #fff;
+}
+.count span {
+  font-size: 34px;
+  color: #fff;
+}
+.bar {
+  height: 22px;
+  margin: 18px 0 30px;
+  border-radius: 11px;
+  background: #2a222a;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 11px;
+  background: #ff5a4e;
+}
+table {
+  border-collapse: collapse;
+}
+th {
+  font-weight: 400;
+  color: #8f838f;
+  padding: 0 18px 8px 0;
+  text-align: left;
+}
+td {
+  padding: 5px 18px 5px 0;
+  white-space: nowrap;
+}
+tr.now td:first-child {
+  color: #fff;
+  font-weight: 700;
+}
+td:first-child {
+  color: #c9bfc9;
+  min-width: 480px;
+}
+.cell {
+  display: block;
+  width: 46px;
+  height: 30px;
+  border-radius: 8px;
+  border: 3px solid #3a303a;
+}
+.cell.done {
+  background: #8f838f;
+  border-color: #8f838f;
+}
+.cell.now {
+  background: #ff5a4e;
+  border-color: #ff5a4e;
+}
+.cell.again {
+  border-color: #ff5a4e;
+}
