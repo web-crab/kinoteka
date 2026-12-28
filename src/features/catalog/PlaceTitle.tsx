@@ -1,21 +1,33 @@
+import { useEffect, useRef } from 'react';
 import { cx } from '../../shared/lib/cx';
+import { focusLost } from '../../shared/lib/useFocusBack';
 
 /**
- * A big title over cards: a list, or a part of the search results, and how many titles it
- * shows. It copies the logo's size and type; the first one on a computer stands on the
- * logo's line (main's pt-5 = the left column's py-5).
+ * Крупное название над карточками: список или часть выдачи поиска, и сколько в нём записей.
+ * Размер и шрифт — логотипа; на компьютере первое стоит на строке логотипа (pt-5 у main —
+ * это py-5 левой колонки).
  */
 export function PlaceTitle(props: {
   name: string;
   count?: number;
   id?: string;
   className?: string;
+  /** Страница открылась, и фокус потерян — его берёт название (как `WindowTitle`). */
+  takesFocus?: boolean;
 }) {
+  const { takesFocus } = props;
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takesFocus && focusLost()) ref.current?.focus({ preventScroll: true });
+  }, [takesFocus]);
   return (
     <h2
+      ref={ref}
+      tabIndex={takesFocus ? -1 : undefined}
       id={props.id}
       className={cx(
         'm-0 mb-5 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em]',
+        takesFocus && 'outline-none',
         props.className,
       )}
     >

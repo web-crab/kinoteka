@@ -1,12 +1,13 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
 import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import { createTestServices, TEST_CFG } from '../test/renderApp';
-import { removeItem, setStatus } from './domain/catalog';
+import { fix, removeItem, setStatus } from './domain/catalog';
+import type { Catalog, Item } from './domain/types';
 import { useMemory } from './memory/queries';
 import { useSimilar, useSimilarList } from './similar';
 import type { TmdbDetails } from './tmdb/types';
@@ -18,8 +19,8 @@ const MATRIX = {
 };
 
 /** «Похожее» «Матрицы»: 550 уже в каталоге, 280 новый; у TMDB 550 стоит раньше. */
-async function setup() {
-  const { services } = createTestServices();
+async function setup(catalog?: Catalog) {
+  const { services } = createTestServices({ catalog });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
@@ -74,8 +75,8 @@ it('an own title removed from «Похожее» keeps its place', async () => {
 });
 
 /** Советы TMDB по двадцать на страницу, номерами подряд с 1000; у каждого есть кадр. */
-async function setupList(total_pages: number) {
-  const { services, wrapper } = await setup();
+async function setupList(total_pages: number, catalog?: Catalog) {
+  const { services, wrapper } = await setup(catalog);
   const asked = vi
     .spyOn(services.backend.tmdb(TEST_CFG)!, 'recommendations')
     .mockImplementation(async (_media, _id, page) => ({
@@ -89,8 +90,14 @@ async function setupList(total_pages: number) {
       })),
     }));
   const pages = () => asked.mock.calls.map((c) => c[2]);
-  const list = (hidden: { id: string }[] = []) =>
-    renderHook(() => useSimilarList('movie', 603, hidden), { wrapper }).result;
+  const list = (hidden: { id: string }[] = [], before?: number) =>
+    renderHook(
+      () => {
+        const [shown, show] = useState(before);
+        return useSimilarList('movie', 603, hidden, shown, show);
+      },
+      { wrapper },
+    ).result;
   return { services, pages, list };
 }
 
@@ -113,10 +120,15 @@ it('the similar come sixty at a time, full rows in any grid; «Ещё» adds six
   expect(sizes()).toEqual([60, 60, 13]);
   expect(pages()).toHaveLength(7);
   expect(similar.current.more).toBeNull();
-  // Страницу открыли заново, ответы в кэше: показано всё, иначе «Назад» не хватило бы высоты.
-  const again = list();
-  await waitFor(() => expect(again.current.pending).toBe(false));
-  expect(again.current.portions.flat()).toHaveLength(133);
+  // Открыли заново, ответы в кэше: снова одна порция; «Назад» приносит, сколько их было.
+  for (const [before, titles] of [
+    [undefined, 60],
+    [3, 133],
+  ]) {
+    const again = list([], before);
+    await waitFor(() => expect(again.current.pending).toBe(false));
+    expect(again.current.portions.flat()).toHaveLength(titles!);
+  }
 });
 
 it('the lead is a title not in the catalog; saved from here, it stays the lead', async () => {
@@ -149,4 +161,42 @@ it('the lead is a title not in the catalog; saved from here, it stays the lead',
   const rest = similar.current.portions[0]!.map((c) => c.item.id);
   expect(rest[0]).toBe('movie:1000');
   expect(rest).not.toContain('movie:1001');
+});
+
+it('a lead chosen before the catalog came from GitHub gives way to one not in it; own changes meanwhile do not count', async () => {
+  const film = (tmdb: number): Item => ({
+    id: `movie:${tmdb}`,
+    tmdb,
+    media: 'movie',
+    kind: 'film',
+    title: 'Фильм',
+    orig: '',
+    year: '',
+    poster: '',
+  });
+  const onGithub = fix({});
+  setStatus(
+    film(1000),
+    'watched',
+    'film',
+    '2026-12-01T10:00:00.000Z',
+  )(onGithub);
+  const { services, list } = await setupList(1, onGithub);
+  await services.catalog.idle();
+  // Новое устройство: своей копии каталога нет.
+  services.catalog.reset();
+  const similar = list();
+  await waitFor(() => expect(similar.current.pending).toBe(false));
+  expect(similar.current.lead!.card.item.id).toBe('movie:1000');
+  await act(async () => {
+    services.catalog.change(
+      setStatus(film(1001), 'later', 'film', '2026-12-28T10:00:00.000Z'),
+      'Напотом: Фильм',
+    );
+    await services.catalog.idle();
+  });
+  expect(similar.current.lead!.card).toMatchObject({
+    item: { id: 'movie:1001' },
+    status: 'later',
+  });
 });

@@ -5,7 +5,7 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useServices } from '../app/context';
+import { useCatalog, useServices } from '../app/context';
 import { useCards } from './cards';
 import { toCard, type Card } from './domain/card';
 import { leadOf, similarOf, similarPool } from './domain/similar';
@@ -119,17 +119,23 @@ export interface SimilarList {
  * Страница похожего. В баннере — лучшее из того, чего нет в каталоге (решение пользователя
  * 28.12.2026); каким каталог был, когда страницу открыли, помнит `useOwnedAt`, поэтому
  * сохранённое отсюда с места не уходит. `hidden` — части его коллекции: о них говорит
- * страница фильма. Другому фильму — другая страница (`key`).
+ * страница фильма. Другому фильму и новому открытию — другая страница (`key`). `shown` —
+ * сколько порций раскрыто, помнит шаг истории: «Назад» нужна прежняя высота.
  */
 export function useSimilarList(
   media: Media,
   id: number,
   hidden: readonly Pick<Item, 'id'>[],
+  shown: number | undefined,
+  show: (portions: number) => void,
 ): SimilarList {
   const answer = useInfiniteQuery(similarOptions(useTmdb(), media, id));
-  const owned = useOwnedAt(`${media}:${id}`);
-  // Сколько порций просили на этой странице; 0 — «Ещё» не жали.
-  const [asked, setAsked] = useState(0);
+  const opened = useOwnedAt(`${media}:${id}`);
+  // Страницу открыли раньше, чем каталог пришёл с GitHub: свои — и те, что пришли.
+  const { first } = useCatalog();
+  const [early] = useState(!first);
+  const owned = new Set(opened);
+  if (early) for (const { id } of first?.items ?? []) owned.add(id);
   const found = (answer.data ?? []).flat();
   const { cards, ready } = useCards(
     similarPool(
@@ -153,12 +159,9 @@ export function useSimilarList(
   const whole = answer.hasNextPage
     ? Math.max(1, Math.floor(rest.length / STEP))
     : Math.ceil(rest.length / STEP);
-  // Страницу открыли заново, а ответов в кэше несколько: «Ещё» здесь уже жали, и «Назад»
-  // нужна прежняя высота.
-  const again = (answer.data?.length ?? 0) > 1 ? whole : 1;
-  const count = Math.min(whole, asked || again);
+  const count = Math.min(whole, shown ?? 1);
   const more = () => {
-    setAsked(count + 1);
+    show(count + 1);
     if (count >= whole) void answer.fetchNextPage();
   };
   return {

@@ -9,6 +9,8 @@ export interface CatalogState {
   sha: string | null;
   /** Changes a save has failed for: on screen, not on GitHub, until `retry` sends them. */
   unsaved: number;
+  /** Каталог, каким он первый раз пришёл с GitHub, без здешних правок; нет — ещё не пришёл. */
+  first?: Catalog;
 }
 
 export interface CatalogStore {
@@ -73,6 +75,7 @@ export function createCatalogStore(opts: {
   // The latest copy known to be on GitHub: what the unsaved changes lie over.
   let base: Catalog = store.get().catalog;
   let baseSha = store.get().sha;
+  let first: Catalog | undefined;
   let remote: GithubClient | null = null;
   // In the order they were made; the stalled ones, if any, are all of them.
   let pending: Pending[] = [];
@@ -96,7 +99,7 @@ export function createCatalogStore(opts: {
     // send it with, and would show it as saved.
     kv.set('data', unsaved ? base : catalog);
     kv.set('sha', sha);
-    store.set((s) => ({ ...s, catalog, sha, unsaved }));
+    store.set((s) => ({ ...s, catalog, sha, unsaved, first }));
   };
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);
@@ -121,6 +124,7 @@ export function createCatalogStore(opts: {
       if (started !== epoch) return;
       base = catalog;
       baseSha = sha;
+      first ??= catalog;
       commit(withPending(catalog), sha);
     } catch (e) {
       notify(errorText(e));
@@ -134,6 +138,7 @@ export function createCatalogStore(opts: {
       if (started === epoch) {
         base = pulled.catalog;
         baseSha = pulled.sha;
+        first ??= pulled.catalog;
       }
       const fresh = structuredClone(pulled.catalog);
       entry.recipe(fresh);
@@ -248,6 +253,7 @@ export function createCatalogStore(opts: {
       pending = [];
       base = fix({});
       baseSha = null;
+      first = undefined;
       commit(fix({}), null);
     },
 

@@ -39,7 +39,12 @@ export function Shell() {
           {(page) => <CatalogScreen page={page} />}
         </Kept>
         <Kept now={similar} pathOf={({ media, id }) => `${media}/${id}`}>
-          {(page) => <SimilarPage key={`${page.media}/${page.id}`} {...page} />}
+          {(page) => (
+            <SimilarPage
+              key={`${page.media}/${page.id}/${page.visit}`}
+              {...page}
+            />
+          )}
         </Kept>
         <Kept now={person} pathOf={({ id }) => String(id)}>
           {(person) => <PersonPage key={person.id} {...person} />}

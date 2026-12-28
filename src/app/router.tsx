@@ -139,6 +139,11 @@ const similarRoute = createRoute({
   path: '$media/$id/similar',
   params: { parse: titleParams },
   validateSearch: readSimilar,
+  // Через маршрут, а не из адреса: спрятанной странице нужны данные её шага, а не нынешнего.
+  beforeLoad: ({ location }) => ({
+    visit: location.state.visit,
+    shown: location.state.shown,
+  }),
   loader: ({ context: { services }, params: { media, id } }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;

@@ -2,7 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
-import { cards as cardLinks, renderApp } from '../test/renderApp';
+import { cards as cardLinks, renderApp, TEST_CFG } from '../test/renderApp';
+import type { Item } from '../shared/domain/types';
+import { similarTo } from './pages';
 import type { AppRouter } from './router';
 
 afterEach(() => vi.restoreAllMocks());
@@ -480,6 +482,63 @@ describe('the page of similar titles', () => {
     });
     back(router);
     expect(await page('Матрица')).toBeVisible();
+  });
+
+  it('takes the focus on its name; opened anew, does not offer in the banner what was saved from it', async () => {
+    const { user, router } = await renderApp({ path: '/movie/603' });
+    const open = async () => {
+      await user.click(await screen.findByRole('link', { name: 'Похожее' }));
+      await page('Похожее');
+    };
+    const lead = () => screen.queryByRole('link', { name: 'Подробнее' });
+    await open();
+    expect(screen.getByRole('heading', { name: 'Похожее' })).toHaveFocus();
+    await waitFor(() => expect(lead()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Напотом' }));
+    // «Назад» с фильма: баннер тот же.
+    await user.click(lead()!);
+    await page('Терминатор 2: Судный день');
+    back(router);
+    await page('Похожее');
+    expect(lead()).toBeVisible();
+    back(router);
+    await page('Матрица');
+    await open();
+    await waitFor(() => expect(cardLinks().length).toBeGreaterThan(1));
+    expect(lead()).toBeNull();
+  });
+
+  it('«Назад» finds as many titles as «Ещё» has shown, a new opening starts with sixty', async () => {
+    const { user, router, backend } = await renderApp({ path: '/later' });
+    vi.spyOn(backend.tmdb(TEST_CFG)!, 'recommendations').mockImplementation(
+      async (_media, _id, n) => ({
+        total_pages: 4,
+        results: Array.from({ length: 20 }, (_, i) => ({
+          id: 1000 + n * 20 + i,
+          title: 'Фильм',
+        })),
+      }),
+    );
+    const open = (id: number) =>
+      act(() =>
+        router.navigate({
+          ...similarTo({ media: 'movie', tmdb: id } as Item),
+        }),
+      );
+    // Ещё одна — ссылка на сам фильм в заголовке.
+    const shown = (n: number) =>
+      waitFor(() => expect(cardLinks()).toHaveLength(n + 1));
+    await open(603);
+    await shown(60);
+    await user.click(screen.getByRole('button', { name: /Ещё/ }));
+    await shown(80);
+    await open(13);
+    await shown(60);
+    back(router);
+    await shown(80);
+    await open(13);
+    await open(603);
+    await shown(60);
   });
 
   it('says so when TMDB knows nothing similar', async () => {

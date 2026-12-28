@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
 import { useServices } from '../../app/context';
 import { STAY } from '../../app/pages';
@@ -33,7 +33,12 @@ import { LeadSkeleton, SimilarLead } from './SimilarLead';
 function Heading({ base }: { base: Item | undefined }) {
   return (
     <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-      <PlaceTitle id="similar-name" name="Похожее" className="mb-0!" />
+      <PlaceTitle
+        id="similar-name"
+        name="Похожее"
+        className="mb-0!"
+        takesFocus
+      />
       {base && (
         <p className="m-0 max-w-full text-[17px] leading-snug font-medium text-mauve-400">
           на {KIND_NAMES[base.kind].toLowerCase()}{' '}
@@ -161,7 +166,21 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
 /** Список, его скелет или почему его нет. */
 function Similar(props: { page: Page; kind: Kind; hidden: readonly Item[] }) {
   const { page } = props;
-  const list = useSimilarList(page.media, page.id, props.hidden);
+  const navigate = useNavigate();
+  const list = useSimilarList(
+    page.media,
+    page.id,
+    props.hidden,
+    page.shown,
+    (shown) =>
+      void navigate({
+        to: '.',
+        search: true,
+        replace: true,
+        ...STAY,
+        state: (s) => ({ ...s, shown }),
+      }),
+  );
   if (list.pending) return <Skeleton />;
   if (!list.lead && !list.portions.length) {
     if (!list.error) {

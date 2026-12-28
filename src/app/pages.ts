@@ -17,6 +17,10 @@ declare module '@tanstack/history' {
      * стрелки страницы фильма.
      */
     list?: readonly string[];
+    /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
+    visit?: number;
+    /** Сколько порций похожего раскрыто на этом шаге. */
+    shown?: number;
   }
 }
 
@@ -38,7 +42,8 @@ export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
 export const similarTo = (item: Item) => ({
   to: '/$media/$id/similar' as const,
   params: { media: item.media, id: item.tmdb },
-  state: { item },
+  // Функция: номер открытия — у каждого нажатия свой, а не один на ссылку.
+  state: () => ({ item, visit: Date.now() }),
   // Наведение и фокус начинают запрос заранее, как у ссылки на фильм.
   preload: 'intent' as const,
 });
@@ -78,7 +83,13 @@ export const useSimilarOnPage = (): SimilarPage | null =>
   useMatch({
     from: '/$media/$id/similar',
     shouldThrow: false,
-    select: ({ params: { media, id }, search }) => ({ media, id, search }),
+    select: ({ params: { media, id }, search, context }) => ({
+      media,
+      id,
+      search,
+      visit: context.visit,
+      shown: context.shown,
+    }),
     structuralSharing: true,
   }) ?? null;
 
