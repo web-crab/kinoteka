@@ -34,12 +34,12 @@
       @keyframes ld-up{from{transform:translateY(75%)}to{transform:none}}
       @keyframes ld-in{from{opacity:0}to{opacity:1}}
       @keyframes ld-wave{0%,50%,100%{transform:none}25%{transform:translateY(-16%)}}
-      /* Вход: слово приподнимается, под ним встаёт поле пароля (features/auth/LoginPage.tsx). */
-      #loader.login .ld-logo{transform:translateY(-64px)}
+      /* Вход: слово приподнимается чуть выше места и возвращается, под ним встаёт поле пароля (features/auth/LoginPage.tsx). */
+      #loader.login .ld-logo{transform:translateY(-64px);transition:transform .7s cubic-bezier(.34,1.56,.64,1)}
       /* Уход: слово чуть растёт и гаснет вместе с фоном. */
       #loader.out{opacity:0;pointer-events:none}
       #loader.out .ld-logo{transform:scale(1.06);opacity:0;transition:transform .5s cubic-bezier(.3,0,.2,1),opacity .35s ease}
-      @media (prefers-reduced-motion:reduce){.ld-l,.ld-w{animation:none}.ld-logo{transition:none}}
+      @media (prefers-reduced-motion:reduce){.ld-l,.ld-w{animation:none}.ld-logo,#loader.login .ld-logo{transition:none}}
     </style>
   </head>
   <body>
