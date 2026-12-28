@@ -7,21 +7,17 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { createAppRouter } from './app/router';
-import { DEV } from './app/dev';
 import { createServices } from './app/services';
-import { slowed, watchPages } from './app/slowPages';
 import { firstScreen } from './app/firstScreen';
 import { hideLoader } from './app/loader';
 import { loadBackend } from './backend';
 
-// Без await на верхнем уровне: фейковый бэкенд тестовой сборки — отдельный кусок, который
-// импортирует из этого файла; загруженный, пока файл ещё выполняется, он ждал бы его вечно.
+// No top-level await: the fake backend (test builds) is a chunk that imports from this
+// file, and loaded while this file is still evaluating it would wait for it forever.
 async function start() {
-  const backend = await loadBackend();
-  const services = createServices(DEV ? slowed(backend) : backend);
+  const services = createServices(await loadBackend());
   const router = createAppRouter(services);
-  if (DEV) watchPages(router, services.queryClient);
-  // Загрузка из index.html стоит, пока у карточек нет жанров и не пришёл каталог.
+  // The loader of index.html stays until the cards have their genres and the catalog has come.
   const ready = firstScreen(services);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

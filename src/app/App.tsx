@@ -11,11 +11,9 @@ import { PersonPage } from '../features/person/PersonPage';
 import { pathOf } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
-import { DEV } from './dev';
 import { Kept } from './Kept';
 import { Notices } from './Notices';
 import { Screensaver } from './Screensaver';
-import { SlowPanel } from './SlowPanel';
 import { useCatalogPage, usePersonOnPage } from './pages';
 import type { AppRouter } from './router';
 import type { Services } from './services';
@@ -47,7 +45,6 @@ export function Shell() {
       <Notices />
       <ToastViewport />
       <Screensaver />
-      {DEV && <SlowPanel />}
     </>
   );
 }
