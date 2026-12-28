@@ -1,12 +1,13 @@
 export interface Kv {
   get<T>(key: string, fallback: T): T;
-  set(key: string, value: unknown): void;
+  /** false — не записано: места нет или хранилище закрыто. */
+  set(key: string, value: unknown): boolean;
   remove(key: string): void;
 }
 
 /**
- * JSON values under a key prefix (`kt.` on the real site, `kt-dev.` in fake mode).
- * Storage errors (private mode, quota, blocked access) are swallowed, as on the old site.
+ * Значения JSON под приставкой (`kt.` на сайте, `kt-dev.` в тестовом режиме). Ошибки
+ * хранилища (приватный режим, квота, запрет) проглатываются.
  */
 export function createKv(prefix: string, storage?: Storage): Kv {
   const store = () => storage ?? globalThis.localStorage;
@@ -22,15 +23,17 @@ export function createKv(prefix: string, storage?: Storage): Kv {
     set(key, value) {
       try {
         store().setItem(prefix + key, JSON.stringify(value));
+        return true;
       } catch {
-        /* storage full or blocked: keep working from memory */
+        // Места нет или хранилище закрыто: работаем из памяти.
+        return false;
       }
     },
     remove(key) {
       try {
         store().removeItem(prefix + key);
       } catch {
-        /* storage blocked */
+        // Хранилище закрыто.
       }
     },
   };

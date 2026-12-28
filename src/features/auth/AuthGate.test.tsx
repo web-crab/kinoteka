@@ -76,7 +76,7 @@ it('the test password logs in and refreshes', async () => {
     cfg: signedOut,
     catalog: { items: [], tags: [] },
   });
-  seedFakeRemote(storage, fix(structuredClone(fixture)));
+  seedFakeRemote(storage, fix(structuredClone(fixture)), 'fake-2');
   const dialog = await login();
   await user.type(within(dialog).getByLabelText('Пароль'), FAKE_PASSWORD);
   await user.click(within(dialog).getByRole('button', { name: 'Войти' }));

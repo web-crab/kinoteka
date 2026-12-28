@@ -46,7 +46,7 @@ const headersOf = (call: Parameters<typeof globalThis.fetch>) =>
 describe('pull', () => {
   it('sends the auth headers, skips caches and decodes the content', async () => {
     const { fetch, gh } = setup(contentsResponse('s1'));
-    const { catalog, sha } = await gh.pull();
+    const { catalog, sha } = (await gh.pull())!;
     expect(catalog.items[0]!.title).toBe('Матрица');
     expect(catalog.tags).toEqual(['пересмотреть']);
     expect(sha).toBe('s1');
@@ -60,6 +60,13 @@ describe('pull', () => {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
     });
+  });
+
+  it('the sha already known: null, the content is not read', async () => {
+    const { gh } = setup(
+      json({ sha: 's1', encoding: 'base64', content: '~ not base64 ~' }),
+    );
+    await expect(gh.pull('s1')).resolves.toBeNull();
   });
 
   it('returns an empty catalog on 404', async () => {
@@ -98,7 +105,7 @@ describe('pull', () => {
       }),
       new Response(JSON.stringify(remote), { status: 200 }),
     );
-    const { catalog, sha } = await gh.pull();
+    const { catalog, sha } = (await gh.pull())!;
     expect(catalog.items[0]!.title).toBe('Матрица');
     expect(sha).toBe('s2');
     expect(headersOf(fetch.mock.calls[1]!).Accept).toBe(

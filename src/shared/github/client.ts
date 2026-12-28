@@ -7,17 +7,18 @@ export interface Pulled {
   sha: string | null;
 }
 
-/** The memory file as GitHub gives it: `text` null when its sha is the one known. */
+/** Файл памяти, как его отдаёт GitHub: `text` — null, если его sha уже известен. */
 export interface MemoryAnswer {
   sha: string;
   text: string | null;
 }
 
 export interface GithubClient {
-  pull(): Promise<Pulled>;
+  /** Каталог; null — на GitHub тот же файл, чей sha уже известен (`known`), и он не читается. */
+  pull(known?: string | null): Promise<Pulled | null>;
   /**
-   * imdb.json beside data.json, the memory the monthly build writes; null while there is
-   * none. With the sha already known, only the sha is asked, not the file.
+   * imdb.json рядом с data.json, память, которую пишет месячная сборка; null — её ещё нет.
+   * Если sha уже известен, спрашивается только он, а не файл.
    */
   imdb(known?: string): Promise<MemoryAnswer | null>;
   push(
@@ -43,20 +44,20 @@ interface ContentsFile {
   encoding?: string;
 }
 
-/** data.json and imdb.json in the data repo through the GitHub Contents API. */
+/** data.json и imdb.json из репозитория с данными через Contents API GitHub. */
 export function createGithubClient(opts: {
   token: string;
   repo: string;
   fetch?: typeof fetch;
 }): GithubClient {
-  // Called as a plain function: fetch must not get another object as `this`.
+  // Зовётся обычной функцией: чужой `this` fetch не принимает.
   const send: typeof fetch =
     opts.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const request = async (input: string, init: RequestInit) => {
     try {
       return await send(input, init);
     } catch (e) {
-      // fetch rejects with a TypeError when there is no network.
+      // Без сети fetch падает с TypeError.
       if (e instanceof TypeError)
         throw new GithubError(0, 'Нет связи с GitHub');
       throw e;
@@ -78,7 +79,7 @@ export function createGithubClient(opts: {
     );
 
   return {
-    async pull() {
+    async pull(known) {
       const r = await request(`${url}?t=${Date.now()}`, {
         headers: headers(),
         cache: 'no-store',
@@ -86,8 +87,9 @@ export function createGithubClient(opts: {
       if (r.status === 404) return { catalog: fix({}), sha: null };
       if (!r.ok) throw fail(r.status);
       const file = (await r.json()) as ContentsFile;
+      if (known && file.sha === known) return null;
       if (file.encoding === 'none') {
-        // Files over 1 MB come without content; ask for the raw file.
+        // Файлы больше 1 МБ приходят без содержимого: спрашиваем сам файл.
         const raw = await request(`${url}?t=${Date.now()}`, {
           headers: headers('application/vnd.github.raw+json'),
           cache: 'no-store',
@@ -113,7 +115,7 @@ export function createGithubClient(opts: {
       if (file.encoding !== 'none') {
         return { sha: file.sha, text: decodeBase64Utf8(file.content ?? '') };
       }
-      // Files over 1 MB come without content: the memory mostly is one.
+      // Файлы больше 1 МБ приходят без содержимого, а память обычно такая.
       const raw = await request(`${memoryUrl}?t=${Date.now()}`, {
         headers: headers('application/vnd.github.raw+json'),
         cache: 'no-store',

@@ -7,7 +7,7 @@ import { createStore } from '../store/store';
 export interface CatalogState {
   catalog: Catalog;
   sha: string | null;
-  /** Changes a save has failed for: on screen, not on GitHub, until `retry` sends them. */
+  /** Правки, которые не сохранились: на экране есть, на GitHub нет, пока их не отправит `retry`. */
   unsaved: number;
 }
 
@@ -15,33 +15,33 @@ export interface CatalogStore {
   get(): CatalogState;
   subscribe(listener: () => void): () => void;
   /**
-   * `quiet`: a change the user did not ask to save (a query of the search) says nothing
-   * where there is no GitHub to save it to, nor when the save fails: it is dropped.
+   * `quiet`: правка, которую пользователь сохранять не просил (запрос поиска), молчит, когда
+   * сохранять некуда и когда сохранение не удалось: её просто нет.
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
-  /** Sends the unsaved changes again, in their order. */
+  /** Отправляет несохранённые правки ещё раз, по порядку. */
   retry(): void;
   setRemote(remote: GithubClient | null): void;
-  /** Empty catalog, sha = null, persisted. */
+  /** Пустой каталог, sha = null, на диске тоже. */
   reset(): void;
-  /** Saves are queued or running. */
+  /** Сохранения ждут или идут. */
   busy(): boolean;
-  /** Resolves when the queue is empty. */
+  /** Готово, когда очередь пуста. */
   idle(): Promise<void>;
-  /** Resolves once the first pull has ended, with the catalog or without. */
+  /** Готово, когда закончился первый запрос каталога, удачно или нет. */
   firstPull(): Promise<void>;
 }
 
 interface Pending {
   recipe: Recipe;
   message: string;
-  /** Not asked for by the user: a failed save drops it, and says nothing. */
+  /** Пользователь о ней не просил: неудачное сохранение молча её выбрасывает. */
   quiet: boolean;
-  /** Where it goes, and the epoch it was sent in: a retry takes today's. */
+  /** Куда идёт и в какую эпоху отправлена: повтор берёт нынешние. */
   client: GithubClient;
   started: number;
-  /** Its save, or the save of one before it, has failed: it waits for `retry`. */
+  /** Не сохранилась она или одна из тех, что перед ней: ждёт `retry`. */
   stalled: boolean;
 }
 
@@ -53,11 +53,10 @@ const ATTEMPTS = 4;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
- * The catalog on screen = the latest copy from GitHub with the changes that
- * are not saved yet applied on top. Saves run one at a time, in the order of the changes:
- * each pulls the fresh copy, re-applies its recipe and pushes with that sha. A change whose
- * save fails stays on screen, and the ones behind it wait with it (`unsaved`): sent before
- * it, a later change would be overwritten by the earlier one's retry.
+ * Каталог на экране — последняя копия с GitHub, поверх неё правки, которые ещё не сохранены.
+ * Сохранения идут по одному, в порядке правок: каждое берёт свежую копию, повторяет на ней
+ * свой рецепт и отправляет с её sha. Не сохранилась — остаётся на экране, и те, что за ней,
+ * ждут вместе с ней (`unsaved`): отправленную раньше позднюю правку затёр бы повтор ранней.
  */
 export function createCatalogStore(opts: {
   kv: Kv;
@@ -70,14 +69,15 @@ export function createCatalogStore(opts: {
     sha: typeof savedSha === 'string' ? savedSha : null,
     unsaved: 0,
   });
-  // The latest copy known to be on GitHub: what the unsaved changes lie over.
+  // Последняя копия с GitHub, на ней лежат несохранённые правки. `baseSha` — sha ровно этого
+  // файла; null — в копии есть то, чего на GitHub может не быть, и её берут заново.
   let base: Catalog = store.get().catalog;
   let baseSha = store.get().sha;
   let remote: GithubClient | null = null;
-  // In the order they were made; the stalled ones, if any, are all of them.
+  // По порядку; если есть застрявшие, то застряли все.
   let pending: Pending[] = [];
   let draining = false;
-  // Bumped by reset() and setRemote(): results of older requests are dropped.
+  // Растёт в reset() и setRemote(): ответы прежних запросов не нужны.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
   let pulledOnce!: () => void;
@@ -92,10 +92,12 @@ export function createCatalogStore(opts: {
   const saving = () => pending.some((p) => !p.stalled);
   const commit = (catalog: Catalog, sha: string | null) => {
     const unsaved = stalled().length;
-    // The disk does not keep a change that may never be saved: a reload has no recipe to
-    // send it with, and would show it as saved.
-    kv.set('data', unsaved ? base : catalog);
-    kv.set('sha', sha);
+    // Правку, которая может не сохраниться, диск не хранит: после перезагрузки отправить её
+    // нечем, а выглядела бы она сохранённой.
+    const written = kv.set('data', unsaved ? base : catalog);
+    // sha на диске — только у копии, которая и есть этот файл. Правка ещё в пути или место
+    // кончилось — после перезагрузки каталог надо взять заново.
+    kv.set('sha', written && !saving() ? sha : null);
     store.set((s) => {
       const same = keepSame(s.catalog, catalog);
       return same === s.catalog && sha === s.sha && unsaved === s.unsaved
@@ -122,8 +124,10 @@ export function createCatalogStore(opts: {
     if (!client) return;
     const started = epoch;
     try {
-      const { catalog, sha } = await client.pull();
-      if (started !== epoch) return;
+      const pulled = await client.pull(baseSha);
+      // Файл тот же — на экране уже он: ни записи на диск, ни новой отрисовки списков.
+      if (!pulled || started !== epoch) return;
+      const { catalog, sha } = pulled;
       base = catalog;
       baseSha = sha;
       commit(withPending(catalog), sha);
@@ -135,7 +139,8 @@ export function createCatalogStore(opts: {
   async function save(entry: Pending) {
     const { client, started } = entry;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      const pulled = await client.pull();
+      // Правка ложится только на сам файл, а не на копию устройства, даже с тем же sha.
+      const pulled = (await client.pull())!;
       if (started === epoch) {
         base = pulled.catalog;
         baseSha = pulled.sha;
@@ -160,7 +165,7 @@ export function createCatalogStore(opts: {
     throw new Error(GAVE_UP);
   }
 
-  /** Saves the changes one by one, the oldest first, until none is left or one fails. */
+  /** Сохраняет правки по одной, старые первыми, пока не кончатся или одна не сорвётся. */
   async function drain() {
     for (;;) {
       const entry = pending[0];
@@ -173,7 +178,7 @@ export function createCatalogStore(opts: {
           if (entry.started === epoch) commit(withPending(base), baseSha);
           continue;
         }
-        // Dropped by a reset meanwhile: nothing to keep.
+        // Тем временем её выбросил reset: хранить нечего.
         const kept = pending.includes(entry);
         for (const p of pending) p.stalled = true;
         draining = false;
@@ -181,7 +186,7 @@ export function createCatalogStore(opts: {
         else store.set((s) => ({ ...s, unsaved: stalled().length }));
         if (!kept) return;
         notify(errorText(e));
-        // What GitHub has now, under the unsaved changes; without the network, no use asking.
+        // Что сейчас на GitHub — под несохранённые правки; без сети спрашивать незачем.
         if (!(e instanceof GithubError && e.status === 0)) await pullNow();
         return;
       }
@@ -195,7 +200,7 @@ export function createCatalogStore(opts: {
     void enqueue(drain);
   };
 
-  /** The stalled changes go again, to the remote of now. */
+  /** Застрявшие правки идут снова, в нынешний репозиторий. */
   const revive = (client: GithubClient) => {
     for (const p of pending) {
       if (!p.stalled) continue;
@@ -214,11 +219,13 @@ export function createCatalogStore(opts: {
       recipe(catalog);
       const client = remote;
       if (!client) {
-        commit(catalog, store.get().sha);
+        // На GitHub этой правки нет: появится токен — файл прочтут заново.
+        baseSha = null;
+        commit(catalog, null);
         if (!quiet) notify(LOCAL_ONLY);
         return;
       }
-      // A new change takes the unsaved ones along, before itself.
+      // Новая правка забирает с собой несохранённые, они идут перед ней.
       revive(client);
       pending = [
         ...pending,
@@ -241,10 +248,11 @@ export function createCatalogStore(opts: {
     setRemote(next) {
       remote = next;
       epoch++;
-      // Without a remote the unsaved changes are the device's own, as any change then.
+      // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда.
       if (!next && stalled().length) {
         pending = pending.filter((p) => !p.stalled);
-        commit(store.get().catalog, store.get().sha);
+        baseSha = null;
+        commit(store.get().catalog, null);
       }
     },
 

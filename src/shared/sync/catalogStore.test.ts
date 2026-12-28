@@ -17,6 +17,8 @@ class FakeRemote implements GithubClient {
   sha: string | null;
   version = 1;
   pulls = 0;
+  /** Pulls that brought the file: its sha was not the one known. */
+  reads = 0;
   pushes: { catalog: Catalog; sha: string | null; message: string }[] = [];
   pullErrors: unknown[] = [];
   pushErrors: unknown[] = [];
@@ -39,9 +41,11 @@ class FakeRemote implements GithubClient {
     return null;
   }
 
-  async pull(): Promise<Pulled> {
+  async pull(known?: string | null): Promise<Pulled | null> {
     this.pulls++;
     if (this.pullErrors.length) throw this.pullErrors.shift();
+    if (known && known === this.sha) return null;
+    this.reads++;
     return { catalog: structuredClone(this.catalog), sha: this.sha };
   }
 
@@ -405,6 +409,72 @@ describe('refresh', () => {
     expect(store.get()).toEqual({ catalog: elsewhere, sha: 's7', unsaved: 0 });
     expect(kv.get('data', null)).toEqual(elsewhere);
     expect(kv.get('sha', null)).toBe('s7');
+  });
+
+  it('the same file on GitHub: nobody is told, nothing is written', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store, kv } = setup({ saved: catalog(), savedSha: 's1', remote });
+    const before = store.get();
+    const told = vi.fn();
+    store.subscribe(told);
+    const write = vi.spyOn(kv, 'set');
+    await store.refresh();
+    await store.firstPull();
+    expect(remote.reads).toBe(0);
+    expect(store.get()).toBe(before);
+    expect(told).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('after a save its own file is the one known', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1', remote });
+    store.change(addTag('movie:603', 'новый'), 'm1');
+    await store.idle();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('новый');
+    const saved = store.get();
+    await store.refresh();
+    expect(store.get()).toBe(saved);
+  });
+
+  it('a copy that did not fit on the device is not taken for the file', async () => {
+    const remote = new FakeRemote(catalog(), 's2');
+    const { store, kv } = setup({
+      saved: { items: [], tags: [] },
+      savedSha: 's1',
+      remote,
+    });
+    const set = kv.set;
+    vi.spyOn(kv, 'set').mockImplementation(
+      (key, value) => key !== 'data' && set(key, value),
+    );
+    await store.refresh();
+    const again = createCatalogStore({ kv, notify: () => {} });
+    again.setRemote(remote);
+    await again.refresh();
+    expect(again.get().catalog).toEqual(remote.catalog);
+  });
+
+  it('a page closed before its save ended: the copy of the device is not taken for the file', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pushHolds = [new Promise(() => {})];
+    const closed = setup({ saved: catalog(), savedSha: 's1', remote });
+    closed.store.change(addTag('movie:603', 'недошедший'), 'm1');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    const store = createCatalogStore({ kv: closed.kv, notify: () => {} });
+    store.setRemote(remote);
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('недошедший');
+    await store.refresh();
+    expect(store.get().catalog).toEqual(remote.catalog);
+  });
+
+  it('a change made without a token gives way to the file once there is one', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1' });
+    store.change(addTag('movie:603', 'местный'), 'm1');
+    store.setRemote(remote);
+    await store.refresh();
+    expect(store.get().catalog).toEqual(remote.catalog);
   });
 
   it('failure keeps the saved catalog and notifies the error', async () => {

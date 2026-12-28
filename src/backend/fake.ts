@@ -77,8 +77,12 @@ const BIG_CATALOG = {
 const BIG_SEED = `big-${JSON.stringify(devCatalog).length}`;
 
 /** Для тестов: фейковый репозиторий начинает с этого каталога. */
-export function seedFakeRemote(storage: Storage, catalog: Catalog): void {
-  createKv(PREFIX, storage).set('remote', initialState(catalog));
+export function seedFakeRemote(
+  storage: Storage,
+  catalog: Catalog,
+  sha = 'fake-1',
+): void {
+  createKv(PREFIX, storage).set('remote', { ...initialState(catalog), sha });
 }
 
 const DETAILS: Record<string, TmdbDetails> = {
@@ -172,6 +176,9 @@ export function createFakeBackend(
           seed,
         );
   };
+  // Другой снимок — другой файл: копия устройства с прежнего ему не ровня.
+  const shaOf = ({ sha }: Pick<RemoteState, 'sha'>) =>
+    seed ? `${sha} ${seed}` : sha;
   const maybeFail = () => {
     if (failNext === null) return;
     const status = failNext;
@@ -180,10 +187,11 @@ export function createFakeBackend(
   };
 
   const github: GithubClient = {
-    async pull() {
+    async pull(known) {
       maybeFail();
-      const { catalog, sha } = load();
-      return { catalog, sha };
+      const state = load();
+      const sha = shaOf(state);
+      return known === sha ? null : { catalog: state.catalog, sha };
     },
     async imdb(known) {
       if (snapshot) {
@@ -197,7 +205,7 @@ export function createFakeBackend(
     async push(c, sha, message) {
       maybeFail();
       const state = load();
-      if (sha !== state.sha) throw githubError(409);
+      if (sha !== shaOf(state)) throw githubError(409);
       const next = `fake-${Number(state.sha.slice(5)) + 1}`;
       kv.set('remote', {
         catalog: structuredClone(c),
@@ -205,7 +213,7 @@ export function createFakeBackend(
         log: [...state.log, message],
         ...(seed ? { seed } : {}),
       });
-      return { sha: next };
+      return { sha: shaOf({ sha: next }) };
     },
   };
 

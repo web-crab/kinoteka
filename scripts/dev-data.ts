@@ -82,7 +82,7 @@ const github = createGithubClient({
 });
 const tmdb = createTmdbClient({ key: keys.tmdb });
 
-const { catalog } = await github.pull();
+const { catalog } = (await github.pull())!;
 const memoryText = (await github.imdb())?.text;
 if (!memoryText) throw new Error('В репозитории с данными нет imdb.json');
 const memory = JSON.parse(memoryText) as MemoryFile;
