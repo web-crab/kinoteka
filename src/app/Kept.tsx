@@ -55,6 +55,24 @@ function Focus(props: { children: ReactNode }) {
 }
 
 /**
+ * Снимает фокус с уходящей страницы, пока на экране только она. Иначе React сперва покажет
+ * спрятанную, потом удалит прежнюю вместе с фокусом, и браузер ради него разложит обе. Стоит
+ * перед `<Activity>`: уборка эффектов идёт по порядку соседей. Она — часть самой смены
+ * страниц, поэтому несостоявшийся переход, сезон и кадры фокуса не трогают.
+ */
+function LetGo({ shown }: { shown: boolean }) {
+  useLayoutEffect(() => {
+    if (shown) return;
+    return () => {
+      // Фокус в шапке остаётся: она никуда не уходит.
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && at.closest('main')) at.blur();
+    };
+  }, [shown]);
+  return null;
+}
+
+/**
  * Последняя страница своего вида: пока адрес показывает другую, она спрятана, а не удалена,
  * и «Назад» её не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310). Роутер
  * такого не умеет, поэтому рисует её оболочка, а не маршрут. Держать так стоит только то,
@@ -72,11 +90,15 @@ export function Kept<T>(props: {
   // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
   if (now !== null && !deepEqual(now, last)) setLast(now);
   const saved = useElementScrollRestoration({ getElement: () => window });
-  if (last === null) return null;
   return (
-    <Activity mode={now === null ? 'hidden' : 'visible'}>
-      <Place path={props.pathOf(last)} y={saved?.scrollY ?? 0} />
-      <Focus>{props.children(last)}</Focus>
-    </Activity>
+    <>
+      <LetGo shown={now !== null} />
+      {last !== null && (
+        <Activity mode={now === null ? 'hidden' : 'visible'}>
+          <Place path={props.pathOf(last)} y={saved?.scrollY ?? 0} />
+          <Focus>{props.children(last)}</Focus>
+        </Activity>
+      )}
+    </>
   );
 }

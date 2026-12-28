@@ -31,10 +31,7 @@ export function Shell() {
   const person = usePersonOnPage();
   return (
     <>
-      {/* Страницы — только во второй колонке. На «Назад» список уже показан, а фильм ещё не
-          удалён: без места вторая страница вставала под шапку, в 248 px, и браузер, снимая с
-          неё фокус, перекладывал её всю. */}
-      <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:[&_main]:col-start-2">
+      <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
         <Header />
         <Kept now={catalog} pathOf={pathOf}>
           {(page) => <CatalogScreen page={page} />}
