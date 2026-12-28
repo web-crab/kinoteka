@@ -37,26 +37,14 @@ function settle(page: HTMLElement | null) {
   }
 }
 
-/**
- * Отдаёт фокус, когда страницу прячут, и берёт его обратно, когда показывают снова: пульт
- * продолжает с той же карточки.
- */
+/** Берёт фокус обратно, когда страницу показывают снова: пульт продолжает с той же карточки. */
 function Focus(props: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const last = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    const page = root.current;
     // Наведение кончилось, пока страница была спрятана: постер не сжимается на виду.
-    settle(page);
+    settle(root.current);
     if (focusLost()) last.current?.focus({ preventScroll: true });
-    return () => {
-      // В спрятанном браузер держит фокус ещё кадр: следующей странице он нужен сейчас.
-      const at = document.activeElement;
-      if (at instanceof HTMLElement && page?.contains(at)) at.blur();
-      // Постер без фокуса сжимается. В спрятанном (`.kept-under`) этот переход не кончался бы, и
-      // браузер готовил бы кадр за кадром всё время, пока открыта другая страница.
-      settle(page);
-    };
   }, []);
   return (
     <div
@@ -131,6 +119,18 @@ export function Kept<T>(props: {
     if (!hidden || !KEEPS_LAYOUT) return;
     const page = root.current?.firstElementChild;
     if (page instanceof HTMLElement) page.style.removeProperty('display');
+  }, [hidden]);
+  // Отдаёт фокус спрятанной страницы: браузер держит его там ещё кадр, а следующей странице он
+  // нужен сейчас (её эффекты идут позже). Не раньше, в уборке эффектов: React увидел бы, что
+  // фокус пропал, и вернул бы его спрятанной карточке, обойдя прокрутку всех её предков.
+  useLayoutEffect(() => {
+    if (!hidden) return;
+    const page = root.current;
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && page?.contains(at)) at.blur();
+    // Постер без фокуса сжимается. В спрятанном (`.kept-under`) этот переход не кончался бы, и
+    // браузер готовил бы кадр за кадром всё время, пока открыта другая страница.
+    settle(page);
   }, [hidden]);
   return (
     <>
