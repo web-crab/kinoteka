@@ -290,11 +290,11 @@ const Row = memo(function Row<T>(props: {
   return (
     <div
       data-row={props.index}
-      // Отдельный кусок для отрисовки: перемена в одном ряду не перерисовывает соседние. Запас
-      // по краям — кольцу фокуса; где браузер его не умеет, кольцо обрезалось бы, и ряд обычный.
+      // Свой слой: перемена в одном ряду не перерисовывает соседние, а карточкам свои уже не
+      // нужны (`index.css`).
       className={cx(
         props.className,
-        'absolute inset-x-0 top-0 [overflow-clip-margin:12px] supports-[overflow-clip-margin:12px]:contain-content',
+        'absolute inset-x-0 top-0 will-change-transform',
       )}
       style={{ transform: `translateY(${props.y}px)` }}
     >
