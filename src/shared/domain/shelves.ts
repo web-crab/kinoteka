@@ -18,6 +18,7 @@ export interface Shelf {
 
 /** Список по статусу: его адрес, как его пишет ссылка роутера. */
 interface ListTo {
+  to: '/$status';
   params: { status: Status };
   search: ListSearch;
 }
@@ -54,7 +55,11 @@ const byScore = (cards: readonly Card[]): Card[] =>
 /** Выбор чипа «До 2 ч»: подходят фильмы и мультфильмы. */
 const SHORT = { len: 'short' };
 /** Всё «Напотом»: сначала изменённые последними, туда ведут «Недавние». */
-const LATER: ListTo = { params: { status: 'later' }, search: {} };
+const LATER: ListTo = {
+  to: '/$status',
+  params: { status: 'later' },
+  search: {},
+};
 /** Туда ведёт «До двух часов». */
 const SHORT_LATER: ListTo = {
   ...LATER,

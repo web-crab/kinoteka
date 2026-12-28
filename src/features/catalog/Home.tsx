@@ -35,7 +35,7 @@ export function Home() {
             key={shelf.key}
             name={shelf.name}
             cards={shelf.cards}
-            to={shelf.to && { to: '/$status', ...shelf.to }}
+            to={shelf.to}
           />
         ))}
       </div>

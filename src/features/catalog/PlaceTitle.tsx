@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { cx } from '../../shared/lib/cx';
-import { focusLost } from '../../shared/lib/useFocusBack';
 
 /**
  * Крупное название над карточками: список или часть выдачи поиска, и сколько в нём записей.
@@ -12,22 +11,17 @@ export function PlaceTitle(props: {
   count?: number;
   id?: string;
   className?: string;
-  /** Страница открылась, и фокус потерян — его берёт название (как `WindowTitle`). */
-  takesFocus?: boolean;
+  /** Название берёт фокус открывшейся страницы (`useTitleFocus`). */
+  ref?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const { takesFocus } = props;
-  const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (takesFocus && focusLost()) ref.current?.focus({ preventScroll: true });
-  }, [takesFocus]);
+  const { ref } = props;
   return (
     <h2
       ref={ref}
-      tabIndex={takesFocus ? -1 : undefined}
+      tabIndex={ref ? -1 : undefined}
       id={props.id}
       className={cx(
-        'm-0 mb-5 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em]',
-        takesFocus && 'outline-none',
+        'm-0 mb-5 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] outline-none',
         props.className,
       )}
     >

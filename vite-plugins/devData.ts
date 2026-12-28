@@ -89,8 +89,11 @@ function search(stubs: Stubs, path: string, params: URLSearchParams) {
   return pageOf(found, params);
 }
 
-/** Советов у TMDB сотни, а в снимке — первая страница: дальше идут советы её записей. */
-const SIMILAR = 300;
+/**
+ * Страница похожего просит не дальше пятой страницы, а в снимке только первая: дальше идут
+ * советы её записей.
+ */
+const SIMILAR = 100;
 
 /** Всё похожее; `read` — полный ответ снимка о записи, null — его нет. */
 function similar(path: string, read: (path: string) => TmdbDetails | null) {
@@ -152,7 +155,7 @@ export function devData(): Plugin {
       let stubs: Stubs | undefined;
       const readStubs = () =>
         (stubs ??= readJson(join(dir, 'stubs.json.gz')) as Stubs);
-      // Собрать похожее — десятки файлов, а просят его страниц по пять подряд.
+      // Собрать похожее — десятки файлов, а просят его страницами, по четыре сразу.
       const similars = new Map<string, TmdbListItem[]>();
 
       const answer = async (url: URL): Promise<string | Buffer | null> => {

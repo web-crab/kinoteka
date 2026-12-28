@@ -73,7 +73,11 @@ describe('the shelves of the home page', () => {
     expect(ids(shelf.cards)).toEqual(
       [1, 3, 5, 6, 2].map((i) => later[i]!.item.id),
     );
-    expect(shelf.to).toEqual({ params: { status: 'later' }, search: {} });
+    expect(shelf.to).toEqual({
+      to: '/$status',
+      params: { status: 'later' },
+      search: {},
+    });
     // Меньше трёх — полки нет.
     expect(find(build(later.slice(0, 2)), 'latest')).toBeUndefined();
   });
@@ -171,6 +175,7 @@ describe('the shelves of the home page', () => {
       new Set(short.map((c) => c.item.id)),
     );
     expect(shelf.to).toEqual({
+      to: '/$status',
       params: { status: 'later' },
       search: { len: 'short', by: 'score' },
     });

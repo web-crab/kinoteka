@@ -19,8 +19,6 @@ declare module '@tanstack/history' {
     list?: readonly string[];
     /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
     visit?: number;
-    /** Сколько порций похожего раскрыто на этом шаге. */
-    shown?: number;
   }
 }
 
@@ -88,7 +86,6 @@ export const useSimilarOnPage = (): SimilarPage | null =>
       id,
       search,
       visit: context.visit,
-      shown: context.shown,
     }),
     structuralSharing: true,
   }) ?? null;

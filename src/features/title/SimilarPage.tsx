@@ -1,10 +1,10 @@
-import { useLocation, useNavigate } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
-import { useServices } from '../../app/context';
+import { useLocation } from '@tanstack/react-router';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { STAY } from '../../app/pages';
 import { TitleLink } from '../../app/PageLinks';
 import { KIND_NAMES } from '../../shared/domain/labels';
 import {
+  orderOf,
   refineSearch,
   type SimilarPage as Page,
 } from '../../shared/domain/place';
@@ -16,15 +16,14 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { Item, Kind } from '../../shared/domain/types';
-import { focusLost } from '../../shared/lib/useFocusBack';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { useSimilarList, type SimilarList } from '../../shared/similar';
+import { useTitleFocus } from '../../shared/lib/useFocusBack';
 import { useTitle } from '../../shared/title';
 import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { NOTE } from '../../shared/ui/Block';
-import { GRID, PLACE } from '../../shared/ui/grid';
-import { MoreButton } from '../../shared/ui/MoreButton';
+import { PLACE } from '../../shared/ui/grid';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { Filters, OrderMenu } from '../catalog/ListTools';
 import { PlaceTitle } from '../catalog/PlaceTitle';
@@ -32,13 +31,14 @@ import { LeadSkeleton, SimilarLead } from './SimilarLead';
 
 /** «Похожее на фильм «Матрица»»: ссылка туда — только название. */
 function Heading({ base }: { base: Item | undefined }) {
+  const ref = useTitleFocus();
   return (
     <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
       <PlaceTitle
         id="similar-name"
         name="Похожее"
         className="mb-0!"
-        takesFocus
+        ref={ref}
       />
       {base && (
         <p className="m-0 max-w-full text-[17px] leading-snug font-medium text-mauve-400">
@@ -56,67 +56,14 @@ function Heading({ base }: { base: Item | undefined }) {
   );
 }
 
-/** Место баннера, чипов и карточек, пока список в пути: страница не прыгнет, когда он придёт. */
-function Skeleton() {
-  return (
-    <div
-      data-testid="similar-skeleton"
-      aria-hidden="true"
-      className="motion-safe:animate-pulse"
-    >
-      <LeadSkeleton />
-      <div className="mb-4 flex gap-2 overflow-hidden lg:mb-5">
-        {[0, 1, 2, 3].map((i) => (
-          <span
-            key={i}
-            className="h-10 w-28 flex-none rounded-full bg-mauve-900"
-          />
-        ))}
-      </div>
-      <div className={GRID}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className="aspect-[2/3] rounded-xl bg-mauve-900" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Баннер, фильтры с порядком, карточки и «Ещё»; список уже пришёл. */
+/** Баннер, фильтры с порядком и карточки; вместо того, что в пути, — заглушки. */
 function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   const { page, kind } = props;
-  const { lead, portions, ghosts, more, loadingMore, error } = props.list;
-  const services = useServices();
+  const { lead, cards, ghosts, error } = props.list;
   const tools = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
-  const grid = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const all = portions.flat();
   const refine = refineFor(page.search, kind);
-  const order = page.search.by ?? 'recent';
-  // Фильтры и порядок — внутри порции: «Ещё» добавляет снизу, показанное стоит на месте.
-  const shown = portions.map((p) =>
-    sortCards(refineCards(p, refine, kind), order),
-  );
-  const cards = shown.flat();
-  // Пришла следующая порция. Фокус с «Ещё» — на первую новую карточку: кнопка уехала вниз
-  // на десятки карточек, а то и пропала. Под фильтры ничего не подошло — на экране ничего не
-  // изменилось, и об этом надо сказать.
-  const was = useRef(portions.length);
-  const grown = useEffectEvent(() => {
-    const first = shown.at(-1)?.[0]?.item;
-    if (!first) {
-      services.notify('Среди новых под фильтры ничего не подошло');
-    } else if (focusLost() || document.activeElement === button.current) {
-      grid.current
-        ?.querySelector<HTMLElement>(`a[href$="/${first.media}/${first.tmdb}"]`)
-        ?.focus({ preventScroll: true });
-    }
-  });
-  useEffect(() => {
-    if (portions.length > was.current) grown();
-    was.current = portions.length;
-  }, [portions.length]);
+  const order = orderOf(page.search);
   // Порядок в разметке первый, а на широком экране стоит справа, в строке первых чипов.
   const onKeyDown = (e: KeyboardEvent) => {
     const [first = [], ...rest] = lines(stops(filters.current, CHOICE));
@@ -142,55 +89,33 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
         </div>
         <Filters
           ref={filters}
-          groups={chipGroups(all, refine, kind)}
+          groups={chipGroups(cards, refine, kind)}
           refine={refine}
           searchOf={(next) => refineSearch(next, order)}
           nav={STAY}
           className="max-lg:flex-none max-lg:flex-nowrap lg:min-w-0"
         />
       </div>
-      <div ref={grid}>
-        {/* Под фильтром сколько придёт, неизвестно: заглушек нет. */}
-        <CatalogGrid
-          cards={cards}
-          ghosts={isRefined(refine) ? 0 : ghosts}
-          long
-          dimSeen
-        />
-      </div>
-      {error && !loadingMore && (
-        <p className={`${NOTE} mt-8 text-center`}>{error.message}</p>
-      )}
-      {more && (
-        <div className="mt-8 flex justify-center">
-          <MoreButton ref={button} busy={loadingMore} onClick={more} />
-        </div>
-      )}
+      {/* Под фильтром сколько придёт, неизвестно: заглушек нет. */}
+      <CatalogGrid
+        cards={sortCards(refineCards(cards, refine, kind), order)}
+        ghosts={isRefined(refine) ? 0 : ghosts}
+        long
+        dimSeen
+      />
+      {error && <p className={`${NOTE} mt-8 text-center`}>{error.message}</p>}
     </>
   );
 }
 
-/** Список, его скелет или слова, что его нет. */
+/** Список или слова, что его нет; пока читается память IMDb — ничего. */
 function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
-  const { page } = props;
-  const navigate = useNavigate();
-  const list = useSimilarList(
-    props.data,
-    page.shown,
-    (shown) =>
-      void navigate({
-        to: '.',
-        search: true,
-        replace: true,
-        ...STAY,
-        state: (s) => ({ ...s, shown }),
-      }),
-  );
-  if (list.pending) return <Skeleton />;
-  if (!list.lead && !list.portions.length) {
+  const list = useSimilarList(props.data);
+  if (list.pending) return null;
+  if (!list.lead && !list.cards.length) {
     return <p className={NOTE}>TMDB не знает ничего похожего.</p>;
   }
-  return <List page={page} kind={props.kind} list={list} />;
+  return <List page={props.page} kind={props.kind} list={list} />;
 }
 
 /**
@@ -200,7 +125,9 @@ function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
 export function SimilarPage(props: Page) {
   const passed = useLocation({ select: (l) => l.state.item });
   const { base, data, noKey, error } = useTitle(props.media, props.id, passed);
-  let body = <Skeleton />;
+  // Своего скелетона нет: прямую ссылку закрывает экран загрузки, пока данные в пути, а со
+  // страницы фильма они уже здесь (решение пользователя 28.12.2026).
+  let body: ReactNode = null;
   if (noKey) {
     body = (
       <EmptyState title="Нужен ключ TMDB">

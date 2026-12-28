@@ -142,7 +142,6 @@ const similarRoute = createRoute({
   // Через маршрут, а не из адреса: спрятанной странице нужны данные её шага, а не нынешнего.
   beforeLoad: ({ location }) => ({
     visit: location.state.visit,
-    shown: location.state.shown,
   }),
   loader: ({ context: { services }, params: { media, id } }) => {
     const tmdb = tmdbOf(services);
@@ -152,12 +151,11 @@ const similarRoute = createRoute({
       // Название, части коллекции и первая двадцатка — из ответа окна.
       queryClient
         .query(titleOptions(tmdb, media, id))
-        .then(({ recommendationPages: pages }) => {
-          if (pages < 2) return;
-          return queryClient.infiniteQuery(
-            similarOptions(tmdb, media, id, pages),
-          );
-        })
+        .then(({ recommendationPages }) =>
+          queryClient.query(
+            similarOptions(tmdb, media, id, recommendationPages),
+          ),
+        )
         .catch(ignore);
     });
   },

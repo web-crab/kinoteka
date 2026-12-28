@@ -2,9 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
-import { cards as cardLinks, renderApp, TEST_CFG } from '../test/renderApp';
-import type { Item } from '../shared/domain/types';
-import { similarTo } from './pages';
+import { cards as cardLinks, renderApp } from '../test/renderApp';
 import type { AppRouter } from './router';
 
 afterEach(() => vi.restoreAllMocks());
@@ -506,46 +504,6 @@ describe('the page of similar titles', () => {
     await open();
     await waitFor(() => expect(cardLinks().length).toBeGreaterThan(1));
     expect(lead()).toBeNull();
-  });
-
-  it('«Назад» finds as many titles as «Ещё» has shown, a new opening starts with sixty', async () => {
-    const { user, router, backend } = await renderApp({ path: '/later' });
-    const tmdb = backend.tmdb(TEST_CFG)!;
-    const answer = (n: number) => ({
-      total_pages: 4,
-      results: Array.from({ length: 20 }, (_, i) => ({
-        id: 1000 + n * 20 + i,
-        title: 'Фильм',
-      })),
-    });
-    const details = tmdb.details.bind(tmdb);
-    vi.spyOn(tmdb, 'details').mockImplementation(async (media, id) => ({
-      ...(await details(media, id)),
-      recommendations: answer(1),
-    }));
-    vi.spyOn(tmdb, 'recommendations').mockImplementation(
-      async (_media, _id, n) => answer(n),
-    );
-    const open = (id: number) =>
-      act(() =>
-        router.navigate({
-          ...similarTo({ media: 'movie', tmdb: id } as Item),
-        }),
-      );
-    // Ещё одна — ссылка на сам фильм в заголовке.
-    const shown = (n: number) =>
-      waitFor(() => expect(cardLinks()).toHaveLength(n + 1));
-    await open(603);
-    await shown(60);
-    await user.click(screen.getByRole('button', { name: /Ещё/ }));
-    await shown(80);
-    await open(13);
-    await shown(60);
-    back(router);
-    await shown(80);
-    await open(13);
-    await open(603);
-    await shown(60);
   });
 
   it('says so when TMDB knows nothing similar', async () => {

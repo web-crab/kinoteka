@@ -9,8 +9,8 @@ export interface CatalogState {
   sha: string | null;
   /** Changes a save has failed for: on screen, not on GitHub, until `retry` sends them. */
   unsaved: number;
-  /** Каталог, каким он первый раз пришёл с GitHub, без здешних правок; нет — ещё не пришёл. */
-  first?: Catalog;
+  /** Чьи записи были в каталоге, когда он первый раз пришёл с GitHub; нет — ещё не пришёл. */
+  firstIds?: ReadonlySet<string>;
 }
 
 export interface CatalogStore {
@@ -75,7 +75,7 @@ export function createCatalogStore(opts: {
   // The latest copy known to be on GitHub: what the unsaved changes lie over.
   let base: Catalog = store.get().catalog;
   let baseSha = store.get().sha;
-  let first: Catalog | undefined;
+  let firstIds: ReadonlySet<string> | undefined;
   let remote: GithubClient | null = null;
   // In the order they were made; the stalled ones, if any, are all of them.
   let pending: Pending[] = [];
@@ -99,7 +99,13 @@ export function createCatalogStore(opts: {
     // send it with, and would show it as saved.
     kv.set('data', unsaved ? base : catalog);
     kv.set('sha', sha);
-    store.set((s) => ({ ...s, catalog, sha, unsaved, first }));
+    store.set((s) => ({ ...s, catalog, sha, unsaved, firstIds }));
+  };
+  /** Свежая копия с GitHub: поверх неё лягут несохранённые правки. */
+  const took = (pulled: { catalog: Catalog; sha: string | null }) => {
+    base = pulled.catalog;
+    baseSha = pulled.sha;
+    firstIds ??= new Set(base.items.map((i) => i.id));
   };
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);
@@ -120,12 +126,10 @@ export function createCatalogStore(opts: {
     if (!client) return;
     const started = epoch;
     try {
-      const { catalog, sha } = await client.pull();
+      const pulled = await client.pull();
       if (started !== epoch) return;
-      base = catalog;
-      baseSha = sha;
-      first ??= catalog;
-      commit(withPending(catalog), sha);
+      took(pulled);
+      commit(withPending(base), baseSha);
     } catch (e) {
       notify(errorText(e));
     }
@@ -135,11 +139,7 @@ export function createCatalogStore(opts: {
     const { client, started } = entry;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const pulled = await client.pull();
-      if (started === epoch) {
-        base = pulled.catalog;
-        baseSha = pulled.sha;
-        first ??= pulled.catalog;
-      }
+      if (started === epoch) took(pulled);
       const fresh = structuredClone(pulled.catalog);
       entry.recipe(fresh);
       try {
@@ -253,7 +253,7 @@ export function createCatalogStore(opts: {
       pending = [];
       base = fix({});
       baseSha = null;
-      first = undefined;
+      firstIds = undefined;
       commit(fix({}), null);
     },
 

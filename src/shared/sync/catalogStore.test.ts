@@ -154,7 +154,7 @@ describe('change', () => {
       sha: 's2',
 
       unsaved: 0,
-      first: elsewhere,
+      firstIds: new Set(elsewhere.items.map((i) => i.id)),
     });
   });
 
@@ -407,7 +407,7 @@ describe('refresh', () => {
       catalog: elsewhere,
       sha: 's7',
       unsaved: 0,
-      first: elsewhere,
+      firstIds: new Set(elsewhere.items.map((i) => i.id)),
     });
     expect(kv.get('data', null)).toEqual(elsewhere);
     expect(kv.get('sha', null)).toBe('s7');

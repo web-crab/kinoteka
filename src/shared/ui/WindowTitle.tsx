@@ -1,10 +1,10 @@
 import { Hash } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
-import { focusLost } from '../lib/useFocusBack';
+import { useTitleFocus } from '../lib/useFocusBack';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
 import { titleSize } from './titleSize';
@@ -82,10 +82,7 @@ export function WindowTitle(props: {
   title: string;
   end?: ReactNode;
 }) {
-  const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (focusLost()) ref.current?.focus({ preventScroll: true });
-  }, []);
+  const ref = useTitleFocus();
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
       <h2
