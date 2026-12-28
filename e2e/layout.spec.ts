@@ -26,15 +26,16 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
       .boundingBox();
     expect(title?.y).toBe(logo?.y);
     expect(title?.height).toBe(logo?.height);
-    // Как и первый заголовок в результатах поиска.
+    // Как и «Поиск» над результатами.
     await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
+    await expect(page.getByRole('region', { name: 'Добавлено' })).toBeVisible();
     const found = await page
       .getByRole('main')
-      .getByRole('heading', { level: 2, name: /^Добавлено/ })
+      .getByRole('heading', { level: 2, name: 'Поиск', exact: true })
       .boundingBox();
     expect(found?.y).toBe(logo?.y);
     expect(found?.height).toBe(logo?.height);
-    // И заголовок страницы поиска.
+    // И без запроса.
     await page.getByRole('button', { name: 'Очистить', exact: true }).click();
     const home = await page
       .getByRole('main')

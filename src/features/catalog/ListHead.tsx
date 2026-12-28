@@ -1,11 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp, Check } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
-import {
-  isKindFilter,
-  KIND_FILTERS,
-  statusInfo,
-} from '../../shared/domain/labels';
+import { statusInfo } from '../../shared/domain/labels';
 import {
   kindOf,
   orderOf,
@@ -23,9 +19,10 @@ import {
 import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { FilterChips } from '../../shared/ui/FilterChips';
-import { Tabs } from '../../shared/ui/Tabs';
 import { Dropdown, MENU_ITEM } from './Dropdown';
+import { KIND_ROW, KindTabs } from './KindTabs';
 import { ListTitle } from './ListTitle';
+import { CHOICE, lines, stops, walk } from './walk';
 import { focusLost } from '../../shared/lib/useFocusBack';
 
 /** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
@@ -43,90 +40,6 @@ const orderClass = (open: boolean) =>
  */
 const RESET =
   'inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:-mr-3';
-
-/**
- * Стрелки пульта в шапке, её ряды: «⋯» тега, типы с порядком, под ними чипы (в
- * узком окне их ряд переносится, и рядов два). Пространственная навигация браузера берёт
- * ближайшее в сторону стрелки, а на широком экране телевизора это карточка: → с
- * последнего типа не попадала в порядок, ↓ с порядка — в фильтры. Здесь ← и → идут по
- * ряду до его правого конца, ↓ и ↑ — в соседний ряд, к ближайшему по началу. За краями
- * (вверх, вниз с чипов, влево от ряда) решает браузер.
- */
-function walk(e: KeyboardEvent, rows: readonly HTMLElement[][]) {
-  // Открытое меню ходит само: его ↓ — не дело ряда.
-  if (e.defaultPrevented) return;
-  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  const at = document.activeElement;
-  if (!(at instanceof HTMLElement)) return;
-  const y = rows.findIndex((row) => row.includes(at));
-  const row = rows[y];
-  if (!row) return;
-  const x = row.indexOf(at);
-  const left = (el: HTMLElement) => el.getBoundingClientRect().left;
-  const nearest = (next: HTMLElement[] | undefined) =>
-    next?.reduce((a, b) =>
-      Math.abs(left(b) - left(at)) < Math.abs(left(a) - left(at)) ? b : a,
-    );
-  let to: HTMLElement | undefined;
-  if (e.key === 'ArrowRight') to = row[x + 1] ?? at;
-  else if (e.key === 'ArrowLeft') to = row[x - 1];
-  else if (e.key === 'ArrowUp') to = nearest(rows[y - 1]);
-  else if (e.key === 'ArrowDown') to = nearest(rows[y + 1]);
-  if (!to) return;
-  e.preventDefault();
-  to.focus();
-}
-
-/** Остановки пульта: всё, что нажимается и видно; выключенный чип — не остановка. */
-const CHOICE = 'a, button:enabled';
-
-/** Видимые на странице остановки части шапки. */
-const stops = (el: Element | null, what: string) =>
-  [...(el?.querySelectorAll<HTMLElement>(what) ?? [])].filter(
-    (stop) => stop.getClientRects().length > 0,
-  );
-
-/** Остановки рядами, как они стоят: перенесённый ряд — столько рядов, сколько в нём строк. */
-function lines(all: readonly HTMLElement[]) {
-  const rows: HTMLElement[][] = [];
-  let top: number | undefined;
-  for (const el of all) {
-    const y = Math.round(el.getBoundingClientRect().top);
-    if (y !== top) rows.push([]);
-    top = y;
-    rows.at(-1)?.push(el);
-  }
-  return rows;
-}
-
-/** Типы вкладками, у каждой счётчик; панель рисует `CatalogScreen`. */
-function KindSwitch(props: {
-  search: ListSearch;
-  counts: Record<KindFilter, number>;
-}) {
-  const { search } = props;
-  const navigate = useNavigate();
-  return (
-    <Tabs
-      idPrefix="kind"
-      label="Тип"
-      tabs={KIND_FILTERS.map(([key, name]) => ({
-        key,
-        name,
-        count: props.counts[key],
-      }))}
-      value={kindOf(search)}
-      onChange={(key) => {
-        if (!isKindFilter(key)) return;
-        void navigate({
-          to: '.',
-          search: withKind(search, key),
-          replace: true,
-        });
-      }}
-    />
-  );
-}
 
 /** Порядок списка, в адресе. */
 function OrderMenu(props: { search: ListSearch }) {
@@ -266,12 +179,15 @@ export function ListHead(props: {
       </div>
       {!bare && (
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
-          {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
           <div
             ref={types}
-            className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
+            className={cx(KIND_ROW, 'flex-none lg:w-auto lg:min-w-0 lg:flex-1')}
           >
-            <KindSwitch search={search} counts={props.kinds} />
+            <KindTabs
+              now={kindOf(search)}
+              counts={props.kinds}
+              search={(kind) => withKind(search, kind)}
+            />
           </div>
           <div
             ref={tools}

@@ -29,8 +29,10 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
+import { KindPanel, SearchKinds } from './KindTabs';
 import { ListHead } from './ListHead';
-import { SearchHome } from './SearchHome';
+import { PlaceTitle } from './PlaceTitle';
+import { ClearHistory, SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
 
@@ -80,12 +82,7 @@ function CatalogList(props: {
             : 'Его удалили или переименовали'}
         </EmptyState>
       ) : (
-        // Панель вкладок типа: их `idPrefix` — `kind`.
-        <div
-          id="kind-panel"
-          role="tabpanel"
-          aria-labelledby={`kind-tab-${kind}`}
-        >
+        <KindPanel kind={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
           ) : (
@@ -98,19 +95,21 @@ function CatalogList(props: {
               </EmptyState>
             )
           )}
-        </div>
+        </KindPanel>
       )}
     </>
   );
 }
 
-/** Поиск: до запроса — недавнее, с запросом — найденное. */
+/**
+ * Поиск: до запроса — недавнее, с запросом — найденное. Название и типы над ними одни и те
+ * же: первая буква ничего не сдвигает.
+ */
 function SearchPage(props: { search: FindSearch }) {
   const store = useServices().catalog;
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
-  if (!search.query) return <SearchHome kind={kind} />;
   // Из результатов открыли карточку (записи, человека) — запрос был удачным: поиск помнит
   // его в файле данных, для всех устройств. Кнопки («Ещё», уголок) не в счёт: каждая правка
   // файла — сохранение. Тот же самый последний запрос сохранять незачем.
@@ -120,9 +119,23 @@ function SearchPage(props: { search: FindSearch }) {
     store.change(rememberQuery(q), queryMessage.remember(q), { quiet: true });
   };
   return (
-    <div onClick={remember}>
-      <SearchResults search={search} all={all} />
-    </div>
+    <>
+      {/* Отступ у заголовка свой: ряд ростом с название списка. */}
+      <div className="flex items-baseline gap-3">
+        <PlaceTitle name="Поиск" />
+        {!search.query && <ClearHistory />}
+      </div>
+      <SearchKinds search={props.search} />
+      <KindPanel kind={kind}>
+        {search.query ? (
+          <div onClick={remember}>
+            <SearchResults search={search} all={all} />
+          </div>
+        ) : (
+          <SearchHome kind={kind} />
+        )}
+      </KindPanel>
+    </>
   );
 }
 

@@ -11,9 +11,9 @@ import { useColumns } from '../../shared/lib/useColumns';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
-import { PlaceTitle } from './PlaceTitle';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
+import { SECTION_HEAD } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
@@ -26,7 +26,7 @@ import { TitleCard } from './TitleCard';
 function Block(props: { title: string; children: ReactNode }) {
   return (
     <section aria-label={props.title} className="mt-10 first:mt-0">
-      <PlaceTitle name={props.title} />
+      <h3 className={SECTION_HEAD}>{props.title}</h3>
       {props.children}
     </section>
   );

@@ -5,10 +5,8 @@ import { useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
 import { DEV, START } from '../../app/dev';
 import { Logo } from '../../app/Logo';
-import { useCatalogPage } from '../../app/pages';
 import { AddTag } from './AddTag';
 import { Dice } from './Dice';
-import { SearchKinds, TopKinds } from './KindTabs';
 import { cx } from '../../shared/lib/cx';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
@@ -20,12 +18,10 @@ import { TagFilter } from './TagFilter';
  * Телефон: сверху логотип, поиск и шестерёнка, под ними ряд тегов с «+», статусы —
  * полосой внизу. Компьютер (lg): колонка слева — логотип, поиск, статусы, теги,
  * «Новый тег», шестерёнка внизу; под ней карточка новой версии, прижатая к низу, пока
- * остальное листается. Колонку от страницы отделяет тон, а не линия. У поиска и топа здесь же тип, перед тегами.
+ * остальное листается. Колонку от страницы отделяет тон, а не линия.
  */
 export function Header() {
   const { backend } = useServices();
-  const page = useCatalogPage();
-  const typed = page?.at === 'top' || page?.at === 'search';
   // Фильм и человек на телефоне — во весь экран: кадр начинается с верхнего края.
   const full = useMatches({
     select: (matches) => matches.some((m) => m.staticData.fullScreen),
@@ -65,8 +61,7 @@ export function Header() {
       </div>
       <StatusTabs />
       <TopLink />
-      {/* У списка тип над сеткой; поиск и топ выбирают его здесь. Теги здесь везде.
-          Справа у ряда поле под «+»: последний тег из-под него выезжает. */}
+      {/* Справа у ряда поле под «+»: последний тег из-под него выезжает. */}
       <div className="relative lg:contents">
         <div
           className={cx(
@@ -74,9 +69,7 @@ export function Header() {
             adding && 'max-lg:hidden',
           )}
         >
-          {page?.at === 'top' && <TopKinds search={page.search} />}
-          {page?.at === 'search' && <SearchKinds search={page.search} />}
-          <TagFilter alone={!typed} />
+          <TagFilter />
         </div>
         <AddTag adding={adding} onAdding={setAdding} />
       </div>

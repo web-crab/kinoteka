@@ -35,13 +35,13 @@ const withQueries = (...searches: string[]): Catalog => ({
   searches,
 });
 
-it('a click on the field opens the search page: «Поиск», no list current; the type counts the recent titles', async () => {
+it('a click on the field opens the search page: «Поиск», no list current; the types count nothing yet', async () => {
   const { user, router } = await renderApp({ path: '/liked' });
   await user.click(searchbox());
   expect(router.state.location.pathname).toBe('/search');
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
-  expect(tab('Всё 0')).toBeVisible();
+  expect(screen.getByRole('tab', { name: 'Всё' })).toBeVisible();
   // Недавних нет — и теги выбирать не из чего.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
   expect(screen.getByText(HINT)).toBeVisible();
@@ -51,7 +51,7 @@ it('typing from a list opens the search page with the results, type and tags wit
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
-  expect(screen.getByRole('group', { name: 'Тип' })).toBeVisible();
+  expect(screen.getByRole('tablist', { name: 'Тип' })).toBeVisible();
 });
 
 it('focus alone does not open the search', async () => {
@@ -143,7 +143,7 @@ it('back to the search from a list, the type counts match the results at once, n
   const { user, router } = await renderApp({ path: '/liked' });
   await user.type(searchbox(), 'форрест');
   await screen.findByRole('region', { name: 'Все результаты' });
-  const all = screen.getByRole('link', { name: /^Всё \d+$/ });
+  const all = screen.getByRole('tab', { name: /^Всё \d+$/ });
   await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
   const counted = all.textContent;
   await user.click(tab('Топчик 3'));
@@ -151,7 +151,7 @@ it('back to the search from a list, the type counts match the results at once, n
   await new Promise((r) => setTimeout(r, 400));
   act(() => router.history.back());
   await screen.findByRole('region', { name: 'Все результаты' });
-  expect(screen.getByRole('link', { name: /^Всё \d+$/ })).toHaveTextContent(
+  expect(screen.getByRole('tab', { name: /^Всё \d+$/ })).toHaveTextContent(
     counted!,
   );
 });

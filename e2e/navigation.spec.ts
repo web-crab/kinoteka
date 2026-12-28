@@ -146,7 +146,7 @@ test('search shows own titles first, then people and TMDB titles; «Назад»
     .getByRole('region', { name: 'Люди' })
     .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
-  await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+  await expect(main.getByRole('heading', { level: 3 })).toHaveText([
     /^Добавлено/,
     /^Люди/,
     /^Все результаты/,

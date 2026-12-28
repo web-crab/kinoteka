@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, login, statusTab, test } from './fixtures';
+import { expect, kindTab, login, statusTab, test } from './fixtures';
 
 const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
@@ -15,7 +15,7 @@ async function scrollToCard(page: Page, card: Locator) {
   await card.scrollIntoViewIfNeeded();
 }
 
-test('the top: from the left column on a computer, the search page on a phone; its type in «Тип»; a film opens, «Назад» brings the top back', async ({
+test('the top: from the left column on a computer, the search page on a phone; its type in the tabs; a film opens, «Назад» brings the top back', async ({
   page,
 }, info) => {
   const phone = info.project.name === 'mobile';
@@ -37,14 +37,12 @@ test('the top: from the left column on a computer, the search page on a phone; i
   await expect(
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
-  const types = page.getByRole('group', { name: 'Тип' });
-  const type = (name: string) =>
-    types.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
-  await expect(type('Всё')).toHaveAttribute('aria-current', 'page');
+  const type = (name: string) => kindTab(page, name);
+  await expect(type('Всё')).toHaveAttribute('aria-selected', 'true');
   await expect(type('Всё')).toHaveText('Всё 250');
   await type('Фильмы').click();
   await expect(page).toHaveURL(/\/top\?kind=film$/);
-  await expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
+  await expect(type('Фильмы')).toHaveAttribute('aria-selected', 'true');
   // Не выбран ни список, ни тег.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
   await expect(
@@ -122,10 +120,7 @@ test('on a computer the left column leads to the top of the type chosen; the typ
   await item.click();
   await expect(page).toHaveURL(/\/top$/);
   await expect(item).toHaveAttribute('aria-current', 'page');
-  await page
-    .getByRole('group', { name: 'Тип' })
-    .getByRole('link', { name: /^Мультфильмы \d+$/ })
-    .click();
+  await kindTab(page, 'Мультфильмы').click();
   await statusTab(page, 'Напотом').click();
   await expect(page).toHaveURL(/\/later\?kind=cartoon$/);
   await expect(item).not.toHaveAttribute('aria-current');

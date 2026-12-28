@@ -13,12 +13,34 @@ import {
 } from '../../shared/domain/recent';
 import type { Item, KindFilter } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
-import { PlaceTitle } from './PlaceTitle';
 import { TopTiles } from './TopTiles';
 import { useSearchFor } from './useSearchFor';
 
+/** «Очистить» у названия, пока есть что: запросы и недавно открытое разом. */
+export function ClearHistory() {
+  const store = useServices().catalog;
+  const queries = queriesOf(useCatalog().catalog);
+  const [recent, setRecent] = useRecent();
+  if (!queries.length && !recent.titles.length) return null;
+  return (
+    <button
+      type="button"
+      aria-label="Очистить историю"
+      className="-mx-2 -my-1 rounded-md px-2 py-1 text-sm font-medium text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
+      onClick={() => {
+        setRecent(EMPTY_RECENT);
+        if (queries.length) {
+          store.change(forgetQueries(), queryMessage.clear(), { quiet: true });
+        }
+      }}
+    >
+      Очистить
+    </button>
+  );
+}
+
 /**
- * Страница поиска до запроса: вход в топы IMDb, последние запросы (из файла данных: на
+ * Страница поиска до запроса, под названием и типами: вход в топы IMDb, последние запросы (из файла данных: на
  * каждом устройстве те же), затем записи, недавно открытые из поиска здесь, обычными
  * карточками со статусом, который у них в каталоге сейчас. Тип сужает их, как список.
  */
@@ -29,12 +51,6 @@ export function SearchHome(props: { kind: KindFilter }) {
   const [recent, setRecent] = useRecent();
   const queries = queriesOf(catalog);
   const empty = !queries.length && !recent.titles.length;
-  const clear = () => {
-    setRecent(EMPTY_RECENT);
-    if (queries.length) {
-      store.change(forgetQueries(), queryMessage.clear(), { quiet: true });
-    }
-  };
   const titles = useCards(
     recentTitles(catalog.items, recent.titles).filter((i) =>
       kindMatches(i, props.kind),
@@ -44,20 +60,6 @@ export function SearchHome(props: { kind: KindFilter }) {
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   return (
     <>
-      {/* Отступ у заголовка свой: ряд ростом с название списка. */}
-      <div className="flex items-baseline gap-3">
-        <PlaceTitle name="Поиск" />
-        {!empty && (
-          <button
-            type="button"
-            aria-label="Очистить историю"
-            className="-mx-2 -my-1 rounded-md px-2 py-1 text-sm font-medium text-mauve-400 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform"
-            onClick={clear}
-          >
-            Очистить
-          </button>
-        )}
-      </div>
       <TopTiles />
       {empty && (
         <p className="m-0 text-base leading-tight text-mauve-400">

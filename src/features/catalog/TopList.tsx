@@ -5,6 +5,7 @@ import type { Card } from '../../shared/domain/card';
 import type { KindFilter } from '../../shared/domain/types';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
+import { KindPanel, TopKinds } from './KindTabs';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
@@ -16,7 +17,7 @@ const NOTE = 'm-0 text-base leading-tight text-mauve-400';
 
 /**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
- * выбирают в «Тип». Номер карточки — её место здесь: во «Всё» фильм бывает 12-м, а среди
+ * выбирают вкладками под названием. Номер карточки — её место здесь: во «Всё» фильм бывает 12-м, а среди
  * фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того, кого
  * назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда: роутер прокручивает
  * к нему. Топы приходят с памятью IMDb; до её первой сборки их нет.
@@ -54,7 +55,8 @@ export function TopList(props: { kind: KindFilter }) {
   return (
     <>
       <PlaceTitle name="Топ-250" />
-      {body}
+      <TopKinds kind={props.kind} />
+      <KindPanel kind={props.kind}>{body}</KindPanel>
     </>
   );
 }
