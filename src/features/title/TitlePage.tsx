@@ -253,6 +253,7 @@ export function TitlePage(props: {
               src={backdrop}
               srcSet={`${backdrop} 1280w`}
               sizes="100vw"
+              eager
               fallback={null}
               className="size-full object-cover object-[center_25%]"
             />

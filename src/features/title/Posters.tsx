@@ -36,6 +36,7 @@ export function HeadPoster(props: { item: Item }) {
       <Poster
         item={item}
         sizes={GRID_SIZES}
+        eager
         testId="title-poster"
         imgClassName={PICTURE}
       />
