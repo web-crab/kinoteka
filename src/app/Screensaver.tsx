@@ -248,7 +248,9 @@ function Running(props: { order: readonly Item[]; onClose(): void }) {
   useEffect(() => {
     let from: { x: number; y: number } | null = null;
     const listener = (e: Event) => {
-      if (e instanceof MouseEvent) from ??= { x: e.clientX, y: e.clientY };
+      if (e instanceof MouseEvent && !from) {
+        from = { x: e.clientX, y: e.clientY };
+      }
       onInput(e, from ?? { x: 0, y: 0 });
     };
     for (const type of INPUTS) window.addEventListener(type, listener, true);

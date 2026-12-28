@@ -17,7 +17,7 @@ import type { TmdbSearchResponse } from './tmdb/types';
 
 const HOUR = 60 * 60 * 1000;
 
-/** The pages read so far as one answer; a title or a person TMDB repeats, once. */
+/** Прочитанные страницы одним ответом; кого TMDB повторяет — один раз. */
 function found(data: InfiniteData<TmdbSearchResponse>) {
   const { items, people } = searchResults({
     results: data.pages.flatMap((p) => p.results),
@@ -29,13 +29,13 @@ function found(data: InfiniteData<TmdbSearchResponse>) {
 }
 
 function searchOptions(tmdb: TmdbClient | null, q: string) {
-  const split = splitYear(q);
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'search', q],
     queryFn: tmdb
       ? async ({ pageParam: page }): Promise<TmdbSearchResponse> => {
-          // A year at the end: the titles of that year first, then the whole query — the
-          // year may be a part of the title («Чудо-женщина 1984»).
+          // Год в конце: сначала вышедшее в тот год, потом весь запрос — год может быть частью
+          // названия («Чудо-женщина 1984»).
+          const split = splitYear(q);
           const [whole, ofYear] = await Promise.all([
             tmdb.search(q, { page }),
             split && page === 1
@@ -51,40 +51,39 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
     getNextPageParam: (last, _all, page) =>
       page < (last.total_pages ?? 1) ? page + 1 : undefined,
     staleTime: HOUR,
-    // Old searches leave memory after an hour; they are never saved to the disk.
+    // Старый поиск уходит из памяти через час; на диск он не пишется.
     gcTime: HOUR,
     select: found,
   });
 }
 
 /**
- * A search of the catalog and of TMDB: the titles each block shows, chosen; the screen makes
- * them cards (`useCards`) where it draws them, so the catalog screen under the results does
- * not wait on the memory.
+ * Поиск по каталогу и по TMDB: что показывает каждый блок. Карточки (`useCards`) из этого
+ * делает экран там, где рисует, поэтому каталог под выдачей не ждёт память IMDb.
  */
 export interface Search {
   query: string;
   /**
-   * False while the pause for typing or TMDB's answer runs: `items`, `found` and `people`
-   * would belong to another query, so they stay empty until then.
+   * false, пока идёт пауза набора или ответ TMDB: `items`, `found` и `people` были бы от
+   * другого запроса, поэтому до тех пор пусты.
    */
   current: boolean;
-  /** Own titles of the query and the type. */
+  /** Свои записи по запросу и типу. */
   own: readonly Item[];
   /**
-   * All of TMDB's titles of the query, of any type, an own one as the catalog has it: what
-   * the filters count with the own titles, each once.
+   * Всё, что нашёл TMDB, любого типа; своя запись — такая, как в каталоге. Вместе со своими
+   * их считают фильтры, каждую один раз.
    */
   items: readonly Item[];
   /**
-   * All of TMDB's titles of the type, in its order: an own one among them is the catalog's
-   * record, in its place, so saving a title from here moves nothing.
+   * Найденное TMDB этого типа, в его порядке. Своя запись среди них — запись каталога на
+   * своём месте, поэтому сохранение отсюда ничего не сдвигает.
    */
   found: readonly Item[];
   people: readonly PersonRef[];
-  /** Asks TMDB for the next page of the query; null when it has no more. */
+  /** Спрашивает у TMDB следующую страницу; null — больше нет. */
   more: (() => void) | null;
-  /** The next page is on its way. */
+  /** Следующая страница в пути. */
   loadingMore: boolean;
   error: Error | null;
 }
@@ -111,9 +110,9 @@ export function useFound(q: string) {
 }
 
 /**
- * The search of a query: own titles at once; TMDB from two letters, after a pause for
- * typing (a query asked before, back from a list, shows at once). A year at the end of the
- * query («дюна 1984») also goes to TMDB apart from the text: the titles of that year first.
+ * Поиск по запросу: своё — сразу, TMDB — с двух букв и после паузы набора (уже спрошенное,
+ * при возврате из списка, — тоже сразу). Год в конце («дюна 1984») уходит в TMDB ещё и
+ * отдельно от текста: вышедшее в тот год стоит первым.
  */
 export function useSearch(q: string, kd: KindFilter): Search {
   const { catalog } = useCatalog();
