@@ -31,8 +31,6 @@ export interface CatalogStore {
   busy(): boolean;
   /** Resolves when the queue is empty. */
   idle(): Promise<void>;
-  /** Resolves once the first pull has ended, with the catalog or without. */
-  firstPull(): Promise<void>;
 }
 
 interface Pending {
@@ -83,8 +81,6 @@ export function createCatalogStore(opts: {
   // Bumped by reset() and setRemote(): results of older requests are dropped.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
-  let pulledOnce!: () => void;
-  const firstPull = new Promise<void>((resolve) => (pulledOnce = resolve));
 
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
@@ -112,14 +108,6 @@ export function createCatalogStore(opts: {
     queue = run.catch(() => {});
     return run;
   };
-
-  async function pullNow() {
-    try {
-      await pull();
-    } finally {
-      pulledOnce();
-    }
-  }
 
   async function pull() {
     const client = remote;
@@ -182,7 +170,7 @@ export function createCatalogStore(opts: {
         if (!kept) return;
         notify(errorText(e));
         // What GitHub has now, under the unsaved changes; without the network, no use asking.
-        if (!(e instanceof GithubError && e.status === 0)) await pullNow();
+        if (!(e instanceof GithubError && e.status === 0)) await pull();
         return;
       }
     }
@@ -228,7 +216,7 @@ export function createCatalogStore(opts: {
       send();
     },
 
-    refresh: () => enqueue(pullNow),
+    refresh: () => enqueue(pull),
 
     retry() {
       const client = remote;
@@ -258,8 +246,6 @@ export function createCatalogStore(opts: {
     },
 
     busy: saving,
-
-    firstPull: () => firstPull,
 
     async idle() {
       let current: Promise<void>;

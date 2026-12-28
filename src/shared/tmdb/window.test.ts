@@ -234,6 +234,35 @@ describe('mapTitleWindow', () => {
     expect(series.stills[0]).toBe('/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg');
   });
 
+  it('posters: the main one, the Russian ones, then the rest in TMDB order, each once', () => {
+    expect(mapTitleWindow(movie(), 'movie').posters).toEqual([
+      '/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg',
+      '/poster-ru.jpg',
+      '/poster-en.jpg',
+      '/iLWzJxatuwwMT76dtMuwh3FEp2X.jpg',
+      '/cz2tKU9d9thHwgu2NvT4eDrf0vD.jpg',
+    ]);
+  });
+
+  it('posters: no more than 20; without images the main one, without it none', () => {
+    const raw = movie();
+    raw.poster_path = '/main.jpg';
+    raw.images = {
+      posters: Array.from({ length: 30 }, (_, i) => ({
+        file_path: `/${i}.jpg`,
+        iso_639_1: 'en',
+      })),
+    };
+    expect(mapTitleWindow(raw, 'movie').posters).toEqual([
+      '/main.jpg',
+      ...Array.from({ length: 19 }, (_, i) => `/${i}.jpg`),
+    ]);
+    delete raw.images;
+    expect(mapTitleWindow(raw, 'movie').posters).toEqual(['/main.jpg']);
+    raw.poster_path = null;
+    expect(mapTitleWindow(raw, 'movie').posters).toEqual([]);
+  });
+
   it('stills: no more than 20; none without images', () => {
     const raw = movie();
     raw.backdrop_path = null;

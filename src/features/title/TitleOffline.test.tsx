@@ -23,5 +23,5 @@ it('offline, a title that is not cached says «Нет связи с TMDB» inste
   expect(
     await within(screen.getByRole('main')).findByText('Нет связи с TMDB'),
   ).toBeVisible();
-  expect(screen.queryByTestId('credits-skeleton')).toBeNull();
+  expect(screen.queryByTestId('facts-skeleton')).toBeNull();
 });

@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { AppRouter } from '../../app/router';
+import fixture from '../../backend/fixtures/catalog.json';
+import { fix } from '../../shared/domain/catalog';
 import { renderApp } from '../../test/renderApp';
 
 const frames = () => screen.findByRole('region', { name: 'Кадры' });
@@ -37,6 +39,40 @@ it('a frame opens over the page, the whole screen, a step of history; «Закр
   expect(screen.getByRole('main', { name: 'Матрица' })).toBeVisible();
   // Назад по истории, а не новый шаг.
   expect(router.history.length).toBe(3);
+});
+
+it('the poster opens the posters over the page, a step of history', async () => {
+  const { user, router } = await renderApp({
+    path: '/movie/603',
+    beneath: ['/'],
+  });
+  await user.click(await screen.findByRole('button', { name: 'Постеры: 5' }));
+  const v = await screen.findByRole('dialog', { name: 'Постеры' });
+  expect(at(router)).toMatchObject({
+    path: '/movie/603/posters',
+    search: { n: 1 },
+    step: 2,
+  });
+  expect(within(v).getByText('1 / 5')).toBeVisible();
+});
+
+// Главный постер у TMDB с тех пор сменился, а прежнего в её ответе нет: просмотр открывался
+// с чужого.
+it('the posters open on the one in the header, even if TMDB does not list it', async () => {
+  const catalog = fix(structuredClone(fixture));
+  catalog.items.find((i) => i.id === 'movie:603')!.poster = '/old.jpg';
+  const { user } = await renderApp({
+    path: '/movie/603',
+    images: 'cdn',
+    catalog,
+  });
+  await user.click(await screen.findByRole('button', { name: 'Постеры: 6' }));
+  const v = await screen.findByRole('dialog', { name: 'Постеры' });
+  expect(within(v).getByText('1 / 6')).toBeVisible();
+  expect(v.querySelector('img')).toHaveAttribute(
+    'src',
+    expect.stringContaining('/old.jpg'),
+  );
 });
 
 const player = (v: HTMLElement) => v.querySelector('iframe');

@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCatalog, useCfg, useServices } from '../../app/context';
 import { useBack } from '../../app/pages';
@@ -18,11 +19,14 @@ export function SettingsPage() {
   const cfg = useCfg();
   const { catalog } = useCatalog();
   const back = useBack();
+  const navigate = useNavigate();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [mirror, setMirror] = useState(rezkaOf(catalog));
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
+  // И с одним ключом вход уже не показывают (`AuthGate`): вернуться к нему можно только выходом.
+  const anyKey = cfg.tmdb !== '' || cfg.gh !== '';
 
   return (
     <main className={PLACE}>
@@ -98,7 +102,7 @@ export function SettingsPage() {
           </Button>
         </div>
         {signedIn && <PasswordFileForm />}
-        {signedIn && (
+        {anyKey && (
           <div className="mt-7 border-t border-mauve-800 pt-[18px]">
             <ConfirmButton
               label="Выйти на этом устройстве"
@@ -111,8 +115,9 @@ export function SettingsPage() {
                 }));
                 services.catalog.reset();
                 void services.clearTmdbCache();
-                services.notify('Вы вышли');
-                back();
+                // Не «Назад»: прошлый шаг бывает тоже настройками (шестерёнку нажали
+                // дважды), а на них входа нет.
+                void navigate({ to: '/', replace: true });
               }}
             />
           </div>

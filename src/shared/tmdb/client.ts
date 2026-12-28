@@ -110,15 +110,16 @@ export function createTmdbClient(opts: {
       };
     },
     // Возраст фильма — среди дат выхода; у сериала свои оценки возраста, а номер IMDb — среди
-    // внешних. Кадры — без языка: на кадре с языком написано название. Видео — на русском и
-    // английском: на одном русском у большинства трейлера нет.
+    // внешних. Картинки — без языка, русские и английские: кадры нужны без названия на них, а
+    // постеры как раз с ним. Видео — на русском и английском: на одном русском у большинства
+    // трейлера нет.
     details: (media, id) =>
       get(`/${media}/${id}`, {
         append_to_response:
           media === 'movie'
             ? 'credits,recommendations,release_dates,images,videos'
             : 'credits,recommendations,content_ratings,external_ids,images,videos',
-        include_image_language: 'null',
+        include_image_language: 'ru,en,null',
         include_video_language: 'ru,en',
       }),
     person: (id) =>

@@ -52,7 +52,7 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
     [605, null],
     [624860, null],
   ]);
-  expect(result.current.error).toBeNull();
+  expect(result.current.trouble).toBeNull();
 });
 
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {
@@ -93,9 +93,8 @@ it("without a TMDB key: the catalog's record and its card, no answer and no erro
   const { wrapper } = setup({ tmdb: '' });
   const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
   expect(result.current).toMatchObject({
-    noKey: true,
+    trouble: 'noKey',
     data: undefined,
-    error: null,
     parts: [],
   });
   expect(result.current.base?.status).toBe('liked');
@@ -104,8 +103,11 @@ it("without a TMDB key: the catalog's record and its card, no answer and no erro
 it("an unknown title: TMDB's error text", async () => {
   const { wrapper } = setup();
   const { result } = renderHook(() => useTitle('tv', 5), { wrapper });
-  await waitFor(() => expect(result.current.error).toBe('TMDB: ошибка 404'));
-  expect(result.current.noKey).toBe(false);
+  await waitFor(() =>
+    expect(result.current.trouble).toMatchObject({
+      message: 'TMDB: ошибка 404',
+    }),
+  );
 });
 
 it('a running series: the episodes ahead today; an ended one has none', async () => {

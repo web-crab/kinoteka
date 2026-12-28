@@ -2,8 +2,17 @@ import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../../app/context';
 import { createTestServices } from '../../test/renderApp';
-import { Sheet } from './Sheet';
 import { ToastViewport } from './ToastViewport';
+import { useModal } from './useModal';
+
+function Sheet() {
+  const [ref, id] = useModal();
+  return (
+    <dialog ref={ref}>
+      <ToastViewport sheetId={id} />
+    </dialog>
+  );
+}
 
 afterEach(() => vi.useRealTimers());
 
@@ -12,9 +21,7 @@ it('a toast shows inside the open sheet, above its backdrop', () => {
   render(
     <ServicesProvider services={services}>
       <ToastViewport />
-      <Sheet onClose={() => {}}>
-        <p>Шторка</p>
-      </Sheet>
+      <Sheet />
     </ServicesProvider>,
   );
   act(() => services.notify('Сохранено'));
@@ -33,11 +40,7 @@ it('a sheet opened after the toast is gone does not show it again', () => {
   const page = (open: boolean) => (
     <ServicesProvider services={services}>
       <ToastViewport />
-      {open && (
-        <Sheet onClose={() => {}}>
-          <p>Шторка</p>
-        </Sheet>
-      )}
+      {open && <Sheet />}
     </ServicesProvider>
   );
   const view = render(page(false));

@@ -12,7 +12,8 @@ import { packPersonPrize, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
 import { linkByHand } from './byHand.ts';
 import type { MemoryFile } from './memory.ts';
-import { sleep, type Link, type Links } from './links.ts';
+import { sleep } from '../lib/sleep.ts';
+import type { Link, Links } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 

@@ -124,18 +124,18 @@ function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
  */
 export function SimilarPage(props: Page) {
   const passed = useLocation({ select: (l) => l.state.item });
-  const { base, data, noKey, error } = useTitle(props.media, props.id, passed);
+  const { base, data, trouble } = useTitle(props.media, props.id, passed);
   // Своего скелетона нет: прямую ссылку закрывает экран загрузки, пока данные в пути, а со
   // страницы фильма они уже здесь (решение пользователя 28.12.2026).
   let body: ReactNode = null;
-  if (noKey) {
+  if (trouble === 'noKey') {
     body = (
       <EmptyState title="Нужен ключ TMDB">
         Чтобы увидеть похожее, добавьте ключ в настройках.
       </EmptyState>
     );
-  } else if (error && !data) {
-    body = <p className={NOTE}>{error}</p>;
+  } else if (trouble) {
+    body = <p className={NOTE}>{trouble.message}</p>;
   } else if (base && data) {
     body = <Similar page={props} kind={base.kind} data={data} />;
   }

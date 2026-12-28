@@ -28,9 +28,6 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
-  html:has(dialog[open]) {
-    overflow: hidden;
-  }
   body {
     margin: 0;
     background: var(--color-mauve-950);
@@ -185,7 +182,7 @@
   .page-bar .glass {
     backdrop-filter: none;
   }
-  /* Листы: прозрачный <dialog> во весь экран, панель внизу (от 700 px — посередине). */
+  /* <dialog> во весь экран: кадры, фото, трейлер, заставка. */
   .sheet {
     position: fixed;
     inset: 0;
@@ -202,33 +199,19 @@
   }
   .sheet[open] {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
   }
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
-  /* Открывая лист, Chrome ставит фокус на панель с прокруткой: рамка вокруг всего листа не нужна. */
-  .sheet-panel:focus-visible {
-    outline: none;
-  }
-  .sheet-panel {
-    width: min(560px, 100%);
-    max-height: 92dvh;
-    overflow: auto;
-    overscroll-behavior-y: contain;
-    border-radius: 20px 20px 0 0;
-    background: var(--color-mauve-900);
-    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
-  }
-  @media (min-width: 700px) {
-    .sheet[open] {
-      align-items: center;
-    }
-    .sheet-panel {
-      border-radius: 20px;
-    }
-  }
+}
+
+/* Вне слоёв, как и стиль html в index.html: слой он перебил бы. Диалог ложится и на место
+   полосы прокрутки. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 /* Баннер похожего (`SimilarLead`): навели на него или встали внутри с пульта — кадр ближе, а
@@ -274,6 +257,10 @@
 .carousel-bar {
   transform: scaleX(0);
 }
+/* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
+body:has(> #loader:not(.out)) .carousel-bar {
+  animation-play-state: paused;
+}
 [inert] .carousel-bar {
   animation-play-state: paused;
 }
@@ -282,6 +269,19 @@
     transform: none;
     animation: carousel-bar 6s linear both;
   }
+}
+
+/* Поле входа проступает вслед за логотипом: ждёт, пока тот собран и приподнимается. */
+@keyframes login-form {
+  from {
+    opacity: 0;
+  }
+}
+.login-form {
+  animation: login-form 0.382s ease 0.236s backwards;
+}
+body:has(> #loader:not(.login)) .login-form {
+  animation-play-state: paused;
 }
 
 /* Вопрос на постере (`RemoveQuestion`): постер с плашками и уголком отступает, вопрос встаёт

@@ -5,7 +5,7 @@
 import type { PrizeEntry } from './globes.ts';
 import { AGENT } from './job.ts';
 import { linkByHand } from './byHand.ts';
-import { sleep } from './links.ts';
+import { sleep } from '../lib/sleep.ts';
 import { nameKey, own } from './names.ts';
 
 /** Номинация или победа на странице сериала. */

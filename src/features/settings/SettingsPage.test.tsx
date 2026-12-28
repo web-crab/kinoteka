@@ -125,9 +125,20 @@ it('the password file form needs both keys', async () => {
   expect(
     screen.queryByRole('form', { name: 'Пароль для входа с других устройств' }),
   ).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Выйти на этом устройстве' }),
-  ).toBeNull();
+});
+
+it('with one key alone the device can still log out, back to the password', async () => {
+  const { user, services } = await renderApp({
+    path: '/settings',
+    cfg: { gh: '' },
+  });
+  const main = await page();
+  await user.click(
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
+  expect(services.config.get().tmdb).toBe('');
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });
 
 it('logout needs two clicks and clears keys, catalog and the TMDB cache', async () => {
@@ -147,6 +158,19 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
   expect(services.catalog.get().catalog.items).toEqual([]);
   expect(services.catalog.get().sha).toBeNull();
   expect(clear).toHaveBeenCalledTimes(1);
-  expect(await screen.findByText('Вы вышли')).toBeVisible();
-  expect(await screen.findByRole('dialog', { name: 'Вход' })).toBeVisible();
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+});
+
+it('logout opens the login even when the step before is the settings too', async () => {
+  const { user, router } = await renderApp({
+    path: '/settings',
+    beneath: ['/later', '/settings'],
+  });
+  const main = await page();
+  await user.click(
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(router.state.location.pathname).toBe('/');
 });

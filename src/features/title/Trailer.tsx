@@ -51,7 +51,7 @@ export function Trailer(props: { media: Media; id: number }) {
     <dialog
       ref={dialogRef}
       aria-label="Трейлер"
-      className="sheet items-center! bg-mauve-950/85!"
+      className="sheet bg-mauve-950/85!"
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -60,9 +60,9 @@ export function Trailer(props: { media: Media; id: number }) {
         if (e.target === e.currentTarget) close();
       }}
     >
-      {/* Шириной, какую экран даёт плееру 16:9, с рядом кнопки над ним. */}
+      {/* Во весь экран, сколько даёт 16:9: поля по 12 px и ряд кнопки над плеером. */}
       <div
-        style={{ width: 'min(1100px, 100% - 24px, (100dvh - 120px) * 16 / 9)' }}
+        style={{ width: 'min(100% - 24px, (100dvh - 76px) * 16 / 9)' }}
         className="flex flex-col gap-2.5"
       >
         <button
