@@ -242,6 +242,17 @@ export function createFakeBackend(
         next_episode_to_air: season[AIRING.aired],
       };
     },
+    // Советы из ответа окна, одной страницей.
+    async recommendations(media, id, page) {
+      const found = DETAILS[`${media}:${id}`];
+      if (!found) throw notFound();
+      const results = found.recommendations?.results ?? [];
+      return {
+        page,
+        total_pages: 1,
+        results: page === 1 ? structuredClone(results) : [],
+      };
+    },
     async season(id, n) {
       if (id === 1399 && n === 8) return structuredClone(season1399);
       if (id !== AIRING.id || n !== AIRING.season) throw notFound();

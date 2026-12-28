@@ -265,6 +265,10 @@ export function refineFor(
   return kept;
 }
 
+/** То же, когда тип ещё не известен: варианты, которые есть хоть у одного. */
+export const refineAny = (r: Partial<Record<FilterKey, unknown>>): Refine =>
+  Object.assign({}, ...KIND_FILTERS.map(([kind]) => refineFor(r, kind)));
+
 /** Подходит ли карточка под всё выбранное в фильтрах типа. */
 const matches = (card: Card, r: Refine, kind: KindFilter): boolean =>
   FILTERS[kind].every(

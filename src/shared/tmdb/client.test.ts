@@ -154,6 +154,14 @@ describe('TMDB client', () => {
     );
   });
 
+  it('recommendations are asked by the page', async () => {
+    const fetch = recorder();
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    await tmdb.recommendations('tv', 1399, 3);
+    expect(urlOf(fetch, 0).pathname).toBe('/3/tv/1399/recommendations');
+    expect(urlOf(fetch, 0).searchParams.get('page')).toBe('3');
+  });
+
   it('collection asks /collection/:id in Russian', async () => {
     const fetch = recorder();
     await createTmdbClient({ key: 'abc123', fetch }).collection(2344);

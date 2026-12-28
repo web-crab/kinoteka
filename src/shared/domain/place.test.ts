@@ -5,6 +5,7 @@ import {
   readFind,
   readKind,
   readList,
+  readSimilar,
   refineOf,
   withKind,
   withRefine,
@@ -89,4 +90,18 @@ it('the type alone, for a top', () => {
     kind: 'cartoon',
   });
   expect(readKind({ kind: 'person' })).toStrictEqual({});
+});
+
+describe('the page of similar titles in the address', () => {
+  it('keeps an order and the filters any type has, and drops the rest', () => {
+    const raw = { kind: 'film', by: 'score', year: '00s', best: true };
+    expect(readSimilar({ ...raw, len: 'nope', q: 'мат' })).toStrictEqual({
+      by: 'score',
+      year: '00s',
+      best: true,
+    });
+    expect(readSimilar({ by: 'recent', vol: 'mini' })).toStrictEqual({
+      vol: 'mini',
+    });
+  });
 });

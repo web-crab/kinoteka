@@ -31,7 +31,12 @@ export function Home() {
       <Carousel cards={home.carousel} />
       <div className="flex flex-col gap-9 lg:gap-12">
         {home.shelves.map((shelf) => (
-          <ShelfRow key={shelf.key} shelf={shelf} />
+          <ShelfRow
+            key={shelf.key}
+            name={shelf.name}
+            cards={shelf.cards}
+            to={shelf.to && { to: '/$status', ...shelf.to }}
+          />
         ))}
       </div>
     </>

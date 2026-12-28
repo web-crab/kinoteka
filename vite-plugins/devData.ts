@@ -80,6 +80,35 @@ function search(stubs: Stubs, path: string, params: URLSearchParams) {
   };
 }
 
+/** Советов у TMDB сотни, а в снимке — первая страница: дальше идут советы её записей. */
+const SIMILAR = 300;
+
+/** Похожее страницами; `read` — полный ответ снимка о записи, null — его нет. */
+function similar(
+  path: string,
+  page: number,
+  read: (path: string) => TmdbDetails | null,
+) {
+  const [, media, id] = path.split('/');
+  const found = new Map<number, TmdbListItem>();
+  const queue = [Number(id)];
+  for (const next of queue) {
+    if (found.size >= SIMILAR) break;
+    const answer = read(`/${media}/${next}`);
+    for (const t of answer?.recommendations?.results ?? []) {
+      if (t.id === Number(id) || found.has(t.id)) continue;
+      found.set(t.id, t);
+      queue.push(t.id);
+    }
+  }
+  const all = [...found.values()].slice(0, SIMILAR);
+  return {
+    page,
+    total_pages: Math.max(1, Math.ceil(all.length / PAGE)),
+    results: all.slice((page - 1) * PAGE, page * PAGE),
+  };
+}
+
 function fromStubs(
   stubs: Stubs,
   path: string,
@@ -135,6 +164,18 @@ export function devData(): Plugin {
         const asked = path.slice('/tmdb'.length);
         if (/^\/search\/(multi|movie|tv)$/.test(asked)) {
           return JSON.stringify(search(readStubs(), asked, url.searchParams));
+        }
+        if (/^\/(movie|tv)\/\d+\/recommendations$/.test(asked)) {
+          const read = (title: string) => {
+            const file = join(dir, 'tmdb', answerFile(title));
+            return existsSync(file)
+              ? (JSON.parse(
+                  gunzipSync(readFileSync(file)).toString(),
+                ) as TmdbDetails)
+              : null;
+          };
+          const page = Number(url.searchParams.get('page') ?? 1);
+          return JSON.stringify(similar(asked, page, read));
         }
         if (
           !/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked)

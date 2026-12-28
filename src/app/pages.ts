@@ -4,7 +4,7 @@ import {
   useRouter,
   type AnyRouteMatch,
 } from '@tanstack/react-router';
-import type { CatalogPage } from '../shared/domain/place';
+import type { CatalogPage, SimilarPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
 import type { AppRouter, PersonSearch } from './router';
 
@@ -33,6 +33,13 @@ export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
     params: { media: item.media, id: item.tmdb },
   };
 }
+
+/** Всё похожее на запись; она же даёт странице название. */
+export const similarTo = (item: Item) => ({
+  to: '/$media/$id/similar' as const,
+  params: { media: item.media, id: item.tmdb },
+  state: { item },
+});
 
 /**
  * Что ложится поверх страницы или меняет её часть (кадры, сезон, вкладка), оставляет её где
@@ -63,6 +70,15 @@ export const useCatalogPage = (): CatalogPage | null =>
     select: (matches): CatalogPage | null => catalogPage(matches.at(-1)),
     structuralSharing: true,
   });
+
+/** Страница похожего, которую показывает адрес; null — там другая. */
+export const useSimilarOnPage = (): SimilarPage | null =>
+  useMatch({
+    from: '/$media/$id/similar',
+    shouldThrow: false,
+    select: ({ params: { media, id }, search }) => ({ media, id, search }),
+    structuralSharing: true,
+  }) ?? null;
 
 /** Человек, которого показывает адрес, под его фото тоже; null — там другая страница. */
 export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>

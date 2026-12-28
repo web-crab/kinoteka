@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toCard, type Card } from './card';
 import type { Item } from './types';
-import { similarOf, similarPool } from './similar';
+import { leadOf, similarOf, similarPool } from './similar';
 
 const film = (id: number): Item => ({
   id: `movie:${id}`,
@@ -73,5 +73,23 @@ describe('similarOf', () => {
     ]);
     const all = new Set(pool.map((i) => i.id));
     expect(cardIds(similarOf(cards, all))).toEqual([3, 4, 5, 6, 7]);
+  });
+});
+
+describe('leadOf', () => {
+  const pool = Array.from({ length: 45 }, (_, i) => film(i + 1));
+  const cards = scored(pool, (i) => 5 + i.tmdb / 100);
+  const lead = (fits: (id: number) => boolean) =>
+    leadOf(cards, (c) => fits(c.item.tmdb))?.item.tmdb;
+
+  it('is the best of the nearest twenty that fit, not of the whole list', () => {
+    expect(lead(() => true)).toBe(20);
+    expect(lead((id) => id !== 20)).toBe(19);
+  });
+
+  it('goes on to the next twenty when none of the nearest fits; none at all — no lead', () => {
+    expect(lead((id) => id > 20)).toBe(40);
+    expect(lead((id) => id > 40)).toBe(45);
+    expect(lead(() => false)).toBeUndefined();
   });
 });

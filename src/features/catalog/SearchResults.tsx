@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCfg, useRecent } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -13,8 +12,8 @@ import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
 import { PlaceTitle } from './PlaceTitle';
 import { cx } from '../../shared/lib/cx';
-import { buttonClass } from '../../shared/ui/buttonClass';
 import { FoldButton } from '../../shared/ui/FoldButton';
+import { MoreButton } from '../../shared/ui/MoreButton';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
@@ -131,18 +130,11 @@ export function SearchResults(props: {
           )
         )}
         {search.more && (
-          <button
-            type="button"
-            disabled={search.loadingMore}
+          <MoreButton
+            busy={search.loadingMore}
             onClick={search.more}
-            className={buttonClass(
-              'ghost',
-              cx('text-sm', found.length > 0 && 'mt-4'),
-            )}
-          >
-            {search.loadingMore ? 'Загружаю…' : 'Ещё'}
-            <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
-          </button>
+            className={cx(found.length > 0 && 'mt-4')}
+          />
         )}
       </Block>
     );

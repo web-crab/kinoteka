@@ -15,7 +15,12 @@ import { StillViewer } from '../features/title/Stills';
 import { readSeason, type SeasonSearch } from '../shared/domain/season';
 import { TitlePage } from '../features/title/TitlePage';
 import { isStatus } from '../shared/domain/labels';
-import { readFind, readKind, readList } from '../shared/domain/place';
+import {
+  readFind,
+  readKind,
+  readList,
+  readSimilar,
+} from '../shared/domain/place';
 import { tmdbOf } from '../shared/sources';
 import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
@@ -125,6 +130,14 @@ const titleRoute = createRoute({
     });
   },
   component: TitleRoute,
+});
+
+/** Всё похожее на фильм: свой список, а не слой над его страницей. Рисует его оболочка. */
+const similarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$media/$id/similar',
+  params: { parse: titleParams },
+  validateSearch: readSimilar,
 });
 
 // Кадры и трейлер ложатся поверх страницы, и она остаётся под ними.
@@ -238,6 +251,7 @@ const routeTree = rootRoute.addChildren([
   topRoute,
   settingsRoute,
   titleRoute.addChildren([stillsRoute, trailerRoute]),
+  similarRoute,
   personRoute.addChildren([personPhotosRoute]),
 ]);
 

@@ -464,3 +464,39 @@ describe('the home page', () => {
     expect(home()).toHaveAttribute('aria-current', 'page');
   });
 });
+
+describe('the page of similar titles', () => {
+  it('«Похожее» of a film opens it, a step of history; «Назад» returns the film', async () => {
+    const { user, router } = await renderApp({
+      path: '/movie/603',
+      beneath: ['/liked'],
+    });
+    await user.click(await screen.findByRole('link', { name: 'Похожее' }));
+    expect(await page('Похожее')).toBeVisible();
+    expect(at(router)).toEqual({
+      path: '/movie/603/similar',
+      search: {},
+      step: 2,
+    });
+    back(router);
+    expect(await page('Матрица')).toBeVisible();
+  });
+
+  it('a filter and an order are no steps of history, and a film opened from it comes back to them', async () => {
+    const { user, router } = await renderApp({ path: '/movie/603/similar' });
+    await user.click(await screen.findByRole('button', { name: /^1990–2014/ }));
+    await user.click(screen.getByRole('button', { name: /Похожие/ }));
+    await user.click(screen.getByRole('link', { name: 'Лучшие' }));
+    const chosen = {
+      path: '/movie/603/similar',
+      search: { by: 'score', year: 'mid' },
+      step: 0,
+    };
+    expect(at(router)).toEqual(chosen);
+    await user.click(screen.getByRole('link', { name: 'Подробнее' }));
+    expect(await page('Терминатор 2: Судный день')).toBeVisible();
+    expect(at(router).path).toBe('/movie/280');
+    back(router);
+    await waitFor(() => expect(at(router)).toEqual(chosen));
+  });
+});
