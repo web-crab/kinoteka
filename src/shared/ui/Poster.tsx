@@ -5,8 +5,17 @@ import { cx } from '../lib/cx';
 import { Placeholder } from './Placeholder';
 import { TmdbImage } from './TmdbImage';
 
-/** w780 достаётся только большим экранам с плотными пикселями: телевизору, монитору 4K. */
-const SIZES: readonly ImageSize[] = ['w185', 'w342', 'w500', 'w780'];
+/**
+ * Размеры и ширина, которой каждый подписан. w500 — с запасом: карточке телефона нужно 522
+ * точки, и Safari, который берёт первый размер не меньше места, брал бы w780 — в памяти он
+ * вдвое с лишним больше, а на глаз тот же. w780 — большим экранам с плотными пикселями.
+ */
+const SIZES: readonly [ImageSize, number][] = [
+  ['w185', 185],
+  ['w342', 342],
+  ['w500', 540],
+  ['w780', 780],
+];
 
 /**
  * Постер 2:3; нет картинки или она не загрузилась — на её месте заглушка по типу записи:
@@ -36,7 +45,7 @@ export function Poster(props: {
         <TmdbImage
           src={backend.imageUrl(poster, 'w342')}
           srcSet={SIZES.map(
-            (size) => `${backend.imageUrl(poster, size)} ${size.slice(1)}w`,
+            ([size, width]) => `${backend.imageUrl(poster, size)} ${width}w`,
           ).join(', ')}
           sizes={props.sizes}
           fallback={none}
