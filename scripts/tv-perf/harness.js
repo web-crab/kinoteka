@@ -816,16 +816,20 @@
       return out;
     },
     // Стрелка вниз на пульте: фокус на карточку под этой, страница догоняет. moved — от фокуса
-    // до кадра, где новый ряд на месте.
+    // до кадра, где новый ряд на месте; late — сколько нажатий застали на экране пустой постер
+    // через четверть секунды. Начинает с десятого экрана: ряды выше уже прошла «прокрутка топа»,
+    // и их постеры загружены.
     'пульт по топу': async function () {
       await goTop();
-      scrollTo(0, 0);
+      scrollTo(0, innerHeight * 10);
       await settle(800);
+      await postersBy(performance.now());
       var t0 = performance.now();
-      cardsOnTop()[0].focus();
+      cardsInSight()[0].focus();
+      await sleep(250);
       var moved = [];
-      for (var i = 0; i < 15; i++) {
-        await sleep(250);
+      var late = 0;
+      for (var i = 0; i < 12; i++) {
         var at = document.activeElement.getBoundingClientRect();
         var next = cardsOnTop()
           .map(function (a) {
@@ -846,6 +850,9 @@
         await frame();
         await sleep(0);
         moved.push(performance.now() - t);
+        watchImgs();
+        await sleep(250);
+        if (missing().n) late++;
       }
       var n = moved.length;
       moved.sort(function (a, b) {
@@ -856,6 +863,8 @@
         rows: n,
         moved: r1(moved[n >> 1] || -1),
         movedWorst: r1(moved[n - 1] || -1),
+        late: late,
+        images: requests(t0, 'image.tmdb.org').n,
         longTasks: s.longTasks,
         longMax: s.longMax,
         loafScript: s.script,
