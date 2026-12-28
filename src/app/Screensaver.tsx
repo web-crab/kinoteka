@@ -14,6 +14,7 @@ import { useWide } from '../shared/lib/useWide';
 import { INPUTS, watchIdle } from '../shared/lib/watchIdle';
 import { useScreensaverTitles } from '../shared/screensaver';
 import { useStills } from '../shared/title';
+import { holdPage } from '../shared/ui/layers';
 import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
 import { DEV, START } from './dev';
@@ -170,8 +171,10 @@ function Frames(props: {
     if (!dialog) return;
     const before = document.activeElement;
     if (!dialog.open) dialog.showModal();
+    const letGo = holdPage();
     return () => {
       if (dialog.open) dialog.close();
+      letGo();
       if (before instanceof HTMLElement && before.isConnected) {
         before.focus({ preventScroll: true });
       }
