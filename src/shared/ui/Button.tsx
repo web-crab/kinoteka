@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 import { buttonClass, type ButtonVariant } from './buttonClass';
 
 export function Button({
@@ -6,7 +6,7 @@ export function Button({
   type = 'button',
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+}: ComponentProps<'button'> & { variant?: ButtonVariant }) {
   return (
     <button type={type} className={buttonClass(variant, className)} {...rest} />
   );

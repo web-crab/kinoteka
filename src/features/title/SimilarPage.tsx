@@ -23,6 +23,7 @@ import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { NOTE } from '../../shared/ui/Block';
 import { PLACE } from '../../shared/ui/grid';
+import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { Filters, OrderMenu } from '../catalog/ListTools';
 import { PlaceTitle } from '../catalog/PlaceTitle';
@@ -138,6 +139,7 @@ export function SimilarPage(props: Page) {
   }
   return (
     <main aria-labelledby="similar-name" className={PLACE}>
+      <TabTitle name={base ? `Похожее на «${base.title}»` : 'Похожее'} />
       <Heading base={base} />
       {body}
     </main>

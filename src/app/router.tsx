@@ -28,6 +28,7 @@ import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
 import { NotFound } from './NotFound';
+import { PageError } from './PageError';
 import { STAY } from './pages';
 import type { Services } from './services';
 
@@ -42,6 +43,10 @@ const BASE = import.meta.env.BASE_URL;
 /** Оболочка сайта: колонка, страницы, вход и сообщения. */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Shell,
+  // Упала сама оболочка. Страницы ловят своё сами: каталог, похожее и человек — в `Kept`,
+  // фильм и настройки — маршрутом. Общего `defaultErrorComponent` нет нарочно: с ним кадры и
+  // трейлер, упав, рисовали бы ошибку под страницей фильма, а не вместо неё.
+  errorComponent: PageError,
 });
 
 // Страницы каталога рисует оболочка (`Shell`): под фильмом последняя из них спрятана, а не
@@ -83,6 +88,7 @@ const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'settings',
   component: SettingsPage,
+  errorComponent: PageError,
 });
 
 // `parse` говорит false — адрес не этого маршрута: «Такой страницы нет». `stringify` нет
@@ -132,6 +138,7 @@ const titleRoute = createRoute({
     });
   },
   component: TitleRoute,
+  errorComponent: PageError,
 });
 
 /** Всё похожее на фильм: свой список, а не слой над его страницей. Рисует его оболочка. */
