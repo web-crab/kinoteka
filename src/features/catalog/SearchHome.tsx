@@ -1,10 +1,5 @@
 import { History, X } from 'lucide-react';
-import {
-  useCatalog,
-  useCatalogPlace,
-  useRecent,
-  useServices,
-} from '../../app/context';
+import { useCatalog, useRecent, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { kindMatches } from '../../shared/domain/filters';
 import {
@@ -16,23 +11,22 @@ import {
   queryMessage,
   recentTitles,
 } from '../../shared/domain/recent';
-import type { Item } from '../../shared/domain/types';
+import type { Item, KindFilter } from '../../shared/domain/types';
 import { CatalogGrid } from './CatalogGrid';
 import { PlaceTitle } from './PlaceTitle';
 import { TopTiles } from './TopTiles';
 import { useSearchFor } from './useSearchFor';
 
 /**
- * The search page before a query: the ways into the IMDb tops, the last queries (from the
- * data file: the same on every device), then the titles last opened from the search here, as ordinary cards with the status the catalog gives them now. The type
- * narrows those titles, as it narrows a list.
+ * Страница поиска до запроса: вход в топы IMDb, последние запросы (из файла данных: на
+ * каждом устройстве те же), затем записи, недавно открытые из поиска здесь, обычными
+ * карточками со статусом, который у них в каталоге сейчас. Тип сужает их, как список.
  */
-export function SearchHome() {
+export function SearchHome(props: { kind: KindFilter }) {
   const searchFor = useSearchFor();
   const { catalog } = useCatalog();
   const store = useServices().catalog;
   const [recent, setRecent] = useRecent();
-  const { view } = useCatalogPlace();
   const queries = queriesOf(catalog);
   const empty = !queries.length && !recent.titles.length;
   const clear = () => {
@@ -43,14 +37,14 @@ export function SearchHome() {
   };
   const titles = useCards(
     recentTitles(catalog.items, recent.titles).filter((i) =>
-      kindMatches(i, view.kd),
+      kindMatches(i, props.kind),
     ),
     { status: true },
   ).cards;
   const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   return (
     <>
-      {/* The title keeps its own margin: the row is as tall as the title of a list. */}
+      {/* Отступ у заголовка свой: ряд ростом с название списка. */}
       <div className="flex items-baseline gap-3">
         <PlaceTitle name="Поиск" />
         {!empty && (

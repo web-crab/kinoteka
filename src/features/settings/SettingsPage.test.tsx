@@ -12,9 +12,8 @@ beforeEach(() => vi.mocked(downloadText).mockClear());
 afterEach(() => vi.restoreAllMocks());
 
 const page = async () => {
-  await screen.findByRole('heading', { name: 'Настройки' });
-  // Without a GitHub token the login opens too: the settings by their name.
-  return screen.getByRole('dialog', { name: 'Настройки' });
+  const title = await screen.findByRole('heading', { name: 'Настройки' });
+  return title.closest('main')!;
 };
 
 it('saving a new TMDB key runs a failed search again, with the new key', async () => {
@@ -30,12 +29,12 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
   );
   await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'мат');
   expect(await screen.findByText('TMDB не принял ключ')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Настройки' }));
-  const dialog = await page();
-  const key = within(dialog).getByLabelText('Ключ TMDB');
+  await user.click(screen.getByRole('link', { name: 'Настройки' }));
+  const main = await page();
+  const key = within(main).getByLabelText('Ключ TMDB');
   await user.clear(key);
   await user.type(key, 'new-tmdb-key');
-  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  await user.click(within(main).getByRole('button', { name: 'Сохранить' }));
   expect(
     await screen.findByRole('link', { name: /^Матрица: Перезагрузка/ }),
   ).toBeVisible();
@@ -44,12 +43,12 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
 
 it('save trims the values and falls back to the default repo', async () => {
   const { user, services, router } = await renderApp({ path: '/settings' });
-  const dialog = await page();
-  const tmdb = within(dialog).getByLabelText('Ключ TMDB');
+  const main = await page();
+  const tmdb = within(main).getByLabelText('Ключ TMDB');
   await user.clear(tmdb);
   await user.type(tmdb, '  new-tmdb  ');
-  await user.clear(within(dialog).getByLabelText('Репозиторий с данными'));
-  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  await user.clear(within(main).getByLabelText('Репозиторий с данными'));
+  await user.click(within(main).getByRole('button', { name: 'Сохранить' }));
   expect(services.config.get()).toEqual({
     tmdb: 'new-tmdb',
     gh: TEST_CFG.gh,
@@ -61,12 +60,12 @@ it('save trims the values and falls back to the default repo', async () => {
 
 it('the HDRezka mirror is saved to the catalog, for every device: its host, whatever was pasted', async () => {
   const { user, services, backend } = await renderApp({ path: '/settings' });
-  const dialog = await page();
+  const main = await page();
   await user.type(
-    within(dialog).getByLabelText('Зеркало HDRezka'),
+    within(main).getByLabelText('Зеркало HDRezka'),
     ' https://Rezka.ag/films/ ',
   );
-  await user.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+  await user.click(within(main).getByRole('button', { name: 'Сохранить' }));
   expect(services.catalog.get().catalog.rezka).toBe('rezka.ag');
   expect(services.config.get()).toEqual(TEST_CFG);
   await waitFor(() => expect(backend.remote.catalog().rezka).toBe('rezka.ag'));
@@ -75,9 +74,9 @@ it('the HDRezka mirror is saved to the catalog, for every device: its host, what
 
 it('export downloads kinoteka-<date>.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
-  const dialog = await page();
+  const main = await page();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Скачать кинотеку' }),
+    within(main).getByRole('button', { name: 'Скачать кинотеку' }),
   );
   expect(downloadText).toHaveBeenCalledTimes(1);
   const [name, text] = vi.mocked(downloadText).mock.calls[0]!;
@@ -87,8 +86,8 @@ it('export downloads kinoteka-<date>.json', async () => {
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {
   const { user } = await renderApp({ path: '/settings' });
-  const dialog = await page();
-  const form = within(dialog).getByRole('form', {
+  const main = await page();
+  const form = within(main).getByRole('form', {
     name: 'Пароль для входа с других устройств',
   });
   await user.type(
@@ -126,9 +125,20 @@ it('the password file form needs both keys', async () => {
   expect(
     screen.queryByRole('form', { name: 'Пароль для входа с других устройств' }),
   ).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Выйти на этом устройстве' }),
-  ).toBeNull();
+});
+
+it('with one key alone the device can still log out, back to the password', async () => {
+  const { user, services } = await renderApp({
+    path: '/settings',
+    cfg: { gh: '' },
+  });
+  const main = await page();
+  await user.click(
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
+  expect(services.config.get().tmdb).toBe('');
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });
 
 it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
@@ -138,14 +148,12 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
   const followed = () =>
     services.queryClient.getQueryCache().findAll({ queryKey: ['follow'] });
   await waitFor(() => expect(followed()).not.toEqual([]));
-  const dialog = await page();
+  const main = await page();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Выйти на этом устройстве' }),
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
   );
   expect(services.config.get().gh).toBe(TEST_CFG.gh);
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Точно выйти?' }),
-  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
   expect(services.config.get()).toEqual({
     tmdb: '',
     gh: '',
@@ -158,6 +166,19 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
     expect(await services.followDisk.read()).toBeUndefined(),
   );
   expect(followed().filter((q) => q.queryKey[1] === TEST_CFG.repo)).toEqual([]);
-  expect(await screen.findByText('Вы вышли')).toBeVisible();
-  expect(await screen.findByRole('dialog', { name: 'Вход' })).toBeVisible();
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+});
+
+it('logout opens the login even when the step before is the settings too', async () => {
+  const { user, router } = await renderApp({
+    path: '/settings',
+    beneath: ['/later', '/settings'],
+  });
+  const main = await page();
+  await user.click(
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(router.state.location.pathname).toBe('/');
 });

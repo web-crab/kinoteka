@@ -58,6 +58,7 @@ const LABELS = {
   longMax: 'самая долгая задача',
   slowFrames: 'медленных кадров (> 34 мс)',
   frames: 'всего кадров',
+  fps: 'кадров в секунду',
   cardsPassed: 'карточек прошло',
   cardsDimmed: 'из них приглушено',
   p95: 'кадр, 95-й процентиль',
@@ -71,6 +72,8 @@ const LABELS = {
   to_head: 'шапка',
   to_lower: 'всё окно',
   to_gone: 'закрыто',
+  toCard: 'та же карточка на экране',
+  shift: 'сдвиг карточки, px',
   tmdbSlowest: 'ответ TMDB',
 };
 const rows = new Map();

@@ -90,6 +90,30 @@ describe('tags', () => {
     expect(cleanTag('я'.repeat(40))).toHaveLength(30);
     expect(cleanTag('   ')).toBe('');
   });
+
+  it('cleanTag keeps letters, digits, spaces and plain punctuation', () => {
+    for (const name of [
+      'Ёлки и 90-е',
+      '18+',
+      'R&B',
+      "д'Артаньян",
+      'Marvel: фаза 1 (2008)',
+      'Ну, погоди!',
+      'Что посмотреть?',
+      '日本',
+      'और',
+    ])
+      expect(cleanTag(name)).toBe(name);
+    expect(cleanTag('ужасы/🎃<b>"%#_@')).toBe('ужасыb');
+    expect(cleanTag('❤️ любимое')).toBe('любимое');
+    // Буква с отдельным знаком — та же буква: иначе вышли бы два одинаковых тега.
+    expect(cleanTag('и\u0306од')).toBe('йод');
+  });
+
+  it('cleanTag takes a name without a letter or a digit for an empty one', () => {
+    for (const name of ['.', '..', '-', '?!', '( )'])
+      expect(cleanTag(name)).toBe('');
+  });
 });
 
 describe('kindOf', () => {

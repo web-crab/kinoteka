@@ -60,7 +60,12 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'tmdb-images',
-              expiration: { maxEntries: 800, maxAgeSeconds: 60 * DAY },
+              expiration: {
+                maxEntries: 800,
+                maxAgeSeconds: 60 * DAY,
+                // Место на устройстве кончилось — кэш картинок освобождает его.
+                purgeOnQuotaError: true,
+              },
               cacheableResponse: { statuses: [200] },
             },
           },

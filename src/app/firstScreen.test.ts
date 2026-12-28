@@ -21,8 +21,8 @@ function deferred() {
 }
 
 /**
- * Services on the fake backend whose data repo answers when the test says: `pull` lets the
- * catalog come, `memory` the IMDb memory; with `fail` they come as «Нет связи».
+ * Сервисы на тестовом бэкенде, чей репозиторий отвечает, когда скажет тест: `pull` пускает
+ * каталог, `memory` — память IMDb; с `fail` вместо них приходит «Нет связи».
  */
 function setup(opts: { cfg?: Cfg; fail?: boolean } = {}) {
   const cfg = opts.cfg ?? signedIn;
@@ -53,12 +53,12 @@ function setup(opts: { cfg?: Cfg; fail?: boolean } = {}) {
     );
   };
   const services = createServices(backend, { storage, persist: false });
-  // What AuthGate does once the page is drawn.
+  // Что делает AuthGate, когда страница нарисована: сперва запрос каталога.
   const drawn = () => void services.catalog.refresh();
   return { services, backend, cfg, pull, memory, drawn };
 }
 
-/** Whether the promise has resolved, after everything already started has run. */
+/** Готово ли обещание, когда всё уже начатое отработало. */
 function watch(p: Promise<void>) {
   let done = false;
   void p.then(() => (done = true));
@@ -75,8 +75,8 @@ afterEach(() => {
 describe('firstScreen', () => {
   it('waits for the IMDb memory after the catalog has come', async () => {
     const { services, pull, memory, drawn } = setup();
-    const ready = watch(firstScreen(services));
     drawn();
+    const ready = watch(firstScreen(services));
     expect(await ready()).toBe(false);
     pull.resolve();
     expect(await ready()).toBe(false);
@@ -86,8 +86,8 @@ describe('firstScreen', () => {
 
   it('waits for the catalog from GitHub after the memory has come', async () => {
     const { services, pull, memory, drawn } = setup();
-    const ready = watch(firstScreen(services));
     drawn();
+    const ready = watch(firstScreen(services));
     memory.resolve();
     expect(await ready()).toBe(false);
     pull.resolve();
@@ -96,8 +96,8 @@ describe('firstScreen', () => {
 
   it('reads the memory the cards read: they have it from the first frame', async () => {
     const { services, backend, cfg, pull, memory, drawn } = setup();
-    const ready = firstScreen(services);
     drawn();
+    const ready = firstScreen(services);
     pull.resolve();
     memory.resolve();
     await ready;
@@ -113,10 +113,60 @@ describe('firstScreen', () => {
     ).toBe(87);
   });
 
+  it('waits for the TMDB answers of the page, but no longer than the limit', async () => {
+    vi.useFakeTimers();
+    const { services, pull, memory, drawn } = setup();
+    const ask = (key: string, answer: Promise<void>) =>
+      void services.queryClient.prefetchQuery({
+        queryKey: ['tmdb', key],
+        queryFn: () => answer.then(() => key),
+      });
+    const film = deferred();
+    drawn();
+    ask('film', film.promise);
+    let done = false;
+    void firstScreen(services, { limit: 8000 }).then(() => (done = true));
+    pull.resolve();
+    memory.resolve();
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(done).toBe(false);
+    film.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(true);
+
+    done = false;
+    ask('silent', new Promise(() => {}));
+    void firstScreen(services, { limit: 8000 }).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+  });
+
+  it('waits for follow.json when the page has asked for it', async () => {
+    vi.useFakeTimers();
+    const { services, pull, memory, drawn } = setup();
+    const file = deferred();
+    drawn();
+    void services.queryClient.prefetchQuery({
+      queryKey: ['follow', 'repo'],
+      queryFn: () => file.promise.then(() => null),
+    });
+    let done = false;
+    void firstScreen(services).then(() => (done = true));
+    pull.resolve();
+    memory.resolve();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(done).toBe(false);
+    file.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(true);
+  });
+
   it('without the network shows what there is', async () => {
     const { services, pull, memory, drawn } = setup({ fail: true });
-    const ready = watch(firstScreen(services));
     drawn();
+    const ready = watch(firstScreen(services));
     pull.resolve();
     memory.resolve();
     expect(await ready()).toBe(true);
@@ -126,8 +176,8 @@ describe('firstScreen', () => {
     vi.useFakeTimers();
     const { services, drawn } = setup();
     let done = false;
-    void firstScreen(services, { limit: 8000 }).then(() => (done = true));
     drawn();
+    void firstScreen(services, { limit: 8000 }).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(7999);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);

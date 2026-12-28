@@ -77,7 +77,7 @@ const TOP_PLACES: Record<KindFilter, number> = {
  * («Оскар», «Эмми», «Глобус»); одна оценка ни о чём не говорит.
  */
 function acclaimed(card: Card): boolean {
-  if (card.awards?.list.some((a) => a.won)) return true;
+  if (card.awards?.won) return true;
   return (
     card.top !== null &&
     card.topKind !== null &&
@@ -86,16 +86,8 @@ function acclaimed(card: Card): boolean {
 }
 
 /** Имена фильтров, они же в адресе. */
-const FILTER_KEYS = [
-  'tone',
-  'year',
-  'len',
-  'ep',
-  'vol',
-  'best',
-  'ended',
-] as const;
-type FilterKey = (typeof FILTER_KEYS)[number];
+export type FilterKey =
+  'tone' | 'year' | 'len' | 'ep' | 'vol' | 'best' | 'ended';
 
 /**
  * Что сужает список сверх места, как это пишет адрес: выбранный вариант фильтра, у
@@ -273,6 +265,10 @@ export function refineFor(
   return kept;
 }
 
+/** То же, когда тип ещё не известен: варианты, которые есть хоть у одного. */
+export const refineAny = (r: Partial<Record<FilterKey, unknown>>): Refine =>
+  Object.assign({}, ...KIND_FILTERS.map(([kind]) => refineFor(r, kind)));
+
 /** Подходит ли карточка под всё выбранное в фильтрах типа. */
 const matches = (card: Card, r: Refine, kind: KindFilter): boolean =>
   FILTERS[kind].every(
@@ -396,6 +392,3 @@ export function chipGroups(
 export interface RefineSearch extends Refine {
   by?: Exclude<Order, 'recent'>;
 }
-
-/** Имена выбора и порядка в адресе. */
-export const REFINE_KEYS = ['by', ...FILTER_KEYS] as const;

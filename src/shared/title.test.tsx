@@ -10,8 +10,8 @@ import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
 
-// Что с этим делает экран окна — дело TitlePage (TitlePage.test.tsx): выбор и порядок
-// «Похожего», корзина, 404, без ключа. Здесь — откуда окно берёт свои данные.
+// Что с этим делает экран — в TitlePage.test.tsx (корзина, 404, нет ключа), «Похожее» — в
+// similar.test.tsx. Здесь — откуда окно берёт данные.
 
 function setup(cfg: Partial<Cfg> = {}, matrix = true) {
   const catalog = fix(structuredClone(fixture));
@@ -52,34 +52,7 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
     [605, null],
     [624860, null],
   ]);
-  expect(result.current.similar.length).toBeGreaterThan(0);
-  expect(result.current.error).toBeNull();
-});
-
-it('a title saved from «Похожее» stays there with its list until the next answer', async () => {
-  const { services, wrapper } = setup();
-  const { result, rerender } = renderHook(({ id }) => useTitle('movie', id), {
-    wrapper,
-    initialProps: { id: 603 },
-  });
-  await waitFor(() => expect(result.current.similar).not.toHaveLength(0));
-  const t2 = result.current.similar.find((c) => c.item.tmdb === 280)!;
-  expect(t2.status).toBeNull();
-  act(() =>
-    services.catalog.change(
-      setStatus(t2.item, 'later', t2.item.kind, '2026-12-21T10:00:00.000Z'),
-      'Напотом: Терминатор 2',
-    ),
-  );
-  expect(
-    result.current.similar.map((c) => [c.item.tmdb, c.status]),
-  ).toContainEqual([280, 'later']);
-  // Другое окно и обратно: записи каталога снова спрятаны.
-  rerender({ id: 13 });
-  await waitFor(() => expect(result.current.data?.item.tmdb).toBe(13));
-  rerender({ id: 603 });
-  await waitFor(() => expect(result.current.data?.item.tmdb).toBe(603));
-  expect(result.current.similar.map((c) => c.item.tmdb)).not.toContain(280);
+  expect(result.current.trouble).toBeNull();
 });
 
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {
@@ -120,11 +93,9 @@ it("without a TMDB key: the catalog's record and its card, no answer and no erro
   const { wrapper } = setup({ tmdb: '' });
   const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
   expect(result.current).toMatchObject({
-    noKey: true,
+    trouble: 'noKey',
     data: undefined,
-    error: null,
     parts: [],
-    similar: [],
   });
   expect(result.current.base?.status).toBe('liked');
 });
@@ -132,8 +103,11 @@ it("without a TMDB key: the catalog's record and its card, no answer and no erro
 it("an unknown title: TMDB's error text", async () => {
   const { wrapper } = setup();
   const { result } = renderHook(() => useTitle('tv', 5), { wrapper });
-  await waitFor(() => expect(result.current.error).toBe('TMDB: ошибка 404'));
-  expect(result.current.noKey).toBe(false);
+  await waitFor(() =>
+    expect(result.current.trouble).toMatchObject({
+      message: 'TMDB: ошибка 404',
+    }),
+  );
 });
 
 it('a running series: the episodes ahead today; an ended one has none', async () => {

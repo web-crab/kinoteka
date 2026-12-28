@@ -1,74 +1,92 @@
-import { useMatch } from '@tanstack/react-router';
 import { Tag } from 'lucide-react';
 import type { MouseEvent } from 'react';
-import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
+import { useCatalog, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
-import { useWide } from '../../shared/lib/useWide';
+import { hasTag } from '../../shared/domain/catalog';
+import { kindMatches, visibleItems } from '../../shared/domain/filters';
+import {
+  kindOf,
+  orderOf,
+  refineOf,
+  type CatalogPage,
+  type FindSearch,
+  type ListSearch,
+} from '../../shared/domain/place';
 import {
   queriesOf,
   queryMessage,
   rememberQuery,
 } from '../../shared/domain/recent';
-import { kindMatches, visibleItems } from '../../shared/domain/filters';
-import { orderOf, refineOf } from '../../shared/domain/place';
 import {
   chipGroups,
   countKinds,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
-import { CatalogGrid } from './CatalogGrid';
+import type { Status } from '../../shared/domain/types';
+import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { PAGE } from '../../shared/ui/grid';
-import { cx } from '../../shared/lib/cx';
-import { Header } from './Header';
+import { PLACE } from '../../shared/ui/grid';
+import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
+import { ListHead } from './ListHead';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
 import { WaitList } from './WaitList';
-import { ListHead } from './ListHead';
-import { usePlace } from './usePlace';
 
 /**
- * Список: шапка (название, тип, фильтры, порядок) и карточки. Название считает карточки
- * места всех типов. Фильтры у типа свои (`refineFor`): они сужают его карточки, его вкладка
- * считает оставшиеся, соседние — все свои. Всё это над карточками, в памяти.
+ * Список по статусу или тегу: шапка (название, тип, фильтры, порядок) и карточки. Название
+ * считает карточки всех типов. Фильтры у типа свои (`refineFor`): они сужают его карточки,
+ * его вкладка считает оставшиеся, соседние — все свои. Всё это над карточками, в памяти.
  */
-function CatalogList() {
+function CatalogList(props: {
+  status: Status | null;
+  tag: string | null;
+  search: ListSearch;
+}) {
   const { catalog } = useCatalog();
-  const place = useCatalogPlace();
-  const { st, kd } = place.view;
-  const { tag } = place;
+  const { status, tag, search } = props;
+  const kind = kindOf(search);
   // Записи всех типов: шапка считает все. В списке тега записи из всех списков, и каждая
   // карточка говорит, из какого она.
-  const { cards: all } = useCards(
-    visibleItems(catalog, { st, kd: 'all' }, tag),
-    { status: tag !== undefined },
-  );
-  const refine = refineOf(place);
-  const ofKind = all.filter((c) => kindMatches(c.item, kd));
-  const cards = sortCards(refineCards(ofKind, refine, kd), orderOf(place));
-  const bare = tag !== undefined && !all.length;
+  const { cards: all } = useCards(visibleItems(catalog, { status, tag }), {
+    status: tag !== null,
+  });
+  const refine = refineOf(search);
+  const ofKind = all.filter((c) => kindMatches(c.item, kind));
+  const cards = sortCards(refineCards(ofKind, refine, kind), orderOf(search));
+  // Выбирать и упорядочивать нечего, страница говорит сама.
+  const bare = tag !== null && !all.length;
   return (
     <>
       <ListHead
+        tag={tag}
+        status={status}
+        bare={bare}
+        search={search}
         count={all.length}
-        kinds={countKinds(all, refine, kd)}
-        groups={chipGroups(ofKind, refine, kd)}
+        kinds={countKinds(all, refine, kind)}
+        groups={chipGroups(ofKind, refine, kind)}
       />
       {bare ? (
         // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
         // отметить. Вкладок типа у него нет — нет и их панели.
         <EmptyState
           icon={<Tag size={44} strokeWidth={2.2} aria-hidden="true" />}
-          title="Пусто"
+          title={hasTag(catalog, tag) ? 'Пусто' : 'Такого тега нет'}
         >
-          Добавить тег можно на странице любого тайтла
+          {hasTag(catalog, tag)
+            ? 'Добавить тег можно на странице любого тайтла'
+            : 'Его удалили или переименовали'}
         </EmptyState>
       ) : (
         // Панель вкладок типа: их `idPrefix` — `kind`.
-        <div id="kind-panel" role="tabpanel" aria-labelledby={`kind-tab-${kd}`}>
+        <div
+          id="kind-panel"
+          role="tabpanel"
+          aria-labelledby={`kind-tab-${kind}`}
+        >
           {cards.length ? (
             <CatalogGrid cards={cards} long />
           ) : (
@@ -87,55 +105,55 @@ function CatalogList() {
   );
 }
 
-/**
- * Каталог: навигация (на телефоне шапка и нижняя полоса, на компьютере левая колонка),
- * затем список, страница поиска, его результаты, «Ждётся» или топ.
- */
-export function CatalogScreen() {
-  const place = usePlace();
-  const { searching, q } = place;
-  const { top, home, wait } = useCatalogPlace();
+/** Поиск: до запроса — недавнее, с запросом — найденное. */
+function SearchPage(props: { search: FindSearch }) {
   const store = useServices().catalog;
-  const typed = q.trim() !== '';
-  // Под окном список недоступен; на телефоне окно закрывает и шапку. Важно только, есть ли
-  // окно: шаг из окна в окно каталог не трогает.
-  const covered =
-    useMatch({ from: '/_window', shouldThrow: false, select: () => true }) ===
-    true;
-  const wide = useWide();
+  const { q = '', all = false } = props.search;
+  const kind = kindOf(props.search);
+  const search = useSearch(q, kind);
+  if (!search.query) return <SearchHome kind={kind} />;
   // Из результатов открыли карточку (записи, человека) — запрос был удачным: поиск помнит
   // его в файле данных, для всех устройств. Кнопки («Ещё», уголок) не в счёт: каждая правка
   // файла — сохранение. Тот же самый последний запрос сохранять незачем.
   const remember = (e: MouseEvent) => {
-    if (!searching || !typed) return;
     if (!(e.target as Element).closest('a[href]')) return;
-    if (queriesOf(store.get().catalog)[0] === q.trim()) return;
+    if (queriesOf(store.get().catalog)[0] === search.query) return;
     store.change(rememberQuery(q), queryMessage.remember(q), { quiet: true });
   };
   return (
-    <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-      <Header place={place} inert={covered && !wide} />
-      <main
-        className={cx(PAGE, 'pt-4 pb-28 lg:pt-5 lg:pb-20')}
-        onClick={remember}
-        inert={covered}
-      >
-        {home ? (
-          <Home />
-        ) : wait ? (
-          <WaitList />
-        ) : top ? (
-          <TopList kind={top} />
-        ) : searching ? (
-          typed ? (
-            <SearchResults search={place.search} />
-          ) : (
-            <SearchHome />
-          )
-        ) : (
-          <CatalogList />
-        )}
-      </main>
+    <div onClick={remember}>
+      <SearchResults search={search} all={all} />
     </div>
+  );
+}
+
+function Page({ page }: { page: CatalogPage }) {
+  switch (page.at) {
+    case 'home':
+      return <Home />;
+    case 'top':
+      return <TopList kind={kindOf(page.search)} />;
+    case 'wait':
+      return <WaitList />;
+    case 'search':
+      return <SearchPage search={page.search} />;
+    case 'list':
+      return (
+        <CatalogList status={page.status} tag={null} search={page.search} />
+      );
+    case 'tag':
+      return <CatalogList status={null} tag={page.tag} search={page.search} />;
+  }
+}
+
+/**
+ * Страница каталога: главная, список, поиск, топ или «Ждётся». Что показать, говорит `page`, а не
+ * адрес: спрятанная под фильмом, она остаётся какой была.
+ */
+export function CatalogScreen(props: { page: CatalogPage }) {
+  return (
+    <main className={PLACE}>
+      <Page page={props.page} />
+    </main>
   );
 }

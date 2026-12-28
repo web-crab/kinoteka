@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import type { Ref } from 'react';
+import { cleanTag, tagInput } from '../domain/catalog';
 import { cx } from '../lib/cx';
 
 /**
@@ -41,7 +42,7 @@ export function TagNameField({
         enterKeyHint="done"
         maxLength={30}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(tagInput(e.target.value))}
         // Свой слой — в пару кнопке «Новый тег» (`NewTag`).
         className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-950/50 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent will-change-transform placeholder:text-mauve-400 lg:text-[15px]"
       />
@@ -56,6 +57,13 @@ export function TagNameField({
           <Check size={18} strokeWidth={2.6} aria-hidden="true" />
         </button>
       )}
+      {/* Иначе непонятно, почему «..» не сохраняется. Лишний знак поле просто не принимает. */}
+      <p
+        role="status"
+        className="m-0 mt-1.5 text-[13px] text-red-400 empty:hidden"
+      >
+        {value.trim() && !cleanTag(value) && 'Нужна буква или цифра'}
+      </p>
     </div>
   );
 }

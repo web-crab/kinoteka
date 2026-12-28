@@ -1,8 +1,9 @@
-import { WindowList } from '../../app/WindowLink';
 import { useLocation } from '@tanstack/react-router';
+import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import type { KindFilter } from '../../shared/domain/types';
+import { NOTE } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { PlaceTitle } from './PlaceTitle';
@@ -12,15 +13,12 @@ import { VirtualGrid } from './VirtualGrid';
 const cardKey = (card: Card) => card.item.id;
 const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
 
-const NOTE = 'm-0 text-base leading-tight text-mauve-400';
-
 /**
- * The 250 best of a type or of all as cards, the best first, own titles with their list;
- * the type is chosen in «Тип», as a list's. A card's number is its place here: in «Всё» a
- * film may be 12th and 40th among films. Only the rows near the screen are drawn; each card
- * stands in a block named by its id, and the address's (the window's «# 118 в топ-250»)
- * stays drawn wherever the page is: the router scrolls to it. The tops come with the IMDb
- * memory; before its first monthly build, there are none.
+ * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
+ * выбирают в «Тип». Номер карточки — её место здесь: во «Всё» фильм бывает 12-м, а среди
+ * фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того, кого
+ * назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда: роутер прокручивает
+ * к нему. Топы приходят с памятью IMDb; до её первой сборки их нет.
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTop(props.kind);
@@ -29,7 +27,7 @@ export function TopList(props: { kind: KindFilter }) {
   let body;
   if (cards.length) {
     body = (
-      <WindowList ids={cards.map(cardKey)}>
+      <TitleList ids={cards.map(cardKey)}>
         <VirtualGrid
           items={cards}
           keyOf={cardKey}
@@ -41,7 +39,7 @@ export function TopList(props: { kind: KindFilter }) {
             </div>
           )}
         />
-      </WindowList>
+      </TitleList>
     );
   } else if (top.missing) {
     body = (

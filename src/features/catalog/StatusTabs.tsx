@@ -1,20 +1,20 @@
+import { Link } from '@tanstack/react-router';
 import type { CSSProperties } from 'react';
-import { useCatalog, useCatalogPlace } from '../../app/context';
+import { useCatalog } from '../../app/context';
 import { countByStatus } from '../../shared/domain/filters';
 import { STATUSES } from '../../shared/domain/labels';
-import { listOf, pickList } from '../../shared/domain/place';
+import { readList } from '../../shared/domain/place';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { cx } from '../../shared/lib/cx';
-import { BAR_TAB, PlaceLink } from './PlaceLink';
+import { BAR_TAB } from './navRows';
 import { WaitTab } from './WaitLink';
 
 /**
- * Разделы статусов и сколько записей в каждом; список всегда один, список тега тоже.
- * Телефон: полоса внизу, пятой в ней «Ждётся». Компьютер: строки в левой колонке.
+ * Статусы, у каждого — сколько в нём записей. Тип, фильтры и порядок переходят из списка в
+ * список. На телефоне — полоса внизу, пятой в ней «Ждётся»; на компьютере — строки левой колонки.
  */
 export function StatusTabs() {
   const { catalog } = useCatalog();
-  const place = useCatalogPlace();
   const counts = countByStatus(catalog.items);
   return (
     <nav
@@ -22,10 +22,12 @@ export function StatusTabs() {
       className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mauve-800 bg-mauve-950/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       {STATUSES.map((s) => (
-        <PlaceLink
+        <Link
           key={s.key}
-          to={pickList(place, s.key)}
-          current={listOf(place) === s.key}
+          to="/$status"
+          params={{ status: s.key }}
+          search={readList}
+          activeOptions={{ includeSearch: false }}
           style={{ '--status': s.color } as CSSProperties}
           className={cx(
             BAR_TAB,
@@ -45,7 +47,7 @@ export function StatusTabs() {
               {counts[s.key]}
             </span>
           </span>
-        </PlaceLink>
+        </Link>
       ))}
       <WaitTab />
     </nav>

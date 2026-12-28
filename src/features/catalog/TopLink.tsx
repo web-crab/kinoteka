@@ -1,7 +1,7 @@
+import { Link } from '@tanstack/react-router';
 import { Hash } from 'lucide-react';
-import { useCatalogPlace } from '../../app/context';
-import { pickTop } from '../../shared/domain/place';
-import { PlaceLink, SIDE_ROW } from './PlaceLink';
+import { readKind } from '../../shared/domain/place';
+import { SIDE_ROW } from './navRows';
 import { WaitRow } from './WaitLink';
 
 /**
@@ -9,16 +9,16 @@ import { WaitRow } from './WaitLink';
  * («Всё» у «Всё»). В нижней полосе телефона топа нет: туда ведёт страница поиска.
  */
 export function TopLink() {
-  const place = useCatalogPlace();
   return (
     <nav
       aria-label="Ждётся и топы"
       className="hidden lg:mt-1.5 lg:flex lg:flex-col lg:gap-0.5"
     >
       <WaitRow />
-      <PlaceLink
-        to={pickTop(place, place.view.kd)}
-        current={Boolean(place.top)}
+      <Link
+        to="/top"
+        search={readKind}
+        activeOptions={{ includeSearch: false }}
         className={SIDE_ROW}
       >
         <Hash
@@ -28,7 +28,7 @@ export function TopLink() {
           className="flex-none text-accent"
         />
         <span className="min-w-0 flex-1 truncate text-left">Топ-250</span>
-      </PlaceLink>
+      </Link>
     </nav>
   );
 }

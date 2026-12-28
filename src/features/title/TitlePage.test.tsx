@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it } from 'vitest';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import { toggleTag } from '../../shared/domain/catalog';
@@ -9,17 +15,17 @@ import { renderApp } from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
 const reloaded = searchResults(response).items.find((i) => i.tmdb === 604)!;
-const win = () => screen.getByRole('dialog');
+const win = () => screen.getByRole('main');
 const itemOf = (
   services: Awaited<ReturnType<typeof renderApp>>['services'],
   id: string,
 ) => services.catalog.get().catalog.items.find((i) => i.id === id);
 const STATUS_NAMES = ['Напотом', 'Топчик', 'Смотрено', 'Брошено'];
 
-it('another part of the collection takes the place of this window: Esc goes where the first part came from', async () => {
+it('another part of the collection takes the place of this page: «Назад» goes where the first part came from', async () => {
   const { user, router } = await renderApp({
-    path: '/movie/603?st=liked',
-    beneath: ['/?st=liked'],
+    path: '/movie/603',
+    beneath: ['/liked'],
   });
   const parts = await within(win()).findByRole('region', { name: 'Все части' });
   await user.click(
@@ -31,34 +37,15 @@ it('another part of the collection takes the place of this window: Esc goes wher
     }),
   ).toBeVisible();
   expect(router.state.location.pathname).toBe('/movie/604');
-  expect(router.state.location.search).toEqual({ st: 'liked' });
   expect(router.state.location.state.item?.tmdb).toBe(604);
   expect(router.state.location.state.__TSR_index).toBe(1);
   expect(router.history.length).toBe(2);
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  act(() => router.history.back());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/liked'));
   expect(router.state.location.state.__TSR_index).toBe(0);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-it('a direct link to a part: another part in its place, Esc to the catalog', async () => {
-  const { user, router } = await renderApp({ path: '/movie/603' });
-  const parts = await within(win()).findByRole('region', { name: 'Все части' });
-  await user.click(
-    await within(parts).findByRole('link', { name: /^Матрица: Перезагрузка/ }),
-  );
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe('/movie/604'),
-  );
-  expect(router.state.location.state.__TSR_index).toBe(0);
-  expect(router.history.length).toBe(1);
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-  expect(router.history.length).toBe(1);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-});
-
-it('«Похожее» opens its title a step of history above the window', async () => {
+it('«Похожее» opens its title a step of history above', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const similar = await within(win()).findByRole('region', {
     name: 'Похожее',
@@ -73,7 +60,7 @@ it('«Похожее» opens its title a step of history above the window', asyn
   expect(router.history.length).toBe(2);
 });
 
-it('trash asks once more, then removes; the window stays', async () => {
+it('trash asks once more, then removes; the page stays', async () => {
   const { user, services, backend, router } = await renderApp({
     path: '/movie/603',
   });
@@ -107,7 +94,7 @@ it('trash asks once more, then removes; the window stays', async () => {
   );
 });
 
-it('404 keeps the window usable: the title can be saved, removed and saved again', async () => {
+it('404 keeps the page usable: the title can be saved, removed and saved again', async () => {
   const lost = { ...reloaded, id: 'movie:1', tmdb: 1 };
   const { user, services, router } = await renderApp({
     path: '/movie/1',
@@ -132,7 +119,7 @@ it('404 keeps the window usable: the title can be saved, removed and saved again
   expect(itemOf(services, 'movie:1')).toBeUndefined();
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   expect(itemOf(services, 'movie:1')).toMatchObject({ status: 'liked' });
-  await user.keyboard('{Escape}');
+  act(() => router.history.back());
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
@@ -189,7 +176,21 @@ it("a director's photo that fails with CORS loads again without it, then gives w
   expectPlaceholder(box, 'person');
 });
 
-it('a person opens one window deeper', async () => {
+// Карусель главной грузит тот же w1280 без CORS: шапка фильма, открытого из неё, получала из кэша
+// копию без заголовка и оставалась без фона.
+it('a backdrop that fails with CORS loads again without it', async () => {
+  await renderApp({ path: '/movie/603', images: 'cdn' });
+  await within(win()).findByRole('region', { name: 'Кадры' });
+  const img = () => win().querySelector('.page-backdrop img');
+  const src =
+    'https://image.tmdb.org/t/p/w1280/icmmSD4vTTDKOq2vvdulafOGw93.jpg';
+  expect(img()).toHaveAttribute('crossorigin', 'anonymous');
+  fireEvent.error(img()!);
+  expect(img()).toHaveAttribute('src', src);
+  expect(img()).not.toHaveAttribute('crossorigin');
+});
+
+it('a person opens one step deeper', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],

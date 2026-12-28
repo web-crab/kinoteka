@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import catalog from '../src/backend/fixtures/catalog.json' with { type: 'json' };
 import { expect, login, statusTab, test } from './fixtures';
 
-// «Ждётся» насквозь: ссылка, список, окно и выключатель «Следить».
+// «Ждётся» насквозь: ссылка, список, страница фильма и выключатель «Следить».
 
 /** Подписи, по которым тесты находят своё. */
 const WAIT = /Ждётся/;
@@ -15,7 +15,7 @@ const FRESH_COUNT = /новых: 1|Есть новое/;
 /** Ссылка в колонке компьютера или пятая ячейка полосы телефона. */
 const waitLink = (page: Page) => page.getByRole('link', { name: WAIT });
 const followSwitch = (page: Page) =>
-  page.getByRole('dialog').getByRole('switch', { name: FOLLOW });
+  page.getByRole('main').getByRole('switch', { name: FOLLOW });
 const card = (page: Page, path: string) =>
   page.getByRole('main').locator(`a[href*="${path}"]`);
 /** Сериал с идущим сезоном: серия вышла позавчера, следующая через пять дней. */
@@ -54,7 +54,7 @@ async function withAiringSeries(page: Page) {
   }, JSON.stringify(remote));
 }
 
-test('«Ждётся» opens its list; a title with something new is no longer new once its window was open', async ({
+test('«Ждётся» opens its list; a title with something new is no longer new once its page was open', async ({
   page,
 }) => {
   await withAiringSeries(page);
@@ -62,16 +62,15 @@ test('«Ждётся» opens its list; a title with something new is no longer n
   await login(page);
   await expect(waitLink(page)).toHaveAccessibleName(FRESH_COUNT);
   await waitLink(page).click();
-  await expect(page).toHaveURL(/[?&]wait=/);
+  await expect(page).toHaveURL(/\/wait$/);
   await expect(card(page, SERIES)).toContainText(FRESH_BADGE);
 
   await card(page, SERIES).click();
   await expect(followSwitch(page)).toBeChecked();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.goBack();
 
-  // Окно закрылось на тот же список: запись в нём, но уже не новая.
-  await expect(page).toHaveURL(/[?&]wait=/);
+  // «Назад» — на тот же список: запись в нём, но уже не новая.
+  await expect(page).toHaveURL(/\/wait$/);
   await expect(card(page, SERIES)).toBeVisible();
   await expect(card(page, SERIES)).not.toContainText(FRESH_BADGE);
   await expect(waitLink(page)).not.toHaveAccessibleName(FRESH_COUNT);
@@ -97,20 +96,18 @@ test('the home carousel starts with what is new, though follow.json came after t
   await expect(slide).toBeInViewport({ ratio: 0.9 });
 });
 
-test('«Следить» off in the window takes the title off the list', async ({
+test('«Следить» off on the page takes the title off the list', async ({
   page,
 }) => {
   await withAiringSeries(page);
-  await page.goto('?wait=1');
+  await page.goto('wait');
   await login(page);
   await card(page, SERIES).click();
   await expect(followSwitch(page)).toBeChecked();
   await followSwitch(page).click();
   await expect(followSwitch(page)).not.toBeChecked();
-  // «Назад» уводит из окна, как из любого другого.
   await page.goBack();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/[?&]wait=/);
+  await expect(page).toHaveURL(/\/wait$/);
   await expect(card(page, SERIES)).toHaveCount(0);
 });
 
@@ -122,9 +119,12 @@ test('«Следить» on a title outside the catalog puts it into «Напо�
   await expect(followSwitch(page)).not.toBeChecked();
   await followSwitch(page).click();
   await expect(followSwitch(page)).toBeChecked();
-  // Окно открыто по ссылке: Esc меняет его на каталог.
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
+  // На телефоне у страницы фильма нет полосы списков: дальше — с главной. Правка к этому
+  // времени уже в репозитории.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('kt-dev.remote')))
+    .toContain('movie:900001');
+  await page.goto('');
 
   await statusTab(page, 'Напотом').click();
   await expect(card(page, FILM)).toBeVisible();

@@ -1,30 +1,36 @@
+import { useRouter } from '@tanstack/react-router';
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { useCatalogPlace } from '../../app/context';
+import { useCatalogPage } from '../../app/pages';
+import { readFind } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
 import { useSearchFor } from './useSearchFor';
 
 /**
- * Поле поиска: щелчок или первая буква открывают страницу поиска, один фокус — нет. Текст
- * поле держит само: под списком он ждёт возвращения к поиску.
+ * Поле поиска: щелчок или первая буква открывают страницу поиска, один фокус — нет. В поле
+ * всегда запрос адреса, вне поиска оно пустое.
  */
 export function SearchBox() {
-  const { searching, q, top } = useCatalogPlace();
+  const page = useCatalogPage();
+  const at = page?.at;
+  const q = page?.at === 'search' ? (page.search.q ?? '') : '';
   const open = useSearchFor();
   const inputRef = useRef<HTMLInputElement>(null);
-  // Запрос, пришедший со стороны («Назад», недавний запрос), встаёт в поле; пока в нём
-  // печатают, поле впереди адреса и остаётся как есть.
+  const router = useRouter();
+  // Пока печатают, адрес на экране отстаёт от поля на букву: сверяемся с последним, он с
+  // полем вровень. Разошлись они, только когда запрос пришёл со стороны: «Назад», недавний.
   useEffect(() => {
     const field = inputRef.current;
-    if (field && searching && document.activeElement !== field) field.value = q;
-  }, [searching, q]);
+    const last = readFind(router.latestLocation.search).q ?? '';
+    if (field && field.value !== last) field.value = last;
+  }, [q, router]);
   return (
     // На компьютере это первая строка колонки, всегда на плашке; у поиска и у топа, куда
     // ведёт страница поиска, она нажата.
     <div
       className={cx(
         'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
-        searching || top
+        at === 'search' || at === 'top'
           ? 'lg:bg-mauve-800'
           : 'lg:bg-mauve-800/60 lg:hover:bg-mauve-800',
       )}
@@ -56,7 +62,7 @@ export function SearchBox() {
           const field = inputRef.current!;
           field.value = '';
           field.focus();
-          if (searching) open('');
+          if (at === 'search') open('');
         }}
       >
         <X aria-hidden="true" size={18} />

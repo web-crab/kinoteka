@@ -3,6 +3,7 @@
 // once per title (`/find`), and the answers are kept in the data repo (imdb-tmdb.json):
 // a month later only the new titles are asked. Node runs this file as it is.
 import type { Media } from '../domain/types.ts';
+import { sleep } from '../lib/sleep.ts';
 import { imdbId, titleKey } from './codec.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
@@ -76,9 +77,6 @@ export function toAsk<T extends Asked>(
   }
   return out;
 }
-
-export const sleep = (ms: number) =>
-  new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * Запрос к TMDB, общий у задач памяти и «Ждётся». Токен v4 (начинается с eyJ) идёт

@@ -1,22 +1,19 @@
+import { Link, useMatches } from '@tanstack/react-router';
 import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
-import { useCatalogPlace, useServices } from '../../app/context';
+import { useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
 import { DEV, START } from '../../app/dev';
 import { Logo } from '../../app/Logo';
-import { useRouter } from '@tanstack/react-router';
-import { toCatalog, useOpen } from '../../app/overlay';
+import { useCatalogPage } from '../../app/pages';
 import { AddTag } from './AddTag';
 import { Dice } from './Dice';
-import { KindTabs } from './KindTabs';
-import { pickHome } from '../../shared/domain/place';
+import { SearchKinds, TopKinds } from './KindTabs';
 import { cx } from '../../shared/lib/cx';
-import { PlaceLink } from './PlaceLink';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
 import { TopLink } from './TopLink';
 import { TagFilter } from './TagFilter';
-import type { Place } from './usePlace';
 
 /**
  * Навигация каталога: одни и те же части, CSS раскладывает их двумя способами.
@@ -25,49 +22,37 @@ import type { Place } from './usePlace';
  * «Новый тег», шестерёнка внизу; под ней карточка новой версии, прижатая к низу, пока
  * остальное листается. Колонку от страницы отделяет тон, а не линия. У поиска и топа здесь же тип, перед тегами.
  */
-export function Header(props: { place: Place; inert?: boolean }) {
+export function Header() {
   const { backend } = useServices();
-  const place = useCatalogPlace();
-  const { top, home } = place;
-  const typed = Boolean(top) || props.place.searching;
-  const router = useRouter();
-  const open = useOpen();
+  const page = useCatalogPage();
+  const typed = page?.at === 'top' || page?.at === 'search';
+  // Фильм и человек на телефоне — во весь экран: кадр начинается с верхнего края.
+  const full = useMatches({
+    select: (matches) => matches.some((m) => m.staticData.fullScreen),
+  });
   // Поле нового тега: на телефоне оно стоит на месте ряда.
   const [adding, setAdding] = useState(false);
   return (
     // Размытие — на ::before: с backdrop-filter на самой шапке закреплённая полоса внизу
     // встала бы внутрь неё.
     <header
-      inert={props.inert}
-      // Щелчок здесь при открытом окне сперва уходит в каталог (своим шагом: «Назад» вернёт
-      // окно), а потом повторяется уже над списком.
-      onClickCapture={(e) => {
-        if (router.state.location.pathname === '/') return;
-        const target = (e.target as Element).closest<HTMLElement>(
-          'button, a, input, select, label',
-        );
-        if (!target) return;
-        e.preventDefault();
-        e.stopPropagation();
-        void toCatalog(router).then(() => {
-          target.focus({ preventScroll: true });
-          target.click();
-        });
-      }}
-      className="sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden"
+      className={cx(
+        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden',
+        full && 'max-lg:hidden',
+      )}
     >
       <div className="flex h-16 items-center gap-2 max-lg:pr-12 lg:contents">
         <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
           <div className="flex items-center lg:w-full lg:gap-1">
             {/* Логотип ведёт на главную. */}
-            <PlaceLink
-              to={pickHome(place)}
-              current={home}
+            <Link
+              to="/"
+              activeOptions={{ exact: true, includeSearch: false }}
               // Поля — под кольцо фокуса: оно внутри края и без них легло бы на буквы.
               className="-mx-2 -my-1 inline-flex rounded-md px-2 py-1 text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
             >
               <Logo />
-            </PlaceLink>
+            </Link>
             <Dice className="-my-2 max-lg:w-9 lg:ml-auto" />
           </div>
           {backend.mode === 'fake' && (
@@ -89,7 +74,8 @@ export function Header(props: { place: Place; inert?: boolean }) {
             adding && 'max-lg:hidden',
           )}
         >
-          {typed && <KindTabs place={props.place} />}
+          {page?.at === 'top' && <TopKinds search={page.search} />}
+          {page?.at === 'search' && <SearchKinds search={page.search} />}
           <TagFilter alone={!typed} />
         </div>
         <AddTag adding={adding} onAdding={setAdding} />
@@ -108,14 +94,13 @@ export function Header(props: { place: Place; inert?: boolean }) {
             Скринсейвер
           </button>
         )}
-        <button
-          type="button"
+        <Link
+          to="/settings"
           aria-label="Настройки"
           className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto"
-          onClick={() => open({ to: '/settings' })}
         >
           <Settings aria-hidden="true" size={20} />
-        </button>
+        </Link>
       </div>
       <UpdateCard />
     </header>

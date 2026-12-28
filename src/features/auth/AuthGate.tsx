@@ -1,28 +1,41 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useMatches, useNavigate } from '@tanstack/react-router';
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useCfg, useServices } from '../../app/context';
-import { useOpen } from '../../app/overlay';
+import { hideLoader, showLoader, showLogin } from '../../app/loader';
 import type { SealedBox } from '../../shared/crypto/seal';
-import LoginSheet from './LoginSheet';
+import { LoginPage } from './LoginPage';
 
 /**
- * With both keys the catalog is pulled; without them the login opens when
- * access.json is next to the site, the settings otherwise. Runs again on
- * every change of the keys.
+ * Страницы сайта или вход. Без ключей на любом адресе, кроме настроек, стоит вход, если рядом
+ * с сайтом лежит access.json; адрес не меняется, и после пароля открывается то, куда шли. Файла
+ * нет — настройки: ключи вводят там. С одним из двух ключей сайт открыт: чего не хватает,
+ * говорят сами страницы. Каталог загружается с каждой сменой ключей.
  */
-export function AuthGate() {
-  const { backend, catalog } = useServices();
+export function AuthGate(props: { children: ReactNode }) {
+  const services = useServices();
+  const { backend, catalog } = services;
   const cfg = useCfg();
-  const open = useOpen();
-  const [box, setBox] = useState<SealedBox | null>(null);
-  const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
+  const navigate = useNavigate();
+  const atSettings = useMatches({
+    select: (matches) => matches.at(-1)?.routeId === '/settings',
+  });
+  // undefined — ещё не ответил; null — файла нет.
+  const [box, setBox] = useState<SealedBox | null>();
+  const signedIn = cfg.tmdb !== '' || cfg.gh !== '';
   const keys = `${cfg.tmdb}\n${cfg.gh}\n${cfg.repo}`;
 
   const onSignedOut = useEffectEvent((found: SealedBox | null) => {
-    if (found) setBox(found);
-    else open({ to: '/settings' });
+    setBox(found);
+    if (!found) void navigate({ to: '/settings' });
   });
 
-  useEffect(() => {
+  // Раньше эффекта ниже: загрузка ждёт каталог, который уже запрошен.
+  useLayoutEffect(() => {
     if (signedIn) {
       void catalog.refresh();
       return;
@@ -36,6 +49,15 @@ export function AuthGate() {
     };
   }, [signedIn, keys, backend, catalog]);
 
-  if (signedIn || !box) return null;
-  return <LoginSheet box={box} onDone={() => setBox(null)} />;
+  const show =
+    signedIn || atSettings || box === null ? 'page' : box ? 'login' : 'wait';
+  // До отрисовки: снова показанный логотип не должен отстать от страницы, которую закрыл.
+  useLayoutEffect(() => {
+    if (show === 'page') void hideLoader(services);
+    else if (show === 'login') void showLogin();
+    else showLoader();
+  }, [show, services]);
+
+  if (show === 'page') return props.children;
+  return box ? <LoginPage box={box} /> : null;
 }

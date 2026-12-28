@@ -192,14 +192,20 @@
       }
     });
   }
-  /** Pictures in sight that have not arrived yet: of the window when one is open, else of the list. */
+  // Варианты бывают и прежние, где фильм — окно (`.window`) поверх каталога, и нынешние, где
+  // он — страница, а каталог и человек под ней спрятаны (display: none).
+  /** Что на экране сверху: окно, если оно есть, иначе страница, которая не спрятана. */
+  function onTopPage() {
+    return document.querySelector('.window') || shown('main');
+  }
+  /** Картинки на виду, которые ещё не пришли: только того, что сверху. */
   function missing() {
-    var win = document.querySelector('.window');
+    var top = onTopPage();
     var n = 0,
       all = 0;
     inView.forEach(function (img) {
       if (!img.isConnected) return inView.delete(img);
-      if (win ? !win.contains(img) : !img.closest('main')) return;
+      if (!top || !top.contains(img)) return;
       all++;
       if (!img.complete) n++;
     });
@@ -208,10 +214,10 @@
 
   var MARKS = {
     cards: 'main a[href*="/movie/"], main a[href*="/tv/"]',
-    title: '.window h2',
-    head: '.window [data-testid="window-poster"]',
+    title: '#title-name, #window-title',
+    head: '[data-testid="window-poster"], [data-testid="title-poster"]',
     lower:
-      '.window section[aria-label="В ролях"], .window section[aria-label="Все части"], .window section[aria-label="Похожее"]',
+      'section[aria-label="В ролях"], section[aria-label="Все части"], section[aria-label="Похожее"]',
   };
   var pending = false;
   function onMutation() {
@@ -223,14 +229,8 @@
         var t = performance.now();
         P.paints.push(t);
         watchImgs();
-        for (var k in MARKS)
-          if (!P.marks[k] && document.querySelector(MARKS[k])) P.marks[k] = t;
-        if (
-          P.marks.armGone &&
-          !P.marks.gone &&
-          !document.querySelector('.window')
-        )
-          P.marks.gone = t;
+        for (var k in MARKS) if (!P.marks[k] && shown(MARKS[k])) P.marks[k] = t;
+        if (P.marks.armGone && !P.marks.gone && !onFilm()) P.marks.gone = t;
       }, 0);
     });
   }
@@ -413,6 +413,18 @@
     }
   }
 
+  /** Через сколько после `t0` кадр впервые нарисован с тем, что ищет `test`; -1 — за 20 с нет. */
+  async function watchFrames(test, t0) {
+    while (performance.now() < t0 + 20000) {
+      await frame();
+      if (test()) {
+        await sleep(0);
+        return r1(performance.now() - t0);
+      }
+    }
+    return -1;
+  }
+
   /** Presses what `sel` finds (with `dwell`, focused first, as the remote does) and waits for `ready`. */
   async function timed(sel, ready, extra) {
     extra = extra || {};
@@ -426,12 +438,16 @@
     }
     P.marks = extra.armGone ? { armGone: true } : {};
     var t0 = performance.now();
+    var watched = extra.watch ? watchFrames(extra.watch, t0) : null;
     el.click();
     await waitFor(ready);
     var pics = await postersBy(t0);
     await settle(700);
     var s = since(t0);
     var out = { toLastFrame: r1(s.last - t0) };
+    if (watched) {
+      out.toCard = await watched;
+    }
     for (var k in P.marks)
       if (k !== 'armGone' && k !== 'cards')
         out['to_' + k] = r1(P.marks[k] - t0);
@@ -447,15 +463,38 @@
     return out;
   }
 
-  var CARD = 'main a[href*="/movie/"], main a[href*="/tv/"]';
+  var CARD = 'a[href*="/movie/"], a[href*="/tv/"]';
+  /** Карточки того, что сверху. */
+  function cardsOnTop() {
+    var top = onTopPage();
+    return shownAll(CARD).filter(function (a) {
+      return top && top.contains(a);
+    });
+  }
   var hasCard = function () {
-    return !!document.querySelector(CARD);
+    return cardsOnTop().length > 0;
+  };
+  function onFilm() {
+    return /\/(movie|tv)\/\d/.test(location.pathname);
+  }
+  /** Список, на который ведёт ссылка: `/liked`, у прежних вариантов `/?st=liked`. */
+  function listOf(href) {
+    return (href.match(/[?&]st=(\w+)/) ||
+      href.match(/\/(later|liked|watched|dropped)(\?|$)/) ||
+      [])[1];
+  }
+  var onList = function (st) {
+    return (
+      !onFilm() &&
+      listOf(location.pathname + location.search) === st &&
+      hasCard()
+    );
   };
   function statusLink(st) {
     return function () {
-      return document.querySelector(
-        'nav[aria-label="Статусы"] a[href*="st=' + st + '"]',
-      );
+      return shownAll('nav[aria-label="Статусы"] a').find(function (a) {
+        return listOf(a.getAttribute('href')) === st;
+      });
     };
   }
   /** The status lists, biggest first, by the counts the left column shows. */
@@ -464,7 +503,7 @@
       .call(
         document.querySelectorAll('nav[aria-label="Статусы"] a'),
         function (a) {
-          var st = (a.getAttribute('href').match(/[?&]st=(\w+)/) || [])[1];
+          var st = listOf(a.getAttribute('href'));
           var n = parseInt((a.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10);
           return { st: st, n: n };
         },
@@ -477,10 +516,10 @@
       });
   }
   async function goList(st) {
-    if (location.search.indexOf('st=' + st) >= 0) return;
+    if (onList(st)) return;
     statusLink(st)().click();
     await waitFor(function () {
-      return location.search.indexOf('st=' + st) >= 0 && hasCard();
+      return onList(st);
     });
     await settle();
   }
@@ -496,6 +535,19 @@
       ' main [data-row] a:is([href*="/movie/"],[href*="/tv/"]){opacity:.5;filter:grayscale(100%)}}';
     document.head.append(style);
     document.documentElement.classList.add(ALL_SEEN);
+  }
+  /** Медленные, худший и 95-й процентиль среди промежутков между кадрами. */
+  function gapStats(gaps) {
+    var sorted = gaps.slice().sort(function (a, b) {
+      return a - b;
+    });
+    return {
+      slowFrames: sorted.filter(function (g) {
+        return g > 34;
+      }).length,
+      worstFrame: r1(sorted[sorted.length - 1] || 0),
+      p95: r1(sorted[Math.floor(sorted.length * 0.95)] || 0),
+    };
   }
   async function scrollTest(steps) {
     scrollTo(0, 0);
@@ -514,7 +566,7 @@
       dimmed = new Set();
     function countCards() {
       var all = document.documentElement.classList.contains(ALL_SEEN);
-      shownAll(CARD).forEach(function (a) {
+      cardsOnTop().forEach(function (a) {
         passed.add(a.href);
         if (all || a.classList.contains('grayscale')) dimmed.add(a.href);
       });
@@ -562,19 +614,11 @@
     going = false;
     var pics = await postersBy(end);
     var s = since(t0);
-    var over = gaps.filter(function (g) {
-      return g > 34;
-    });
-    gaps.sort(function (a, b) {
-      return a - b;
-    });
     return {
       frames: gaps.length,
       cardsPassed: passed.size,
       cardsDimmed: dimmed.size,
-      slowFrames: over.length,
-      worstFrame: r1(gaps[gaps.length - 1] || 0),
-      p95: r1(gaps[Math.floor(gaps.length * 0.95)] || 0),
+      ...gapStats(gaps),
       emptyFrames: empty,
       framesWithoutPictures: bare,
       picturesMissingMax: bareMax,
@@ -596,22 +640,9 @@
       P.marks.head && (P.marks.lower || performance.now() - P.marks.head > 4000)
     );
   }
-  /** Фильм топа, который ещё не открывали: у каждого захода свои три места. */
-  async function openTop(k, dwell) {
-    scrollTo(0, 0);
-    await settle(800);
-    var cards = shownAll(CARD);
-    var card = cards[(run.i * 3 + k) % cards.length];
-    var href = card.getAttribute('href').split('?')[0];
-    var o = await timed(
-      function () {
-        return document.querySelector('main a[href^="' + href + '"]');
-      },
-      openReady,
-      { dwell: dwell },
-    );
-    var c = await timed(
-      // «Назад» пульта: у окна нет своей кнопки.
+  /** «Назад» пульта: у фильма нет своей кнопки. */
+  function goBack(watch) {
+    return timed(
       function () {
         return {
           click: function () {
@@ -622,15 +653,107 @@
       function () {
         return P.marks.gone;
       },
-      { armGone: true },
+      { armGone: true, watch: watch },
     );
+  }
+  /** Фильм топа, который ещё не открывали: у каждого захода свои три места. */
+  async function openTop(k, dwell) {
+    scrollTo(0, 0);
+    await settle(800);
+    var cards = cardsOnTop();
+    var card = cards[(run.i * 3 + k) % cards.length];
+    var href = pathOf(card);
+    var o = await timed(
+      function () {
+        return cardsOnTop().find(function (a) {
+          return pathOf(a) === href;
+        });
+      },
+      openReady,
+      { dwell: dwell },
+    );
+    var c = await goBack();
     return { open: o, close: c };
   }
+  var pathOf = function (a) {
+    return a.getAttribute('href').split('?')[0];
+  };
+  /** Карточки, которые видны целиком; широкий кадр карусели — не карточка. */
+  function cardsInSight() {
+    return cardsOnTop().filter(function (a) {
+      var r = a.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight && r.width < innerWidth / 3;
+    });
+  }
+  /**
+   * Открывает карточку страницы, прокрученной на `screens` экранов, и возвращается «Назад».
+   * toCard — когда та же карточка снова на экране, shift — на сколько она сдвинулась.
+   */
+  async function thereAndBack(k, screens, shelf) {
+    // Прежнее окно человека прокручивалось само, а не страницей.
+    var pane = document.querySelector('.window') || document.scrollingElement;
+    pane.scrollTop = 0;
+    await settle(400);
+    pane.scrollTop = Math.round(innerHeight * screens);
+    await settle(600);
+    // Карточки на телевизоре высокие: целиком на экране может не быть ни одной. Ставим посередине
+    // первую с полки или первую, что начинается на экране.
+    var middle = shelf
+      ? shown(shelf)
+      : cardsOnTop().find(function (a) {
+          return a.getBoundingClientRect().top >= 0;
+        });
+    if (middle) middle.scrollIntoView({ block: 'center' });
+    await settle(600);
+    await postersBy(performance.now());
+    var cards = cardsInSight();
+    var card = cards[(run.i + k) % cards.length];
+    if (!card) throw new Error('нет карточки на экране');
+    var path = pathOf(card);
+    var was = card.getBoundingClientRect().top;
+    var same = function () {
+      return cardsInSight().find(function (a) {
+        return pathOf(a) === path;
+      });
+    };
+    var o = await timed(
+      function () {
+        return card;
+      },
+      openReady,
+      { dwell: 500 },
+    );
+    var c = await goBack(same);
+    var now = same();
+    c.shift = now ? r1(Math.abs(now.getBoundingClientRect().top - was)) : -1;
+    return { open: o, close: c };
+  }
+  async function goHome() {
+    var base = '/' + BUILD;
+    Array.prototype.find
+      .call(document.querySelectorAll('header a'), function (a) {
+        return a.getAttribute('href').replace(/\/$/, '') === base;
+      })
+      .click();
+    await waitFor(function () {
+      return (
+        location.pathname.replace(/\/$/, '') === base &&
+        !location.search &&
+        hasCard()
+      );
+    });
+    await settle();
+  }
+
   var topLink = function () {
     return document.querySelector('nav[aria-label="Топы"] a');
   };
   var onTop = function () {
-    return location.search.indexOf('top=') >= 0 && hasCard();
+    return (
+      !onFilm() &&
+      (/\/top$/.test(location.pathname) || /[?&]top=/.test(location.search)) &&
+      hasCard()
+    );
   };
   async function goTop() {
     if (onTop()) return;
@@ -639,8 +762,100 @@
     await settle();
   }
 
+  var leadIn = function () {
+    var img = shown('.lead .lead-frame');
+    return img && img.complete && img.naturalWidth > 0;
+  };
+  /**
+   * Страница похожего с баннером, со страницы фильма. Фильм в круге у всех вариантов один:
+   * баннеры разные, и сравнивать их между собой нельзя.
+   */
+  async function openSimilar() {
+    if (MODE === 'fake') await goList('liked');
+    else await goTop();
+    var cards = cardsOnTop();
+    var card =
+      MODE === 'fake'
+        ? cards.find(function (a) {
+            return /\/movie\/603$/.test(pathOf(a));
+          })
+        : cards[visit.round % cards.length];
+    card.click();
+    var link = 'main section h3 a[href*="/similar"]';
+    await waitFor(function () {
+      return shown(link);
+    });
+    await settle(1500);
+    shown(link).scrollIntoView({ block: 'center' });
+    return timed(link, leadIn, { dwell: 500, watch: leadIn });
+  }
+  async function atLead() {
+    if (!leadIn()) await openSimilar();
+    scrollTo(0, 0);
+    await settle(1200);
+    await postersBy(performance.now());
+  }
+  /** Кадры, пока идёт `fn`. */
+  async function framesOf(fn) {
+    var gaps = [],
+      going = true,
+      t0 = performance.now(),
+      last = t0;
+    (async function watch() {
+      while (going) {
+        var t = await frame();
+        gaps.push(t - last);
+        last = t;
+      }
+    })();
+    await fn();
+    going = false;
+    var ms = performance.now() - t0;
+    var s = since(t0);
+    return Object.assign(
+      { fps: Math.round((gaps.length / ms) * 10000) / 10 },
+      gapStats(gaps),
+      { longTasks: s.longTasks, loafPaint: s.paintCommit },
+    );
+  }
+
   // Шаги сценария: какие идут и в каком порядке, говорит steps в stand.json.
   var STEPS = {
+    'открыть похожее': openSimilar,
+    // Фокус зажигает кадр и фон, уход гасит: обе анимации баннера.
+    'баннер в фокусе': async function () {
+      await atLead();
+      var button = shown('.lead a:not([tabindex="-1"])');
+      var lit = 0;
+      var out = await framesOf(async function () {
+        for (var i = 0; i < 8; i++) {
+          button.focus({ preventScroll: true });
+          if (button.matches(':focus-visible')) lit++;
+          await sleep(450);
+          button.blur();
+          await sleep(450);
+        }
+      });
+      if (!lit) throw new Error('баннер не зажёгся');
+      return out;
+    },
+    // Вверх и вниз на треть экрана: баннер всё время на виду.
+    'прокрутка у баннера': async function () {
+      await atLead();
+      return framesOf(async function () {
+        for (var i = 0; i < 12; i++) {
+          scrollTo({
+            top: i % 2 ? 0 : Math.round(innerHeight * 0.35),
+            behavior: 'smooth',
+          });
+          await sleep(500);
+        }
+      });
+    },
+    'прокрутка похожего': async function () {
+      await atLead();
+      return scrollTest(12);
+    },
     'смена списка': async function () {
       var ls = lists();
       await goList(ls[0].st);
@@ -649,7 +864,7 @@
         var st = ls[(i + 1) % 2].st;
         out.push(
           await timed(statusLink(st), function () {
-            return location.search.indexOf('st=' + st) >= 0 && hasCard();
+            return onList(st);
           }),
         );
       }
@@ -680,6 +895,43 @@
         await openTop(1, 500),
         await openTop(2, 500),
       ];
+    },
+    // «Назад» на страницу, прокрученную вниз: где каталога под фильмом нет, он рисуется заново.
+    'назад в список': async function () {
+      await goList(lists()[0].st);
+      return [await thereAndBack(0, 4), await thereAndBack(3, 2)];
+    },
+    'назад в топ': async function () {
+      await goTop();
+      return [await thereAndBack(0, 6), await thereAndBack(3, 3)];
+    },
+    'назад на главную': async function () {
+      await goHome();
+      var shelf = 'main section h3 ~ div a[href*="/movie/"]';
+      return [await thereAndBack(0, 0, shelf), await thereAndBack(2, 0, shelf)];
+    },
+    // Человек → фильм из его работ → «Назад»: фильмография длинная, и её может не быть под фильмом.
+    'назад к человеку': async function () {
+      // На фейке актёры есть только у «Матрицы».
+      if (MODE === 'fake') await goList('liked');
+      else await goTop();
+      scrollTo(0, 0);
+      await settle();
+      cardsOnTop()
+        .find(function (el) {
+          return MODE !== 'fake' || /\/movie\/603$/.test(pathOf(el));
+        })
+        .click();
+      var face = 'section[aria-label="В ролях"] a[href*="/person/"]';
+      await waitFor(function () {
+        return shown(face);
+      });
+      await settle();
+      shown(face).click();
+      await waitFor(function () {
+        return /\/person\//.test(location.pathname) && hasCard();
+      });
+      return [await thereAndBack(0, 3), await thereAndBack(3, 2)];
     },
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {

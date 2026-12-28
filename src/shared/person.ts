@@ -3,8 +3,10 @@ import type { PersonAward } from './domain/awards';
 import { bornText, type Born } from './domain/person';
 import type { Item } from './domain/types';
 import { useMemory } from './memory/queries';
+import type { PersonRef } from './tmdb/map';
 import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
+import { useTrouble, type Trouble } from './trouble';
 
 /** Вкладка окна человека: профессия или «Добавлено». */
 export interface PersonTabView {
@@ -19,8 +21,13 @@ export interface PersonTabView {
 export interface Person {
   /** Ответ TMDB: нет, пока не пришёл или после ошибки. */
   person: PersonWindow | undefined;
-  /** Текст ошибки TMDB. */
-  error: string | null;
+  /**
+   * Имя и фото, которые показывает страница: из ответа TMDB, а до него — от карточки, с
+   * которой её открыли.
+   */
+  base: Omit<PersonRef, 'sub'> | undefined;
+  /** Почему ответа нет и не будет; null — он есть или ещё в пути. */
+  trouble: Trouble | null;
   /** Профессии по числу работ, затем «Добавлено», если в каталоге что-то есть. */
   tabs: readonly PersonTabView[];
   /** Даты и возраст; пустые — даты нет. */
@@ -35,14 +42,22 @@ export const IN_CATALOG = 'catalog';
 
 /**
  * Окно человека. Работы становятся карточками там, где их рисуют (`useCards`), по одной
- * вкладке: у известного актёра их сотни.
+ * вкладке: у известного актёра их сотни. `passed` — человек от карточки, с которой открыли.
  */
-export function usePerson(id: number): Person {
+export function usePerson(id: number, passed?: PersonRef): Person {
   const answer = usePersonWindow(id);
+  const trouble = useTrouble(answer);
   const { catalog } = useCatalog();
-  const error = answer.isError ? answer.error.message : null;
   const p = answer.data;
-  if (!p) return { person: undefined, error, tabs: NO_TABS, born: NO_BORN };
+  if (!p) {
+    return {
+      person: undefined,
+      base: passed?.id === id ? passed : undefined,
+      trouble,
+      tabs: NO_TABS,
+      born: NO_BORN,
+    };
+  }
   const owned = new Set(catalog.items.map((i) => i.id));
   const mine = new Map<string, Item>();
   for (const tab of p.tabs) {
@@ -64,7 +79,8 @@ export function usePerson(id: number): Person {
   }
   return {
     person: p,
-    error,
+    base: p,
+    trouble,
     tabs,
     born: bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman'),
   };

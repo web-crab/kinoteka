@@ -1,22 +1,20 @@
-import { useNavigate } from '@tanstack/react-router';
-import { useCatalogPlace } from '../../app/context';
-import { searchFor, toSearch, withCatalog } from '../../shared/domain/place';
+import { useRouter } from '@tanstack/react-router';
+import { readFind, readKind } from '../../shared/domain/place';
 
-/**
- * Opens the search for a query. The search is no step of history: the address is replaced.
- * Under a window the window stays (`.` is its own address) with its own part of the address.
- */
+/** Открывает поиск с запросом: вход в поиск — шаг истории, набор в нём — нет. */
 export function useSearchFor(): (q: string) => void {
-  const navigate = useNavigate();
-  const place = useCatalogPlace();
+  const router = useRouter();
   return (q) => {
-    if (place.searching && place.q === q) return;
-    void navigate({
-      to: '.',
-      search: (prev: Record<string, unknown>) =>
-        withCatalog(prev, toSearch(searchFor(place, q))),
-      replace: true,
-      state: true,
+    // Адрес на момент набора, а не последней отрисовки: вторая буква приходит раньше, чем
+    // экран узнает о первой, и стала бы ещё одним шагом.
+    const { pathname, search } = router.latestLocation;
+    const open = pathname === '/search';
+    // Щелчок в поле открытого поиска: и на тот же адрес роутер вернул бы страницу наверх.
+    if (open && q === (readFind(search).q ?? '')) return;
+    void router.navigate({
+      to: '/search',
+      search: { ...readKind(search), ...(q && { q }) },
+      replace: open,
     });
   };
 }

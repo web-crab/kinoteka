@@ -1,23 +1,25 @@
+import { useRouter } from '@tanstack/react-router';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
+import { useCatalog, useServices } from '../../app/context';
+import { useBack } from '../../app/pages';
 import {
   cleanTag,
   commitMessage,
   deleteTag,
   findTag,
+  hasTag,
   renameTag,
 } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
-import { pickList, pickTag } from '../../shared/domain/place';
 import { plural } from '../../shared/domain/titleMeta';
+import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { TagNameField } from '../../shared/ui/TagNameField';
 import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceTitle } from './PlaceTitle';
-import { useGoTo } from './useGoTo';
 
 const records = (n: number) => plural(n, 'запись', 'записи', 'записей');
 
@@ -30,8 +32,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   const { tag, onDone } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const here = useCatalogPlace();
-  const goTo = useGoTo();
+  const router = useRouter();
   const [draft, setDraft] = useState(tagLabel(tag));
   // Тег, с которым этот объединится: о нём спросило первое «Сохранить».
   const [merge, setMerge] = useState<string | null>(null);
@@ -43,16 +44,16 @@ function RenameForm(props: { tag: string; onDone(): void }) {
   // он переходит на «Объединить», и второе нажатие объединяет, как второй Enter в поле.
   const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const active = document.activeElement;
-    if (merge !== null && (!active || active === document.body)) {
+    if (merge !== null && focusLost()) {
       yes.current?.focus();
     }
   }, [merge]);
   const submit = () => {
     const name = cleanTag(draft);
     if (!name) return;
-    // На экране имя с заглавной буквы: нетронутое поле — не правка.
-    if (name === tag || name === tagLabel(tag)) {
+    // На экране имя с заглавной буквы: нетронутое поле — не правка, даже если в старом имени
+    // есть знаки, которых теперь не пишут.
+    if (name === tag || draft === tagLabel(tag) || name === tagLabel(tag)) {
       onDone();
       return;
     }
@@ -64,24 +65,34 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       return;
     }
     const to = other ?? name;
-    services.catalog.change(
-      renameTag(tag, to),
-      commitMessage.renameTag(tag, to),
-    );
-    if (other !== undefined) {
-      services.notify(
-        `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
+    // Имя меняется вместе со страницей, в одной отрисовке: раньше или позже на экране на миг
+    // был бы адрес без тега.
+    const stop = router.subscribe('onBeforeRouteMount', () => {
+      stop();
+      services.catalog.change(
+        renameTag(tag, to),
+        commitMessage.renameTag(tag, to),
       );
-    }
+      if (other !== undefined) {
+        services.notify(
+          `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
+        );
+      }
+    });
     onDone();
-    goTo(pickTag(here, to));
+    void router.navigate({
+      to: '/tag/$tag',
+      params: { tag: to },
+      search: true,
+      replace: true,
+    });
   };
   return (
     <form
       aria-label="Переименовать тег"
       // На компьютере поле выше названия и выступает из его строки, как «⋯»: страница
       // под ним не сдвигается.
-      className="mb-5 flex flex-wrap items-center gap-2 lg:-mt-2 lg:mb-[13px]"
+      className="mb-5 flex flex-wrap items-start gap-2 lg:-mt-2 lg:mb-[13px]"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -137,8 +148,8 @@ function RenameForm(props: { tag: string; onDone(): void }) {
 function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
   const { tag, count, onDone } = props;
   const services = useServices();
-  const here = useCatalogPlace();
-  const goTo = useGoTo();
+  const router = useRouter();
+  const back = useBack();
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, onDone);
   return (
@@ -161,13 +172,19 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
           type="button"
           className={buttonClass('primary', 'bg-red-400!')}
           onClick={() => {
-            services.catalog.change(
-              deleteTag(tag),
-              commitMessage.deleteTag(tag),
-            );
-            services.notify(`Тег «${tagLabel(tag)}» удалён`);
-            // Под удалённым тегом — последний статус; имени тега в адресе не остаётся.
-            goTo(pickList(here, here.view.st));
+            // Вопрос закрыт сразу: второе нажатие увело бы ещё на шаг, а на «Вперёд» он стоял
+            // бы снова.
+            onDone();
+            // Сперва уходим, потом удаляем: на миг на экране был бы список без тега.
+            const stop = router.subscribe('onResolved', () => {
+              stop();
+              services.catalog.change(
+                deleteTag(tag),
+                commitMessage.deleteTag(tag),
+              );
+              services.notify(`Тег «${tagLabel(tag)}» удалён`);
+            });
+            back();
           }}
         >
           Удалить
@@ -198,6 +215,7 @@ export function ListTitle(props: {
   className?: string;
 }) {
   const { tag } = props;
+  const { catalog } = useCatalog();
   // Начатое относится к своему тегу: открыли другой — его нет.
   const [doing, setDoing] = useState<{
     tag: string;
@@ -205,8 +223,7 @@ export function ListTitle(props: {
   } | null>(null);
   const what = doing && doing.tag === tag ? doing.what : null;
   const ref = useRef<HTMLDivElement>(null);
-  // Поле или вопрос закрылись под фокусом — он возвращается на «⋯». Сразу после
-  // переименования кнопки ещё нет: адрес догоняет каталог, — тогда на следующем проходе.
+  // Поле или вопрос закрылись под фокусом — он возвращается на «⋯».
   const refocus = useRef(false);
   const stop = () => {
     refocus.current = true;
@@ -217,8 +234,7 @@ export function ListTitle(props: {
     const button = ref.current?.querySelector('button');
     if (!button) return;
     refocus.current = false;
-    const active = document.activeElement;
-    if (!active || active === document.body) button.focus();
+    if (focusLost()) button.focus();
   });
   if (tag === null) {
     return (
@@ -236,42 +252,45 @@ export function ListTitle(props: {
       className="relative mb-5 flex items-start justify-between gap-3"
     >
       <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
-      <div className="-my-2 flex-none">
-        <Dropdown
-          name="Тег"
-          label={
-            <>
-              <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
-              <span className="sr-only">Изменить тег</span>
-            </>
-          }
-          className={(open) =>
-            cx(
-              'grid size-10 place-items-center rounded-xl active:scale-[0.97] motion-safe:transition-transform',
-              open
-                ? 'bg-mauve-700 text-mauve-50'
-                : 'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
-            )
-          }
-        >
-          <button
-            type="button"
-            className={cx(MENU_ITEM, 'text-mauve-200')}
-            onClick={() => setDoing({ tag, what: 'rename' })}
+      {/* Тега в каталоге нет (старая ссылка) — менять нечего. */}
+      {hasTag(catalog, tag) && (
+        <div className="-my-2 flex-none">
+          <Dropdown
+            name="Тег"
+            label={
+              <>
+                <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
+                <span className="sr-only">Изменить тег</span>
+              </>
+            }
+            className={(open) =>
+              cx(
+                'grid size-10 place-items-center rounded-xl active:scale-[0.97] motion-safe:transition-transform',
+                open
+                  ? 'bg-mauve-700 text-mauve-50'
+                  : 'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
+              )
+            }
           >
-            <Pencil size={17} strokeWidth={2.2} aria-hidden="true" />
-            Переименовать
-          </button>
-          <button
-            type="button"
-            className={cx(MENU_ITEM, 'text-red-400')}
-            onClick={() => setDoing({ tag, what: 'delete' })}
-          >
-            <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
-            Удалить тег
-          </button>
-        </Dropdown>
-      </div>
+            <button
+              type="button"
+              className={cx(MENU_ITEM, 'text-mauve-200')}
+              onClick={() => setDoing({ tag, what: 'rename' })}
+            >
+              <Pencil size={17} strokeWidth={2.2} aria-hidden="true" />
+              Переименовать
+            </button>
+            <button
+              type="button"
+              className={cx(MENU_ITEM, 'text-red-400')}
+              onClick={() => setDoing({ tag, what: 'delete' })}
+            >
+              <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
+              Удалить тег
+            </button>
+          </Dropdown>
+        </div>
+      )}
       {what === 'delete' && (
         <DeletePanel tag={tag} count={props.count} onDone={stop} />
       )}

@@ -12,52 +12,56 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A test that opens a top draws 250 cards: it may wait longer than the usual 20 s. */
+/** Тест, который открывает топ, рисует 250 карточек: ему можно ждать дольше обычных 20 с. */
 const TOP = 30_000;
 
 it(
   'a list or the search field leads out of the top, the type kept',
   async () => {
-    const { user, router } = await renderApp({ path: '/?top=series' });
+    const { user, router } = await renderApp({ path: '/top?kind=series' });
+    const at = () => [
+      router.state.location.pathname,
+      router.state.location.search,
+    ];
     await user.click(screen.getByRole('link', { name: /^Смотрено/ }));
-    expect(router.state.location.search).toEqual({
-      st: 'watched',
-      kind: 'series',
-    });
+    expect(at()).toEqual(['/watched', { kind: 'series' }]);
     await user.click(searchbox());
-    expect(router.state.location.search).toEqual({ q: '', kind: 'series' });
-    // A phone's tile: the top of the type chosen.
+    expect(at()).toEqual(['/search', { kind: 'series' }]);
+    // Плитка телефона: топ выбранного типа.
     await user.click(screen.getByRole('link', { name: 'Топ-250 IMDb' }));
-    expect(router.state.location.search).toEqual({ top: 'series' });
+    expect(at()).toEqual(['/top', { kind: 'series' }]);
     await user.click(searchbox());
     expect(heading('Поиск')).toBeVisible();
-    expect(router.state.location.search).toEqual({ q: '', kind: 'series' });
+    expect(at()).toEqual(['/search', { kind: 'series' }]);
   },
   TOP,
 );
 
 it(
-  "a cartoon's window leads to the top of cartoons, a series' to the top of series",
+  "a cartoon's page leads to the top of cartoons, a series' to the top of series",
   async () => {
     Element.prototype.scrollIntoView = vi.fn();
     const { user, router } = await renderApp({ path: '/movie/129' });
-    const window = await screen.findByRole('dialog');
+    const window = await screen.findByRole('main', { name: /./ });
     const [plate] = await within(window).findAllByRole('link', {
       name: '11-е место в топ-250 IMDb',
     });
     await user.click(plate!);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(router.state.location.search).toEqual({ top: 'cartoon' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/top'));
+    expect(router.state.location.search).toEqual({ kind: 'cartoon' });
     expect(router.state.location.hash).toBe('tmdb-129');
 
-    await router.navigate({ to: '/tv/$id', params: { id: '1396' } });
-    const series = await screen.findByRole('dialog');
+    await router.navigate({
+      to: '/$media/$id',
+      params: { media: 'tv', id: 1396 },
+    });
+    const series = await screen.findByRole('main', { name: /./ });
     const [place] = await within(series).findAllByRole('link', {
       name: '5-е место в топ-250 IMDb',
     });
     await user.click(place!);
     await waitFor(() =>
-      expect(router.state.location.search).toEqual({ top: 'series' }),
+      expect(router.state.location.search).toEqual({ kind: 'series' }),
     );
     expect(router.state.location.hash).toBe('tmdb-1396');
   },
@@ -65,20 +69,20 @@ it(
 );
 
 it(
-  "a window of a title TMDB types otherwise than IMDb's top: its place there, the plate leads to that top",
+  "the page of a title TMDB types otherwise than IMDb's top: its place there, the plate leads to that top",
   async () => {
     Element.prototype.scrollIntoView = vi.fn();
-    // TMDB's genres made «Унесённые призраками» a film; IMDb counts it among cartoons.
+    // По жанрам TMDB «Унесённые призраками» — фильм; IMDb считает его мультфильмом.
     const catalog = fix(structuredClone(fixture));
     catalog.items.find((i) => i.id === 'movie:129')!.kind = 'film';
     const { user, router } = await renderApp({ catalog, path: '/movie/129' });
-    const window = await screen.findByRole('dialog');
+    const window = await screen.findByRole('main', { name: /./ });
     const [plate] = await within(window).findAllByRole('link', {
       name: '11-е место в топ-250 IMDb',
     });
     await user.click(plate!);
     await waitFor(() =>
-      expect(router.state.location.search).toEqual({ top: 'cartoon' }),
+      expect(router.state.location.search).toEqual({ kind: 'cartoon' }),
     );
     expect(router.state.location.hash).toBe('tmdb-129');
   },

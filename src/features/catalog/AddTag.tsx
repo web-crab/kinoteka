@@ -1,9 +1,8 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useRef } from 'react';
-import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
+import { useCatalog, useServices } from '../../app/context';
 import { commitMessage, createTag, findTag } from '../../shared/domain/catalog';
-import { pickTag } from '../../shared/domain/place';
 import { NewTag } from '../../shared/ui/NewTag';
-import { useGoTo } from './useGoTo';
 
 /**
  * «Новый тег» каталога ({@link NewTag}): на компьютере строка под последним тегом колонки,
@@ -18,18 +17,16 @@ export function AddTag(props: {
   const { adding, onAdding } = props;
   const services = useServices();
   const { catalog } = useCatalog();
-  const here = useCatalogPlace();
-  const goTo = useGoTo();
+  const navigate = useNavigate();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const submit = (name: string) => {
     const same = findTag(catalog, name);
     if (same === undefined) {
       services.catalog.change(createTag(name), commitMessage.createTag(name));
-      // Всех типов и без фильтров: список нового тега не должен прятать то, что им отметят.
-      const view = { ...here.view, kd: 'all' as const };
-      goTo({ view, searching: false, q: '', tag: name });
-    } else goTo(pickTag(here, same));
+    }
+    // Всех типов и без фильтров: список нового тега не должен прятать то, что им отметят.
+    void navigate({ to: '/tag/$tag', params: { tag: same ?? name } });
   };
 
   return (

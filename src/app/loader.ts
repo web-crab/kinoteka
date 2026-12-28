@@ -1,33 +1,139 @@
+import { sleep } from '../shared/lib/sleep';
+import { firstScreen } from './firstScreen';
+import { picturesReady } from './pictures';
+import type { Services } from './services';
+
+/** Подъём подхватывает последнюю букву, пока она садится на место: за столько до её конца, мс. */
+const LAP = 382;
+/** Опустившись после входа, логотип столько стоит на середине и только потом может уйти. */
+const PAUSE = 100;
 /**
- * How long the logo takes to come together, ms from the page's start (index.html, #loader):
- * the last letter starts at 7 × 55 ms and rises for 950 ms, a little after the first paint.
+ * Сколько он стоит там ещё, пока главная не готова; дальше по буквам бежит волна. Столько же —
+ * у первой волны, после сборки логотипа (задержка `.ld-w` в index.html).
  */
-const INTRO = 1500;
-/** The fonts of the first screen are not waited for longer. */
+const STILL = 400;
+/** Шрифты ждут не дольше. */
 const FONTS = 2000;
-/** The exit's length (CSS of index.html, `.out`), after which the loader leaves the page. */
+/** Длина ухода (`.out` в index.html), после неё загрузки на странице нет. */
 const GONE = 650;
 
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const wait = (ms: number) =>
-  new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+/** Логотип из index.html: на экране раньше скриптов. В тестах его нет. */
+const loader = document.getElementById('loader');
+/** Волну остановили. */
+let calm = false;
+/** Растёт с каждой командой: начатое прежней уже не закончится. */
+let turn = 0;
+
+const parts = (selector: string) => [
+  ...(loader?.querySelectorAll<HTMLElement>(selector) ?? []),
+];
+
+/** Через сколько миллисекунд доиграют анимации и переходы этих частей; длины знает CSS. */
+const left = (selector: string) =>
+  Math.max(
+    0,
+    ...parts(selector)
+      .flatMap((part) => part.getAnimations())
+      .map(
+        (move) =>
+          Number(move.effect?.getComputedTiming().endTime ?? 0) -
+          Number(move.currentTime ?? 0),
+      ),
+  );
+
+/** Волна бежит, пока чего-то ждут. Первую, со своей задержкой, начинает сам index.html. */
+export function startWave(): void {
+  if (!calm) return;
+  calm = false;
+  const letters = parts('.ld-w');
+  for (const letter of letters) letter.style.animation = 'none';
+  // Без пересчёта стилей браузер не заметил бы, что анимацию снимали.
+  void loader?.offsetWidth;
+  for (const letter of letters) {
+    letter.style.animation = '';
+    letter.style.animationDelay = 'calc(var(--i) * 90ms)';
+  }
+}
 
 /**
- * The loader of index.html is on screen before the scripts. It goes once the first screen
- * is whole (`ready`), drawn and in its fonts; never before the logo has come together, so
- * that it does not just blink. It fades (`.out`), then leaves the page.
+ * Останавливает волну: каждая буква доезжает до места, а не начатая уже не начнётся. Через
+ * сколько миллисекунд буквы встанут, говорит ответ.
  */
-export function hideLoader(ready: Promise<void>): void {
-  const loader = document.getElementById('loader');
+export function stopWave(): number {
+  calm = true;
+  for (const wave of parts('.ld-w').flatMap((part) => part.getAnimations())) {
+    const at = wave.effect?.getComputedTiming();
+    if (at?.currentIteration == null) wave.cancel();
+    else {
+      // Буква на месте в начале и в середине круга.
+      const half = (at.progress ?? 0) <= 0.5 ? 0.5 : 1;
+      wave.effect?.updateTiming({ iterations: at.currentIteration + half });
+    }
+  }
+  return left('.ld-w');
+}
+
+/** Логотип на экране; убранный (вышли из кинотеки) собирается заново. */
+function show(on: HTMLElement) {
+  // Вход бывает нужен, и пока загрузка ещё тает: логотип проступает обратно.
+  on.classList.remove('out');
+  if (on.isConnected) return;
+  document.body.append(on);
+  // Вставленный заново элемент браузер анимирует с начала: и волну, которую останавливали.
+  for (const letter of parts('.ld-w')) letter.style.animationDelay = '';
+  calm = false;
+}
+
+/** Ещё неизвестно, что показать. */
+export function showLoader(): void {
+  turn++;
   if (!loader) return;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  void ready
-    .then(() => wait((still ? 0 : INTRO) - performance.now()))
-    .then(frame)
-    .then(() => Promise.race([document.fonts.ready, wait(FONTS)]))
-    .then(frame)
-    .then(() => {
-      loader.classList.add('out');
-      setTimeout(() => loader.remove(), GONE);
-    });
+  show(loader);
+  startWave();
+}
+
+/**
+ * Экран входа: волны нет, логотип приподнимается одним движением с последней буквой. Вместе
+ * с ним, по классу `login`, проступает поле (`.login-form` в index.css).
+ */
+export async function showLogin(): Promise<void> {
+  const mine = ++turn;
+  if (!loader) return;
+  show(loader);
+  await sleep(Math.max(stopWave(), left('.ld-l') - LAP));
+  if (turn === mine) loader.classList.add('login');
+}
+
+/**
+ * Загрузка уходит, когда первый экран цел: данные, картинки на виду и шрифты. Не раньше, чем
+ * логотип собрался, иначе он только мигнул бы.
+ */
+export async function hideLoader(services: Services): Promise<void> {
+  const mine = ++turn;
+  if (!loader?.isConnected) return;
+  let settled: Promise<void> | undefined;
+  if (loader.classList.contains('login')) {
+    loader.classList.remove('login');
+    settled = sleep(left('.ld-logo') + PAUSE);
+    // Едет слово целиком, буквы стоят. Главная готова сразу — волны не будет вовсе.
+    stopWave();
+    void settled
+      .then(() => sleep(STILL))
+      .then(() => {
+        if (turn === mine && !loader.classList.contains('out')) startWave();
+      });
+  } else startWave();
+  await firstScreen(services);
+  await Promise.all([
+    Promise.race([document.fonts.ready, sleep(FONTS)]),
+    picturesReady(services),
+    settled,
+  ]);
+  await sleep(left('.ld-l'));
+  if (turn !== mine) return;
+  // Тает спокойно: волна, которая ещё не началась, посреди ухода уже не побежит.
+  stopWave();
+  loader.classList.add('out');
+  await sleep(GONE);
+  if (turn === mine) loader.remove();
 }

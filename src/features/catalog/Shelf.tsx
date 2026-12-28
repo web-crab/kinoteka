@@ -1,7 +1,7 @@
-import type { Shelf } from '../../shared/domain/shelves';
+import { Link, type LinkProps } from '@tanstack/react-router';
+import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import { PlaceLink } from './PlaceLink';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -40,33 +40,40 @@ function Arrow() {
 }
 
 /**
- * Полка главной: название, ссылкой со стрелкой, если в каталоге есть такой же список; под
- * ним ряд из пяти карточек, который листается вбок там, где пять не помещаются. Пульт
+ * Полка — на главной и «Похожее» фильма: название, ссылкой со стрелкой, если есть весь
+ * список; под ним ряд из пяти карточек, который листается вбок там, где пять не помещаются. Пульт
  * ходит по карточкам, ряд едет за фокусом.
  */
-export function ShelfRow(props: { shelf: Shelf }) {
-  const { shelf } = props;
+export function ShelfRow(props: {
+  name: string;
+  cards: readonly Card[];
+  to?: LinkProps;
+  /** Виденное приглушено (`TitleCard`). */
+  dimSeen?: boolean;
+  className?: string;
+}) {
+  const { name, to } = props;
   return (
-    <section aria-label={shelf.name}>
+    <section aria-label={name} className={props.className}>
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
-        {shelf.to ? (
-          <PlaceLink
-            to={shelf.to}
+        {to ? (
+          <Link
+            {...to}
             className="group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-md px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
           >
-            <span className="truncate">{shelf.name}</span>
+            <span className="truncate">{name}</span>
             <Arrow />
-          </PlaceLink>
+          </Link>
         ) : (
-          <span className="block truncate">{shelf.name}</span>
+          <span className="block truncate">{name}</span>
         )}
       </h3>
       {/* Поле и отступ против него — место для рамки фокуса карточки, которую срезал бы ряд с
           прокруткой; по бокам ряд уходит под края страницы. */}
       <div className="-mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] lg:-mx-6 lg:scroll-px-6 lg:px-6 @min-[444px]:gap-3 @min-[608px]:gap-4 @min-[904px]:gap-5 @min-[1144px]:gap-6 [&::-webkit-scrollbar]:hidden">
-        {shelf.cards.map((card) => (
+        {props.cards.map((card) => (
           <div key={card.item.id} className={CARD}>
-            <TitleCard card={card} sizes={SIZES} />
+            <TitleCard card={card} sizes={SIZES} dimSeen={props.dimSeen} />
           </div>
         ))}
       </div>

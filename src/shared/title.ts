@@ -1,11 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCatalog, useCfg } from '../app/context';
+import { useCatalog } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { comingEpisodes, dayOf } from './domain/schedule';
-import { similarOf, similarPool } from './domain/similar';
 import type { Item, Kind, Media } from './domain/types';
 import { newsOf, type News } from './follow/news';
 import { useFollowFile } from './follow/queries';
@@ -17,7 +16,7 @@ import {
   isNew,
   newsFor,
 } from './follow/rule';
-import { useOwnedAt } from './owned';
+import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
 import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
 import {
@@ -25,36 +24,33 @@ import {
   useSeasonWindow,
   useTitleWindow,
 } from './tmdb/windowQueries';
+import { useTrouble, type Trouble } from './trouble';
 
-const NO_STILLS: readonly string[] = [];
+const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
 const NO_NEWS: News = {};
 
-/** Всё, что показывает окно фильма или сериала, готовое к отрисовке. */
+/** Всё, что показывает окно фильма, готовым к отрисовке. */
 export interface Title {
-  /** Запись каталога со списком и тегами; у несохранённой — нет. */
+  /** Запись каталога со списком и тегами; у несохранённого её нет. */
   mine: Item | undefined;
   /**
-   * Запись, которую показывает окно: из каталога; после корзины — последняя из него (список
-   * вернёт её такой же); запись карточки, с которой открыли окно, с типом TMDB, когда он
-   * ответит; запись из ответа TMDB.
+   * Запись, которую показывает окно: из каталога; после корзины — последняя, что была (список
+   * вернёт фильм таким же); от карточки, с которой окно открыли, — с типом TMDB, когда он
+   * ответит; от самого TMDB.
    */
   base: Item | undefined;
-  /** Что показывает карточка записи: оценка, награда, место в топе, годы, длина, жанры. */
+  /** То же, что на карточке: оценка, награда, место в топе, годы, длина, жанры. */
   card: Card | null;
-  /** Ответ TMDB: нет, пока не пришёл, без ключа и после ошибки. */
+  /** Ответ TMDB: нет, пока он не пришёл, без ключа и после ошибки. */
   data: TitleWindow | undefined;
-  noKey: boolean;
-  /** Текст ошибки TMDB. */
-  error: string | null;
-  /** «Все части», свои записи — со списками. */
+  /** Почему его нет и не будет; null — он есть или ещё в пути. */
+  trouble: Trouble | null;
+  /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
-  /**
-   * «Похожее»: как только прочитана память, сразу в своём порядке; без записей, которые были в
-   * каталоге, когда ответил TMDB.
-   */
-  similar: readonly Card[];
-  /** Идущий сериал: серии, что впереди сегодня, ближайшая первой; иначе []. */
+  /** Память прочитана, или её нет: «Похожее» можно выбирать по оценкам. */
+  ready: boolean;
+  /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
   coming: readonly Episode[];
   /** Что вышло и что впереди — из ответа окна, свежее файла; без ответа пусто. */
   news: News;
@@ -72,21 +68,21 @@ export interface Title {
 }
 
 /**
- * Окно фильма или сериала: запись, её карточка, ответ TMDB и карточки блоков. `passed` —
- * запись, которую передала открывшая окно карточка.
+ * Окно фильма или сериала: запись, её карточка, ответ TMDB и карточки разделов.
+ * `passed` — запись от карточки, с которой окно открыли.
  */
 export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
-  const noKey = !useCfg().tmdb;
   const details = useTitleWindow(media, id);
+  const trouble = useTrouble(details);
   const data = details.data;
   const mine = itemOf(catalog, itemId);
   const [kept, setKept] = useState(mine);
   if (mine && mine !== kept) setKept(mine);
   const fromCard = passed?.id === itemId ? passed : undefined;
-  // Новая запись берёт тип TMDB, откуда бы её ни открыли: карточка топа даёт тип своего топа,
-  // по жанрам IMDb (21.12). Пока TMDB не ответил или без него — тип карточки.
+  // Новая запись берёт тип TMDB, откуда бы её ни открыли: карточка топа даёт тип своего
+  // топа, по жанрам IMDb (21.12). Пока TMDB не ответил или без него — тип карточки.
   const typed =
     fromCard && data && fromCard.kind !== data.item.kind
       ? { ...fromCard, kind: data.item.kind }
@@ -94,17 +90,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
-  // Записи каталога на момент ответа TMDB: сохранённая из «Похожего» остаётся на месте.
-  const owned = useOwnedAt(data);
-  const pool = useCards(
-    data
-      ? similarPool(data.similar, [
-          ...data.parts,
-          ...[...owned].map((ownId) => ({ id: ownId })),
-        ])
-      : [],
-    { status: true },
-  );
+  const ready = useMemory().settled;
   const today = dayOf(new Date());
   const news = data ? newsOf(media, data.dates, today) : NO_NEWS;
   const filed = useFollowFile().file?.titles[itemId];
@@ -136,10 +122,9 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     base,
     card,
     data,
-    noKey,
-    error: details.isError ? details.error.message : null,
+    trouble,
     parts,
-    similar: pool.ready ? similarOf(pool.cards) : [],
+    ready,
     coming: data?.episodes.length
       ? comingEpisodes(data.episodes, today)
       : NO_EPISODES,
@@ -158,8 +143,8 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 }
 
 /**
- * Сезон, выбранный в окне сериала: его описание и состав. null, пока никакой не выбран, пока он
- * в пути и если не пришёл: на экране остаётся сериальное.
+ * Выбранный в окне сериала сезон: его описание и актёры. null, пока сезон не выбран, пока он
+ * в пути и если не пришёл: на экране остаётся то, что у самого сериала.
  */
 export function useSeason(
   id: number,
@@ -168,21 +153,39 @@ export function useSeason(
   return useSeasonWindow(id, season).data ?? null;
 }
 
-/** Кадры записи для их просмотрщика: только ответ TMDB, без карточек. */
+/** Кадры фильма для их просмотра: только ответ TMDB, без карточек. */
 export function useStills(media: Media, id: number): readonly string[] {
-  return useTitleWindow(media, id).data?.stills ?? NO_STILLS;
+  return useTitleWindow(media, id).data?.stills ?? NO_PICTURES;
 }
 
-/** Номер трейлера на YouTube; '' — нет его или TMDB ещё не ответил. */
+/**
+ * Постеры фильма для их просмотра, главный первым. Постер шапки — из каталога или от карточки
+ * (`passed`) — у TMDB мог смениться или не войти в список: тогда первым стоит он, чтобы
+ * просмотр открывался с него.
+ */
+export function usePosters(
+  media: Media,
+  id: number,
+  passed?: Item,
+): readonly string[] {
+  const itemId = `${media}:${id}`;
+  const mine = itemOf(useCatalog().catalog, itemId);
+  const posters = useTitleWindow(media, id).data?.posters;
+  if (!posters) return NO_PICTURES;
+  const shown = (mine ?? (passed?.id === itemId ? passed : undefined))?.poster;
+  return shown && !posters.includes(shown) ? [shown, ...posters] : posters;
+}
+
+/** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */
 export function useTrailer(media: Media, id: number): string {
   return useTitleWindow(media, id).data?.trailer ?? '';
 }
 
 /**
- * Тип, с которым карточка сохраняет свою запись: тип TMDB, откуда бы ни сохраняли (21.12). У
- * карточки топа тип IMDb (`imdbKind`): спрашивается окно записи — из кэша, если наведение или
- * фокус его уже загрузили (окно тогда открывается сразу). Без TMDB или при его ошибке — тип
- * карточки.
+ * Тип, с которым карточка сохраняет фильм: тип TMDB, откуда бы ни сохраняли (21.12). У
+ * карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
+ * уже загрузили наведение или фокус (тогда и окно откроется сразу). Без TMDB или при его
+ * ошибке — тип карточки.
  */
 export function useSavedKind(): (card: Card) => Promise<Kind> {
   const client = useQueryClient();

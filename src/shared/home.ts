@@ -5,7 +5,7 @@ import type { Card } from './domain/card';
 import { chance } from './domain/dice';
 import { visibleItems } from './domain/filters';
 import { shelves, type Shelf } from './domain/shelves';
-import type { Item, View } from './domain/types';
+import type { Item } from './domain/types';
 import { seasonsOnly } from './follow/rule';
 import { useFollowing } from './following';
 import { useMemory } from './memory/queries';
@@ -18,8 +18,6 @@ import { titleOptions } from './tmdb/windowQueries';
  * записи при каждом возврате на главную и другие после перезагрузки.
  */
 const SEED = Math.floor(Math.random() * 2 ** 32);
-
-const LATER: View = { st: 'later', kd: 'all' };
 
 export interface Home {
   /** Карусель: новое, затем случайные записи; пусто, пока не прочитана память. */
@@ -34,14 +32,14 @@ export interface Home {
  * Главная: «Напотом» каруселью и полками (`shelves`) и общий топ-250 без записей каталога.
  * Всё из каталога и памяти, не спрашивая TMDB. Новое из «Ждётся» (любой список) ведёт
  * карусель, невышедшего нет ни на полках, ни среди случайных слайдов; файла «Ждётся»
- * страница не ждёт: пришёл — обновилась. Случайный порядок один до перезагрузки
+ * страница не ждёт (ждёт экран загрузки): пришёл — обновилась. Случайный порядок один до перезагрузки
  * сайта (`SEED`). Запись, добавленная с полки топа, остаётся на месте со своим списком на
  * карточке, а на полки «Напотом» попадает, когда страницу откроют снова.
  */
 export function useHome(): Home {
   const { catalog } = useCatalog();
   const { memory, settled } = useMemory();
-  const { cards } = useCards(visibleItems(catalog, LATER));
+  const { cards } = useCards(visibleItems(catalog, { status: 'later' }));
   const { list, unreleased } = useFollowing();
   // Новость на этих карточках ставит сама `useCards`. Мест в карусели пять: новые сезоны
   // «Смотрено» их не занимают, они в «Ждётся» и плашкой на карточке.

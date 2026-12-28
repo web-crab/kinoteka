@@ -31,8 +31,7 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
     status: 'later',
     title: 'Матрица: Перезагрузка',
   });
-  expect(router.state.location.pathname).toBe('/');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(router.state.location.pathname).toBe('/search');
   // Карточка осталась на месте, уголок нажат.
   const pressed = within(region('Все результаты')).getByRole('button', {
     name: later('Матрица: Перезагрузка'),
@@ -113,7 +112,9 @@ const TOP = 30_000;
 it(
   "«Напотом» on a top's card: the record takes TMDB's type, not its top's; without TMDB's answer, the card's",
   async () => {
-    const { user, backend, services } = await renderApp({ path: '/?top=film' });
+    const { user, backend, services } = await renderApp({
+      path: '/top?kind=film',
+    });
     // Здесь TMDB считает «Форрест Гамп» мультфильмом, а жанры IMDb — фильмом.
     const tmdb = backend.tmdb(TEST_CFG)!;
     const real = tmdb.details.bind(tmdb);

@@ -204,19 +204,17 @@ describe('mapTitleWindow', () => {
     );
   });
 
-  it('similar keeps every title once, recommendations first', () => {
+  it("recommendations stay in TMDB's order", () => {
     const raw = movie();
-    const many = Array.from({ length: 30 }, (_, i) => ({
-      id: 1000 + i,
-      media_type: 'movie',
-      title: `Фильм ${i}`,
-    }));
-    raw.recommendations = { results: [many[0]!, many[1]!] };
-    raw.similar = { results: many };
-    const ids = mapTitleWindow(raw, 'movie').similar.map((i) => i.tmdb);
-    expect(ids).toHaveLength(30);
-    expect(new Set(ids).size).toBe(30);
-    expect(ids.slice(0, 3)).toEqual([1000, 1001, 1002]);
+    raw.recommendations = {
+      results: [2, 1, 3].map((id) => ({ id, title: `Фильм ${id}` })),
+    };
+    const { recommendations } = mapTitleWindow(raw, 'movie');
+    expect(recommendations.map((r) => r.item.id)).toEqual([
+      'movie:2',
+      'movie:1',
+      'movie:3',
+    ]);
   });
 
   it('episode time under or over an hour', () => {
@@ -261,6 +259,35 @@ describe('mapTitleWindow', () => {
     const series = mapTitleWindow(tv(), 'tv');
     expect(series.stills).toHaveLength(20);
     expect(series.stills[0]).toBe('/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg');
+  });
+
+  it('posters: the main one, the Russian ones, then the rest in TMDB order, each once', () => {
+    expect(mapTitleWindow(movie(), 'movie').posters).toEqual([
+      '/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg',
+      '/poster-ru.jpg',
+      '/poster-en.jpg',
+      '/iLWzJxatuwwMT76dtMuwh3FEp2X.jpg',
+      '/cz2tKU9d9thHwgu2NvT4eDrf0vD.jpg',
+    ]);
+  });
+
+  it('posters: no more than 20; without images the main one, without it none', () => {
+    const raw = movie();
+    raw.poster_path = '/main.jpg';
+    raw.images = {
+      posters: Array.from({ length: 30 }, (_, i) => ({
+        file_path: `/${i}.jpg`,
+        iso_639_1: 'en',
+      })),
+    };
+    expect(mapTitleWindow(raw, 'movie').posters).toEqual([
+      '/main.jpg',
+      ...Array.from({ length: 19 }, (_, i) => `/${i}.jpg`),
+    ]);
+    delete raw.images;
+    expect(mapTitleWindow(raw, 'movie').posters).toEqual(['/main.jpg']);
+    raw.poster_path = null;
+    expect(mapTitleWindow(raw, 'movie').posters).toEqual([]);
   });
 
   it('stills: no more than 20; none without images', () => {

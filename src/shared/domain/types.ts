@@ -32,12 +32,6 @@ export interface Catalog {
   [extra: string]: unknown;
 }
 
-/** Список и тип: что каталог показывает или показывал последним. */
-export interface View {
-  st: Status;
-  kd: KindFilter;
-}
-
 export interface Cfg {
   tmdb: string;
   gh: string;

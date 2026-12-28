@@ -1,19 +1,17 @@
+import { Link } from '@tanstack/react-router';
 import { Hourglass } from 'lucide-react';
-import { useCatalogPlace } from '../../app/context';
-import { pickWait } from '../../shared/domain/place';
 import { useFollowing } from '../../shared/following';
 import { cx } from '../../shared/lib/cx';
-import { BAR_TAB, PlaceLink, SIDE_ROW } from './PlaceLink';
+import { BAR_TAB, SIDE_ROW } from './navRows';
 
 /**
  * «Ждётся» над «Топ-250» в левой колонке, на компьютере: сколько нового — коралловым, затем
  * сколько записей всего, как у статусов. Часы коралловые, только когда есть новое.
  */
 export function WaitRow() {
-  const place = useCatalogPlace();
   const { list, fresh } = useFollowing();
   return (
-    <PlaceLink to={pickWait(place)} current={place.wait} className={SIDE_ROW}>
+    <Link to="/wait" className={SIDE_ROW}>
       <Hourglass
         aria-hidden="true"
         size={18}
@@ -31,7 +29,7 @@ export function WaitRow() {
         </span>
       )}{' '}
       <span className="text-sm text-mauve-400">{list.length}</span>
-    </PlaceLink>
+    </Link>
   );
 }
 
@@ -40,14 +38,9 @@ export function WaitRow() {
  * край отделяет её от коралловых часов открытого списка.
  */
 export function WaitTab() {
-  const place = useCatalogPlace();
   const { fresh } = useFollowing();
   return (
-    <PlaceLink
-      to={pickWait(place)}
-      current={place.wait}
-      className={cx(BAR_TAB, 'lg:hidden')}
-    >
+    <Link to="/wait" className={cx(BAR_TAB, 'lg:hidden')}>
       <span className="relative flex-none">
         <Hourglass
           aria-hidden="true"
@@ -62,6 +55,6 @@ export function WaitTab() {
         )}
       </span>
       <span className="max-w-full truncate">Ждётся</span>
-    </PlaceLink>
+    </Link>
   );
 }

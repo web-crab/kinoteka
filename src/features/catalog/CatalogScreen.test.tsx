@@ -18,24 +18,24 @@ function expectCards(names: string[]) {
 }
 
 it('the order is in the address: the best first, then back to the last changed first', async () => {
-  const { user, router } = await renderApp({ view: { st: 'liked' } });
+  const { user, router } = await renderApp({ path: '/liked' });
   await user.click(screen.getByRole('button', { name: 'Недавние' }));
   await user.click(tab('Лучшие'));
   expectCards(['Аркейн 2021–2024', 'Бойцовский клуб 1999', 'Матрица 1999']);
-  expect(router.state.location.search).toEqual({ st: 'liked', by: 'score' });
+  expect(router.state.location.search).toEqual({ by: 'score' });
   // Выбор сделан: меню нет, фокус вернулся на его кнопку.
   expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Лучшие' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'Лучшие' }));
   await user.click(tab('Недавние'));
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
-  expect(router.state.location.search).toEqual({ st: 'liked' });
+  expect(router.state.location.search).toEqual({});
 });
 
 // Пространственная навигация браузера берёт ближайшее в сторону стрелки, а карточка под
 // открытым меню ближе следующего пункта меню: ↓ уводила из меню.
 it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its choices", async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ path: '/liked' });
   const button = screen.getByRole('button', { name: 'Недавние' });
   await user.click(button);
   const [first, second] = within(
@@ -85,19 +85,17 @@ it('clicking a card opens /kinoteka/movie/603 with the item in history.state', a
   await user.click(tab('Топчик 3'));
   await user.click(cards()[0]!);
   await waitFor(() =>
-    expect(router.state.location.publicHref).toBe(
-      '/kinoteka/movie/603?st=liked',
-    ),
+    expect(router.state.location.publicHref).toBe('/kinoteka/movie/603'),
   );
   expect(router.state.location.state).toMatchObject({
-    __TSR_index: 1,
+    __TSR_index: 2,
     item: { id: 'movie:603', title: 'Матрица' },
   });
 });
 
 it('the gear opens the settings', async () => {
   const { user, router } = await renderApp();
-  await user.click(screen.getByRole('button', { name: 'Настройки' }));
+  await user.click(screen.getByRole('link', { name: 'Настройки' }));
   expect(router.state.location.pathname).toBe('/settings');
   expect(
     await screen.findByRole('heading', { name: 'Настройки' }),
@@ -105,7 +103,7 @@ it('the gear opens the settings', async () => {
 });
 
 it('the search is a place like a list: no list and no tag is current', async () => {
-  const { user } = await renderApp({ view: { st: 'liked' } });
+  const { user } = await renderApp({ path: '/liked' });
   const search = screen.getByRole('searchbox', { name: 'Поиск' });
   await user.type(search, 'мат');
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
@@ -115,31 +113,14 @@ it('the search is a place like a list: no list and no tag is current', async () 
   expect(search).toHaveFocus();
   await user.type(search, 'мат');
   await user.click(tab('Смотрено 2'));
-  // Поле держит текст до возврата в поиск; список — не поиск.
-  expect(search).toHaveValue('мат');
-  expect(tab('Смотрено 2')).toHaveAttribute('aria-current', 'page');
-  await user.click(search);
-  expect(tab('Смотрено 2')).not.toHaveAttribute('aria-current');
-  expect(
-    await screen.findByRole('region', { name: 'Добавлено' }),
-  ).toBeVisible();
-});
-
-it('on a list «Очистить» empties the field and stays on the list', async () => {
-  const { user, router } = await renderApp({ view: { st: 'liked' } });
-  const search = screen.getByRole('searchbox', { name: 'Поиск' });
-  await user.type(search, 'мат');
-  await user.click(tab('Топчик 3'));
-  expect(search).toHaveValue('мат');
-  await user.click(screen.getByRole('button', { name: 'Очистить' }));
+  // Запрос остаётся в своём шаге истории: вне поиска поле пустое.
   expect(search).toHaveValue('');
-  expect(tab('Топчик 3')).toHaveAttribute('aria-current', 'page');
-  expect(router.state.location.search).toEqual({ st: 'liked' });
+  expect(tab('Смотрено 2')).toHaveAttribute('aria-current', 'page');
 });
 
 it('Tab in the header reaches the settings last, after the lists and the tags', async () => {
   await renderApp({ path: '/' });
-  const settings = await screen.findByRole('button', { name: 'Настройки' });
+  const settings = await screen.findByRole('link', { name: 'Настройки' });
   const newTag = screen.getByRole('button', { name: 'Новый тег' });
   expect(
     newTag.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,

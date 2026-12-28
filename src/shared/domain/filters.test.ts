@@ -5,7 +5,6 @@ import type { Item } from './types';
 import {
   countByStatus,
   kindCounts,
-  normalizeView,
   searchCatalog,
   tagLabel,
   tagLists,
@@ -26,24 +25,20 @@ describe('sections', () => {
     });
   });
 
-  it('shows the titles of a list, of its type, newest first', () => {
-    expect(visibleItems(c, { st: 'liked', kd: 'all' }).map((i) => i.id)).toEqual(
-      ['movie:603', 'movie:550', 'tv:94605'],
-    );
-    expect(
-      visibleItems(c, { st: 'liked', kd: 'film' }).map((i) => i.id),
-    ).toEqual(['movie:603', 'movie:550']);
+  it('shows the titles of a list, newest first', () => {
+    expect(visibleItems(c, { status: 'liked' }).map((i) => i.id)).toEqual([
+      'movie:603',
+      'movie:550',
+      'tv:94605',
+    ]);
   });
 
   it('a tag is a list of its own: its titles of every list, newest first', () => {
-    const friends = 'с друзьями';
-    expect(
-      visibleItems(c, { st: 'liked', kd: 'all' }, friends).map((i) => i.id),
-    ).toEqual(['movie:550', 'movie:129']);
-    // Тип сужает её, как и список.
-    expect(
-      visibleItems(c, { st: 'liked', kd: 'cartoon' }, friends).map((i) => i.id),
-    ).toEqual(['movie:129']);
+    const list = { status: null, tag: 'с друзьями' };
+    expect(visibleItems(c, list).map((i) => i.id)).toEqual([
+      'movie:550',
+      'movie:129',
+    ]);
   });
 
   it('tags as lists: every one, an empty one too, with its titles of the whole catalog; shown with a capital letter', () => {
@@ -69,7 +64,7 @@ describe('sections', () => {
     newer.items.find((i) => i.id === 'movie:4935')!.added =
       '2027-01-01T00:00:00.000Z';
     const first = (from: typeof c) =>
-      visibleItems(from, { st: 'later', kd: 'all' })[0]!.id;
+      visibleItems(from, { status: 'later' })[0]!.id;
     expect(first(newer)).toBe('movie:4935');
     expect(first(c)).not.toBe('movie:4935');
   });
@@ -98,24 +93,6 @@ describe('searchCatalog', () => {
       'movie:550',
     ]);
     expect(searchCatalog(items, '   ', 'all')).toEqual([]);
-  });
-});
-
-describe('view', () => {
-  it('normalizes stored views', () => {
-    expect(normalizeView({ st: 'liked', kd: 'all' })).toEqual({
-      st: 'liked',
-      kd: 'all',
-    });
-    expect(normalizeView({ st: 'bogus', kd: 1 })).toEqual({
-      st: 'later',
-      kd: 'all',
-    });
-    expect(normalizeView(null)).toEqual({ st: 'later', kd: 'all' });
-    // Выбор тегов из старого вида, когда они сужали список, отбрасывается.
-    expect(
-      normalizeView({ st: 'liked', kd: 'film', tg: ['a'], nt: true }),
-    ).toEqual({ st: 'liked', kd: 'film' });
   });
 });
 

@@ -1,11 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { tmdbOf } from '../shared/sources';
 import { titleOptions } from '../shared/tmdb/windowQueries';
 import { createTestServices, renderAppWith, TEST_CFG } from '../test/renderApp';
 import { forDisk, VERSION } from './queryCache';
 
-// IndexedDB as idb-keyval sees it: the copy of the query cache answers when the test says.
+// IndexedDB, какой её видит idb-keyval: копия кэша отвечает, когда скажет тест.
 const idb = vi.hoisted(() => ({
   data: new Map<string, unknown>(),
   answer: (): void => {},
@@ -29,11 +29,11 @@ vi.mock('idb-keyval', () => ({
 beforeEach(() => idb.data.clear());
 afterEach(() => vi.restoreAllMocks());
 
-/** The window's cast: only TMDB's answer has it, the catalog's record does not. */
+/** Актёры страницы: они есть только в ответе TMDB, у записи каталога их нет. */
 const cast = (timeout?: number) =>
   screen.findByRole('region', { name: 'В ролях' }, { timeout });
 
-/** The disk's copy of the cache with «Матрица» opened in it. */
+/** Копия кэша на диске, где открывали «Матрицу». */
 async function copyWithMatrix() {
   const { services } = createTestServices();
   const options = titleOptions(tmdbOf(services)!, 'movie', 603);
@@ -48,15 +48,12 @@ async function copyWithMatrix() {
   };
 }
 
-it('the app renders before the disk answers; a window kept there opens from it, TMDB not asked', async () => {
+it('the app renders before the disk answers; a page kept there opens from it, TMDB not asked', async () => {
   idb.data.set('kt-dev.cache', await copyWithMatrix());
   const { services, backend } = createTestServices({ persist: true });
   const details = vi.spyOn(backend.tmdb(TEST_CFG)!, 'details');
-  // Over a list: the home page's shelves wait for the memory, a list's cards for nothing.
-  await renderAppWith(services, { path: '/movie/603?st=liked' });
-  expect(
-    within(screen.getByRole('main')).getAllByRole('link').length,
-  ).toBeGreaterThan(0);
+  await renderAppWith(services, { path: '/movie/603' });
+  expect(screen.getByRole('heading', { name: 'Матрица' })).toBeVisible();
   await new Promise((done) => setTimeout(done, 50));
   expect(screen.queryByRole('region', { name: 'В ролях' })).toBeNull();
   expect(details).not.toHaveBeenCalled();

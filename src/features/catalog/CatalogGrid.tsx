@@ -1,29 +1,30 @@
-import { WindowList } from '../../app/WindowLink';
+import { TitleList } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { TitleCard } from './TitleCard';
+import { GhostCard, TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
 
 const cardKey = (card: Card) => card.item.id;
 
 /**
- * Titles as cards in the grid of the list, as `useCards` made them. With a name: a section
- * under a small heading, nothing without titles (the blocks of a window). `long`: a list of
- * the page that may hold hundreds (a list, the search in the catalog): only the rows near
- * the screen are drawn.
+ * Записи карточками в сетке списка, готовые от `useCards`. С именем — раздел под небольшим
+ * заголовком, без записей его нет (блоки страницы фильма). `long` — список, в котором бывают
+ * сотни (статус, тег, свои записи в поиске): рисуются только ряды у экрана.
  */
 export function CatalogGrid(props: {
   cards: readonly Card[];
   name?: string;
-  /** The id of the title whose window is open: its card is dimmed and opens nothing. */
+  /** Id записи открытой страницы: её карточка приглушена и ничего не открывает. */
   current?: string;
-  /** A card opens its title in place of the window open now: «Назад» skips them all. */
+  /** Карточка открывает запись вместо открытой: «Назад» минует их все. */
   replace?: boolean;
   onOpen?(item: Item): void;
   long?: boolean;
-  /** Titles already seen are dimmed (`TitleCard`). */
+  /** Сколько записей ещё в пути: у `long` в конце столько же заглушек. */
+  ghosts?: number;
+  /** Виденное приглушено (`TitleCard`). */
   dimSeen?: boolean;
 }) {
   const card = (c: Card) => (
@@ -37,18 +38,21 @@ export function CatalogGrid(props: {
       dimSeen={props.dimSeen}
     />
   );
-  // The cards' windows get arrows to the other titles of this grid.
+  // У страниц карточек — стрелки к другим записям этой сетки.
   const ids = props.cards.map(cardKey);
   if (props.long) {
     return (
-      <WindowList ids={ids}>
+      <TitleList ids={ids}>
         <VirtualGrid
-          items={props.cards}
-          keyOf={cardKey}
+          items={[
+            ...props.cards,
+            ...Array.from({ length: props.ghosts ?? 0 }, (_, i) => i),
+          ]}
+          keyOf={(c) => (typeof c === 'number' ? `ghost-${c}` : cardKey(c))}
           className={GRID}
-          render={card}
+          render={(c) => (typeof c === 'number' ? <GhostCard /> : card(c))}
         />
-      </WindowList>
+      </TitleList>
     );
   }
   if (props.name) {
@@ -67,8 +71,8 @@ export function CatalogGrid(props: {
     );
   }
   return (
-    <WindowList ids={ids}>
+    <TitleList ids={ids}>
       <div className={GRID}>{props.cards.map(card)}</div>
-    </WindowList>
+    </TitleList>
   );
 }

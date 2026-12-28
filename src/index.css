@@ -28,10 +28,6 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
-  html:has(dialog[open]),
-  html:has(.window) {
-    overflow: hidden;
-  }
   body {
     margin: 0;
     background: var(--color-mauve-950);
@@ -80,44 +76,37 @@
 }
 
 @layer components {
-  /* Окно фильма или человека: на телефоне весь экран, от 1024 px — рядом с левой колонкой. */
-  .window {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    overflow-y: auto;
-    /* Только по вертикали: contain по x не пустил бы жест трекпада к «Назад» браузера. */
-    overscroll-behavior-y: contain;
-    background: var(--color-mauve-950);
+  /* Страница фильма или человека. На телефоне — от самого верха экрана, под строку состояния:
+     отступ body она забирает себе. */
+  .page {
+    position: relative;
+    min-height: 100dvh;
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    overflow-x: clip;
     /* Телефон: высота кадра над шапкой и отступ шапки под ним (`TitlePage`): меняются
        вместе, название лежит на тёмном низе кадра. */
     --frame-height: calc(56.25vw + 40px);
     --frame-room: 35vw;
   }
-  @media (min-width: 1024px) {
-    .window {
-      left: 248px;
-    }
+  /* Полоса у верха страницы, когда шапка прокручена: въезжает. */
+  .page-bar {
+    animation: page-bar-in 160ms ease-out;
   }
-  /* Полоса у верха окна, когда шапка прокручена: въезжает. */
-  .window-bar {
-    animation: window-bar-in 160ms ease-out;
-  }
-  @keyframes window-bar-in {
+  @keyframes page-bar-in {
     from {
       transform: translateY(-100%);
       opacity: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .window-bar {
+    .page-bar {
       animation: none;
     }
   }
-  /* Кадр за шапкой окна: на телефоне над ней, шире — справа от слов. Гаснет он маской: цвета
+  /* Кадр за шапкой фильма: на телефоне над ней, шире — справа от слов. Гаснет он маской: цвета
      страницы она не знает, и смена палитры её не касается. Телевизору она ничего не стоит
      (замер 21.12.2026). Ступени идут по плавной кривой, поэтому края кадра не видно. */
-  .window-backdrop {
+  .page-backdrop {
     /* Вниз кадр гаснет долго и к концу всё медленнее: на светлом песке короткий переход
        виден полосой. */
     --down: linear-gradient(
@@ -142,18 +131,12 @@
        держит отступ шапки (`--frame-room`). */
     mask-image: var(--down);
   }
-  .window-backdrop img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 25%;
-  }
   /* Шире телефона кадр справа, и гасит его не доля ширины, а край слов (`--words`, от левого
      края кадра): слова занимают почти одно и то же место на любом экране, и правее них кадр
-     чистый. Проценты в `--words` — от ширины кадра: он начинается с 30 % окна, поэтому на
+     чистый. Проценты в `--words` — от ширины кадра: он начинается с 30 % страницы, поэтому на
      широком экране слова кончаются ближе к его началу. */
   @media (min-width: 640px) {
-    .window-backdrop {
+    .page-backdrop {
       --words: calc(510px - 26%);
       --tail: max(280px, 26%);
       left: 30%;
@@ -174,7 +157,7 @@
     }
   }
   @media (min-width: 1024px) {
-    .window-backdrop {
+    .page-backdrop {
       /* Второе число — для очень широкого экрана: страница там стоит посередине, и слова
          уходят от края вправо. */
       --words: max(525px - 14%, 28.6% - 90px);
@@ -196,10 +179,10 @@
   }
   /* Здесь под стеклом ровный фон, размывать нечего, а липкая полоса считала бы размытие на
      каждом кадре прокрутки. */
-  .window-bar .glass {
+  .page-bar .glass {
     backdrop-filter: none;
   }
-  /* Листы: прозрачный <dialog> во весь экран, панель внизу (от 700 px — посередине). */
+  /* <dialog> во весь экран: кадры, фото, трейлер, заставка. */
   .sheet {
     position: fixed;
     inset: 0;
@@ -216,31 +199,50 @@
   }
   .sheet[open] {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
   }
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
-  /* Открывая лист, Chrome ставит фокус на панель с прокруткой: рамка вокруг всего листа не нужна. */
-  .sheet-panel:focus-visible {
-    outline: none;
+}
+
+/* Вне слоёв, как и стиль html в index.html: слой он перебил бы. Диалог ложится и на место
+   полосы прокрутки. */
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+/* Баннер похожего (`SimilarLead`): навели на него или встали внутри с пульта — кадр ближе, а
+   его свет на фоне ярче. На телефоне наведения нет: прилипшее после касания осталось бы
+   гореть. */
+.lead-shade {
+  opacity: 0.42;
+  transition: opacity 300ms ease-out;
+  will-change: opacity;
+}
+.lead:has(:focus-visible) .lead-shade {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .lead:hover .lead-shade {
+    opacity: 0;
   }
-  .sheet-panel {
-    width: min(560px, 100%);
-    max-height: 92dvh;
-    overflow: auto;
-    overscroll-behavior-y: contain;
-    border-radius: 20px 20px 0 0;
-    background: var(--color-mauve-900);
-    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+}
+.lead-link:active ~ * .lead-box {
+  scale: 0.99;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lead-frame {
+    transition: scale 300ms ease-out;
   }
-  @media (min-width: 700px) {
-    .sheet[open] {
-      align-items: center;
-    }
-    .sheet-panel {
-      border-radius: 20px;
+  .lead:has(:focus-visible) .lead-frame {
+    scale: 1.04;
+  }
+  @media (hover: hover) {
+    .lead:hover .lead-frame {
+      scale: 1.04;
     }
   }
 }
@@ -255,6 +257,10 @@
 .carousel-bar {
   transform: scaleX(0);
 }
+/* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
+body:has(> #loader:not(.out)) .carousel-bar {
+  animation-play-state: paused;
+}
 [inert] .carousel-bar {
   animation-play-state: paused;
 }
@@ -263,6 +269,19 @@
     transform: none;
     animation: carousel-bar 6s linear both;
   }
+}
+
+/* Поле входа проступает вслед за логотипом: ждёт, пока тот собран и приподнимается. */
+@keyframes login-form {
+  from {
+    opacity: 0;
+  }
+}
+.login-form {
+  animation: login-form 0.382s ease 0.236s backwards;
+}
+body:has(> #loader:not(.login)) .login-form {
+  animation-play-state: paused;
 }
 
 /* Вопрос на постере (`RemoveQuestion`): постер с плашками и уголком отступает, вопрос встаёт

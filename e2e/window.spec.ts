@@ -12,7 +12,7 @@ async function openMatrix(page: Page) {
     .getByRole('main')
     .getByRole('link', { name: /^Матрица 1999/ })
     .click();
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
@@ -24,7 +24,7 @@ test("a person's awards: on a computer down to the photo's bottom, on a phone a 
 }) => {
   await page.goto('person/2975');
   await login(page);
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   const cards = win
     .getByRole('region', { name: 'Награды' })
     .getByRole('listitem');
@@ -44,7 +44,7 @@ test("a person's awards: on a computer down to the photo's bottom, on a phone a 
   }
 });
 
-test('a film window: a list, a tag, a person with awards, back, Esc', async ({
+test("a film's page: a list, a tag, a person with awards, «Назад» twice", async ({
   page,
 }) => {
   const win = await openMatrix(page);
@@ -72,7 +72,6 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
   await expect(friends).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
-  await expect(win).toBeVisible();
   // Чип самой записи — ссылка на все записи с этим тегом; под открытым меню его не видно.
   await expect(
     win.getByRole('link', { name: 'С друзьями', exact: true }),
@@ -91,13 +90,12 @@ test('a film window: a list, a tag, a person with awards, back, Esc', async ({
       .getByRole('link', { name: /Дети мисс Эверс/ }),
   ).toBeVisible();
 
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/kinoteka\/liked$/);
 });
 
 test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of two on a phone), «Все» shows the rest', async ({
@@ -137,57 +135,47 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
   await expect(faces).toHaveCount(6);
 });
 
-test('on a computer the window stands right of the left column, which still works', async ({
+test('on a computer the page stands right of the left column, which still works', async ({
   page,
 }) => {
   test.skip(!wide(page), 'a computer');
   const win = await openMatrix(page);
   const box = await win.boundingBox();
-  expect(box).toMatchObject({ x: 248, y: 0, height: 800 });
-  const poster = await win.getByTestId('window-poster').boundingBox();
+  expect(box).toMatchObject({ x: 248, y: 0 });
+  const poster = await win.getByTestId('title-poster').boundingBox();
   const cast = await win.getByRole('region', { name: 'В ролях' }).boundingBox();
   expect(poster!.y).toBeLessThan(cast!.y);
 
   await statusTab(page, 'Напотом').click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?st=later$/);
+  await expect(page).toHaveURL(/\/kinoteka\/later$/);
   await expect(
     page.getByRole('main').getByRole('heading', { level: 2 }).first(),
   ).toHaveText(/^Напотом/);
 });
 
-test('on a phone the window covers the screen; Esc is a step back', async ({
+test('on a phone the page has the whole screen; «Назад» is a step back', async ({
   page,
 }) => {
   test.skip(wide(page), 'a phone');
   const win = await openMatrix(page);
   const box = await win.boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: 390 });
-  // Полоса списков внизу — под окном.
-  expect(
-    await page.evaluate(() =>
-      Boolean(
-        document
-          .elementFromPoint(195, innerHeight - 20)
-          ?.closest('[data-window]'),
-      ),
-    ),
-  ).toBe(true);
+  // Полосы списков внизу на ней нет.
+  await expect(page.getByRole('navigation', { name: 'Статусы' })).toBeHidden();
 
   await win.getByRole('link', { name: 'Лана Вачовски' }).click();
   await expect(
     win.getByRole('heading', { name: 'Лана Вачовски' }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/kinoteka\/liked$/);
 });
 
-test('a remote: Enter on a card opens its window, Esc brings the focus back to the card', async ({
+test('a remote: Enter on a card opens its page, «Назад» brings the focus back to the card', async ({
   page,
 }) => {
   await page.goto('');
@@ -198,16 +186,15 @@ test('a remote: Enter on a card opens its window, Esc brings the focus back to t
     .getByRole('link', { name: /^Матрица 1999/ });
   await card.focus();
   await page.keyboard.press('Enter');
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
   ).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(win).toBeHidden();
+  await page.goBack();
   await expect(card).toBeFocused();
 });
 
-test('the frames: the whole screen on a click, ← → and the sides (a swipe on a phone), Esc back to the window', async ({
+test('the frames: the whole screen on a click, ← → and the sides (a swipe on a phone), Esc back to the page', async ({
   page,
 }) => {
   const win = await openMatrix(page);
@@ -221,7 +208,7 @@ test('the frames: the whole screen on a click, ← → and the sides (a swipe on
   await expect(viewer.getByText('2 / 19')).toBeVisible();
   // У каждого кадра весь экран; на виду — открытый.
   const slide = (n: number) =>
-    viewer.locator('img[sizes="100vw"]').nth(n).locator('..');
+    viewer.locator('img:not([sizes="72px"])').nth(n).locator('..');
   const size = page.viewportSize()!;
   await expect(slide(1)).toBeInViewport({ ratio: 1 });
 
@@ -262,7 +249,7 @@ test('the open frames: a strip of all of them under the frame, as in Telegram; a
   const current = strip.locator('[aria-current]');
   await expect(current).toHaveAccessibleName('Кадр 3 из 19');
   // Под кадром, а не поверх него.
-  const slide = viewer.locator('img[sizes="100vw"]').nth(2).locator('..');
+  const slide = viewer.locator('img:not([sizes="72px"])').nth(2).locator('..');
   const frameBox = (await slide.boundingBox())!;
   const stripBox = (await strip.boundingBox())!;
   expect(stripBox.y).toBeGreaterThanOrEqual(frameBox.y + frameBox.height);
@@ -282,7 +269,7 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
   page,
 }) => {
   const win = await openMatrix(page);
-  const bar = win.getByRole('toolbar', { name: 'Шапка окна' });
+  const bar = win.getByRole('toolbar', { name: 'Шапка фильма' });
   await expect(bar).toHaveCount(0);
   await win.getByRole('region', { name: 'Кадры' }).scrollIntoViewIfNeeded();
   await expect(bar).toBeVisible();
@@ -291,7 +278,7 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
   // Когда она уже выехала.
   await expect(async () => {
     const box = (await bar.boundingBox())!;
-    expect(box.y).toBeCloseTo(panel.y, 0);
+    expect(box.y).toBeCloseTo(0, 0);
     expect(box.width).toBeCloseTo(panel.width, 0);
     expect(box.height).toBeLessThan(70);
   }).toPass();
@@ -307,10 +294,14 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
   await expect(bar).toHaveCount(0);
 });
 
-test('the arrows walk the list the window was opened from; Esc still closes the window', async ({
+test('the arrows walk the list the page was opened from; «Назад» still returns to the list', async ({
   page,
 }) => {
-  const win = await openMatrix(page);
+  await page.goto('liked');
+  await login(page);
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /^Матрица 1999/ }),
+  ).toBeVisible();
   const hrefs = await page
     .getByRole('main')
     .getByRole('link')
@@ -323,19 +314,20 @@ test('the arrows walk the list the window was opened from; Esc still closes the 
   const at = hrefs.findIndex((href) => href === '/movie/603');
   expect(at).toBeGreaterThanOrEqual(0);
   const next = hrefs[at + 1] ?? null;
-  const arrow = win.getByRole('button', {
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^Матрица 1999/ })
+    .click();
+  const arrow = page.getByRole('link', {
     name: next ? 'Следующая в списке' : 'Предыдущая в списке',
   });
   await arrow.click();
-  await expect(page).toHaveURL(
-    new RegExp(`${next ?? hrefs[at - 1]}\\?st=liked$`),
-  );
-  await page.keyboard.press('Escape');
-  await expect(win).toBeHidden();
-  await expect(page).toHaveURL(/\/kinoteka\/\?st=liked$/);
+  await expect(page).toHaveURL(new RegExp(`${next ?? hrefs[at - 1]}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/kinoteka\/liked$/);
 });
 
-test('the seasons of a series: one row of posters under the header, «Все» for the rest; a season shows its cast, «Назад» leaves the window', async ({
+test('the seasons of a series: one row of posters under the header, «Все» for the rest; a season shows its cast, «Назад» leaves the page', async ({
   page,
 }) => {
   await page.goto('');
@@ -345,7 +337,7 @@ test('the seasons of a series: one row of posters under the header, «Все» f
     .getByRole('main')
     .getByRole('link', { name: /^Игра престолов/ })
     .click();
-  const win = page.getByRole('dialog');
+  const win = page.getByRole('main');
   const seasons = win.getByRole('region', { name: 'Сезоны' });
   const posters = seasons.getByRole('button', { name: /^\d+ сезон/ });
   // Восемь сезонов: на компьютере семь в ряд, на телефоне четыре, остальные по кнопке.
@@ -367,7 +359,6 @@ test('the seasons of a series: one row of posters under the header, «Все» f
     win.getByRole('region', { name: 'В ролях' }).getByText('Шон Бин'),
   ).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).not.toHaveURL(/season=/);
 });
 
@@ -377,7 +368,7 @@ test('a season past the first row, opened by a link: the rows stay open when ano
   await page.goto('tv/1399?season=8');
   await login(page);
   const seasons = page
-    .getByRole('dialog')
+    .getByRole('main')
     .getByRole('region', { name: 'Сезоны' });
   const posters = seasons.getByRole('button', { name: /^\d+ сезон/ });
   await expect(posters).toHaveCount(8);

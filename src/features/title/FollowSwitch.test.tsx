@@ -17,7 +17,7 @@ import {
 beforeAll(() => configure({ reactStrictMode: true }));
 afterAll(() => configure({ reactStrictMode: false }));
 
-const win = () => screen.getByRole('dialog');
+const win = () => screen.getByRole('main');
 const followSwitch = () =>
   within(win()).findByRole('switch', { name: 'Следить' });
 const noSwitch = () => within(win()).queryByRole('switch', { name: 'Следить' });
@@ -140,14 +140,14 @@ it("the user's own «follow» keeps the switch, to undo the choice", async () =>
   expect(await followSwitch()).not.toBeChecked();
 });
 
-it('the switch that goes away under the focus hands it to the window title', async () => {
+it('the switch that goes away under the focus hands it to the page title', async () => {
   const { user } = await renderApp({
     path: '/tv/1399',
     catalog: catalogWith(ended({ status: 'liked', follow: false })),
   });
   await user.click(await followSwitch());
   await waitFor(() => expect(noSwitch()).toBeNull());
-  expect(document.activeElement).toBe(document.getElementById('window-title'));
+  expect(document.activeElement).toBe(document.getElementById('title-name'));
 });
 
 /** Окно поверх приложения, у которого в follow.json только эти записи. */

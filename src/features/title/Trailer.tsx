@@ -1,6 +1,6 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Play, X } from 'lucide-react';
-import { back } from '../../app/overlay';
+import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
 import { CHIP } from '../../shared/ui/OutLink';
@@ -12,7 +12,7 @@ import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 const playerUrl = (key: string) =>
   `https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&rel=0&playsinline=1&hl=ru`;
 
-/** «Трейлер» рядом с оценкой: трейлер поверх окна, шаг истории. */
+/** «Трейлер» рядом с оценкой: трейлер поверх страницы, шаг истории. */
 export function TrailerButton(props: { media: Media; id: number }) {
   const navigate = useNavigate();
   return (
@@ -20,10 +20,10 @@ export function TrailerButton(props: { media: Media; id: number }) {
       type="button"
       onClick={() =>
         void navigate({
-          to: props.media === 'tv' ? '/tv/$id/trailer' : '/movie/$id/trailer',
-          params: { id: props.id },
+          to: '/$media/$id/trailer',
+          params: { media: props.media, id: props.id },
           search: true,
-          state: true,
+          ...STAY,
         })
       }
       className={CHIP}
@@ -40,35 +40,35 @@ export function TrailerButton(props: { media: Media; id: number }) {
 }
 
 /**
- * Трейлер поверх окна: плеер YouTube посередине экрана, над ним «Закрыть». Шаг истории:
+ * Трейлер поверх страницы: плеер YouTube посередине экрана, над ним «Закрыть». Шаг истории:
  * Esc, «Закрыть», щелчок мимо плеера и «Назад» закрывают его, и плеер исчезает с ним.
  */
 export function Trailer(props: { media: Media; id: number }) {
   const trailer = useTrailer(props.media, props.id);
-  const router = useRouter();
+  const close = useClose();
   const [dialogRef] = useModal();
   return (
     <dialog
       ref={dialogRef}
       aria-label="Трейлер"
-      className="sheet items-center! bg-mauve-950/85!"
+      className="sheet bg-mauve-950/85!"
       onCancel={(e) => {
         e.preventDefault();
-        back(router);
+        close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) back(router);
+        if (e.target === e.currentTarget) close();
       }}
     >
-      {/* Шириной, какую экран даёт плееру 16:9, с рядом кнопки над ним. */}
+      {/* Во весь экран, сколько даёт 16:9: поля по 12 px и ряд кнопки над плеером. */}
       <div
-        style={{ width: 'min(1100px, 100% - 24px, (100dvh - 120px) * 16 / 9)' }}
+        style={{ width: 'min(100% - 24px, (100dvh - 76px) * 16 / 9)' }}
         className="flex flex-col gap-2.5"
       >
         <button
           type="button"
           aria-label="Закрыть"
-          onClick={() => back(router)}
+          onClick={close}
           className={cx('self-end', ICON_BUTTON)}
         >
           <X size={18} strokeWidth={2.2} aria-hidden="true" />

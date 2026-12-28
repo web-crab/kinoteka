@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './card';
 import { listedAt } from './filters';
-import { toSearch } from './place';
 import { shelves, type Shelf } from './shelves';
 import type { Item, Kind } from './types';
 
@@ -74,7 +73,11 @@ describe('the shelves of the home page', () => {
     expect(ids(shelf.cards)).toEqual(
       [1, 3, 5, 6, 2].map((i) => later[i]!.item.id),
     );
-    expect(toSearch(shelf.to!)).toEqual({ st: 'later' });
+    expect(shelf.to).toEqual({
+      to: '/$status',
+      params: { status: 'later' },
+      search: {},
+    });
     // Меньше трёх — полки нет.
     expect(find(build(later.slice(0, 2)), 'latest')).toBeUndefined();
   });
@@ -171,10 +174,10 @@ describe('the shelves of the home page', () => {
     expect(new Set(ids(shelf.cards))).toEqual(
       new Set(short.map((c) => c.item.id)),
     );
-    expect(toSearch(shelf.to!)).toEqual({
-      st: 'later',
-      len: 'short',
-      by: 'score',
+    expect(shelf.to).toEqual({
+      to: '/$status',
+      params: { status: 'later' },
+      search: { len: 'short', by: 'score' },
     });
     expect(
       find(build([...short.slice(0, 2), ...rest]), 'short'),

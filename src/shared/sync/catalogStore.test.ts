@@ -158,6 +158,7 @@ describe('change', () => {
       sha: 's2',
 
       unsaved: 0,
+      firstIds: new Set(elsewhere.items.map((i) => i.id)),
     });
   });
 
@@ -358,7 +359,10 @@ describe('change', () => {
     const remote = new FakeRemote(catalog(), 's1');
     const { store } = setup({ saved: catalog(), remote });
     const arcane = catalog().items.find((i) => i.id === 'tv:94605')!;
-    store.change(setStatus(arcane, 'watched', 'animseries', now), 'Смотрено: Аркейн');
+    store.change(
+      setStatus(arcane, 'watched', 'animseries', now),
+      'Смотрено: Аркейн',
+    );
     await store.idle();
     expect(
       remote.pushes[0]!.catalog.items.find((i) => i.id === 'tv:94605'),
@@ -403,7 +407,12 @@ describe('refresh', () => {
       remote,
     });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: elsewhere, sha: 's7', unsaved: 0 });
+    expect(store.get()).toEqual({
+      catalog: elsewhere,
+      sha: 's7',
+      unsaved: 0,
+      firstIds: new Set(elsewhere.items.map((i) => i.id)),
+    });
     expect(kv.get('data', null)).toEqual(elsewhere);
     expect(kv.get('sha', null)).toBe('s7');
   });

@@ -9,6 +9,8 @@ export interface CatalogState {
   sha: string | null;
   /** Changes a save has failed for: on screen, not on GitHub, until `retry` sends them. */
   unsaved: number;
+  /** Чьи записи были в каталоге, когда он первый раз пришёл с GitHub; нет — ещё не пришёл. */
+  firstIds?: ReadonlySet<string>;
 }
 
 export interface CatalogStore {
@@ -29,8 +31,6 @@ export interface CatalogStore {
   busy(): boolean;
   /** Resolves when the queue is empty. */
   idle(): Promise<void>;
-  /** Resolves once the first pull has ended, with the catalog or without. */
-  firstPull(): Promise<void>;
 }
 
 interface Pending {
@@ -73,6 +73,7 @@ export function createCatalogStore(opts: {
   // The latest copy known to be on GitHub: what the unsaved changes lie over.
   let base: Catalog = store.get().catalog;
   let baseSha = store.get().sha;
+  let firstIds: ReadonlySet<string> | undefined;
   let remote: GithubClient | null = null;
   // In the order they were made; the stalled ones, if any, are all of them.
   let pending: Pending[] = [];
@@ -80,8 +81,6 @@ export function createCatalogStore(opts: {
   // Bumped by reset() and setRemote(): results of older requests are dropped.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
-  let pulledOnce!: () => void;
-  const firstPull = new Promise<void>((resolve) => (pulledOnce = resolve));
 
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
@@ -96,7 +95,13 @@ export function createCatalogStore(opts: {
     // send it with, and would show it as saved.
     kv.set('data', unsaved ? base : catalog);
     kv.set('sha', sha);
-    store.set((s) => ({ ...s, catalog, sha, unsaved }));
+    store.set((s) => ({ ...s, catalog, sha, unsaved, firstIds }));
+  };
+  /** Свежая копия с GitHub: поверх неё лягут несохранённые правки. */
+  const took = (pulled: { catalog: Catalog; sha: string | null }) => {
+    base = pulled.catalog;
+    baseSha = pulled.sha;
+    firstIds ??= new Set(base.items.map((i) => i.id));
   };
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);
@@ -104,24 +109,15 @@ export function createCatalogStore(opts: {
     return run;
   };
 
-  async function pullNow() {
-    try {
-      await pull();
-    } finally {
-      pulledOnce();
-    }
-  }
-
   async function pull() {
     const client = remote;
     if (!client) return;
     const started = epoch;
     try {
-      const { catalog, sha } = await client.pull();
+      const pulled = await client.pull();
       if (started !== epoch) return;
-      base = catalog;
-      baseSha = sha;
-      commit(withPending(catalog), sha);
+      took(pulled);
+      commit(withPending(base), baseSha);
     } catch (e) {
       notify(errorText(e));
     }
@@ -131,10 +127,7 @@ export function createCatalogStore(opts: {
     const { client, started } = entry;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const pulled = await client.pull();
-      if (started === epoch) {
-        base = pulled.catalog;
-        baseSha = pulled.sha;
-      }
+      if (started === epoch) took(pulled);
       const fresh = structuredClone(pulled.catalog);
       entry.recipe(fresh);
       try {
@@ -177,7 +170,7 @@ export function createCatalogStore(opts: {
         if (!kept) return;
         notify(errorText(e));
         // What GitHub has now, under the unsaved changes; without the network, no use asking.
-        if (!(e instanceof GithubError && e.status === 0)) await pullNow();
+        if (!(e instanceof GithubError && e.status === 0)) await pull();
         return;
       }
     }
@@ -223,7 +216,7 @@ export function createCatalogStore(opts: {
       send();
     },
 
-    refresh: () => enqueue(pullNow),
+    refresh: () => enqueue(pull),
 
     retry() {
       const client = remote;
@@ -248,12 +241,11 @@ export function createCatalogStore(opts: {
       pending = [];
       base = fix({});
       baseSha = null;
+      firstIds = undefined;
       commit(fix({}), null);
     },
 
     busy: saving,
-
-    firstPull: () => firstPull,
 
     async idle() {
       let current: Promise<void>;

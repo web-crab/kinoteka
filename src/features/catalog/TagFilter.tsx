@@ -1,16 +1,16 @@
+import { Link, useParams } from '@tanstack/react-router';
 import {
   useEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { useCatalog, useCatalogPlace, useServices } from '../../app/context';
+import { useCatalog, useServices } from '../../app/context';
 import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
-import { pickTag, tagOf } from '../../shared/domain/place';
+import { readList } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
 import { FILTER_BUTTON, FilterLabel, GROUP_LABEL } from './KindTabs';
-import { PlaceLink } from './PlaceLink';
 
 const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50`;
 
@@ -49,14 +49,13 @@ function shiftOf(drag: Drag, i: number): number {
 export function TagFilter(props: { alone?: boolean }) {
   const services = useServices();
   const { catalog } = useCatalog();
-  const here = useCatalogPlace();
   const tags = tagLists(catalog);
-  const current = tagOf(here);
+  const current = useParams({ strict: false, select: (p) => p.tag });
   const ref = useRef<HTMLElement>(null);
   // Новый тег встаёт в конец: ряд телефона и длинная колонка сами долистывают до него.
   const shown = useRef(current);
   useEffect(() => {
-    if (current !== null && current !== shown.current) {
+    if (current !== undefined && current !== shown.current) {
       ref.current
         ?.querySelector('[aria-current]')
         // В jsdom прокрутки нет.
@@ -144,7 +143,7 @@ export function TagFilter(props: { alone?: boolean }) {
         commitMessage.moveTag(tag),
       );
     };
-    // Esc возвращает строку на место и дальше не идёт: окно под колонкой не закрывается.
+    // Esc возвращает строку на место и дальше не идёт.
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key !== 'Escape' || !moved || cancelled) return;
       ev.preventDefault();
@@ -195,10 +194,12 @@ export function TagFilter(props: { alone?: boolean }) {
             ? drop.dy
             : 0;
         return (
-          <PlaceLink
+          <Link
             key={f.tag}
-            to={pickTag(here, f.tag)}
-            current={f.tag === current}
+            to="/tag/$tag"
+            params={{ tag: f.tag }}
+            search={readList}
+            activeOptions={{ includeSearch: false }}
             className={cx(
               TAG_BUTTON,
               drag?.tag === f.tag && DRAGGED,
@@ -207,7 +208,7 @@ export function TagFilter(props: { alone?: boolean }) {
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
             <FilterLabel name={tagLabel(f.tag)} count={f.count} />
-          </PlaceLink>
+          </Link>
         );
       })}
     </nav>
