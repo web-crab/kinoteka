@@ -90,6 +90,8 @@ export const TitleCard = memo(function TitleCard(props: {
     props.dimSeen && !props.current && status != null && status !== 'later'
       ? DIMMED
       : '';
+  // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — как постер.
+  const faded = props.current ? 'opacity-60' : dimmed;
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.
@@ -101,19 +103,13 @@ export const TitleCard = memo(function TitleCard(props: {
         item={item}
         current={props.current}
         replace={props.replace}
-        className={cx(
-          'group relative text-left outline-none',
-          COLUMN,
-          // Открытая запись: название и строки под ним приглушены (рамка постера — последний
-          // ребёнок, на ней вуаль).
-          props.current && '*:not-last:opacity-60',
-        )}
+        className={cx('group relative text-left outline-none', COLUMN)}
         onOpen={() => props.onOpen?.(item)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-        <span className={cx(CARD_NAME, dimmed)}>{item.title}</span>{' '}
-        <span className={cx(YEARS, dimmed)}>{card.line}</span>{' '}
-        <span className={cx('first-letter:uppercase', GENRES, dimmed)}>
+        <span className={cx(CARD_NAME, faded)}>{item.title}</span>{' '}
+        <span className={cx(YEARS, faded)}>{card.line}</span>{' '}
+        <span className={cx('first-letter:uppercase', GENRES, faded)}>
           {card.ago ? <Ago>{card.ago}</Ago> : card.genreLine}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}

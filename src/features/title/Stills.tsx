@@ -28,7 +28,11 @@ const ROW = 5;
 /** Ширина картинки в дорожке просмотрщика; `clientWidth` округлён, а шаг прокрутки дробный. */
 const step = (track: Element) => track.getBoundingClientRect().width;
 
-const noPicture = <Clapperboard strokeWidth={2.2} className={NO_PICTURE} />;
+/** Клетка просмотрщика: малая картинка, большая и значок лежат друг на друге. */
+const CELL = '[grid-area:1/1]';
+const noPicture = (
+  <Clapperboard strokeWidth={2.2} className={cx(NO_PICTURE, CELL)} />
+);
 /**
  * Движение ленты просмотрщика: им едут и яркость меняют миниатюры, у них же время и кривую
  * берёт сдвиг самой ленты.
@@ -265,18 +269,18 @@ export function Viewer(props: {
               if (Math.abs(n - rest) > 0.02) return;
               setWant(rest);
             }}
-            className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] *:snap-start"
+            className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
           >
             {stills.map((path) => {
               const big = {
                 ...kind.big((size) => backend.imageUrl(path, size)),
                 sizes,
               };
-              const fit = 'size-full object-contain';
+              const fit = cx('size-full object-contain', CELL);
               return (
                 <div
                   key={path}
-                  className="grid size-full flex-none grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400 *:[grid-area:1/1]"
+                  className="grid size-full flex-none snap-start grid-rows-[minmax(0,1fr)] place-items-center text-mauve-400"
                 >
                   {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
                       миниатюре экран на миг пустел. */}
