@@ -13,6 +13,7 @@ import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
+import { SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
@@ -82,12 +83,7 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
 function Facts(props: { person: PersonWindow; born: Born }) {
   const { person: p, born } = props;
   return (
-    <div
-      className={cx(
-        'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
-        WINDOW_FACTS,
-      )}
-    >
+    <div className={cx('items-start', WINDOW_FACTS)}>
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
         <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
@@ -134,24 +130,21 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
 const WORKS = 'mt-8 lg:mt-10';
 const WORKS_HEAD = 'flex flex-wrap items-center gap-3';
 
-/** Два ряда карточек на компьютере: столько видно под шапкой. */
-const BLANKS = 10;
-
 /**
- * Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки.
- * Мигает одним слоем, а не каждая карточка своим.
+ * Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки,
+ * сколько видно под шапкой на любом экране. Мигает одним слоем, а не каждая карточка своим.
  */
 function WorksBlank() {
   return (
     <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
       <div className={WORKS_HEAD}>
-        <span className="h-10 w-64 rounded-xl bg-mauve-900" />
+        <span className={cx(SEGMENTS, 'h-10 w-64')} />
         <span className="ml-auto flex h-[19px] items-center">
           <span className="h-4 w-36 rounded-md bg-mauve-800" />
         </span>
       </div>
       <div className={cx(GRID, 'mt-3')}>
-        {Array.from({ length: BLANKS }, (_, i) => (
+        {Array.from({ length: 10 }, (_, i) => (
           <TitleCardBlank key={i} />
         ))}
       </div>
@@ -213,12 +206,10 @@ export function PersonPage(props: { id: number } & PersonSearch) {
   const {
     person: p,
     base,
-    noKey,
-    error,
+    trouble,
     tabs,
     born,
-  } = usePerson(id, useHanded('person'));
-  const trouble = noKey || error !== null;
+  } = usePerson(id, useHanded().person);
   const ids = useId();
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
@@ -245,20 +236,16 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                 )
               }
             />
-            {p ? (
-              <>
+            <div className="col-[2/-1] min-w-0 self-start lg:mt-2 lg:self-auto">
+              {p ? (
                 <Facts person={p} born={born} />
-                <Awards person={p} />
-              </>
-            ) : trouble ? (
-              <div className="col-[2/-1] min-w-0 lg:mt-4">
-                <WindowTrouble noKey={noKey} error={error} />
-              </div>
-            ) : (
-              <div className="col-[2/-1] self-start lg:mt-2 lg:self-auto">
+              ) : trouble ? (
+                <WindowTrouble trouble={trouble} />
+              ) : (
                 <FactsBlank className="gap-1.5 lg:gap-1" />
-              </div>
-            )}
+              )}
+            </div>
+            {p && <Awards person={p} />}
           </div>
         </div>
         {!p && !trouble && <WorksBlank />}

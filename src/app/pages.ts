@@ -3,7 +3,6 @@ import {
   useMatches,
   useRouter,
   type AnyRouteMatch,
-  type HistoryState,
 } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { CatalogPage } from '../shared/domain/place';
@@ -27,14 +26,12 @@ declare module '@tanstack/history' {
 
 /**
  * Что передала странице карточка, с которой её открыли. Читается один раз, при открытии: адрес
- * меняется раньше страницы, и, уходя, она осталась бы без названия и картинки.
+ * меняется раньше страницы, и, уходя, она осталась бы без названия, картинки и стрелок.
  */
-export function useHanded<K extends 'item' | 'person'>(
-  key: K,
-): HistoryState[K] {
+export function useHanded() {
   const router = useRouter();
-  const [handed] = useState(() => router.state.location.state[key]);
-  return handed;
+  const [state] = useState(() => router.state.location.state);
+  return state;
 }
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */

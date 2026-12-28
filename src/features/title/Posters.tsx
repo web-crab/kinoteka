@@ -1,5 +1,5 @@
-import { useLocation, useNavigate } from '@tanstack/react-router';
-import { STAY } from '../../app/pages';
+import { useNavigate } from '@tanstack/react-router';
+import { STAY, useHanded } from '../../app/pages';
 import type { Item, Media } from '../../shared/domain/types';
 import { usePosters } from '../../shared/title';
 import { GRID_SIZES } from '../../shared/ui/grid';
@@ -45,7 +45,6 @@ export function HeadPoster(props: { item: Item }) {
 
 /** Постеры записи поверх её страницы. */
 export function PosterViewer(props: { media: Media; id: number; n?: number }) {
-  const item = useLocation({ select: (l) => l.state.item });
-  const posters = usePosters(props.media, props.id, item);
+  const posters = usePosters(props.media, props.id, useHanded().item);
   return <Viewer kind={POSTERS} pictures={posters} n={props.n} />;
 }

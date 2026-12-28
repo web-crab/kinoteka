@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCatalog, useCfg } from '../app/context';
+import { useCatalog } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
@@ -14,6 +14,7 @@ import {
   useSeasonWindow,
   useTitleWindow,
 } from './tmdb/windowQueries';
+import { useTrouble, type Trouble } from './trouble';
 
 const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
@@ -32,9 +33,8 @@ export interface Title {
   card: Card | null;
   /** Ответ TMDB: нет, пока он не пришёл, без ключа и после ошибки. */
   data: TitleWindow | undefined;
-  noKey: boolean;
-  /** Текст ошибки TMDB. */
-  error: string | null;
+  /** Почему его нет и не будет; null — он есть или ещё в пути. */
+  trouble: Trouble | null;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожее» можно выбирать по оценкам. */
@@ -50,8 +50,8 @@ export interface Title {
 export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
-  const noKey = !useCfg().tmdb;
   const details = useTitleWindow(media, id);
+  const trouble = useTrouble(details);
   const data = details.data;
   const mine = itemOf(catalog, itemId);
   const [kept, setKept] = useState(mine);
@@ -72,8 +72,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     base,
     card,
     data,
-    noKey,
-    error: details.isError ? details.error.message : null,
+    trouble,
     parts,
     ready,
     coming: data?.episodes.length

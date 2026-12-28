@@ -1,5 +1,4 @@
 import { Star } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useHanded } from '../../app/pages';
 import {
@@ -25,7 +24,6 @@ import { TrashButton } from '../../shared/ui/TrashButton';
 import {
   FactsBlank,
   TopPlate,
-  type TopRef,
   WINDOW_FACTS,
   WINDOW_HEADER,
   WindowBlank,
@@ -93,21 +91,6 @@ const glued = (text: string) =>
 function RezkaLink(props: { title: string }) {
   const href = rezkaSearch(rezkaOf(useCatalog().catalog), props.title);
   return href ? <OutLink href={href}>HDRezka</OutLink> : null;
-}
-
-/** Оценка и место в топе: они из памяти, их видно и без ответа TMDB. За ними — кнопки. */
-function Marks(props: {
-  card: Card | null | undefined;
-  top: TopRef | null;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
-      <Score value={props.card?.rating} />
-      {props.top && <TopPlate top={props.top} />}
-      {props.children}
-    </div>
-  );
 }
 
 /** Что знает только TMDB: до ответа место держат обычные слова. */
@@ -187,8 +170,12 @@ export function TitlePage(props: {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
-  const { mine, base, card, data, noKey, error, parts, ready, coming } =
-    useTitle(media, id, useHanded('item'));
+  const { item, list } = useHanded();
+  const { mine, base, card, data, trouble, parts, ready, coming } = useTitle(
+    media,
+    id,
+    item,
+  );
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -198,7 +185,7 @@ export function TitlePage(props: {
   const backdrop =
     data?.backdrop && services.backend.imageUrl(data.backdrop, 'w1280');
   // Телефон: место под кадр держим и до ответа, иначе шапка прыгнула бы вниз.
-  const framed = data ? Boolean(data.backdrop) : !noKey && !error;
+  const framed = data ? Boolean(data.backdrop) : !trouble;
   // Топ, в котором фильм нашла карточка: своего типа или соседнего, если IMDb считает его
   // иначе, чем TMDB (мультфильм или нет).
   const place =
@@ -255,7 +242,7 @@ export function TitlePage(props: {
     <main aria-labelledby="title-name" className="page pb-10">
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
-        <Neighbours id={itemId} className="max-lg:hidden" />
+        <Neighbours id={itemId} list={list} className="max-lg:hidden" />
       </StickyBar>
       {/* Кадр лежит вне `PAGE`: он от края экрана, а содержимое на очень широком экране стоит
           посередине. Где он и как гаснет — `.page-backdrop` в index.css. */}
@@ -286,7 +273,7 @@ export function TitlePage(props: {
               <WindowTitle
                 id="title-name"
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
-                end={<Neighbours id={itemId} />}
+                end={<Neighbours id={itemId} list={list} />}
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
                   быть фокус пульта или палец. */}
@@ -298,21 +285,21 @@ export function TitlePage(props: {
               >
                 {data ? (
                   facts
-                ) : noKey || error ? (
-                  <div className="w-full lg:mt-2">
-                    <WindowTrouble noKey={noKey} error={error} />
-                  </div>
+                ) : trouble ? (
+                  <WindowTrouble trouble={trouble} />
                 ) : (
                   <FactsBlank className={FACTS_GAP}>{facts}</FactsBlank>
                 )}
-                <Marks card={card} top={place}>
-                  {base && data?.trailer && (
-                    <TrailerButton media={media} id={id} />
-                  )}
-                  {base && data && <RezkaLink title={base.title} />}
-                </Marks>
+                {/* Оценка и место в топе — из памяти, их видно и без ответа TMDB. За ними —
+                    кнопки. */}
+                <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
+                  <Score value={card?.rating} />
+                  {place && <TopPlate top={place} />}
+                  {data?.trailer && <TrailerButton media={media} id={id} />}
+                  {data && base && <RezkaLink title={base.title} />}
+                </div>
               </div>
-              {lists && (data || noKey || error) && (
+              {lists && (data || trouble) && (
                 <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}

@@ -5,6 +5,7 @@ import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { focusLost } from '../lib/useFocusBack';
+import type { Trouble } from '../trouble';
 import { EmptyState } from './EmptyState';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
@@ -76,19 +77,24 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
-/** Почему сведений нет и не будет: нужен ключ TMDB или его ошибка. */
-export function WindowTrouble(props: { noKey: boolean; error: string | null }) {
-  return props.noKey ? (
-    <EmptyState title="Нужен ключ TMDB">
-      Чтобы увидеть сведения, добавьте ключ в настройках.
-    </EmptyState>
-  ) : (
-    <p className="m-0 text-sm text-mauve-400">{props.error}</p>
+/** На месте сведений — почему их нет и не будет: нужен ключ TMDB или его ошибка. */
+export function WindowTrouble(props: { trouble: Trouble }) {
+  const { trouble } = props;
+  return (
+    <div className="w-full lg:mt-2">
+      {trouble === 'noKey' ? (
+        <EmptyState title="Нужен ключ TMDB">
+          Чтобы увидеть сведения, добавьте ключ в настройках.
+        </EmptyState>
+      ) : (
+        <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
+      )}
+    </div>
   );
 }
 
 /** Место в топ-250: своего типа или соседнего, если TMDB считает тип иначе. */
-export interface TopRef {
+interface TopRef {
   place: number;
   kind: KindFilter;
   id: number;

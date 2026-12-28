@@ -55,7 +55,7 @@ it("the professions as TMDB gives them, then «Добавлено»: the catalog
   ]);
   expect(result.current.born.dates).toBe('30.07.1961');
   expect(result.current.born.age).toMatch(/^\d+ (год|года|лет)$/);
-  expect(result.current.error).toBeNull();
+  expect(result.current.trouble).toBeNull();
 });
 
 it('until TMDB answers, the person the card passed; then what TMDB says', async () => {
@@ -75,7 +75,7 @@ it("another person's card is not taken for this one", () => {
 it('without a TMDB key: says so instead of loading forever', () => {
   const { wrapper } = setup(true, { tmdb: '' });
   const { result } = renderHook(() => usePerson(2975), { wrapper });
-  expect(result.current).toMatchObject({ noKey: true, person: undefined });
+  expect(result.current).toMatchObject({ trouble: 'noKey', person: undefined });
 });
 
 it('no «Добавлено» when the catalog has none of the works', async () => {
@@ -88,7 +88,11 @@ it('no «Добавлено» when the catalog has none of the works', async () 
 it("an unknown person: TMDB's error text", async () => {
   const { wrapper } = setup();
   const { result } = renderHook(() => usePerson(5), { wrapper });
-  await waitFor(() => expect(result.current.error).toBe('TMDB: ошибка 404'));
+  await waitFor(() =>
+    expect(result.current.trouble).toMatchObject({
+      message: 'TMDB: ошибка 404',
+    }),
+  );
 });
 
 it("the awards come with their work's record from the person's credits, for its poster", async () => {
