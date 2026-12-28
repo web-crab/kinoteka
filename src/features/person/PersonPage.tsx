@@ -84,39 +84,48 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
-/**
- * Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. Пока TMDB не
- * ответил, на их местах полоски обычной для них длины.
- */
-function Facts(props: { person: PersonWindow | undefined; born: Born }) {
+const FACTS = cx(
+  'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
+  WINDOW_FACTS,
+);
+
+/** Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. */
+function Facts(props: { person: PersonWindow; born: Born }) {
   const { person: p, born } = props;
   return (
-    <div
-      data-testid={p ? undefined : 'facts-skeleton'}
-      className={cx(
-        'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
-        WINDOW_FACTS,
-        !p && 'motion-safe:animate-pulse',
-      )}
-    >
+    <div className={FACTS}>
       {/* Имя на родном языке, как оригинальное название фильма. */}
-      {(!p || p.orig) && (
+      {p.orig && (
         <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
-          {p ? p.orig : <Blank className="w-36" />}
+          {p.orig}
         </div>
       )}
-      {!p && <Blank className="w-32" />}
       {born.dates && (
         <div>
           {born.dates} <span className="text-mauve-400">{born.age}</span>
         </div>
       )}
-      {(!p || p.place) && (
-        <div className="text-mauve-400 lg:basis-full">
-          {p ? p.place : <Blank className="w-40" />}
-        </div>
-      )}
-      {p && <Links links={p.links} className="flex @min-[904px]:hidden" />}
+      {p.place && <div className="text-mauve-400 lg:basis-full">{p.place}</div>}
+      <Links links={p.links} className="flex @min-[904px]:hidden" />
+    </div>
+  );
+}
+
+/**
+ * Место сведений, пока TMDB не ответил: две полоски во всю высоту строки, у первой она выше, как
+ * у имени на родном языке. В узкой колонке телефона полоски короче, но так же одна к другой.
+ */
+function FactsBlank() {
+  return (
+    <div
+      data-testid="facts-skeleton"
+      aria-hidden="true"
+      className={cx(FACTS, 'motion-safe:animate-pulse')}
+    >
+      <div className="flex w-full flex-col gap-1.5 lg:gap-1">
+        <span className="h-6 w-[300px] max-w-full rounded-md bg-mauve-800" />
+        <span className="h-[19px] w-[240px] max-w-4/5 rounded-md bg-mauve-800 lg:h-[22px] @min-[1400px]:h-6" />
+      </div>
     </div>
   );
 }
@@ -276,12 +285,14 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                 )
               }
             />
-            {!p && trouble ? (
+            {p ? (
+              <Facts person={p} born={born} />
+            ) : trouble ? (
               <div className="col-[2/-1] min-w-0 lg:mt-4">
                 <WindowTrouble noKey={noKey} error={error} />
               </div>
             ) : (
-              <Facts person={p} born={born} />
+              <FactsBlank />
             )}
             {p && <Awards person={p} />}
           </div>
