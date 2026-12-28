@@ -41,30 +41,14 @@ export function WindowBlank() {
   );
 }
 
-/**
- * Место сведений, пока ответа TMDB нет: две полоски; если его и не будет — почему. Имя, постер
- * или фото рядом уже стоят, от карточки.
- */
-export function WindowWait(props: { noKey: boolean; error: string | null }) {
-  if (props.noKey) {
-    return (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы увидеть сведения, добавьте ключ в настройках.
-      </EmptyState>
-    );
-  }
-  if (props.error) {
-    return <p className="m-0 text-sm text-mauve-400">{props.error}</p>;
-  }
-  return (
-    <div
-      data-testid="facts-skeleton"
-      aria-hidden="true"
-      className="flex w-full flex-col gap-2.5 motion-safe:animate-pulse"
-    >
-      <span className="block h-4 w-[90%] rounded-md bg-mauve-800" />
-      <span className="block h-4 w-[78%] rounded-md bg-mauve-800" />
-    </div>
+/** Почему сведений нет и не будет: нужен ключ TMDB или его ошибка. */
+export function WindowTrouble(props: { noKey: boolean; error: string | null }) {
+  return props.noKey ? (
+    <EmptyState title="Нужен ключ TMDB">
+      Чтобы увидеть сведения, добавьте ключ в настройках.
+    </EmptyState>
+  ) : (
+    <p className="m-0 text-sm text-mauve-400">{props.error}</p>
   );
 }
 

@@ -12,6 +12,7 @@ import type { Item } from '../../shared/domain/types';
 import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
+import { Blank } from '../../shared/ui/Blank';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import {
   CARD_LINE,
@@ -27,7 +28,7 @@ import {
   WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
-  WindowWait,
+  WindowTrouble,
 } from '../../shared/ui/WindowTitle';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
@@ -83,29 +84,39 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
-/** Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. */
-function Facts(props: { person: PersonWindow; born: Born }) {
+/**
+ * Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. Пока TMDB не
+ * ответил, на их местах полоски обычной для них длины.
+ */
+function Facts(props: { person: PersonWindow | undefined; born: Born }) {
   const { person: p, born } = props;
   return (
     <div
+      data-testid={p ? undefined : 'facts-skeleton'}
       className={cx(
         'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
         WINDOW_FACTS,
+        !p && 'motion-safe:animate-pulse',
       )}
     >
       {/* Имя на родном языке, как оригинальное название фильма. */}
-      {p.orig && (
+      {(!p || p.orig) && (
         <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
-          {p.orig}
+          {p ? p.orig : <Blank className="w-36" />}
         </div>
       )}
+      {!p && <Blank className="w-32" />}
       {born.dates && (
         <div>
           {born.dates} <span className="text-mauve-400">{born.age}</span>
         </div>
       )}
-      {p.place && <div className="text-mauve-400 lg:basis-full">{p.place}</div>}
-      <Links links={p.links} className="flex @min-[904px]:hidden" />
+      {(!p || p.place) && (
+        <div className="text-mauve-400 lg:basis-full">
+          {p ? p.place : <Blank className="w-40" />}
+        </div>
+      )}
+      {p && <Links links={p.links} className="flex @min-[904px]:hidden" />}
     </div>
   );
 }
@@ -153,11 +164,11 @@ function CardBlanks(props: { count: number }) {
       {Array.from({ length: props.count }, (_, i) => (
         <span key={i} className="flex flex-col gap-2">
           <span className="block aspect-[2/3] rounded-xl bg-mauve-800" />
-          <span className={cx('flex h-[1lh] items-center', CARD_NAME)}>
-            <span className="h-3 w-3/4 rounded-md bg-mauve-800" />
+          <span className={CARD_NAME}>
+            <Blank className="w-3/4" />
           </span>
-          <span className={cx('-mt-1 flex h-[1lh] items-center', CARD_LINE)}>
-            <span className="h-2.5 w-1/2 rounded-md bg-mauve-800" />
+          <span className={cx('-mt-1', CARD_LINE)}>
+            <Blank className="w-1/2" />
           </span>
           <span className={cx('-mt-1.5 h-[1lh]', CARD_LINE)} />
         </span>
@@ -238,6 +249,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
     });
   const passed = useLocation({ select: (l) => l.state.person });
   const { person: p, base, noKey, error, tabs, born } = usePerson(id, passed);
+  const trouble = noKey || error !== null;
   const ids = useId();
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
@@ -264,17 +276,17 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                 )
               }
             />
-            {p ? (
-              <Facts person={p} born={born} />
-            ) : (
+            {!p && trouble ? (
               <div className="col-[2/-1] min-w-0 lg:mt-4">
-                <WindowWait noKey={noKey} error={error} />
+                <WindowTrouble noKey={noKey} error={error} />
               </div>
+            ) : (
+              <Facts person={p} born={born} />
             )}
             {p && <Awards person={p} />}
           </div>
         </div>
-        {!p && !noKey && !error && <WorksBlank />}
+        {!p && !trouble && <WorksBlank />}
         {current && (
           <section className="mt-8 lg:mt-10">
             <div className="flex flex-wrap items-center gap-3">

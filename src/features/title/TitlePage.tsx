@@ -17,6 +17,7 @@ import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
+import { Blank } from '../../shared/ui/Blank';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
@@ -30,7 +31,7 @@ import {
   WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
-  WindowWait,
+  WindowTrouble,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PeopleGrid } from '../catalog/PeopleGrid';
@@ -109,50 +110,98 @@ function Marks(props: {
   );
 }
 
+/** Знак возраста: светлый ярлык; без цвета — его место. */
+const AGE =
+  'inline-flex flex-none rounded-sm px-1 text-xs leading-[18px] font-semibold @min-[1400px]:text-sm @min-[1400px]:leading-[22px]';
+
+/**
+ * Сведения и под ними оценка. Пока TMDB не ответил, на месте слов полоски — по тем же словам:
+ * всё, кроме стран, возраста и длины серии, карточка уже знает. Поэтому строк и переносов
+ * столько же, и оценка под ними стоит на месте.
+ */
 function Facts(props: {
-  base: Item;
-  data: TitleWindow;
-  card: Card;
+  base: Item | undefined;
+  data: TitleWindow | undefined;
+  /** null — открыли по ссылке: до ответа не известно ничего. */
+  card: Card | null;
   top: TopRef | null;
 }) {
   const { base, data, card } = props;
-  const orig = data.item.orig || base.orig;
+  const orig = data?.item.orig || base?.orig;
   // Три куска: годы и страны; длина; жанры. На компьютере в ряд, на телефоне каждый
   // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
   // сериал видно по сезонам, фильм — по длине.
-  const when = [card.years, data.countries].filter(Boolean);
-  const more = lengthText(card.more, card.facts.episodes, data.episode);
-  const genres = capital(card.genres);
-  const hasOrig = Boolean(orig) && orig !== base.title;
-  const age = data.age && (
-    <span className="inline-flex flex-none rounded-sm bg-mauve-300 px-1 text-xs leading-[18px] font-semibold text-mauve-950 @min-[1400px]:text-sm @min-[1400px]:leading-[22px]">
-      {data.age}
+  const when = [card?.years, data?.countries].filter(Boolean).join(', ');
+  // Длину серии знает только TMDB: до ответа место держит обычная.
+  const episode = data ? data.episode : base?.media === 'tv' ? 'по 45 мин' : '';
+  const more = card && lengthText(card.more, card.facts.episodes, episode);
+  const genres = card && capital(card.genres);
+  const hasOrig = !card || (Boolean(orig) && orig !== base?.title);
+  const pulse = !data && 'motion-safe:animate-pulse';
+  const age = data ? (
+    data.age && (
+      <span className={cx(AGE, 'bg-mauve-300 text-mauve-950')}>{data.age}</span>
+    )
+  ) : (
+    <span aria-hidden="true" className={cx(AGE, 'w-7 bg-mauve-800')}>
+      {NBSP}
     </span>
   );
   return (
     <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <div
+          className={cx(
+            'flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1',
+            pulse,
+          )}
+        >
           <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg @min-[1400px]:text-xl">
-            {orig}
+            {data ? (
+              orig
+            ) : (
+              <Blank className={card ? undefined : 'w-36'}>{orig}</Blank>
+            )}
           </span>
           {age}
         </div>
       )}
-      <div className={WINDOW_FACTS}>
-        {(when.length > 0 || (!hasOrig && age)) && (
+      <div
+        data-testid={data ? undefined : 'facts-skeleton'}
+        className={cx(WINDOW_FACTS, pulse)}
+      >
+        {(!data || when || (!hasOrig && age)) && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            {when.length > 0 && <span>{when.join(', ')}</span>}
+            {data ? (
+              when && <span>{when}</span>
+            ) : (
+              <Blank>
+                {when}
+                {/* Место под «, США». */}
+                <span className="inline-block w-[3em]" />
+              </Blank>
+            )}
             {!hasOrig && age}
           </div>
         )}
-        {more && <div>{glued(more)}</div>}
-        {genres && <div>{genres}</div>}
+        {!card ? (
+          <>
+            <Blank className="w-24" />
+            <Blank className="w-32" />
+          </>
+        ) : (
+          [more && glued(more), genres].map(
+            (text, i) =>
+              text && <div key={i}>{data ? text : <Blank>{text}</Blank>}</div>,
+          )
+        )}
       </div>
       <Marks card={card} top={props.top}>
-        {data.trailer && <TrailerButton media={base.media} id={base.tmdb} />}
-        <RezkaLink title={base.title} />
+        {base && data?.trailer && (
+          <TrailerButton media={base.media} id={base.tmdb} />
+        )}
+        {base && data && <RezkaLink title={base.title} />}
       </Marks>
     </div>
   );
@@ -274,13 +323,13 @@ export function TitlePage(props: {
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
                 end={<Neighbours id={itemId} />}
               />
-              {data && base && card ? (
-                <Facts base={base} data={data} card={card} top={place} />
-              ) : (
+              {!data && (noKey || error) ? (
                 <div className="col-[2/-1] flex min-w-0 flex-col gap-2.5 lg:mt-4">
-                  <WindowWait noKey={noKey} error={error} />
+                  <WindowTrouble noKey={noKey} error={error} />
                   <Marks card={card} top={place} />
                 </div>
+              ) : (
+                <Facts base={base} data={data} card={card} top={place} />
               )}
               {lists && (data || noKey || error) && (
                 <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
