@@ -91,6 +91,14 @@ const remountDeps = ({ params }: { params: unknown }) => params;
 /** О неудаче говорит сама страница (его запрос), загрузчик молчит. */
 const ignore = () => {};
 
+/** Начинает загрузку картинки: `<img>` с тем же адресом и CORS (`TmdbImage`) подхватит её. */
+function preloadImage(src: string) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.fetchPriority = 'high';
+  img.src = src;
+}
+
 /** После копии кэша с диска (`restored`): страницу, которая там есть, заново не спрашивают. */
 function afterDisk(services: Services, load: () => void) {
   if (services.restored) void services.restored.then(load);
@@ -118,11 +126,18 @@ const titleRoute = createRoute({
   validateSearch: readSeason,
   remountDeps,
   staticData: { fullScreen: true },
-  loader: ({ context: { services }, params: { media, id } }) => {
+  loader: ({ context: { services }, params: { media, id }, preload }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
     afterDisk(services, () => {
-      services.queryClient.query(titleOptions(tmdb, media, id)).catch(ignore);
+      services.queryClient
+        .query(titleOptions(tmdb, media, id))
+        .then(({ backdrop }) => {
+          // Страницу уже открывают: кадр шапки грузится, пока React её рисует, а не после.
+          if (backdrop && !preload)
+            preloadImage(services.backend.imageUrl(backdrop, 'w1280'));
+        })
+        .catch(ignore);
     });
   },
   component: TitleRoute,
