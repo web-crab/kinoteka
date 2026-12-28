@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import type { Item } from './domain/types';
+import { useFollowing } from './following';
 import { useFrames, useHome } from './home';
 
 // What a shelf holds is `shelves`' (domain/shelves.test.ts); here, where the hook takes it from.
@@ -91,6 +92,31 @@ it('useHome: the new first in the carousel, whatever its list; the unreleased on
     ...result.current.shelves.flatMap((s) => s.cards),
   ].map((c) => c.item.id);
   expect(shown).not.toContain('movie:157336');
+});
+
+it('useHome: a new season of a watched series is not in the carousel', async () => {
+  const { wrapper, backend, services } = setup();
+  services.catalog.change((c) => {
+    c.items.find((i) => i.id === 'tv:94605')!.status = 'watched';
+  }, 'test');
+  const season = { kind: 'season', season: 3, day: '2099-01-01' };
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({
+      v: 1,
+      date: '2026-12-25',
+      titles: { 'tv:94605': { now: season, season } },
+    }),
+  });
+  const { result } = renderHook(
+    () => ({ home: useHome(), following: useFollowing() }),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.following.fresh).toBe(1));
+  await waitFor(() => expect(result.current.home.ready).toBe(true));
+  expect(result.current.home.carousel.map((c) => c.item.id)).not.toContain(
+    'tv:94605',
+  );
 });
 
 it('useFrames: each title’s frame from its window’s answer, asked once; none for a title without one', async () => {

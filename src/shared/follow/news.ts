@@ -60,6 +60,11 @@ export interface Later {
 
 export interface News {
   now?: Now;
+  /**
+   * Последнее о сезоне: начался или вышел целиком. `now` с ним расходится, когда в сезоне вышли
+   * следующие серии; им живут сериалы «Смотрено» (`newsFor`).
+   */
+  season?: Now;
   next?: Next;
   later?: Later;
   unreleased?: true;
@@ -175,7 +180,23 @@ function seriesNews(dates: Dates, today: string): News {
   const passed = coming ? undefined : next;
   // «passed» новее «last», поэтому при равных днях стоит первой.
   const out: Now[] = [passed, last].flatMap((ep) => (ep ? [outOf(ep)] : []));
-  if (dates.trailer) out.push({ kind: 'trailer', day: dates.trailer });
+  // Начавшимся считается сезон, у которого вышли серии: один прошедший день сезона — ещё не выход.
+  // Последней серии TMDB не назвал (спецвыпуск) — остаются дни сезонов.
+  const running = (passed ?? last)?.season;
+  const started: Now[] = seasons.flatMap(({ n, day }) =>
+    day && (running === undefined || n <= running)
+      ? [{ kind: 'season', season: n, day }]
+      : [],
+  );
+  news.season = latest(
+    [...out.filter(({ kind }) => kind !== 'episode'), ...started],
+    today,
+  );
+  // Пока сезон идёт, трейлер не новость: он стёр бы вышедшую серию.
+  const airing = coming !== undefined && coming.season === last?.season;
+  if (dates.trailer && !airing) {
+    out.push({ kind: 'trailer', day: dates.trailer });
+  }
   news.now = latest(out, today);
 
   // Впереди — сезоны новее последнего вышедшего и того, чья серия уже с датой.
@@ -254,6 +275,7 @@ export function newsOf(media: Media, dates: Dates, today: string): News {
     media === 'movie' ? filmNews(dates, today) : seriesNews(dates, today);
   if (dates.status) news.status = dates.status;
   if (!news.now) delete news.now;
+  if (!news.season) delete news.season;
   if (!news.next) delete news.next;
   return news;
 }

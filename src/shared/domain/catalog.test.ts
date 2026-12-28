@@ -285,6 +285,25 @@ describe('following', () => {
     expect(film.items[0]!.follow).toBe(true);
   });
 
+  it('setStatus stops following what is dropped, and only then', () => {
+    const c: Catalog = {
+      items: [{ ...arcane, status: 'later', follow: true }],
+      tags: [],
+    };
+    setStatus(arcane, 'watched', 'animseries', now)(c);
+    expect(c.items[0]!.follow).toBe(true);
+    setStatus(arcane, 'dropped', 'animseries', now)(c);
+    expect(c.items[0]).not.toHaveProperty('follow');
+    // Включённое после броска держится: «позови, когда выйдет сезон».
+    setFollow(arcane, true, 'animseries', now)(c);
+    expect(c.items[0]!.follow).toBe(true);
+    // Отказ следить — слово пользователя, бросок его не стирает.
+    setFollow(arcane, false, 'animseries', now)(c);
+    setStatus(arcane, 'liked', 'animseries', now)(c);
+    setStatus(arcane, 'dropped', 'animseries', now)(c);
+    expect(c.items[0]!.follow).toBe(false);
+  });
+
   it('setFollow puts a title that is not in the catalog into «later»', () => {
     const c: Catalog = { items: [], tags: [] };
     setFollow(matrix, true, 'cartoon', now)(c);

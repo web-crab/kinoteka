@@ -6,7 +6,14 @@ import type { Catalog, Item } from './domain/types';
 import type { FollowFile } from './follow/job';
 import type { News } from './follow/news';
 import { useFollowFile } from './follow/queries';
-import { awaited, follows, isNew, waiting, type Waiting } from './follow/rule';
+import {
+  awaited,
+  follows,
+  isNew,
+  newsFor,
+  waiting,
+  type Waiting,
+} from './follow/rule';
 
 /**
  * Под слежкой ли запись каталога. Дождавшееся (`waited`) остаётся под слежкой и после выхода,
@@ -27,10 +34,9 @@ export function useFreshNews(): (id: string) => News | undefined {
   const { file } = useFollowFile();
   return (id) => {
     const record = itemOf(catalog, id);
-    const news = file?.titles[id];
-    return record && followedIn(catalog, file, record) && isNew(record, news)
-      ? news
-      : undefined;
+    if (!record || !followedIn(catalog, file, record)) return undefined;
+    const news = newsFor(record, file?.titles[id]);
+    return isNew(record, news) ? news : undefined;
   };
 }
 

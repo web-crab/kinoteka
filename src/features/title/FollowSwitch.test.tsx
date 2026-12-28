@@ -87,6 +87,33 @@ it('a series of «Топчик»: on without a field; off writes false, on again
   );
 });
 
+it('dropped, a followed series is let go; the switch is there to follow it again', async () => {
+  const { user, services } = await renderApp({
+    path: '/tv/100088',
+    catalog: catalogWith(running({ follow: true })),
+  });
+  const button = await followSwitch();
+  expect(button).toBeChecked();
+  await user.click(
+    within(win()).getAllByRole('button', { name: 'Брошено' })[0]!,
+  );
+  expect(button).not.toBeChecked();
+  expect(itemOf(services, 'tv:100088')).not.toHaveProperty('follow');
+  expect(await screen.findByText(/больше не следим/)).toBeInTheDocument();
+  await user.click(button);
+  expect(button).toBeChecked();
+  expect(itemOf(services, 'tv:100088').follow).toBe(true);
+});
+
+it('the window tells what is out along with what is next', async () => {
+  await renderApp({
+    path: '/tv/100088',
+    catalog: catalogWith(running({ follow: true, seen: '2099-01-01' })),
+  });
+  expect(await within(win()).findByText(/^4 серия вышла /)).toBeVisible();
+  expect(within(win()).getByText(/^5 серия — /)).toBeVisible();
+});
+
 /** Окно законченного сериала фикстур, уже с ответом TMDB. */
 async function openEnded(...items: Item[]) {
   await renderApp({ path: '/tv/1399', catalog: catalogWith(...items) });

@@ -102,7 +102,9 @@ export function withPast(
  */
 function kept(item: Item, past: News, today: string): News | undefined {
   const news = { ...past };
-  if (news.now && news.now.day < addDays(today, -FRESH)) delete news.now;
+  const from = addDays(today, -FRESH);
+  if (news.now && news.now.day < from) delete news.now;
+  if (news.season && news.season.day < from) delete news.season;
   if (news.next && news.next.day < today) delete news.next;
   return entry(item, news);
 }

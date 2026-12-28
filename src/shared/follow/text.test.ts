@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { News, Next, Now } from './news';
-import { aheadText, newsText } from './text';
+import { aheadText, newsText, outText } from './text';
 
 const TODAY = '2026-12-25';
 
@@ -84,6 +84,38 @@ describe('newsText', () => {
     ).toBe('Объявлен 5 сезон');
   });
 
+  it('seen, the next episode of the season ahead: what is out stays in words', () => {
+    const news: News = {
+      ...now('episode', { season: 3, episode: 5 }),
+      ...next('episode', '2026-12-28', { season: 3, episode: 6 }),
+    };
+    expect(newsText(news, false, TODAY)).toEqual({
+      badge: '28 дек.',
+      tone: 'date',
+      line: '5 серия вышла 20 дек.',
+    });
+  });
+
+  it('seen, something else ahead: the words of what the date is about', () => {
+    expect(
+      newsText(
+        {
+          ...now('finale', { season: 3 }),
+          ...next('season', '2027-01-14', { season: 4 }),
+        },
+        false,
+        TODAY,
+      ).line,
+    ).toBe('4 сезон · через 20 дней');
+    expect(
+      newsText(
+        { ...now('cinema'), ...next('digital', '2027-02-03') },
+        false,
+        TODAY,
+      ).line,
+    ).toBe('В цифре · через 40 дней');
+  });
+
   it('seen and nothing ahead: the words of the event, no badge', () => {
     expect(newsText(now('trailer'), false, TODAY)).toEqual({
       badge: '',
@@ -98,6 +130,21 @@ describe('newsText', () => {
       tone: 'none',
       line: '',
     });
+  });
+});
+
+describe('outText', () => {
+  it.each([
+    [now('episode', { season: 3, episode: 5 }), '5 серия вышла 20 дек.'],
+    [now('season', { season: 4, episode: 1 }), '4 сезон начался 20 дек.'],
+    [now('finale', { season: 3 }), '3 сезон вышел целиком 20 дек.'],
+    [now('digital'), 'Вышел в цифре 20 дек.'],
+    [now('cinema'), 'Вышел в кино 20 дек.'],
+    [now('trailer'), ''],
+    [now('ended'), ''],
+    [{}, ''],
+  ])('%o', (news, line) => {
+    expect(outText(news)).toBe(line);
   });
 });
 

@@ -233,6 +233,32 @@ describe('buildFollow', () => {
     });
   });
 
+  it('drops the season news with its sixty days too', async () => {
+    const past = (day: string): News => ({
+      status: 'Returning Series',
+      season: { kind: 'season', season: 4, day },
+      now: { kind: 'episode', day: addDays(TODAY, -3) },
+    });
+    const down = new Error('500');
+    const { built } = run(
+      [item('tv:1'), item('tv:2')],
+      { 'tv:1': down, 'tv:2': down },
+      {
+        prev: {
+          v: 1,
+          date: addDays(TODAY, -1),
+          titles: {
+            'tv:1': past(addDays(TODAY, -61)),
+            'tv:2': past(addDays(TODAY, -60)),
+          },
+        },
+      },
+    );
+    const { titles } = (await built).file;
+    expect(titles['tv:1']).not.toHaveProperty('season');
+    expect(titles['tv:2']).toHaveProperty('season');
+  });
+
   it('tells why the first ask failed', async () => {
     const { built } = run([item('tv:1')], {
       'tv:1': new Error('TMDB tv/1: 401'),

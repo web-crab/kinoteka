@@ -4,13 +4,23 @@
 import type { Item } from '../domain/types.ts';
 import type { News } from './news.ts';
 
-/** Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или невышедшее. */
+/**
+ * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
+ * только сезоны, `newsFor`) или невышедшее. Брошенное без слова пользователя молчит всегда.
+ */
 export function follows(item: Item, unreleased: boolean): boolean {
+  if (item.follow !== undefined) return item.follow;
+  if (item.status === 'dropped') return false;
   return (
-    item.follow ??
-    (unreleased || (item.media === 'tv' && item.status === 'liked'))
+    unreleased ||
+    (item.media === 'tv' &&
+      (item.status === 'liked' || item.status === 'watched'))
   );
 }
+
+/** Сериал «Смотрено» без слова пользователя: о нём говорят только сезоны, и не в карусели. */
+export const seasonsOnly = (item: Item): boolean =>
+  item.follow === undefined && item.media === 'tv' && item.status === 'watched';
 
 /** Ждали невышедшим: не вышло или дождались (`waited`) — под слежкой и без слова пользователя. */
 export const awaited = (n: News | undefined): boolean =>
@@ -20,11 +30,31 @@ export const awaited = (n: News | undefined): boolean =>
 export const closed = (status: string | undefined): boolean =>
   status === 'Ended' || status === 'Canceled';
 
+/** День, когда запись легла в свой список; у старого импорта его нет. */
+const listedOn = (item: Item): string | undefined =>
+  (item.updated ?? item.added)?.slice(0, 10);
+
+/**
+ * Что из новостей сказать о записи. О сериале «Смотрено» — только новый сезон: начался, вышел
+ * целиком или получил дату. Серии и трейлеры о нём молчат, а сезон, который уже шёл, когда
+ * сериал отметили, — не новый: его посмотрели.
+ */
+export function newsFor(item: Item, news: News | undefined): News | undefined {
+  if (!news || !seasonsOnly(item)) return news;
+  const { season, next, status } = news;
+  const listed = listedOn(item);
+  return {
+    ...(season && !(listed && season.day <= listed) && { now: season }),
+    ...(next?.kind === 'season' && { next }),
+    ...(status && { status }),
+  };
+}
+
 /** Новое: есть `now` позже `seen`, а без него — позже дня `updated` или `added`. */
 export function isNew(item: Item, news: News | undefined): boolean {
   const day = news?.now?.day;
   if (!day) return false;
-  const since = item.seen ?? (item.updated ?? item.added)?.slice(0, 10);
+  const since = item.seen ?? listedOn(item);
   return !since || day > since;
 }
 
@@ -57,8 +87,9 @@ export function waiting(
 ): Waiting[] {
   return items
     .flatMap((item) => {
-      const news = titles[item.id];
-      return news && hasNews(news) && follows(item, awaited(news))
+      const filed = titles[item.id];
+      const news = newsFor(item, filed);
+      return news && hasNews(news) && follows(item, awaited(filed))
         ? [{ item, news, fresh: isNew(item, news) }]
         : [];
     })

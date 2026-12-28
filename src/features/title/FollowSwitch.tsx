@@ -6,18 +6,26 @@ const ROW =
   'flex min-h-12 w-full items-center gap-3 rounded-xl bg-mauve-900 px-3.5 py-2 text-left lg:w-[440px]';
 
 /**
- * Выключатель «Следить» и «что дальше» у записи, между списками и тегами, шириной в ряд списков.
- * Нажимается вся строка; часы — значок «Ждётся», при нажатии переворачиваются. `line` '' — сказать
- * нечего; `on` undefined — выключателя нет; без того и другого нет и блока.
+ * Выключатель «Следить», что вышло (`out`) и что дальше (`line`) у записи, между списками и
+ * тегами, шириной в ряд списков. Вышедшее остаётся в словах и после того, как плашка на карточке
+ * погасла. Нажимается вся строка; часы — значок «Ждётся», при нажатии переворачиваются. '' —
+ * сказать нечего; `on` undefined — выключателя нет; ни `line`, ни его — нет и блока.
  */
 export function FollowSwitch(props: {
+  out: string;
   line: string;
   on: boolean | undefined;
   onToggle(): void;
 }) {
-  const { line, on } = props;
-  const lineId = useId();
+  const { out, line, on } = props;
+  const wordsId = useId();
   if (!line && on === undefined) return null;
+  const words = (out || line) && (
+    <span id={wordsId} className="block text-[13px] leading-tight">
+      {out && <span className="mt-0.5 block text-mauve-100">{out}</span>}
+      {line && <span className="mt-0.5 block text-mauve-300">{line}</span>}
+    </span>
+  );
   const icon = (
     <Hourglass
       aria-hidden="true"
@@ -33,9 +41,7 @@ export function FollowSwitch(props: {
     return (
       <div className={ROW}>
         {icon}
-        <span className="min-w-0 text-sm font-medium text-mauve-100">
-          {line}
-        </span>
+        <span className="min-w-0 font-medium">{words}</span>
       </div>
     );
   }
@@ -45,7 +51,7 @@ export function FollowSwitch(props: {
       role="switch"
       aria-checked={on}
       aria-label="Следить"
-      aria-describedby={line ? lineId : undefined}
+      aria-describedby={words ? wordsId : undefined}
       onClick={props.onToggle}
       className={cx(
         ROW,
@@ -57,14 +63,7 @@ export function FollowSwitch(props: {
         <span className="block text-sm font-semibold text-mauve-50">
           Следить
         </span>
-        {line && (
-          <span
-            id={lineId}
-            className="mt-0.5 block text-[13px] leading-tight text-mauve-300"
-          >
-            {line}
-          </span>
-        )}
+        {words}
       </span>
       {/* Серый, как любой выбор: коралловый над ним — список «Топчик». */}
       <span

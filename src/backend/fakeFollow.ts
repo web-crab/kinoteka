@@ -85,7 +85,7 @@ export function devNew(
 export function withDevNew(file: FollowFile, fresh: DevNew[]): FollowFile {
   const titles: Record<string, News> = {};
   for (const [id, news] of Object.entries(file.titles)) {
-    titles[id] = { ...news, now: undefined };
+    titles[id] = { ...news, now: undefined, season: undefined };
   }
   for (const { id, now } of fresh) titles[id] = { waited: true, now };
   return { ...file, titles };

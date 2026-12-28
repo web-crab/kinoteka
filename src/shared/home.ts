@@ -6,6 +6,7 @@ import { chance } from './domain/dice';
 import { visibleItems } from './domain/filters';
 import { shelves, type Shelf } from './domain/shelves';
 import type { Item, View } from './domain/types';
+import { seasonsOnly } from './follow/rule';
 import { useFollowing } from './following';
 import { useMemory } from './memory/queries';
 import { useOwnedAt } from './owned';
@@ -42,8 +43,11 @@ export function useHome(): Home {
   const { memory, settled } = useMemory();
   const { cards } = useCards(visibleItems(catalog, LATER));
   const { list, unreleased } = useFollowing();
-  // Новость на этих карточках ставит сама `useCards`.
-  const fresh = useCards(list.filter((w) => w.fresh).map((w) => w.item));
+  // Новость на этих карточках ставит сама `useCards`. Мест в карусели пять: новые сезоны
+  // «Смотрено» их не занимают, они в «Ждётся» и плашкой на карточке.
+  const fresh = useCards(
+    list.filter((w) => w.fresh && !seasonsOnly(w.item)).map((w) => w.item),
+  );
   const top = useTop('all');
   const owned = useOwnedAt(memory);
   if (!settled) return { carousel: [], shelves: [], ready: false };
