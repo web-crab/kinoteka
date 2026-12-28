@@ -9,8 +9,10 @@ import type { Services } from './services';
 const INTRO = 1500;
 /** Подъём подхватывает последнюю букву, пока она садится на место: за столько до её конца, мс. */
 const LAP = 350;
-/** После входа логотип возвращается на середину и только потом может уйти. */
-const SETTLE = 900;
+/** После входа логотип опускается на середину и только потом может уйти (CSS .ld-logo). */
+const SETTLE = 1000;
+/** Сколько он стоит там спокойно, пока главная ещё не готова; дальше по буквам бежит волна. */
+const STILL = 400;
 /** Шрифты ждут не дольше. */
 const FONTS = 2000;
 /** Длина ухода (`.out` в index.html), после неё загрузки на странице нет. */
@@ -25,6 +27,8 @@ const loader = document.getElementById('loader');
 let busyTill = INTRO;
 /** Волна по буквам остановлена. */
 let calm = false;
+/** Когда встанет последняя буква остановленной волны. */
+let stillAt = 0;
 /** Растёт с каждой командой: начатое прежней уже не закончится. */
 let turn = 0;
 
@@ -40,9 +44,10 @@ const letters = () => loader?.querySelectorAll<HTMLElement>('.ld-w') ?? [];
  * начатая уже не начнётся. Через сколько миллисекунд буквы встанут, говорит ответ.
  */
 export function setWave(on: boolean): number {
-  if (on !== calm) return 0;
+  const now = performance.now();
+  if (on !== calm) return on ? 0 : Math.max(0, stillAt - now);
   calm = !on;
-  let left = 0;
+  stillAt = now;
   for (const letter of letters()) {
     if (on) {
       letter.style.animation = 'none';
@@ -59,11 +64,12 @@ export function setWave(on: boolean): number {
         const progress = at.progress ?? 0;
         const half = progress <= 0.5 ? 0.5 : 1;
         wave.effect?.updateTiming({ iterations: at.currentIteration + half });
-        left = Math.max(left, (half - progress) * Number(at.duration));
+        const left = (half - progress) * Number(at.duration);
+        stillAt = Math.max(stillAt, now + left);
       }
     }
   }
-  return left;
+  return stillAt - now;
 }
 
 /** Логотип на экране; убранный (вышли из кинотеки) собирается заново. */
@@ -119,8 +125,12 @@ export async function hideLoader(services: Services): Promise<void> {
   if (loader.classList.contains('login')) {
     loader.classList.remove('login');
     busyTill = performance.now() + SETTLE;
-  }
-  setWave(true);
+    // Едет слово целиком, буквы стоят. Главная готова сразу — волны не будет вовсе.
+    setWave(false);
+    void wait(SETTLE + STILL).then(() => {
+      if (turn === mine && !loader.classList.contains('out')) setWave(true);
+    });
+  } else setWave(true);
   await firstScreen(services);
   await Promise.race([document.fonts.ready, wait(FONTS)]);
   await picturesReady(services);

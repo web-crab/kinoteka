@@ -9,10 +9,12 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 /** Поле гаснет, потом логотип едет на его место: ms, как `duration-200`. */
 const LEAVE = 200;
+/** Проверка дольше — по логотипу бежит волна; на компьютере она короче, и буквы только дёрнулись бы. */
+const SLOW = 500;
 
 /**
  * Вход — продолжение загрузки: логотип тот же самый (#loader в index.html), он приподнялся, и
- * под ним поле пароля. Проверяют пароль — по логотипу снова бежит волна, подошёл — поле
+ * под ним поле пароля. Проверяют пароль долго — по логотипу бежит волна, подошёл — поле
  * гаснет, а логотип ждёт главную, как при обычном старте. Пароль открывает ключи,
  * запечатанные в access.json; этот браузер их запоминает.
  */
@@ -35,9 +37,10 @@ export function LoginPage(props: { box: SealedBox }) {
     if (step !== 'ask' || !password) return;
     setStep('check');
     setError('');
-    setWave(true);
+    const slow = setTimeout(() => setWave(true), SLOW);
     try {
       const keys = await unseal<Record<string, unknown>>(password, props.box);
+      clearTimeout(slow);
       setStep('done');
       await new Promise((done) => setTimeout(done, LEAVE));
       config.set((cfg) => ({
@@ -46,6 +49,7 @@ export function LoginPage(props: { box: SealedBox }) {
         repo: text(keys.repo) || cfg.repo,
       }));
     } catch {
+      clearTimeout(slow);
       setWave(false);
       setStep('ask');
       setError('Неверный пароль');
