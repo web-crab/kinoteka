@@ -113,7 +113,12 @@ export function CardCorner(props: {
             className={cx(CORNER, 'text-mauve-950')}
             style={{ background: statusInfo(status).color }}
           >
-            <StatusIcon status={status} size={18} solid />
+            <StatusIcon
+              status={status}
+              size={18}
+              solid
+              on={statusInfo(status).color}
+            />
           </span>
         )}
       </span>
