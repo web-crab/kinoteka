@@ -25,6 +25,8 @@ export function SettingsPage() {
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
+  // И с одним ключом вход уже не показывают (`AuthGate`): вернуться к нему можно только выходом.
+  const anyKey = cfg.tmdb !== '' || cfg.gh !== '';
 
   return (
     <main className={PLACE}>
@@ -100,7 +102,7 @@ export function SettingsPage() {
           </Button>
         </div>
         {signedIn && <PasswordFileForm />}
-        {signedIn && (
+        {anyKey && (
           <div className="mt-7 border-t border-mauve-800 pt-[18px]">
             <ConfirmButton
               label="Выйти на этом устройстве"

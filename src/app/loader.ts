@@ -72,8 +72,9 @@ export function stopWave(): number {
 
 /** Логотип на экране; убранный (вышли из кинотеки) собирается заново. */
 function show(on: HTMLElement) {
-  if (on.isConnected) return;
+  // Вход бывает нужен, и пока загрузка ещё тает: логотип проступает обратно.
   on.classList.remove('out');
+  if (on.isConnected) return;
   document.body.append(on);
   // Вставленный заново элемент браузер анимирует с начала: и волну, которую останавливали.
   for (const letter of parts('.ld-w')) letter.style.animationDelay = '';

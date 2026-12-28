@@ -32,6 +32,28 @@ test.describe('the loader', () => {
     await expect(loader).toHaveCount(0);
   });
 
+  test('the login opened while the loader is fading keeps the logo', async ({
+    page,
+  }) => {
+    // Щелчок по логотипу страницы в те доли секунды, пока загрузка тает.
+    await page.addInitScript(() => {
+      const watch = new MutationObserver(() => {
+        if (!document.querySelector('#loader.out')) return;
+        watch.disconnect();
+        document.querySelector<HTMLElement>('header a')!.click();
+      });
+      watch.observe(document, {
+        subtree: true,
+        childList: true,
+        attributeFilter: ['class'],
+      });
+    });
+    await page.goto('settings');
+    await expect(loginForm(page)).toBeVisible();
+    await expect(page.locator('#loader')).toHaveClass('login');
+    await expect(page.locator('#loader')).toHaveCSS('opacity', '1');
+  });
+
   test('after a logout the letters stand still over the password again', async ({
     page,
   }) => {

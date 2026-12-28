@@ -18,8 +18,8 @@ function Notice(props: { icon: ReactNode; children: ReactNode }) {
 const reload = () => location.reload();
 
 /**
- * A new version of the site, on a computer and a TV: a card at the very bottom of the left
- * column, held there while the column scrolls. It cannot be closed, only obeyed.
+ * Новая версия сайта, на компьютере и телевизоре: карточка у самого низа левой колонки, она
+ * остаётся там, пока колонка листается. Закрыть её нельзя, только послушаться.
  */
 export function UpdateCard() {
   if (!useUpdateReady()) return null;
@@ -48,16 +48,16 @@ export function UpdateCard() {
 }
 
 /**
- * What stays in sight until it is dealt with, over the toast's place: «Не сохранено» while
- * GitHub does not have a change, with «Повторить»; on a phone, the new version too (a
- * computer has `UpdateCard` in its column).
+ * Что остаётся на виду, пока с ним не разберутся, над местом тоста: «Не сохранено» с
+ * «Повторить», пока правки нет на GitHub; на телефоне ещё и новая версия (у компьютера в
+ * колонке `UpdateCard`). Как и тост, стоит над загрузкой и входом.
  */
 export function Notices() {
   const { catalog } = useServices();
   const { unsaved } = useCatalog();
   const update = useUpdateReady();
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(118px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-2 lg:bottom-[calc(68px+env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(118px+env(safe-area-inset-bottom))] z-[102] flex flex-col items-center gap-2 lg:bottom-[calc(68px+env(safe-area-inset-bottom))]">
       {unsaved > 0 && (
         <Notice
           icon={

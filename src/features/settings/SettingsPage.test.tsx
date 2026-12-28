@@ -125,9 +125,20 @@ it('the password file form needs both keys', async () => {
   expect(
     screen.queryByRole('form', { name: 'Пароль для входа с других устройств' }),
   ).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Выйти на этом устройстве' }),
-  ).toBeNull();
+});
+
+it('with one key alone the device can still log out, back to the password', async () => {
+  const { user, services } = await renderApp({
+    path: '/settings',
+    cfg: { gh: '' },
+  });
+  const main = await page();
+  await user.click(
+    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
+  expect(services.config.get().tmdb).toBe('');
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });
 
 it('logout needs two clicks and clears keys, catalog and the TMDB cache', async () => {
