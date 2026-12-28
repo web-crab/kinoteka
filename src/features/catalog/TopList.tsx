@@ -35,7 +35,12 @@ export function TopList(props: { kind: KindFilter }) {
           className={GRID}
           render={(item) => (
             <div id={anchor(item)} className="min-w-0">
-              <TitleCard card={cardOf(item)} sizes={GRID_SIZES} dimSeen />
+              <TitleCard
+                card={cardOf(item)}
+                sizes={GRID_SIZES}
+                eager
+                dimSeen
+              />
             </div>
           )}
         />

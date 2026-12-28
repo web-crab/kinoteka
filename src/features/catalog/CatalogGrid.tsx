@@ -30,6 +30,7 @@ export function CatalogGrid(props: {
       key={c.item.id}
       card={c}
       sizes={GRID_SIZES}
+      eager={props.long}
       current={c.item.id === props.current}
       replace={props.replace}
       onOpen={props.onOpen}
