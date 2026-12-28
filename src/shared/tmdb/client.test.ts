@@ -105,14 +105,14 @@ describe('TMDB client', () => {
     );
   });
 
-  it('details asks for the frames without a language: no title written on them', async () => {
+  it('details asks for the pictures without a language, for the frames, and the posters in Russian and English', async () => {
     const fetch = recorder();
     const tmdb = createTmdbClient({ key: 'abc123', fetch });
     await tmdb.details('movie', 603);
     await tmdb.details('tv', 1399);
     for (const i of [0, 1]) {
       expect(urlOf(fetch, i).searchParams.get('include_image_language')).toBe(
-        'null',
+        'ru,en,null',
       );
     }
   });
@@ -152,6 +152,14 @@ describe('TMDB client', () => {
     expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
       'combined_credits,external_ids,images',
     );
+  });
+
+  it('recommendations are asked by the page', async () => {
+    const fetch = recorder();
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    await tmdb.recommendations('tv', 1399, 3);
+    expect(urlOf(fetch, 0).pathname).toBe('/3/tv/1399/recommendations');
+    expect(urlOf(fetch, 0).searchParams.get('page')).toBe('3');
   });
 
   it('collection asks /collection/:id in Russian', async () => {

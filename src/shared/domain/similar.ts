@@ -17,6 +17,25 @@ export function similarPool(
   return similar.filter((i) => !away.has(i.id));
 }
 
+/** Столько советов TMDB отдаёт за раз, самые близкие первыми. */
+export const NEAR = 20;
+
+/**
+ * Лучший из похожих, для баннера над ними: наибольшая оценка IMDb среди двадцати самых
+ * близких, которые подходят (`fits`: нет в каталоге, есть кадр). Не подходит ни один — ищет
+ * в следующей двадцатке: оценка по всему списку привела бы к известному, но далёкому.
+ */
+export function leadOf(
+  cards: readonly Card[],
+  fits: (card: Card) => boolean,
+): Card | undefined {
+  for (let i = 0; i < cards.length; i += NEAR) {
+    const near = cards.slice(i, i + NEAR).filter(fits);
+    if (near.length) return sortCards(near, 'score')[0];
+  }
+  return undefined;
+}
+
 /** Лучшие по оценке IMDb в прежнем порядке; при равной — кто раньше, без оценки — последние. */
 function best(cards: readonly Card[], count: number): Card[] {
   const chosen = new Set(sortCards(cards, 'score').slice(0, count));

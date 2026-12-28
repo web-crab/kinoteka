@@ -18,6 +18,15 @@ export interface TmdbClient {
   ): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
+  /**
+   * Похожее на фильм или сериал, страница в двадцать, самое близкое первым. Советует TMDB
+   * только своё: к фильму — фильмы, к сериалу — сериалы.
+   */
+  recommendations(
+    media: Media,
+    id: number,
+    page: number,
+  ): Promise<TmdbSearchResponse>;
   /** Фильмы одной серии («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
   /** Серии сезона с датами: расписание идущего сериала. */
@@ -101,21 +110,24 @@ export function createTmdbClient(opts: {
       };
     },
     // Возраст фильма — среди дат выхода; у сериала свои оценки возраста, а номер IMDb — среди
-    // внешних. Кадры — без языка: на кадре с языком написано название. Видео — на русском и
-    // английском: на одном русском у большинства трейлера нет.
+    // внешних. Картинки — без языка, русские и английские: кадры нужны без названия на них, а
+    // постеры как раз с ним. Видео — на русском и английском: на одном русском у большинства
+    // трейлера нет.
     details: (media, id) =>
       get(`/${media}/${id}`, {
         append_to_response:
           media === 'movie'
             ? 'credits,recommendations,release_dates,images,videos'
             : 'credits,recommendations,content_ratings,external_ids,images,videos',
-        include_image_language: 'null',
+        include_image_language: 'ru,en,null',
         include_video_language: 'ru,en',
       }),
     person: (id) =>
       get(`/person/${id}`, {
         append_to_response: 'combined_credits,external_ids,images',
       }),
+    recommendations: (media, id, page) =>
+      get(`/${media}/${id}/recommendations`, { page: String(page) }),
     collection: (id) => get(`/collection/${id}`, {}),
     season: (id, season) =>
       get(`/tv/${id}/season/${season}`, {

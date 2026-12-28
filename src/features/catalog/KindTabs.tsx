@@ -11,10 +11,10 @@ import {
 } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { useTopCounts } from '../../shared/memory/queries';
 import { useFound } from '../../shared/search';
 import { Tabs } from '../../shared/ui/Tabs';
-import { CHOICE, stops, walk } from './walk';
 
 /**
  * Ряд типов: на телефоне листается вбок до края экрана. Поля по бокам — для рамки фокуса:

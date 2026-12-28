@@ -12,6 +12,34 @@ import { PosterInfo } from './PosterInfo';
 
 /** Строка под названием: пустая той же высоты, поэтому карточки ряда одинаковы. */
 const LINE = cx('min-h-[1lh] truncate', CARD_LINE);
+const COLUMN = 'flex flex-col gap-2';
+const YEARS = cx('-mt-1', LINE);
+const GENRES = cx('-mt-1.5', LINE);
+
+/** Заготовка карточки: место и подпись те же, поэтому карточка встаёт точно на неё. */
+export function TitleCardBlank() {
+  const bar = <span className="block h-full rounded-md bg-mauve-800" />;
+  return (
+    <span className={COLUMN}>
+      <span className="aspect-[2/3] rounded-xl bg-mauve-800" />
+      <span className={cx('h-[1lh] w-3/4 py-0.5', CARD_NAME)}>{bar}</span>
+      <span className={cx('h-[1lh] w-1/2 py-0.5', YEARS)}>{bar}</span>
+      <span className={GENRES} />
+    </span>
+  );
+}
+
+/** Место карточки, которая ещё в пути: той же высоты, иначе ряды сетки сдвинулись бы. */
+export function GhostCard() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-2">
+      <span className="aspect-[2/3] rounded-xl bg-mauve-900 motion-safe:animate-pulse" />
+      <span className={CARD_NAME}>&nbsp;</span>
+      <span className={cx('-mt-1', LINE)} />
+      <span className={cx('-mt-1.5', LINE)} />
+    </div>
+  );
+}
 
 /**
  * Когда запись положили в «Напотом», на месте жанра. «Добавлено» — только на странице от
@@ -77,7 +105,8 @@ export function TitleCard(props: {
         current={props.current}
         replace={props.replace}
         className={cx(
-          'group relative flex flex-col gap-2 text-left outline-none',
+          'group relative text-left outline-none',
+          COLUMN,
           // Открытая запись: название и строки под ним приглушены (рамка постера — последний
           // ребёнок, на ней вуаль).
           props.current && '*:not-last:opacity-60',
@@ -89,8 +118,8 @@ export function TitleCard(props: {
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={CARD_NAME}>{item.title}</span>{' '}
-        <span className={cx('-mt-1', LINE)}>{card.line}</span>{' '}
-        <span className={cx('-mt-1.5 first-letter:uppercase', LINE)}>
+        <span className={YEARS}>{card.line}</span>{' '}
+        <span className={cx('first-letter:uppercase', GENRES)}>
           {card.ago ? <Ago>{card.ago}</Ago> : card.genreLine}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}

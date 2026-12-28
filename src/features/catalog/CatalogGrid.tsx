@@ -3,7 +3,7 @@ import type { Card } from '../../shared/domain/card';
 import type { Item } from '../../shared/domain/types';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { TitleCard } from './TitleCard';
+import { GhostCard, TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
 
 const cardKey = (card: Card) => card.item.id;
@@ -22,6 +22,8 @@ export function CatalogGrid(props: {
   replace?: boolean;
   onOpen?(item: Item): void;
   long?: boolean;
+  /** Сколько записей ещё в пути: у `long` в конце столько же заглушек. */
+  ghosts?: number;
   /** Виденное приглушено (`TitleCard`). */
   dimSeen?: boolean;
 }) {
@@ -42,10 +44,13 @@ export function CatalogGrid(props: {
     return (
       <TitleList ids={ids}>
         <VirtualGrid
-          items={props.cards}
-          keyOf={cardKey}
+          items={[
+            ...props.cards,
+            ...Array.from({ length: props.ghosts ?? 0 }, (_, i) => i),
+          ]}
+          keyOf={(c) => (typeof c === 'number' ? `ghost-${c}` : cardKey(c))}
           className={GRID}
-          render={card}
+          render={(c) => (typeof c === 'number' ? <GhostCard /> : card(c))}
         />
       </TitleList>
     );

@@ -1,30 +1,35 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDownUp, Images } from 'lucide-react';
+import { ArrowDownUp } from 'lucide-react';
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
-import { STAY } from '../../app/pages';
+import { STAY, useHanded } from '../../app/pages';
 import type { PersonSearch } from '../../app/router';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
-import { sortWorks } from '../../shared/domain/person';
+import { sortWorks, type Born } from '../../shared/domain/person';
 import type { Item } from '../../shared/domain/types';
 import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
+import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
+import { SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
+  FactsBlank,
   WINDOW_FACTS,
   WINDOW_HEADER,
   WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
+  WindowTrouble,
 } from '../../shared/ui/WindowTitle';
 import { OutLink } from '../../shared/ui/OutLink';
-import { CardFrame, PICTURE } from '../catalog/CardFrame';
-import { TitleCard } from '../catalog/TitleCard';
+import { PICTURE } from '../catalog/CardFrame';
+import { TitleCard, TitleCardBlank } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
+import { HeadPicture } from '../title/HeadPicture';
 import { AwardCard } from './AwardCard';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 
@@ -47,7 +52,7 @@ function Awards(props: { person: PersonWindow }) {
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
         Награды <span className="text-mauve-500">{list.length}</span>
       </h3>
-      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:min-h-32 lg:flex-1 lg:basis-0">
+      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0">
         {list.map(({ award: a, item }) => (
           <AwardCard
             key={`${a.name}-${a.won}-${a.year}-${a.category}-${a.work?.media}-${a.work?.tmdb}`}
@@ -74,50 +79,83 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
-/**
- * Фото человека; если их больше одного — кнопка, которая открывает все поверх страницы, во весь
- * экран (шаг истории), их число в её углу.
- */
-function Photo(props: { person: PersonWindow }) {
-  const { person: p } = props;
-  const navigate = useNavigate();
-  const photo = (
-    <PersonPhoto person={p} sizes={GRID_SIZES} imgClassName={PICTURE} />
-  );
-  if (p.photos.length < 2) {
-    return <div className="col-start-1 self-start">{photo}</div>;
-  }
+/** Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. */
+function Facts(props: { person: PersonWindow; born: Born }) {
+  const { person: p, born } = props;
   return (
-    <button
-      type="button"
-      aria-label={`Фото: ${p.photos.length}`}
-      onClick={() =>
+    <div className={cx('items-start', WINDOW_FACTS)}>
+      {/* Имя на родном языке, как оригинальное название фильма. */}
+      {p.orig && (
+        <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
+          {p.orig}
+        </div>
+      )}
+      {born.dates && (
+        <div>
+          {born.dates} <span className="text-mauve-400">{born.age}</span>
+        </div>
+      )}
+      {p.place && <div className="text-mauve-400 lg:basis-full">{p.place}</div>}
+      <Links links={p.links} className="flex @min-[904px]:hidden" />
+    </div>
+  );
+}
+
+/** Фото человека; если их больше одного — кнопка ко всем (шаг истории). */
+function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
+  const navigate = useNavigate();
+  return (
+    <HeadPicture
+      name="Фото"
+      count={props.count}
+      onOpen={() =>
         void navigate({
           to: '/person/$id/photos',
-          params: { id: p.id },
+          params: { id: props.person.id },
           search: (s: object) => ({ ...s, n: 1 }),
           ...STAY,
         })
       }
-      className="group relative col-start-1 block w-full self-start outline-none"
     >
-      <CardFrame className="block">
-        {photo}
-        <span
-          aria-hidden="true"
-          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-medium text-mauve-50 tabular-nums"
-        >
-          <Images size={14} strokeWidth={2.2} />
-          {p.photos.length}
+      <PersonPhoto
+        person={props.person}
+        sizes={GRID_SIZES}
+        imgClassName={PICTURE}
+      />
+    </HeadPicture>
+  );
+}
+
+/** Место фильмографии под шапкой и ряд над её карточками: у заготовки те же. */
+const WORKS = 'mt-8 lg:mt-10';
+const WORKS_HEAD = 'flex flex-wrap items-center gap-3';
+
+/**
+ * Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки,
+ * сколько видно под шапкой на любом экране. Мигает одним слоем, а не каждая карточка своим.
+ */
+function WorksBlank() {
+  return (
+    <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
+      <div className={WORKS_HEAD}>
+        <span className={cx(SEGMENTS, 'h-10 w-64')} />
+        <span className="ml-auto flex h-[19px] items-center">
+          <span className="h-4 w-36 rounded-md bg-mauve-800" />
         </span>
-      </CardFrame>
-    </button>
+      </div>
+      <div className={cx(GRID, 'mt-3')}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <TitleCardBlank key={i} />
+        ))}
+      </div>
+    </div>
   );
 }
 
 /**
  * Работы карточками списка, в выбранном порядке. «Сначала лучшие» — по оценкам IMDb из
- * памяти: пока она не прочитана, стоят заготовки постеров, чтобы карточки не прыгали.
+ * памяти: пока она не прочитана, карточек нет, чтобы они не прыгали. Заготовка тут не нужна:
+ * память ждёт экран с логотипом (`firstScreen`).
  */
 function Filmography(props: {
   works: readonly Item[];
@@ -127,22 +165,7 @@ function Filmography(props: {
 }) {
   const { works, order } = props;
   const { cards, ready } = useCards(works, { status: true });
-  if (order === 'best' && !ready) {
-    return (
-      <div
-        data-testid="filmography-skeleton"
-        aria-hidden="true"
-        className={cx(GRID, 'mt-3')}
-      >
-        {works.slice(0, 8).map((w) => (
-          <span
-            key={w.id}
-            className="block aspect-[2/3] rounded-xl bg-mauve-800 motion-safe:animate-pulse"
-          />
-        ))}
-      </div>
-    );
-  }
+  if (order === 'best' && !ready) return null;
   const sorted = sortWorks(cards, order);
   // Только ряды у экрана: у известного актёра работ сотня и больше.
   return (
@@ -164,7 +187,8 @@ function Filmography(props: {
 /**
  * Страница человека: фото (кнопка ко всем фото), рядом имя, строка рождения с местом, ссылки
  * наружу и награды; профессии вкладками (и «Добавлено» — работы из каталога), фильмография
- * карточками списка, сначала лучшие по IMDb или новые (порядок и вкладку держит адрес).
+ * карточками списка, сначала лучшие по IMDb или новые (порядок и вкладку держит адрес). Имя и
+ * фото от карточки есть сразу, остальное — заготовками, пока не ответит TMDB.
  */
 export function PersonPage(props: { id: number } & PersonSearch) {
   const { id, sort, tab } = props;
@@ -179,43 +203,14 @@ export function PersonPage(props: { id: number } & PersonSearch) {
       replace: true,
       ...STAY,
     });
-  const { person: p, error, tabs, born } = usePerson(id);
+  const {
+    person: p,
+    base,
+    trouble,
+    tabs,
+    born,
+  } = usePerson(id, useHanded().person);
   const ids = useId();
-
-  if (!p) {
-    return (
-      <main aria-labelledby="person-name" className="page">
-        <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
-          <div className={WINDOW_HEADER}>
-            <WindowBlank />
-            <div className={WINDOW_SIDE}>
-              <WindowTitle id="person-name" title="Человек" />
-              <div className="col-[2/-1] min-w-0 lg:mt-4">
-                {error ? (
-                  <p className="m-0 text-[13px] text-mauve-400">{error}</p>
-                ) : (
-                  <div
-                    data-testid="person-skeleton"
-                    aria-hidden="true"
-                    className="flex flex-col gap-2.5"
-                  >
-                    {[90, 70, 80, 60].map((w) => (
-                      <span
-                        key={w}
-                        className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
-                        style={{ width: `${w}%` }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
 
@@ -223,46 +218,40 @@ export function PersonPage(props: { id: number } & PersonSearch) {
     <main aria-labelledby="person-name" className="page">
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
         <div className={WINDOW_HEADER}>
-          <Photo person={p} />
+          {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
+          {base ? (
+            <Photo person={base} count={p?.photos.length ?? 0} />
+          ) : (
+            <WindowBlank />
+          )}
           <div className={WINDOW_SIDE}>
             {/* На широком экране ссылки в углу: награды достают до низа фото. На узком они под
               именем, чтобы имя не переносилось. */}
             <WindowTitle
               id="person-name"
-              title={p.name}
+              title={base?.name ?? 'Человек'}
               end={
-                <Links links={p.links} className="hidden @min-[904px]:flex" />
+                p && (
+                  <Links links={p.links} className="hidden @min-[904px]:flex" />
+                )
               }
             />
-            <div
-              className={cx(
-                'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
-                WINDOW_FACTS,
+            <div className="col-[2/-1] min-w-0 self-start lg:mt-2 lg:self-auto">
+              {p ? (
+                <Facts person={p} born={born} />
+              ) : trouble ? (
+                <WindowTrouble trouble={trouble} />
+              ) : (
+                <FactsBlank className="gap-1.5 lg:gap-1" />
               )}
-            >
-              {/* Имя на родном языке, как оригинальное название фильма. */}
-              {p.orig && (
-                <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
-                  {p.orig}
-                </div>
-              )}
-              {born.dates && (
-                <div>
-                  {born.dates}{' '}
-                  <span className="text-mauve-400">{born.age}</span>
-                </div>
-              )}
-              {p.place && (
-                <div className="text-mauve-400 lg:basis-full">{p.place}</div>
-              )}
-              <Links links={p.links} className="flex @min-[904px]:hidden" />
             </div>
-            <Awards person={p} />
+            {p && <Awards person={p} />}
           </div>
         </div>
+        {!p && !trouble && <WorksBlank />}
         {current && (
-          <section className="mt-8 lg:mt-10">
-            <div className="flex flex-wrap items-center gap-3">
+          <section className={WORKS}>
+            <div className={WORKS_HEAD}>
               {tabs.length > 1 ? (
                 <div className="max-w-full overflow-x-auto">
                   <PillTabs

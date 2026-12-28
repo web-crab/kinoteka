@@ -4,20 +4,36 @@ import {
   useRouter,
   type AnyRouteMatch,
 } from '@tanstack/react-router';
-import type { CatalogPage } from '../shared/domain/place';
+import { useState } from 'react';
+import type { CatalogPage, SimilarPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
+import type { PersonRef } from '../shared/tmdb/map';
 import type { AppRouter, PersonSearch } from './router';
 
 declare module '@tanstack/history' {
   interface HistoryState {
     /** Запись, от карточки: у страницы сразу есть название. */
     item?: Item;
+    /** Человек, от карточки: у страницы сразу есть имя и фото. */
+    person?: PersonRef;
     /**
      * Полные id списка, в котором стояла карточка, по порядку: по ним ходят к соседям
      * стрелки страницы фильма.
      */
     list?: readonly string[];
+    /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
+    visit?: number;
   }
+}
+
+/**
+ * Что передала странице карточка, с которой её открыли. Читается один раз, при открытии: адрес
+ * меняется раньше страницы, и, уходя, она осталась бы без названия, картинки и стрелок.
+ */
+export function useHanded() {
+  const router = useRouter();
+  const [state] = useState(() => router.state.location.state);
+  return state;
 }
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */
@@ -33,6 +49,16 @@ export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
     params: { media: item.media, id: item.tmdb },
   };
 }
+
+/** Всё похожее на запись; она же даёт странице название. */
+export const similarTo = (item: Item) => ({
+  to: '/$media/$id/similar' as const,
+  params: { media: item.media, id: item.tmdb },
+  // Функция: номер открытия — у каждого нажатия свой, а не один на ссылку.
+  state: () => ({ item, visit: Date.now() }),
+  // Наведение и фокус начинают запрос заранее, как у ссылки на фильм.
+  preload: 'intent' as const,
+});
 
 /**
  * Что ложится поверх страницы или меняет её часть (кадры, сезон, вкладка), оставляет её где
@@ -63,6 +89,20 @@ export const useCatalogPage = (): CatalogPage | null =>
     select: (matches): CatalogPage | null => catalogPage(matches.at(-1)),
     structuralSharing: true,
   });
+
+/** Страница похожего, которую показывает адрес; null — там другая. */
+export const useSimilarOnPage = (): SimilarPage | null =>
+  useMatch({
+    from: '/$media/$id/similar',
+    shouldThrow: false,
+    select: ({ params: { media, id }, search, context }) => ({
+      media,
+      id,
+      search,
+      visit: context.visit,
+    }),
+    structuralSharing: true,
+  }) ?? null;
 
 /** Человек, которого показывает адрес, под его фото тоже; null — там другая страница. */
 export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>

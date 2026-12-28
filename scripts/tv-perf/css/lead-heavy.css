@@ -1,0 +1,8 @@
+/* Проверка самого замера: размытие считается заново на каждом кадре и поверх всего баннера. */
+.lead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  backdrop-filter: blur(40px) saturate(1.5);
+}

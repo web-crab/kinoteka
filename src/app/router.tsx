@@ -11,11 +11,18 @@ import type { ReactNode } from 'react';
 import { PhotoViewer } from '../features/person/Photos';
 import { Trailer } from '../features/title/Trailer';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { PosterViewer } from '../features/title/Posters';
 import { StillViewer } from '../features/title/Stills';
 import { readSeason, type SeasonSearch } from '../shared/domain/season';
 import { TitlePage } from '../features/title/TitlePage';
 import { isStatus } from '../shared/domain/labels';
-import { readFind, readKind, readList } from '../shared/domain/place';
+import {
+  readFind,
+  readKind,
+  readList,
+  readSimilar,
+} from '../shared/domain/place';
+import { similarOptions } from '../shared/similar';
 import { tmdbOf } from '../shared/sources';
 import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
@@ -127,7 +134,35 @@ const titleRoute = createRoute({
   component: TitleRoute,
 });
 
-// Кадры и трейлер ложатся поверх страницы, и она остаётся под ними.
+/** Всё похожее на фильм: свой список, а не слой над его страницей. Рисует его оболочка. */
+const similarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$media/$id/similar',
+  params: { parse: titleParams },
+  validateSearch: readSimilar,
+  // Через маршрут, а не из адреса: спрятанной странице нужны данные её шага, а не нынешнего.
+  beforeLoad: ({ location }) => ({
+    visit: location.state.visit,
+  }),
+  loader: ({ context: { services }, params: { media, id } }) => {
+    const tmdb = tmdbOf(services);
+    if (!tmdb) return;
+    afterDisk(services, () => {
+      const { queryClient } = services;
+      // Название, части коллекции и первая двадцатка — из ответа окна.
+      queryClient
+        .query(titleOptions(tmdb, media, id))
+        .then(({ recommendationPages }) =>
+          queryClient.query(
+            similarOptions(tmdb, media, id, recommendationPages),
+          ),
+        )
+        .catch(ignore);
+    });
+  },
+});
+
+// Кадры, постеры и трейлер ложатся поверх страницы, и она остаётся под ними.
 function TitleRoute(): ReactNode {
   const { season } = titleRoute.useSearch();
   const navigate = titleRoute.useNavigate();
@@ -169,6 +204,21 @@ const stillsRoute = createRoute({
   component: function StillsRoute() {
     return (
       <StillViewer {...titleRoute.useParams()} n={stillsRoute.useSearch().n} />
+    );
+  },
+});
+
+/** Постеры поверх страницы фильма, тем же просмотром: `/movie/603/posters?n=1`. */
+const postersRoute = createRoute({
+  getParentRoute: () => titleRoute,
+  path: 'posters',
+  validateSearch: readStills,
+  component: function PostersRoute() {
+    return (
+      <PosterViewer
+        {...titleRoute.useParams()}
+        n={postersRoute.useSearch().n}
+      />
     );
   },
 });
@@ -237,7 +287,8 @@ const routeTree = rootRoute.addChildren([
   searchRoute,
   topRoute,
   settingsRoute,
-  titleRoute.addChildren([stillsRoute, trailerRoute]),
+  titleRoute.addChildren([stillsRoute, postersRoute, trailerRoute]),
+  similarRoute,
   personRoute.addChildren([personPhotosRoute]),
 ]);
 

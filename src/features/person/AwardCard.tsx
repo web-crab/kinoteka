@@ -44,8 +44,12 @@ export function AwardCard(props: {
             kind: work?.media === 'tv' ? 'series' : 'film',
           }
         }
-        sizes="(min-width: 1024px) 160px, 56px"
-        className="-order-1 w-14 flex-none self-start rounded-lg! lg:w-auto lg:self-stretch"
+        // Ширина постера идёт от высоты ленты и на компьютере меняется с экраном: от 68 px
+        // примерно до 270. `auto` — браузер измеряет её сам, число — для тех, кто не умеет.
+        sizes="auto, (min-width: 1024px) 160px, 56px"
+        // Ширина — две трети высоты ленты (`cqh`) без полей карточки: сам Safari по высоте
+        // растянутого постера её не считает, и она выходила нулевой.
+        className="-order-1 w-14 flex-none self-start rounded-lg! lg:w-[calc((100cqh-20px)*2/3)] lg:self-stretch"
       />
     </>
   );

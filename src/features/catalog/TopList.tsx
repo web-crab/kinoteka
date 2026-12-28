@@ -3,6 +3,7 @@ import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import type { KindFilter } from '../../shared/domain/types';
+import { NOTE } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { KindPanel, TopKinds } from './KindTabs';
@@ -12,8 +13,6 @@ import { VirtualGrid } from './VirtualGrid';
 
 const cardKey = (card: Card) => card.item.id;
 const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
-
-const NOTE = 'm-0 text-base leading-tight text-mauve-400';
 
 /**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип

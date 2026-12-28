@@ -8,40 +8,52 @@ import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { Header } from '../features/catalog/Header';
 import { PersonPage } from '../features/person/PersonPage';
+import { SimilarPage } from '../features/title/SimilarPage';
 import { pathOf } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
 import { Kept } from './Kept';
 import { Notices } from './Notices';
 import { Screensaver } from './Screensaver';
-import { useCatalogPage, usePersonOnPage } from './pages';
+import { useCatalogPage, usePersonOnPage, useSimilarOnPage } from './pages';
 import type { AppRouter } from './router';
 import type { Services } from './services';
 import { useAutoRefresh } from './useAutoRefresh';
 
 /**
- * Колонка и страница адреса рядом с ней. Каталог и человек рисуются здесь, а не маршрутом:
- * последняя страница каждого вида спрятана, пока открыта другая (`Kept`). Двумя, а не одной:
- * «список → фильм → актёр → „Назад“ → „Назад“» возвращается в тот же список. Фильм и
- * настройки рисует их маршрут.
+ * Колонка и страница адреса рядом с ней. Каталог, похожее и человек рисуются здесь, а не
+ * маршрутом: последняя страница каждого вида спрятана, пока открыта другая (`Kept`).
+ * Порознь, а не одной: «список → фильм → актёр → „Назад“ → „Назад“» возвращается в тот же
+ * список. Фильм и настройки рисует их маршрут. Без ключей на
+ * месте всего этого — вход (`AuthGate`).
  */
 export function Shell() {
   useAutoRefresh();
   const catalog = useCatalogPage();
+  const similar = useSimilarOnPage();
   const person = usePersonOnPage();
   return (
     <>
-      <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <Header />
-        <Kept now={catalog} pathOf={pathOf}>
-          {(page) => <CatalogScreen page={page} />}
-        </Kept>
-        <Kept now={person} pathOf={({ id }) => String(id)}>
-          {(person) => <PersonPage key={person.id} {...person} />}
-        </Kept>
-        <Outlet />
-      </div>
-      <AuthGate />
+      <AuthGate>
+        <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+          <Header />
+          <Kept now={catalog} pathOf={pathOf}>
+            {(page) => <CatalogScreen page={page} />}
+          </Kept>
+          <Kept now={similar} pathOf={({ media, id }) => `${media}/${id}`}>
+            {(page) => (
+              <SimilarPage
+                key={`${page.media}/${page.id}/${page.visit}`}
+                {...page}
+              />
+            )}
+          </Kept>
+          <Kept now={person} pathOf={({ id }) => String(id)}>
+            {(person) => <PersonPage key={person.id} {...person} />}
+          </Kept>
+          <Outlet />
+        </div>
+      </AuthGate>
       <Notices />
       <ToastViewport />
       <Screensaver />
