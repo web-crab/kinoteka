@@ -10,7 +10,6 @@ import {
 } from '../../shared/domain/place';
 import {
   chipGroups,
-  isRefined,
   refineCards,
   refineFor,
   sortCards,
@@ -27,7 +26,7 @@ import { PLACE } from '../../shared/ui/grid';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { Filters, OrderMenu } from '../catalog/ListTools';
 import { PlaceTitle } from '../catalog/PlaceTitle';
-import { LeadSkeleton, SimilarLead } from './SimilarLead';
+import { SimilarLead } from './SimilarLead';
 
 /** «Похожее на фильм «Матрица»»: ссылка туда — только название. */
 function Heading({ base }: { base: Item | undefined }) {
@@ -56,10 +55,10 @@ function Heading({ base }: { base: Item | undefined }) {
   );
 }
 
-/** Баннер, фильтры с порядком и карточки; вместо того, что в пути, — заглушки. */
+/** Баннер, фильтры с порядком и карточки. */
 function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   const { page, kind } = props;
-  const { lead, cards, ghosts, error } = props.list;
+  const { lead, cards, error } = props.list;
   const tools = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
   const refine = refineFor(page.search, kind);
@@ -71,7 +70,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   };
   return (
     <>
-      {lead ? <SimilarLead {...lead} /> : ghosts > 0 && <LeadSkeleton />}
+      {lead && <SimilarLead {...lead} />}
       <div
         onKeyDown={onKeyDown}
         className="-mx-4 -mt-1 mb-4 flex items-start gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:justify-between lg:overflow-visible lg:p-0"
@@ -96,10 +95,8 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
           className="max-lg:flex-none max-lg:flex-nowrap lg:min-w-0"
         />
       </div>
-      {/* Под фильтром сколько придёт, неизвестно: заглушек нет. */}
       <CatalogGrid
         cards={sortCards(refineCards(cards, refine, kind), order)}
-        ghosts={isRefined(refine) ? 0 : ghosts}
         long
         dimSeen
       />
@@ -108,7 +105,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   );
 }
 
-/** Список или слова, что его нет; пока читается память IMDb — ничего. */
+/** Список или слова, что его нет; пока показывать рано (`pending`) — ничего. */
 function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
   const list = useSimilarList(props.data);
   if (list.pending) return null;

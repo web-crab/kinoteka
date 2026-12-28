@@ -8,13 +8,13 @@ const NO_ITEMS: readonly Item[] = [];
 
 export interface Cards {
   cards: readonly Card[];
-  /** The memory has been read, or there is none: an order by score will hold. */
+  /** Память прочитана, или её нет: порядок по оценке уже не изменится. */
   ready: boolean;
 }
 
 /**
- * Any list of titles as cards (`toCard`), at once. `status`: each card carries its list in
- * the catalog, null for a title not in it; `top`: places in that top, not in each title's type.
+ * Любой список записей карточками (`toCard`), сразу. `status` — у каждой карточки её список в
+ * каталоге, null — её там нет; `top` — места в этом топе, а не в топе типа самой записи.
  */
 export function useCards(
   items: readonly Item[],
@@ -31,20 +31,18 @@ export function useCards(
   return { cards, ready: settled };
 }
 
-/** The card of the title a window shows; null without a record. */
+/** Карточка записи, чья страница открыта; null — записи нет. */
 export function useTitleCard(item: Item | undefined): Card | null {
   const { memory } = useMemory();
   return item ? toCard(item, memory) : null;
 }
 
 /**
- * The 250 best of a type or of all, from the memory, as cards numbered in this top, own
- * titles with their lists. `pending`: the memory is still being read; `missing`: there is
- * none (the monthly build has not run, or there is no GitHub token).
+ * 250 лучших типа или всех, из памяти, карточками с номером в этом топе, свои записи — со своими
+ * списками. `missing` — памяти нет: месячной сборки ещё не было, или нет токена GitHub.
  */
 export function useTop(kind: KindFilter): {
   cards: readonly Card[];
-  pending: boolean;
   missing: boolean;
 } {
   const { memory, settled } = useMemory();
@@ -52,5 +50,5 @@ export function useTop(kind: KindFilter): {
     top: kind,
     status: true,
   });
-  return { cards, pending: !settled, missing: settled && !memory };
+  return { cards, missing: settled && !memory };
 }

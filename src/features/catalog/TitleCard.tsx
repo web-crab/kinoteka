@@ -29,18 +29,6 @@ export function TitleCardBlank() {
   );
 }
 
-/** Место карточки, которая ещё в пути: той же высоты, иначе ряды сетки сдвинулись бы. */
-export function GhostCard() {
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-2">
-      <span className="aspect-[2/3] rounded-xl bg-mauve-900 motion-safe:animate-pulse" />
-      <span className={CARD_NAME}>&nbsp;</span>
-      <span className={cx('-mt-1', LINE)} />
-      <span className={cx('-mt-1.5', LINE)} />
-    </div>
-  );
-}
-
 /**
  * Когда запись положили в «Напотом», на месте жанра. «Добавлено» — только на странице от
  * 1024 px: на узкой «Добавлено 11 месяцев назад» в карточку не входит, и остаётся сам срок.
