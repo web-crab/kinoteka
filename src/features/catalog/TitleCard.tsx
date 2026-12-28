@@ -15,6 +15,13 @@ const LINE = cx('min-h-[1lh] truncate', CARD_LINE);
 const COLUMN = 'flex flex-col gap-2';
 const YEARS = cx('-mt-1', LINE);
 const GENRES = cx('-mt-1.5', LINE);
+/**
+ * Приглушение виденного — на строках подписи и внутри рамки постера, а не на всей ссылке: у
+ * рамки свой слой (нажатие, `index.css`), и фильтр вокруг слоя видеокарта считала бы заново на
+ * каждом кадре прокрутки, отдельно для каждой карточки.
+ */
+const DIMMED =
+  'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]';
 
 /** Заготовка карточки: место и подпись те же, поэтому карточка встаёт точно на неё. */
 export function TitleCardBlank() {
@@ -80,7 +87,9 @@ export const TitleCard = memo(function TitleCard(props: {
   // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
   if (asking && status !== 'later') setAsking(false);
   const dimmed =
-    props.dimSeen && !props.current && status != null && status !== 'later';
+    props.dimSeen && !props.current && status != null && status !== 'later'
+      ? DIMMED
+      : '';
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.
@@ -98,20 +107,21 @@ export const TitleCard = memo(function TitleCard(props: {
           // Открытая запись: название и строки под ним приглушены (рамка постера — последний
           // ребёнок, на ней вуаль).
           props.current && '*:not-last:opacity-60',
-          // Уголок рядом со ссылкой не гаснет: он называет список.
-          dimmed &&
-            'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]',
         )}
         onOpen={() => props.onOpen?.(item)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-        <span className={CARD_NAME}>{item.title}</span>{' '}
-        <span className={YEARS}>{card.line}</span>{' '}
-        <span className={cx('first-letter:uppercase', GENRES)}>
+        <span className={cx(CARD_NAME, dimmed)}>{item.title}</span>{' '}
+        <span className={cx(YEARS, dimmed)}>{card.line}</span>{' '}
+        <span className={cx('first-letter:uppercase', GENRES, dimmed)}>
           {card.ago ? <Ago>{card.ago}</Ago> : card.genreLine}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
-        <CardFrame className={cx('-order-1', asking && 'question-behind')}>
+        <CardFrame
+          className={cx('-order-1', asking && 'question-behind')}
+          // Уголок рядом со ссылкой не гаснет: он называет список.
+          inner={props.dimSeen === undefined ? undefined : dimmed}
+        >
           <Poster
             item={item}
             sizes={props.sizes}

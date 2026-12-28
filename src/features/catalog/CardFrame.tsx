@@ -2,20 +2,36 @@ import type { ReactNode } from 'react';
 import { cx } from '../../shared/lib/cx';
 
 /**
- * The classes of the picture in a frame, given to the image itself: it grows inside its frame
- * under the pointer and with the focus from the keyboard or a remote.
+ * Классы картинки в рамке, самой картинке: под указателем и в фокусе с клавиатуры или пульта
+ * она растёт внутри рамки.
  */
 export const PICTURE =
   'transition-[scale] duration-200 ease-in-out group-hover:scale-105 group-focus-visible:scale-105';
 
 /**
- * The picture of a card, a poster, a photo or a still, in its link or button (the `group`,
- * without an outline of its own): a hairline inside the edge keeps a dark picture apart from
- * the page; the picture grows inside the frame (`PICTURE` on the image); pressed, the frame
- * gives a little, on a layer made beforehand (`index.css`); focused from the keyboard or a
- * remote, a 3 px ring in the accent.
+ * Картинка карточки — постер, фото или кадр — в её ссылке или кнопке (`group`, без своей
+ * обводки): волосок внутри края отделяет тёмную картинку от страницы; картинка растёт внутри
+ * рамки (`PICTURE`); под нажатием рамка чуть поддаётся, на слое, готовом заранее (`index.css`);
+ * в фокусе с клавиатуры или пульта — кольцо 3 px.
  */
-export function CardFrame(props: { className?: string; children: ReactNode }) {
+export function CardFrame(props: {
+  className?: string;
+  /**
+   * Классы всего, что внутри рамки: приглушение. Обёртка стоит, и пока они пусты: появись она
+   * вместе с ними, картинка создавалась бы заново и мигала.
+   */
+  inner?: string;
+  children: ReactNode;
+}) {
+  const inside = (
+    <>
+      {props.children}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
+      />
+    </>
+  );
   return (
     <span
       className={cx(
@@ -23,11 +39,11 @@ export function CardFrame(props: { className?: string; children: ReactNode }) {
         props.className,
       )}
     >
-      {props.children}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset"
-      />
+      {props.inner === undefined ? (
+        inside
+      ) : (
+        <span className={cx('block', props.inner)}>{inside}</span>
+      )}
     </span>
   );
 }
