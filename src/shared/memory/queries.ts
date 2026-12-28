@@ -3,24 +3,48 @@ import { useCfg, useServices } from '../../app/context';
 import type { KindFilter } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
-import { readMemory, type Memory } from './memory';
+import { idle } from '../lib/idle';
+import {
+  openMemory,
+  packMemory,
+  type DeviceMemory,
+  type Memory,
+} from './memory';
 import type { MemoryDisk, SavedMemory } from './store';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const parse = (saved: SavedMemory | undefined): Memory | null => {
-  if (!saved) return null;
+/** Спрашивает GitHub о файле и кладёт пришедший на устройство; null — файла нет или он не читается. */
+async function fetchMemory(
+  github: GithubClient,
+  disk: MemoryDisk,
+  saved: SavedMemory | undefined,
+): Promise<DeviceMemory | null> {
+  const answer = await github.imdb(saved?.sha);
+  if (!answer) {
+    await disk.drop();
+    return null;
+  }
+  const { sha, text } = answer;
+  const memory = text === null ? saved?.memory : packMemory(parse(text));
+  if (!memory) return null;
+  await disk.write({ sha, checked: Date.now(), memory });
+  return memory;
+}
+
+function parse(text: string): unknown {
   try {
-    return readMemory(JSON.parse(saved.text));
+    return JSON.parse(text);
   } catch {
     return null;
   }
-};
+}
 
 /**
- * The memory: the copy on the device, and once a day GitHub is asked for the file's sha;
- * the file itself comes only when it changed, once a month. Without the network, the copy;
- * without the file in the data repo (the build has not run), none.
+ * Память: копия на устройстве сразу, без ожидания сети. Раз в день у GitHub спрашивается sha
+ * файла, уже за ней; сам файл приходит, только когда сменился, раз в месяц, и виден со
+ * следующего чтения. Первый раз, без копии, ждём файл; нет сети или файла (сборка ещё не
+ * запускалась) — памяти нет.
  */
 export function memoryOptions(
   github: GithubClient | null,
@@ -32,38 +56,30 @@ export function memoryOptions(
     queryFn: async (): Promise<Memory | null> => {
       if (!github) return null;
       const saved = await disk.read();
-      if (saved && Date.now() - saved.checked < DAY) return parse(saved);
-      let answer;
-      try {
-        answer = await github.imdb(saved?.sha);
-      } catch {
-        return parse(saved);
+      if (saved) {
+        if (Date.now() - saved.checked >= DAY) {
+          idle(() => void fetchMemory(github, disk, saved).catch(() => {}));
+        }
+        return openMemory(saved.memory);
       }
-      if (!answer) {
-        await disk.drop();
-        return null;
-      }
-      const next = {
-        sha: answer.sha,
-        checked: Date.now(),
-        text: answer.text ?? saved?.text ?? '',
-      };
-      await disk.write(next);
-      return parse(next);
+      const memory = await fetchMemory(github, disk, undefined).catch(
+        () => null,
+      );
+      return memory && openMemory(memory);
     },
     staleTime: DAY,
-    // A memory holds functions and a map of hundreds of thousands: never compared deep.
+    // В памяти функции и таблицы на двести тысяч строк: вглубь их не сравнивают.
     structuralSharing: false,
   });
 }
 
 export interface MemoryState {
   memory: Memory | null;
-  /** Read from the disk and checked, or there is nowhere to take it from: no more waiting. */
+  /** Прочитана, или взять её негде: ждать больше нечего. */
   settled: boolean;
 }
 
-/** IMDb's scores, the tops and the Oscars of the data repo's memory. */
+/** Оценки IMDb, топы и премии из памяти в репозитории с данными. */
 export function useMemory(): MemoryState {
   const { memoryDisk } = useServices();
   const { repo } = useCfg();
@@ -72,7 +88,7 @@ export function useMemory(): MemoryState {
   return { memory: result.data ?? null, settled: !result.isPending };
 }
 
-/** How many titles each top holds; none while there is no memory. */
+/** Сколько записей в каждом топе; null — памяти нет. */
 export function useTopCounts(): Record<KindFilter, number> | null {
   const { memory } = useMemory();
   if (!memory) return null;
