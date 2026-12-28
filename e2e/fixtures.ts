@@ -3,33 +3,37 @@ import { test as base, expect, type Page } from '@playwright/test';
 /**
  * Отвечает только сервер предпросмотра: любой другой адрес отрезан. Загрузчик из index.html
  * (src/app/loader.ts) не рисуется: он держит страницу первые секунды, и щелчок под ним ждёт
- * или повторяется, когда страница уже прокручена. Тест о нём самом ставит `loader` в
- * sessionStorage.
+ * или повторяется, когда страница уже прокручена. Тесту о нём самом —
+ * `test.use({ loader: true })`.
  */
-export const test = base.extend({
-  context: async ({ context }, provide) => {
+export const test = base.extend<{ loader: boolean }>({
+  loader: [false, { option: true }],
+  context: async ({ context, loader }, provide) => {
     await context.route(
       (url) => url.origin !== 'http://localhost:4173',
       (route) => route.abort(),
     );
-    await context.addInitScript(() =>
-      document.addEventListener('DOMContentLoaded', () => {
-        if (sessionStorage.getItem('loader')) return;
-        const loader = document.getElementById('loader')!;
-        loader.style.display = 'none';
-        // Уходящий: страницу под ним можно листать.
-        loader.classList.add('out');
-      }),
-    );
+    if (!loader)
+      await context.addInitScript(() =>
+        document.addEventListener('DOMContentLoaded', () => {
+          const logo = document.getElementById('loader')!;
+          logo.style.display = 'none';
+          // Уходящий: страницу под ним можно листать.
+          logo.classList.add('out');
+        }),
+      );
     await provide(context);
   },
 });
 
 export { expect };
 
+export const loginForm = (page: Page) =>
+  page.getByRole('form', { name: 'Вход' });
+
 /** Входит с паролем тестового файла входа. */
 export async function login(page: Page) {
-  const form = page.getByRole('form', { name: 'Вход' });
+  const form = loginForm(page);
   await form.getByLabel('Пароль').fill('test');
   await form.getByRole('button', { name: 'Войти' }).click();
   await expect(form).toBeHidden();

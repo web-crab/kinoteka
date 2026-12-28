@@ -1,13 +1,12 @@
 import { useMatches, useNavigate } from '@tanstack/react-router';
 import {
-  useEffect,
   useEffectEvent,
   useLayoutEffect,
   useState,
   type ReactNode,
 } from 'react';
 import { useCfg, useServices } from '../../app/context';
-import { hideLoader, showLoader } from '../../app/loader';
+import { hideLoader, showLoader, showLogin } from '../../app/loader';
 import type { SealedBox } from '../../shared/crypto/seal';
 import { LoginPage } from './LoginPage';
 
@@ -35,7 +34,8 @@ export function AuthGate(props: { children: ReactNode }) {
     if (!found) void navigate({ to: '/settings' });
   });
 
-  useEffect(() => {
+  // Раньше эффекта ниже: загрузка ждёт каталог, который уже запрошен.
+  useLayoutEffect(() => {
     if (signedIn) {
       void catalog.refresh();
       return;
@@ -54,7 +54,8 @@ export function AuthGate(props: { children: ReactNode }) {
   // До отрисовки: снова показанный логотип не должен отстать от страницы, которую закрыл.
   useLayoutEffect(() => {
     if (show === 'page') void hideLoader(services);
-    else if (show === 'wait') showLoader();
+    else if (show === 'login') void showLogin();
+    else showLoader();
   }, [show, services]);
 
   if (show === 'page') return props.children;

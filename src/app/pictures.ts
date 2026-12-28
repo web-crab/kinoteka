@@ -41,8 +41,8 @@ export async function picturesReady(
       // React рисует то, что пришло, и браузер начинает загружать новое.
       await frame();
       await frame();
+      if (queryClient.isFetching({ queryKey: ['tmdb'] })) continue;
       const waiting = onScreen().filter((img) => !img.complete);
-      if (queryClient.isFetching()) continue;
       if (!waiting.length) break;
       await Promise.all(waiting.map((img) => img.decode().catch(() => {})));
     }

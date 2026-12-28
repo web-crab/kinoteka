@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
-import { setWave, showLogin } from '../../app/loader';
+import { startWave, stopWave } from '../../app/loader';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { cx } from '../../shared/lib/cx';
+import { sleep } from '../../shared/lib/sleep';
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -20,13 +21,11 @@ const SLOW = 500;
  */
 export function LoginPage(props: { box: SealedBox }) {
   const { backend, config } = useServices();
-  const formRef = useRef<HTMLFormElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<'ask' | 'check' | 'done'>('ask');
   const [error, setError] = useState('');
 
   useLayoutEffect(() => {
-    formRef.current?.style.setProperty('--after', `${showLogin()}ms`);
     passwordRef.current?.focus({ preventScroll: true });
   }, []);
 
@@ -37,20 +36,21 @@ export function LoginPage(props: { box: SealedBox }) {
     if (step !== 'ask' || !password) return;
     setStep('check');
     setError('');
-    const slow = setTimeout(() => setWave(true), SLOW);
+    const slow = setTimeout(startWave, SLOW);
     try {
-      const keys = await unseal<Record<string, unknown>>(password, props.box);
-      clearTimeout(slow);
+      const keys = await unseal<Record<string, unknown>>(
+        password,
+        props.box,
+      ).finally(() => clearTimeout(slow));
       setStep('done');
-      await new Promise((done) => setTimeout(done, LEAVE));
+      await sleep(LEAVE);
       config.set((cfg) => ({
         tmdb: text(keys.tmdb),
         gh: text(keys.gh),
         repo: text(keys.repo) || cfg.repo,
       }));
     } catch {
-      clearTimeout(slow);
-      setWave(false);
+      stopWave();
       setStep('ask');
       setError('Неверный пароль');
       passwordRef.current?.select();
@@ -62,7 +62,6 @@ export function LoginPage(props: { box: SealedBox }) {
     <main className="fixed inset-0 z-[101]">
       <h1 className="sr-only">Кинотека</h1>
       <form
-        ref={formRef}
         aria-label="Вход"
         autoComplete="on"
         className={cx(

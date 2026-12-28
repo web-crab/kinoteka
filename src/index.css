@@ -205,7 +205,7 @@
   }
   .sheet[open] {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
   }
   .sheet::backdrop {
@@ -244,14 +244,17 @@ body:has(> #loader:not(.out)) .carousel-bar {
   }
 }
 
-/* Поле входа проступает, когда логотип собрался (`--after`) и приподнялся. */
+/* Поле входа проступает вслед за логотипом: ждёт, пока тот собран и приподнимается. */
 @keyframes login-form {
   from {
     opacity: 0;
   }
 }
 .login-form {
-  animation: login-form 0.382s ease calc(var(--after, 0ms) + 0.236s) backwards;
+  animation: login-form 0.382s ease 0.236s backwards;
+}
+body:has(> #loader:not(.login)) .login-form {
+  animation-play-state: paused;
 }
 
 /* Вопрос на постере (`RemoveQuestion`): постер с плашками и уголком отступает, вопрос встаёт

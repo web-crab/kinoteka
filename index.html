@@ -37,7 +37,7 @@
       @keyframes ld-in{from{opacity:0}to{opacity:1}}
       @keyframes ld-wave{0%,50%,100%{transform:none}25%{transform:translateY(-16%)}}
       /* Вход: слово приподнимается, под ним встаёт поле пароля (features/auth/LoginPage.tsx).
-         Опускается оно медленнее: время — .ld-logo выше и SETTLE в loader.ts. */
+         Опускается оно медленнее: время — .ld-logo выше. */
       #loader.login .ld-logo{transform:translateY(-64px);transition:transform .618s cubic-bezier(.3,0,.2,1)}
       /* Уход: слово чуть растёт и гаснет вместе с фоном. */
       #loader.out{opacity:0;pointer-events:none}

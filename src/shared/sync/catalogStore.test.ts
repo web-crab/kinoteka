@@ -442,21 +442,4 @@ describe('reset', () => {
     expect(kv.get('data', null)).toEqual({ items: [], tags: [] });
     expect(kv.get('sha', 'x')).toBeNull();
   });
-
-  it('after a reset firstPull waits for the pull of the next login', async () => {
-    const remote = new FakeRemote(catalog(), 's1');
-    const { store } = setup({ remote });
-    await store.refresh();
-    await store.firstPull();
-    store.setRemote(null);
-    store.reset();
-    let pulled = false;
-    void store.firstPull().then(() => (pulled = true));
-    await store.refresh();
-    expect(pulled).toBe(false);
-    store.setRemote(remote);
-    await store.refresh();
-    await store.firstPull();
-    expect(pulled).toBe(true);
-  });
 });

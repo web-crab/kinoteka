@@ -51,7 +51,7 @@ export function Trailer(props: { media: Media; id: number }) {
     <dialog
       ref={dialogRef}
       aria-label="Трейлер"
-      className="sheet items-center! bg-mauve-950/85!"
+      className="sheet bg-mauve-950/85!"
       onCancel={(e) => {
         e.preventDefault();
         close();
