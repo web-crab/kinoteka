@@ -37,8 +37,13 @@ export function useSimilar(data: TitleWindow): readonly Card[] {
   return useCards(five, { status: true }).cards;
 }
 
-/** Страниц TMDB в порции: по сто записей, «Ещё» жмут редко, а запросов в порции немного. */
+/** Страниц TMDB в одном запросе, по двадцать записей. */
 const PORTION = 5;
+/**
+ * Записей в порции на экране. Столбцов в сетке (`GRID`) от двух до пяти, 60 делится на все:
+ * последний ряд полон при любой ширине, пока есть что добавить.
+ */
+const STEP = 60;
 const HOUR = 60 * 60 * 1000;
 
 interface Portion {
@@ -47,7 +52,7 @@ interface Portion {
   found: Suggestion[];
 }
 
-/** Порции, каждая запись один раз: на соседних страницах TMDB повторяется. */
+/** Ответы, каждая запись один раз: на соседних страницах TMDB повторяется. */
 function once(data: InfiniteData<Portion>): Suggestion[][] {
   const seen = new Set<string>();
   return data.pages.map(({ found }) =>
@@ -97,10 +102,10 @@ export function similarOptions(
 export interface SimilarList {
   /** Баннер над списком; null — всё похожее уже в каталоге. */
   lead: { card: Card; backdrop: string; about: string } | null;
-  /** Остальное порциями, как пришло: фильтры и порядок действуют внутри своей. */
+  /** Остальное порциями по `STEP`: фильтры и порядок действуют внутри своей. */
   portions: readonly (readonly Card[])[];
   pending: boolean;
-  /** Просит следующую порцию; null — больше нет. */
+  /** Показывает следующую порцию; null — больше нет. */
   more: (() => void) | null;
   loadingMore: boolean;
   error: Error | null;
@@ -120,33 +125,50 @@ export function useSimilarList(
   hidden: readonly Pick<Item, 'id'>[],
 ): SimilarList {
   const answer = useInfiniteQuery(similarOptions(useTmdb(), media, id));
-  const owned = useOwnedAt(`${media}:${id}`);
+  const key = `${media}:${id}`;
+  const owned = useOwnedAt(key);
+  const [asked, setAsked] = useState({ key, count: 0 });
   const away = new Set(hidden.map((i) => i.id));
-  const found = (answer.data ?? []).map((portion) =>
-    portion.filter(({ item }) => !away.has(item.id)),
-  );
+  const found = (answer.data ?? [])
+    .flat()
+    .filter(({ item }) => !away.has(item.id));
   const { cards, ready } = useCards(
-    found.flat().map(({ item }) => item),
+    found.map(({ item }) => item),
     { status: true },
   );
-  const about = new Map(found.flat().map((s) => [s.item.id, s]));
-  const cardOf = new Map(cards.map((c) => [c.item.id, c]));
-  const portions = found.map((portion) =>
-    portion.flatMap(({ item }) => cardOf.get(item.id) ?? []),
-  );
+  const about = new Map(found.map((s) => [s.item.id, s]));
+  // Из первого ответа, чтобы «Ещё» баннер не меняла.
+  const near = new Set(answer.data?.[0]?.map(({ item }) => item.id));
   const lead = leadOf(
-    portions[0] ?? [],
+    cards.filter((c) => near.has(c.item.id)),
     ({ item }) => !owned.has(item.id) && !!about.get(item.id)?.backdrop,
   );
   const of = lead && about.get(lead.item.id);
+  const rest = cards.filter((c) => c !== lead);
+  const whole = answer.hasNextPage
+    ? Math.max(1, Math.floor(rest.length / STEP))
+    : Math.ceil(rest.length / STEP);
+  // Страницу открыли заново, а ответов в кэше несколько: «Ещё» здесь уже жали, и «Назад»
+  // нужна прежняя высота.
+  const again = (answer.data?.length ?? 0) > 1 ? whole : 1;
+  const count = Math.min(
+    whole,
+    asked.key === key && asked.count ? asked.count : again,
+  );
+  const more = () => {
+    setAsked({ key, count: count + 1 });
+    if (count >= whole) void answer.fetchNextPage();
+  };
   return {
     lead:
       lead && of
         ? { card: lead, backdrop: of.backdrop, about: of.about }
         : null,
-    portions: portions.map((p) => p.filter((c) => c !== lead)),
+    portions: Array.from({ length: count }, (_, i) =>
+      rest.slice(i * STEP, (i + 1) * STEP),
+    ),
     pending: answer.isPending || !ready,
-    more: answer.hasNextPage ? () => void answer.fetchNextPage() : null,
+    more: count < whole || answer.hasNextPage ? more : null,
     loadingMore: answer.isFetchingNextPage,
     error: answer.error,
     retry: () => void answer.refetch(),

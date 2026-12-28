@@ -52,7 +52,10 @@ function Later({ card }: { card: Card }) {
       }}
       className={buttonClass(
         'ghost',
-        cx('bg-mauve-50/14! text-mauve-50! hover:bg-mauve-50/22!', BUTTON),
+        cx(
+          'pointer-events-auto bg-mauve-50/14! text-mauve-50! hover:bg-mauve-50/22!',
+          BUTTON,
+        ),
       )}
     >
       {!question && <StatusIcon status="later" size={18} solid={saved} />}
@@ -64,8 +67,8 @@ function Later({ card }: { card: Card }) {
 /**
  * Лучшее из похожего баннером над списком, от фильтров не зависит. Вид «Цвет кадра» (выбор
  * пользователя 28.12.2026): фон — тот же кадр, размытый и притушенный до 35 %, резкий стоит
- * рядом целиком. Всё, что ведёт на фильм (название, кадр, «Подробнее»), под указателем и в
- * фокусе отвечает одинаково: кадр ближе, его свет на фоне ярче. Жанра и места в топе нет: жанр
+ * рядом целиком. Ссылка — весь баннер: под указателем и с фокусом внутри кадр ближе, его свет
+ * на фоне ярче. Жанра и места в топе нет: жанр
  * у похожего почти всегда тот же, а место повторяет оценку.
  */
 export function SimilarLead(props: {
@@ -102,7 +105,17 @@ export function SimilarLead(props: {
         aria-hidden="true"
         className="lead-shade absolute inset-0 bg-black"
       />
-      <div className="relative flex flex-col-reverse gap-4 p-3 pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9">
+      {/* Ссылка — весь баннер. Она лежит под содержимым, а не вокруг него: кнопку внутрь ссылки
+          класть нельзя. Содержимое нажатия пропускает, кнопки ловят свои. */}
+      <TitleLink
+        title={item}
+        item={item}
+        twin
+        className="lead-link absolute inset-0 rounded-2xl"
+      >
+        {null}
+      </TitleLink>
+      <div className="pointer-events-none relative flex flex-col-reverse gap-4 p-3 pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9">
         <div className="flex min-w-0 flex-col gap-3 max-lg:px-1.5 lg:gap-4 lg:py-3">
           <h3
             className={cx(
@@ -110,9 +123,7 @@ export function SimilarLead(props: {
               titleSize(item.title),
             )}
           >
-            <TitleLink title={item} item={item} twin className="no-underline">
-              {item.title}
-            </TitleLink>
+            {item.title}
           </h3>
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[15px] text-mauve-100 lg:text-base @min-[1400px]:text-lg">
             {rating !== undefined && (
@@ -145,7 +156,10 @@ export function SimilarLead(props: {
               item={item}
               className={buttonClass(
                 'ghost',
-                cx('bg-mauve-50! text-mauve-950! hover:bg-mauve-200!', BUTTON),
+                cx(
+                  'pointer-events-auto bg-mauve-50! text-mauve-950! hover:bg-mauve-200!',
+                  BUTTON,
+                ),
               )}
             >
               Подробнее
@@ -153,22 +167,15 @@ export function SimilarLead(props: {
             <Later card={card} />
           </div>
         </div>
-        <div aria-hidden="true">
-          <TitleLink
-            title={item}
-            item={item}
-            twin
-            className="relative block aspect-video overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out active:scale-[0.99]"
-          >
-            <TmdbImage
-              src={src('w1280')}
-              srcSet={`${src('w780')} 780w, ${src('w1280')} 1280w`}
-              sizes="(max-width: 1023px) calc(100vw - 56px), calc(54vw - 190px)"
-              fallback={null}
-              className="lead-frame size-full object-cover"
-            />
-            <span className="absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset" />
-          </TitleLink>
+        <div className="lead-box relative aspect-video overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out">
+          <TmdbImage
+            src={src('w1280')}
+            srcSet={`${src('w780')} 780w, ${src('w1280')} 1280w`}
+            sizes="(max-width: 1023px) calc(100vw - 56px), calc(54vw - 190px)"
+            fallback={null}
+            className="lead-frame size-full object-cover"
+          />
+          <span className="absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset" />
         </div>
       </div>
       <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />

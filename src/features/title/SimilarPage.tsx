@@ -111,7 +111,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
     sortCards(refineCards(p, refine, kind), order),
   );
   // Пришла следующая порция. Фокус с «Ещё» — на первую новую карточку: кнопка уехала вниз
-  // на сотню карточек, а то и пропала. Под фильтры ничего не подошло — на экране ничего не
+  // на десятки карточек, а то и пропала. Под фильтры ничего не подошло — на экране ничего не
   // изменилось, и об этом надо сказать.
   const was = useRef({ portions: portions.length, cards: cards.length });
   const grown = useEffectEvent((from: number) => {

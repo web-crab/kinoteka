@@ -94,21 +94,29 @@ async function setupList(total_pages: number) {
   return { services, pages, list };
 }
 
-it('the similar come a hundred at a time, each title once; «Ещё» adds the next under them', async () => {
+it('the similar come sixty at a time, full rows in any grid; «Ещё» adds sixty under them, asking TMDB only when it has to', async () => {
   const { pages, list } = await setupList(7);
   const similar = list();
+  const sizes = () => similar.current.portions.map((p) => p.length);
   await waitFor(() => expect(similar.current.pending).toBe(false));
+  // 5 × 19 + 1 записей, лучший стоит отдельно; неполная порция ждёт следующего ответа.
   expect(pages()).toEqual([1, 2, 3, 4, 5]);
+  expect(sizes()).toEqual([60]);
   const first = similar.current.portions[0]!.map((c) => c.item.id);
-  // 5 × 19 + 1, лучший стоит отдельно.
-  expect(first).toHaveLength(95);
   expect(first).not.toContain(similar.current.lead!.card.item.id);
   act(() => similar.current.more!());
-  await waitFor(() => expect(similar.current.portions).toHaveLength(2));
+  await waitFor(() => expect(sizes()).toEqual([60, 60]));
   expect(pages()).toEqual([1, 2, 3, 4, 5, 6, 7]);
   expect(similar.current.portions[0]!.map((c) => c.item.id)).toEqual(first);
-  expect(similar.current.portions[1]).toHaveLength(38);
+  // Остаток уже пришёл: показан сразу, без запроса.
+  act(() => similar.current.more!());
+  expect(sizes()).toEqual([60, 60, 13]);
+  expect(pages()).toHaveLength(7);
   expect(similar.current.more).toBeNull();
+  // Страницу открыли заново, ответы в кэше: показано всё, иначе «Назад» не хватило бы высоты.
+  const again = list();
+  await waitFor(() => expect(again.current.pending).toBe(false));
+  expect(again.current.portions.flat()).toHaveLength(133);
 });
 
 it('the lead is a title not in the catalog; saved from here, it stays the lead', async () => {
