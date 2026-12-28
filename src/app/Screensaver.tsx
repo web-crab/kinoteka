@@ -92,6 +92,8 @@ function Layer(props: {
   const { backend } = useServices();
   const { item, path } = props.frame;
   const [loaded, setLoaded] = useState(false);
+  // w1920 нет в документации TMDB, и он может пропасть: тогда остаётся оригинал.
+  const [lost, setLost] = useState(false);
   const card = useCards([item]).cards[0]!;
   return (
     <div
@@ -103,9 +105,17 @@ function Layer(props: {
     >
       <img
         alt=""
-        // Весь экран телевизора: оригинал, ширины 1280 на нём мало.
+        // Весь экран: телевизору хватает w1920 (w1280 на нём мылит). Оригинал, до 3840 px,
+        // занял бы вчетверо больше памяти, 32 МБ на кадр: он — плотному экрану компьютера.
         src={backend.imageUrl(path, 'original')}
+        srcSet={
+          lost
+            ? undefined
+            : `${backend.imageUrl(path, 'w1920')} 1920w, ${backend.imageUrl(path, 'original')} 3840w`
+        }
+        sizes="100vw"
         className="size-full object-cover"
+        onError={() => setLost(true)}
         onLoad={(e) => {
           setLoaded(true);
           if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
