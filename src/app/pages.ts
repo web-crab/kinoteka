@@ -6,12 +6,15 @@ import {
 } from '@tanstack/react-router';
 import type { CatalogPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
+import type { PersonRef } from '../shared/tmdb/map';
 import type { AppRouter, PersonSearch } from './router';
 
 declare module '@tanstack/history' {
   interface HistoryState {
     /** Запись, от карточки: у страницы сразу есть название. */
     item?: Item;
+    /** Человек, от карточки: у страницы сразу есть имя и фото. */
+    person?: PersonRef;
     /**
      * Полные id списка, в котором стояла карточка, по порядку: по ним ходят к соседям
      * стрелки страницы фильма.

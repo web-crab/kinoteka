@@ -18,7 +18,6 @@ import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
-import { EmptyState } from '../../shared/ui/EmptyState';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
@@ -31,6 +30,7 @@ import {
   WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
+  WindowWait,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PeopleGrid } from '../catalog/PeopleGrid';
@@ -47,24 +47,6 @@ import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
 import { TrailerButton } from './Trailer';
-
-function Bars(props: { lines: number; testId?: string }) {
-  return (
-    <div
-      data-testid={props.testId}
-      aria-hidden="true"
-      className="flex w-full flex-col gap-2.5"
-    >
-      {Array.from({ length: props.lines }, (_, i) => (
-        <span
-          key={i}
-          className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
-          style={{ width: `${90 - i * 12}%` }}
-        />
-      ))}
-    </div>
-  );
-}
 
 /**
  * «★ 8.7 IMDb» из памяти, крупно: главное число страницы. Приглушённое «— IMDb», если фильма в
@@ -296,15 +278,7 @@ export function TitlePage(props: {
                 <Facts base={base} data={data} card={card} top={place} />
               ) : (
                 <div className="col-[2/-1] flex min-w-0 flex-col gap-2.5 lg:mt-4">
-                  {noKey ? (
-                    <EmptyState title="Нужен ключ TMDB">
-                      Чтобы увидеть сведения, добавьте ключ в настройках.
-                    </EmptyState>
-                  ) : error ? (
-                    <p className="m-0 text-sm text-mauve-400">{error}</p>
-                  ) : (
-                    <Bars lines={2} testId="credits-skeleton" />
-                  )}
+                  <WindowWait noKey={noKey} error={error} />
                   <Marks card={card} top={place} />
                 </div>
               )}

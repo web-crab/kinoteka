@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp } from 'lucide-react';
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
@@ -7,12 +7,19 @@ import type { PersonSearch } from '../../app/router';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
-import { sortWorks } from '../../shared/domain/person';
+import { sortWorks, type Born } from '../../shared/domain/person';
 import type { Item } from '../../shared/domain/types';
 import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
+import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import {
+  CARD_LINE,
+  CARD_NAME,
+  GRID,
+  GRID_SIZES,
+  PAGE,
+} from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
   WINDOW_FACTS,
@@ -20,6 +27,7 @@ import {
   WindowBlank,
   WINDOW_SIDE,
   WindowTitle,
+  WindowWait,
 } from '../../shared/ui/WindowTitle';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
@@ -75,25 +83,104 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
+/** Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. */
+function Facts(props: { person: PersonWindow; born: Born }) {
+  const { person: p, born } = props;
+  return (
+    <div
+      className={cx(
+        'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
+        WINDOW_FACTS,
+      )}
+    >
+      {/* Имя на родном языке, как оригинальное название фильма. */}
+      {p.orig && (
+        <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
+          {p.orig}
+        </div>
+      )}
+      {born.dates && (
+        <div>
+          {born.dates} <span className="text-mauve-400">{born.age}</span>
+        </div>
+      )}
+      {p.place && <div className="text-mauve-400 lg:basis-full">{p.place}</div>}
+      <Links links={p.links} className="flex @min-[904px]:hidden" />
+    </div>
+  );
+}
+
 /** Фото человека; если их больше одного — кнопка ко всем (шаг истории). */
-function Photo(props: { person: PersonWindow }) {
-  const { person: p } = props;
+function Photo(props: {
+  id: number;
+  person: Pick<PersonRef, 'photo' | 'sex'>;
+  count: number;
+}) {
   const navigate = useNavigate();
   return (
     <HeadPicture
       name="Фото"
-      count={p.photos.length}
+      count={props.count}
       onOpen={() =>
         void navigate({
           to: '/person/$id/photos',
-          params: { id: p.id },
+          params: { id: props.id },
           search: (s: object) => ({ ...s, n: 1 }),
           ...STAY,
         })
       }
     >
-      <PersonPhoto person={p} sizes={GRID_SIZES} imgClassName={PICTURE} />
+      <PersonPhoto
+        person={props.person}
+        sizes={GRID_SIZES}
+        imgClassName={PICTURE}
+      />
     </HeadPicture>
+  );
+}
+
+/**
+ * Заготовки карточек, пока работ или их оценок нет: размером с настоящие, вместе с подписью,
+ * поэтому на их месте карточки и встают. Мигают одним слоем, а не каждая своим.
+ */
+function CardBlanks(props: { count: number }) {
+  return (
+    <div
+      data-testid="filmography-skeleton"
+      aria-hidden="true"
+      className={cx(GRID, 'mt-3 motion-safe:animate-pulse')}
+    >
+      {Array.from({ length: props.count }, (_, i) => (
+        <span key={i} className="flex flex-col gap-2">
+          <span className="block aspect-[2/3] rounded-xl bg-mauve-800" />
+          <span className={cx('flex h-[1lh] items-center', CARD_NAME)}>
+            <span className="h-3 w-3/4 rounded-md bg-mauve-800" />
+          </span>
+          <span className={cx('-mt-1 flex h-[1lh] items-center', CARD_LINE)}>
+            <span className="h-2.5 w-1/2 rounded-md bg-mauve-800" />
+          </span>
+          <span className={cx('-mt-1.5 h-[1lh]', CARD_LINE)} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Два ряда карточек на компьютере: столько видно под шапкой. */
+const BLANKS = 10;
+
+/** Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки. */
+function WorksBlank() {
+  return (
+    <div aria-hidden="true" className="mt-8 lg:mt-10">
+      <div className="flex flex-wrap items-center gap-3 motion-safe:animate-pulse">
+        <span className="h-10 w-64 rounded-xl bg-mauve-900" />
+        <span className="ml-auto flex h-[19px] items-center">
+          <span className="h-4 w-36 rounded-md bg-mauve-800" />
+        </span>
+      </div>
+      <CardBlanks count={BLANKS} />
+    </div>
   );
 }
 
@@ -110,20 +197,7 @@ function Filmography(props: {
   const { works, order } = props;
   const { cards, ready } = useCards(works, { status: true });
   if (order === 'best' && !ready) {
-    return (
-      <div
-        data-testid="filmography-skeleton"
-        aria-hidden="true"
-        className={cx(GRID, 'mt-3')}
-      >
-        {works.slice(0, 8).map((w) => (
-          <span
-            key={w.id}
-            className="block aspect-[2/3] rounded-xl bg-mauve-800 motion-safe:animate-pulse"
-          />
-        ))}
-      </div>
-    );
+    return <CardBlanks count={Math.min(works.length, BLANKS)} />;
   }
   const sorted = sortWorks(cards, order);
   // Только ряды у экрана: у известного актёра работ сотня и больше.
@@ -146,7 +220,8 @@ function Filmography(props: {
 /**
  * Страница человека: фото (кнопка ко всем фото), рядом имя, строка рождения с местом, ссылки
  * наружу и награды; профессии вкладками (и «Добавлено» — работы из каталога), фильмография
- * карточками списка, сначала лучшие по IMDb или новые (порядок и вкладку держит адрес).
+ * карточками списка, сначала лучшие по IMDb или новые (порядок и вкладку держит адрес). Имя и
+ * фото от карточки есть сразу, остальное — заготовками, пока не ответит TMDB.
  */
 export function PersonPage(props: { id: number } & PersonSearch) {
   const { id, sort, tab } = props;
@@ -161,43 +236,9 @@ export function PersonPage(props: { id: number } & PersonSearch) {
       replace: true,
       ...STAY,
     });
-  const { person: p, error, tabs, born } = usePerson(id);
+  const passed = useLocation({ select: (l) => l.state.person });
+  const { person: p, base, noKey, error, tabs, born } = usePerson(id, passed);
   const ids = useId();
-
-  if (!p) {
-    return (
-      <main aria-labelledby="person-name" className="page">
-        <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
-          <div className={WINDOW_HEADER}>
-            <WindowBlank />
-            <div className={WINDOW_SIDE}>
-              <WindowTitle id="person-name" title="Человек" />
-              <div className="col-[2/-1] min-w-0 lg:mt-4">
-                {error ? (
-                  <p className="m-0 text-[13px] text-mauve-400">{error}</p>
-                ) : (
-                  <div
-                    data-testid="person-skeleton"
-                    aria-hidden="true"
-                    className="flex flex-col gap-2.5"
-                  >
-                    {[90, 70, 80, 60].map((w) => (
-                      <span
-                        key={w}
-                        className="block h-4 rounded-md bg-mauve-800 motion-safe:animate-pulse"
-                        style={{ width: `${w}%` }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
 
@@ -205,43 +246,35 @@ export function PersonPage(props: { id: number } & PersonSearch) {
     <main aria-labelledby="person-name" className="page">
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
         <div className={WINDOW_HEADER}>
-          <Photo person={p} />
+          {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
+          {base ? (
+            <Photo id={id} person={base} count={p?.photos.length ?? 0} />
+          ) : (
+            <WindowBlank />
+          )}
           <div className={WINDOW_SIDE}>
             {/* На широком экране ссылки в углу: награды достают до низа фото. На узком они под
               именем, чтобы имя не переносилось. */}
             <WindowTitle
               id="person-name"
-              title={p.name}
+              title={base?.name ?? 'Человек'}
               end={
-                <Links links={p.links} className="hidden @min-[904px]:flex" />
+                p && (
+                  <Links links={p.links} className="hidden @min-[904px]:flex" />
+                )
               }
             />
-            <div
-              className={cx(
-                'col-[2/-1] items-start self-start lg:mt-2 lg:self-auto',
-                WINDOW_FACTS,
-              )}
-            >
-              {/* Имя на родном языке, как оригинальное название фильма. */}
-              {p.orig && (
-                <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
-                  {p.orig}
-                </div>
-              )}
-              {born.dates && (
-                <div>
-                  {born.dates}{' '}
-                  <span className="text-mauve-400">{born.age}</span>
-                </div>
-              )}
-              {p.place && (
-                <div className="text-mauve-400 lg:basis-full">{p.place}</div>
-              )}
-              <Links links={p.links} className="flex @min-[904px]:hidden" />
-            </div>
-            <Awards person={p} />
+            {p ? (
+              <Facts person={p} born={born} />
+            ) : (
+              <div className="col-[2/-1] min-w-0 lg:mt-4">
+                <WindowWait noKey={noKey} error={error} />
+              </div>
+            )}
+            {p && <Awards person={p} />}
           </div>
         </div>
+        {!p && !noKey && !error && <WorksBlank />}
         {current && (
           <section className="mt-8 lg:mt-10">
             <div className="flex flex-wrap items-center gap-3">

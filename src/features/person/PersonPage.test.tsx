@@ -1,12 +1,26 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { renderApp } from '../../test/renderApp';
+import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 afterEach(() => vi.restoreAllMocks());
 
 const win = () => screen.getByRole('main');
 const awards = () => within(win()).findByRole('region', { name: 'Награды' });
+
+it('a person opened from a card has their name before TMDB answers', async () => {
+  const { user, backend } = await renderApp({ path: '/movie/603' });
+  const card = await within(win()).findByRole('link', {
+    name: /^Лоренс Фишбёрн/,
+  });
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockReturnValue(
+    new Promise(() => {}),
+  );
+  await user.click(card);
+  expect(
+    await within(win()).findByRole('heading', { name: 'Лоренс Фишбёрн' }),
+  ).toBeVisible();
+});
 
 it('an award card opens its work', async () => {
   const { user, router } = await renderApp({ path: '/person/2975' });

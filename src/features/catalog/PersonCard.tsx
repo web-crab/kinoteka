@@ -7,7 +7,7 @@ import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
 
 /**
  * Человек в составе или в поиске: фото формой с постер, имя и роль или чем известен;
- * открывает страницу человека. Под указателем ведёт себя как карточка записи.
+ * открывает страницу человека и передаёт ей себя: имя и фото там сразу. Под указателем ведёт себя как карточка записи.
  */
 export function PersonCard(props: { person: PersonRef }) {
   const { person } = props;
@@ -15,6 +15,7 @@ export function PersonCard(props: { person: PersonRef }) {
     <Link
       to="/person/$id"
       params={{ id: person.id }}
+      state={{ person }}
       preload="intent"
       className="group flex min-w-0 flex-col gap-2 text-left outline-none"
     >
