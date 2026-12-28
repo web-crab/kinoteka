@@ -12,7 +12,7 @@ import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
 import { cx } from '../../shared/lib/cx';
-import { SECTION_HEAD } from '../../shared/ui/Block';
+import { NOTE, SECTION_HEAD } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -160,7 +160,7 @@ export function SearchResults(props: {
         ) : (
           // Первая страница из одних своих записей молчит: под ней «Ещё».
           !search.more && (
-            <p className="m-0 text-base leading-tight text-mauve-400">
+            <p className={NOTE}>
               {!current
                 ? 'Ищу…'
                 : search.error

@@ -12,6 +12,7 @@ import {
   recentTitles,
 } from '../../shared/domain/recent';
 import type { Item, KindFilter } from '../../shared/domain/types';
+import { NOTE } from '../../shared/ui/Block';
 import { CatalogGrid } from './CatalogGrid';
 import { TopTiles } from './TopTiles';
 import { useSearchFor } from './useSearchFor';
@@ -40,9 +41,10 @@ export function ClearHistory() {
 }
 
 /**
- * Страница поиска до запроса, под названием и типами: вход в топы IMDb, последние запросы (из файла данных: на
- * каждом устройстве те же), затем записи, недавно открытые из поиска здесь, обычными
- * карточками со статусом, который у них в каталоге сейчас. Тип сужает их, как список.
+ * Страница поиска до запроса, под названием и типами: вход в топы IMDb, последние запросы
+ * (из файла данных: на каждом устройстве те же), затем записи, недавно открытые из поиска
+ * здесь, обычными карточками со статусом, который у них в каталоге сейчас. Тип сужает их,
+ * как список.
  */
 export function SearchHome(props: { kind: KindFilter }) {
   const searchFor = useSearchFor();
@@ -62,7 +64,7 @@ export function SearchHome(props: { kind: KindFilter }) {
     <>
       <TopTiles />
       {empty && (
-        <p className="m-0 text-base leading-tight text-mauve-400">
+        <p className={NOTE}>
           Здесь появятся недавние запросы и то, что вы открывали
         </p>
       )}

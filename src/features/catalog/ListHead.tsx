@@ -66,7 +66,10 @@ export function ListHead(props: {
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
           <div
             ref={types}
-            className={cx(KIND_ROW, 'flex-none lg:w-auto lg:min-w-0 lg:flex-1')}
+            className={cx(
+              KIND_ROW,
+              'w-[calc(100%+2rem)] flex-none lg:w-auto lg:min-w-0 lg:flex-1',
+            )}
           >
             <KindTabs
               now={kindOf(search)}

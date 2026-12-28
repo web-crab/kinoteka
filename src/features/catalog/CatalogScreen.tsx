@@ -3,9 +3,14 @@ import type { MouseEvent } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
-import { kindMatches, visibleItems } from '../../shared/domain/filters';
+import {
+  kindCounts,
+  kindMatches,
+  visibleItems,
+} from '../../shared/domain/filters';
 import {
   kindOf,
+  kindSearch,
   orderOf,
   refineOf,
   type CatalogPage,
@@ -29,7 +34,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
-import { KindPanel, SearchKinds } from './KindTabs';
+import { KindPanel, KindRow, KindTabs } from './KindTabs';
 import { ListHead } from './ListHead';
 import { PlaceTitle } from './PlaceTitle';
 import { ClearHistory, SearchHome } from './SearchHome';
@@ -103,10 +108,12 @@ function CatalogList(props: {
 
 /**
  * Поиск: до запроса — недавнее, с запросом — найденное. Название и типы над ними одни и те
- * же: первая буква ничего не сдвигает.
+ * же: первая буква ничего не сдвигает. До запроса чисел у типов нет: под ними история и
+ * недавно открытые, и их число читалось бы как «найдено».
  */
 function SearchPage(props: { search: FindSearch }) {
   const store = useServices().catalog;
+  const { catalog } = useCatalog();
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
@@ -125,7 +132,17 @@ function SearchPage(props: { search: FindSearch }) {
         <PlaceTitle name="Поиск" />
         {!search.query && <ClearHistory />}
       </div>
-      <SearchKinds search={props.search} />
+      <KindRow>
+        <KindTabs
+          now={kind}
+          counts={
+            search.query
+              ? kindCounts(catalog, search.query, search.items)
+              : null
+          }
+          search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
+        />
+      </KindRow>
       <KindPanel kind={kind}>
         {search.query ? (
           <div onClick={remember}>

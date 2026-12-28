@@ -114,19 +114,6 @@ describe('the types of the search', () => {
     // До следующего запроса она остаётся среди найденного в TMDB, и поиск по каталогу её тоже находит.
     const saved = searchCatalog(items, 'друзь', 'all')[0]!;
     const found = [...tmdb, { ...saved, status: undefined, tags: undefined }];
-    expect(kindCounts(c, 'друзь', found)).toEqual(
-      kindCounts(c, 'друзь', tmdb),
-    );
-  });
-
-  it("on the search's first page: only its recent titles", () => {
-    // «Матрица» из каталога и запись TMDB.
-    const recent = [items[0]!, ...tmdb];
-    expect(kindCounts(c, '', recent)).toMatchObject({
-      all: 2,
-      film: 2,
-      animseries: 0,
-    });
-    expect(kindCounts(c, '', []).all).toBe(0);
+    expect(kindCounts(c, 'друзь', found)).toEqual(kindCounts(c, 'друзь', tmdb));
   });
 });

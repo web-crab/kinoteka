@@ -65,7 +65,7 @@ export function Header() {
       <div className="relative lg:contents">
         <div
           className={cx(
-            'flex min-h-11 scroll-pr-12 items-start gap-2 overflow-x-auto pr-12 pb-2.5 [scrollbar-width:none] lg:contents',
+            'flex min-h-11 scroll-pr-12 items-start overflow-x-auto pr-12 pb-2.5 [scrollbar-width:none] lg:contents',
             adding && 'max-lg:hidden',
           )}
         >

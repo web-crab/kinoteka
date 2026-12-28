@@ -15,30 +15,9 @@ import { cx } from '../../shared/lib/cx';
 const GROUP_LABEL =
   'm-0 hidden px-3 pb-1 text-xs font-medium tracking-wide text-mauve-400 uppercase lg:block';
 
-/** Тег: на телефоне короткая вкладка, в левой колонке строка во всю ширину. */
-const FILTER_BUTTON =
-  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60';
-
-/**
- * Имя и счётчик тега: на телефоне рядом, в строке колонки — по краям.
- */
-function FilterLabel(props: { name: string; count?: number }) {
-  return (
-    <>
-      <span className="lg:min-w-0 lg:flex-1 lg:truncate">{props.name}</span>
-      {props.count !== undefined && (
-        <>
-          {' '}
-          <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
-            {props.count}
-          </span>
-        </>
-      )}
-    </>
-  );
-}
-
-const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50`;
+/** Тег: на телефоне короткая вкладка, в левой колонке строка во всю ширину: имя и счётчик по краям. */
+const TAG_BUTTON =
+  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-left lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
 
 /** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
 const DRAGGED =
@@ -229,7 +208,12 @@ export function TagFilter() {
             )}
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
-            <FilterLabel name={tagLabel(f.tag)} count={f.count} />
+            <span className="lg:min-w-0 lg:flex-1 lg:truncate">
+              {tagLabel(f.tag)}
+            </span>{' '}
+            <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+              {f.count}
+            </span>
           </Link>
         );
       })}

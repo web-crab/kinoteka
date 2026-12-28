@@ -37,12 +37,14 @@ test('the top: from the left column on a computer, the search page on a phone; i
   await expect(
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
-  const type = (name: string) => kindTab(page, name);
-  await expect(type('Всё')).toHaveAttribute('aria-selected', 'true');
-  await expect(type('Всё')).toHaveText('Всё 250');
-  await type('Фильмы').click();
+  await expect(kindTab(page, 'Всё')).toHaveAttribute('aria-selected', 'true');
+  await expect(kindTab(page, 'Всё')).toHaveText('Всё 250');
+  await kindTab(page, 'Фильмы').click();
   await expect(page).toHaveURL(/\/top\?kind=film$/);
-  await expect(type('Фильмы')).toHaveAttribute('aria-selected', 'true');
+  await expect(kindTab(page, 'Фильмы')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   // Не выбран ни список, ни тег.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
   await expect(
@@ -76,7 +78,7 @@ test('the top: from the left column on a computer, the search page on a phone; i
   // Фокус снова у карточки, с которой ушли: пульт идёт дальше от неё.
   await expect(forrest).toBeFocused();
 
-  await type('Мультсериалы').click();
+  await kindTab(page, 'Мультсериалы').click();
   await expect(page).toHaveURL(/\/top\?kind=animseries$/);
   await expect(
     page.getByRole('main').getByRole('link', { name: /Аркейн 2021/ }),

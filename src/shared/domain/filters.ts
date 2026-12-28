@@ -27,18 +27,18 @@ export function countByStatus(items: readonly Item[]): Record<Status, number> {
 }
 
 /**
- * Сколько записей каждого типа в поиске: найденные в каталоге, затем `extra` без них
- * (найденное TMDB или недавние с первой страницы поиска). Добавленная оттуда запись стоит
- * среди них до следующего запроса и считается один раз, как запись каталога.
+ * Сколько записей каждого типа в поиске: найденные в каталоге, затем найденные TMDB без них.
+ * Добавленная оттуда запись стоит среди них до следующего запроса и считается один раз, как
+ * запись каталога.
  */
 export function kindCounts(
   c: Catalog,
   q: string,
-  extra: readonly Item[],
+  found: readonly Item[],
 ): Record<KindFilter, number> {
   const own = searchCatalog(c.items, q, 'all');
   const ids = new Set(own.map((i) => i.id));
-  const place = [...own, ...extra.filter((i) => !ids.has(i.id))];
+  const place = [...own, ...found.filter((i) => !ids.has(i.id))];
   return Object.fromEntries(
     KIND_FILTERS.map(([kd]) => [
       kd,
