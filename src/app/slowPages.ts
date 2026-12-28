@@ -8,18 +8,11 @@ import type { AppRouter } from './router';
 // Только dev-сервер: загрузку страниц фильма и человека можно рассмотреть. Снимок отвечает
 // за миллисекунды, а посещённая страница и вовсе берётся из кэша. Кнопки — `SlowPanel`.
 
-/** Как отвечает TMDB странице, которую открыли; `stuck` — никак. */
-export type Pace = 'now' | 'second' | 'three' | 'stuck' | 'error';
+/** Когда отвечает TMDB странице, которую открыли: через столько мс, никогда или ошибкой. */
+export type Pace = 0 | 1000 | 3000 | 'stuck' | 'error';
 
 /** Держится до перезагрузки: забытое «Стоит» не должно встретить сломанным сайтом. */
-export const pace = createStore<Pace>('now');
-
-const WAITS: Record<Exclude<Pace, 'stuck'>, number> = {
-  now: 0,
-  second: 1000,
-  three: 3000,
-  error: 0,
-};
+export const pace = createStore<Pace>(0);
 
 /** «movie/603», «person/6384», под кадрами и фото тоже; '' — на странице не фильм и не человек. */
 export const pageOf = (pathname: string): string =>
@@ -30,11 +23,11 @@ let open = '';
 
 async function wait(page: string): Promise<void> {
   const now = pace.get();
-  if (page !== open || now === 'now') return;
+  if (page !== open || now === 0) return;
   if (now === 'stuck') return new Promise(() => {});
-  await new Promise((resolve) => setTimeout(resolve, WAITS[now]));
   // Как без сети: запрос пробуется ещё раз, поэтому ошибка видна через секунду.
   if (now === 'error') throw new TmdbError(0, 'Нет связи с TMDB');
+  await new Promise((resolve) => setTimeout(resolve, now));
 }
 
 /** Бэкенд, чей TMDB отвечает открытой странице так, как выбрано. */
@@ -69,7 +62,6 @@ function keyOf(page: string) {
 
 /** Открытая страница загружается заново, на месте. */
 export function replay(client: QueryClient, page: string): void {
-  open = page;
   void client.resetQueries({ queryKey: keyOf(page) });
 }
 
@@ -84,7 +76,7 @@ export function watchPages(router: AppRouter, client: QueryClient): void {
     const back =
       toLocation.state.__TSR_index < (fromLocation?.state.__TSR_index ?? 0);
     open = page;
-    if (!page || same || back || pace.get() === 'now') return;
+    if (!page || same || back || pace.get() === 0) return;
     client.removeQueries({ queryKey: keyOf(page) });
   });
 }

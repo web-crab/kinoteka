@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useCatalog, useCfg } from '../app/context';
 import type { PersonAward } from './domain/awards';
 import { bornText, type Born } from './domain/person';
@@ -25,7 +24,7 @@ export interface Person {
    * Имя и фото, которые показывает страница: из ответа TMDB, а до него — от карточки, с
    * которой её открыли.
    */
-  base: Pick<PersonRef, 'name' | 'photo' | 'sex'> | undefined;
+  base: Omit<PersonRef, 'sub'> | undefined;
   noKey: boolean;
   /** Текст ошибки TMDB. */
   error: string | null;
@@ -49,15 +48,12 @@ export function usePerson(id: number, passed?: PersonRef): Person {
   const noKey = !useCfg().tmdb;
   const answer = usePersonWindow(id);
   const { catalog } = useCatalog();
-  // Адрес меняется раньше страницы: уходя с неё, она держит имя, а не пустеет на миг.
-  const [card, setCard] = useState<PersonRef>();
-  if (passed?.id === id && passed !== card) setCard(passed);
   const error = answer.isError ? answer.error.message : null;
   const p = answer.data;
   if (!p) {
     return {
       person: undefined,
-      base: card,
+      base: passed?.id === id ? passed : undefined,
       noKey,
       error,
       tabs: NO_TABS,

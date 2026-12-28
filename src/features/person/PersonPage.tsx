@@ -1,8 +1,8 @@
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp } from 'lucide-react';
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
-import { STAY } from '../../app/pages';
+import { STAY, useHanded } from '../../app/pages';
 import type { PersonSearch } from '../../app/router';
 import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
@@ -12,15 +12,8 @@ import type { Item } from '../../shared/domain/types';
 import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
-import { Blank } from '../../shared/ui/Blank';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import {
-  CARD_LINE,
-  CARD_NAME,
-  GRID,
-  GRID_SIZES,
-  PAGE,
-} from '../../shared/ui/grid';
+import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import {
   FactsBlank,
@@ -33,7 +26,7 @@ import {
 } from '../../shared/ui/WindowTitle';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
-import { TitleCard } from '../catalog/TitleCard';
+import { TitleCard, TitleCardBlank } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
 import { HeadPicture } from '../title/HeadPicture';
 import { AwardCard } from './AwardCard';
@@ -113,11 +106,7 @@ function Facts(props: { person: PersonWindow; born: Born }) {
 }
 
 /** Фото человека; если их больше одного — кнопка ко всем (шаг истории). */
-function Photo(props: {
-  id: number;
-  person: Pick<PersonRef, 'photo' | 'sex'>;
-  count: number;
-}) {
+function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
   const navigate = useNavigate();
   return (
     <HeadPicture
@@ -126,7 +115,7 @@ function Photo(props: {
       onOpen={() =>
         void navigate({
           to: '/person/$id/photos',
-          params: { id: props.id },
+          params: { id: props.person.id },
           search: (s: object) => ({ ...s, n: 1 }),
           ...STAY,
         })
@@ -141,32 +130,23 @@ function Photo(props: {
   );
 }
 
-/**
- * Заготовки карточек, пока работ или их оценок нет: размером с настоящие, вместе с подписью,
- * поэтому на их месте карточки и встают. Мигают одним слоем, а не каждая своим.
- */
+/** Заготовки карточек, пока работ или их оценок нет. Мигают одним слоем, а не каждая своим. */
 function CardBlanks(props: { count: number }) {
   return (
     <div
-      data-testid="filmography-skeleton"
       aria-hidden="true"
       className={cx(GRID, 'mt-3 motion-safe:animate-pulse')}
     >
       {Array.from({ length: props.count }, (_, i) => (
-        <span key={i} className="flex flex-col gap-2">
-          <span className="block aspect-[2/3] rounded-xl bg-mauve-800" />
-          <span className={CARD_NAME}>
-            <Blank className="w-3/4" />
-          </span>
-          <span className={cx('-mt-1', CARD_LINE)}>
-            <Blank className="w-1/2" />
-          </span>
-          <span className={cx('-mt-1.5 h-[1lh]', CARD_LINE)} />
-        </span>
+        <TitleCardBlank key={i} />
       ))}
     </div>
   );
 }
+
+/** Место фильмографии под шапкой и ряд над её карточками: у заготовки те же. */
+const WORKS = 'mt-8 lg:mt-10';
+const WORKS_HEAD = 'flex flex-wrap items-center gap-3';
 
 /** Два ряда карточек на компьютере: столько видно под шапкой. */
 const BLANKS = 10;
@@ -174,8 +154,8 @@ const BLANKS = 10;
 /** Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки. */
 function WorksBlank() {
   return (
-    <div aria-hidden="true" className="mt-8 lg:mt-10">
-      <div className="flex flex-wrap items-center gap-3 motion-safe:animate-pulse">
+    <div aria-hidden="true" className={WORKS}>
+      <div className={cx(WORKS_HEAD, 'motion-safe:animate-pulse')}>
         <span className="h-10 w-64 rounded-xl bg-mauve-900" />
         <span className="ml-auto flex h-[19px] items-center">
           <span className="h-4 w-36 rounded-md bg-mauve-800" />
@@ -188,7 +168,7 @@ function WorksBlank() {
 
 /**
  * Работы карточками списка, в выбранном порядке. «Сначала лучшие» — по оценкам IMDb из
- * памяти: пока она не прочитана, стоят заготовки постеров, чтобы карточки не прыгали.
+ * памяти: пока она не прочитана, стоят заготовки, чтобы карточки не прыгали.
  */
 function Filmography(props: {
   works: readonly Item[];
@@ -238,8 +218,14 @@ export function PersonPage(props: { id: number } & PersonSearch) {
       replace: true,
       ...STAY,
     });
-  const passed = useLocation({ select: (l) => l.state.person });
-  const { person: p, base, noKey, error, tabs, born } = usePerson(id, passed);
+  const {
+    person: p,
+    base,
+    noKey,
+    error,
+    tabs,
+    born,
+  } = usePerson(id, useHanded('person'));
   const trouble = noKey || error !== null;
   const ids = useId();
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
@@ -251,7 +237,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
         <div className={WINDOW_HEADER}>
           {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
           {base ? (
-            <Photo id={id} person={base} count={p?.photos.length ?? 0} />
+            <Photo person={base} count={p?.photos.length ?? 0} />
           ) : (
             <WindowBlank />
           )}
@@ -268,7 +254,10 @@ export function PersonPage(props: { id: number } & PersonSearch) {
               }
             />
             {p ? (
-              <Facts person={p} born={born} />
+              <>
+                <Facts person={p} born={born} />
+                <Awards person={p} />
+              </>
             ) : trouble ? (
               <div className="col-[2/-1] min-w-0 lg:mt-4">
                 <WindowTrouble noKey={noKey} error={error} />
@@ -278,13 +267,12 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                 <FactsBlank className="gap-1.5 lg:gap-1" />
               </div>
             )}
-            {p && <Awards person={p} />}
           </div>
         </div>
         {!p && !trouble && <WorksBlank />}
         {current && (
-          <section className="mt-8 lg:mt-10">
-            <div className="flex flex-wrap items-center gap-3">
+          <section className={WORKS}>
+            <div className={WORKS_HEAD}>
               {tabs.length > 1 ? (
                 <div className="max-w-full overflow-x-auto">
                   <PillTabs

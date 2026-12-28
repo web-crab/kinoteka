@@ -45,7 +45,7 @@ export function WindowBlank() {
  * Место сведений, пока TMDB не ответил: две полоски, у фильма и человека одни. Ширина слов у всех
  * разная, угадывать её незачем (решение пользователя 28.12.2026). `children` — сами слова,
  * невидимые: они держат высоту, чтобы рейтинг под ними не прыгал; сведениям в одну строку
- * достаётся одна полоска. Просвет между полосками — `className`, как между строками.
+ * достаётся одна полоска. Просвет между строками и полосками — `className`.
  */
 export function FactsBlank(props: { className: string; children?: ReactNode }) {
   const { children } = props;
@@ -55,7 +55,13 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
       aria-hidden="true"
       className="relative w-full motion-safe:animate-pulse"
     >
-      {children && <div className="invisible">{children}</div>}
+      {children && (
+        <div
+          className={cx('invisible flex flex-col items-start', props.className)}
+        >
+          {children}
+        </div>
+      )}
       <div
         className={cx(
           'flex flex-col',

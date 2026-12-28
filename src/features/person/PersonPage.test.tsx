@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
@@ -8,8 +8,8 @@ afterEach(() => vi.restoreAllMocks());
 const win = () => screen.getByRole('main');
 const awards = () => within(win()).findByRole('region', { name: 'Награды' });
 
-it('a person opened from a card has their name before TMDB answers', async () => {
-  const { user, backend } = await renderApp({ path: '/movie/603' });
+it('a person opened from a card has their name before TMDB answers, and leaving too', async () => {
+  const { user, backend, router } = await renderApp({ path: '/movie/603' });
   const card = await within(win()).findByRole('link', {
     name: /^Лоренс Фишбёрн/,
   });
@@ -17,9 +17,13 @@ it('a person opened from a card has their name before TMDB answers', async () =>
     new Promise(() => {}),
   );
   await user.click(card);
-  expect(
-    await within(win()).findByRole('heading', { name: 'Лоренс Фишбёрн' }),
-  ).toBeVisible();
+  const name = await within(win()).findByRole('heading', {
+    name: 'Лоренс Фишбёрн',
+  });
+  expect(name).toBeVisible();
+  // Адрес меняется раньше страницы: имя не должно пропасть, пока она ещё видна.
+  await act(() => router.navigate({ to: '/' }));
+  expect(name).toHaveTextContent('Лоренс Фишбёрн');
 });
 
 it('an award card opens its work', async () => {

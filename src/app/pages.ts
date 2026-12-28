@@ -3,7 +3,9 @@ import {
   useMatches,
   useRouter,
   type AnyRouteMatch,
+  type HistoryState,
 } from '@tanstack/react-router';
+import { useState } from 'react';
 import type { CatalogPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
 import type { PersonRef } from '../shared/tmdb/map';
@@ -21,6 +23,18 @@ declare module '@tanstack/history' {
      */
     list?: readonly string[];
   }
+}
+
+/**
+ * Что передала странице карточка, с которой её открыли. Читается один раз, при открытии: адрес
+ * меняется раньше страницы, и, уходя, она осталась бы без названия и картинки.
+ */
+export function useHanded<K extends 'item' | 'person'>(
+  key: K,
+): HistoryState[K] {
+  const router = useRouter();
+  const [handed] = useState(() => router.state.location.state[key]);
+  return handed;
 }
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */

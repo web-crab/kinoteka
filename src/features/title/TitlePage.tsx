@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useLocation } from '@tanstack/react-router';
+import { useHanded } from '../../app/pages';
 import {
   commitMessage,
   removeItem,
@@ -110,44 +110,49 @@ function Marks(props: {
   );
 }
 
+/** Что знает только TMDB: до ответа место держат обычные слова. */
+const usual = (
+  media: Media,
+): Pick<TitleWindow, 'countries' | 'episode' | 'age'> => ({
+  countries: 'США',
+  episode: media === 'tv' ? 'по 45 мин' : '',
+  age: '16+',
+});
+
+/** Просвет между строками сведений, полосками на их месте и оценкой. */
+const FACTS_GAP = 'gap-1.5 lg:gap-2.5';
+
 /**
- * Сведения и под ними оценка. Пока TMDB не ответил, на месте сведений две полоски, а высоту держат
- * сами слова, невидимые: всё, кроме стран, возраста и длины серии, карточка уже знает. Поэтому
- * строк и переносов столько же, и оценка стоит на месте.
+ * Строки сведений. Пока TMDB не ответил, они невидимы и держат место под полосками: всё, кроме
+ * `usual`, карточка уже знает, поэтому строк и переносов столько же, и оценка под ними стоит.
  */
 function Facts(props: {
-  base: Item | undefined;
+  base: Item;
   data: TitleWindow | undefined;
-  /** null — открыли по ссылке: до ответа не известно ничего. */
-  card: Card | null;
-  top: TopRef | null;
+  card: Card;
 }) {
   const { base, data, card } = props;
-  const orig = data?.item.orig || base?.orig;
+  const told = data ?? usual(base.media);
+  const orig = data?.item.orig || base.orig;
   // Три куска: годы и страны; длина; жанры. На компьютере в ряд, на телефоне каждый
   // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
   // сериал видно по сезонам, фильм — по длине.
-  // Страны, длину серии и возраст знает только TMDB: до ответа место держат обычные.
-  const when = [card?.years, data ? data.countries : 'США']
-    .filter(Boolean)
-    .join(', ');
-  const episode = data ? data.episode : base?.media === 'tv' ? 'по 45 мин' : '';
-  const more = card && lengthText(card.more, card.facts.episodes, episode);
-  const genres = card && capital(card.genres);
-  const hasOrig = !card || (Boolean(orig) && orig !== base?.title);
-  const ageText = data ? data.age : '16+';
-  const age = ageText && (
+  const when = [card.years, told.countries].filter(Boolean).join(', ');
+  const more = lengthText(card.more, card.facts.episodes, told.episode);
+  const genres = capital(card.genres);
+  const hasOrig = Boolean(orig) && orig !== base.title;
+  const age = told.age && (
     <span className="inline-flex flex-none rounded-sm bg-mauve-300 px-1 text-xs leading-[18px] font-semibold text-mauve-950 @min-[1400px]:text-sm @min-[1400px]:leading-[22px]">
-      {ageText}
+      {told.age}
     </span>
   );
-  const words = (
-    <div className="flex w-full min-w-0 flex-col items-start gap-1.5 lg:gap-2.5">
+  return (
+    <>
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
-        <div className="flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg @min-[1400px]:text-xl">
-            {orig || NBSP}
+            {orig}
           </span>
           {age}
         </div>
@@ -159,26 +164,10 @@ function Facts(props: {
             {!hasOrig && age}
           </div>
         )}
-        {[more && glued(more), genres].map(
-          (text, i) => text && <div key={i}>{text}</div>,
-        )}
+        {more && <div>{glued(more)}</div>}
+        {genres && <div>{genres}</div>}
       </div>
-    </div>
-  );
-  return (
-    <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
-      {data ? (
-        words
-      ) : (
-        <FactsBlank className="gap-1.5 lg:gap-2.5">{words}</FactsBlank>
-      )}
-      <Marks card={card} top={props.top}>
-        {base && data?.trailer && (
-          <TrailerButton media={base.media} id={base.tmdb} />
-        )}
-        {base && data && <RezkaLink title={base.title} />}
-      </Marks>
-    </div>
+    </>
   );
 }
 
@@ -198,9 +187,8 @@ export function TitlePage(props: {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
-  const item = useLocation({ select: (l) => l.state.item });
   const { mine, base, card, data, noKey, error, parts, ready, coming } =
-    useTitle(media, id, item);
+    useTitle(media, id, useHanded('item'));
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -237,6 +225,8 @@ export function TitlePage(props: {
     // Страница остаётся; корзина исчезает вместе с записью.
     document.getElementById('title-name')?.focus({ preventScroll: true });
   };
+  // Открыли по ссылке — до ответа не известно ничего.
+  const facts = base && card && <Facts base={base} data={data} card={card} />;
   // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
@@ -298,14 +288,30 @@ export function TitlePage(props: {
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
                 end={<Neighbours id={itemId} />}
               />
-              {!data && (noKey || error) ? (
-                <div className="col-[2/-1] flex min-w-0 flex-col gap-2.5 lg:mt-4">
-                  <WindowTrouble noKey={noKey} error={error} />
-                  <Marks card={card} top={place} />
-                </div>
-              ) : (
-                <Facts base={base} data={data} card={card} top={place} />
-              )}
+              {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
+                  быть фокус пульта или палец. */}
+              <div
+                className={cx(
+                  'col-[2/-1] flex min-w-0 flex-col items-start lg:mt-2',
+                  FACTS_GAP,
+                )}
+              >
+                {data ? (
+                  facts
+                ) : noKey || error ? (
+                  <div className="w-full lg:mt-2">
+                    <WindowTrouble noKey={noKey} error={error} />
+                  </div>
+                ) : (
+                  <FactsBlank className={FACTS_GAP}>{facts}</FactsBlank>
+                )}
+                <Marks card={card} top={place}>
+                  {base && data?.trailer && (
+                    <TrailerButton media={media} id={id} />
+                  )}
+                  {base && data && <RezkaLink title={base.title} />}
+                </Marks>
+              </div>
               {lists && (data || noKey || error) && (
                 <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
                   {lists}

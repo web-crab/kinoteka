@@ -72,16 +72,6 @@ it("another person's card is not taken for this one", () => {
   expect(result.current.base).toBeUndefined();
 });
 
-it('the passed person stays when the address already shows another page', () => {
-  const { wrapper } = setup();
-  const { result, rerender } = renderHook(
-    (p: { passed?: PersonRef }) => usePerson(2975, p.passed),
-    { wrapper, initialProps: { passed: PASSED } as { passed?: PersonRef } },
-  );
-  rerender({});
-  expect(result.current.base).toEqual(PASSED);
-});
-
 it('without a TMDB key: says so instead of loading forever', () => {
   const { wrapper } = setup(true, { tmdb: '' });
   const { result } = renderHook(() => usePerson(2975), { wrapper });

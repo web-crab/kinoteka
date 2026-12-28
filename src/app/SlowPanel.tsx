@@ -7,9 +7,9 @@ import { useServices } from './context';
 import { pace, pageOf, replay, type Pace } from './slowPages';
 
 const PACES: readonly { key: Pace; name: string }[] = [
-  { key: 'now', name: 'Сразу' },
-  { key: 'second', name: '1 с' },
-  { key: 'three', name: '3 с' },
+  { key: 0, name: 'Сразу' },
+  { key: 1000, name: '1 с' },
+  { key: 3000, name: '3 с' },
   { key: 'stuck', name: 'Стоит' },
   { key: 'error', name: 'Ошибка' },
 ];
