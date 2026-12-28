@@ -88,12 +88,37 @@ function placeOf(
   return [null, null];
 }
 
-/** Карточка целиком из памяти по номеру TMDB, сразу и без запросов. */
+interface Options {
+  top?: KindFilter;
+  status?: Status | null;
+}
+
+/** Последняя карточка каждой записи и то, из чего она собрана. */
+const made = new WeakMap<
+  Item,
+  { memory: Memory | null; top?: KindFilter; card: Card }
+>();
+
+/**
+ * Карточка целиком из памяти по номеру TMDB, сразу и без запросов. Из того же — та же самая:
+ * по ней `TitleCard` видит, что рисовать нечего, а открытый снова список её не собирает.
+ */
 export function toCard(
   item: Item,
   memory: Memory | null,
-  options: { top?: KindFilter; status?: Status | null } = {},
+  options: Options = {},
 ): Card {
+  const { top, status } = options;
+  const was = made.get(item);
+  if (was?.memory === memory && was.top === top && was.card.status === status) {
+    return was.card;
+  }
+  const card = makeCard(item, memory, options);
+  made.set(item, { memory, top, card });
+  return card;
+}
+
+function makeCard(item: Item, memory: Memory | null, options: Options): Card {
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);
   const years = yearsOf(item.year, row?.ended);

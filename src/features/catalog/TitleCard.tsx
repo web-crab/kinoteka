@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
@@ -56,9 +56,9 @@ function Here() {
  * телефон): название, под ним годы с длиной фильма или числом серий («18 серий»), затем
  * жанры; на постере оценка, место в топе и награды, а там, где список показывает статусы, —
  * уголок со списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Своих
- * запросов нет.
+ * запросов нет. `memo`: ряд сетки рисуется заново со всем списком, а его карточки — те же.
  */
-export function TitleCard(props: {
+export const TitleCard = memo(function TitleCard(props: {
   card: Card;
   sizes: string;
   /** Запись открытой сейчас страницы: приглушена, ничего не открывает. */
@@ -127,4 +127,4 @@ export function TitleCard(props: {
       )}
     </div>
   );
-}
+});

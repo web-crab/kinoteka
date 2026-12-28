@@ -5,7 +5,7 @@ import { addTag } from '../shared/domain/catalog';
 // Каталог под фильмом и человеком спрятан, а не удалён. Шаг, который его не касается (порядок
 // человека, другая страница, «Назад»), не должен рисовать его заново: на телевизоре сетка из
 // сотен карточек — самое дорогое на странице.
-const renders = vi.hoisted(() => ({ grid: 0 }));
+const renders = vi.hoisted(() => ({ grid: 0, card: 0 }));
 
 vi.mock('../features/catalog/CatalogGrid', async (load) => {
   const m = await load<typeof import('../features/catalog/CatalogGrid')>();
@@ -15,6 +15,18 @@ vi.mock('../features/catalog/CatalogGrid', async (load) => {
       // Сетка самого списка — длинная; на странице фильма они короткие.
       if (props.long) renders.grid++;
       return m.CatalogGrid(props);
+    },
+  };
+});
+
+// Постер рисуется с каждой карточкой, и только с ней.
+vi.mock('../features/catalog/PosterInfo', async (load) => {
+  const m = await load<typeof import('../features/catalog/PosterInfo')>();
+  return {
+    ...m,
+    PosterInfo(props: Parameters<typeof m.PosterInfo>[0]) {
+      renders.card++;
+      return m.PosterInfo(props);
     },
   };
 });
@@ -90,4 +102,17 @@ it('a change made on the page of a film redraws the hidden list at once, not on 
   await settle();
   expect(cards()).toHaveLength(2);
   expect(renders.grid).toBe(drawn);
+});
+
+it('«Напотом» on a card of the top redraws that card alone', async () => {
+  const { user, services } = await renderApp({ path: '/top' });
+  await waitFor(() => expect(cards().length).toBeGreaterThan(3));
+  await settle();
+  const saved = () => screen.getAllByRole('button', { pressed: true }).length;
+  const [drawn, before] = [renders.card, saved()];
+  await user.click(screen.getAllByRole('button', { pressed: false })[0]!);
+  await waitFor(() => expect(services.catalog.busy()).toBe(false));
+  await settle();
+  expect(saved()).toBe(before + 1);
+  expect(renders.card - drawn).toBe(1);
 });
