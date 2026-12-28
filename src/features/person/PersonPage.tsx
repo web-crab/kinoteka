@@ -176,12 +176,7 @@ function Filmography(props: {
           keyOf={cardKey}
           className={GRID}
           render={(card) => (
-            <TitleCard
-              card={card}
-              sizes={GRID_SIZES}
-              eager
-              dimSeen={props.dimSeen}
-            />
+            <TitleCard card={card} sizes={GRID_SIZES} dimSeen={props.dimSeen} />
           )}
         />
       </TitleList>

@@ -68,8 +68,6 @@ function Here() {
 export const TitleCard = memo(function TitleCard(props: {
   card: Card;
   sizes: string;
-  /** Карточка нарисована, потому что она у экрана (`VirtualGrid`): постер грузится сразу. */
-  eager?: boolean;
   /** Запись открытой сейчас страницы: приглушена, ничего не открывает. */
   current?: boolean;
   /** Открывается на месте открытой страницы, на её шаге истории. */
@@ -123,7 +121,6 @@ export const TitleCard = memo(function TitleCard(props: {
           <Poster
             item={item}
             sizes={props.sizes}
-            eager={props.eager}
             className="isolate w-full"
             imgClassName={PICTURE}
           />
