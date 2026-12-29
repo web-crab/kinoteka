@@ -75,16 +75,21 @@ function Tone(props: { tone: Review['tone']; id?: string }) {
   );
 }
 
-/** Доли «за» и «против» вместо линии под шапкой; чисел на экране нет. */
-function Balance(props: { good: number; bad: number; fresh: boolean }) {
+/**
+ * Доли «за» и «против» вместо линии под шапкой; чисел на экране нет. Стоит и до ответа, сжатая:
+ * проступает сверху вниз, только если ответа ждали, а у открытой снова панели видна сразу.
+ */
+function Balance(props: { good: number; bad: number }) {
   const { good, bad } = props;
+  const none = good + bad === 0;
   return (
     <div
       role="img"
+      aria-hidden={none}
       aria-label={`Положительных: ${good}, отрицательных: ${bad}`}
       className={cx(
-        'absolute inset-x-0 -bottom-px flex h-[3px] gap-[3px]',
-        props.fresh && 'balance-in',
+        'absolute inset-x-0 -bottom-px flex h-[3px] origin-top gap-[3px] motion-safe:duration-260 ease-out motion-safe:transition-transform',
+        none && 'scale-y-0',
       )}
     >
       {/* И одна из тысячи видна. */}
@@ -209,14 +214,12 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
   useLayoutEffect(() => cross.current?.focus({ preventScroll: true }), []);
   // Панель открыли адресом: никто ничего не нажимал, и запрос ждёт нажатия здесь.
   const idle = !page && !busy && !failed;
-  // Полоса проявляется, только когда ответа ждали: у открытой снова она стоит сразу.
-  const [waited] = useState(!page);
   return (
     <Sheet
       label="Рецензии"
       // Не `hidden`: фокус встаёт на «Закрыть», пока панель ещё за краем, и браузер прокрутил
       // бы к ней лист — вместо выезда рывок.
-      className="side-sheet justify-end overflow-visible"
+      className="justify-end overflow-visible motion-safe:backdrop:duration-420 backdrop:ease-out motion-safe:backdrop:transition-opacity backdrop:starting:opacity-0"
     >
       {/* Щелчок мимо ловит слой под панелью, а не сам лист: выделение, начатое в тексте и
           отпущенное за краем, браузер отдаёт листу. Второй щелчок двойного по «Рецензии»
@@ -230,10 +233,12 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
       />
       {/* `overscroll`: на Android потянуть вниз у самого верха — перезагрузить страницу, и
           рецензии пришлось бы спрашивать заново. */}
+      {/* Выезжает из-за края. Кривая трогается мягко: с прежней, резкой, первый кадр проходил
+          треть пути — рывок. */}
       {/* Ширина — чтобы в строке было около 60 знаков при обоих кеглях. */}
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="side-panel relative h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px]">
+      <div className="relative h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words motion-safe:duration-420 ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:transition-transform sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px] starting:translate-x-full">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="flex-1">
             {/* Число тише, чем у списков: оно не про свой каталог. */}
@@ -261,9 +266,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           >
             <X size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
-          {page && page.good + page.bad > 0 && (
-            <Balance good={page.good} bad={page.bad} fresh={waited} />
-          )}
+          <Balance good={page?.good ?? 0} bad={page?.bad ?? 0} />
         </header>
         <div className="px-4 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-6">
           <p role="status" className="text-mauve-400 not-empty:py-5">
