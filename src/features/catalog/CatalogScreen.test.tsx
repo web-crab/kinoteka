@@ -77,6 +77,7 @@ it('a poster that fails with CORS loads again without it, then gives way to a pl
   expect(img()).toHaveAttribute('srcset', srcset);
   expect(img()).not.toHaveAttribute('crossorigin');
   fireEvent.error(img()!);
+  fireEvent.error(img()!);
   expectPlaceholder(box, 'film');
 });
 

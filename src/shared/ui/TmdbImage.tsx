@@ -10,8 +10,9 @@ const NONE = { src: '', times: 0 };
  * worker, и никогда не битая. CDN TMDB отдаёт Access-Control-Allow-Origin только запросу с
  * Origin, а Vary: Origin не пишет, и так на год: картинка, однажды загруженная без CORS
  * (постеры старого сайта в w342 и w185, его люди в w185), с CORS из кэша браузера не берётся.
- * Поэтому незагрузившаяся пробуется ещё раз без CORS, а потом уступает место `fallback` — пока
- * не вернётся пропавшая сеть.
+ * Поэтому незагрузившаяся пробуется ещё раз без CORS, потом — одним `src` без набора (w1920 в
+ * документации TMDB нет, и он может пропасть), а потом уступает место `fallback` — пока не
+ * вернётся пропавшая сеть.
  */
 export function TmdbImage(props: {
   src: string;
@@ -32,7 +33,7 @@ export function TmdbImage(props: {
   // Неудачи считаются для одного адреса: другая картинка начинает заново.
   const [failed, setFailed] = useState(NONE);
   const times = failed.src === props.src ? failed.times : 0;
-  const lost = times > 1;
+  const lost = times > 2;
   useEffect(() => {
     if (!lost) return;
     const again = () => setFailed(NONE);
@@ -42,10 +43,10 @@ export function TmdbImage(props: {
   if (lost) return props.fallback;
   return (
     <img
-      // Второй попытке новый элемент: свежий запрос, а не тот, что не удался.
+      // Каждой попытке новый элемент: свежий запрос, а не тот, что не удался.
       key={times}
       src={props.src}
-      srcSet={props.srcSet}
+      srcSet={times < 2 ? props.srcSet : undefined}
       sizes={props.sizes}
       alt=""
       loading={props.eager ? 'eager' : 'lazy'}

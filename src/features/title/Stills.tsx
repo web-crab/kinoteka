@@ -285,20 +285,7 @@ export function Viewer(props: {
                   {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
                       миниатюре экран на миг пустел. */}
                   <TmdbImage {...small(path)} fallback={null} className={fit} />
-                  {/* Не загрузилась — то же место занимает `src`: его размер есть в
-                      документации TMDB, а w1920 из набора нет, и он может пропасть. */}
-                  <TmdbImage
-                    {...big}
-                    fallback={
-                      <TmdbImage
-                        {...big}
-                        srcSet={big.src}
-                        fallback={noPicture}
-                        className={fit}
-                      />
-                    }
-                    className={fit}
-                  />
+                  <TmdbImage {...big} fallback={noPicture} className={fit} />
                 </div>
               );
             })}

@@ -27,37 +27,25 @@ function Slide(props: {
   const { card, frame } = props;
   const { item, rating } = card;
   const url = (size: ImageSize) => backend.imageUrl(frame ?? '', size);
-  const picture = frame && {
-    src: url('w1280'),
-    // w1920 — широкому или плотному экрану: w1280, растянутый на карусель компьютера, мылит.
-    // Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только экрану, где
-    // карусель шире 1920 точек: телевизору он ничего не добавляет.
-    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`,
-    sizes: '(max-width: 1023px) calc(100vw - 32px), calc(100vw - 300px)',
-    className: 'absolute inset-0 size-full object-cover object-[center_25%]',
-  };
   return (
     <div
       inert={!props.shown}
       className="relative h-full w-full flex-none snap-center overflow-hidden"
     >
-      {picture && (
+      {frame && (
         // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
         // когда он выезжает. Первый — самая большая картинка страницы.
         <TmdbImage
-          {...picture}
+          src={url('w1280')}
+          // w1920 — широкому или плотному экрану: w1280, растянутый на карусель компьютера,
+          // мылит. Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только
+          // экрану, где карусель шире 1920 точек: телевизору он ничего не добавляет.
+          srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`}
+          sizes="(max-width: 1023px) calc(100vw - 32px), calc(100vw - 300px)"
           eager
           fetchPriority={props.first ? 'high' : undefined}
-          // Не загрузилась — то же место занимает `src`: w1920 нет в документации TMDB, и он
-          // может пропасть.
-          fallback={
-            <TmdbImage
-              {...picture}
-              eager
-              srcSet={picture.src}
-              fallback={null}
-            />
-          }
+          fallback={null}
+          className="absolute inset-0 size-full object-cover object-[center_25%]"
         />
       )}
       {/* Темно только там, где слова: слева внизу. Остальной кадр как есть. */}
