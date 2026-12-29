@@ -15,6 +15,7 @@ import {
   renameTag,
   setFollow,
   setStatus,
+  tagNew,
   toggleTag,
 } from './catalog';
 import type { Catalog, Item } from './types';
@@ -277,6 +278,53 @@ describe('recipes', () => {
     expect(c.items[1]!.tags).toBeUndefined();
   });
 
+  it('tagNew puts a title that is not in the catalog there with this tag only, in no list', () => {
+    const c: Catalog = { items: [], tags: ['a'] };
+    // После корзины страница помнит прежнюю запись: её список и теги сюда не идут.
+    const gone: Item = {
+      ...matrix,
+      status: 'liked',
+      tags: ['old'],
+      follow: true,
+      added: 'A',
+      updated: 'U',
+    };
+    tagNew(gone, 'b', now)(c);
+    expect(c).toEqual({
+      items: [{ ...matrix, tags: ['b'], added: now, updated: now }],
+      tags: ['a', 'b'],
+    });
+    expect(c.items[0]).not.toHaveProperty('status');
+  });
+
+  it('tagNew only adds the tag when another device has saved the title meanwhile', () => {
+    const saved: Item = { ...matrix, status: 'liked', tags: ['a'], added: 'A' };
+    const c: Catalog = { items: [{ ...saved }], tags: ['a'] };
+    tagNew(matrix, 'b', now)(c);
+    expect(c.items).toEqual([{ ...saved, tags: ['a', 'b'] }]);
+  });
+
+  it('a title in no list leaves the catalog with its last tag; the tag stays', () => {
+    const start = (): Catalog => ({
+      items: [
+        { ...matrix, tags: ['a', 'b'] },
+        { ...arcane, status: 'later', tags: ['a'] },
+      ],
+      tags: ['a', 'b'],
+    });
+    const c = start();
+    toggleTag('movie:603', 'a', false)(c);
+    expect(c.items.map((i) => i.id)).toEqual(['movie:603', 'tv:94605']);
+    toggleTag('movie:603', 'b', false)(c);
+    toggleTag('tv:94605', 'a', false)(c);
+    expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
+    expect(allTags(c)).toEqual(['a', 'b']);
+    const d = start();
+    deleteTag('a')(d);
+    deleteTag('b')(d);
+    expect(d.items.map((i) => i.id)).toEqual(['tv:94605']);
+  });
+
   it('removeItem removes only that title', () => {
     const c: Catalog = { items: [{ ...matrix }, { ...arcane }], tags: [] };
     removeItem('movie:603')(c);
@@ -346,6 +394,22 @@ describe('following', () => {
         status: 'later',
         follow: true,
         added: now,
+        updated: now,
+      },
+    ]);
+  });
+
+  it('setFollow puts a title that has only tags into «later», with them', () => {
+    const c: Catalog = { items: [], tags: [] };
+    tagNew(matrix, 'a', 'A')(c);
+    setFollow(matrix, true, 'film', now)(c);
+    expect(c.items).toEqual([
+      {
+        ...matrix,
+        tags: ['a'],
+        status: 'later',
+        follow: true,
+        added: 'A',
         updated: now,
       },
     ]);

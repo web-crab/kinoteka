@@ -284,13 +284,14 @@ export function TitlePage(props: {
         on={switchable ? followed : undefined}
         onToggle={follow}
       />
-      {mine && (
-        <div className="flex w-full items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <TagMenu item={mine} />
-          </div>
-          {/* Вопрос корзины ложится поверх тегов: ряд не переносится, страница стоит. */}
-          <div className="relative z-[1] size-10 flex-none">
+      <div className="flex w-full items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <TagMenu mine={mine} base={base} />
+        </div>
+        {/* Вопрос корзины ложится поверх тегов: ряд не переносится, страница стоит. Место под неё
+            есть и без записи: с первым тегом ряд не сдвигается. */}
+        <div className="relative z-[1] size-10 flex-none">
+          {mine && (
             <div className="absolute right-0 bottom-0">
               <TrashButton
                 label="Убрать из кинотеки"
@@ -298,9 +299,9 @@ export function TitlePage(props: {
                 onConfirm={remove}
               />
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
     </>
   );
 

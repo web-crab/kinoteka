@@ -11,6 +11,7 @@ import {
   renameTag,
   setFollow,
   setStatus,
+  tagNew,
   toggleTag,
 } from './catalog';
 import { changesOf, replay, type Changes } from './replay';
@@ -48,6 +49,7 @@ describe('a change read back from the device', () => {
     ['a new title', setStatus(dune, 'later', 'film', at)],
     ['a title removed', removeItem('movie:603')],
     ['a new tag on a title', addTag('movie:603', 'новый')],
+    ['a new title with a tag only', tagNew(dune, 'новый', at)],
     ['a tag taken off', toggleTag('movie:550', 'пересмотреть', false)],
     ['an empty tag', createTag('пустой')],
     ['a tag renamed', renameTag('с друзьями', 'вместе')],
@@ -145,6 +147,22 @@ describe('over what another device did meanwhile', () => {
       );
     expect(left(later)).toMatchObject({ status: 'watched' });
     expect(left(earlier)).toBeUndefined();
+  });
+
+  it('the last tag taken off here: a title in no list stays if it got a list or a tag there', () => {
+    const tagged = after(catalog(), tagNew(dune, 'мой', earlier));
+    const off = replay(
+      changesOf(tagged, after(tagged, toggleTag(dune.id, 'мой', false))),
+      at,
+    );
+    const left = (...theirs: Recipe[]) =>
+      itemOf(after(tagged, ...theirs, off), dune.id);
+    expect(left()).toBeUndefined();
+    expect(left(addTag(dune.id, 'чужой'))).toMatchObject({ tags: ['чужой'] });
+    expect(left(setStatus(dune, 'liked', 'film', earlier))).toMatchObject({
+      status: 'liked',
+      tags: [],
+    });
   });
 
   it('a mark already seen here is not a later one, even by a wrong clock', () => {

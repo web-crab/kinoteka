@@ -87,7 +87,11 @@ export function replay({ before, after }: Changes, at: string): Recipe {
       // Отметка, которую здесь уже видели, не поздняя: часы устройств могут расходиться.
       const later = now?.updated !== a?.updated && (now?.updated ?? '') > at;
       if (!b) {
-        if (!later) c.items = c.items.filter((i) => i !== now);
+        // Без списка запись держали теги, и ушла она с ними: положенная там в список или с
+        // чужим тегом остаётся.
+        if (now && a && !a.status) redo(a, { ...a, tags: [] }, now);
+        const kept = a && !a.status && (now?.status || now?.tags?.length);
+        if (!later && !kept) c.items = c.items.filter((i) => i !== now);
       } else if (now) {
         const { status, kind, updated } = now;
         redo(a ?? {}, later ? { ...b, status, kind, updated } : b, now);

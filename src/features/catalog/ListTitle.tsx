@@ -12,6 +12,7 @@ import {
   renameTag,
 } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
+import type { Catalog } from '../../shared/domain/types';
 import { plural } from '../../shared/domain/titleMeta';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
@@ -22,6 +23,22 @@ import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceTitle } from './PlaceTitle';
 
 const records = (n: number) => plural(n, 'запись', 'записи', 'записей');
+const one = (n: number) => n % 10 === 1 && n % 100 !== 11;
+
+/** Что будет с записями удалённого тега: лежащие без списка держал только он. */
+function fate(c: Catalog, tag: string, count: number): string {
+  const gone = c.items.filter(
+    (i) => !i.status && i.tags?.length === 1 && i.tags[0] === tag,
+  ).length;
+  const stay = count - gone;
+  const parts = [
+    stay &&
+      `${records(stay)} ${one(stay) ? 'останется' : 'останутся'} в кинотеке`,
+    gone &&
+      `${records(gone)} без списка ${one(gone) ? 'уйдёт' : 'уйдут'} вместе с ним`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(', ')}.` : 'С ним нет записей.';
+}
 
 /**
  * Поле на месте названия, «Сохранить» — кнопка в нём, «Отмена» рядом. Имя другого тега
@@ -148,6 +165,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
 function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
   const { tag, count, onDone } = props;
   const services = useServices();
+  const { catalog } = useCatalog();
   const router = useRouter();
   const back = useBack();
   const ref = useRef<HTMLDivElement>(null);
@@ -163,9 +181,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
         Удалить тег «{tagLabel(tag)}»?
       </p>
       <p className="m-0 mt-1 text-sm text-mauve-400">
-        {count
-          ? `${records(count)} ${count % 10 === 1 && count % 100 !== 11 ? 'останется' : 'останутся'} в кинотеке.`
-          : 'С ним нет записей.'}
+        {fate(catalog, tag, count)}
       </p>
       <div className="mt-3.5 flex gap-2">
         <button
@@ -205,7 +221,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
 /**
  * Название списка со счётчиком; у списка тега справа «⋯»: переименовать и удалить.
  * Переименование идёт в поле на месте названия, удаление спрашивает; записи остаются в
- * кинотеке. Статус (`tag` — null) — просто название.
+ * кинотеке, кроме тех, что лежат без списка с одним этим тегом. Статус (`tag` — null) — просто название.
  */
 export function ListTitle(props: {
   tag: string | null;

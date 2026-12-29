@@ -131,8 +131,8 @@ export function setStatus(
 
 /**
  * Выключатель «Следить». «Нет» пишется всегда: невышедшее следится и без поля, а вышло ли оно,
- * правка не знает. «Да» не хранится, только если правило даёт его и так. Записи нет — «Следить»
- * кладёт её в «Напотом».
+ * правка не знает. «Да» не хранится, только если правило даёт его и так. Записи нет или она без
+ * списка — «Следить» кладёт её в «Напотом».
  */
 export function setFollow(
   base: Item,
@@ -141,21 +141,14 @@ export function setFollow(
   now: string,
 ): Recipe {
   return (c) => {
-    const x = find(c, base.id);
-    if (x) {
-      if (follow && follows({ ...x, follow: undefined }, false)) {
-        delete x.follow;
-      } else x.follow = follow;
-    } else if (follow) {
-      c.items.push({
-        ...base,
-        kind,
-        status: 'later',
-        follow,
-        added: now,
-        updated: now,
-      });
+    if (follow && !find(c, base.id)?.status) {
+      setStatus(base, 'later', kind, now)(c);
     }
+    const x = find(c, base.id);
+    if (!x) return;
+    if (follow && follows({ ...x, follow: undefined }, false)) {
+      delete x.follow;
+    } else x.follow = follow;
   };
 }
 
@@ -175,6 +168,9 @@ function keepTags(c: Catalog): void {
   c.tags = allTags(c);
 }
 
+/** Запись без списка держат только её теги: ушёл последний — уходит и она. */
+const held = (i: Item): boolean => Boolean(i.status || i.tags?.length);
+
 /** Новый тег без записей; такой уже есть — ничего. */
 export function createTag(tag: string): Recipe {
   return (c) => {
@@ -189,6 +185,7 @@ export function toggleTag(id: string, tag: string, on: boolean): Recipe {
     keepTags(c);
     x.tags = (x.tags ?? []).filter((t) => t !== tag);
     if (on) x.tags.push(tag);
+    if (!held(x)) c.items = c.items.filter((i) => i !== x);
   };
 }
 
@@ -199,6 +196,23 @@ export function addTag(id: string, tag: string): Recipe {
     if (!x) return;
     x.tags = (x.tags ?? []).filter((t) => t !== tag);
     x.tags.push(tag);
+  };
+}
+
+/**
+ * Тег фильму, которого в каталоге нет: запись ложится без списка, с одним этим тегом. `base`
+ * бывает только что убранной записью — её список, теги и слежка сюда не идут.
+ */
+export function tagNew(base: Item, tag: string, now: string): Recipe {
+  return (c) => {
+    if (!find(c, base.id)) {
+      const item: Item = { ...base, added: now, updated: now };
+      delete item.status;
+      delete item.tags;
+      delete item.follow;
+      c.items.push(item);
+    }
+    addTag(base.id, tag)(c);
   };
 }
 
@@ -236,13 +250,15 @@ export function moveTag(tag: string, before: string | null): Recipe {
   };
 }
 
-/** Удаляет тег; записи остаются в каталоге. */
+/** Удаляет тег; записи остаются в каталоге, кроме тех, которые держал только он. */
 export function deleteTag(tag: string): Recipe {
   return (c) => {
     c.tags = c.tags.filter((t) => t !== tag);
-    for (const i of c.items) {
-      if (i.tags?.includes(tag)) i.tags = i.tags.filter((t) => t !== tag);
-    }
+    c.items = c.items.filter((i) => {
+      if (!i.tags?.includes(tag)) return true;
+      i.tags = i.tags.filter((t) => t !== tag);
+      return held(i);
+    });
   };
 }
 

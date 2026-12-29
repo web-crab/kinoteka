@@ -6,11 +6,12 @@ import type { News } from './news.ts';
 
 /**
  * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
- * только сезоны, `newsFor`) или невышедшее. Брошенное без слова пользователя молчит всегда.
+ * только сезоны, `newsFor`) или невышедшее. Брошенное и то, что лежит без списка, с одними
+ * тегами, без слова пользователя молчит всегда.
  */
 export function follows(item: Item, unreleased: boolean): boolean {
   if (item.follow !== undefined) return item.follow;
-  if (item.status === 'dropped') return false;
+  if (!item.status || item.status === 'dropped') return false;
   return (
     unreleased ||
     (item.media === 'tv' &&

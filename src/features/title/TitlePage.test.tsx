@@ -85,7 +85,9 @@ it('trash asks once more, then removes; the page stays', async () => {
       'false',
     );
   }
-  expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
+  expect(
+    within(win()).queryByRole('link', { name: 'Пересмотреть' }),
+  ).toBeNull();
   expect(
     within(win()).queryByRole('button', { name: 'Убрать из кинотеки' }),
   ).toBeNull();

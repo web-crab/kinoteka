@@ -7,6 +7,7 @@ import {
   allTags,
   commitMessage,
   findTag,
+  tagNew,
   toggleTag,
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
@@ -32,17 +33,23 @@ const ROW = 'flex flex-wrap gap-1.5 [contain-intrinsic-height:auto_36px]';
 const AROUND = 'main, header';
 
 /**
- * Теги сохранённой записи: её чипы и «+ Тег». Чип — ссылка на список тега: все записи
- * каталога с ним. «+ Тег» открывает меню: все теги каталога чипами,
- * белые те, что стоят на записи, и «Новый тег», тот же, что в колонке ({@link NewTag}).
+ * Теги фильма: его чипы и «+ Тег». Чип — ссылка на список тега: все записи каталога с ним.
+ * Фильма в каталоге нет — первый тег кладёт его туда без списка, последний снятый убирает.
+ * «+ Тег» открывает меню: все теги каталога чипами, белые те, что стоят на записи, и «Новый
+ * тег», тот же, что в колонке ({@link NewTag}).
  * Само поле при открытии меню фокус не берёт: на телевизоре выехала бы клавиатура.
  * Меню — не шаг истории: Esc, щелчок и Tab в другом месте закрывают только его,
  * «Назад» уводит со страницы вместе с меню.
  * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
  * телефоне — панель у нижнего края экрана.
  */
-export function TagMenu(props: { item: Item }) {
-  const { item } = props;
+export function TagMenu(props: {
+  /** Запись каталога; у несохранённого фильма её нет. */
+  mine: Item | undefined;
+  /** Из чего её сделать, когда её нет. */
+  base: Item;
+}) {
+  const { mine: item, base } = props;
   const services = useServices();
   const { catalog } = useCatalog();
   const [open, setOpen] = useState(false);
@@ -55,26 +62,29 @@ export function TagMenu(props: { item: Item }) {
   // Меню только что открыто щелчком, и второй щелчок двойного ещё может прийти.
   const justOpened = useRef(false);
   const chips = useRef(new Map<string, HTMLButtonElement>());
-  const mine = item.tags ?? [];
+  const mine = item?.tags ?? [];
   const tags = allTags(catalog);
 
-  const toggle = (tag: string) => {
-    const on = !mine.includes(tag);
+  const put = (tag: string) =>
     services.catalog.change(
-      toggleTag(item.id, tag, on),
-      commitMessage.tag(on, tag, item.title),
+      item ? addTag(item.id, tag) : tagNew(base, tag, new Date().toISOString()),
+      commitMessage.tag(true, tag, base.title),
     );
+  const toggle = (tag: string) => {
+    if (!mine.includes(tag)) put(tag);
+    else {
+      services.catalog.change(
+        toggleTag(base.id, tag, false),
+        commitMessage.tag(false, tag, base.title),
+      );
+    }
   };
   // Имя, которое в каталоге есть в любом регистре, ставит тот тег; новый сперва создаётся.
   const submit = (name: string) => {
     const same = findTag(catalog, name);
-    if (!same) {
-      services.catalog.change(
-        addTag(item.id, name),
-        commitMessage.tag(true, name, item.title),
-      );
-    } else if (!mine.includes(same)) toggle(same);
-    setAim({ tag: same ?? name });
+    const tag = same ?? name;
+    if (!mine.includes(tag)) put(tag);
+    setAim({ tag });
   };
   const close = () => {
     setOpen(false);
