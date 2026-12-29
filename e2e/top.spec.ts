@@ -38,7 +38,6 @@ test('the top: from the left column on a computer, the search page on a phone; i
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
   await expect(kindTab(page, 'Всё')).toHaveAttribute('aria-selected', 'true');
-  await expect(kindTab(page, 'Всё')).toHaveText('Всё 250');
   await kindTab(page, 'Фильмы').click();
   await expect(page).toHaveURL(/\/top\?kind=film$/);
   await expect(kindTab(page, 'Фильмы')).toHaveAttribute(

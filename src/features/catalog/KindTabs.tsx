@@ -40,15 +40,15 @@ function showKind(kind: KindFilter) {
  */
 export function KindTabs(props: {
   now: KindFilter;
-  /** Счётчики; пока их не знают — null. */
-  counts: Record<KindFilter, number> | null;
+  /** Счётчики; без них — одни названия. */
+  counts?: Record<KindFilter, number>;
   /** Параметры этой же страницы с другим типом. */
   search(kind: KindFilter): KindSearch;
 }) {
   const { now } = props;
   const navigate = useNavigate();
-  // Счётчики топа приходят с памятью позже вкладок и раздвигают их.
-  const counted = props.counts !== null;
+  // Счётчики поиска приходят с первой буквой и раздвигают вкладки.
+  const counted = props.counts !== undefined;
   useLayoutEffect(() => showKind(now), [now, counted]);
   return (
     <Tabs

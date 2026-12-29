@@ -1,14 +1,6 @@
 import { expect, it } from 'vitest';
-import {
-  addTitle,
-  EMPTY_RECENT,
-  forgetQueries,
-  forgetQuery,
-  queriesOf,
-  readRecent,
-  rememberQuery,
-} from './recent';
-import type { Catalog, Item, Recipe } from './types';
+import { addTitle, EMPTY_RECENT, readRecent } from './recent';
+import type { Item } from './types';
 
 const matrix: Item = {
   id: 'movie:603',
@@ -37,51 +29,6 @@ const snapshotOfMatrix: Item = {
   year: '1999',
   poster: '/m.jpg',
 };
-
-const empty = (): Catalog => ({ items: [], tags: [] });
-const after = (c: Catalog, ...recipes: Recipe[]) => {
-  for (const r of recipes) r(c);
-  return c;
-};
-
-it('queriesOf: a data file without the field, or with garbage in it, has no queries', () => {
-  expect(queriesOf(empty())).toEqual([]);
-  expect(queriesOf({ ...empty(), searches: 'x' })).toEqual([]);
-  expect(queriesOf({ ...empty(), searches: ['a', 2, ' ', null, 'b'] })).toEqual(
-    ['a', 'b'],
-  );
-});
-
-it('rememberQuery trims, puts the newest first and keeps eight', () => {
-  const c = after(
-    empty(),
-    ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', ' a9 '].map(
-      rememberQuery,
-    ),
-  );
-  expect(c.searches).toEqual(['a9', 'a8', 'a7', 'a6', 'a5', 'a4', 'a3', 'a2']);
-});
-
-it('rememberQuery ignores a blank query and leaves the rest of the file as it is', () => {
-  const c = after({ ...empty(), other: 1 }, rememberQuery('   '));
-  expect(c).toEqual({ items: [], tags: [], other: 1 });
-});
-
-it('rememberQuery raises a repeat, ignoring case and ё, in its newest spelling', () => {
-  const c = after(empty(), ...['Ёлки', 'нолан', 'елки'].map(rememberQuery));
-  expect(queriesOf(c)).toEqual(['елки', 'нолан']);
-});
-
-it('rememberQuery on a file another device spoiled starts the list anew', () => {
-  const c = after({ ...empty(), searches: { a: 1 } }, rememberQuery('нолан'));
-  expect(c.searches).toEqual(['нолан']);
-});
-
-it('forgetQuery removes only that query; forgetQueries all of them', () => {
-  const c = after(empty(), rememberQuery('нолан'), rememberQuery('матрица'));
-  expect(queriesOf(after(c, forgetQuery('нолан')))).toEqual(['матрица']);
-  expect(queriesOf(after(c, forgetQueries()))).toEqual([]);
-});
 
 it('addTitle keeps a card snapshot without status, tags, rating or dates', () => {
   expect(addTitle(EMPTY_RECENT, matrix).titles).toEqual([snapshotOfMatrix]);

@@ -1,6 +1,5 @@
 import { Tag } from 'lucide-react';
-import type { MouseEvent } from 'react';
-import { useCatalog, useServices } from '../../app/context';
+import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
 import {
@@ -20,11 +19,6 @@ import {
   type ListSearch,
 } from '../../shared/domain/place';
 import {
-  queriesOf,
-  queryMessage,
-  rememberQuery,
-} from '../../shared/domain/recent';
-import {
   chipGroups,
   countKinds,
   refineCards,
@@ -40,7 +34,7 @@ import { Home } from './Home';
 import { KindPanel, KindRow, KindTabs } from './KindTabs';
 import { ListHead } from './ListHead';
 import { PlaceTitle } from './PlaceTitle';
-import { ClearHistory, SearchHome } from './SearchHome';
+import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
 
@@ -111,46 +105,31 @@ function CatalogList(props: {
 
 /**
  * Поиск: до запроса — недавнее, с запросом — найденное. Название и типы над ними одни и те
- * же: первая буква ничего не сдвигает. До запроса чисел у типов нет: под ними история и
- * недавно открытые, и их число читалось бы как «найдено».
+ * же: первая буква ничего не сдвигает. До запроса чисел у типов нет: под ними недавно
+ * открытые, и их число читалось бы как «найдено».
  */
 function SearchPage(props: { search: FindSearch }) {
-  const store = useServices().catalog;
   const { catalog } = useCatalog();
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
-  // Из результатов открыли карточку (записи, человека) — запрос был удачным: поиск помнит
-  // его в файле данных, для всех устройств. Кнопки («Ещё», уголок) не в счёт: каждая правка
-  // файла — сохранение. Тот же самый последний запрос сохранять незачем.
-  const remember = (e: MouseEvent) => {
-    if (!(e.target as Element).closest('a[href]')) return;
-    if (queriesOf(store.get().catalog)[0] === search.query) return;
-    store.change(rememberQuery(q), queryMessage.remember(q), { quiet: true });
-  };
   return (
     <>
-      {/* Отступ у заголовка свой: ряд ростом с название списка. */}
-      <div className="flex items-baseline gap-3">
-        <PlaceTitle name="Поиск" />
-        {!search.query && <ClearHistory />}
-      </div>
+      <PlaceTitle name="Поиск" />
       <KindRow page="search">
         <KindTabs
           now={kind}
           counts={
             search.query
               ? kindCounts(catalog, search.query, search.items)
-              : null
+              : undefined
           }
           search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
         />
       </KindRow>
       <KindPanel kind={kind}>
         {search.query ? (
-          <div onClick={remember}>
-            <SearchResults search={search} all={all} />
-          </div>
+          <SearchResults search={search} all={all} />
         ) : (
           <SearchHome kind={kind} />
         )}

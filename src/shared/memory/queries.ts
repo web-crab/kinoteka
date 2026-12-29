@@ -1,6 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
-import type { KindFilter } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
 import { readMemory, type Memory } from './memory';
@@ -70,18 +69,4 @@ export function useMemory(): MemoryState {
   const github = useGithub();
   const result = useQuery(memoryOptions(github, memoryDisk, repo));
   return { memory: result.data ?? null, settled: !result.isPending };
-}
-
-/** How many titles each top holds; none while there is no memory. */
-export function useTopCounts(): Record<KindFilter, number> | null {
-  const { memory } = useMemory();
-  if (!memory) return null;
-  const { tops } = memory;
-  return {
-    all: tops.all.length,
-    film: tops.film.length,
-    series: tops.series.length,
-    cartoon: tops.cartoon.length,
-    animseries: tops.animseries.length,
-  };
 }

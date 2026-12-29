@@ -49,9 +49,9 @@ export async function login(page: Page) {
 export const statusTab = (page: Page, name: string) =>
   page.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
 
-/** Вкладка типа со счётчиком: у списка и топа. */
+/** Вкладка типа; у списка в имени ещё счётчик. */
 export const kindTab = (page: Page, name: string) =>
-  page.getByRole('tab', { name: new RegExp(`^${name} \\d+$`) });
+  page.getByRole('tab', { name: new RegExp(`^${name}( \\d+)?$`) });
 
 /** Ряд фильтров над списком. */
 export const filters = (page: Page) =>

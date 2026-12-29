@@ -47,6 +47,14 @@ describe('fix', () => {
     expect(fix({ items: 'x', tags: 5 })).toEqual({ items: [], tags: [] });
   });
 
+  it('drops the search queries an older site kept in the file; other fields stay', () => {
+    expect(fix({ items: [], tags: [], searches: ['дюна'], x: 1 })).toEqual({
+      items: [],
+      tags: [],
+      x: 1,
+    });
+  });
+
   it('turns series saved as cartoon into animseries, films stay cartoons', () => {
     expect(
       fix({ items: [{ id: 'tv:1', media: 'tv', kind: 'cartoon' }] }).items[0]!

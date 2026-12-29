@@ -4,7 +4,6 @@ import { useTop } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import { kindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
-import { useTopCounts } from '../../shared/memory/queries';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { KindPanel, KindRow, KindTabs } from './KindTabs';
@@ -17,16 +16,15 @@ const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
 
 /**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
- * выбирают вкладками под названием. Номер карточки — её место здесь: во «Всё» фильм бывает
- * 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и
- * ряд того, кого назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда:
- * роутер прокручивает к нему. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её
- * первой сборки их нет.
+ * выбирают вкладками под названием, без чисел: в каждом по 250. Номер карточки — её место
+ * здесь: во «Всё» фильм бывает 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у
+ * блока карточки id записи, и ряд того, кого назвал адрес («# 118 в топ-250» со страницы
+ * фильма), нарисован всегда: роутер прокручивает к нему. Топы приходят с памятью IMDb, её ждёт
+ * экран загрузки; до её первой сборки их нет.
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTop(props.kind);
   const { cards } = top;
-  const counts = useTopCounts();
   const hash = useLocation({ select: (l) => l.hash });
   let body;
   if (cards.length) {
@@ -56,7 +54,7 @@ export function TopList(props: { kind: KindFilter }) {
     <>
       <PlaceTitle name="Топ-250" />
       <KindRow page="top">
-        <KindTabs now={props.kind} counts={counts} search={kindSearch} />
+        <KindTabs now={props.kind} search={kindSearch} />
       </KindRow>
       <KindPanel kind={props.kind}>{body}</KindPanel>
     </>

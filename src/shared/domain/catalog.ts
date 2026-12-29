@@ -3,9 +3,13 @@ import type { Catalog, Item, Kind, Media, Recipe, Status } from './types';
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Приводит в порядок каталог из хранилища или с GitHub; незнакомые поля остаются. */
+/**
+ * Приводит в порядок каталог из хранилища или с GitHub; незнакомые поля остаются. Запросы
+ * поиска, которые хранил прежний сайт, выбрасывает: из файла они уйдут со следующей правкой.
+ */
 export function fix(raw: unknown): Catalog {
-  const obj = isObject(raw) ? raw : {};
+  const obj = isObject(raw) ? { ...raw } : {};
+  delete obj.searches;
   const items = Array.isArray(obj.items)
     ? (obj.items.filter(isObject) as Item[])
     : [];

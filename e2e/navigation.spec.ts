@@ -68,7 +68,7 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await expect(cards(page)).not.toHaveCount(0);
 });
 
-test('search page: history, «Назад» from a title and from a list returns to the query, a reload keeps the search', async ({
+test('search page: «Назад» from a title and from a list returns to the query, a reload keeps the search', async ({
   page,
 }) => {
   await page.goto('');
@@ -79,21 +79,8 @@ test('search page: history, «Назад» from a title and from a list returns 
     name: 'Очистить',
     exact: true,
   });
-  // Открытая из результатов карточка запоминает запрос.
   await field.fill('матрица');
-  await main
-    .getByRole('region', { name: 'Добавлено' })
-    .getByRole('link')
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/movie\//);
-  await page.goBack();
   await clearField.click();
-  const row = main
-    .getByRole('list', { name: 'Недавние запросы' })
-    .getByRole('button', { name: 'матрица', exact: true });
-  await expect(row).toBeVisible();
-  expect((await row.boundingBox())?.height).toBe(40);
   // Поиск — один шаг истории, сколько в нём ни набирали.
   await expect(page).toHaveURL(/\/kinoteka\/search$/);
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(1);
