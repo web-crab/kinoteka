@@ -185,7 +185,7 @@
     });
   });
 
-  // --- Observers ---
+  // --- Наблюдатели ---
   var P = (window.__perf = {
     lt: [],
     loaf: [],
@@ -214,8 +214,8 @@
       script += s.duration;
       forced += s.forcedStyleAndLayoutDuration || 0;
     });
-    // What ran in the frame: platform names (Response.json.then, IDBRequest.onsuccess) and
-    // the file, no address, nothing of the catalog.
+    // Что работало в кадре: имена браузера (Response.json.then, IDBRequest.onsuccess) и файл,
+    // без адреса и без данных каталога.
     var top = (e.scripts || [])
       .slice()
       .sort(function (a, b) {
@@ -245,7 +245,7 @@
   observe('largest-contentful-paint', function (e) {
     P.lcp = e.renderTime || e.startTime;
   });
-  // Real presses of the remote: time to the next painted frame, what was pressed (not in real mode).
+  // Настоящие нажатия пульта: время до следующего кадра и что нажали (не в настоящем режиме).
   observe(
     'event',
     function (e) {
@@ -276,7 +276,7 @@
     { durationThreshold: 16 },
   );
 
-  // Pictures on the screen: which <img> are in sight, and which of them have not arrived.
+  // Картинки на экране: какие <img> на виду и какие из них ещё не пришли.
   var watched = new WeakSet();
   var inView = new Set();
   var io = null;
@@ -352,7 +352,7 @@
     });
   });
 
-  // --- Helpers ---
+  // --- Помощники ---
   var sleep = function (ms) {
     return new Promise(function (d) {
       setTimeout(d, ms);
@@ -393,7 +393,7 @@
   var r1 = function (x) {
     return Math.round(x);
   };
-  /** From `t0` until every picture in sight has arrived (three frames in a row), at most 20 s. */
+  /** От `t0`, пока не придут все картинки на виду (три кадра подряд), не дольше 20 с. */
   async function postersBy(t0) {
     var calm = 0;
     var until = performance.now() + 20000;
@@ -486,7 +486,7 @@
     };
   }
 
-  // --- The run ---
+  // --- Прогон ---
   // Полоса внизу справа: непрозрачная, своего размера и меняется только между шагами, у всех
   // вариантов одна. Невидимый щит под ней не пускает к карточкам указатель: наведение рисует.
   var strip;
@@ -557,7 +557,7 @@
     return -1;
   }
 
-  /** Presses what `sel` finds (with `dwell`, focused first, as the remote does) and waits for `ready`. */
+  /** Нажимает то, что нашёл `sel` (с `dwell` сперва фокус, как у пульта), и ждёт `ready`. */
   async function timed(sel, ready, extra) {
     extra = extra || {};
     await settle();
@@ -644,7 +644,7 @@
       });
     };
   }
-  /** The status lists, biggest first, by the counts the left column shows. */
+  /** Списки, сначала самые большие, по числам в колонке слева. */
   function lists() {
     return Array.prototype.map
       .call(
@@ -670,7 +670,7 @@
     });
     await settle();
   }
-  /** Smooth scrolls down the list, as the remote's arrow does: frame gaps, rows not drawn, pictures not there. */
+  /** Плавно листает вниз, как стрелка пульта: паузы между кадрами, пустые ряды и картинки. */
   // Все карточки сетки как виденные: те же свойства, что у TitleCard dimSeen. Свой слой слабее
   // стилей вариантов, поэтому вариант «без filter и opacity» снимает приглушение и тут.
   var ALL_SEEN = 'kt-all-seen';
