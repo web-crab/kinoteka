@@ -33,6 +33,7 @@ vi.mock('../features/catalog/PosterInfo', async (load) => {
 
 const { cards, createTestServices, renderApp, renderAppWith } =
   await import('../test/renderApp');
+const { createAppRouter } = await import('./router');
 
 /** Роутер и React доделывают то, что начал последний шаг. */
 const settle = () => act(() => new Promise((r) => setTimeout(r, 50)));
@@ -121,21 +122,55 @@ it('«Напотом» on a card of the top redraws that card alone', async () =
   expect(renders.card - drawn).toBe(1);
 });
 
-it('a change of a title that is not in «Ждётся» redraws none of its cards', async () => {
-  const { backend, services } = createTestServices();
-  const titles = {
-    'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
-    'movie:157336': { later: { kind: 'film' }, unreleased: true },
-  };
-  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
-    sha: 's',
-    text: JSON.stringify({ v: 1, titles }),
-  });
-  await renderAppWith(services, { path: '/wait' });
-  await waitFor(() => expect(cards()).toHaveLength(2));
-  await settle();
-  const drawn = renders.card;
-  act(() => services.catalog.change(addTag('movie:603', 'новый'), 'тест'));
-  await settle();
-  expect(renders.card).toBe(drawn);
+/**
+ * Адреса сайта (`router.tsx`) и страница с карточками каждого; null — карточек на ней нет. Новой
+ * странице — строка здесь и в `PAGES` счётчиков (`scripts/refactor/scenario.mjs`).
+ */
+const PAGES: Record<string, string | null> = {
+  '/': '/',
+  '/$status': '/liked',
+  '/tag/$tag': '/tag/пересмотреть',
+  '/search': '/search?q=матрица',
+  '/top': '/top',
+  '/wait': '/wait',
+  '/$media/$id': '/movie/603',
+  '/$media/$id/similar': '/movie/603/similar',
+  '/person/$id': '/person/6384',
+  '/$media/$id/stills': null,
+  '/$media/$id/posters': null,
+  '/$media/$id/trailer': null,
+  '/person/$id/photos': null,
+  '/settings': null,
+};
+
+it('every page of the site is below', () => {
+  const router = createAppRouter(createTestServices().services);
+  expect(Object.keys(PAGES).sort()).toEqual(
+    Object.keys(router.routesByPath).sort(),
+  );
 });
+
+it.each(Object.values(PAGES).filter((path) => path !== null))(
+  '%s: a change of a title that is not there redraws none of its cards',
+  async (path) => {
+    const { backend, services } = createTestServices();
+    const titles = {
+      'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
+      'movie:157336': { later: { kind: 'film' }, unreleased: true },
+    };
+    vi.spyOn(
+      backend.github(services.config.get())!,
+      'follow',
+    ).mockResolvedValue({
+      sha: 's',
+      text: JSON.stringify({ v: 1, titles }),
+    });
+    await renderAppWith(services, { path });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(1));
+    await settle();
+    const drawn = renders.card;
+    act(() => services.catalog.change(addTag('movie:680', 'новый'), 'тест'));
+    await settle();
+    expect(renders.card - drawn).toBe(0);
+  },
+);
