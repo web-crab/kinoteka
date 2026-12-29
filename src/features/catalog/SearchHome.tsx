@@ -38,7 +38,7 @@ export function SearchHome(props: { kind: KindFilter }) {
   return (
     <>
       <TopTiles />
-      <div>{trending}</div>
+      {trending}
     </>
   );
 }

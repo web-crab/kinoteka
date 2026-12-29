@@ -48,7 +48,7 @@ export function TopList({ search }: { search: ListSearch }) {
           keep={cards.find((card) => anchor(card) === hash)?.item.id}
           className={GRID}
           render={(card) => (
-            <div id={anchor(card)} className="min-w-0">
+            <div id={anchor(card)}>
               <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
             </div>
           )}
