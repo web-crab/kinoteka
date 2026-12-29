@@ -152,15 +152,11 @@ export function diskCache(
         if (event.type === 'observerAdded' && isWindow(query.queryKey)) {
           // Окно открылось: оно новейшее из хранимых, даже если ничего не загружалось
           // (данные пришли по наведению или с диска).
-          const { queryHash } = query;
-          const kept = opened.includes(queryHash);
+          if (opened.at(-1) === query.queryHash) return;
           opened = [
-            ...opened.filter((hash) => hash !== queryHash),
-            queryHash,
+            ...opened.filter((hash) => hash !== query.queryHash),
+            query.queryHash,
           ].slice(-WINDOWS);
-          // Открыли снова («Назад»): на диске оно уже есть, а порядок уйдёт со следующей записью.
-          // Запись — это копия всех двадцати окон, телевизору она заметна.
-          if (kept) return;
         } else if (
           event.type !== 'removed' &&
           !(event.type === 'updated' && event.action.type === 'success')
