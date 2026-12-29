@@ -142,7 +142,7 @@ describe('withNews', () => {
   it('adds the news, the rest of the card as it was', () => {
     const news = {
       badge: 'Вышел',
-      line: 'Онлайн',
+      line: 'В сети',
       day: '20 декабря',
     };
     expect(withNews(card, news)).toEqual({ ...card, news });

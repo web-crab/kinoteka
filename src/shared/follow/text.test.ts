@@ -20,7 +20,7 @@ describe('newsText', () => {
     ],
     [now('season', { season: 4 }), 'Новый сезон', '4 сезон'],
     [now('finale', { season: 3 }), 'Новый сезон', '3 сезон целиком'],
-    [now('digital'), 'Вышел', 'Онлайн'],
+    [now('digital'), 'Вышел', 'В сети'],
     [now('cinema'), 'Вышел', 'В кино'],
     [now('trailer'), 'Трейлер', 'Трейлер'],
   ])('not seen yet: %o', (news, badge, line) => {
@@ -47,7 +47,7 @@ describe('newsText', () => {
     ],
     [next('season', '2027-01-14', { season: 4 }), '4 сезон', '14 января'],
     [next('cinema', '2026-12-26', { moved: true }), 'В кино', 'завтра'],
-    [next('digital', '2027-07-08'), 'Онлайн', '8 июля 2027'],
+    [next('digital', '2027-07-08'), 'В сети', '8 июля 2027'],
   ])('a date ahead: %o', (news, line, day) => {
     expect(newsText(news, false, TODAY)).toEqual({ badge: '', line, day });
   });
@@ -100,7 +100,7 @@ describe('outText', () => {
     [now('episode', { season: 3, episode: 5 }), '5 серия вышла 20 декабря'],
     [now('season', { season: 4, episode: 1 }), '4 сезон начался 20 декабря'],
     [now('finale', { season: 3 }), '3 сезон вышел целиком 20 декабря'],
-    [now('digital'), 'Вышел онлайн 20 декабря'],
+    [now('digital'), 'Вышел в сети 20 декабря'],
     [now('cinema'), 'Вышел в кино 20 декабря'],
     [now('trailer'), ''],
     [now('ended'), ''],
@@ -121,7 +121,7 @@ describe('aheadText', () => {
       '5 серия — 28 декабря · через 3 дня',
     ],
     [next('cinema', '2026-12-26'), 'В кино — 26 декабря · завтра'],
-    [next('digital', '2026-12-25'), 'Онлайн — 25 декабря · сегодня'],
+    [next('digital', '2026-12-25'), 'В сети — 25 декабря · сегодня'],
     [
       next('cinema', '2026-12-26', { moved: true }),
       'В кино — 26 декабря · завтра · перенесён',

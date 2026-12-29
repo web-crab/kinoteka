@@ -32,7 +32,7 @@ function what({ kind, season, episode }: Now | Next): string {
     case 'finale':
       return `${season} сезон целиком`;
     case 'digital':
-      return 'Онлайн';
+      return 'В сети';
     case 'cinema':
       return 'В кино';
     case 'trailer':
@@ -58,7 +58,7 @@ export function outText({ now }: News): string {
     case 'finale':
       return `${season} сезон вышел целиком ${on}`;
     case 'digital':
-      return `Вышел онлайн ${on}`;
+      return `Вышел в сети ${on}`;
     case 'cinema':
       return `Вышел в кино ${on}`;
     case 'trailer':
@@ -71,7 +71,7 @@ const AHEAD: Record<Next['kind'], (next: Next) => string> = {
   episode: (next) => `${next.episode} серия`,
   season: (next) => `${next.season} сезон`,
   cinema: () => 'В кино',
-  digital: () => 'Онлайн',
+  digital: () => 'В сети',
 };
 
 /** Первый сезон не «объявлен»: ждут сам сериал. */
