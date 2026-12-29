@@ -12,13 +12,13 @@ import {
   readFileSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { Resolver } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
+import { unpack } from '../unpack.mjs';
 
 const HERE = import.meta.dirname;
 const REPO = resolve(HERE, '../..');
@@ -40,17 +40,11 @@ const distOf = (ref) =>
   join(OUT, `${MODE}-${ref === '.' ? 'here' : ref.replace(/\W+/g, '-')}`);
 
 /** Папка с кодом: рабочая копия или выгрузка ветки либо коммита рядом со сборками. */
-function sourceOf(ref) {
+async function sourceOf(ref) {
   if (ref === '.') return REPO;
   const dir = join(OUT, `src-${ref.replace(/\W+/g, '-')}`);
   rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-  const tar = execFileSync('git', ['archive', ref], {
-    cwd: REPO,
-    maxBuffer: 1 << 30,
-  });
-  execFileSync('tar', ['-x', '-C', dir], { input: tar });
-  symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'));
+  await unpack(ref, dir);
   return dir;
 }
 
@@ -69,7 +63,7 @@ const markOf = (ref) => join(distOf(ref), '.built');
 const isFresh = (ref) =>
   existsSync(markOf(ref)) && readFileSync(markOf(ref), 'utf8') === printOf(ref);
 
-function build() {
+async function build() {
   mkdirSync(OUT, { recursive: true });
   // Варианты с одними стилями — одна сборка: стили подставляет сервер.
   for (const ref of new Set(Object.values(readStand().variants).map(refOf))) {
@@ -95,7 +89,7 @@ function build() {
       ],
       {
         cwd: REPO,
-        env: { ...process.env, TV_PERF_ROOT: sourceOf(ref) },
+        env: { ...process.env, TV_PERF_ROOT: await sourceOf(ref) },
         stdio: 'inherit',
       },
     );
@@ -343,7 +337,7 @@ function up() {
   setTimeout(stop, LIMIT);
 }
 
-if (command === 'build') build();
+if (command === 'build') await build();
 else if (command === 'up') up();
 else {
   console.log('stand.mjs build|up [real]');
