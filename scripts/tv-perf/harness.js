@@ -1308,6 +1308,11 @@
       await atLead();
       return scrollTest(12);
     },
+    // Фильм, которого шаги человека не открывали: кадр, актёры, кадры, похожее.
+    'прокрутка фильма': async function () {
+      await openFilm(1);
+      return scrollTest(6);
+    },
     // Слайды главной листаются стрелкой: едет ряд широких кадров.
     карусель: async function () {
       await goHome();
