@@ -15,6 +15,22 @@ export interface Cards {
   ready: boolean;
 }
 
+/** Карточки без новостей: файл «Ждётся», придя, их не пересобирает. */
+function usePlainCards(
+  items: readonly Item[],
+  { top, status }: { top?: KindFilter; status?: boolean },
+): Cards {
+  const { memory, settled } = useMemory();
+  const { catalog } = useCatalog();
+  const cards = items.map((item) =>
+    toCard(item, memory, {
+      top,
+      status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
+    }),
+  );
+  return { cards, ready: settled };
+}
+
 /**
  * Любой список записей карточками (`toCard`), сразу. `status` — у каждой карточки её список в
  * каталоге, null — её там нет; `top` — места в этом топе, а не в топе типа самой записи. У
@@ -22,21 +38,18 @@ export interface Cards {
  */
 export function useCards(
   items: readonly Item[],
-  { top, status = false }: { top?: KindFilter; status?: boolean } = {},
+  options: { top?: KindFilter; status?: boolean } = {},
 ): Cards {
-  const { memory, settled } = useMemory();
-  const { catalog } = useCatalog();
+  const { cards, ready } = usePlainCards(items, options);
   const freshNews = useFreshNews();
-  const today = dayOf(new Date());
-  const cards = items.map((item) => {
-    const card = toCard(item, memory, {
-      top,
-      status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
-    });
-    const news = freshNews(item.id);
-    return withNews(card, news && newsText(news, true, today));
-  });
-  return { cards, ready: settled };
+  return {
+    // «Сегодня» — внутри: снаружи React Compiler бросает помнить весь список.
+    cards: cards.map((card) => {
+      const news = freshNews(card.item.id);
+      return withNews(card, news && newsText(news, true, dayOf(new Date())));
+    }),
+    ready,
+  };
 }
 
 /** Карточка записи, чья страница открыта; null — записи нет. */
