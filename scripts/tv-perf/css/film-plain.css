@@ -1,0 +1,7 @@
+/* Страница фильма без дорогого для видеокарты: маска кадра и размытое стекло кнопок. */
+.page-backdrop {
+  mask: none !important;
+}
+.glass {
+  backdrop-filter: none !important;
+}

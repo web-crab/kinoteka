@@ -105,7 +105,7 @@ const HEADLINE = {
   toFirst: ['нажатие → новое на экране', false],
   toLastFrame: ['нажатие → последний кадр', false],
   to_title: ['нажатие → заголовок', false],
-  toCard: ['«Назад» → та же карточка', false],
+  toCard: ['нажатие → нужное на экране', false],
   toPosters: ['все постеры', false],
   longTasks: ['главный поток занят', false],
   frames: ['кадров за прокрутку', true],
@@ -116,6 +116,8 @@ const HEADLINE = {
   upMoved: ['обратно, нажатие → ряд', false],
   upWorst: ['обратно, нажатие → ряд, худшее', false],
   late: ['нажатий с пустыми постерами', false],
+  diskMs: ['запись на устройство, мс', false],
+  diskWrites: ['записей на устройство', false],
 };
 const MORE = {
   toCards: ['до карточек', false],

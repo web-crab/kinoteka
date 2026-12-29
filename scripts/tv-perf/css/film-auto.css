@@ -1,0 +1,10 @@
+/* Разделы ниже первого экрана браузер раскладывает и рисует, когда до них доходят. */
+main:has([data-testid='title-poster'])
+  section:is(
+    [aria-label='В ролях'],
+    [aria-label='Похожее'],
+    [aria-label='Кадры']
+  ) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
