@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   queryOptions,
   skipToken,
   useQuery,
@@ -96,20 +97,24 @@ export function titleOptions(
 
 /**
  * A season chosen in a series' window, mapped: asked when it is chosen, never before.
- * Kept in memory only (the disk keeps windows, queryCache.ts).
+ * Kept in memory only (the disk keeps windows, queryCache.ts). Пока новый сезон в пути, стоит
+ * прежний: иначе между ними мелькал бы состав сериала. Без сезона ответ — null, и после
+ * снятого выбора прежний не всплывает.
  */
 export function seasonOptions(
   tmdb: TmdbClient | null,
   id: number,
   season: number | null,
 ) {
-  return queryOptions({
+  return queryOptions<SeasonWindow | null>({
     queryKey: ['tmdb', 'season-window', id, season],
     queryFn:
       tmdb && season !== null
         ? async (): Promise<SeasonWindow> =>
             mapSeasonWindow(await tmdb.seasonWindow(id, season))
         : skipToken,
+    initialData: season === null ? null : undefined,
+    placeholderData: keepPreviousData,
     staleTime: WEEK,
   });
 }
@@ -139,6 +144,6 @@ export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
 export function useSeasonWindow(
   id: number,
   season: number | null,
-): UseQueryResult<SeasonWindow> {
+): UseQueryResult<SeasonWindow | null> {
   return useQuery(seasonOptions(useTmdb(), id, season));
 }

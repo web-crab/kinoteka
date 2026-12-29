@@ -54,6 +54,20 @@ it('the chosen season pressed again: the series is back, the address clean', asy
   expect(within(cast()).getByText(ONLY_SERIES)).toBeVisible();
 });
 
+it('one season after another: the first stays till the next one comes; after none, the series does', async () => {
+  const { user, asked } = await open('/tv/1399?season=1');
+  expect(await within(cast()).findByText(ONLY_SEASON)).toBeVisible();
+  asked.mockReturnValue(new Promise(() => {}));
+  await user.click(await season(2));
+  await waitFor(() => expect(asked).toHaveBeenLastCalledWith(1399, 2));
+  expect(within(cast()).getByText(ONLY_SEASON)).toBeVisible();
+  await user.click(await season(2));
+  expect(await within(cast()).findByText(ONLY_SERIES)).toBeVisible();
+  await user.click(await season(3));
+  await waitFor(() => expect(asked).toHaveBeenLastCalledWith(1399, 3));
+  expect(within(cast()).getByText(ONLY_SERIES)).toBeVisible();
+});
+
 it('«Назад» with a season chosen leaves the page', async () => {
   const { user, router } = await renderApp({
     path: '/tv/1399',
