@@ -243,54 +243,73 @@ html[data-modal] {
   scrollbar-gutter: auto;
 }
 
-/* Темнота под словами баннера похожего (`SimilarLead`) — только у них, от нижнего левого угла:
-   полоса во всю ширину, как у слайда карусели, белый кадр делала серым. Ступени идут по плавной
-   кривой, края темноты не видно. На телефоне слова занимают всю ширину, и она снизу. */
-.lead-dark {
+/* Темнота под словами баннера похожего (`SimilarLead`). Глаз замечает не её, а место, где она
+   кончается, поэтому гаснет она долго, по кривой без излома (smootherstep), и не темнее, чем
+   нужно словам на белом кадре. Короткий переход был виден пятном, а длинная тень во весь
+   кадр делала белое серым. Края всех слоёв — за баннером или уже прозрачны: на краю маски
+   видеокарта при плотности экрана 1,25 (телевизор) оставляет черту. */
+.lead {
   --dark: var(--color-mauve-950);
+}
+/* Телефон: слова во всю ширину, темнота снизу, выше них её почти нет. */
+.lead-words::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -150% -100vw -90px -40px;
   background: linear-gradient(
-    to top,
-    color-mix(in oklab, var(--dark) 92%, transparent),
-    color-mix(in oklab, var(--dark) 80%, transparent) 24%,
-    color-mix(in oklab, var(--dark) 58%, transparent) 48%,
-    color-mix(in oklab, var(--dark) 22%, transparent) 72%,
-    transparent 92%
+    transparent,
+    color-mix(in srgb, var(--dark) 1%, transparent),
+    color-mix(in srgb, var(--dark) 9%, transparent),
+    color-mix(in srgb, var(--dark) 24%, transparent),
+    color-mix(in srgb, var(--dark) 44%, transparent),
+    color-mix(in srgb, var(--dark) 64%, transparent),
+    color-mix(in srgb, var(--dark) 79%, transparent),
+    color-mix(in srgb, var(--dark) 87%, transparent),
+    color-mix(in srgb, var(--dark) 88%, transparent)
   );
 }
 @media (min-width: 1024px) {
+  /* Глубина от угла: без неё за словами лежала бы ровная серая полка. */
   .lead-dark {
     background: radial-gradient(
-      ellipse 66% 135% at 0% 100%,
-      color-mix(in oklab, var(--dark) 84%, transparent),
-      color-mix(in oklab, var(--dark) 70%, transparent) 26%,
-      color-mix(in oklab, var(--dark) 46%, transparent) 50%,
-      color-mix(in oklab, var(--dark) 18%, transparent) 76%,
+      ellipse 85% 180% at 0% 100%,
+      color-mix(in srgb, var(--dark) 48%, transparent),
+      color-mix(in srgb, var(--dark) 47%, transparent),
+      color-mix(in srgb, var(--dark) 43%, transparent),
+      color-mix(in srgb, var(--dark) 35%, transparent),
+      color-mix(in srgb, var(--dark) 24%, transparent),
+      color-mix(in srgb, var(--dark) 13%, transparent),
+      color-mix(in srgb, var(--dark) 5%, transparent),
+      color-mix(in srgb, var(--dark) 1%, transparent),
       transparent
     );
   }
-  /* Ещё темнота за самими словами, шириной в них: длинное название читается и на белом кадре,
-     а у короткого кадр чище. Справа гаснет сам фон, остальные края — за баннером: на краю маски
-     видеокарта при плотности экрана 1,25 (телевизор) оставляла на белом черту. */
+  /* Сама тень — шириной в слова: у короткого названия кадр чище, длинное читается всё. */
   .lead-words::before {
-    --dark: var(--color-mauve-950);
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -400px -130px -110px -60px;
+    inset: -500px -37cqi -130px -60px;
     background: linear-gradient(
       to left,
       transparent,
-      color-mix(in oklab, var(--dark) 9%, transparent) 30px,
-      color-mix(in oklab, var(--dark) 27%, transparent) 68px,
-      color-mix(in oklab, var(--dark) 46%, transparent) 108px,
-      color-mix(in oklab, var(--dark) 54%, transparent) 140px
+      color-mix(in srgb, var(--dark) 1%, transparent) 6.75cqi,
+      color-mix(in srgb, var(--dark) 6%, transparent) 13.5cqi,
+      color-mix(in srgb, var(--dark) 16%, transparent) 20.25cqi,
+      color-mix(in srgb, var(--dark) 29%, transparent) 27cqi,
+      color-mix(in srgb, var(--dark) 42%, transparent) 33.75cqi,
+      color-mix(in srgb, var(--dark) 52%, transparent) 40.5cqi,
+      color-mix(in srgb, var(--dark) 57%, transparent) 47.25cqi,
+      color-mix(in srgb, var(--dark) 58%, transparent) 54cqi
     );
     mask-image: linear-gradient(
-      transparent 336px,
-      rgb(0 0 0 / 0.16) 354px,
-      rgb(0 0 0 / 0.5) 378px,
-      rgb(0 0 0 / 0.86) 404px,
-      #000 428px
+      transparent 280px,
+      rgb(0 0 0 / 0.02) 322px,
+      rgb(0 0 0 / 0.1) 365px,
+      rgb(0 0 0 / 0.28) 408px,
+      rgb(0 0 0 / 0.5) 450px,
+      rgb(0 0 0 / 0.72) 492px,
+      rgb(0 0 0 / 0.9) 535px,
+      rgb(0 0 0 / 0.98) 578px,
+      #000 620px
     );
   }
 }
