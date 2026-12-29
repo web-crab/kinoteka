@@ -270,10 +270,7 @@ html[data-modal] {
   transform: scaleX(0);
 }
 /* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
-body:has(> #loader:not(.out)) .carousel-bar {
-  animation-play-state: paused;
-}
-[inert] .carousel-bar {
+html[data-loading] .carousel-bar {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: no-preference) {

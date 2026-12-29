@@ -1,0 +1,40 @@
+import { expect, login, test } from './fixtures';
+
+// Запись хода теста читает стили и спрятанной страницы, и браузер от этого сам останавливает
+// полоску: ошибки не видно. У человека их не читает никто.
+test.use({ trace: 'off' });
+
+test('the carousel waits under another page: «Назад» finds the same title, its time anew', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  await expect(page.getByRole('region', { name: 'Наугад' })).toBeVisible();
+  // Под загрузкой полоска стоит.
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading');
+  // Тоже без локаторов: они читают стили спрятанного.
+  const look = (time?: number) =>
+    page.evaluate((time) => {
+      const carousel = document.querySelector('[aria-label="Наугад"]')!;
+      const bar = carousel
+        .getAnimations({ subtree: true })
+        .find((a) => a instanceof CSSAnimation)!;
+      if (time !== undefined) bar.currentTime = time;
+      const shown = carousel.querySelector('div:not([inert]) > a')!;
+      return { title: shown.textContent, time: Number(bar.currentTime) };
+    }, time);
+  // Полоска почти полна: ждать шесть секунд незачем.
+  const { title } = await look(5000);
+  await page.evaluate(() =>
+    document
+      .querySelector<HTMLElement>('[aria-label="Наугад"] div:not([inert]) > a')!
+      .click(),
+  );
+  await page.waitForURL(/\/(movie|tv)\//);
+  await page.waitForTimeout(1500);
+  await page.goBack();
+  await page.waitForTimeout(700);
+  const back = await look();
+  expect(back.title).toBe(title);
+  expect(back.time).toBeLessThan(2000);
+});

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
 import type { ImageSize } from '../../backend/types';
@@ -33,7 +33,7 @@ function Slide(props: {
     // Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только экрану, где
     // карусель шире 1920 точек: телевизору он ничего не добавляет.
     srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`,
-    sizes: '(max-width: 1023px) 100vw, calc(100vw - 300px)',
+    sizes: '(max-width: 1023px) calc(100vw - 32px), calc(100vw - 300px)',
     className: 'absolute inset-0 size-full object-cover object-[center_25%]',
   };
   return (
@@ -116,6 +116,10 @@ export function Carousel(props: { cards: readonly Card[] }) {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const now = Math.min(at, count - 1);
+  // Под другой страницей (`Kept`) полоска не стоит, и на «Назад» запись сразу уезжала бы.
+  // Уходя, ставим новую: она побежит с начала, когда страницу покажут.
+  const [bar, renew] = useState(0);
+  useLayoutEffect(() => () => renew((n) => n + 1), []);
   // TMDB спрашивают о записи на виду и следующей, а не о всех пяти сразу.
   const frames = useFrames(props.cards.slice(0, now + 2).map((c) => c.item));
   if (!count) return null;
@@ -179,6 +183,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
               >
                 {i === now && (
                   <span
+                    key={bar}
                     className={cx(
                       'carousel-bar block h-full origin-left bg-mauve-50',
                       held && '[animation-play-state:paused]',
