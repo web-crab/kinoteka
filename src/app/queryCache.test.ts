@@ -176,6 +176,19 @@ it('of the windows, the disk keeps the twenty opened last, a window opened again
   expect(windows).toContain('tmdb:title:movie:6');
 });
 
+it('a window opened again is on the disk already: «Назад» does not write them all anew', async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const store = memoryStore();
+  await diskCache(client, 'kt-dev.', store).restore();
+  await openWindow(client, 1);
+  await openWindow(client, 2);
+  await vi.advanceTimersByTimeAsync(1100);
+  await openWindow(client, 1);
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(store.set).toHaveBeenCalledTimes(1);
+});
+
 it('the opened windows are remembered with the copy', async () => {
   vi.useFakeTimers();
   const store = memoryStore();
