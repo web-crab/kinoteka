@@ -157,18 +157,6 @@
     performance.setResourceTimingBufferSize(20000);
   } catch (e) {}
 
-  // Запись на устройство: копию данных браузер снимает сразу, на главном потоке.
-  var disk = [];
-  var realPut = IDBObjectStore.prototype.put;
-  IDBObjectStore.prototype.put = function () {
-    var t = performance.now();
-    try {
-      return realPut.apply(this, arguments);
-    } finally {
-      disk.push(performance.now() - t);
-    }
-  };
-
   if (MODE === 'fake') {
     localStorage.setItem(
       'kt-dev.cfg',
@@ -331,9 +319,7 @@
 
   var MARKS = {
     cards: 'main a[href*="/movie/"], main a[href*="/tv/"]',
-    // У прежних вариантов у названия был свой id, теперь фильм в документе не один.
-    title:
-      '#window-title, main:has([data-testid="title-poster"]) h2[tabindex="-1"]',
+    title: '#title-name, #window-title',
     head: '[data-testid="window-poster"], [data-testid="title-poster"]',
     lower:
       'section[aria-label="В ролях"], section[aria-label="Все части"], section[aria-label="Похожее"]',
@@ -600,9 +586,7 @@
     var pics = await postersBy(t0);
     await settle(700);
     var s = since(t0);
-    var out = {};
-    // Нажатие, которое меняет одни классы (сезон из памяти), наблюдатель за страницей не видит.
-    if (s.last >= t0) out.toLastFrame = r1(s.last - t0);
+    var out = { toLastFrame: r1(s.last - t0) };
     if (P.first) out.toFirst = r1(P.first - t0);
     if (watched) {
       out.toCard = await watched;
@@ -1123,9 +1107,6 @@
       });
     });
   }
-  var dialog = function () {
-    return document.querySelector('dialog[open]');
-  };
 
   var waitLink = function () {
     return shown('a[href$="/wait"]');
@@ -1159,78 +1140,6 @@
         },
       );
     },
-    // Вниз до конца и обратно, дважды: в первый раз грузятся картинки.
-    'прокрутка фильма': async function () {
-      if (!shown(FILM)) await openFilm(0);
-      scrollTo(0, 0);
-      await settle(800);
-      var t0 = performance.now();
-      var end = document.documentElement.scrollHeight - innerHeight;
-      var out = await framesOf(async function () {
-        for (var i = 0; i < 4; i++)
-          for (var j = 1; j <= 4; j++) {
-            scrollTo({
-              top: Math.round((end * (i % 2 ? 4 - j : j)) / 4),
-              behavior: 'smooth',
-            });
-            await sleep(450);
-          }
-      });
-      return withWork(out, t0);
-    },
-    // Кадры: открыть, четыре шага, закрыть.
-    'открыть кадры': async function () {
-      if (!shown(FILM)) await openFilm(0);
-      shown(inSection('Кадры', 'button')).scrollIntoView({ block: 'center' });
-      var ready = function () {
-        return Boolean(dialog() && dialog().querySelector('[aria-current]'));
-      };
-      return timed(inSection('Кадры', 'button'), ready, {
-        dwell: 300,
-        watch: ready,
-      });
-    },
-    'следующий кадр': async function () {
-      if (!dialog()) throw new Error('кадры закрыты');
-      var out = [];
-      for (var i = 0; i < 4; i++) {
-        var now = function () {
-          var on = dialog().querySelector('[aria-current]');
-          return on && on.getAttribute('aria-label');
-        };
-        var was = now();
-        var next = dialog().querySelector(
-          'button[aria-label="Следующий кадр"]',
-        );
-        if (!next) break;
-        var moved = function () {
-          return now() !== was;
-        };
-        out.push(
-          await timed(
-            function () {
-              return next;
-            },
-            moved,
-            { watch: moved },
-          ),
-        );
-      }
-      return out;
-    },
-    'закрыть кадры': async function () {
-      if (!dialog()) throw new Error('кадры закрыты');
-      var gone = function () {
-        return !dialog();
-      };
-      return timed(
-        function () {
-          return dialog().querySelector('button[aria-label="Закрыть"]');
-        },
-        gone,
-        { watch: gone },
-      );
-    },
     // Сосед по стрелке: страница встаёт на место прежней.
     'стрелка к соседу': async function () {
       await openFilm(1);
@@ -1254,68 +1163,6 @@
         );
       }
       return out;
-    },
-    // Сериал списка, у которого сезонов хотя бы три: первый, второй, третий, снять.
-    сезоны: async function () {
-      var season = inSection('Сезоны', 'button[aria-pressed]');
-      var tried = 0;
-      var got = MODE === 'fake' ? 2 : 3;
-      for (var list of lists()) {
-        await goList(list.st);
-        var paths = cardsOnTop()
-          .map(pathOf)
-          .filter(function (path) {
-            return /\/tv\//.test(path);
-          });
-        for (var path of paths) {
-          if (shownAll(season).length >= got || ++tried > 8) break;
-          if (onFilm()) {
-            history.back();
-            await waitFor(hasCard);
-            await settle(500);
-          }
-          await openCard(
-            cardsOnTop().find(function (a) {
-              return pathOf(a) === path;
-            }),
-          );
-        }
-        if (shownAll(season).length >= got || tried > 8) break;
-      }
-      if (shownAll(season).length < got) throw new Error('нет сериала');
-      shown(season).scrollIntoView({ block: 'center' });
-      await settle(800);
-      var out = [];
-      for (var i = 0; i <= got; i++) {
-        var at = Math.min(i, got - 1);
-        var on = i < got ? 'true' : 'false';
-        var pressed = function () {
-          return shownAll(season)[at].getAttribute('aria-pressed') === on;
-        };
-        out.push(
-          await timed(
-            function () {
-              return shownAll(season)[at];
-            },
-            pressed,
-            { watch: pressed },
-          ),
-        );
-      }
-      return out;
-    },
-    // Сколько главный поток отдал записи на устройство за весь заход. Ставь последним.
-    'запись на устройство': async function () {
-      await sleep(3000);
-      return {
-        diskWrites: disk.length,
-        diskMs: r1(
-          disk.reduce(function (a, ms) {
-            return a + ms;
-          }, 0),
-        ),
-        diskMax: r1(Math.max.apply(null, [0].concat(disk))),
-      };
     },
     'открыть похожее': openSimilar,
     // Фокус зажигает кадр и фон, уход гасит: обе анимации баннера.

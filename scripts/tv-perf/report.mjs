@@ -116,8 +116,6 @@ const HEADLINE = {
   upMoved: ['обратно, нажатие → ряд', false],
   upWorst: ['обратно, нажатие → ряд, худшее', false],
   late: ['нажатий с пустыми постерами', false],
-  diskMs: ['запись на устройство, мс', false],
-  diskWrites: ['записей на устройство', false],
 };
 const MORE = {
   toCards: ['до карточек', false],
