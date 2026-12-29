@@ -166,11 +166,11 @@ export function VirtualGrid<T>(props: Props<T>) {
    * прокрутки застаёт ряд готовым. Уже заказанный второй раз не заказывается: каждый кадр
    * прокрутки начинал бы его сначала.
    */
-  const drawAhead = useEffectEvent((ahead: -1 | 1) => {
+  const drawAhead = useEffectEvent((y: number, ahead: -1 | 1) => {
     if (!geo) return;
     const next: View = {
       start,
-      y: window.scrollY,
+      y,
       height: window.innerHeight,
       focused: focused.current,
       ahead,
@@ -241,7 +241,7 @@ export function VirtualGrid<T>(props: Props<T>) {
     const up = y < scrolled.current;
     scrolled.current = y;
     if (geo) look(geo, y, flushSync);
-    drawAhead(up ? -1 : 1);
+    drawAhead(y, up ? -1 : 1);
   });
   // Пока ряд рисовался заранее, могли повернуть обратно: его переход убрал бы нужные ряды.
   const recheck = useEffectEvent(() => {
@@ -252,7 +252,7 @@ export function VirtualGrid<T>(props: Props<T>) {
   useEffect(() => {
     asked.current = null;
     scrolled.current = window.scrollY;
-    drawAhead(1);
+    drawAhead(scrolled.current, 1);
   }, [items, geo]);
   useLayoutEffect(() => {
     const listen = () => onScroll();
