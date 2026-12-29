@@ -100,12 +100,8 @@ export interface TmdbDetails extends TmdbListItem {
   };
   /** Возрастные отметки сериала по странам, с append_to_response=content_ratings. */
   content_ratings?: { results?: { iso_3166_1: string; rating?: string }[] };
-  /**
-   * С append_to_response=images: кадры. На кадре с языком написано название.
-   */
-  images?: {
-    backdrops?: { file_path: string; iso_639_1?: string | null }[];
-  };
+  /** С append_to_response=images: кадры, без языка (`include_image_language`). */
+  images?: { backdrops?: { file_path: string }[] };
 }
 
 /** Серия сериала: в списке сезона либо последняя и следующая из ответа о сериале. */

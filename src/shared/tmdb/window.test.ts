@@ -245,7 +245,7 @@ describe('mapTitleWindow', () => {
     expect(mapTitleWindow(raw, 'tv').episode).toBe('по 45 мин');
   });
 
-  it('stills: the frames without a language, in TMDB order, not the one behind the header', () => {
+  it('stills: the frames in TMDB order, not the one behind the header', () => {
     const film = mapTitleWindow(movie(), 'movie');
     expect(film.stills).toHaveLength(19);
     expect(film.stills.slice(0, 3)).toEqual([
@@ -254,8 +254,6 @@ describe('mapTitleWindow', () => {
       '/ncEsesgOJDNrTUED89hYbA117wo.jpg',
     ]);
     expect(film.stills).not.toContain(film.backdrop);
-    expect(film.stills).not.toContain('/text-ru.jpg');
-    expect(film.stills).not.toContain('/text-en.jpg');
     const series = mapTitleWindow(tv(), 'tv');
     expect(series.stills).toHaveLength(20);
     expect(series.stills[0]).toBe('/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg');
@@ -267,7 +265,6 @@ describe('mapTitleWindow', () => {
     raw.images = {
       backdrops: Array.from({ length: 30 }, (_, i) => ({
         file_path: `/${i}.jpg`,
-        iso_639_1: null,
       })),
     };
     expect(mapTitleWindow(raw, 'movie').stills).toEqual(

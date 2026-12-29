@@ -327,7 +327,7 @@ export function mapTitleWindow(
     item,
     backdrop,
     stills: (raw.images?.backdrops ?? [])
-      .filter((b) => !b.iso_639_1 && b.file_path !== backdrop)
+      .filter((b) => b.file_path !== backdrop)
       .slice(0, STILLS)
       .map((b) => b.file_path),
     countries: countriesOf(raw, media),
