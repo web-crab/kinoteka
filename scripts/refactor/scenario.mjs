@@ -387,6 +387,45 @@ const SERIES_STEPS = [
   ],
 ];
 
+const tabAt = ({ page }, n) =>
+  page
+    .locator('main [role="tablist"][aria-label="Профессии"] [role="tab"]')
+    .nth(n);
+const order = ({ page }) =>
+  page.locator('main select[aria-label="Порядок"]:visible');
+
+/** Страница человека: свой путь в своей вкладке. */
+const PERSON_STEPS = [
+  ['человек: открыть сайт на нём', (t) => open(t, 'person/6384')],
+  ['человек: другая профессия', (t) => tabAt(t, 1).click()],
+  ['человек: своя профессия', (t) => tabAt(t, 0).click()],
+  ['человек: сначала новые', (t) => order(t).selectOption('new')],
+  ['человек: сначала лучшие', (t) => order(t).selectOption('best')],
+  ['человек: прокрутка', toBottom],
+  ['человек: открыть фильм', async (t) => (await inSight(t)).click()],
+  ['человек: «Назад» от фильма', back],
+  [
+    'человек: «Напотом» с карточки',
+    async ({ page }) => {
+      const corner = page
+        .getByRole('main')
+        .getByRole('button', { name: /Напотом/ })
+        .first();
+      await corner.hover({ force: true });
+      await corner.click();
+    },
+  ],
+  [
+    'человек: открыть фото',
+    async ({ page }) => {
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.getByRole('button', { name: /^Фото: / }).click();
+    },
+  ],
+  ['человек: следующее фото', ({ page }) => page.keyboard.press('ArrowRight')],
+  ['человек: закрыть фото', ({ page }) => page.keyboard.press('Escape')],
+];
+
 async function steps(t, path = STEPS) {
   const result = {};
   for (const [name, act] of path) {
@@ -567,18 +606,19 @@ export function walk({ dist, answer, shots }) {
           pages: await shoot(t, shots, name),
           jumps: await jumps(t),
         }));
-      const [counted, film, series, tv, phone] = await Promise.all([
+      const [counted, film, series, person, tv, phone] = await Promise.all([
         on(TV, async (t) => ({
           steps: await steps(t),
           memory: await memory(t),
         })),
         on(TV, (t) => steps(t, FILM_STEPS)),
         on(TV, (t) => steps(t, SERIES_STEPS)),
+        on(TV, (t) => steps(t, PERSON_STEPS)),
         look(TV, 'телевизор'),
         look(PHONE, 'телефон'),
       ]);
       return {
-        steps: { ...counted.steps, ...film, ...series },
+        steps: { ...counted.steps, ...film, ...series, ...person },
         memory: counted.memory,
         screens: { телевизор: tv, телефон: phone },
       };
