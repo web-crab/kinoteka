@@ -15,6 +15,7 @@ import {
 import { Button } from '../../shared/ui/Button';
 import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { CHIP } from '../../shared/ui/OutLink';
+import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
 
 /** «Рецензии» рядом с трейлером. Кинопоиск спрашивает открытая панель, а не кнопка. */
@@ -45,7 +46,7 @@ export function ReviewsButton(props: { media: Media; id: number }) {
   );
 }
 
-/** Палец вверх или вниз: в шапке у числа, в списке у заголовка, а без него — у текста. */
+/** Палец вверх или вниз: у заголовка, а без него — у текста. */
 function Tone(props: { tone: Review['tone']; id?: string }) {
   if (!props.tone) return null;
   const good = props.tone === 'good';
@@ -57,8 +58,31 @@ function Tone(props: { tone: Review['tone']; id?: string }) {
       strokeWidth={2.2}
       role="img"
       aria-label={good ? 'Положительно' : 'Отрицательно'}
-      className="mr-2 inline-block align-[-0.125em] text-mauve-400"
+      className={cx(
+        'mr-2 inline-block align-[-0.125em]',
+        good ? 'text-emerald-500' : 'text-red-400',
+      )}
     />
+  );
+}
+
+/** Доли «за» и «против» вместо линии под шапкой; чисел на экране нет. */
+function Balance(props: { good: number; bad: number }) {
+  const { good, bad } = props;
+  return (
+    <div
+      role="img"
+      aria-label={`Положительных: ${good}, отрицательных: ${bad}`}
+      className="balance absolute inset-x-0 -bottom-px flex h-[3px] gap-[3px]"
+    >
+      {/* И одна из тысячи видна. */}
+      {good > 0 && (
+        <span className="min-w-2 bg-emerald-500" style={{ flexGrow: good }} />
+      )}
+      {bad > 0 && (
+        <span className="min-w-2 bg-red-400" style={{ flexGrow: bad }} />
+      )}
+    </div>
   );
 }
 
@@ -78,9 +102,14 @@ function ReviewCard(props: { review: Review }) {
       // У короткой кнопки нет: без остановки на ней самой пульт терял бы место в списке.
       tabIndex={long ? -1 : 0}
       aria-labelledby={name}
+      data-tone={tone}
+      // Фон — у тех, кто против, от края до края; остальных делит линия, а двух «против» — просвет.
       className={cx(
-        'border-mauve-800 pt-5 outline-offset-4 not-first:border-t',
-        long ? 'pb-2' : 'pb-5',
+        'pt-5.5',
+        long ? 'pb-2.5' : 'pb-5.5',
+        tone === 'bad'
+          ? '-mx-4 bg-[color-mix(in_srgb,var(--color-mauve-800)_72%,var(--color-mauve-950))] px-4 sm:-mx-6 sm:px-6 [[data-tone=bad]+&]:mt-1.5'
+          : 'border-mauve-800 bg-mauve-950 outline-offset-4 [article:not([data-tone=bad])+&]:border-t',
       )}
     >
       {title && (
@@ -109,7 +138,7 @@ function ReviewCard(props: { review: Review }) {
         <div
           className={cx(
             open &&
-              'sticky bottom-0 mt-3 border-t border-mauve-800 bg-mauve-950 pb-[env(safe-area-inset-bottom)]',
+              'sticky bottom-0 mt-3 border-t border-mauve-700 bg-inherit pb-[env(safe-area-inset-bottom)]',
           )}
         >
           <button
@@ -181,35 +210,16 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
     >
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="side-panel h-full w-full scroll-pt-28 scroll-pb-6 overflow-y-auto bg-mauve-950 sm:max-w-[520px] sm:border-l sm:border-mauve-800 2xl:max-w-[620px]">
-        <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
+      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto bg-mauve-950 sm:max-w-[520px] sm:border-l sm:border-mauve-800 2xl:max-w-[620px]">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
-            <h2 className="m-0 text-xl leading-tight font-semibold text-mauve-50">
-              Рецензии Кинопоиска
-            </h2>
+            <PlaceTitle name="Рецензии" className="mb-0!" />
             {/* На телефоне страницы фильма под панелью не видно. */}
             {name && (
-              <p className="m-0 mt-1 truncate text-sm text-mauve-200 sm:hidden">
+              <p className="m-0 mt-1 truncate text-sm text-mauve-400 sm:hidden">
                 {name}
               </p>
             )}
-            <p
-              role="status"
-              className="m-0 mt-1 min-h-5 text-sm text-mauve-400 tabular-nums"
-            >
-              {!page ? (
-                !trouble && 'Спрашиваем Кинопоиск…'
-              ) : list.length === 0 ? (
-                'Об этом пока не писали'
-              ) : (
-                <>
-                  <Tone tone="good" />
-                  <span className="mr-4">{page.good}</span>
-                  <Tone tone="bad" />
-                  {page.bad}
-                </>
-              )}
-            </p>
           </div>
           <button
             type="button"
@@ -219,8 +229,19 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           >
             <X size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>
+          {page && page.good + page.bad > 0 && (
+            <Balance good={page.good} bad={page.bad} />
+          )}
         </header>
         <div className="px-4 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-6">
+          <p
+            role="status"
+            className="m-0 text-base text-mauve-400 not-empty:py-5"
+          >
+            {!page
+              ? !trouble && 'Спрашиваем Кинопоиск…'
+              : list.length === 0 && 'Об этом на Кинопоиске пока не писали'}
+          </p>
           {list.map((review) => (
             <ReviewCard key={review.id} review={review} />
           ))}

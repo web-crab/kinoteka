@@ -221,8 +221,19 @@
       transform: translateX(100%);
     }
   }
+  /* Доли «за» и «против» под шапкой рецензий: вытягиваются, когда пришёл ответ. */
+  .balance {
+    transform-origin: left;
+    animation: balance-in 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes balance-in {
+    from {
+      transform: scaleX(0);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .side-panel {
+    .side-panel,
+    .balance {
       animation: none;
     }
   }
