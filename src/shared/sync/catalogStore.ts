@@ -1,4 +1,4 @@
-import { fix } from '../domain/catalog';
+import { fix, keepSame } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { changesOf, replay, same } from '../domain/replay';
 import { GithubError, type GithubClient } from '../github/client';
@@ -8,7 +8,6 @@ import { createUnsent } from './unsent';
 
 export interface CatalogState {
   catalog: Catalog;
-  sha: string | null;
   /** Правки, которые не сохранились: на экране есть, на GitHub нет, пока их не отправит `retry`. */
   unsaved: number;
   /** Чьи записи были в каталоге, когда он первый раз пришёл с GitHub; нет — ещё не пришёл. */
@@ -27,7 +26,7 @@ export interface CatalogStore {
   /** Отправляет несохранённые правки ещё раз, по порядку. */
   retry(): void;
   setRemote(remote: GithubClient | null): void;
-  /** Пустой каталог, sha = null, на диске тоже. */
+  /** Пустой каталог, на диске тоже. */
   reset(): void;
   /** Сохранения ждут или идут. */
   busy(): boolean;
@@ -74,14 +73,15 @@ export function createCatalogStore(opts: {
   const savedSha = kv.get<unknown>('sha', null);
   const store = createStore<CatalogState>({
     catalog: fix(kv.get<unknown>('data', {})),
-    sha: typeof savedSha === 'string' ? savedSha : null,
     unsaved: 0,
   });
   // Последняя копия с GitHub, а без него — каталог устройства. На ней лежат несохранённые правки.
+  // `baseSha` — sha ровно этого файла; null — в копии есть то, чего на GitHub может не быть, и её
+  // берут заново.
   let base: Catalog = store.get().catalog;
   // Какая `base` лежит на диске: пишут его, только когда она сменилась.
   let kept = base;
-  let baseSha = store.get().sha;
+  let baseSha = typeof savedSha === 'string' ? savedSha : null;
   let firstIds: ReadonlySet<string> | undefined;
   let remote: GithubClient | null = null;
   // По порядку; если есть застрявшие, то застряли все.
@@ -98,14 +98,21 @@ export function createCatalogStore(opts: {
   };
   const stalled = () => pending.filter((p) => !p.client);
   const saving = () => pending.some((p) => p.client);
-  const commit = (catalog: Catalog, sha: string | null) => {
+  const commit = (catalog: Catalog) => {
     const unsaved = stalled().length;
     // Правки лежат на диске отдельно (`unsent`), каталог там — без них.
     if (base !== kept && kv.set('data', base)) {
       kept = base;
       kv.set('sha', baseSha);
     }
-    store.set((s) => ({ ...s, catalog, sha, unsaved, firstIds }));
+    store.set((s) => {
+      const next = keepSame(s.catalog, catalog);
+      return next === s.catalog &&
+        unsaved === s.unsaved &&
+        firstIds === s.firstIds
+        ? s
+        : { catalog: next, unsaved, firstIds };
+    });
   };
   /** Свежая копия с GitHub: поверх неё лягут несохранённые правки. */
   const took = (pulled: { catalog: Catalog; sha: string | null }) => {
@@ -138,7 +145,7 @@ export function createCatalogStore(opts: {
         started: epoch,
       })),
     ];
-    commit(withPending(base), baseSha);
+    commit(withPending(base));
     return true;
   };
 
@@ -147,10 +154,11 @@ export function createCatalogStore(opts: {
     if (!client) return;
     const started = epoch;
     try {
-      const pulled = await client.pull();
+      const pulled = await client.pull(baseSha);
       if (started !== epoch) return;
-      took(pulled);
-      commit(withPending(base), baseSha);
+      // null — файл тот же, и это `base`: ни записи на диск, ни новой отрисовки списков.
+      took(pulled ?? { catalog: base, sha: baseSha });
+      commit(withPending(base));
     } catch (e) {
       notify(errorText(e));
     }
@@ -159,11 +167,12 @@ export function createCatalogStore(opts: {
   async function save(entry: Pending, client: GithubClient) {
     const { started } = entry;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      const pulled = await client.pull();
+      // Правка ложится только на сам файл, а не на копию устройства, даже с тем же sha.
+      const pulled = (await client.pull())!;
       if (started === epoch) {
         took(pulled);
         // При открытии каталог нужен на экране сразу, а не после отправки: его ждёт загрузка.
-        if (!store.get().firstIds) commit(withPending(base), baseSha);
+        if (!store.get().firstIds) commit(withPending(base));
       }
       const fresh = structuredClone(pulled.catalog);
       // На диске её больше нет — отправила другая вкладка, и поверх уже могла лечь правка новее.
@@ -180,7 +189,7 @@ export function createCatalogStore(opts: {
         if (started === epoch) {
           base = fresh;
           baseSha = sha;
-          commit(withPending(fresh), sha);
+          commit(withPending(base));
         }
         return;
       } catch (e) {
@@ -202,14 +211,14 @@ export function createCatalogStore(opts: {
       } catch (e) {
         if (entry.quiet) {
           drop([entry]);
-          if (entry.started === epoch) commit(withPending(base), baseSha);
+          if (entry.started === epoch) commit(withPending(base));
           continue;
         }
         // Тем временем вышли или убрали токен: хранить нечего.
         const kept = pending.includes(entry);
         for (const p of pending) p.client = null;
         draining = false;
-        if (entry.started === epoch) commit(withPending(base), baseSha);
+        if (entry.started === epoch) commit(withPending(base));
         else store.set((s) => ({ ...s, unsaved: stalled().length }));
         if (!kept) return;
         notify(errorText(e));
@@ -240,7 +249,7 @@ export function createCatalogStore(opts: {
     const client = remote;
     if (!client || !stalled().length) return;
     revive(client);
-    commit(store.get().catalog, store.get().sha);
+    commit(store.get().catalog);
     send();
   };
 
@@ -257,8 +266,10 @@ export function createCatalogStore(opts: {
       recipe(catalog);
       const client = remote;
       if (!client) {
+        // На GitHub этой правки нет: появится токен — файл прочтут заново.
         base = catalog;
-        commit(catalog, store.get().sha);
+        baseSha = null;
+        commit(catalog);
         if (!quiet) notify(LOCAL_ONLY);
         return;
       }
@@ -273,7 +284,7 @@ export function createCatalogStore(opts: {
         ...pending,
         { id, recipe, message, quiet, client, started: epoch },
       ];
-      commit(catalog, store.get().sha);
+      commit(catalog);
       send();
     },
 
@@ -293,7 +304,8 @@ export function createCatalogStore(opts: {
       if (!next && pending.length) {
         drop(pending);
         base = store.get().catalog;
-        commit(store.get().catalog, store.get().sha);
+        baseSha = null;
+        commit(store.get().catalog);
       }
       retry();
     },
@@ -305,7 +317,7 @@ export function createCatalogStore(opts: {
       base = fix({});
       baseSha = null;
       firstIds = undefined;
-      commit(fix({}), null);
+      commit(base);
     },
 
     busy: saving,

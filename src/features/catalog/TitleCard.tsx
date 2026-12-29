@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
@@ -14,6 +14,13 @@ const LINE = cx('min-h-[1lh] truncate', CARD_LINE);
 const COLUMN = 'flex flex-col gap-2';
 const YEARS = cx('-mt-1', LINE);
 const GENRES = cx('-mt-1.5', LINE);
+/**
+ * Приглушение виденного — на строках подписи и внутри рамки постера, а не на всей ссылке: у
+ * рамки свой слой (нажатие, `index.css`), и фильтр вокруг слоя видеокарта считала бы заново на
+ * каждом кадре прокрутки, отдельно для каждой карточки.
+ */
+const DIMMED =
+  'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]';
 
 /**
  * Заготовка карточки: тихий постер, а место подписи пустое, но той же высоты, поэтому карточка
@@ -57,9 +64,9 @@ function Here() {
  * телефон): название, под ним годы с длиной фильма или числом серий («18 серий»), затем
  * жанры; на постере оценка, место в топе, награды, а там, где список показывает статусы, —
  * уголок со списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Своих
- * запросов нет.
+ * запросов нет. `memo`: ряд сетки рисуется заново со всем списком, а его карточки — те же.
  */
-export function TitleCard(props: {
+export const TitleCard = memo(function TitleCard(props: {
   card: Card;
   sizes: string;
   /** Запись открытой сейчас страницы: приглушена, ничего не открывает. */
@@ -83,7 +90,11 @@ export function TitleCard(props: {
     !props.current &&
     !card.news &&
     status != null &&
-    status !== 'later';
+    status !== 'later'
+      ? DIMMED
+      : '';
+  // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — как постер.
+  const faded = props.current ? 'opacity-60' : dimmed;
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.
@@ -95,20 +106,11 @@ export function TitleCard(props: {
         item={item}
         current={props.current}
         replace={props.replace}
-        className={cx(
-          'group relative text-left outline-none',
-          COLUMN,
-          // Открытая запись: название и строки под ним приглушены (рамка постера — последний
-          // ребёнок, на ней вуаль).
-          props.current && '*:not-last:opacity-60',
-          // Уголок рядом со ссылкой не гаснет: он называет список.
-          dimmed &&
-            'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]',
-        )}
+        className={cx('group relative text-left outline-none', COLUMN)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-        <span className={CARD_NAME}>{item.title}</span>{' '}
-        <span className={cx(card.news && 'font-medium', YEARS)}>
+        <span className={cx(CARD_NAME, faded)}>{item.title}</span>{' '}
+        <span className={cx(card.news && 'font-medium', YEARS, faded)}>
           {/* Коралловая — новость, которую ещё не видели; чтению с экрана это говорит слово. */}
           {card.news?.badge ? (
             <span className="text-accent">
@@ -119,7 +121,9 @@ export function TitleCard(props: {
             card.news?.line || card.line
           )}
         </span>{' '}
-        <span className={cx(card.ago && 'first-letter:uppercase', GENRES)}>
+        <span
+          className={cx(card.ago && 'first-letter:uppercase', GENRES, faded)}
+        >
           {card.ago ? (
             <Ago>{card.ago}</Ago>
           ) : card.when === undefined ? (
@@ -129,7 +133,11 @@ export function TitleCard(props: {
           )}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
-        <CardFrame className={cx('-order-1', asking && 'question-behind')}>
+        <CardFrame
+          className={cx('-order-1', asking && 'question-behind')}
+          // Уголок рядом со ссылкой не гаснет: он называет список.
+          inner={props.dimSeen === undefined ? undefined : dimmed}
+        >
           <Poster
             item={item}
             sizes={props.sizes}
@@ -145,4 +153,4 @@ export function TitleCard(props: {
       )}
     </div>
   );
-}
+});

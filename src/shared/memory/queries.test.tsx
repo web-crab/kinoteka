@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../../app/context';
 import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
@@ -9,8 +9,9 @@ import { fakeMemoryFile } from '../../backend/fakeMemory';
 import type { Cfg } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { MemoryStorage } from '../storage/memory';
+import { packMemory, type Memory } from './memory';
 import { memoryOptions, useMemory } from './queries';
-import { inMemoryDisk } from './store';
+import { inMemoryDisk, type SavedMemory } from './store';
 
 function setup(cfg: Partial<Cfg> = {}) {
   const storage = new MemoryStorage();
@@ -48,6 +49,7 @@ it('without a GitHub token there is no memory, and nothing to wait for', async (
 });
 
 const TEXT = JSON.stringify(fakeMemoryFile());
+const MEMORY = packMemory(fakeMemoryFile())!;
 const DAY = 24 * 60 * 60 * 1000;
 
 const githubWith = (imdb: GithubClient['imdb']): GithubClient => ({
@@ -57,64 +59,80 @@ const githubWith = (imdb: GithubClient['imdb']): GithubClient => ({
   follow: vi.fn(),
 });
 
-const fetchMemory = (github: GithubClient | null, disk = inMemoryDisk()) =>
-  new QueryClient().fetchQuery(memoryOptions(github, disk, 'x/y'));
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+const fetchMemory = (
+  github: GithubClient | null,
+  disk = inMemoryDisk<SavedMemory>(),
+) => new QueryClient().fetchQuery(memoryOptions(github, disk, 'x/y'));
+const matrixIn = (memory: Memory | null | undefined) =>
+  memory?.title({ media: 'movie', tmdb: 603 })?.score10;
 
 it('asks GitHub once a day: a fresh copy on the disk is enough', async () => {
-  const disk = inMemoryDisk();
-  await disk.write({ sha: 's1', checked: Date.now(), text: TEXT });
+  const disk = inMemoryDisk<SavedMemory>();
+  await disk.write({ sha: 's1', checked: Date.now(), memory: MEMORY });
   const github = githubWith(async () => ({ sha: 's2', text: '{}' }));
-  const memory = await fetchMemory(github, disk);
-  expect(memory?.title({ media: 'movie', tmdb: 603 })?.score10).toBe(87);
+  expect(matrixIn(await fetchMemory(github, disk))).toBe(87);
+  await new Promise((done) => setTimeout(done, 20));
   expect(github.imdb).not.toHaveBeenCalled();
 });
 
-it('after a day only the sha is asked; the same sha keeps the copy', async () => {
-  const disk = inMemoryDisk();
-  await disk.write({ sha: 's1', checked: Date.now() - DAY - 1, text: TEXT });
-  const github = githubWith(async (known) => ({ sha: known!, text: null }));
-  const memory = await fetchMemory(github, disk);
-  expect(github.imdb).toHaveBeenCalledWith('s1');
-  expect(memory?.title({ media: 'movie', tmdb: 603 })?.score10).toBe(87);
-  expect((await disk.read())?.checked).toBeGreaterThan(Date.now() - 1000);
+it('after a day the copy comes at once, and only the sha is asked behind it', async () => {
+  const disk = inMemoryDisk<SavedMemory>();
+  await disk.write({
+    sha: 's1',
+    checked: Date.now() - DAY - 1,
+    memory: MEMORY,
+  });
+  let answer!: () => void;
+  const github = githubWith(
+    (known) =>
+      new Promise((done) => {
+        answer = () => done({ sha: known!, text: null });
+      }),
+  );
+  expect(matrixIn(await fetchMemory(github, disk))).toBe(87);
+  await waitFor(() => expect(github.imdb).toHaveBeenCalledWith('s1'));
+  answer();
+  await waitFor(async () =>
+    expect((await disk.read())?.checked).toBeGreaterThan(Date.now() - 1000),
+  );
 });
 
-it('a new month: the new file replaces the copy', async () => {
-  const disk = inMemoryDisk();
-  await disk.write({ sha: 's1', checked: 0, text: '{"v":1}' });
+it('a new month: the new file replaces the copy for the next read', async () => {
+  const disk = inMemoryDisk<SavedMemory>();
+  const old = packMemory({ ...fakeMemoryFile(), oscars: {} })!;
+  await disk.write({ sha: 's1', checked: 0, memory: old });
   const github = githubWith(async () => ({ sha: 's2', text: TEXT }));
-  const memory = await fetchMemory(github, disk);
-  expect(memory?.title({ media: 'movie', tmdb: 603 })?.score10).toBe(87);
-  expect((await disk.read())?.sha).toBe('s2');
+  await fetchMemory(github, disk);
+  await waitFor(async () => expect((await disk.read())?.sha).toBe('s2'));
+  expect((await disk.read())?.memory).toEqual(MEMORY);
+});
+
+it('no copy yet: the file is waited for and kept, already read', async () => {
+  const disk = inMemoryDisk<SavedMemory>();
+  const github = githubWith(async () => ({ sha: 's1', text: TEXT }));
+  expect(matrixIn(await fetchMemory(github, disk))).toBe(87);
+  await waitFor(async () =>
+    expect((await disk.read())?.memory).toEqual(MEMORY),
+  );
 });
 
 it('no network: the copy on the disk; nothing at all: no memory', async () => {
   const offline = githubWith(async () => {
     throw new Error('Нет связи с GitHub');
   });
-  const disk = inMemoryDisk();
-  await disk.write({ sha: 's1', checked: 0, text: TEXT });
-  expect(
-    (await fetchMemory(offline, disk))?.title({ media: 'movie', tmdb: 603 })
-      ?.score10,
-  ).toBe(87);
+  const disk = inMemoryDisk<SavedMemory>();
+  await disk.write({ sha: 's1', checked: 0, memory: MEMORY });
+  expect(matrixIn(await fetchMemory(offline, disk))).toBe(87);
   expect(await fetchMemory(offline)).toBeNull();
 });
 
-it('no file in the data repo, or a broken one: no memory', async () => {
-  const disk = inMemoryDisk();
-  await disk.write({ sha: 's1', checked: 0, text: TEXT });
-  expect(
-    await fetchMemory(
-      githubWith(async () => null),
-      disk,
-    ),
-  ).toBeNull();
-  expect(await disk.read()).toBeUndefined();
+it('no file in the data repo, or a broken one: no memory, and the copy goes', async () => {
+  const none = githubWith(async () => null);
+  expect(await fetchMemory(none)).toBeNull();
   const broken = githubWith(async () => ({ sha: 's', text: 'not json' }));
   expect(await fetchMemory(broken)).toBeNull();
+  const disk = inMemoryDisk<SavedMemory>();
+  await disk.write({ sha: 's1', checked: 0, memory: MEMORY });
+  await fetchMemory(none, disk);
+  await waitFor(async () => expect(await disk.read()).toBeUndefined());
 });

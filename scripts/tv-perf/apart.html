@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Кинотека · замер идёт</title>
+    <!-- Стили тут же: с домашнего адреса всё остальное уходит на туннель. -->
+    <style>
+      body {
+        margin: 0;
+        padding: 44px 72px;
+        background: #0c090c;
+        color: #c9bfc9;
+        font:
+          26px/1.4 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 12px;
+        color: #fff;
+        font-size: 64px;
+        line-height: 1.1;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title"></h1>
+    <p>Браузер телевизора забывает прошлый заход…</p>
+    <script>
+      // Другой сайт на пару секунд: процесс браузера, где шёл прошлый заход, закрывается вместе с
+      // памятью, распакованными картинками и собранным кодом. Обратно — уже в новый.
+      document.getElementById('title').textContent = decodeURIComponent(
+        location.hash.slice(1),
+      );
+      setTimeout(function () {
+        location.replace('__BACK__');
+      }, 2000);
+    </script>
+  </body>
+</html>

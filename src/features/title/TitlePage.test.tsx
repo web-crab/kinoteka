@@ -173,6 +173,7 @@ it("a director's photo that fails with CORS loads again without it, then gives w
   expect(img()).toHaveAttribute('src', src);
   expect(img()).not.toHaveAttribute('crossorigin');
   fireEvent.error(img()!);
+  fireEvent.error(img()!);
   expectPlaceholder(box, 'person');
 });
 

@@ -2,44 +2,80 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
-import { readMemory, type Memory } from './memory';
-import { readThrough, type MemoryDisk } from './store';
+import { idle } from '../lib/idle';
+import {
+  openMemory,
+  packMemory,
+  type DeviceMemory,
+  type Memory,
+} from './memory';
+import type { FileDisk, SavedMemory } from './store';
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** Спрашивает GitHub о файле и кладёт пришедший на устройство; null — файла нет или он не читается. */
+async function fetchMemory(
+  github: GithubClient,
+  disk: FileDisk<SavedMemory>,
+  saved: SavedMemory | undefined,
+): Promise<DeviceMemory | null> {
+  const answer = await github.imdb(saved?.sha);
+  if (!answer) {
+    await disk.drop();
+    return null;
+  }
+  const { sha, text } = answer;
+  const memory = text === null ? saved?.memory : packMemory(parse(text));
+  if (!memory) return null;
+  // Запись держит страницу десятки миллисекунд, а первый экран ждёт саму память, не копию.
+  idle(() => void disk.write({ sha, checked: Date.now(), memory }));
+  return memory;
+}
+
+function parse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Память: копия на устройстве, и раз в день у GitHub спрашивают sha файла; сам файл приходит,
- * только когда изменился, раз в месяц. Нет сети — копия; нет файла в репозитории с данными
- * (сборки ещё не было) — памяти нет.
+ * Память: копия на устройстве сразу, без ожидания сети. Раз в день у GitHub спрашивается sha
+ * файла, уже за ней; сам файл приходит, только когда сменился, раз в месяц, и виден со
+ * следующего чтения. Первый раз, без копии, ждём файл; нет сети или файла (сборка ещё не
+ * запускалась) — памяти нет.
  */
 export function memoryOptions(
   github: GithubClient | null,
-  disk: MemoryDisk,
+  disk: FileDisk<SavedMemory>,
   repo: string,
 ) {
   return queryOptions({
     queryKey: ['memory', github ? repo : ''],
-    queryFn: async (): Promise<Memory | null> =>
-      github
-        ? readThrough(
-            disk,
-            DAY,
-            (known) => github.imdb(known),
-            readMemory,
-          ).then(
-            (read) => read.value,
-            () => null,
-          )
-        : null,
+    queryFn: async (): Promise<Memory | null> => {
+      if (!github) return null;
+      const saved = await disk.read();
+      if (saved) {
+        if (Date.now() - saved.checked >= DAY) {
+          idle(() => void fetchMemory(github, disk, saved).catch(() => {}));
+        }
+        return openMemory(saved.memory);
+      }
+      const memory = await fetchMemory(github, disk, undefined).catch(
+        () => null,
+      );
+      return memory && openMemory(memory);
+    },
     staleTime: DAY,
-    // В памяти функции и карта на сотни тысяч записей: вглубь её не сравнивают.
+    // В памяти функции и таблицы на двести тысяч строк: вглубь их не сравнивают.
     structuralSharing: false,
   });
 }
 
 export interface MemoryState {
   memory: Memory | null;
-  /** Прочитана с диска и проверена, или взять её неоткуда: ждать больше нечего. */
+  /** Прочитана, или взять её негде: ждать больше нечего. */
   settled: boolean;
 }
 

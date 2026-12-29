@@ -27,6 +27,8 @@ export function Poster(props: {
   sizes: string;
   className?: string;
   imgClassName?: string;
+  /** Грузится сразу (`TmdbImage`). */
+  eager?: boolean;
   testId?: string;
 }) {
   const { backend } = useServices();
@@ -49,6 +51,7 @@ export function Poster(props: {
           ).join(', ')}
           sizes={props.sizes}
           fallback={none}
+          eager={props.eager}
           className={cx(
             'absolute inset-0 size-full object-cover',
             props.imgClassName,

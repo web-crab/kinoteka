@@ -135,3 +135,22 @@ it("a series' minutes are an episode's: the filters read them, the card never sh
   expect(bare.facts.runtime).toBe(45);
   expect(shown(bare)).not.toContain('мин');
 });
+
+describe('the same card', () => {
+  it('for the same title, memory, place and list; another of any of them makes a new one', () => {
+    const card = toCard(MATRIX, memory, { top: 'all', status: 'liked' });
+    expect(toCard(MATRIX, memory, { top: 'all', status: 'liked' })).toBe(card);
+    expect(toCard(MATRIX, memory, { top: 'all', status: 'later' }).status).toBe(
+      'later',
+    );
+    expect(toCard(MATRIX, memory, { status: 'later' }).top).toBe(118);
+    expect(toCard(MATRIX, null, { status: 'later' }).rating).toBeUndefined();
+    // Страниц под открытой несколько: своя карточка у каждой, сколько бы другие ни собирали.
+    expect(toCard(MATRIX, null, { top: 'film' })).toBe(
+      (toCard(MATRIX, null), toCard(MATRIX, null, { top: 'film' })),
+    );
+    expect(toCard({ ...MATRIX }, null, { status: 'later' })).not.toBe(
+      toCard(MATRIX, null, { status: 'later' }),
+    );
+  });
+});

@@ -1,6 +1,7 @@
+import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { useCards } from '../../shared/cards';
-import type { Card } from '../../shared/domain/card';
+import { cardWith, type Card } from '../../shared/domain/card';
 import { kindMatches } from '../../shared/domain/filters';
 import { kindSearch } from '../../shared/domain/place';
 import { countKinds, NO_REFINE } from '../../shared/domain/refine';
@@ -37,6 +38,7 @@ function Cards(props: { cards: readonly Card[] }) {
  */
 export function WaitList(props: { kind: KindFilter }) {
   const { kind } = props;
+  const ids = useId();
   const { list, settled } = useFollowing();
   const made = useCards(
     list.map((w) => w.item),
@@ -48,7 +50,7 @@ export function WaitList(props: { kind: KindFilter }) {
     const w = list[i];
     if (!w) return c;
     const news = newsText(w.news, w.fresh, today);
-    return { ...c, news, when: news.day, top: null, awards: null };
+    return cardWith(c, { news, when: news.day, top: null, awards: null });
   });
   const cards = all.filter((c) => kindMatches(c.item, kind));
   // Вышедшее стоит в списке первым.
@@ -65,6 +67,7 @@ export function WaitList(props: { kind: KindFilter }) {
         <>
           <KindRow id="kind-wait">
             <KindTabs
+              ids={ids}
               now={kind}
               counts={countKinds(all, NO_REFINE, kind)}
               search={kindSearch}
@@ -72,7 +75,7 @@ export function WaitList(props: { kind: KindFilter }) {
           </KindRow>
           {/* Список один на обе части: стрелки страницы фильма идут из первой во вторую. */}
           <TitleList ids={cards.map(cardKey)}>
-            <KindPanel kind={kind}>
+            <KindPanel ids={ids} kind={kind}>
               <div className="flex flex-col gap-14 lg:gap-20">
                 {[cards.slice(0, out), cards.slice(out)].map(
                   (part, i) =>

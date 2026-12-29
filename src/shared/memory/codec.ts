@@ -1,9 +1,9 @@
-// What the memory file knows of each title, small: some 200 thousand titles in a couple of
-// megabytes. No imports: the monthly build script runs this file in Node as it is.
+// Что файл памяти знает о каждой записи, сжато: двести тысяч записей в паре мегабайт. Без
+// импортов: ежемесячная сборка выполняет этот файл в Node как есть.
 
 /**
- * IMDb's genres, alphabetical as the datasets list them. Only ever added to at the end: a
- * genre's place is its letter in the file.
+ * Жанры IMDb по алфавиту, как в наборах. Новые — только в конец: место жанра — его буква в
+ * файле.
  */
 export const GENRES = [
   'Action',
@@ -38,46 +38,46 @@ export const GENRES = [
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-/** A title as the memory keeps it: by TMDB id, films and series apart. */
+/** Запись, как её хранит память: по номеру TMDB, фильмы и сериалы отдельно. */
 export interface TitleRow {
-  /** TMDB's id. */
+  /** Номер TMDB. */
   id: number;
-  /** IMDb's score ×10 (10…100). */
+  /** Оценка IMDb ×10 (10…100). */
   score10: number;
-  /** IMDb's genres, up to three, alphabetical. */
+  /** Жанры IMDb, до трёх, по алфавиту. */
   genres: readonly string[];
-  /** Minutes: a film's, an episode's of a series; 0 unknown. A file built before 24.12.2026 has the films' alone. */
+  /** Минуты фильма или серии сериала; 0 — неизвестно. В файле, собранном до 24.12.2026, — только фильмов. */
   runtime?: number;
-  /** A series: the IMDb number («tt» left out). */
+  /** Сериал: номер IMDb («tt» отброшено). */
   imdb?: number;
-  /** A series: the year it ended; null while it runs. */
+  /** Сериал: год конца; null — ещё идёт. */
   ended?: number | null;
-  /** A series: seasons and episodes aired; 0 unknown. */
+  /** Сериал: вышедшие сезоны и серии; 0 — неизвестно. */
   seasons?: number;
   episodes?: number;
 }
 
 /**
- * The titles of one kind of TMDB's (films or series), a column a field, the same order in
- * each: the ids ascending. Numbers are base 36 by commas, an empty place for 0 or none.
+ * Записи одного вида TMDB (фильмы или сериалы): по столбцу на поле, порядок везде один —
+ * номера по возрастанию. Числа — в системе с основанием 36 через запятую, пусто — 0 или нет.
  */
 export interface PackedTitles {
-  /** Each id as the step from the one before. */
+  /** Каждый номер — шагом от предыдущего. */
   ids: string;
-  /** One sign a title: its score ×10 as an index into `SIGNS`. */
+  /** Знак на запись: оценка ×10, местом в `SIGNS`. */
   scores: string;
-  /** A letter a genre (`GENRES`), the titles by commas. */
+  /** Буква на жанр (`GENRES`), записи через запятую. */
   genres: string;
   runtime?: string;
-  /** Series. */
+  /** Дальше — только у сериалов. */
   imdb?: string;
   ended?: string;
   seasons?: string;
   episodes?: string;
 }
 
-// The printable ASCII signs without «"» and «\»: nothing JSON has to escape, 93 of them,
-// enough for the 91 scores from 1.0 to 10.0.
+// Печатные знаки ASCII без «"» и «\»: JSON нечего экранировать. Их 93, оценок от 1.0 до 10.0 —
+// 91.
 const SIGNS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i))
   .filter((c) => c !== '"' && c !== '\\')
   .join('');
@@ -88,7 +88,7 @@ type NumberField = (typeof NUMBERS)[number];
 
 const number36 = (n: number | null | undefined) => (n ? n.toString(36) : '');
 
-/** Titles in any order; a column for each field the titles have. */
+/** Записи в любом порядке; столбец на каждое поле, которое у них есть. */
 export function packTitles(rows: readonly TitleRow[]): PackedTitles {
   const sorted = [...rows].sort((a, b) => a.id - b.id);
   let last = 0;
@@ -121,19 +121,19 @@ export function packTitles(rows: readonly TitleRow[]): PackedTitles {
   return packed;
 }
 
-/** The titles as the site reads them: a row a title, a typed array a field. */
+/** Записи, как их читает сайт: строка на запись, массив чисел на поле. */
 export interface TitleTable {
-  /** TMDB ids, ascending: a title's row is its place here. */
+  /** Номера TMDB по возрастанию: место здесь — строка записи. */
   ids: Uint32Array;
   scores: Uint8Array;
-  /** Bit i: GENRES[i]. */
+  /** Бит i — GENRES[i]. */
   genres: Uint32Array;
-  /** Empty where the file has no such column. */
+  /** null — такого столбца в файле нет. */
   numbers: Record<NumberField, Uint32Array | null>;
 }
 
 const COMMA = ','.charCodeAt(0);
-// A sign's score and a letter's genre bit, by the sign's code.
+// Оценка знака и бит жанра буквы, по коду знака.
 const SCORE_OF = new Uint8Array(128);
 for (let i = 0; i < SIGNS.length; i++)
   SCORE_OF[SIGNS.charCodeAt(i)] = i + LOWEST;
@@ -141,7 +141,7 @@ const GENRE_BIT = new Uint32Array(128);
 for (let i = 0; i < LETTERS.length; i++)
   GENRE_BIT[LETTERS.charCodeAt(i)] = 1 << i;
 
-/** Base 36 numbers by commas, an empty place 0: read sign by sign, no string made. */
+/** Числа с основанием 36 через запятую, пусто — 0: по знаку, без новых строк. */
 function readColumn(column: string, n: number): Uint32Array {
   const out = new Uint32Array(n);
   let i = 0;
@@ -161,8 +161,8 @@ function readColumn(column: string, n: number): Uint32Array {
 }
 
 /**
- * The file's titles into typed arrays, sign by sign: a Map and a string a title (of some
- * 200 thousand) were a third of a second at the start on a TV.
+ * Записи файла в массивы чисел, по знаку: `Map` и строка на каждую из двухсот тысяч стоили на
+ * телевизоре трети секунды при старте.
  */
 export function unpackTitles(p: PackedTitles): TitleTable {
   let n = p.ids ? 1 : 0;
@@ -186,8 +186,8 @@ export function unpackTitles(p: PackedTitles): TitleTable {
   return { ids, scores, genres, numbers };
 }
 
-/** A title's row in the table by its TMDB id, halving the ids; -1 when it is not there. */
-export function rowOf(table: TitleTable, id: number): number {
+/** Строка таблицы по номеру TMDB, делением пополам; -1 — такого номера в ней нет. */
+export function rowOf(table: Pick<TitleTable, 'ids'>, id: number): number {
   const { ids } = table;
   let lo = 0;
   let hi = ids.length - 1;
@@ -201,7 +201,7 @@ export function rowOf(table: TitleTable, id: number): number {
   return -1;
 }
 
-/** A title of the table by its TMDB id; null when the memory does not hold it. */
+/** Запись таблицы по номеру TMDB; null — в памяти её нет. */
 export function readRow(table: TitleTable, id: number): TitleRow | null {
   const i = rowOf(table, id);
   if (i < 0) return null;
@@ -221,7 +221,7 @@ export function readRow(table: TitleTable, id: number): TitleRow | null {
   return row;
 }
 
-/** A title's key by its TMDB id: «m603» a film, «t1399» a series. */
+/** Ключ записи по номеру TMDB: «m603» — фильм, «t1399» — сериал. */
 export const titleKey = (t: { media: 'movie' | 'tv'; tmdb: number }): string =>
   `${t.media === 'movie' ? 'm' : 't'}${t.tmdb}`;
 
@@ -249,7 +249,7 @@ export const readPersonPrizes = (words: string): PersonPrize[] =>
 /** 68646 → «tt0068646». */
 export const imdbId = (n: number): string => `tt${String(n).padStart(7, '0')}`;
 
-/** «tt0068646» → 68646; null for a person's id or anything else. */
+/** «tt0068646» → 68646; null — номер человека или что-то другое. */
 export function imdbNumber(id: string | undefined): number | null {
   const m = /^tt(\d+)$/.exec(id ?? '');
   return m ? Number(m[1]) : null;

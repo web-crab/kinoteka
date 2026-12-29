@@ -1,10 +1,15 @@
-// Сводка последнего прогона: медианы по вариантам и все значения, чтобы видеть разброс.
-//   node scripts/tv-perf/report.mjs [номер прогона]
-//   node scripts/tv-perf/report.mjs --wait   ждёт конца прогона с телевизора, до 3 часов
+// Сводка прогона: каждый вариант против первого, внутри круга, и были ли условия равными.
+//   node scripts/tv-perf/report.mjs [номер прогона]   последний прогон или этот
+//   … --all     все числа по кругам, а не только главные
+//   … --wait    дождаться конца прогона, который начнётся или уже идёт, до 3 часов
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { baseOf, compare, median, noiseOf } from './compare.mjs';
 
-const LOG = join(import.meta.dirname, '../../dist-tv/log.jsonl');
+const args = process.argv.slice(2);
+const LOG =
+  process.env.TV_PERF_LOG ??
+  join(import.meta.dirname, '../../dist-tv/log.jsonl');
 const read = () =>
   existsSync(LOG)
     ? readFileSync(LOG, 'utf8')
@@ -13,15 +18,9 @@ const read = () =>
         .map((l) => JSON.parse(l))
     : [];
 
-if (process.argv[2] === '--wait') {
+if (args.includes('--wait')) {
   const since = Date.now();
-  let start;
-  for (;;) {
-    const lines = read();
-    start = lines.findLast((l) => l.kind === 'start' && l.run > since - 60e3);
-    const visit =
-      start && lines.findLast((l) => l.kind === 'visit' && l.run === start.run);
-    if (visit && visit.done === visit.of) break;
+  while (!read().some((l) => l.kind === 'done' && l.time > since)) {
     if (Date.now() - since > 3 * 3600e3) {
       console.log('не дождался');
       process.exit(1);
@@ -31,75 +30,178 @@ if (process.argv[2] === '--wait') {
 }
 
 const lines = read();
-const wanted = Number(process.argv[2]);
+const wanted = Number(args.find((a) => /^\d+$/.test(a)));
 const start = lines.findLast(
-  (l) => l.kind === 'start' && (!wanted || l.run === wanted),
+  (l) => l.kind === 'start' && l.names && (!wanted || l.run === wanted),
 );
 if (!start) {
   console.log('прогонов нет');
   process.exit(1);
 }
 const mine = lines.filter((l) => l.run === start.run);
+const { names } = start;
+const keys = Object.keys(names);
+const [main] = keys;
+// Точная копия основного варианта: разница с ней — шум самого замера.
+const copy = keys.find((k) => k !== main && /контроль/i.test(names[k]));
+
+const visits = new Map();
+for (const l of mine) if (l.kind === 'visit') visits.set(l.at, l);
+const good = [...visits.values()].filter((v) => v.round > 0 && !v.spoiled);
+const goodAt = new Set(good.map((v) => v.at));
+
 console.log(
   `прогон ${start.run}, ${start.mode}: ${start.screen}, dpr ${start.dpr}, ${start.ua}`,
 );
-for (const e of mine.filter((l) => l.kind.endsWith('error')))
-  console.log('!!', JSON.stringify(e));
+for (const key of keys) console.log(`  ${key}: ${names[key]}`);
 
-const median = (xs) => {
-  const s = xs.filter((x) => x >= 0).sort((a, b) => a - b);
-  return s.length ? s[Math.floor((s.length - 1) / 2)] : '—';
-};
-const LABELS = {
-  toCards: 'до карточек',
-  toLastFrame: 'клик → последний кадр',
-  toPosters: 'все постеры',
-  longTasks: 'долгие задачи, сумма',
-  longMax: 'самая долгая задача',
-  slowFrames: 'медленных кадров (> 34 мс)',
-  frames: 'всего кадров',
-  fps: 'кадров в секунду',
-  cardsPassed: 'карточек прошло',
-  cardsDimmed: 'из них приглушено',
-  p95: 'кадр, 95-й процентиль',
-  worstFrame: 'худший кадр',
-  emptyFrames: 'кадров с пустым рядом',
-  framesWithoutPictures: 'кадров без постеров',
-  loafScript: 'скрипт в долгих кадрах',
-  loafStyleLayout: 'стили и раскладка',
-  loafPaint: 'отрисовка',
-  to_title: 'заголовок',
-  to_head: 'шапка',
-  to_lower: 'всё окно',
-  to_gone: 'закрыто',
-  toCard: 'та же карточка на экране',
-  shift: 'сдвиг карточки, px',
-  tmdbSlowest: 'ответ TMDB',
-};
-const rows = new Map();
-const add = (name, build, v) => {
-  for (const [key, label] of Object.entries(LABELS)) {
-    if (typeof v?.[key] !== 'number') continue;
-    if (name.startsWith('прокрутка') === false && key === 'frames') continue;
-    const row = `${name}: ${label}`;
-    if (!rows.has(row)) rows.set(row, {});
-    (rows.get(row)[build] ??= []).push(v[key]);
-  }
-};
-for (const { step, build, v } of mine.filter((l) => l.kind === 'step')) {
-  for (const x of Array.isArray(v) ? v : [v]) {
-    if (x.open) {
-      add(`${step}, открыть`, build, x.open);
-      add(`${step}, закрыть`, build, x.close);
-    } else add(step, build, x);
-  }
-}
-for (const [key, v] of Object.entries(start.variants))
-  console.log(`  ${key}: ${v.name}`);
-for (const [row, by] of rows) {
-  console.log(row);
-  for (const [build, xs] of Object.entries(by))
-    console.log(
-      `    ${build} ${String(median(xs)).padStart(5)}   (${xs.join(', ')})`,
+// --- Равные ли условия ---
+const troubles = [];
+const bad = [...visits.values()].filter((v) => v.spoiled);
+for (const v of bad)
+  troubles.push(
+    `круг ${v.round}, ${v.build}: заход испорчен (${v.spoiled}), в счёт не идёт`,
+  );
+for (const v of good) {
+  const left = Object.entries(v.clean ?? {}).filter(([, n]) => n !== 0);
+  if (left.length)
+    troubles.push(
+      `круг ${v.round}, ${v.build}: до захода не стёрто: ${left.map(([k, n]) => `${k} ${n}`).join(', ')}`,
     );
+}
+const sizes = new Set(good.map((v) => v.size));
+if (sizes.size > 1)
+  troubles.push(`размер окна менялся: ${[...sizes].join('; ')}`);
+const perKey = keys.map((k) => good.filter((v) => v.build === k).length);
+if (new Set(perKey).size > 1)
+  troubles.push(`кругов у вариантов не поровну: ${perKey.join(', ')}`);
+for (const l of lines)
+  if (l.kind === 'error' && l.time >= start.time)
+    troubles.push(`ошибка на странице ${l.build}: ${l.msg} (${l.at})`);
+const time = [...visits.values()].reduce((a, v) => a + v.ms, 0) / 60e3;
+const place = (k) => {
+  const at = good
+    .filter((v) => v.build === k)
+    .map((v) => {
+      const round = good.filter((o) => o.round === v.round);
+      return round.filter((o) => o.at < v.at).length + 1;
+    });
+  return (at.reduce((a, b) => a + b, 0) / at.length).toFixed(1);
+};
+console.log(
+  `\nусловия: заходов ${good.length}, кругов ${Math.max(0, ...perKey)}, ${time.toFixed(0)} мин; среднее место в круге: ${keys.map((k) => `${k} ${place(k)}`).join(', ')}; отдых перед заходом ${Math.round(median(good.map((v) => v.calm ?? -1)) ?? 0)} мс; записей на диске: ${keys.map((k) => `${k} ${[...new Set(good.filter((v) => v.build === k).map((v) => v.disk))].join('/')}`).join(', ')}`,
+);
+console.log(
+  troubles.length
+    ? troubles.map((t) => `  !! ${t}`).join('\n')
+    : '  у всех одинаковые: устройство пустое, окно одно, ошибок и нажатий не было',
+);
+
+// --- Числа ---
+// true — чем больше, тем лучше; остальное — чем меньше.
+const HEADLINE = {
+  codeToCards: ['код пришёл → карточки', false],
+  toChip: ['нажатие → чип ответил', false],
+  toFirst: ['нажатие → новое на экране', false],
+  toLastFrame: ['нажатие → последний кадр', false],
+  to_title: ['нажатие → заголовок', false],
+  toCard: ['«Назад» → та же карточка', false],
+  toPosters: ['все постеры', false],
+  longTasks: ['главный поток занят', false],
+  frames: ['кадров за прокрутку', true],
+  worstFrame: ['самый долгий кадр', false],
+  fps: ['кадров в секунду', true],
+  moved: ['нажатие → новый ряд', false],
+  movedWorst: ['нажатие → новый ряд, худшее', false],
+  upMoved: ['обратно, нажатие → ряд', false],
+  upWorst: ['обратно, нажатие → ряд, худшее', false],
+  late: ['нажатий с пустыми постерами', false],
+};
+const MORE = {
+  toCards: ['до карточек', false],
+  longMax: ['самая долгая задача', false],
+  p95: ['кадр, 95-й процентиль', false],
+  slowFrames: ['медленных кадров (> 34 мс)', false],
+  emptyFrames: ['кадров с пустым рядом', false],
+  framesWithoutPictures: ['кадров без постеров', false],
+  loafScript: ['скрипт в долгих кадрах', false],
+  loafStyleLayout: ['стили и раскладка', false],
+  loafPaint: ['отрисовка', false],
+  cardsPassed: ['карточек прошло', true],
+  behind: ['не докрутил, px', false],
+  rows: ['рядов пройдено пультом', true],
+  images: ['разных картинок скачано', false],
+  to_lower: ['вся страница фильма', false],
+  shift: ['сдвиг карточки, px', false],
+  upRows: ['рядов пройдено обратно', true],
+  tmdbRequests: ['запросов к TMDB', false],
+  tmdbSlowest: ['ответ TMDB', false],
+};
+const all = args.includes('--all');
+const LABELS = all ? { ...HEADLINE, ...MORE } : HEADLINE;
+
+/** Число шага за заход: середина повторов внутри него. */
+const table = new Map();
+const put = (row, better, build, round, value) => {
+  if (value === null) return;
+  if (!table.has(row)) table.set(row, { better, by: {} });
+  (table.get(row).by[build] ??= new Map()).set(round, value);
+};
+for (const l of mine) {
+  if (l.kind !== 'step' || !goodAt.has(l.at)) continue;
+  const parts = Array.isArray(l.v) ? l.v : [l.v];
+  const groups = parts[0]?.open
+    ? [
+        [`${l.step}, открыть`, parts.map((x) => x.open)],
+        [`${l.step}, закрыть`, parts.map((x) => x.close)],
+      ]
+    : [[l.step, parts]];
+  for (const [name, xs] of groups)
+    for (const [key, [label, better]] of Object.entries(LABELS)) {
+      const values = xs
+        .map((x) => x?.[key])
+        .filter((x) => typeof x === 'number');
+      if (values.length)
+        put(`${name}: ${label}`, better, l.build, l.round, median(values));
+    }
+}
+
+const round = (x) => Math.round(x);
+console.log(
+  `\nпротив «${names[main]}»: ✓ лучше, ✗ хуже, · разницы нет (круги спорят или она не больше шума), = шум: копия против сайта`,
+);
+for (const [row, { better, by }] of table) {
+  const base = by[main];
+  if (!base) continue;
+  if (
+    !all &&
+    [...Object.values(by)].every((m) => [...m.values()].every((x) => !x))
+  )
+    continue;
+  const noise = noiseOf(base, by[copy]);
+  const both = baseOf(base, by[copy]);
+  console.log(`\n${row}${copy ? `   (шум ±${round(noise)})` : ''}`);
+  for (const key of keys) {
+    if (!by[key]) continue;
+    const mid = String(round(median([...by[key].values()]))).padStart(6);
+    if (key === main) {
+      console.log(`  ${key.padEnd(4)}${mid}`);
+    } else {
+      // Сама копия — против основного, остальные — против обоих.
+      const c = compare(by[key], key === copy ? base : both, noise);
+      const mark =
+        key === copy ? '=' : !c?.sure ? '·' : c.diff > 0 === better ? '✓' : '✗';
+      const sign = (x) => (x > 0 ? '+' : '') + round(x);
+      console.log(
+        `  ${key.padEnd(4)}${mid}  ${mark} ${c ? `${sign(c.diff)} (${sign(c.from)}…${sign(c.to)})` : ''}`,
+      );
+    }
+    if (all)
+      console.log(
+        `            по кругам: ${[...by[key]]
+          .sort(([a], [b]) => a - b)
+          .map(([, x]) => round(x))
+          .join(', ')}`,
+      );
+  }
 }

@@ -1,11 +1,13 @@
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
+import type { ImageSize } from '../../backend/types';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { titleSize } from '../../shared/ui/titleSize';
+import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { ON_POSTER_SHADOW } from './CardCorner';
 import { GOOD } from './PosterInfo';
 
@@ -27,24 +29,25 @@ function Slide(props: {
   const { backend } = useServices();
   const { card, frame } = props;
   const { item, rating, news } = card;
+  const url = (size: ImageSize) => backend.imageUrl(frame ?? '', size);
   return (
     <div
       inert={!props.shown}
       className="relative h-full w-full flex-none snap-center overflow-hidden"
     >
       {frame && (
-        <img
-          alt=""
-          aria-hidden="true"
-          // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта,
-          // а не когда он выезжает. Первый — самая большая картинка страницы.
-          fetchPriority={props.first ? 'high' : 'auto'}
-          decoding="async"
-          src={backend.imageUrl(frame, 'w1280')}
-          // Кадр как он есть у TMDB (от 1920 px) — широкому или плотному экрану: w1280,
-          // растянутый на карусель компьютера, мылит.
-          srcSet={`${backend.imageUrl(frame, 'w780')} 780w, ${backend.imageUrl(frame, 'w1280')} 1280w, ${backend.imageUrl(frame, 'original')} 1920w`}
-          sizes="(max-width: 1023px) 100vw, calc(100vw - 300px)"
+        // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
+        // когда он выезжает. Первый — самая большая картинка страницы.
+        <TmdbImage
+          src={url('w1280')}
+          // w1920 — широкому или плотному экрану: w1280, растянутый на карусель компьютера,
+          // мылит. Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только
+          // экрану, где карусель шире 1920 точек: телевизору он ничего не добавляет.
+          srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`}
+          sizes="(max-width: 1023px) calc(100vw - 32px), calc(100vw - 300px)"
+          eager
+          fetchPriority={props.first ? 'high' : undefined}
+          fallback={null}
           className="absolute inset-0 size-full object-cover object-[center_25%]"
         />
       )}
@@ -121,7 +124,11 @@ export function Carousel(props: { cards: readonly Card[] }) {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const now = Math.max(0, Math.min(at, count - 1));
-  // TMDB спрашивается о показанной записи и следующей, а не о всех пяти сразу.
+  // Под другой страницей (`Kept`) полоска не стоит, и на «Назад» запись сразу уезжала бы.
+  // Уходя, ставим новую: она побежит с начала, когда страницу покажут.
+  const [bar, renew] = useState(0);
+  useLayoutEffect(() => () => renew((n) => n + 1), []);
+  // TMDB спрашивают о записи на виду и следующей, а не о всех пяти сразу.
   const frames = useFrames(props.cards.slice(0, now + 2).map((c) => c.item));
   if (!count) return null;
   const go = (to: number) => {
@@ -184,6 +191,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
               >
                 {i === now && (
                   <span
+                    key={bar}
                     className={cx(
                       'carousel-bar block h-full origin-left bg-mauve-50',
                       held && '[animation-play-state:paused]',

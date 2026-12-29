@@ -264,11 +264,18 @@ test("a person's laurels by the TMDB number a card knows; a file from before it 
     globes: {
       cats: ['Режиссёр'],
       titles: {},
-      people: { 401: '0+1991 0-1992' },
+      people: { 401: '0+1991 0-1992', 206: '0-1995 0-1996' },
     },
   };
-  const memory = readMemory({ ...file, people: { 2975: 401 } })!;
-  expect(memory.personLaurels(2975)).toMatchObject({ won: true, count: 2 });
+  // В файле номера TMDB в порядке премий, а не по возрастанию.
+  const memory = readMemory({ ...file, people: { 6384: 206, 2975: 401 } })!;
+  expect(memory.personLaurels(2975)).toMatchObject({
+    won: true,
+    count: 2,
+    text: 'Оскар 1, Золотой глобус 1',
+  });
+  // Ничего не выиграно — номинации.
+  expect(memory.personLaurels(6384)).toMatchObject({ won: false, count: 2 });
   expect(memory.personLaurels(401)).toBeNull();
   expect(readMemory(file)!.personLaurels(2975)).toBeNull();
 });

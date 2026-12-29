@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router';
-import { createContext, use, type ReactNode } from 'react';
+import { deepEqual, Link } from '@tanstack/react-router';
+import { createContext, use, useState, type ReactNode } from 'react';
 import type { Item } from '../shared/domain/types';
 import { titleTo } from './pages';
 
@@ -13,7 +13,10 @@ export function TitleList(props: {
   ids: readonly string[];
   children: ReactNode;
 }) {
-  return <ListContext value={props.ids}>{props.children}</ListContext>;
+  // Тот же порядок — тот же массив: правка записи не рисует заново каждую ссылку списка.
+  const [ids, setIds] = useState(props.ids);
+  if (!deepEqual(ids, props.ids)) setIds(props.ids);
+  return <ListContext value={ids}>{props.children}</ListContext>;
 }
 
 /**

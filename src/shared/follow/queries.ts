@@ -3,7 +3,12 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
 import type { GithubClient } from '../github/client';
-import { readThrough, type MemoryDisk, type Read } from '../memory/store';
+import {
+  readThrough,
+  type FileDisk,
+  type Read,
+  type SavedText,
+} from '../memory/store';
 import { useGithub } from '../sources';
 import { readFollow, type FollowFile } from './job';
 
@@ -24,7 +29,7 @@ const NOTHING: Read<FollowFile> = { value: null, confirmed: true };
  */
 export function followOptions(
   github: GithubClient | null,
-  disk: MemoryDisk,
+  disk: FileDisk<SavedText>,
   repo: string,
 ) {
   return queryOptions({

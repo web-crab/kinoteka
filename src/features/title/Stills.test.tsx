@@ -164,11 +164,10 @@ it('a big frame that fails in every size gives way to w1280 alone, then to the i
   await waitFor(() => expect(v.querySelector('img')).not.toBeNull());
   const cell = v.querySelector('img')!.parentElement!;
   const big = () => cell.querySelector('img[src*="/w1280/"]');
-  // Каждая картинка пробуется дважды: с CORS и без него.
+  // Из набора — дважды: с CORS и без него.
   fireEvent.error(big()!);
   fireEvent.error(big()!);
-  expect(big()).toHaveAttribute('srcset', big()!.getAttribute('src'));
-  fireEvent.error(big()!);
+  expect(big()).not.toHaveAttribute('srcset');
   fireEvent.error(big()!);
   expect(big()).toBeNull();
   expect(cell.querySelector('svg')).not.toBeNull();

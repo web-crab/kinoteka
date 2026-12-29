@@ -38,17 +38,17 @@ export function AwardsChip(props: { awards: Awards }) {
  */
 export function PosterInfo(props: { card: Card }) {
   const { rating, top, awards } = props.card;
-  const heard = (
-    <span className="sr-only">
-      {typeof rating === 'number' && `рейтинг ${rating.toFixed(1)} `}
-      {rating === null && 'без оценки '}
-      {top && `№ ${top} в топе `}
-      {awards?.text}
-    </span>
-  );
+  const heard = [
+    typeof rating === 'number' && `рейтинг ${rating.toFixed(1)}`,
+    rating === null && 'без оценки',
+    top && `№ ${top} в топе`,
+    awards?.text,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <>
-      {heard}
+      <span className="sr-only">{heard}</span>
       {(rating !== undefined || top) && (
         <span
           aria-hidden="true"

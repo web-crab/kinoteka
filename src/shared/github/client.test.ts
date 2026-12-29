@@ -44,22 +44,30 @@ const headersOf = (call: Parameters<typeof globalThis.fetch>) =>
   call[1]?.headers as Record<string, string>;
 
 describe('pull', () => {
-  it('sends the auth headers, skips caches and decodes the content', async () => {
+  it('sends the auth headers, checks the cached copy and decodes the content', async () => {
     const { fetch, gh } = setup(contentsResponse('s1'));
-    const { catalog, sha } = await gh.pull();
+    const { catalog, sha } = (await gh.pull())!;
     expect(catalog.items[0]!.title).toBe('Матрица');
     expect(catalog.tags).toEqual(['пересмотреть']);
     expect(sha).toBe('s1');
     const call = fetch.mock.calls[0]!;
-    expect(String(call[0])).toMatch(
-      /^https:\/\/api\.github\.com\/repos\/me\/data\/contents\/data\.json\?t=\d+$/,
+    // Адрес всегда один: метка времени в нём каждый раз была бы новой записью кэша.
+    expect(String(call[0])).toBe(
+      'https://api.github.com/repos/me/data/contents/data.json',
     );
-    expect(call[1]?.cache).toBe('no-store');
+    expect(call[1]?.cache).toBe('no-cache');
     expect(headersOf(call)).toEqual({
       Authorization: 'Bearer tok',
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
     });
+  });
+
+  it('the sha already known: null, the content is not read', async () => {
+    const { gh } = setup(
+      json({ sha: 's1', encoding: 'base64', content: '~ not base64 ~' }),
+    );
+    await expect(gh.pull('s1')).resolves.toBeNull();
   });
 
   it('returns an empty catalog on 404', async () => {
@@ -98,7 +106,7 @@ describe('pull', () => {
       }),
       new Response(JSON.stringify(remote), { status: 200 }),
     );
-    const { catalog, sha } = await gh.pull();
+    const { catalog, sha } = (await gh.pull())!;
     expect(catalog.items[0]!.title).toBe('Матрица');
     expect(sha).toBe('s2');
     expect(headersOf(fetch.mock.calls[1]!).Accept).toBe(

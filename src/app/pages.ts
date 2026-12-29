@@ -4,7 +4,7 @@ import {
   useRouter,
   type AnyRouteMatch,
 } from '@tanstack/react-router';
-import { useState } from 'react';
+import { createContext, use, useState } from 'react';
 import type { CatalogPage, SimilarPage } from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
 import type { PersonRef } from '../shared/tmdb/map';
@@ -35,6 +35,15 @@ export function useHanded() {
   const [state] = useState(() => router.state.location.state);
   return state;
 }
+
+/** Куда встанет прокрутка страницы, которую рисуют: у каждого её места — новый объект. */
+export interface Start {
+  y: number;
+}
+
+/** Место от `Kept`: длинная сетка сразу рисует ряды, которые там будут на экране. */
+export const StartContext = createContext<Start>({ y: 0 });
+export const useStart = () => use(StartContext);
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */
 export function openTitleId(router: AppRouter): string | undefined {
@@ -73,7 +82,12 @@ function catalogPage(match: AnyRouteMatch | undefined): CatalogPage | null {
     case '/$status':
       return { at: 'list', status: match.params.status, search: match.search };
     case '/tag/$tag':
-      return { at: 'tag', tag: match.params.tag, search: match.search };
+      return {
+        at: 'tag',
+        tag: match.params.tag,
+        search: match.search,
+        step: match.context.step,
+      };
     case '/search':
       return { at: 'search', search: match.search };
     case '/top':

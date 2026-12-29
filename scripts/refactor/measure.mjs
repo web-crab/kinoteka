@@ -13,13 +13,13 @@ import {
   readFileSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { devAnswers, devDataDir } from '../../vite-plugins/devData.ts';
+import { unpack } from '../unpack.mjs';
 import { chromeVersion, differ, walk } from './scenario.mjs';
 
 const run = promisify(execFile);
@@ -71,11 +71,7 @@ async function measured(ref) {
   const work = mkdtempSync(join(tmpdir(), 'refactor-'));
   process.on('exit', () => rmSync(work, { recursive: true }));
   const [src, dist, site] = ['src', 'dist', 'site'].map((d) => join(work, d));
-  mkdirSync(src);
-  await run('sh', ['-c', `git archive ${sha} | tar -x -C '${src}'`], {
-    cwd: ROOT,
-  });
-  symlinkSync(join(ROOT, 'node_modules'), join(src, 'node_modules'));
+  await unpack(sha, src);
   const vite = (...args) =>
     run(
       process.execPath,

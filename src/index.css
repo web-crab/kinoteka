@@ -88,6 +88,18 @@
     --frame-height: calc(56.25vw + 40px);
     --frame-room: 35vw;
   }
+  /* Страница под открытой (`Kept`): не рисуется, а стили и раскладку браузер помнит, поэтому
+     ширина та же, что на виду: экран без левой колонки. */
+  .kept-under {
+    position: fixed;
+    inset: 0 0 auto;
+    content-visibility: hidden;
+  }
+  @media (min-width: 1024px) {
+    .kept-under {
+      left: 248px;
+    }
+  }
   /* Полоса у верха страницы, когда шапка прокручена: въезжает. */
   .page-bar {
     animation: page-bar-in 160ms ease-out;
@@ -209,7 +221,7 @@
 
 /* Вне слоёв, как и стиль html в index.html: слой он перебил бы. Диалог ложится и на место
    полосы прокрутки. */
-html:has(dialog[open]) {
+html[data-modal] {
   overflow: hidden;
   scrollbar-gutter: auto;
 }
@@ -258,10 +270,7 @@ html:has(dialog[open]) {
   transform: scaleX(0);
 }
 /* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
-body:has(> #loader:not(.out)) .carousel-bar {
-  animation-play-state: paused;
-}
-[inert] .carousel-bar {
+html[data-loading] .carousel-bar {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: no-preference) {

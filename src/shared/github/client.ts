@@ -14,7 +14,8 @@ export interface FileAnswer {
 }
 
 export interface GithubClient {
-  pull(): Promise<Pulled>;
+  /** Каталог; null — на GitHub тот же файл, чей sha уже известен (`known`), и он не читается. */
+  pull(known?: string | null): Promise<Pulled | null>;
   /**
    * imdb.json рядом с data.json — память, которую пишет ежемесячная сборка; null, пока файла
    * нет. С уже известным sha спрашивается только sha, не файл.
@@ -104,14 +105,14 @@ export function createGithubClient(opts: {
   };
 
   return {
-    async pull() {
-      const r = await request(`${url}?t=${Date.now()}`, {
-        headers: headers(),
-        cache: 'no-store',
-      });
+    async pull(known) {
+      // Копию из кэша браузер каждый раз сверяет с GitHub (ETag): тот же файл — 304 без
+      // содержимого, а не 200 КБ.
+      const r = await request(url, { headers: headers(), cache: 'no-cache' });
       if (r.status === 404) return { catalog: fix({}), sha: null };
       if (!r.ok) throw fail(r.status);
       const file = (await r.json()) as ContentsFile;
+      if (known && file.sha === known) return null;
       if (file.encoding === 'none') {
         // Файлы больше 1 МБ приходят без содержимого: просим сам файл.
         const raw = await request(`${url}?t=${Date.now()}`, {

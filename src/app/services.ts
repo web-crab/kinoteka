@@ -9,9 +9,12 @@ import {
   type CatalogStore,
 } from '../shared/sync/catalogStore';
 import {
+  idbDisk,
   idbMemoryDisk,
   inMemoryDisk,
-  type MemoryDisk,
+  type FileDisk,
+  type SavedMemory,
+  type SavedText,
 } from '../shared/memory/store';
 import { TmdbError } from '../shared/tmdb/client';
 import { diskCache } from './queryCache';
@@ -35,9 +38,9 @@ export interface Services {
   notify(text: string): void;
   queryClient: QueryClient;
   /** Память IMDb на устройстве: IndexedDB, в dev и тестах — память страницы. */
-  memoryDisk: MemoryDisk;
+  memoryDisk: FileDisk<SavedMemory>;
   /** follow.json на устройстве, так же. */
-  followDisk: MemoryDisk;
+  followDisk: FileDisk<SavedText>;
   /**
    * Копия кэша запросов, прочитанная из IndexedDB и дальше обновляемая; null — без
    * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики страниц
@@ -99,6 +102,8 @@ export function createServices(
     if (key === remoteKey) return;
     remoteKey = key;
     catalog.setRemote(backend.github(cfg));
+    // При старте — раньше первой отрисовки: каталог не ждёт, пока React нарисует страницу.
+    void catalog.refresh();
   };
   syncRemote();
   config.subscribe(syncRemote);
@@ -144,8 +149,8 @@ export function createServices(
       ])
     : null;
 
-  const followDisk = persist
-    ? idbMemoryDisk(backend.kvPrefix, 'follow')
+  const followDisk: FileDisk<SavedText> = persist
+    ? idbDisk(`${backend.kvPrefix}follow`)
     : inMemoryDisk();
 
   return {

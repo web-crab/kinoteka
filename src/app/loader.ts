@@ -28,7 +28,11 @@ const parts = (selector: string) => [
   ...(loader?.querySelectorAll<HTMLElement>(selector) ?? []),
 ];
 
-/** Через сколько миллисекунд доиграют анимации и переходы этих частей; длины знает CSS. */
+/**
+ * Через сколько миллисекунд доиграют анимации и переходы этих частей; длины знает CSS. Сколько
+ * прошло — по часам от начала: `currentTime` стоит на последнем кадре, и после долгой задачи
+ * собранный логотип ждал бы ещё до 100 мс. Начала нет — анимация ещё не пошла.
+ */
 const left = (selector: string) =>
   Math.max(
     0,
@@ -37,7 +41,9 @@ const left = (selector: string) =>
       .map(
         (move) =>
           Number(move.effect?.getComputedTiming().endTime ?? 0) -
-          Number(move.currentTime ?? 0),
+          (move.startTime == null
+            ? Number(move.currentTime ?? 0)
+            : performance.now() - Number(move.startTime)),
       ),
   );
 
@@ -73,8 +79,17 @@ export function stopWave(): number {
   return left('.ld-w');
 }
 
+/**
+ * Под загрузкой страница не прокручивается (`html[data-loading]` в index.html, там он стоит с
+ * начала). Атрибут, а не `html:has(#loader)`: `:has` браузер проверял бы на каждой вставке — у
+ * каждого нового ряда карточек — и после того, как загрузки давно нет.
+ */
+const hold = (on: boolean) =>
+  document.documentElement.toggleAttribute('data-loading', on);
+
 /** Логотип на экране; убранный (вышли из кинотеки) собирается заново. */
 function show(on: HTMLElement) {
+  hold(true);
   // Вход бывает нужен, и пока загрузка ещё тает: логотип проступает обратно.
   on.classList.remove('out');
   if (on.isConnected) return;
@@ -134,6 +149,7 @@ export async function hideLoader(services: Services): Promise<void> {
   // Тает спокойно: волна, которая ещё не началась, посреди ухода уже не побежит.
   stopWave();
   loader.classList.add('out');
+  hold(false);
   await sleep(GONE);
   if (turn === mine) loader.remove();
 }

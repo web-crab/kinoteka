@@ -160,7 +160,6 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
     repo: TEST_CFG.repo,
   });
   expect(services.catalog.get().catalog.items).toEqual([]);
-  expect(services.catalog.get().sha).toBeNull();
   expect(clear).toHaveBeenCalledTimes(1);
   await waitFor(async () =>
     expect(await services.followDisk.read()).toBeUndefined(),

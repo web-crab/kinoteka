@@ -93,12 +93,56 @@ function placeOf(
   return [null, null];
 }
 
-/** Карточка целиком из памяти по номеру TMDB, сразу и без запросов. */
+interface Options {
+  top?: KindFilter;
+  status?: Status | null;
+}
+
+/** Готовые карточки каждой записи из одной памяти: по одной на топ и список. */
+const made = new WeakMap<
+  Item,
+  { memory: Memory | null; cards: Map<string, Card> }
+>();
+
+/**
+ * Карточка целиком из памяти по номеру TMDB, сразу и без запросов. Из того же — та же самая:
+ * по ней `TitleCard` видит, что рисовать нечего, а открытый снова список её не собирает. У
+ * каждой страницы под открытой (`Kept`) карточка своя: одна на всех собиралась бы ими заново
+ * после каждой правки.
+ */
 export function toCard(
   item: Item,
   memory: Memory | null,
-  options: { top?: KindFilter; status?: Status | null } = {},
+  options: Options = {},
 ): Card {
+  const key = `${options.top} ${options.status}`;
+  let kept = made.get(item);
+  if (kept?.memory !== memory) {
+    kept = { memory, cards: new Map() };
+    made.set(item, kept);
+  }
+  const card = kept.cards.get(key) ?? makeCard(item, memory, options);
+  kept.cards.set(key, card);
+  return card;
+}
+
+/** Карточки с добавкой каждой карточки: по одной на добавку. */
+const extended = new WeakMap<Card, Map<string, Card>>();
+
+/**
+ * Карточка, на которой что-то стоит поверх (новость, срок полки). Из той же карточки с той же
+ * добавкой — та же самая, как у `toCard`: иначе любая правка каталога рисовала бы такие заново.
+ */
+export function cardWith(card: Card, more: Partial<Card>): Card {
+  let made = extended.get(card);
+  if (!made) extended.set(card, (made = new Map()));
+  const key = JSON.stringify(more);
+  const full = made.get(key) ?? { ...card, ...more };
+  made.set(key, full);
+  return full;
+}
+
+function makeCard(item: Item, memory: Memory | null, options: Options): Card {
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);
   const years = yearsOf(item.year, row?.ended);

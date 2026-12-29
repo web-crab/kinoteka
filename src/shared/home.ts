@@ -53,7 +53,7 @@ export function useHome(): Home {
     later: cards.filter(
       (c) => owned.has(c.item.id) && !unreleased.has(c.item.id),
     ),
-    unseen: top.cards.filter((c) => !owned.has(c.item.id)),
+    unseen: top.items.filter((i) => !owned.has(i.id)).map(top.cardOf),
     fresh: fresh.cards,
     now: new Date(),
     chance: (id) => chance(SEED, id),

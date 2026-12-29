@@ -1,17 +1,43 @@
 /**
- * The number of columns of a grid laid out by the browser, from its computed
- * `grid-template-columns` («236px 236px 236px» is three). Nothing laid out (jsdom, or not a
- * grid): 0.
+ * Сколько столбцов у сетки, разложенной браузером, по её вычисленному `grid-template-columns`
+ * («236px 236px 236px» — три). Раскладки нет (jsdom или не сетка) — 0.
  */
 export function columnsOf(template: string): number {
   if (!template || template === 'none') return 0;
   return template.trim().split(/\s+/).length;
 }
 
+/** Где лежат ряды сетки, все одной высоты. */
+export interface RowsLayout {
+  row: number;
+  /** Зазор между рядами. */
+  gap: number;
+  /** Где сетка начинается на странице. */
+  top: number;
+}
+
 /**
- * The rows of a grid to draw: those in sight with their margin, and the rows of the items
- * that must stay drawn wherever the page is (the focused card, the address's target), each
- * once, in order. An item not in the list (-1) or past its end keeps nothing.
+ * Первый и последний ряд сетки, видные на экране высоты `height` с прокруткой `y`, и ещё
+ * `spare` за каждым краем. Сетка вся выше или ниже экрана — её ближайший к нему ряд.
+ */
+export function rowsInSight(
+  { y, height }: { y: number; height: number },
+  { row, gap, top }: RowsLayout,
+  rows: number,
+  spare: number,
+): [from: number, to: number] {
+  if (!rows) return [0, -1];
+  const step = row + gap;
+  const inside = (index: number) => Math.min(Math.max(index, 0), rows - 1);
+  const first = inside(Math.floor((y - top - row) / step) + 1);
+  const last = inside(Math.ceil((y + height - top) / step) - 1);
+  return [inside(first - spare), inside(last + spare)];
+}
+
+/**
+ * Какие ряды рисовать: видные с запасом и ряды записей, которые остаются, где бы ни была
+ * страница (карточка в фокусе, цель адреса), каждый один раз, по порядку. Записи, которой в
+ * списке нет (-1) или которая за его концом, ряд не нужен.
  */
 export function rowsToDraw(
   inSight: readonly number[],

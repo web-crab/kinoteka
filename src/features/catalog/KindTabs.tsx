@@ -22,8 +22,8 @@ const EDGE = 16;
  * начинают ряд сначала. Не `scrollIntoView`: он сдвинул бы и страницу, которую «Назад» вернул
  * на место.
  */
-function showKind(kind: KindFilter) {
-  const tab = document.getElementById(`kind-tab-${kind}`);
+function showKind(ids: string, kind: KindFilter) {
+  const tab = document.getElementById(`${ids}-tab-${kind}`);
   const row = tab?.closest('[role=tablist]')?.parentElement;
   if (!tab || !row) return;
   const at = tab.getBoundingClientRect();
@@ -39,18 +39,23 @@ function showKind(kind: KindFilter) {
  * ряд, который листается (`KIND_ROW`).
  */
 export function KindTabs(props: {
+  /**
+   * Начало `id` вкладок и панели, у каждой страницы своё (`useId`): под открытой лежат
+   * спрятанные (`Kept`).
+   */
+  ids: string;
   now: KindFilter;
   /** Счётчики; без них — одни названия. */
   counts?: Record<KindFilter, number>;
   /** Параметры этой же страницы с другим типом. */
   search(kind: KindFilter): KindSearch;
 }) {
-  const { now } = props;
+  const { ids, now } = props;
   const navigate = useNavigate();
-  useLayoutEffect(() => showKind(now), [now]);
+  useLayoutEffect(() => showKind(ids, now), [ids, now]);
   return (
     <Tabs
-      idPrefix="kind"
+      idPrefix={ids}
       label="Тип"
       tabs={KIND_FILTERS.map(([key, name]) => ({
         key,
@@ -67,12 +72,17 @@ export function KindTabs(props: {
 }
 
 /** То, что под вкладками типов. */
-export function KindPanel(props: { kind: KindFilter; children: ReactNode }) {
+export function KindPanel(props: {
+  /** Как у `KindTabs`. */
+  ids: string;
+  kind: KindFilter;
+  children: ReactNode;
+}) {
   return (
     <div
-      id="kind-panel"
+      id={`${props.ids}-panel`}
       role="tabpanel"
-      aria-labelledby={`kind-tab-${props.kind}`}
+      aria-labelledby={`${props.ids}-tab-${props.kind}`}
     >
       {props.children}
     </div>
@@ -83,8 +93,9 @@ export function KindPanel(props: { kind: KindFilter; children: ReactNode }) {
  * Типы отдельным рядом под названием: у поиска и «Ждётся» нет ни порядка, ни фильтров. → с последнего
  * типа никуда не ведёт: иначе пульт уходил бы в карточку под ним.
  *
- * Метка (`id`, у каждой страницы своя) — для роутера: прокрутку элемента он переносит на
- * следующую страницу по его месту в разметке, и без метки ряд вставал бы туда, где стоял чужой.
+ * Метка (`id`) — для роутера, у каждой страницы своя и та же после перезагрузки (не `useId`):
+ * прокрутку элемента он переносит на следующую страницу по метке или по месту в разметке, и чужой
+ * ряд вставал бы туда, где стоял этот.
  */
 export function KindRow(props: { id: string; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);

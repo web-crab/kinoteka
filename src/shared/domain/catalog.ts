@@ -1,3 +1,4 @@
+import { replaceEqualDeep } from '@tanstack/react-query';
 import { follows } from '../follow/rule';
 import type { Catalog, Item, Kind, Media, Recipe, Status } from './types';
 
@@ -39,6 +40,25 @@ export function itemOf(c: Catalog, id: string): Item | undefined {
     ids.set(c, map);
   }
   return map.get(id);
+}
+
+/**
+ * Каталог `next`, в котором неизменившиеся записи — те же объекты, что в `prev`; не изменилось
+ * ничего — сам `prev`. Правка и ответ GitHub приходят полной копией, а карточки узнают запись
+ * по ссылке: без этого любая правка рисовала бы заново каждый список.
+ */
+export function keepSame(prev: Catalog, next: Catalog): Catalog {
+  // По id, а не по месту: удалённая запись сдвигает все после неё.
+  const items = next.items.map((item) =>
+    replaceEqualDeep(itemOf(prev, item.id), item),
+  );
+  const changed =
+    items.length !== prev.items.length ||
+    items.some((item, i) => item !== prev.items[i]);
+  // Массив записей не отдаётся сравнению по местам: оно скопировало бы сдвинутые.
+  return changed
+    ? { ...next, items }
+    : replaceEqualDeep(prev, { ...next, items: prev.items });
 }
 
 /**

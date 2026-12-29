@@ -71,7 +71,7 @@ export function paletteInHtml(): Plugin {
   };
 }
 
-/** Заранее открывает соединения: с CDN постеров, а на настоящем бэкенде и с API TMDB. */
+/** Заранее открывает соединения: с CDN постеров, а на настоящем бэкенде — с API TMDB и GitHub. */
 export function preconnect(): Plugin {
   let hosts: string[] = [];
   return {
@@ -81,7 +81,7 @@ export function preconnect(): Plugin {
       if (config.env.VITE_IMAGES === 'cdn')
         hosts.push('https://image.tmdb.org');
       if (config.env.VITE_BACKEND === 'real') {
-        hosts.push('https://api.themoviedb.org');
+        hosts.push('https://api.themoviedb.org', 'https://api.github.com');
       }
     },
     transformIndexHtml(): HtmlTagDescriptor[] {

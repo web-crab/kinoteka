@@ -9,7 +9,7 @@ import { CatalogScreen } from '../features/catalog/CatalogScreen';
 import { Header } from '../features/catalog/Header';
 import { PersonPage } from '../features/person/PersonPage';
 import { SimilarPage } from '../features/title/SimilarPage';
-import { pathOf } from '../shared/domain/place';
+import { pathOf, renames, unfolds } from '../shared/domain/place';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
 import { Kept } from './Kept';
@@ -22,10 +22,10 @@ import { useAutoRefresh } from './useAutoRefresh';
 
 /**
  * Колонка и страница адреса рядом с ней. Каталог, похожее и человек рисуются здесь, а не
- * маршрутом: последняя страница каждого вида спрятана, пока открыта другая (`Kept`).
- * Порознь, а не одной: «список → фильм → актёр → „Назад“ → „Назад“» возвращается в тот же
- * список. Фильм и настройки рисует их маршрут. Без ключей на
- * месте всего этого — вход (`AuthGate`).
+ * маршрутом: последняя страница каждого вида, а у каталога три, спрятана, пока открыта другая
+ * (`Kept`). Порознь, а не одной: «список → фильм → актёр → „Назад“ → „Назад“» возвращается в
+ * тот же список. Фильм и настройки рисует их маршрут. Без ключей на месте всего этого — вход
+ * (`AuthGate`).
  */
 export function Shell() {
   useAutoRefresh();
@@ -37,10 +37,21 @@ export function Shell() {
       <AuthGate>
         <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
           <Header />
-          <Kept now={catalog} pathOf={pathOf}>
+          <Kept
+            now={catalog}
+            max={3}
+            pathOf={pathOf}
+            moved={renames}
+            still={unfolds}
+          >
             {(page) => <CatalogScreen page={page} />}
           </Kept>
-          <Kept now={similar} pathOf={({ media, id }) => `${media}/${id}`}>
+          <Kept
+            now={similar}
+            still={(a, b) =>
+              a.media === b.media && a.id === b.id && a.visit === b.visit
+            }
+          >
             {(page) => (
               <SimilarPage
                 key={`${page.media}/${page.id}/${page.visit}`}
@@ -48,7 +59,7 @@ export function Shell() {
               />
             )}
           </Kept>
-          <Kept now={person} pathOf={({ id }) => String(id)}>
+          <Kept now={person} still={(a, b) => a.id === b.id}>
             {(person) => <PersonPage key={person.id} {...person} />}
           </Kept>
           <Outlet />

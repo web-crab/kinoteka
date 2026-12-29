@@ -1,4 +1,5 @@
 import { Tag } from 'lucide-react';
+import { useId } from 'react';
 import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
@@ -53,6 +54,7 @@ function CatalogList(props: {
   const { catalog } = useCatalog();
   const { status, tag, search } = props;
   const kind = kindOf(search);
+  const ids = useId();
   // Записи всех типов: шапка считает все. В списке тега записи из всех списков, и каждая
   // карточка говорит, из какого она.
   const { cards: all } = useCards(visibleItems(catalog, { status, tag }), {
@@ -66,6 +68,8 @@ function CatalogList(props: {
   return (
     <>
       <ListHead
+        ids={ids}
+        row={status ?? `tag/${tag}`}
         title={
           // На телефоне список уже назван нижней полосой, и название видно только при нуле:
           // пустая страница объясняет себя сама; список тега назван только здесь.
@@ -93,7 +97,7 @@ function CatalogList(props: {
             : 'Его удалили или переименовали'}
         </EmptyState>
       ) : (
-        <KindPanel kind={kind}>
+        <KindPanel ids={ids} kind={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
           ) : (
@@ -120,16 +124,18 @@ function SearchPage(props: { search: FindSearch }) {
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
+  const ids = useId();
   return (
     <>
       <PlaceTitle name="Поиск" />
       <KindRow id="kind-search">
         <KindTabs
+          ids={ids}
           now={kind}
           search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
         />
       </KindRow>
-      <KindPanel kind={kind}>
+      <KindPanel ids={ids} kind={kind}>
         {search.query ? (
           <SearchResults search={search} all={all} />
         ) : (

@@ -1,6 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
-import { addTag, fix, setStatus, toggleTag } from '../domain/catalog';
+import {
+  addTag,
+  fix,
+  removeItem,
+  setStatus,
+  toggleTag,
+} from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient, type Pulled } from '../github/client';
 import { createKv, type Kv } from '../storage/kv';
@@ -17,6 +23,8 @@ class FakeRemote implements GithubClient {
   sha: string | null;
   version = 1;
   pulls = 0;
+  /** Pulls that brought the file: its sha was not the one known. */
+  reads = 0;
   pushes: { catalog: Catalog; sha: string | null; message: string }[] = [];
   pullErrors: unknown[] = [];
   pushErrors: unknown[] = [];
@@ -43,9 +51,11 @@ class FakeRemote implements GithubClient {
     return null;
   }
 
-  async pull(): Promise<Pulled> {
+  async pull(known?: string | null): Promise<Pulled | null> {
     this.pulls++;
     if (this.pullErrors.length) throw this.pullErrors.shift();
+    if (known && known === this.sha) return null;
+    this.reads++;
     return { catalog: structuredClone(this.catalog), sha: this.sha };
   }
 
@@ -189,7 +199,6 @@ describe('change', () => {
     ]);
     expect(store.get()).toEqual({
       catalog: remote.catalog,
-      sha: 's2',
 
       unsaved: 0,
       firstIds: new Set(elsewhere.items.map((i) => i.id)),
@@ -346,13 +355,13 @@ describe('change', () => {
     elsewhere.items = elsewhere.items.slice(0, 2);
     const remote = new FakeRemote(elsewhere, 's1');
     remote.pullErrors = [new GithubError(401, 'GitHub не принял токен')];
-    const { store, notes } = setup({ saved: catalog(), remote });
+    const { store, kv, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
     expect(notes).toEqual(['GitHub не принял токен']);
     expect(remote.pushes).toHaveLength(0);
     expect(store.get().catalog.items).toHaveLength(2);
-    expect(store.get().sha).toBe('s1');
+    expect(kv.get('sha', null)).toBe('s1');
     expect(store.get().unsaved).toBe(1);
   });
 
@@ -427,7 +436,6 @@ describe('change', () => {
     hold.resolve();
     await store.idle();
     expect(store.get().catalog).toEqual({ items: [], tags: [] });
-    expect(store.get().sha).toBeNull();
   });
 
   it('a save on its way at a logout still ends, even over a change made elsewhere', async () => {
@@ -459,12 +467,68 @@ describe('refresh', () => {
     await store.refresh();
     expect(store.get()).toEqual({
       catalog: elsewhere,
-      sha: 's7',
       unsaved: 0,
       firstIds: new Set(elsewhere.items.map((i) => i.id)),
     });
     expect(kv.get('data', null)).toEqual(elsewhere);
     expect(kv.get('sha', null)).toBe('s7');
+  });
+
+  it('the same file on GitHub: nobody is told, nothing is written', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store, kv } = setup({ saved: catalog(), savedSha: 's1', remote });
+    const write = vi.spyOn(kv, 'set');
+    const { catalog: shown } = store.get();
+    await store.refresh();
+    // Первый ответ — новость и сам по себе: каталог с GitHub, а не только с устройства.
+    expect(store.get().firstIds?.size).toBe(shown.items.length);
+    expect(store.get().catalog).toBe(shown);
+    const before = store.get();
+    const told = vi.fn();
+    store.subscribe(told);
+    await store.refresh();
+    expect(remote.reads).toBe(0);
+    expect(store.get()).toBe(before);
+    expect(told).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('after a save its own file is the one known', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1', remote });
+    store.change(addTag('movie:603', 'новый'), 'm1');
+    await store.idle();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('новый');
+    const saved = store.get();
+    await store.refresh();
+    expect(store.get()).toBe(saved);
+  });
+
+  it('a copy that did not fit on the device is not taken for the file', async () => {
+    const remote = new FakeRemote(catalog(), 's2');
+    const { store, kv } = setup({
+      saved: { items: [], tags: [] },
+      savedSha: 's1',
+      remote,
+    });
+    const set = kv.set;
+    vi.spyOn(kv, 'set').mockImplementation(
+      (key, value) => key !== 'data' && set(key, value),
+    );
+    await store.refresh();
+    const again = createCatalogStore({ kv, notify: () => {} });
+    again.setRemote(remote);
+    await again.refresh();
+    expect(again.get().catalog).toEqual(remote.catalog);
+  });
+
+  it('a change made without a token gives way to the file once there is one', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1' });
+    store.change(addTag('movie:603', 'местный'), 'm1');
+    store.setRemote(remote);
+    await store.refresh();
+    expect(store.get().catalog).toEqual(remote.catalog);
   });
 
   it('failure keeps the saved catalog and notifies the error', async () => {
@@ -479,7 +543,6 @@ describe('refresh', () => {
     await store.refresh();
     expect(store.get()).toEqual({
       catalog: catalog(),
-      sha: 's0',
       unsaved: 0,
     });
     expect(notes).toEqual(['Нет связи с GitHub']);
@@ -488,8 +551,32 @@ describe('refresh', () => {
   it('does nothing without a remote', async () => {
     const { store, notes } = setup({ saved: catalog(), savedSha: 's0' });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', unsaved: 0 });
+    expect(store.get()).toEqual({ catalog: catalog(), unsaved: 0 });
     expect(notes).toEqual([]);
+  });
+});
+
+// Карточки узнают запись по ссылке: новый объект на каждую правку рисовал бы весь список.
+describe('identity', () => {
+  it('a change renews only its own title; the save that follows, nothing', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = setup({ saved: catalog(), savedSha: 's1', remote });
+    const before = store.get().catalog;
+    store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
+    const changed = store.get().catalog;
+    const renewed = changed.items.filter((item, i) => item !== before.items[i]);
+    expect(renewed.map((i) => i.id)).toEqual(['movie:603']);
+    await store.idle();
+    expect(store.get().catalog).toBe(changed);
+  });
+
+  it('a removed title leaves the others as they are', () => {
+    const { store } = setup({ saved: catalog() });
+    const [, ...rest] = store.get().catalog.items;
+    store.change(removeItem('movie:603'), 'delete: Матрица');
+    const left = store.get().catalog.items;
+    expect(left).toHaveLength(rest.length);
+    expect(left.every((item, i) => item === rest[i])).toBe(true);
   });
 });
 
@@ -498,7 +585,6 @@ describe('reset', () => {
     const { store, kv } = setup({ saved: catalog(), savedSha: 's0' });
     store.reset();
     expect(store.get().catalog).toEqual({ items: [], tags: [] });
-    expect(store.get().sha).toBeNull();
     expect(kv.get('data', null)).toEqual({ items: [], tags: [] });
     expect(kv.get('sha', 'x')).toBeNull();
   });
@@ -567,7 +653,6 @@ describe('reopened', () => {
     expect(remote.pushes).toEqual([]);
     expect(store.get()).toMatchObject({
       catalog: remote.catalog,
-      sha: remote.sha,
       unsaved: 0,
     });
   });

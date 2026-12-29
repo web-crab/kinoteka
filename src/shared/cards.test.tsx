@@ -79,15 +79,15 @@ it('useCards without a memory: ready, no score at all', async () => {
   expect(result.current.cards[0]!.rating).toBeUndefined();
 });
 
-it('useTop: the top as cards, numbered in it, own titles with their lists; nobody asked', async () => {
+it('useTop: the top by places, its cards numbered in it, own titles with their lists; nobody asked', async () => {
   const { wrapper, tmdbAsked } = setup();
   const { result } = renderHook(() => useTop('cartoon'), { wrapper });
   // Память ещё читается: не «Топы ещё не собраны».
-  expect(result.current).toMatchObject({ cards: [], missing: false });
-  await waitFor(() => expect(result.current.cards).toHaveLength(250));
-  const { cards } = result.current;
-  expect(cards[10]).toMatchObject({ top: 11, status: 'later' });
-  expect(cards[10]!.item.id).toBe('movie:129');
+  expect(result.current).toMatchObject({ items: [], missing: false });
+  await waitFor(() => expect(result.current.items).toHaveLength(250));
+  const { items, cardOf } = result.current;
+  expect(items[10]!.id).toBe('movie:129');
+  expect(cardOf(items[10]!)).toMatchObject({ top: 11, status: 'later' });
   expect(result.current.missing).toBe(false);
   expect(tmdbAsked).not.toHaveBeenCalled();
 });
@@ -96,7 +96,7 @@ it('useTop without a memory: no cards, missing', async () => {
   const { wrapper } = setup({ gh: '' });
   const { result } = renderHook(() => useTop('all'), { wrapper });
   await waitFor(() => expect(result.current.missing).toBe(true));
-  expect(result.current.cards).toEqual([]);
+  expect(result.current.items).toEqual([]);
 });
 
 it("useTitleCard: the window's card with its Emmys; none without a record", async () => {

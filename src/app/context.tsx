@@ -6,21 +6,26 @@ import type { CatalogState } from '../shared/sync/catalogStore';
 import type { Services } from './services';
 
 const ServicesContext = createContext<Services | null>(null);
+const CfgContext = createContext<Cfg | null>(null);
 const CatalogContext = createContext<CatalogState | null>(null);
 
 /**
- * Сервисы и состояние каталога. На каталог подписан сам провайдер, а не каждый экран: у
- * спрятанной страницы (`Kept`) подписок нет, а контекст до неё доходит. Правка на странице
- * фильма перерисовывает список под ней заранее, а не на «Назад».
+ * Сервисы, настройки и состояние каталога. На настройки и каталог подписан сам провайдер, а не
+ * каждый экран: у спрятанной страницы (`Kept`) подписок нет, а контекст до неё доходит. Правка
+ * на странице фильма перерисовывает список под ней заранее, а не на «Назад», и неудачный поиск
+ * спрашивает TMDB уже новым ключом.
  */
 export function ServicesProvider(props: {
   services: Services;
   children: ReactNode;
 }) {
-  const catalog = useStore(props.services.catalog);
   return (
     <ServicesContext value={props.services}>
-      <CatalogContext value={catalog}>{props.children}</CatalogContext>
+      <CfgContext value={useStore(props.services.config)}>
+        <CatalogContext value={useStore(props.services.catalog)}>
+          {props.children}
+        </CatalogContext>
+      </CfgContext>
     </ServicesContext>
   );
 }
@@ -32,7 +37,9 @@ export function useServices(): Services {
 }
 
 export function useCfg(): Cfg {
-  return useStore(useServices().config);
+  const cfg = use(CfgContext);
+  if (!cfg) throw new Error('ServicesProvider is missing');
+  return cfg;
 }
 
 export function useCatalog(): CatalogState {

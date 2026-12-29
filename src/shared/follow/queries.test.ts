@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import type { GithubClient } from '../github/client';
-import { inMemoryDisk } from '../memory/store';
+import { inMemoryDisk, type SavedText } from '../memory/store';
 import type { FollowFile } from './job';
 import { followOptions } from './queries';
 
@@ -20,11 +20,13 @@ const githubWith = (follow: GithubClient['follow']): GithubClient => ({
   follow: vi.fn(follow),
 });
 
-const fetchFollow = (github: GithubClient | null, disk = inMemoryDisk()) =>
-  new QueryClient().fetchQuery(followOptions(github, disk, 'x/y'));
+const fetchFollow = (
+  github: GithubClient | null,
+  disk = inMemoryDisk<SavedText>(),
+) => new QueryClient().fetchQuery(followOptions(github, disk, 'x/y'));
 
 const diskWith = async (ago: number, text = JSON.stringify(OLD)) => {
-  const disk = inMemoryDisk();
+  const disk = inMemoryDisk<SavedText>();
   await disk.write({ sha: 's1', checked: Date.now() - ago, text });
   return disk;
 };

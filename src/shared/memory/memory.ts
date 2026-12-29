@@ -1,8 +1,8 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
 import {
-  personLaurels,
   sortPersonAwards,
   toAward,
+  toAwards,
   type Award,
   type AwardName,
   type Awards,
@@ -13,6 +13,7 @@ import type { PrizesFile } from './globes';
 import {
   readPersonPrizes,
   readRow,
+  rowOf,
   titleKey,
   unpackTitles,
   type PackedTitles,
@@ -79,7 +80,7 @@ export interface Memory {
   personAwards(imdb: string): PersonAward[];
   /** Они же одним числом, для карточки: по номеру TMDB, другого она не знает; null — нет. */
   personLaurels(tmdb: number): Awards | null;
-  /** 250 лучших каждого типа и всех («Всё»), лучшие первыми, записями каталога. */
+  /** По 250 лучших каждого типа и всех вместе («Всё»), лучшие первыми, записями каталога. */
   tops: Record<KindFilter, Item[]>;
   /** Место записи в топе по её полному id, первое — 1; null — её там нет. */
   place(top: KindFilter, title: Pick<Item, 'id'>): number | null;
@@ -127,9 +128,9 @@ function prizeOf(
 function personPrizes(
   name: AwardName,
   file: PrizesFile | undefined,
-  nm: number,
+  words: string | undefined,
 ): PersonAward[] {
-  return readPersonPrizes(file?.people?.[nm] ?? '').flatMap((p) => {
+  return readPersonPrizes(words ?? '').flatMap((p) => {
     const category = file?.cats[p.cat];
     if (!category) return [];
     const work = p.work && {
@@ -166,13 +167,99 @@ const toRecord = (e: TopEntry, kind: Kind): Item => {
   };
 };
 
-/** Память из файла, как его отдаёт JSON; null — файл другого вида. */
-export function readMemory(raw: unknown): Memory | null {
-  if (!isFile(raw)) return null;
-  const tables: Record<Media, TitleTable> = {
-    movie: unpackTitles(raw.titles.movie),
-    tv: unpackTitles(raw.titles.tv),
+/** Премии в том порядке, в каком их числа стоят в `LaurelTable`. */
+const PRIZES = ['oscar', 'emmy', 'globe'] as const;
+
+/**
+ * Числа для лавров на карточках людей: номера TMDB по возрастанию и у каждого по числу на
+ * премию — победы, а без них номинации со знаком минус.
+ */
+interface LaurelTable {
+  ids: Uint32Array;
+  counts: Int16Array;
+}
+
+function countLaurels(
+  known: Record<string, number>,
+  people: People,
+): LaurelTable {
+  // Ключи-числа перечисляются по возрастанию: так их и ждёт `rowOf`.
+  const entries = Object.entries(known);
+  return {
+    ids: Uint32Array.from(entries, ([tmdb]) => Number(tmdb)),
+    counts: Int16Array.from(
+      entries.flatMap(([, nm]) =>
+        PRIZES.map((name) => {
+          const prizes = readPersonPrizes(people[name]?.[nm] ?? '');
+          return prizes.filter((p) => p.won).length || -prizes.length;
+        }),
+      ),
+    ),
   };
+}
+
+/** Награды людей трёх премий, каждая со своим фильмом; нужны только странице человека. */
+type People = Partial<Record<AwardName, PrizesFile['people']>>;
+/** Остальное, кроме строк записей: премии без людей и топы. */
+type Rest = Pick<MemoryFile, 'oscars' | 'globes' | 'emmys' | 'tops'>;
+
+/**
+ * Память, как её держит устройство: файл разбирается один раз, когда приходит (раз в месяц), а
+ * каждый старт читает готовое. Столбцы записей — массивами чисел: их браузер отдаёт копией
+ * байтов. Премии и топы — текстом JSON, люди — отдельным: его читает первая страница человека, а
+ * карточке хватает чисел (`laurels`).
+ */
+export interface DeviceMemory {
+  /** Растёт, когда меняется этот вид или то, что кладёт в него `packMemory`. */
+  v: 2;
+  tables: Record<Media, TitleTable>;
+  rest: string;
+  people: string;
+  laurels: LaurelTable;
+}
+
+export const isDeviceMemory = (m: unknown): m is DeviceMemory =>
+  isRecord(m) && m.v === 2;
+
+const withoutPeople = (file: PrizesFile | undefined) =>
+  file && { cats: file.cats, titles: file.titles };
+
+/** Файл с GitHub в вид для устройства; null — файл другого вида. */
+export function packMemory(raw: unknown): DeviceMemory | null {
+  if (!isFile(raw)) return null;
+  const { titles, oscars, globes, emmys, tops } = raw;
+  const known = hasCategories(oscars) ? oscars : undefined;
+  const rest: Rest = {
+    oscars: known ? withoutPeople(known)! : oscars,
+    globes: withoutPeople(globes),
+    emmys: withoutPeople(emmys),
+    tops,
+  };
+  const people: People = {
+    oscar: known?.people,
+    globe: globes?.people,
+    emmy: emmys?.people,
+  };
+  return {
+    v: 2,
+    tables: { movie: unpackTitles(titles.movie), tv: unpackTitles(titles.tv) },
+    rest: JSON.stringify(rest),
+    people: JSON.stringify(people),
+    laurels: countLaurels(raw.people ?? {}, people),
+  };
+}
+
+/** Память прямо из файла. */
+export function readMemory(raw: unknown): Memory | null {
+  const packed = packMemory(raw);
+  return packed && openMemory(packed);
+}
+
+/** Память из того, что лежит на устройстве. */
+export function openMemory(device: DeviceMemory): Memory {
+  const { tables, laurels } = device;
+  const raw = JSON.parse(device.rest) as Rest;
+  let people: People | undefined;
   const oscars = raw.oscars;
   const four = Object.fromEntries(
     KINDS.map((k) => [k, raw.tops[k].map((e) => toRecord(e, k))]),
@@ -186,11 +273,6 @@ export function readMemory(raw: unknown): Memory | null {
       return item ? [item] : [];
     }),
   };
-  const prizesOf = (nm: number): PersonAward[] => [
-    ...personPrizes('oscar', hasCategories(oscars) ? oscars : undefined, nm),
-    ...personPrizes('emmy', raw.emmys, nm),
-    ...personPrizes('globe', raw.globes, nm),
-  ];
   // Места топа по id: собираются, когда карточка спросит впервые.
   const places = new Map<KindFilter, Map<string, number>>();
   return {
@@ -206,11 +288,29 @@ export function readMemory(raw: unknown): Memory | null {
     },
     personAwards(imdb) {
       const nm = Number(/^nm(\d+)$/.exec(imdb)?.[1]);
-      return nm ? sortPersonAwards(prizesOf(nm)) : [];
+      if (!nm) return [];
+      const { oscar, emmy, globe } = (people ??= JSON.parse(
+        device.people,
+      ) as People);
+      return sortPersonAwards([
+        ...personPrizes(
+          'oscar',
+          hasCategories(oscars) ? oscars : undefined,
+          oscar?.[nm],
+        ),
+        ...personPrizes('emmy', raw.emmys, emmy?.[nm]),
+        ...personPrizes('globe', raw.globes, globe?.[nm]),
+      ]);
     },
     personLaurels(tmdb) {
-      const nm = raw.people?.[tmdb];
-      return nm ? personLaurels(prizesOf(nm)) : null;
+      const at = rowOf(laurels, tmdb) * PRIZES.length;
+      if (at < 0) return null;
+      return toAwards(
+        PRIZES.flatMap((name, i) => {
+          const n = laurels.counts[at + i]!;
+          return n ? [toAward(name, n > 0, Math.abs(n))] : [];
+        }),
+      );
     },
     tops,
     place(top, title) {
