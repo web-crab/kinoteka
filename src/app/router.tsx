@@ -43,9 +43,7 @@ const BASE = import.meta.env.BASE_URL;
 /** Оболочка сайта: колонка, страницы, вход и сообщения. */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Shell,
-  // Упала сама оболочка. Страницы ловят своё сами: каталог, похожее и человек — в `Kept`,
-  // фильм и настройки — маршрутом. Общего `defaultErrorComponent` нет нарочно: с ним кадры и
-  // трейлер, упав, рисовали бы ошибку под страницей фильма, а не вместо неё.
+  // Упала сама оболочка; у страниц границы свои.
   errorComponent: PageError,
 });
 

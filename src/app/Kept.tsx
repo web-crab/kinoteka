@@ -82,7 +82,7 @@ export function Kept<T>(props: {
     <Activity mode={now === null ? 'hidden' : 'visible'}>
       <Place path={props.pathOf(last)} y={saved?.scrollY ?? 0} />
       <Focus>
-        {/* Своя у каждой: спрятанная, упав, не трогает открытую. Ушли или вернулись — рисуется снова. */}
+        {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
         <CatchBoundary getResetKey={() => now} errorComponent={PageError}>
           {props.children(last)}
         </CatchBoundary>
