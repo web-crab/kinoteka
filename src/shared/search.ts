@@ -6,6 +6,7 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { useCatalog } from '../app/context';
+import { itemOf } from './domain/catalog';
 import { kindMatches, searchCatalog } from './domain/filters';
 import { splitYear } from './domain/query';
 import type { Item, KindFilter } from './domain/types';
@@ -17,16 +18,9 @@ import type { TmdbSearchResponse } from './tmdb/types';
 
 const HOUR = 60 * 60 * 1000;
 
-/** Прочитанные страницы одним ответом; кого TMDB повторяет — один раз. */
-function found(data: InfiniteData<TmdbSearchResponse>) {
-  const { items, people } = searchResults({
-    results: data.pages.flatMap((p) => p.results),
-  });
-  const once = <T extends { id: unknown }>(list: T[]) => [
-    ...new Map(list.map((x) => [x.id, x])).values(),
-  ];
-  return { items: once(items), people: once(people) };
-}
+/** Одна на все отрисовки: Query не разбирает тот же ответ заново. */
+const found = (data: InfiniteData<TmdbSearchResponse>) =>
+  searchResults(...data.pages);
 
 function searchOptions(tmdb: TmdbClient | null, q: string) {
   return infiniteQueryOptions({
@@ -64,17 +58,12 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
 export interface Search {
   query: string;
   /**
-   * false, пока идёт пауза набора или ответ TMDB: `items`, `found` и `people` были бы от
-   * другого запроса, поэтому до тех пор пусты.
+   * false, пока идёт пауза набора или ответ TMDB: `found` и `people` были бы от другого
+   * запроса, поэтому до тех пор пусты.
    */
   current: boolean;
   /** Свои записи по запросу и типу. */
   own: readonly Item[];
-  /**
-   * Всё, что нашёл TMDB, любого типа; своя запись — такая, как в каталоге. Вместе со своими
-   * их считают вкладки типов, каждую один раз.
-   */
-  items: readonly Item[];
   /**
    * Найденное TMDB этого типа, в его порядке. Своя запись среди них — запись каталога на
    * своём месте, поэтому сохранение отсюда ничего не сдвигает.
@@ -88,8 +77,12 @@ export interface Search {
   error: Error | null;
 }
 
-/** Что нашёл TMDB: своя запись — такой, какая она в каталоге; любого типа. */
-function useFound(q: string) {
+/**
+ * Поиск по запросу: своё — сразу, TMDB — с двух букв и после паузы набора (уже спрошенное,
+ * при возврате из списка, — тоже сразу). Год в конце («дюна 1984») уходит в TMDB ещё и
+ * отдельно от текста: вышедшее в тот год стоит первым.
+ */
+export function useSearch(q: string, kd: KindFilter): Search {
   const { catalog } = useCatalog();
   const tmdb = useTmdb();
   const client = useQueryClient();
@@ -101,29 +94,15 @@ function useFound(q: string) {
   const enabled = tmdb !== null && asked.length >= 2;
   const answer = useInfiniteQuery(searchOptions(enabled ? tmdb : null, asked));
   const current = asked === query && !(enabled && answer.isPending);
-  const mine = new Map(catalog.items.map((i) => [i.id, i]));
-  const items =
-    current && enabled
-      ? (answer.data?.items ?? []).map((i) => mine.get(i.id) ?? i)
-      : [];
-  return { query, current, enabled, answer, items };
-}
-
-/**
- * Поиск по запросу: своё — сразу, TMDB — с двух букв и после паузы набора (уже спрошенное,
- * при возврате из списка, — тоже сразу). Год в конце («дюна 1984») уходит в TMDB ещё и
- * отдельно от текста: вышедшее в тот год стоит первым.
- */
-export function useSearch(q: string, kd: KindFilter): Search {
-  const { catalog } = useCatalog();
-  const { query, current, enabled, answer, items } = useFound(q);
+  const data = current && enabled ? answer.data : undefined;
   return {
     query,
     current,
     own: searchCatalog(catalog.items, query, kd),
-    items,
-    found: items.filter((i) => kindMatches(i, kd)),
-    people: current && enabled ? (answer.data?.people ?? []) : [],
+    found: (data?.items ?? [])
+      .map((i) => itemOf(catalog, i.id) ?? i)
+      .filter((i) => kindMatches(i, kd)),
+    people: data?.people ?? [],
     more:
       current && enabled && answer.hasNextPage
         ? () => void answer.fetchNextPage()
