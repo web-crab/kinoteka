@@ -831,7 +831,7 @@
       { armGone: true, watch: watch },
     );
   }
-  /** Фильм топа, который заход ещё не открывал. У всех заходов фильмы одни. */
+  /** Фильм топа по его месту. У всех заходов фильмы одни, у каждого шага свои. */
   async function openTop(k, dwell) {
     scrollTo(0, 0);
     await settle(800);
@@ -1594,7 +1594,8 @@
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {
       await goTop();
-      return [await openTop(0, 0), await openTop(1, 0), await openTop(2, 0)];
+      // Не первые три: их открывает «окно фильма», а стрелки доходят до пятого, и ответ был бы в кэше.
+      return [await openTop(5, 0), await openTop(6, 0), await openTop(7, 0)];
     },
   };
 
