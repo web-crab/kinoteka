@@ -14,11 +14,19 @@ export function PersonPhoto(props: {
   sizes: string;
   className?: string;
   imgClassName?: string;
+  /** Пока качается крупный файл, под ним стоит мелкий: у карточки он уже загружен. */
+  smallFirst?: boolean;
 }) {
   const { backend } = useServices();
   const { photo, sex } = props.person;
   const none = (
     <Placeholder of={sex ?? 'person'} className={props.imgClassName} />
+  );
+  // Размеры людей у TMDB: 185×278, затем 421×632.
+  const small = backend.imageUrl(photo, 'w185');
+  const picture = cx(
+    'absolute inset-0 size-full object-contain',
+    props.imgClassName,
   );
   return (
     <span
@@ -30,19 +38,23 @@ export function PersonPhoto(props: {
       )}
     >
       {photo ? (
-        <TmdbImage
-          src={backend.imageUrl(photo, 'w185')}
-          // Размеры людей у TMDB: 185×278, затем 421×632. Карточке хватило бы меньшего, но со
-          // своим файлом шапка страницы человека ждала бы второй загрузки того же фото. w185 —
-          // запасной.
-          srcSet={`${backend.imageUrl(photo, 'h632')} 421w`}
-          sizes={props.sizes}
-          fallback={none}
-          className={cx(
-            'absolute inset-0 size-full object-contain',
-            props.imgClassName,
+        <>
+          {props.smallFirst && (
+            <img
+              src={small}
+              alt=""
+              crossOrigin="anonymous"
+              className={picture}
+            />
           )}
-        />
+          <TmdbImage
+            src={small}
+            srcSet={`${small} 185w, ${backend.imageUrl(photo, 'h632')} 421w`}
+            sizes={props.sizes}
+            fallback={none}
+            className={picture}
+          />
+        </>
       ) : (
         none
       )}
