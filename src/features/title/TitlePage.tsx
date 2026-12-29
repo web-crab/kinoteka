@@ -45,6 +45,7 @@ import { AwardsPanel } from './AwardsPanel';
 import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
 import { HeadPoster } from './HeadPoster';
+import { ReviewsButton } from './Reviews';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
 import { Similar } from './Similar';
@@ -344,6 +345,7 @@ export function TitlePage(props: {
                   <Score value={card?.rating} />
                   {place && <TopPlate top={place} />}
                   {data?.trailer && <TrailerButton media={media} id={id} />}
+                  {data?.imdb && <ReviewsButton media={media} id={id} />}
                   {data && base && <RezkaLink title={base.title} />}
                 </div>
               </div>

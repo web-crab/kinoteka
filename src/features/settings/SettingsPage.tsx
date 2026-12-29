@@ -4,6 +4,7 @@ import { useCatalog, useCfg, useServices } from '../../app/context';
 import { useBack } from '../../app/pages';
 import { commitMessage } from '../../shared/domain/catalog';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
+import { kinopoiskKeyOf, setKinopoiskKey } from '../../shared/domain/kinopoisk';
 import { rezkaHost, rezkaOf, setRezka } from '../../shared/domain/rezka';
 import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
@@ -22,7 +23,11 @@ export function SettingsPage() {
   const back = useBack();
   const navigate = useNavigate();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
-  const [mirror, setMirror] = useState(rezkaOf(catalog));
+  // Поля каталога помнят только набранное: каталог приходит и при открытых настройках, и прежнее
+  // значение стёрло бы новое на всех устройствах.
+  const [mirror = rezkaOf(catalog), setMirror] = useState<string>();
+  const [kinopoisk = kinopoiskKeyOf(catalog), setKinopoisk] =
+    useState<string>();
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
@@ -58,7 +63,18 @@ export function SettingsPage() {
           value={repo}
           onChange={(e) => setRepo(e.target.value)}
         />
-        {/* Поле каталога, а не ключ: появляется вместе с каталогом. */}
+        {/* Поля каталога, а не этого устройства: появляются вместе с ним. */}
+        {signedIn && (
+          <Field
+            label="Ключ Кинопоиска"
+            hint="С сайта kinopoiskapiunofficial.tech, чтобы читать рецензии на странице фильма. Хранится вместе с кинотекой: один на всех устройствах"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={kinopoisk}
+            onChange={(e) => setKinopoisk(e.target.value)}
+          />
+        )}
         {signedIn && (
           <Field
             label="Зеркало HDRezka"
@@ -85,6 +101,12 @@ export function SettingsPage() {
                   commitMessage.rezka(host),
                 );
               }
+              if (signedIn && kinopoisk.trim() !== kinopoiskKeyOf(catalog)) {
+                services.catalog.change(
+                  setKinopoiskKey(kinopoisk),
+                  commitMessage.kinopoisk(kinopoisk.trim() !== ''),
+                );
+              }
               services.notify('Сохранено');
               back();
             }}
@@ -96,7 +118,8 @@ export function SettingsPage() {
             onClick={() =>
               downloadText(
                 `kinoteka-${new Date().toLocaleDateString('sv')}.json`,
-                JSON.stringify(catalog, null, 1),
+                // Файл может уйти к кому угодно, ключ — нет.
+                JSON.stringify({ ...catalog, kinopoisk: undefined }, null, 1),
               )
             }
           >
@@ -116,7 +139,7 @@ export function SettingsPage() {
                   repo: c.repo,
                 }));
                 services.catalog.reset();
-                void services.clearTmdbCache();
+                void services.clearCache();
                 void services.forgetFollow();
                 // Не «Назад»: прошлый шаг бывает тоже настройками (шестерёнку нажали
                 // дважды), а на них входа нет.

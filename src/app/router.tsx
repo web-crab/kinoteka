@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { PhotoViewer } from '../features/person/Photos';
+import { ReviewsPanel } from '../features/title/Reviews';
 import { Trailer } from '../features/title/Trailer';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { PosterViewer } from '../features/title/HeadPoster';
@@ -256,6 +257,15 @@ const trailerRoute = createRoute({
   },
 });
 
+/** Рецензии поверх страницы фильма: шаг истории. Загрузчика нет нарочно: их просит нажатие. */
+const reviewsRoute = createRoute({
+  getParentRoute: () => titleRoute,
+  path: 'reviews',
+  component: function ReviewsRoute() {
+    return <ReviewsPanel {...titleRoute.useParams()} />;
+  },
+});
+
 /**
  * Порядок фильмографии: сначала лучшие по IMDb или новые (`?sort=new`), и её вкладка —
  * профессия или «В коллекции» (`?tab=Directing`); без параметра — первая.
@@ -312,7 +322,12 @@ const routeTree = rootRoute.addChildren([
   topRoute,
   waitRoute,
   settingsRoute,
-  titleRoute.addChildren([stillsRoute, posterRoute, trailerRoute]),
+  titleRoute.addChildren([
+    stillsRoute,
+    posterRoute,
+    trailerRoute,
+    reviewsRoute,
+  ]),
   similarRoute,
   personRoute.addChildren([personPhotosRoute]),
 ]);
