@@ -1,19 +1,26 @@
 import { Link } from '@tanstack/react-router';
 import { Hash } from 'lucide-react';
 import { readTop } from '../../shared/domain/place';
+import { SIDE_ROW } from './navRows';
+import { WaitRow } from './WaitLink';
 
 /**
- * «Топ-250» под списками левой колонки, на компьютере: топ выбранного типа («Всё» — для
- * «Всё»), с теми же фильтрами и порядком, если они у топа есть. В нижней полосе телефона только пять списков: там вход в топ — на странице поиска.
+ * «Ждётся» и «Топ-250» под списками левой колонки, на компьютере: топ — выбранного типа («Всё» —
+ * для «Всё»), с теми же фильтрами и порядком, если они у топа есть. В нижней полосе телефона топа
+ * нет: туда ведёт страница поиска.
  */
 export function TopLink() {
   return (
-    <nav aria-label="Топы" className="hidden lg:mt-1.5 lg:flex lg:flex-col">
+    <nav
+      aria-label="Ждётся и топы"
+      className="hidden lg:mt-1.5 lg:flex lg:flex-col lg:gap-0.5"
+    >
+      <WaitRow />
       <Link
         to="/top"
         search={readTop}
         activeOptions={{ includeSearch: false }}
-        className="flex h-10 min-w-0 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-mauve-300 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform"
+        className={SIDE_ROW}
       >
         <Hash
           aria-hidden="true"

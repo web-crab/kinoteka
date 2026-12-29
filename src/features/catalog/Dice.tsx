@@ -5,18 +5,23 @@ import { useCatalog } from '../../app/context';
 import { openTitleId, useOpenTitle } from '../../app/pages';
 import { roll } from '../../shared/domain/dice';
 import { visibleItems } from '../../shared/domain/filters';
+import { useFollowing } from '../../shared/following';
 import { cx } from '../../shared/lib/cx';
 
 /**
  * Кубик у логотипа: открывает страницу случайной записи из «Напотом», любого типа, не ту же
- * дважды подряд и не ту, чья страница уже открыта. В «Напотом» пусто — кубика нет.
+ * дважды подряд и не ту, чья страница уже открыта. Невышедшее не выпадает. Выпадать нечему —
+ * кубика нет.
  */
 export function Dice(props: { className?: string }) {
   const { catalog } = useCatalog();
   const open = useOpenTitle();
   const router = useRouter();
   const last = useRef<string>(undefined);
-  const items = visibleItems(catalog, { status: 'later' });
+  const { unreleased } = useFollowing();
+  const items = visibleItems(catalog, { status: 'later' }).filter(
+    (i) => !unreleased.has(i.id),
+  );
   if (!items.length) return null;
   return (
     <button

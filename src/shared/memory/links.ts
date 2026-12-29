@@ -79,6 +79,29 @@ export function toAsk<T extends Asked>(
 }
 
 /**
+ * Запрос к TMDB, общий у задач памяти и «Ждётся». Токен v4 (начинается с eyJ) идёт
+ * заголовком, ключ v3 — параметром, как на сайте. 429 — ждать `Retry-After` и повторить,
+ * до 10 раз. Ответ с ошибкой возвращается как есть: что с ним делать, решает спросивший.
+ */
+export async function tmdbGet(
+  url: URL,
+  key: string,
+  send: typeof fetch,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<Response> {
+  const bearer = key.startsWith('eyJ');
+  if (!bearer) url.searchParams.set('api_key', key);
+  const headers: Record<string, string> = bearer
+    ? { Authorization: `Bearer ${key}` }
+    : {};
+  for (let tries = 0; ; tries++) {
+    const r = await send(url.href, { headers });
+    if (r.status !== 429 || tries >= 10) return r;
+    await wait((Number(r.headers.get('Retry-After')) || 1) * 1000);
+  }
+}
+
+/**
  * TMDB's `/find` by an IMDb id, raw. A v4 token (starts with eyJ) goes as Bearer, a v3 key
  * as api_key, as on the site. Too many requests (429): waits as TMDB says and asks again.
  */
@@ -91,22 +114,9 @@ export async function tmdbFind(
   const url = new URL(`${TMDB}/find/${imdb}`);
   url.searchParams.set('external_source', 'imdb_id');
   if (opts.language) url.searchParams.set('language', opts.language);
-  const bearer = key.startsWith('eyJ');
-  if (!bearer) url.searchParams.set('api_key', key);
-  const headers: Record<string, string> = bearer
-    ? { Authorization: `Bearer ${key}` }
-    : {};
-  const init = { headers };
-  for (let tries = 0; ; tries++) {
-    const r = await send(url.href, init);
-    if (r.status === 429 && tries < 10) {
-      const seconds = Number(r.headers.get('Retry-After')) || 1;
-      await (opts.wait ?? sleep)(seconds * 1000);
-      continue;
-    }
-    if (!r.ok) throw new Error(`TMDB find ${imdb}: ${r.status}`);
-    return r.json();
-  }
+  const r = await tmdbGet(url, key, send, opts.wait);
+  if (!r.ok) throw new Error(`TMDB find ${imdb}: ${r.status}`);
+  return r.json();
 }
 
 /** IMDb's films (and TV films) are TMDB's movies; its series, TMDB's tv. */

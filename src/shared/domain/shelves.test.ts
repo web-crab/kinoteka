@@ -269,4 +269,63 @@ describe('the shelves of the home page', () => {
     expect(all).toHaveLength(25);
     expect(new Set(ids(all)).size).toBe(25);
   });
+
+  it('the carousel starts with the new, in their order, then the row by type; five in all', () => {
+    const later = [
+      ...many(3),
+      card({ kind: 'series' }),
+      card({ kind: 'cartoon' }),
+    ];
+    const fresh = [card({ kind: 'series' }), card()];
+    const page = shelves({
+      later,
+      unseen: [],
+      fresh,
+      now: NOW,
+      chance: asMade,
+    });
+    expect(ids(page.carousel)).toEqual(
+      ids([...fresh, later[0]!, later[1]!, later[3]!]),
+    );
+  });
+
+  it('seven new: the first five', () => {
+    const fresh = many(7);
+    const page = shelves({
+      later: many(3),
+      unseen: [],
+      fresh,
+      now: NOW,
+      chance: asMade,
+    });
+    expect(ids(page.carousel)).toEqual(ids(fresh.slice(0, 5)));
+  });
+
+  it('a new title stands once: not in the random part, not on a shelf while the list has others', () => {
+    const later = many(20, { minutes: 90 });
+    const fresh = [later[0]!, later[1]!];
+    const page = shelves({
+      later,
+      unseen: [],
+      fresh,
+      now: NOW,
+      chance: asMade,
+    });
+    const all = [...page.carousel, ...page.shelves.flatMap((s) => s.cards)];
+    for (const id of ids(fresh)!) {
+      expect(ids(all)!.filter((i) => i === id)).toHaveLength(1);
+    }
+  });
+
+  it('fewer than three in «Напотом», but something new: the carousel is there', () => {
+    const fresh = [card({ kind: 'series' })];
+    const page = shelves({
+      later: [],
+      unseen: [],
+      fresh,
+      now: NOW,
+      chance: asMade,
+    });
+    expect(ids(page.carousel)).toEqual(ids(fresh));
+  });
 });

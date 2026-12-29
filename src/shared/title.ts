@@ -6,6 +6,16 @@ import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { comingEpisodes, dayOf } from './domain/schedule';
 import type { Item, Kind, Media } from './domain/types';
+import { newsOf, type News } from './follow/news';
+import { useFollowFile } from './follow/queries';
+import {
+  awaited,
+  closed,
+  follows,
+  hasNews,
+  isNew,
+  newsFor,
+} from './follow/rule';
 import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
 import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
@@ -18,6 +28,7 @@ import { useTrouble, type Trouble } from './trouble';
 
 const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
+const NO_NEWS: News = {};
 
 /** Всё, что показывает окно фильма, готовым к отрисовке. */
 export interface Title {
@@ -41,6 +52,19 @@ export interface Title {
   ready: boolean;
   /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
   coming: readonly Episode[];
+  /** Что вышло и что впереди: из ответа окна, он свежее файла, а пока его нет — из файла. */
+  news: News;
+  /** Под слежкой ли запись каталога; записи не из каталога — нет. */
+  followed: boolean;
+  /** Показывать ли выключатель «Следить». */
+  switchable: boolean;
+  /** У записи под слежкой есть новость, которую ещё не видели. */
+  fresh: boolean;
+  /**
+   * День последней новости по файлу и по ответу окна: им пишется «увидено». Не сегодня: у файла
+   * свой календарь, и серия с сегодняшней датой должна остаться новой, пока не пришла.
+   */
+  newsDay: string | undefined;
 }
 
 /**
@@ -67,6 +91,33 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
   const ready = useMemory().settled;
+  const filed = useFollowFile().file?.titles[itemId];
+  const news = data
+    ? newsOf(media, data.dates, dayOf(new Date()))
+    : (filed ?? NO_NEWS);
+  // Дождавшееся помнит только файл (`waited`, а в день выхода — ещё вчерашнее `unreleased`),
+  // как и список «Ждётся».
+  const followed = mine
+    ? follows(mine, awaited(news) || awaited(filed))
+    : false;
+  // Что из новостей касается записи: у «Смотрено» — только сезоны.
+  const told = mine ? newsFor(mine, news) : news;
+  const toldFiled = mine ? newsFor(mine, filed) : filed;
+  // Законченный сериал без новостей: следить не за чем, хоть правило и держит его.
+  // Пока окно не ответило, о конце говорит память: выключатель не должен мелькнуть и исчезнуть.
+  const over = data
+    ? closed(news.status) && !hasNews(told) && !toldFiled?.now
+    : media === 'tv' && card?.facts.ended != null && !hasNews(toldFiled);
+  // Выбор самого пользователя выключатель не прячет: иначе его не отменить.
+  const switchable = Boolean(
+    mine?.follow !== undefined ||
+    (followed && !over) ||
+    // Идущий сериал: следующий сезон TMDB заведёт позже, подписаться можно уже сейчас.
+    (media === 'tv' && news.status && !closed(news.status)) ||
+    news.next ||
+    news.later ||
+    news.unreleased,
+  );
   return {
     mine,
     base,
@@ -78,6 +129,17 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     coming: data?.episodes.length
       ? comingEpisodes(data.episodes, dayOf(new Date()))
       : NO_EPISODES,
+    news,
+    followed,
+    switchable,
+    // Новое по файлу (его плашка на карточке) или по ответу окна.
+    fresh: Boolean(
+      mine && followed && (isNew(mine, toldFiled) || isNew(mine, told)),
+    ),
+    newsDay: [filed?.now?.day, news.now?.day]
+      .flatMap((day) => day ?? [])
+      .sort()
+      .at(-1),
   };
 }
 

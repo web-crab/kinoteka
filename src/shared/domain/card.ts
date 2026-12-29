@@ -1,3 +1,4 @@
+import type { CardNews } from '../follow/text';
 import { KINDS, mediaOf } from '../memory/build';
 import type { Memory } from '../memory/memory';
 import { toAwards, type Awards } from './awards';
@@ -37,6 +38,8 @@ export interface Card {
   genreLine: string;
   /** Полка «Давно ждут»: когда запись положили в «Напотом», вместо жанра: «2 года назад». */
   ago?: string;
+  /** «Ждётся»: когда вышло или выйдет, вместо жанра: «Вчера», «29 марта»; '' — дня нет. */
+  when?: string;
   /** Годы той же строки, для окна: «1999», «2021–2024». */
   years: string;
   /** Два самых говорящих жанра, для окна: «фантастика, боевик»; '' — нет. */
@@ -62,6 +65,8 @@ export interface Card {
    */
   imdbKind: boolean;
   facts: Facts;
+  /** Новость «Ждётся»: строка вместо лет; её кладёт поверх `useCards`. */
+  news?: CardNews;
 }
 
 /**

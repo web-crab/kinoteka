@@ -1,8 +1,10 @@
 import { useCatalog } from '../app/context';
 import { toCard, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
-import type { Catalog, Item, KindFilter } from './domain/types';
-import type { Memory } from './memory/memory';
+import { dayOf } from './domain/schedule';
+import type { Item, KindFilter } from './domain/types';
+import { newsText } from './follow/text';
+import { useFreshNews } from './following';
 import { useMemory } from './memory/queries';
 
 const NO_ITEMS: readonly Item[] = [];
@@ -20,14 +22,26 @@ interface Options {
   status?: boolean;
 }
 
-/** Собирает карточку записи (`toCard`) из памяти и каталога на экране. */
-const maker =
-  (memory: Memory | null, catalog: Catalog, { top, status = false }: Options) =>
-  (item: Item): Card =>
-    toCard(item, memory, {
+/**
+ * Собирает карточку записи (`toCard`) из памяти и каталога на экране. У записи под слежкой с
+ * неувиденной новостью — она (`news`); файла «Ждётся» карточки не ждут.
+ */
+function useCardOf({ top, status = false }: Options): (item: Item) => Card {
+  const { memory } = useMemory();
+  const { catalog } = useCatalog();
+  const freshNews = useFreshNews();
+  return (item) => {
+    const card = toCard(item, memory, {
       top,
       status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
     });
+    const news = freshNews(item.id);
+    // Без новости — та же карточка: новую React нарисовал бы заново.
+    if (!news) return card;
+    // «Сегодня» — внутри: снаружи React Compiler бросает помнить весь список.
+    return { ...card, news: newsText(news, true, dayOf(new Date())) };
+  };
+}
 
 const PLAIN: Options = {};
 
@@ -36,9 +50,9 @@ export function useCards(
   items: readonly Item[],
   options: Options = PLAIN,
 ): Cards {
-  const { memory, settled } = useMemory();
-  const { catalog } = useCatalog();
-  return { cards: items.map(maker(memory, catalog, options)), ready: settled };
+  const { settled } = useMemory();
+  const cardOf = useCardOf(options);
+  return { cards: items.map(cardOf), ready: settled };
 }
 
 /** Карточка записи, чья страница открыта; null — записи нет. */
@@ -58,10 +72,9 @@ export function useTop(kind: KindFilter): {
   missing: boolean;
 } {
   const { memory, settled } = useMemory();
-  const { catalog } = useCatalog();
   return {
     items: memory?.tops[kind] ?? NO_ITEMS,
-    cardOf: maker(memory, catalog, { top: kind, status: true }),
+    cardOf: useCardOf({ top: kind, status: true }),
     missing: settled && !memory,
   };
 }

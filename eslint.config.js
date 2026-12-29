@@ -35,10 +35,10 @@ export default defineConfig([
     rules: {
       // React Compiler молча пропускает компонент, синтаксиса которого не знает.
       'react-hooks/todo': 'error',
-      // Клиент TMDB и память на устройстве — не данные: ответ от них не меняется.
+      // Клиент TMDB и диск устройства — не данные: ответ от них не меняется.
       '@tanstack/query/exhaustive-deps': [
         'error',
-        { allowlist: { types: ['TmdbClient', 'MemoryDisk'] } },
+        { allowlist: { types: ['TmdbClient', 'FileDisk'] } },
       ],
     },
   },

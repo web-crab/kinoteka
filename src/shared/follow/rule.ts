@@ -1,0 +1,111 @@
+// За какими записями следим, что у них нового и порядок списка «Ждётся». Чистая логика, общая у
+// задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
+// с «.ts», а из сайта берутся только типы.
+import type { Item } from '../domain/types.ts';
+import type { News } from './news.ts';
+
+/**
+ * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
+ * только сезоны, `newsFor`) или невышедшее. Брошенное без слова пользователя молчит всегда.
+ */
+export function follows(item: Item, unreleased: boolean): boolean {
+  if (item.follow !== undefined) return item.follow;
+  if (item.status === 'dropped') return false;
+  return (
+    unreleased ||
+    (item.media === 'tv' &&
+      (item.status === 'liked' || item.status === 'watched'))
+  );
+}
+
+/** Сериал «Смотрено» без слова пользователя: о нём говорят только сезоны, и не в карусели. */
+export const seasonsOnly = (item: Item): boolean =>
+  item.follow === undefined && item.media === 'tv' && item.status === 'watched';
+
+/** Ждали невышедшим: не вышло или дождались (`waited`) — под слежкой и без слова пользователя. */
+export const awaited = (n: News | undefined): boolean =>
+  Boolean(n?.unreleased || n?.waited);
+
+/** Сериал закончен или закрыт: новых серий не будет. */
+export const closed = (status: string | undefined): boolean =>
+  status === 'Ended' || status === 'Canceled';
+
+/** День, когда запись легла в свой список; у старого импорта его нет. */
+const listedOn = (item: Item): string | undefined =>
+  (item.updated ?? item.added)?.slice(0, 10);
+
+/**
+ * Что из новостей сказать о записи. О сериале «Смотрено» — только новый сезон: начался, вышел
+ * целиком или получил дату. Серии и трейлеры о нём молчат, а сезон, который уже шёл, когда
+ * сериал отметили, — не новый: его посмотрели.
+ */
+export function newsFor(item: Item, news: News | undefined): News | undefined {
+  if (!news || !seasonsOnly(item)) return news;
+  const { season, next, status } = news;
+  const listed = listedOn(item);
+  return {
+    ...(season && !(listed && season.day <= listed) && { now: season }),
+    ...(next?.kind === 'season' && { next }),
+    ...(status && { status }),
+  };
+}
+
+/** Новое: есть `now` позже `seen`, а без него — позже дня `updated` или `added`. */
+export function isNew(item: Item, news: News | undefined): boolean {
+  const day = news?.now?.day;
+  if (!day) return false;
+  const since = item.seen ?? listedOn(item);
+  return !since || day > since;
+}
+
+/** Есть о чём сказать: вышедшее, с датой или объявленное без неё. */
+export const hasNews = (n: News | undefined): boolean =>
+  Boolean(n?.now || n?.next || n?.later);
+
+export interface Waiting {
+  item: Item;
+  /** У вышедшего (`out`) — только оно: дата следующей серии среди вышедшего сбивала бы. */
+  news: News;
+  fresh: boolean;
+  /** Стоит среди новых: новое или было новым, когда список открыли (`held`). */
+  lead: boolean;
+  /** Уже вышло: стоит среди новых, или впереди у записи ничего нет. */
+  out: boolean;
+}
+
+/** Вышедшее — первым, новое впереди увиденного; за ним всё с датой, потом без даты. */
+const rank = ({ lead, out, news }: Waiting): number =>
+  lead ? 0 : out ? 1 : news.next ? 2 : 3;
+
+/** Внутри вышедшего свежее выше, внутри дат ближайшее выше. */
+function order(a: Waiting, b: Waiting): number {
+  const group = rank(a) - rank(b);
+  if (group) return group;
+  if (a.out) {
+    return (b.news.now?.day ?? '').localeCompare(a.news.now?.day ?? '');
+  }
+  return a.news.next?.day.localeCompare(b.news.next!.day) ?? 0;
+}
+
+/**
+ * Список «Ждётся»: вышедшее (новое, потом увиденное), с датой (ближайшее выше), без даты.
+ * `held` — что было новым, когда список открыли: увиденное с тех пор остаётся на месте.
+ */
+export function waiting(
+  items: readonly Item[],
+  titles: Readonly<Record<string, News>>,
+  held?: ReadonlySet<string>,
+): Waiting[] {
+  return items
+    .flatMap((item) => {
+      const filed = titles[item.id];
+      const news = newsFor(item, filed);
+      if (!news || !hasNews(news) || !follows(item, awaited(filed))) return [];
+      const fresh = isNew(item, news);
+      const { now } = news;
+      const lead = fresh || (!!now && !!held?.has(item.id));
+      const out = lead || (!!now && !news.next && !news.later);
+      return [{ item, news: out ? { now } : news, fresh, lead, out }];
+    })
+    .sort(order);
+}

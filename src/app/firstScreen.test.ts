@@ -157,6 +157,26 @@ describe('firstScreen', () => {
     expect(done).toBe(true);
   });
 
+  it('waits for follow.json when the page has asked for it', async () => {
+    vi.useFakeTimers();
+    const { services, pull, memory, drawn } = setup();
+    const file = deferred();
+    drawn();
+    void services.queryClient.prefetchQuery({
+      queryKey: ['follow', 'repo'],
+      queryFn: () => file.promise.then(() => null),
+    });
+    let done = false;
+    void firstScreen(services).then(() => (done = true));
+    pull.resolve();
+    memory.resolve();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(done).toBe(false);
+    file.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(done).toBe(true);
+  });
+
   it('without the network shows what there is', async () => {
     const { services, pull, memory, drawn } = setup({ fail: true });
     drawn();

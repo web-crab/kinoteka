@@ -9,9 +9,11 @@ import {
   deleteTag,
   fix,
   kindOf,
+  markSeen,
   moveTag,
   removeItem,
   renameTag,
+  setFollow,
   setStatus,
   toggleTag,
 } from './catalog';
@@ -279,6 +281,88 @@ describe('recipes', () => {
     const c: Catalog = { items: [{ ...matrix }, { ...arcane }], tags: [] };
     removeItem('movie:603')(c);
     expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
+  });
+});
+
+describe('following', () => {
+  const liked: Item = {
+    ...arcane,
+    status: 'liked',
+    added: 'A',
+    updated: 'U',
+  };
+
+  it('setFollow writes «off» explicitly and leaves «updated» alone', () => {
+    const c: Catalog = { items: [{ ...liked }], tags: [] };
+    setFollow(arcane, false, 'animseries', now)(c);
+    expect(c.items).toEqual([{ ...liked, follow: false }]);
+    // У фильма правило без поля тоже даёт «нет», но невышедшее без слова следилось бы.
+    const film: Catalog = {
+      items: [{ ...matrix, status: 'later' }],
+      tags: [],
+    };
+    setFollow(matrix, false, 'film', now)(film);
+    expect(film.items[0]!.follow).toBe(false);
+  });
+
+  it('setFollow drops the field only when «on» is the default', () => {
+    const c: Catalog = { items: [{ ...liked, follow: false }], tags: [] };
+    setFollow(arcane, true, 'animseries', now)(c);
+    expect(c.items[0]).not.toHaveProperty('follow');
+    const film: Catalog = {
+      items: [{ ...matrix, status: 'later' }],
+      tags: [],
+    };
+    setFollow(matrix, true, 'film', now)(film);
+    expect(film.items[0]!.follow).toBe(true);
+  });
+
+  it('setStatus stops following what is dropped, and only then', () => {
+    const c: Catalog = {
+      items: [{ ...arcane, status: 'later', follow: true }],
+      tags: [],
+    };
+    setStatus(arcane, 'watched', 'animseries', now)(c);
+    expect(c.items[0]!.follow).toBe(true);
+    setStatus(arcane, 'dropped', 'animseries', now)(c);
+    expect(c.items[0]).not.toHaveProperty('follow');
+    // Включённое после броска держится: «позови, когда выйдет сезон».
+    setFollow(arcane, true, 'animseries', now)(c);
+    expect(c.items[0]!.follow).toBe(true);
+    // Отказ следить — слово пользователя, бросок его не стирает.
+    setFollow(arcane, false, 'animseries', now)(c);
+    setStatus(arcane, 'liked', 'animseries', now)(c);
+    setStatus(arcane, 'dropped', 'animseries', now)(c);
+    expect(c.items[0]!.follow).toBe(false);
+  });
+
+  it('setFollow puts a title that is not in the catalog into «later»', () => {
+    const c: Catalog = { items: [], tags: [] };
+    setFollow(matrix, true, 'cartoon', now)(c);
+    expect(c.items).toEqual([
+      {
+        ...matrix,
+        kind: 'cartoon',
+        status: 'later',
+        follow: true,
+        added: now,
+        updated: now,
+      },
+    ]);
+  });
+
+  it('setFollow adds nothing to stop following what is not there', () => {
+    const c: Catalog = { items: [], tags: [] };
+    setFollow(matrix, false, 'film', now)(c);
+    expect(c.items).toEqual([]);
+  });
+
+  it('markSeen writes the day and leaves «updated» alone', () => {
+    const c: Catalog = { items: [{ ...liked }], tags: [] };
+    markSeen('tv:94605', '2026-12-23')(c);
+    expect(c.items).toEqual([{ ...liked, seen: '2026-12-23' }]);
+    markSeen('movie:603', '2026-12-23')(c);
+    expect(c.items).toHaveLength(1);
   });
 });
 

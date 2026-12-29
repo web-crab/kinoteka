@@ -1,16 +1,21 @@
 import { Star } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useHanded } from '../../app/pages';
 import {
   commitMessage,
+  markSeen,
   removeItem,
+  setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
 import type { StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
+import { dayOf } from '../../shared/domain/schedule';
 import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
+import { aheadText, outText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
@@ -37,6 +42,7 @@ import { PeopleGrid } from '../catalog/PeopleGrid';
 import { GOOD } from '../catalog/PosterInfo';
 import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
+import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
 import { HeadPoster } from './Posters';
 import { Schedule } from './Schedule';
@@ -172,11 +178,21 @@ export function TitlePage(props: {
   const itemId = `${media}:${id}`;
   const services = useServices();
   const { item, list } = useHanded();
-  const { mine, base, card, data, trouble, parts, ready, coming } = useTitle(
-    media,
-    id,
-    item,
-  );
+  const {
+    mine,
+    base,
+    card,
+    data,
+    trouble,
+    parts,
+    ready,
+    coming,
+    news,
+    followed,
+    switchable,
+    fresh,
+    newsDay,
+  } = useTitle(media, id, item);
   // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
   // сценаристы встают на место сериальных.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
@@ -201,7 +217,10 @@ export function TitlePage(props: {
         setStatus(base, s.key, mine?.kind ?? base.kind, now()),
         commitMessage.status(s.name, base.title),
       );
-      services.notify(`«${base.title}» → ${s.name}`);
+      const quiet = s.key === 'dropped' && switchable && followed;
+      services.notify(
+        `«${base.title}» → ${s.name}${quiet ? ', больше не следим' : ''}`,
+      );
     });
   const remove = () => {
     if (!mine) return;
@@ -213,12 +232,54 @@ export function TitlePage(props: {
     // Страница остаётся; корзина исчезает вместе с записью.
     document.getElementById('title-name')?.focus({ preventScroll: true });
   };
+  // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
+  // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
+  // Ответ TMDB может прийти после файла и знать о событии позже — тогда пишется и оно.
+  const marked = useRef('');
+  useEffect(() => {
+    if (!fresh || !mine || !newsDay) return;
+    const mark = `${mine.id} ${newsDay}`;
+    if (marked.current === mark) return;
+    marked.current = mark;
+    services.catalog.change(
+      markSeen(mine.id, newsDay),
+      commitMessage.seen(mine.title),
+      { quiet: true },
+    );
+  }, [fresh, mine, newsDay, services]);
+  // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
+  // фокус: пульту некуда идти. Тогда он переходит на название, как после корзины.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (switchable || !pressed.current) return;
+    pressed.current = false;
+    if (document.activeElement === document.body) {
+      document.getElementById('title-name')?.focus({ preventScroll: true });
+    }
+  }, [switchable]);
+  // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
+  // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
+  const follow = () => {
+    if (!base) return;
+    const on = !followed;
+    pressed.current = true;
+    services.catalog.change(
+      setFollow(base, on, mine?.kind ?? base.kind, now()),
+      commitMessage.follow(on, base.title),
+    );
+  };
   // Открыли по ссылке — до ответа не известно ничего.
   const facts = base && card && <Facts base={base} data={data} card={card} />;
   // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
+      <FollowSwitch
+        out={outText(news)}
+        line={aheadText(news, dayOf(new Date()))}
+        on={switchable ? followed : undefined}
+        onToggle={follow}
+      />
       {mine && (
         <div className="flex w-full items-end gap-2">
           <div className="min-w-0 flex-1">

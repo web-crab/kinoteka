@@ -8,13 +8,16 @@ import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
+import { ON_POSTER_SHADOW } from './CardCorner';
 import { GOOD } from './PosterInfo';
 
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
 /**
- * Слайд: кадр во всё поле, поверх него слева внизу название, оценка, главный жанр и длина.
+ * Слайд: кадр во всё поле, поверх него слева внизу название, оценка, главный жанр и длина. У
+ * записи с новостью над названием плашка, а на месте жанра и длины — строка новости: высота
+ * слайда та же.
  */
 function Slide(props: {
   card: Card;
@@ -25,7 +28,7 @@ function Slide(props: {
 }) {
   const { backend } = useServices();
   const { card, frame } = props;
-  const { item, rating } = card;
+  const { item, rating, news } = card;
   const url = (size: ImageSize) => backend.imageUrl(frame ?? '', size);
   return (
     <div
@@ -56,6 +59,16 @@ function Slide(props: {
         item={item}
         className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
+        {news?.badge && (
+          <span
+            className={cx(
+              'self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 lg:px-3 lg:py-1 lg:text-sm',
+              ON_POSTER_SHADOW,
+            )}
+          >
+            {news.badge}
+          </span>
+        )}
         <span
           className={cx(
             'line-clamp-2 max-w-[18em] pb-[0.06em]',
@@ -79,11 +92,18 @@ function Slide(props: {
               {rating.toFixed(1)}
             </span>
           )}
-          {card.genreLine && (
-            <span className="flex-none">{card.genreLine}</span>
+          {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}
+          {news && news.line !== news.badge ? (
+            <span className="truncate">{news.line}</span>
+          ) : (
+            <>
+              {card.genreLine && (
+                <span className="flex-none">{card.genreLine}</span>
+              )}
+              {/* Полностью, как на странице: «2 сезона, 18 серий». */}
+              <span className="truncate">{card.more}</span>
+            </>
           )}
-          {/* Полностью, как на странице: «2 сезона, 18 серий». */}
-          <span className="truncate">{card.more}</span>
         </span>
       </TitleLink>
     </div>
@@ -91,19 +111,19 @@ function Slide(props: {
 }
 
 /**
- * Карусель наверху главной: случайные записи по одной, у каждой её кадр (`useFrames`; ровное
- * поле, пока TMDB не ответил), на нём название, и всё вместе — ссылка на страницу записи. Слайды — ряд,
+ * Карусель наверху главной: записи по одной — сперва новое из «Ждётся», дальше случайные. У
+ * каждой её кадр (`useFrames`; ровное поле, пока TMDB не ответил), на нём название, и всё
+ * вместе — ссылка на страницу записи. Слайды — ряд,
  * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
  * виду. Полоска стоит под указателем и с фокусом внутри, не бежит у тех, кто просил меньше
- * движения. Пульт и Tab попадают на запись, не на
- * стрелки.
+ * движения. Пульт и Tab попадают на запись, не на стрелки.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
-  const now = Math.min(at, count - 1);
+  const now = Math.max(0, Math.min(at, count - 1));
   // Под другой страницей (`Kept`) полоска не стоит, и на «Назад» запись сразу уезжала бы.
   // Уходя, ставим новую: она побежит с начала, когда страницу покажут.
   const [bar, renew] = useState(0);

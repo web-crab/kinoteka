@@ -18,6 +18,7 @@ import { TitlePage } from '../features/title/TitlePage';
 import { isStatus } from '../shared/domain/labels';
 import {
   readFind,
+  readKind,
   readList,
   readSimilar,
   readTop,
@@ -82,6 +83,13 @@ const topRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'top',
   validateSearch: readTop,
+});
+
+/** «Ждётся»: у него только тип, ни фильтров, ни порядка. */
+const waitRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'wait',
+  validateSearch: readKind,
 });
 
 const settingsRoute = createRoute({
@@ -308,6 +316,7 @@ const routeTree = rootRoute.addChildren([
   tagRoute,
   searchRoute,
   topRoute,
+  waitRoute,
   settingsRoute,
   titleRoute.addChildren([stillsRoute, postersRoute, trailerRoute]),
   similarRoute,

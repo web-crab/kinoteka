@@ -83,7 +83,7 @@
       "year": "1991",
       "poster": "/5M0j0B18abtBI5gi2RhfjjurTqb.jpg",
       "overview": "Киборг из будущего защищает мальчика, которому суждено возглавить людей.",
-      "status": "liked",
+      "status": "watched",
       "tags": ["с друзьями"],
       "added": "2026-11-24T10:00:00.000Z",
       "updated": "2026-11-24T20:00:00.000Z"
@@ -198,7 +198,7 @@
       "year": "1985",
       "poster": "/fNOH9f1aA7XRTzl1sAOx9iF553Q.jpg",
       "overview": "Подросток на машине времени попадает в юность своих родителей.",
-      "status": "liked",
+      "status": "watched",
       "tags": ["с друзьями"],
       "added": "2026-11-16T10:00:00.000Z",
       "updated": "2026-11-16T20:00:00.000Z"
@@ -399,6 +399,7 @@
       "poster": "/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",
       "overview": "Контрабандист ведёт девочку через разорённую пандемией Америку.",
       "status": "later",
+      "follow": true,
       "added": "2025-10-02T10:00:00.000Z"
     },
     {
@@ -553,7 +554,8 @@
       "year": "2014",
       "poster": "/cuV2O5ZyDLHSOWzg3nLVljp1ubw.jpg",
       "overview": "Каждый сезон — новое расследование и новые детективы.",
-      "status": "dropped",
+      "status": "liked",
+      "follow": false,
       "added": "2026-10-22T10:00:00.000Z",
       "updated": "2026-10-22T20:00:00.000Z"
     },
@@ -567,7 +569,7 @@
       "year": "2013",
       "poster": "/gdIrmf2DdY5mgN6ycVP0XlzKzbE.jpg",
       "overview": "Безумный учёный таскает внука по приключениям в других мирах.",
-      "status": "dropped",
+      "status": "liked",
       "tags": ["однажды"],
       "added": "2026-10-21T10:00:00.000Z"
     },
@@ -584,6 +586,45 @@
       "status": "dropped",
       "added": "2026-10-20T10:00:00.000Z",
       "updated": "2026-10-20T20:00:00.000Z"
+    },
+    {
+      "id": "movie:900001",
+      "tmdb": 900001,
+      "media": "movie",
+      "kind": "film",
+      "title": "Маяк на краю карты",
+      "orig": "The Lighthouse Beyond the Map",
+      "year": "",
+      "poster": "",
+      "overview": "Картограф отправляется искать остров, которого нет на картах.",
+      "status": "later",
+      "added": "2026-10-19T10:00:00.000Z"
+    },
+    {
+      "id": "movie:900002",
+      "tmdb": 900002,
+      "media": "movie",
+      "kind": "film",
+      "title": "Остров без расписания",
+      "orig": "The Unscheduled Island",
+      "year": "",
+      "poster": "",
+      "overview": "Паром на выдуманный остров ходит, когда ему вздумается.",
+      "status": "later",
+      "added": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": "movie:900003",
+      "tmdb": 900003,
+      "media": "movie",
+      "kind": "film",
+      "title": "Ночной паром в никуда",
+      "orig": "The Night Ferry to Nowhere",
+      "year": "",
+      "poster": "",
+      "overview": "Пассажиры ночного рейса не помнят, куда плывут.",
+      "status": "later",
+      "added": "2026-10-17T10:00:00.000Z"
     }
   ]
 }

@@ -1,9 +1,16 @@
 import type { SealedBox } from '../shared/crypto/seal';
 import { fix } from '../shared/domain/catalog';
+import { chance } from '../shared/domain/dice';
 import { normalize } from '../shared/domain/filters';
 import type { Catalog, Media } from '../shared/domain/types';
+import {
+  buildFollow,
+  type FollowFile,
+  type ReleasedFile,
+} from '../shared/follow/job';
+import { addDays } from '../shared/follow/news';
 import { GithubError, type GithubClient } from '../shared/github/client';
-import type { MemoryFile } from '../shared/memory/memory';
+import { readMemory, type MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
 import type {
@@ -32,6 +39,7 @@ import trendingTv from './fixtures/tmdb/trending-tv.json';
 import tv100088 from './fixtures/tmdb/tv-100088.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import season1399 from './fixtures/tmdb/tv-1399-season-8.json';
+import { DEV_PAST, devDetails, devSeason } from './fakeFollow';
 import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Snapshot } from './snapshot';
@@ -70,7 +78,7 @@ const initialState = (catalog: Catalog, seed?: string): RemoteState => ({
 });
 
 /**
- * Малый — девять записей для тестов. Большой — они и ещё 41, чтобы списки dev-сервера без
+ * Малый — девять записей для тестов. Большой — они и ещё 44, чтобы списки dev-сервера без
  * снимка заполняли экран. Его метка — размер данных: правка фикстуры видна сразу.
  */
 const BIG_CATALOG = {
@@ -117,6 +125,33 @@ function airingSeason(now: Date): TmdbEpisode[] {
     };
   });
 }
+
+/** Невышедший фильм фикстур (выдуманный): кино через три месяца, цифра через пять. */
+const UPCOMING = 900001;
+
+function upcomingFilm(now: Date): TmdbDetails {
+  const after = (days: number) => addDays(isoDay(now), days);
+  return {
+    id: UPCOMING,
+    title: 'Маяк на краю карты',
+    original_title: 'The Lighthouse Beyond the Map',
+    overview: 'Картограф отправляется искать остров, которого нет на картах.',
+    release_date: after(90),
+    status: 'Post Production',
+    release_dates: {
+      results: [
+        {
+          iso_3166_1: 'US',
+          release_dates: [
+            { type: 3, release_date: after(90) },
+            { type: 4, release_date: after(150) },
+          ],
+        },
+      ],
+    },
+  };
+}
+
 const PEOPLE: Record<number, TmdbPerson> = {
   2975: person2975,
   6384: person6384,
@@ -160,6 +195,10 @@ export function createFakeBackend(
   let failNext: number | null = null;
   let memory: MemoryFile | null = fakeMemoryFile(big);
   let memorySha = 1;
+  // Прошлая сборка follow.json: по ней задача узнаёт дождавшихся.
+  let followed: FollowFile | null = big && !snapshot ? DEV_PAST : null;
+  let released: ReleasedFile | null = null;
+  let snapshotMemory: Promise<ReturnType<typeof readMemory>> | undefined;
 
   const load = (): RemoteState => {
     const saved = kv.get<Partial<RemoteState> | null>('remote', null);
@@ -205,6 +244,37 @@ export function createFakeBackend(
       const sha = `fake-imdb-${memorySha}`;
       return { sha, text: sha === known ? null : JSON.stringify(memory) };
     },
+    // Задачи здесь нет: файл собирается на каждый запрос из того, что в каталоге сейчас.
+    async follow(known) {
+      // e2e кладёт сюда миллисекунды: на настоящем сайте файл приходит позже, чем построена
+      // страница, а здесь без задержки — раньше.
+      const late = kv.get<number>('followDelay', 0);
+      if (late) await new Promise((done) => setTimeout(done, late));
+      // У снимка — его память и его ответы TMDB: в них даты настоящего каталога.
+      const remembered = snapshot
+        ? await (snapshotMemory ??= snapshot
+            .imdb()
+            .then((text) => readMemory(JSON.parse(text) as MemoryFile))
+            .catch(() => null))
+        : memory && readMemory(memory);
+      const built = await buildFollow({
+        catalog: load().catalog,
+        inMemory: remembered
+          ? (item) => remembered.title(item) !== null
+          : () => true,
+        prev: followed,
+        released,
+        today: isoDay(new Date()),
+        ask: (item) =>
+          (snapshot?.tmdb.details ?? jobDetails)(item.media, item.tmdb),
+      });
+      followed = built.file;
+      released = built.released;
+      const text = JSON.stringify(built.file);
+      // Отпечаток текста — sha фейкового файла.
+      const sha = `fake-follow-${chance(0, text).toString(16)}`;
+      return { sha, text: sha === known ? null : text };
+    },
     async push(c, sha, message) {
       maybeFail();
       const state = load();
@@ -247,6 +317,11 @@ export function createFakeBackend(
       return structuredClone(media === 'movie' ? films : trendingTv);
     },
     async details(media: Media, id: number) {
+      if (media === 'movie' && id === UPCOMING) return upcomingFilm(new Date());
+      const dev = big
+        ? devDetails(`${media}:${id}`, isoDay(new Date()))
+        : undefined;
+      if (dev) return dev;
       const found = DETAILS[`${media}:${id}`];
       if (!found) throw notFound();
       if (media !== 'tv' || id !== AIRING.id) return structuredClone(found);
@@ -270,6 +345,8 @@ export function createFakeBackend(
     },
     async season(id, n) {
       if (id === 1399 && n === 8) return structuredClone(season1399);
+      const dev = big ? devSeason(id, n, isoDay(new Date())) : undefined;
+      if (dev) return dev;
       if (id !== AIRING.id || n !== AIRING.season) throw notFound();
       return { episodes: airingSeason(new Date()) };
     },
@@ -289,6 +366,9 @@ export function createFakeBackend(
       return structuredClone(found);
     },
   };
+  // Задача follow.json — не сайт: тесты, следящие за тем, что сайт спрашивает у TMDB, её
+  // запросов не видят.
+  const jobDetails = tmdb.details;
 
   return {
     mode: 'fake',

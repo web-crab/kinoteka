@@ -5,7 +5,9 @@ import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { StartContext } from '../app/pages';
 import { createTestServices } from '../test/renderApp';
+import { markSeen } from './domain/catalog';
 import type { Item } from './domain/types';
+import { useFollowing } from './following';
 import { useFrames, useHome } from './home';
 
 // What a shelf holds is `shelves`' (domain/shelves.test.ts); here, where the hook takes it from.
@@ -33,6 +35,7 @@ function setup(asked = true) {
   };
   return {
     wrapper: Wrapper,
+    backend,
     services,
     openAgain: () => open(),
     tmdb,
@@ -99,6 +102,75 @@ it('useHome: opened again, it holds what was added meanwhile', async () => {
   expect(later()).not.toContain(added.id);
   act(openAgain);
   expect(later()).toContain(added.id);
+});
+
+it('useHome: the new first in the carousel, whatever its list; the unreleased on no shelf', async () => {
+  const { wrapper, backend, services } = setup();
+  // Аркейн («Топчик») с новым сезоном, Интерстеллар («Напотом») ещё не вышел.
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({
+      v: 1,
+      titles: {
+        'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
+        'movie:157336': { later: { kind: 'film' }, unreleased: true },
+      },
+    }),
+  });
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() =>
+    expect(result.current.carousel[0]?.item.id).toBe('tv:94605'),
+  );
+  expect(result.current.carousel[0]!.news?.badge).toBe('Новый сезон');
+  const shown = [
+    ...result.current.carousel,
+    ...result.current.shelves.flatMap((s) => s.cards),
+  ].map((c) => c.item.id);
+  expect(shown).not.toContain('movie:157336');
+  // Открыли и вернулись: слайд на месте, только уже без плашки.
+  act(() =>
+    services.catalog.change(markSeen('tv:94605', '2026-12-20'), 'seen'),
+  );
+  expect(result.current.carousel[0]!.item.id).toBe('tv:94605');
+  expect(result.current.carousel[0]!.news).toBeUndefined();
+});
+
+it('useHome: no carousel until «Ждётся» has answered: its slides would be replaced', async () => {
+  const { wrapper, backend, services } = setup();
+  let answer: (file: null) => void = () => {};
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockReturnValue(
+    new Promise((done) => (answer = done)),
+  );
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(result.current.shelves).not.toEqual([]);
+  expect(result.current.carousel).toEqual([]);
+  answer(null);
+  await waitFor(() => expect(result.current.carousel).toHaveLength(5));
+});
+
+it('useHome: a new season of a watched series is not in the carousel', async () => {
+  const { wrapper, backend, services } = setup();
+  services.catalog.change((c) => {
+    c.items.find((i) => i.id === 'tv:94605')!.status = 'watched';
+  }, 'test');
+  const season = { kind: 'season', season: 3, day: '2099-01-01' };
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({
+      v: 1,
+      titles: { 'tv:94605': { now: season, season } },
+    }),
+  });
+  const { result } = renderHook(
+    () => ({ home: useHome(), following: useFollowing() }),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.following.fresh).toBe(1));
+  await waitFor(() => expect(result.current.home.ready).toBe(true));
+  expect(result.current.home.carousel.map((c) => c.item.id)).not.toContain(
+    'tv:94605',
+  );
 });
 
 it('useFrames: each title’s frame from its window’s answer, asked once; none for a title without one', async () => {

@@ -223,3 +223,19 @@ describe('imdb', () => {
     await expect(gh.imdb()).rejects.toMatchObject({ status: 500 });
   });
 });
+
+describe('follow', () => {
+  it('asks for follow.json beside data.json', async () => {
+    const { fetch, gh } = setup(
+      json({
+        sha: 'f1',
+        encoding: 'base64',
+        content: encodeBase64Utf8('{"v":1}'),
+      }),
+    );
+    await expect(gh.follow()).resolves.toEqual({ sha: 'f1', text: '{"v":1}' });
+    expect(String(fetch.mock.calls[0]![0])).toMatch(
+      /^https:\/\/api\.github\.com\/repos\/me\/data\/contents\/follow\.json\?t=\d+$/,
+    );
+  });
+});

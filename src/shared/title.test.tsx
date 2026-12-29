@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { fix } from './domain/catalog';
+import { fix, setFollow, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
@@ -70,7 +70,7 @@ it("a title not saved: the card's record at once, and it stays when TMDB's answe
 
 it("a top's card gives IMDb's type: once TMDB answers, the record takes TMDB's, to be saved with it", async () => {
   const { wrapper } = setup({}, false);
-  // A top's record carries its top's type, from IMDb's genres; TMDB's make the Matrix a film.
+  // У записи из топа — тип её топа, по жанрам IMDb; по жанрам TMDB «Матрица» — фильм.
   const fromTop: Item = { ...PASSED, kind: 'cartoon' };
   const { result } = renderHook(() => useTitle('movie', 603, fromTop), {
     wrapper,
@@ -123,7 +123,7 @@ it('a running series: the episodes ahead today; an ended one has none', async ()
   expect(ended.result.current.coming).toEqual([]);
 });
 
-/** The services with every `seasonWindow` call counted, and failing when told to. */
+/** Сервисы, где каждый вызов `seasonWindow` сосчитан и падает, когда велено. */
 function seasons(fail = false) {
   const made = setup();
   const { backend } = made.services;
@@ -185,4 +185,102 @@ it('a season that did not come is none', async () => {
   await waitFor(() => expect(asked).toHaveBeenCalled());
   await act(() => new Promise((r) => setTimeout(r, 20)));
   expect(result.current).toBeNull();
+});
+
+it('the news counted from the answer of the window, and whether the record is followed', async () => {
+  const { wrapper, services } = setup();
+  const { result } = renderHook(() => useTitle('tv', 100088), { wrapper });
+  expect(result.current.news).toEqual({});
+  await waitFor(() => expect(result.current.news.next).toBeDefined());
+  expect(result.current.news.next).toMatchObject({ kind: 'episode' });
+  // Не из каталога: не следим.
+  expect(result.current.followed).toBe(false);
+  expect(result.current.fresh).toBe(false);
+  const item = result.current.base!;
+  act(() =>
+    services.catalog.change(
+      setFollow(item, true, item.kind, '2020-01-01T00:00:00.000Z'),
+      'follow',
+    ),
+  );
+  expect(result.current.followed).toBe(true);
+  expect(result.current.fresh).toBe(true);
+});
+
+it('a running series with nothing announced can be followed; a closed one cannot', async () => {
+  const { wrapper, services } = setup();
+  let status = 'Returning Series';
+  const real = services.backend.tmdb.bind(services.backend);
+  services.backend.tmdb = (cfg) => {
+    const tmdb = real(cfg);
+    return (
+      tmdb && {
+        ...tmdb,
+        details: async (media, id) => ({
+          ...(await tmdb.details(media, id)),
+          status,
+          next_episode_to_air: null,
+          last_episode_to_air: {
+            air_date: '2020-01-01',
+            season_number: 1,
+            episode_number: 8,
+          },
+          seasons: [{ season_number: 1, air_date: '2019-11-01' }],
+          videos: { results: [] },
+        }),
+      }
+    );
+  };
+  const running = renderHook(() => useTitle('tv', 100088), { wrapper });
+  expect(running.result.current.switchable).toBe(false);
+  await waitFor(() => expect(running.result.current.data).toBeDefined());
+  expect(running.result.current.news).toEqual({ status });
+  expect(running.result.current.followed).toBe(false);
+  expect(running.result.current.switchable).toBe(true);
+  running.unmount();
+  status = 'Ended';
+  services.queryClient.clear();
+  const ended = renderHook(() => useTitle('tv', 100088), { wrapper });
+  await waitFor(() => expect(ended.result.current.data).toBeDefined());
+  expect(ended.result.current.switchable).toBe(false);
+});
+
+it('a finished series of «Топчик» has no switch before TMDB answers: the memory knows it ended', async () => {
+  const { wrapper, services } = setup();
+  const item = services.catalog
+    .get()
+    .catalog.items.find((i) => i.id === 'tv:1399')!;
+  act(() =>
+    services.catalog.change(
+      setStatus(item, 'liked', item.kind, '2026-12-21T10:00:00.000Z'),
+      'Топчик',
+    ),
+  );
+  const real = services.backend.tmdb.bind(services.backend);
+  services.backend.tmdb = (cfg) => {
+    const tmdb = real(cfg);
+    return tmdb && { ...tmdb, details: () => new Promise<never>(() => {}) };
+  };
+  const { result } = renderHook(() => useTitle('tv', 1399), { wrapper });
+  await waitFor(() =>
+    expect(result.current.card?.facts.ended).toEqual(expect.any(Number)),
+  );
+  expect(result.current.data).toBeUndefined();
+  expect(result.current.followed).toBe(true);
+  expect(result.current.switchable).toBe(false);
+});
+
+it('TMDB does not answer: the page tells the news of the file, which it marks as seen', async () => {
+  const { wrapper, services } = setup({ tmdb: '' });
+  const news = { now: { kind: 'season', season: 3, day: '2099-01-01' } };
+  vi.spyOn(
+    services.backend.github(services.config.get())!,
+    'follow',
+  ).mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({ v: 1, titles: { 'tv:94605': news } }),
+  });
+  const { result } = renderHook(() => useTitle('tv', 94605), { wrapper });
+  await waitFor(() => expect(result.current.fresh).toBe(true));
+  expect(result.current.news).toEqual(news);
 });

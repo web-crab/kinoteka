@@ -17,7 +17,11 @@ export interface CatalogState {
 export interface CatalogStore {
   get(): CatalogState;
   subscribe(listener: () => void): () => void;
-  change(recipe: Recipe, message: string): void;
+  /**
+   * `quiet`: правка, которую пользователь сохранять не просил (новость увидели), молчит, когда
+   * сохранять некуда и когда сохранение не удалось: её просто нет.
+   */
+  change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
   /** Отправляет несохранённые правки ещё раз, по порядку. */
   retry(): void;
@@ -35,6 +39,8 @@ interface Pending {
   id: string | null;
   recipe: Recipe;
   message: string;
+  /** Пользователь о ней не просил: неудачное сохранение молча её выбрасывает. */
+  quiet: boolean;
   /**
    * Куда идёт и в какую эпоху отправлена: повтор берёт нынешние. null — застряла и ждёт `retry`:
    * не сохранилась она или та, что перед ней, либо её только что взяли с диска.
@@ -203,6 +209,11 @@ export function createCatalogStore(opts: {
       try {
         await save(entry, entry.client);
       } catch (e) {
+        if (entry.quiet) {
+          drop([entry]);
+          if (entry.started === epoch) commit(withPending(base));
+          continue;
+        }
         // Тем временем вышли или убрали токен: хранить нечего.
         const kept = pending.includes(entry);
         for (const p of pending) p.client = null;
@@ -249,7 +260,7 @@ export function createCatalogStore(opts: {
     get: store.get,
     subscribe: store.subscribe,
 
-    change(recipe, message) {
+    change(recipe, message, { quiet = false } = {}) {
       const before = store.get().catalog;
       const catalog = structuredClone(before);
       recipe(catalog);
@@ -259,16 +270,20 @@ export function createCatalogStore(opts: {
         base = catalog;
         baseSha = null;
         commit(catalog);
-        notify(LOCAL_ONLY);
+        if (!quiet) notify(LOCAL_ONLY);
         return;
       }
       // Новая правка забирает с собой несохранённые, они идут перед ней.
       revive(client);
       const id = unsent.add({
         message,
+        quiet,
         changes: changesOf(before, catalog),
       });
-      pending = [...pending, { id, recipe, message, client, started: epoch }];
+      pending = [
+        ...pending,
+        { id, recipe, message, quiet, client, started: epoch },
+      ];
       commit(catalog);
       send();
     },

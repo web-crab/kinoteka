@@ -1,4 +1,5 @@
 import { replaceEqualDeep } from '@tanstack/react-query';
+import { follows } from '../follow/rule';
 import type { Catalog, Item, Kind, Media, Recipe, Status } from './types';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -103,6 +104,10 @@ export function kindOf(media: Media, genreIds: readonly number[]): Kind {
 
 const find = (c: Catalog, id: string) => c.items.find((i) => i.id === id);
 
+/**
+ * Кладёт запись в список. Бросил — «Следить», включённое раньше, снимается: сайт больше не зовёт.
+ * Включённое после этого держится, а отказ следить остаётся отказом.
+ */
 export function setStatus(
   base: Item,
   status: Status,
@@ -112,12 +117,53 @@ export function setStatus(
   return (c) => {
     const x = find(c, base.id);
     if (x) {
+      if (status === 'dropped' && x.status !== 'dropped' && x.follow) {
+        delete x.follow;
+      }
       x.status = status;
       x.kind = kind;
       x.updated = now;
     } else {
       c.items.push({ ...base, kind, status, added: now, updated: now });
     }
+  };
+}
+
+/**
+ * Выключатель «Следить». «Нет» пишется всегда: невышедшее следится и без поля, а вышло ли оно,
+ * правка не знает. «Да» не хранится, только если правило даёт его и так. Записи нет — «Следить»
+ * кладёт её в «Напотом».
+ */
+export function setFollow(
+  base: Item,
+  follow: boolean,
+  kind: Kind,
+  now: string,
+): Recipe {
+  return (c) => {
+    const x = find(c, base.id);
+    if (x) {
+      if (follow && follows({ ...x, follow: undefined }, false)) {
+        delete x.follow;
+      } else x.follow = follow;
+    } else if (follow) {
+      c.items.push({
+        ...base,
+        kind,
+        status: 'later',
+        follow,
+        added: now,
+        updated: now,
+      });
+    }
+  };
+}
+
+/** Новость увидена: `day` — её день. */
+export function markSeen(id: string, day: string): Recipe {
+  return (c) => {
+    const x = find(c, id);
+    if (x) x.seen = day;
   };
 }
 
@@ -206,6 +252,9 @@ export const commitMessage = {
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
   remove: (title: string) => `delete: ${title}`,
+  follow: (on: boolean, title: string) =>
+    `${on ? 'Следить' : 'Не следить'}: ${title}`,
+  seen: (title: string) => `Увидено: ${title}`,
   createTag: (tag: string) => `new #${tag}`,
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   moveTag: (tag: string) => `move #${tag}`,

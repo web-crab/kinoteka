@@ -32,13 +32,17 @@ async function catalogCame(catalog: CatalogStore): Promise<void> {
   stop();
 }
 
-/** Как часто смотреть, пришли ли ответы TMDB, мс. */
+/** Как часто смотреть, пришли ли ответы, мс. */
 const LOOK = 50;
+
+/** Чего ждёт первый экран из уже спрошенного: ответы TMDB и новости «Ждётся». */
+const AWAITED: readonly unknown[] = ['tmdb', 'follow'];
 
 /**
  * Готово, когда для первого экрана есть все данные: прочитана память IMDb (жанры, оценки,
  * годы и длина каждой карточки), каталог пришёл с GitHub (его просят сами сервисы) и
- * TMDB ответил на то, о чём страница уже спросила: без ответа фильма его страница пуста.
+ * TMDB ответил на то, о чём страница уже спросила: без ответа фильма его страница пуста. Так же
+ * ждёт и follow.json: придя позже, он сменил бы карусель на виду.
  * Без сети — то, что лежит на устройстве. Сеть, которая не отвечает, ждут не дольше `limit`
  * на всё вместе. Картинок здесь ещё нет: их ждёт `picturesReady`.
  */
@@ -51,7 +55,12 @@ export async function firstScreen(
   const data = async () => {
     // Запросы страницы стоят, пока не прочитана копия с диска (`restored`).
     await Promise.all([loadMemory(services), catalogCame(catalog), restored]);
-    while (!late && queryClient.isFetching({ queryKey: ['tmdb'] })) {
+    while (
+      !late &&
+      queryClient.isFetching({
+        predicate: (q) => AWAITED.includes(q.queryKey[0]),
+      })
+    ) {
       await sleep(LOOK);
     }
   };

@@ -38,7 +38,8 @@ export type CatalogPage =
       step?: number;
     }
   | { at: 'search'; search: FindSearch }
-  | { at: 'top'; search: ListSearch };
+  | { at: 'top'; search: ListSearch }
+  | { at: 'wait'; search: KindSearch };
 
 /**
  * Страница похожего на запись: порядок и фильтры. Тип у неё один — самой записи, в адресе

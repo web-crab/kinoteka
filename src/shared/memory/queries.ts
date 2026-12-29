@@ -9,14 +9,14 @@ import {
   type DeviceMemory,
   type Memory,
 } from './memory';
-import type { MemoryDisk, SavedMemory } from './store';
+import type { FileDisk, SavedMemory } from './store';
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Спрашивает GitHub о файле и кладёт пришедший на устройство; null — файла нет или он не читается. */
 async function fetchMemory(
   github: GithubClient,
-  disk: MemoryDisk,
+  disk: FileDisk<SavedMemory>,
   saved: SavedMemory | undefined,
 ): Promise<DeviceMemory | null> {
   const answer = await github.imdb(saved?.sha);
@@ -48,7 +48,7 @@ function parse(text: string): unknown {
  */
 export function memoryOptions(
   github: GithubClient | null,
-  disk: MemoryDisk,
+  disk: FileDisk<SavedMemory>,
   repo: string,
 ) {
   return queryOptions({

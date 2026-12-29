@@ -141,9 +141,13 @@ it('with one key alone the device can still log out, back to the password', asyn
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });
 
-it('logout needs two clicks and clears keys, catalog and the TMDB cache', async () => {
+it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
   const clear = vi.spyOn(services, 'clearTmdbCache');
+  await services.followDisk.write({ sha: 's', checked: Date.now(), text: '' });
+  const followed = () =>
+    services.queryClient.getQueryCache().findAll({ queryKey: ['follow'] });
+  await waitFor(() => expect(followed()).not.toEqual([]));
   const main = await page();
   await user.click(
     within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
@@ -157,6 +161,10 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
   });
   expect(services.catalog.get().catalog.items).toEqual([]);
   expect(clear).toHaveBeenCalledTimes(1);
+  await waitFor(async () =>
+    expect(await services.followDisk.read()).toBeUndefined(),
+  );
+  expect(followed().filter((q) => q.queryKey[1] === TEST_CFG.repo)).toEqual([]);
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });
 

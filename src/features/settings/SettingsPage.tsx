@@ -117,6 +117,7 @@ export function SettingsPage() {
                 }));
                 services.catalog.reset();
                 void services.clearTmdbCache();
+                void services.forgetFollow();
                 // Не «Назад»: прошлый шаг бывает тоже настройками (шестерёнку нажали
                 // дважды), а на них входа нет.
                 void navigate({ to: '/', replace: true });

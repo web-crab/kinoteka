@@ -9,6 +9,7 @@ export interface Unsent {
   /** Когда сделана, в том же виде, что `updated` записи. */
   at: string;
   message: string;
+  quiet: boolean;
   changes: Changes;
 }
 
@@ -23,6 +24,7 @@ function read(id: string, raw: unknown): Unsent[] {
       id,
       at: u.at,
       message: u.message,
+      quiet: u.quiet === true,
       changes: {
         before: fix(u.changes?.before),
         after: fix(u.changes?.after),

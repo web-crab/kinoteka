@@ -9,9 +9,12 @@ import {
   type CatalogStore,
 } from '../shared/sync/catalogStore';
 import {
+  idbDisk,
   idbMemoryDisk,
   inMemoryDisk,
-  type MemoryDisk,
+  type FileDisk,
+  type SavedMemory,
+  type SavedText,
 } from '../shared/memory/store';
 import { TmdbError } from '../shared/tmdb/client';
 import { diskCache } from './queryCache';
@@ -35,7 +38,9 @@ export interface Services {
   notify(text: string): void;
   queryClient: QueryClient;
   /** Память IMDb на устройстве: IndexedDB, в dev и тестах — память страницы. */
-  memoryDisk: MemoryDisk;
+  memoryDisk: FileDisk<SavedMemory>;
+  /** follow.json на устройстве, так же. */
+  followDisk: FileDisk<SavedText>;
   /**
    * Копия кэша запросов, прочитанная из IndexedDB и дальше обновляемая; null — без
    * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики страниц
@@ -43,6 +48,8 @@ export interface Services {
    */
   restored: Promise<void> | null;
   clearTmdbCache(): Promise<void>;
+  /** Выход: копия follow.json и её запрос — часть личного каталога, на устройстве не остаются. */
+  forgetFollow(): Promise<void>;
 }
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -142,6 +149,10 @@ export function createServices(
       ])
     : null;
 
+  const followDisk: FileDisk<SavedText> = persist
+    ? idbDisk(`${backend.kvPrefix}follow`)
+    : inMemoryDisk();
+
   return {
     backend,
     kv,
@@ -151,10 +162,15 @@ export function createServices(
     notify,
     queryClient,
     memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
+    followDisk,
     restored,
     async clearTmdbCache() {
       if (disk) await disk.clear();
       else queryClient.clear();
+    },
+    async forgetFollow() {
+      queryClient.removeQueries({ queryKey: ['follow'] });
+      await followDisk.drop();
     },
   };
 }

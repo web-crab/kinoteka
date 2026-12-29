@@ -18,6 +18,33 @@ const movie = (): TmdbDetails => structuredClone(movieFixture);
 const tv = (): TmdbDetails => structuredClone(tvFixture);
 
 describe('mapTitleWindow', () => {
+  it("a series keeps the dates «what's next» is counted from", () => {
+    const w = mapTitleWindow(tv(), 'tv');
+    expect(w.dates.status).toBe('Ended');
+    expect(w.dates.seasons).toHaveLength(8);
+    expect(w.dates.seasons?.[7]).toEqual({ n: 8, day: '2019-04-17' });
+    expect(w.dates.last).toMatchObject({ season: 8, day: '2019-05-19' });
+  });
+
+  it('a film keeps its cinema and digital days from the release dates', () => {
+    const raw = movie();
+    raw.release_dates = {
+      results: [
+        {
+          iso_3166_1: 'US',
+          release_dates: [
+            { type: 3, release_date: '2027-01-14T00:00:00.000Z' },
+            { type: 4, release_date: '2027-03-01T00:00:00.000Z' },
+          ],
+        },
+      ],
+    };
+    expect(mapTitleWindow(raw, 'movie').dates).toMatchObject({
+      cinema: '2027-01-14',
+      digital: '2027-03-01',
+    });
+  });
+
   it('a film: countries, age, crew and collection', () => {
     const w = mapTitleWindow(movie(), 'movie');
     expect(w.item).toMatchObject({ id: 'movie:603', title: 'Матрица' });

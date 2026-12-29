@@ -5,9 +5,11 @@ import {
   createTag,
   deleteTag,
   fix,
+  markSeen,
   moveTag,
   removeItem,
   renameTag,
+  setFollow,
   setStatus,
   toggleTag,
 } from './catalog';
@@ -53,12 +55,15 @@ describe('a change read back from the device', () => {
     ['a tag moved up', moveTag('однажды', 'пересмотреть')],
     ['a tag moved down', moveTag('пересмотреть', null)],
     ['a tag deleted', deleteTag('пересмотреть')],
+    ['following off', setFollow(matrix, false, 'film', at)],
+    ['a new title to follow', setFollow(dune, true, 'film', at)],
+    ['news seen', markSeen('movie:603', '2026-12-20')],
     ['a mirror', setRezka('rezka.me')],
     ['no mirror', setRezka('')],
     [
       'a field nobody here knows',
       (c) => {
-        c.items[0]!.seen = '2026-12-20';
+        c.items[0]!.note = 'заметка';
         delete c.items[2]!.from;
       },
     ],

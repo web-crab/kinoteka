@@ -17,6 +17,10 @@ export interface Item {
   tags?: string[];
   added?: string;
   updated?: string;
+  /** Слово пользователя о слежке; без него решает правило (`follows`). */
+  follow?: boolean;
+  /** День последней увиденной новости («ГГГГ-ММ-ДД»). */
+  seen?: string;
   [extra: string]: unknown;
 }
 

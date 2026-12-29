@@ -5,7 +5,7 @@ import { toAwards } from './awards';
 import { toCard } from './card';
 import type { Item } from './types';
 
-// The memory of the fake backend, as the app's tests see it.
+// Память фейкового бэкенда, как её видят тесты приложения.
 const memory = readMemory(fakeMemoryFile())!;
 
 const item = (tmdb: number, over: Partial<Item> = {}): Item => ({
@@ -86,7 +86,7 @@ describe('toCard', () => {
   });
 
   it("a type TMDB's genres gave other than IMDb's: the place in the other top of the same kind on TMDB", () => {
-    // The record's type is TMDB's (genre 16), the tops' IMDb's (Animation): they may differ.
+    // Тип записи — по TMDB (жанр 16), топов — по IMDb (Animation): они могут расходиться.
     expect(toCard(item(129, { kind: 'film' }), memory)).toMatchObject({
       top: 11,
       topKind: 'cartoon',
@@ -122,12 +122,12 @@ describe('toCard', () => {
 
 it("a series' minutes are an episode's: the filters read them, the card never shows them as its length", () => {
   const shown = (card: { line: string; more: string }) => card.line + card.more;
-  // «Во все тяжкие» of the fixtures: 45 minutes an episode.
+  // «Во все тяжкие» из фикстур: серия — 45 минут.
   const series = item(1396, { media: 'tv', kind: 'series', year: '2008' });
   const card = toCard(series, memory);
   expect(card.facts).toMatchObject({ runtime: 45, seasons: 5, episodes: 62 });
   expect(shown(card)).not.toContain('мин');
-  // The seasons unknown: still no minutes in their place.
+  // Сезоны неизвестны: минуты на их место всё равно не встают.
   const bare = toCard(series, {
     ...memory,
     title: () => ({ id: 1, score10: 80, genres: [], runtime: 45, ended: null }),

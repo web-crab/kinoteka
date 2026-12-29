@@ -62,7 +62,7 @@ function Here() {
  * Карточка-постер, ссылка на страницу записи; она начинает грузиться от наведения, касания или
  * фокуса. Рисует карточку, готовую от `useCards`, всю сразу, без указателя (телевизор,
  * телефон): название, под ним годы с длиной фильма или числом серий («18 серий»), затем
- * жанры; на постере оценка, место в топе и награды, а там, где список показывает статусы, —
+ * жанры; на постере оценка, место в топе, награды, а там, где список показывает статусы, —
  * уголок со списком записи или «Напотом» (`CardCorner`, рядом со ссылкой). Своих
  * запросов нет. `memo`: ряд сетки рисуется заново со всем списком, а его карточки — те же.
  */
@@ -75,7 +75,7 @@ export const TitleCard = memo(function TitleCard(props: {
   replace?: boolean;
   /**
    * Виденное (список не «Напотом») приглушено: в топе, фильмографии и «Похожем» ищут, что
-   * ещё посмотреть. Под указателем и в фокусе светлеет.
+   * ещё посмотреть. Под указателем и в фокусе светлеет. С новостью не приглушается.
    */
   dimSeen?: boolean;
 }) {
@@ -86,7 +86,11 @@ export const TitleCard = memo(function TitleCard(props: {
   // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
   if (asking && status !== 'later') setAsking(false);
   const dimmed =
-    props.dimSeen && !props.current && status != null && status !== 'later'
+    props.dimSeen &&
+    !props.current &&
+    !card.news &&
+    status != null &&
+    status !== 'later'
       ? DIMMED
       : '';
   // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — как постер.
@@ -106,9 +110,27 @@ export const TitleCard = memo(function TitleCard(props: {
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={cx(CARD_NAME, faded)}>{item.title}</span>{' '}
-        <span className={cx(YEARS, faded)}>{card.line}</span>{' '}
-        <span className={cx('first-letter:uppercase', GENRES, faded)}>
-          {card.ago ? <Ago>{card.ago}</Ago> : card.genreLine}
+        <span className={cx(card.news && 'font-medium', YEARS, faded)}>
+          {/* Коралловая — новость, которую ещё не видели; чтению с экрана это говорит слово. */}
+          {card.news?.badge ? (
+            <span className="text-accent">
+              <span className="sr-only">Новое: </span>
+              {card.news.line}
+            </span>
+          ) : (
+            card.news?.line || card.line
+          )}
+        </span>{' '}
+        <span
+          className={cx(card.ago && 'first-letter:uppercase', GENRES, faded)}
+        >
+          {card.ago ? (
+            <Ago>{card.ago}</Ago>
+          ) : card.when === undefined ? (
+            card.genreLine
+          ) : (
+            <span className="text-mauve-300">{card.when}</span>
+          )}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
         <CardFrame

@@ -89,7 +89,13 @@ export interface TmdbDetails extends TmdbListItem {
   release_dates?: {
     results?: {
       iso_3166_1: string;
-      release_dates?: { certification?: string }[];
+      release_dates?: {
+        certification?: string;
+        /** 1 — премьера, 2 и 3 — кино, 4 — цифра, 5 — диски, 6 — ТВ. */
+        type?: number;
+        /** «2027-10-01T00:00:00.000Z». */
+        release_date?: string;
+      }[];
     }[];
   };
   /** Возрастные отметки сериала по странам, с append_to_response=content_ratings. */
@@ -139,6 +145,8 @@ export interface TmdbVideo {
   type?: string;
   official?: boolean;
   iso_639_1?: string | null;
+  /** «2026-12-20T17:00:00.000Z». */
+  published_at?: string;
 }
 
 /** Коллекция: фильмы одной серии («Матрица»), без определённого порядка. */

@@ -39,6 +39,7 @@ import { PlaceTitle } from './PlaceTitle';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
+import { WaitList } from './WaitList';
 
 /**
  * Список по статусу или тегу: шапка (название, тип, фильтры, порядок) и карточки. Название
@@ -127,7 +128,7 @@ function SearchPage(props: { search: FindSearch }) {
   return (
     <>
       <PlaceTitle name="Поиск" />
-      <KindRow>
+      <KindRow id="kind-search">
         <KindTabs
           ids={ids}
           now={kind}
@@ -151,6 +152,8 @@ function Page({ page }: { page: CatalogPage }) {
       return <Home />;
     case 'top':
       return <TopList search={page.search} />;
+    case 'wait':
+      return <WaitList kind={kindOf(page.search)} />;
     case 'search':
       return <SearchPage search={page.search} />;
     case 'list':
@@ -169,6 +172,8 @@ function nameOf(page: CatalogPage): string | undefined {
       return undefined;
     case 'top':
       return 'Топ-250';
+    case 'wait':
+      return 'Ждётся';
     case 'search':
       return page.search.q?.trim() || 'Поиск';
     case 'list':
@@ -179,7 +184,7 @@ function nameOf(page: CatalogPage): string | undefined {
 }
 
 /**
- * Страница каталога: главная, список, поиск или топ. Что показать, говорит `page`, а не
+ * Страница каталога: главная, список, поиск, топ или «Ждётся». Что показать, говорит `page`, а не
  * адрес: спрятанная под фильмом, она остаётся какой была.
  */
 export function CatalogScreen(props: { page: CatalogPage }) {
