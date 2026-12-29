@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
-import { focusLost } from '../shared/lib/useFocusBack';
+import { useEffect } from 'react';
+import { usePageFocus } from '../shared/lib/useFocusBack';
 import { Button } from '../shared/ui/Button';
 import { buttonClass } from '../shared/ui/buttonClass';
 import { EmptyState } from '../shared/ui/EmptyState';
@@ -14,11 +14,9 @@ import { hideLoader } from './loader';
  */
 export function PageError() {
   const services = useServices();
-  const refresh = useRef<HTMLButtonElement>(null);
+  const refresh = usePageFocus<HTMLButtonElement>();
+  // Упала сама оболочка — загрузку убрать больше некому.
   useEffect(() => {
-    // Упавшее унесло фокус с собой: пульт начинает с кнопки.
-    if (focusLost()) refresh.current?.focus({ preventScroll: true });
-    // Упала сама оболочка, и загрузку убрать больше некому.
     void hideLoader(services);
   }, [services]);
   return (

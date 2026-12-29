@@ -17,7 +17,7 @@ import {
 import type { Item, Kind } from '../../shared/domain/types';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { useSimilarList, type SimilarList } from '../../shared/similar';
-import { useTitleFocus } from '../../shared/lib/useFocusBack';
+import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useTitle } from '../../shared/title';
 import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -31,7 +31,7 @@ import { SimilarLead } from './SimilarLead';
 
 /** «Похожее на фильм «Матрица»»: ссылка туда — только название. */
 function Heading({ base }: { base: Item | undefined }) {
-  const ref = useTitleFocus();
+  const ref = usePageFocus<HTMLHeadingElement>();
   return (
     <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
       <PlaceTitle
