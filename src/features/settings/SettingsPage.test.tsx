@@ -156,7 +156,6 @@ it('logout needs two clicks and clears keys, catalog and the TMDB cache', async 
     repo: TEST_CFG.repo,
   });
   expect(services.catalog.get().catalog.items).toEqual([]);
-  expect(services.catalog.get().sha).toBeNull();
   expect(clear).toHaveBeenCalledTimes(1);
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
 });

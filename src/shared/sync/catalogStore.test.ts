@@ -195,7 +195,6 @@ describe('change', () => {
     ]);
     expect(store.get()).toEqual({
       catalog: remote.catalog,
-      sha: 's2',
 
       unsaved: 0,
       firstIds: new Set(elsewhere.items.map((i) => i.id)),
@@ -352,13 +351,13 @@ describe('change', () => {
     elsewhere.items = elsewhere.items.slice(0, 2);
     const remote = new FakeRemote(elsewhere, 's1');
     remote.pullErrors = [new GithubError(401, 'GitHub не принял токен')];
-    const { store, notes } = setup({ saved: catalog(), remote });
+    const { store, kv, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
     expect(notes).toEqual(['GitHub не принял токен']);
     expect(remote.pushes).toHaveLength(0);
     expect(store.get().catalog.items).toHaveLength(2);
-    expect(store.get().sha).toBe('s1');
+    expect(kv.get('sha', null)).toBe('s1');
     expect(store.get().unsaved).toBe(1);
   });
 
@@ -433,7 +432,6 @@ describe('change', () => {
     hold.resolve();
     await store.idle();
     expect(store.get().catalog).toEqual({ items: [], tags: [] });
-    expect(store.get().sha).toBeNull();
   });
 
   it('a save on its way at a logout still ends, even over a change made elsewhere', async () => {
@@ -465,7 +463,6 @@ describe('refresh', () => {
     await store.refresh();
     expect(store.get()).toEqual({
       catalog: elsewhere,
-      sha: 's7',
       unsaved: 0,
       firstIds: new Set(elsewhere.items.map((i) => i.id)),
     });
@@ -542,7 +539,6 @@ describe('refresh', () => {
     await store.refresh();
     expect(store.get()).toEqual({
       catalog: catalog(),
-      sha: 's0',
       unsaved: 0,
     });
     expect(notes).toEqual(['Нет связи с GitHub']);
@@ -560,13 +556,12 @@ describe('refresh', () => {
     store.setRemote(other);
     await Promise.all([first, store.refresh()]);
     expect(other.pulls).toBeGreaterThan(0);
-    expect(store.get().sha).toBe('s9');
   });
 
   it('does nothing without a remote', async () => {
     const { store, notes } = setup({ saved: catalog(), savedSha: 's0' });
     await store.refresh();
-    expect(store.get()).toEqual({ catalog: catalog(), sha: 's0', unsaved: 0 });
+    expect(store.get()).toEqual({ catalog: catalog(), unsaved: 0 });
     expect(notes).toEqual([]);
   });
 });
@@ -582,7 +577,6 @@ describe('identity', () => {
     const renewed = changed.items.filter((item, i) => item !== before.items[i]);
     expect(renewed.map((i) => i.id)).toEqual(['movie:603']);
     await store.idle();
-    expect(store.get().sha).toBe('s2');
     expect(store.get().catalog).toBe(changed);
   });
 
@@ -601,7 +595,6 @@ describe('reset', () => {
     const { store, kv } = setup({ saved: catalog(), savedSha: 's0' });
     store.reset();
     expect(store.get().catalog).toEqual({ items: [], tags: [] });
-    expect(store.get().sha).toBeNull();
     expect(kv.get('data', null)).toEqual({ items: [], tags: [] });
     expect(kv.get('sha', 'x')).toBeNull();
   });
@@ -670,7 +663,6 @@ describe('reopened', () => {
     expect(remote.pushes).toEqual([]);
     expect(store.get()).toMatchObject({
       catalog: remote.catalog,
-      sha: remote.sha,
       unsaved: 0,
     });
   });
