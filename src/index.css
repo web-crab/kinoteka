@@ -189,7 +189,7 @@
   button.glass:hover {
     background: color-mix(in srgb, var(--color-mauve-700) 60%, transparent);
   }
-  /* <dialog> во весь экран: кадры, фото, трейлер, заставка. */
+  /* <dialog> во весь экран: кадры, фото, постер, трейлер, заставка. */
   .sheet {
     position: fixed;
     inset: 0;

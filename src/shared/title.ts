@@ -159,8 +159,8 @@ export function useStills(media: Media, id: number): readonly string[] {
 }
 
 /**
- * Запись, чей постер открыт во весь экран, — та же, что в шапке: из каталога, от неё самой
- * (`passed`) или, по прямой ссылке, от TMDB. Главный постер у TMDB мог с тех пор смениться.
+ * Запись, чей постер открыт во весь экран: переданная шапкой, а по прямой ссылке — из каталога
+ * или от TMDB. Главный постер у TMDB мог с тех пор смениться, поэтому он последний.
  */
 export function usePosterItem(
   media: Media,
@@ -169,9 +169,7 @@ export function usePosterItem(
 ): Item | undefined {
   const { catalog } = useCatalog();
   const { data } = useTitleWindow(media, id);
-  const itemId = `${media}:${id}`;
-  const mine = itemOf(catalog, itemId);
-  return mine ?? (passed?.id === itemId ? passed : data?.item);
+  return passed ?? itemOf(catalog, `${media}:${id}`) ?? data?.item;
 }
 
 /** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */
