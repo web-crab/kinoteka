@@ -130,7 +130,7 @@ export function SearchResults(props: {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <SearchBlock title="Все результаты">
+      <SearchBlock title="В каталоге">
         {found.length ? (
           <CatalogGrid cards={found} />
         ) : (
@@ -159,7 +159,7 @@ export function SearchResults(props: {
   return (
     <>
       {own.length > 0 && (
-        <SearchBlock title="Добавлено">
+        <SearchBlock title="В коллекции">
           <OwnRow cards={own} all={props.all} />
         </SearchBlock>
       )}

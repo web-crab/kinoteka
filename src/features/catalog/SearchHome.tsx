@@ -26,7 +26,7 @@ export function SearchHome(props: { kind: KindFilter }) {
     );
   } else if (!pending) {
     trending = (
-      <SearchBlock title="На слуху">
+      <SearchBlock title="Сейчас ищут">
         {cards.length ? (
           <CatalogGrid cards={cards} long />
         ) : (

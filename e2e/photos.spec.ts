@@ -23,7 +23,7 @@ test('person photos are 2:3 in the search, the title page and the person page', 
 
   await search.fill('матрица');
   await page
-    .getByRole('region', { name: 'Добавлено' })
+    .getByRole('region', { name: 'В коллекции' })
     .getByRole('link', { name: /Матрица 1999/ })
     .click();
   const sheet = page.getByRole('main');

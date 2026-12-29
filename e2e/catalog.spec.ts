@@ -14,7 +14,7 @@ test('search → add to Топчик → visible in the tab', async ({ page }) =
   await login(page);
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('форрест');
   await page
-    .getByRole('region', { name: 'Все результаты' })
+    .getByRole('region', { name: 'В каталоге' })
     .getByRole('link', { name: /^Форрест Гамп/ })
     .click();
   const sheet = page.getByRole('main');
@@ -214,7 +214,7 @@ test('on the poster: the score and the top place at the upper left, the award at
   await login(page);
   await page.getByRole('searchbox', { name: 'Поиск' }).fill('матрица');
   const card = page
-    .getByRole('region', { name: 'Добавлено' })
+    .getByRole('region', { name: 'В коллекции' })
     .getByRole('link', { name: /^Топчик Матрица 1999/ });
   const box = (text: RegExp) =>
     card.locator('span', { hasText: text }).first().boundingBox();
@@ -235,7 +235,7 @@ test('on the poster: the score and the top place at the upper left, the award at
   await expect(card.getByText('1999, 2 ч 16 мин')).toBeVisible();
 
   // Записи нет в каталоге: «Напотом» в правом верхнем углу её постера.
-  const found = page.getByRole('region', { name: 'Все результаты' });
+  const found = page.getByRole('region', { name: 'В каталоге' });
   const later = found.getByRole('button', {
     name: 'Напотом: Матрица: Перезагрузка',
   });

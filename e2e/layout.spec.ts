@@ -28,7 +28,9 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
     expect(title?.height).toBe(logo?.height);
     // Как и «Поиск» над результатами.
     await page.getByRole('searchbox', { name: 'Поиск' }).fill('мат');
-    await expect(page.getByRole('region', { name: 'Добавлено' })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'В коллекции' }),
+    ).toBeVisible();
     const found = await page
       .getByRole('main')
       .getByRole('heading', { level: 2, name: 'Поиск', exact: true })

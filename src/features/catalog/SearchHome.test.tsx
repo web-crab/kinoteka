@@ -19,7 +19,7 @@ it('a click on the field opens the search page: «Поиск», no list current'
 it('typing from a list opens the search page with the results and the types', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
-  expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
+  expect(screen.getByRole('region', { name: 'В коллекции' })).toBeVisible();
   expect(screen.getByRole('tablist', { name: 'Тип' })).toBeVisible();
 });
 
@@ -32,6 +32,6 @@ it('focus alone does not open the search', async () => {
 
 it('the trends of the week stand there before a query', async () => {
   await renderApp({ path: '/search' });
-  const trending = await screen.findByRole('region', { name: 'На слуху' });
+  const trending = await screen.findByRole('region', { name: 'Сейчас ищут' });
   expect(within(trending).getByRole('link', { name: /Матрица/ })).toBeVisible();
 });

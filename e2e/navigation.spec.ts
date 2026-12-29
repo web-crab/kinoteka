@@ -86,7 +86,7 @@ test('search page: «Назад» from a title and from a list returns to the qu
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(1);
 
   await field.fill('форрест');
-  const found = page.getByRole('region', { name: 'Все результаты' });
+  const found = page.getByRole('region', { name: 'В каталоге' });
   const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('main');
@@ -129,9 +129,9 @@ test('search shows own titles first, then people and TMDB titles; «Назад»
     .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
   await expect(main.getByRole('heading', { level: 3 })).toHaveText([
-    /^Добавлено/,
+    /^В коллекции/,
     /^Люди/,
-    /^Все результаты/,
+    /^В каталоге/,
   ]);
   await keanu.click();
   const sheet = page.getByRole('main');
