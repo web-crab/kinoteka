@@ -12,7 +12,7 @@ export function About(props: { text: string; status: Status | undefined }) {
         key={props.text}
         text={props.text}
         status={props.status}
-        cut="line-clamp-3"
+        cut="line-clamp-5"
         className="max-w-[65ch] text-base leading-relaxed text-mauve-100"
       />
     </section>
