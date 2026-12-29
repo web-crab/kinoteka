@@ -4,7 +4,6 @@ import {
 } from '@tanstack/react-router';
 import {
   Activity,
-  useEffect,
   useEffectEvent,
   useInsertionEffect,
   useLayoutEffect,
@@ -12,9 +11,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { idle } from '../shared/lib/idle';
 import { focusLost } from '../shared/lib/useFocusBack';
-import { needed, withPage, type KeptPage } from './keptPages';
+import { withPage, type KeptPage } from './keptPages';
 import { PageError } from './PageError';
 import { StartContext, type Start } from './pages';
 
@@ -150,7 +148,7 @@ function Under<T>(props: {
  * Последние страницы своего вида, до `max`: пока адрес показывает другую, они спрятаны, а не
  * удалены, и «Назад» их не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310).
  * Роутер такого не умеет, поэтому рисует их оболочка, а не маршрут. Держать так стоит только
- * то, куда возвращаются и что дорого рисовать: каталог, фильм, похожее и человека.
+ * то, куда возвращаются и что дорого рисовать: каталог, похожее и человека.
  */
 export function Kept<T>(props: {
   /** Что показывает адрес; null — другую страницу. */
@@ -159,8 +157,6 @@ export function Kept<T>(props: {
   max?: number;
   /** Место страницы: другой тип, вкладка или запрос — то же место; без него место одно. */
   pathOf?(page: T): string;
-  /** Страница больше не пригодится, хотя место ей ещё есть. */
-  gone?(page: NoInfer<T>): boolean;
   /** Другое место, а страница та же: тег переименовали. */
   moved?(from: T, to: T): boolean;
   /** Переход, который прокрутку не трогает (`resetScroll: false`): вкладка, порядок. */
@@ -175,16 +171,8 @@ export function Kept<T>(props: {
   const pages =
     now === null || path === null
       ? last
-      : withPage(last, { path, page: now, y }, props);
+      : withPage(last, { path, page: now, y }, { ...props, max });
   if (pages !== last) setLast(pages);
-  // Лишняя страница уходит, когда новая уже на экране: удаление целой страницы в одном кадре с
-  // новой задерживало её на телевизоре на 30–40 мс (замер 29.12.2026).
-  const tidy = useEffectEvent(() => {
-    setLast((all) => needed(all, path, { max, gone: props.gone }));
-  });
-  useEffect(() => {
-    idle(() => tidy());
-  }, [pages, path]);
   return pages.map((p) => {
     const shown = p.path === path;
     return (

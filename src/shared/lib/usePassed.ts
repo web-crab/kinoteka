@@ -16,7 +16,10 @@ export function usePassed() {
       );
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      setPassed(false);
+    };
   };
   return [passed, ref] as const;
 }

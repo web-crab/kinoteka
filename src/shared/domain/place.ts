@@ -49,7 +49,7 @@ export interface SimilarPage {
   media: Media;
   id: number;
   search: RefineSearch;
-  /** Каким шагом истории открыта: открытая заново собирает баннер заново. */
+  /** Какое это открытие: другое собирает баннер заново. */
   visit?: number;
 }
 

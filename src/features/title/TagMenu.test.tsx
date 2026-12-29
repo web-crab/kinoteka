@@ -215,19 +215,6 @@ it('a left-column click with the menu open lands on the catalog', async () => {
   await waitFor(() => expect(at(router)).toEqual({ path: '/later', step: 2 }));
 });
 
-it('a chip that leads away closes the menu: «Назад» returns the page without it', async () => {
-  const { user, router } = await renderApp({
-    path: '/movie/603',
-    catalog: twoTags(),
-  });
-  await openMenu(user);
-  await user.click(filmChip('Однажды')!);
-  await waitFor(() => expect(at(router).path).toBe('/tag/однажды'));
-  act(() => router.history.back());
-  await waitFor(() => expect(plus()).toBeVisible());
-  expect(menu()).toBeNull();
-});
-
 it('a click elsewhere on the page closes the menu', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);

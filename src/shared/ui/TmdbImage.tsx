@@ -12,7 +12,7 @@ const NONE = { src: '', times: 0 };
  * (постеры старого сайта в w342 и w185, его люди в w185), с CORS из кэша браузера не берётся.
  * Поэтому незагрузившаяся пробуется ещё раз без CORS, потом — одним `src` без набора (w1920 в
  * документации TMDB нет, и он может пропасть), а потом уступает место `fallback` — пока не
- * вернётся пропавшая сеть или спрятанная страница (`Kept`).
+ * вернётся пропавшая сеть.
  */
 export function TmdbImage(props: {
   src: string;
@@ -38,11 +38,7 @@ export function TmdbImage(props: {
     if (!lost) return;
     const again = () => setFailed(NONE);
     window.addEventListener('online', again);
-    return () => {
-      window.removeEventListener('online', again);
-      // Страницу прячут: пока её нет, о сети она не узнает, поэтому потом попробует сама.
-      again();
-    };
+    return () => window.removeEventListener('online', again);
   }, [lost]);
   if (lost) return props.fallback;
   return (

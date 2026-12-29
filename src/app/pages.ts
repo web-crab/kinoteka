@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-router';
 import { createContext, use, useState } from 'react';
 import type { CatalogPage, SimilarPage } from '../shared/domain/place';
-import type { SeasonSearch } from '../shared/domain/season';
 import type { Item, Media } from '../shared/domain/types';
 import type { PersonRef } from '../shared/tmdb/map';
 import type { AppRouter, PersonSearch } from './router';
@@ -22,10 +21,7 @@ declare module '@tanstack/history' {
      * стрелки страницы фильма.
      */
     list?: readonly string[];
-    /**
-     * Каким по счёту шагом истории открыли фильм или похожее: по нему «Назад» находит
-     * спрятанную страницу (`Kept`). Сосед по стрелке, сезон и кадры его не меняют.
-     */
+    /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
     visit?: number;
   }
 }
@@ -55,10 +51,6 @@ export function openTitleId(router: AppRouter): string | undefined {
   return title && `${title.params.media}:${title.params.id}`;
 }
 
-type Now = { __TSR_index: number };
-/** Номер шага, который сделает ссылка. Номер нынешнего ведёт роутер: на нём его `useCanGoBack`. */
-export const nextVisit = (now: Now) => now.__TSR_index + 1;
-
 /** Страница фильма или сериала. */
 export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
   return {
@@ -71,7 +63,8 @@ export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
 export const similarTo = (item: Item) => ({
   to: '/$media/$id/similar' as const,
   params: { media: item.media, id: item.tmdb },
-  state: (now: Now) => ({ item, visit: nextVisit(now) }),
+  // Функция: номер открытия — у каждого нажатия свой, а не один на ссылку.
+  state: () => ({ item, visit: Date.now() }),
   // Наведение и фокус начинают запрос заранее, как у ссылки на фильм.
   preload: 'intent' as const,
 });
@@ -127,25 +120,6 @@ export const useSimilarOnPage = (): SimilarPage | null =>
     structuralSharing: true,
   }) ?? null;
 
-/**
- * Фильм или сериал, который показывает адрес, под его кадрами, постерами и трейлером тоже;
- * null — там другая страница.
- */
-export const useTitleOnPage = ():
-  ({ media: Media; id: number; visit?: number } & SeasonSearch) | null =>
-  useMatch({
-    from: '/$media/$id',
-    shouldThrow: false,
-    // Номер кадра (`n`) в адресе — не для самой страницы.
-    select: ({ params: { media, id }, search: { season }, context }) => ({
-      media,
-      id,
-      visit: context.visit,
-      ...(season && { season }),
-    }),
-    structuralSharing: true,
-  }) ?? null;
-
 /** Человек, которого показывает адрес, под его фото тоже; null — там другая страница. */
 export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>
   useMatch({
@@ -166,10 +140,7 @@ export function useOpenTitle() {
   return (item: Item) => {
     // Уже открыта: второй такой же шаг увёл бы её наверх и лишил стрелок к соседям.
     if (openTitleId(router) === item.id) return;
-    void router.navigate({
-      ...titleTo(item),
-      state: (now) => ({ item, visit: nextVisit(now) }),
-    });
+    void router.navigate({ ...titleTo(item), state: { item } });
   };
 }
 

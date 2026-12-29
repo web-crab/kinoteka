@@ -14,13 +14,14 @@ export interface KeptPage<T> {
 }
 
 /**
- * Страницы вместе с той, что показывает адрес: новое место добавляется в конец. Остальные не
- * переставляются: браузер переносил бы целые списки. Лишние убирает потом `needed`.
+ * Страницы вместе с той, что показывает адрес: новое место добавляется в конец, самое давнее
+ * сверх `max` уходит. Остальные не переставляются: браузер переносил бы целые списки.
  */
 export function withPage<T>(
   pages: readonly KeptPage<T>[],
   now: { path: string; page: T; y: number },
   rules: {
+    max: number;
     /** Другое место, а страница та же: тег переименовали. */
     moved?(from: T, to: T): boolean;
     /** Прокрутка остаётся на месте. */
@@ -36,7 +37,12 @@ export function withPage<T>(
   const was =
     pages.find((p) => p.path === path) ??
     (last && rules.moved?.(last.page, page) ? last : undefined);
-  if (!was) return [...pages, { key: turn, path, page, start: { y }, turn }];
+  if (!was) {
+    const next = [...pages, { key: turn, path, page, start: { y }, turn }];
+    if (next.length <= rules.max) return next;
+    const oldest = Math.min(...next.map((p) => p.turn));
+    return next.filter((p) => p.turn !== oldest);
+  }
   const next = replaceEqualDeep(was.page, page);
   // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
   if (next === was.page && was === last) return pages;
@@ -48,22 +54,4 @@ export function withPage<T>(
     turn,
   };
   return pages.map((p) => (p === was ? shown : p));
-}
-
-/**
- * Страницы, которые ещё пригодятся, на своих местах: `max` показанных последними, без `gone`.
- * Та, что на экране (`path`), остаётся всегда. Лишних нет — тот же массив.
- */
-export function needed<T>(
-  pages: readonly KeptPage<T>[],
-  path: string | null,
-  rules: { max: number; gone?(page: T): boolean },
-): readonly KeptPage<T>[] {
-  const stay = new Set(
-    pages
-      .filter((p) => p.path === path || !rules.gone?.(p.page))
-      .sort((a, b) => b.turn - a.turn)
-      .slice(0, rules.max),
-  );
-  return stay.size === pages.length ? pages : pages.filter((p) => stay.has(p));
 }
