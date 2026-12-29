@@ -40,7 +40,7 @@ const PASSED: PersonRef = {
 const tabsOf = (tabs: readonly { name: string; count: number }[]) =>
   tabs.map((t) => `${t.name} ${t.count}`);
 
-it("the professions as TMDB gives them, then «Добавлено»: the catalog's works, each once", async () => {
+it("the professions as TMDB gives them, then «В коллекции»: the catalog's works, each once", async () => {
   const { wrapper } = setup();
   const { result } = renderHook(() => usePerson(2975), { wrapper });
   expect(result.current).toMatchObject({ person: undefined, tabs: [] });
@@ -48,7 +48,7 @@ it("the professions as TMDB gives them, then «Добавлено»: the catalog
   expect(tabsOf(result.current.tabs)).toEqual([
     'Актёр 6',
     'Режиссёр 1',
-    'Добавлено 1',
+    'В коллекции 1',
   ]);
   expect(result.current.tabs.at(-1)!.works.map((w) => w.id)).toEqual([
     'movie:603',
@@ -78,7 +78,7 @@ it('without a TMDB key: says so instead of loading forever', () => {
   expect(result.current).toMatchObject({ trouble: 'noKey', person: undefined });
 });
 
-it('no «Добавлено» when the catalog has none of the works', async () => {
+it('no «В коллекции» when the catalog has none of the works', async () => {
   const { wrapper } = setup(false);
   const { result } = renderHook(() => usePerson(2975), { wrapper });
   await waitFor(() => expect(result.current.person).toBeDefined());

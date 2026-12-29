@@ -239,7 +239,7 @@ const trailerRoute = createRoute({
 
 /**
  * Порядок фильмографии: сначала лучшие по IMDb или новые (`?sort=new`), и её вкладка —
- * профессия или «В кинотеке» (`?tab=Directing`); без параметра — первая.
+ * профессия или «В коллекции» (`?tab=Directing`); без параметра — первая.
  */
 export interface PersonSearch {
   sort?: 'new';

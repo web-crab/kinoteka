@@ -8,7 +8,7 @@ import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
 import { useTrouble, type Trouble } from './trouble';
 
-/** Вкладка окна человека: профессия или «Добавлено». */
+/** Вкладка окна человека: профессия или «В коллекции». */
 export interface PersonTabView {
   key: string;
   name: string;
@@ -28,7 +28,7 @@ export interface Person {
   base: Omit<PersonRef, 'sub'> | undefined;
   /** Почему ответа нет и не будет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
-  /** Профессии по числу работ, затем «Добавлено», если в каталоге что-то есть. */
+  /** Профессии по числу работ, затем «В коллекции», если в каталоге что-то есть. */
   tabs: readonly PersonTabView[];
   /** Даты и возраст; пустые — даты нет. */
   born: Born;
@@ -72,7 +72,7 @@ export function usePerson(id: number, passed?: PersonRef): Person {
   if (mine.size) {
     tabs.push({
       key: IN_CATALOG,
-      name: 'Добавлено',
+      name: 'В коллекции',
       count: mine.size,
       works: [...mine.values()],
     });
