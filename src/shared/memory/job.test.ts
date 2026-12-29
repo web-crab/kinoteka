@@ -1,6 +1,12 @@
 import { expect, test, vi } from 'vitest';
 import type { Title } from './build';
-import { askWikidata, buildMemoryFile, fillTop, findOnTmdb } from './job';
+import {
+  askWikidata,
+  awardedPeople,
+  buildMemoryFile,
+  fillTop,
+  findOnTmdb,
+} from './job';
 import { readMemory, type TopEntry } from './memory';
 
 const answer = (body: unknown, status = 200) =>
@@ -147,7 +153,16 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
       [7, null],
     ]),
     episodes: new Map([[944947, [8, 73]]]),
-    oscars: { cats: ['Звук'], titles: { m603: [[0], []] } },
+    oscars: {
+      cats: ['Звук'],
+      titles: { m603: [[0], []] },
+      people: { 401: '0+2000m603' },
+    },
+    // Второй — без наград: он остался в связях с прошлых месяцев.
+    people: new Map([
+      [401, 2975],
+      [206, 6384],
+    ]),
     tops: {
       film: [entry('tt0000278')],
       series: [],
@@ -179,6 +194,25 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   expect(memory.awards({ media: 'movie', tmdb: 603 })).toMatchObject([
     { name: 'oscar', won: true, count: 1 },
   ]);
+  expect(memory.personLaurels(2975)).toMatchObject({ won: true, count: 1 });
+  expect(file.people).toEqual({ 2975: 401 });
   expect(memory.tops.film[0]!.id).toBe('movie:278');
   expect(memory.tops.all.map((i) => i.id)).toEqual(['movie:278']);
+});
+
+test('the people TMDB is asked about: those of all three prizes, each once', () => {
+  const prize = (...people: number[]) => ({
+    cats: ['Режиссёр'],
+    titles: {},
+    people: Object.fromEntries(people.map((nm) => [nm, '0+2000'])),
+  });
+  expect(
+    awardedPeople({
+      oscars: prize(1, 2),
+      emmys: prize(2, 3),
+      globes: undefined,
+    }),
+  ).toEqual([1, 2, 3]);
+  // «Оскары» прежнего файла — числа фильмов, людей в них нет.
+  expect(awardedPeople({ oscars: { '603': [4, 4] } })).toEqual([]);
 });

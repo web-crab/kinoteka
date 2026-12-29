@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { toAward, toAwards } from './awards';
+import { personLaurels, toAward, toAwards, type PersonAward } from './awards';
 
 it('the prizes together: the wins of all; nominations only when nothing was won', () => {
   const awards = toAwards([
@@ -21,4 +21,24 @@ it('the prizes together: the wins of all; nominations only when nothing was won'
     text: 'номинации: Оскар 2, Золотой глобус 3',
   });
   expect(toAwards([])).toBeNull();
+});
+
+it("a person's awards one by one count as a title's: the wins of all the prizes, or the nominations", () => {
+  const award = (name: PersonAward['name'], won: boolean): PersonAward => ({
+    name,
+    won,
+    year: 2000,
+    category: 'Режиссёр',
+    work: null,
+  });
+  const lost = [award('oscar', false), award('oscar', false)];
+  expect(
+    personLaurels([award('globe', true), award('oscar', true), ...lost]),
+  ).toMatchObject({ won: true, count: 2, text: 'Оскар 1, Золотой глобус 1' });
+  expect(personLaurels(lost)).toMatchObject({
+    won: false,
+    count: 2,
+    text: 'номинации: Оскар 2',
+  });
+  expect(personLaurels([])).toBeNull();
 });

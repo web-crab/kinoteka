@@ -1,5 +1,5 @@
 import { useCatalog } from '../app/context';
-import type { PersonAward } from './domain/awards';
+import type { Awards, PersonAward } from './domain/awards';
 import { bornText, type Born } from './domain/person';
 import type { Item } from './domain/types';
 import { useMemory } from './memory/queries';
@@ -102,4 +102,10 @@ export function usePersonAwards(person: PersonWindow): PersonAwardView[] {
       ? person.known[`${award.work.media}:${award.work.tmdb}`]
       : undefined,
   }));
+}
+
+/** Для карточки человека: его награды одним числом, из памяти, по номеру TMDB. */
+export function usePersonLaurels(): (id: number) => Awards | null {
+  const { memory } = useMemory();
+  return (id) => memory?.personLaurels(id) ?? null;
 }

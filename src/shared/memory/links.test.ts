@@ -1,9 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import {
   findLink,
+  findPerson,
   linkAll,
   linksFile,
   readLinks,
+  readPeople,
   tmdbFind,
   toAsk,
   type Links,
@@ -19,12 +21,28 @@ test('the links file: a film, a series, a title TMDB did not know', () => {
     [944947, { media: 'tv', tmdb: 1399 }],
     [7, null],
   ]);
-  const file = linksFile(links);
+  const file = linksFile(links, new Map());
   expect(file).toEqual({
     v: 1,
     links: { '7': '', '133093': 'm603', '944947': 't1399' },
+    people: {},
   });
   expect(readLinks(JSON.parse(JSON.stringify(file)))).toEqual(links);
+});
+
+test('the links file: people beside the titles; a file from before them has none', () => {
+  const people = new Map([
+    [401, 2975],
+    [206, 6384],
+    // TMDB его не знает: в файл не пишется, через месяц о нём спросят снова.
+    [7, null],
+  ]);
+  const file = JSON.parse(JSON.stringify(linksFile(new Map(), people)));
+  expect(file.people).toEqual({ '206': 6384, '401': 2975 });
+  people.delete(7);
+  expect(readPeople(file)).toEqual(people);
+  expect(readPeople({ v: 1, links: {} })).toEqual(new Map());
+  expect(readPeople(null)).toEqual(new Map());
 });
 
 test('no file or another shape: no links yet', () => {
@@ -77,6 +95,17 @@ test('find: TV movies are films on TMDB; the other list when the first is empty;
     await findLink(5, 'movie', 'k', only({ tv_results: [{ id: 8 }] })),
   ).toEqual({ media: 'tv', tmdb: 8 });
   expect(await findLink(5, 'movie', 'k', only({}))).toBeNull();
+});
+
+test('find: a person by the nm number; nothing → null', async () => {
+  const send = vi.fn<typeof fetch>(async () =>
+    answer({ person_results: [{ id: 2975 }] }),
+  );
+  expect(await findPerson(401, 'k', send)).toBe(2975);
+  expect(new URL(String(send.mock.calls[0]![0])).pathname).toBe(
+    '/3/find/nm0000401',
+  );
+  expect(await findPerson(401, 'k', async () => answer({}))).toBeNull();
 });
 
 test('too many requests: waits as TMDB says and asks again', async () => {

@@ -256,3 +256,19 @@ test("a person's prizes by the IMDb id: wins first, the Oscar before the others,
     [],
   );
 });
+
+test("a person's laurels by the TMDB number a card knows; a file from before it has none", () => {
+  const file: MemoryFile = {
+    ...structuredClone(FILE),
+    oscars: { cats: ['Режиссёр'], titles: {}, people: { 401: '0+1990' } },
+    globes: {
+      cats: ['Режиссёр'],
+      titles: {},
+      people: { 401: '0+1991 0-1992' },
+    },
+  };
+  const memory = readMemory({ ...file, people: { 2975: 401 } })!;
+  expect(memory.personLaurels(2975)).toMatchObject({ won: true, count: 2 });
+  expect(memory.personLaurels(401)).toBeNull();
+  expect(readMemory(file)!.personLaurels(2975)).toBeNull();
+});

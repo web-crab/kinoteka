@@ -1,4 +1,5 @@
 import { Hash, Star } from 'lucide-react';
+import type { Awards } from '../../shared/domain/awards';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { Laurels } from '../../shared/ui/Laurels';
@@ -15,10 +16,25 @@ const CHIP = cx(
 );
 
 /**
+ * Награды в левом нижнем углу постера или фото: победы всех премий между лаврами или серым
+ * номинации ничего не выигравшего. Программе чтения с экрана их называет карточка.
+ */
+export function AwardsChip(props: { awards: Awards }) {
+  const { won, count } = props.awards;
+  return (
+    <span
+      aria-hidden="true"
+      className={cx('absolute bottom-1.5 left-1.5 z-[1]', CHIP)}
+    >
+      <Laurels nomination={!won}>{count}</Laurels>
+    </span>
+  );
+}
+
+/**
  * Что лежит на постере карточки: слева вверху оценка (приглушённое «—», если записи нет в
  * памяти) и место среди 250 лучших своего типа (IMDb), справа вверху — уголок (`CardCorner`);
- * слева внизу награды: победы всех премий между лаврами или серым номинации ничего не
- * выигравшего. Чтение с экрана слышит оценку, место и награды.
+ * слева внизу награды (`AwardsChip`). Чтение с экрана слышит оценку, место и награды.
  */
 export function PosterInfo(props: { card: Card }) {
   const { rating, top, awards } = props.card;
@@ -69,14 +85,7 @@ export function PosterInfo(props: { card: Card }) {
           )}
         </span>
       )}
-      {awards && (
-        <span
-          aria-hidden="true"
-          className={cx('absolute bottom-1.5 left-1.5 z-[1]', CHIP)}
-        >
-          <Laurels nomination={!awards.won}>{awards.count}</Laurels>
-        </span>
-      )}
+      {awards && <AwardsChip awards={awards} />}
     </>
   );
 }

@@ -145,6 +145,8 @@ export function fakeMemoryFile(big = false): MemoryFile {
     oscars: (big ? devOscars : oscarsFixture) as unknown as PrizesFile,
     emmys: (big ? devEmmys : emmysFixture) as unknown as PrizesFile,
     globes: big ? (devGlobes as unknown as PrizesFile) : undefined,
+    // Лоренс Фишбёрн, единственный в фикстурах с наградами.
+    people: new Map([[401, 2975]]),
     // «Всё»: четыре топа по очереди: «Аркейн» 12-й, «Унесённые призраками» 43-й.
     tops: {
       ...four,

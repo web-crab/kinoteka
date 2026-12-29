@@ -1,9 +1,11 @@
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
 import {
+  personLaurels,
   sortPersonAwards,
   toAward,
   type Award,
   type AwardName,
+  type Awards,
   type PersonAward,
 } from '../domain/awards';
 import { KINDS, mediaOf, type TopRef } from './build';
@@ -50,6 +52,11 @@ export interface MemoryFile {
   globes?: PrizesFile;
   /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
   emmys?: PrizesFile;
+  /**
+   * Номер человека с наградами на TMDB → его номер IMDb, по которому лежат награды: состав и
+   * поиск TMDB номера IMDb не дают. В файле, собранном до 29.12.2026, нет.
+   */
+  people?: Record<string, number>;
   /** 250 лучших каждого типа и всех вместе (`all`): места четырёх типов, лучшие первыми. */
   tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
@@ -70,7 +77,9 @@ export interface Memory {
   awards(title: Title): readonly Award[];
   /** Награды человека по его номеру IMDb («nm0000401»): по одной, победы первыми. */
   personAwards(imdb: string): PersonAward[];
-  /** The 250 best of each type and of all («Всё»), the best first, as catalog records. */
+  /** Они же одним числом, для карточки: по номеру TMDB, другого она не знает; null — нет. */
+  personLaurels(tmdb: number): Awards | null;
+  /** 250 лучших каждого типа и всех («Всё»), лучшие первыми, записями каталога. */
   tops: Record<KindFilter, Item[]>;
   /** Место записи в топе по её полному id, первое — 1; null — её там нет. */
   place(top: KindFilter, title: Pick<Item, 'id'>): number | null;
@@ -177,6 +186,11 @@ export function readMemory(raw: unknown): Memory | null {
       return item ? [item] : [];
     }),
   };
+  const prizesOf = (nm: number): PersonAward[] => [
+    ...personPrizes('oscar', hasCategories(oscars) ? oscars : undefined, nm),
+    ...personPrizes('emmy', raw.emmys, nm),
+    ...personPrizes('globe', raw.globes, nm),
+  ];
   // Места топа по id: собираются, когда карточка спросит впервые.
   const places = new Map<KindFilter, Map<string, number>>();
   return {
@@ -192,16 +206,11 @@ export function readMemory(raw: unknown): Memory | null {
     },
     personAwards(imdb) {
       const nm = Number(/^nm(\d+)$/.exec(imdb)?.[1]);
-      if (!nm) return [];
-      return sortPersonAwards([
-        ...personPrizes(
-          'oscar',
-          hasCategories(oscars) ? oscars : undefined,
-          nm,
-        ),
-        ...personPrizes('emmy', raw.emmys, nm),
-        ...personPrizes('globe', raw.globes, nm),
-      ]);
+      return nm ? sortPersonAwards(prizesOf(nm)) : [];
+    },
+    personLaurels(tmdb) {
+      const nm = raw.people?.[tmdb];
+      return nm ? personLaurels(prizesOf(nm)) : null;
     },
     tops,
     place(top, title) {
