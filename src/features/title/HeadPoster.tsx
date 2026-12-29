@@ -78,7 +78,8 @@ export function PosterViewer(props: { media: Media; id: number }) {
               src={url('w780')}
               // Оригинал у TMDB почти всегда 2000×3000: он — экранам с плотными пикселями.
               srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('original')} 2000w`}
-              sizes="(min-aspect-ratio: 2/3) 67vh, 100vw"
+              // Минус 4 %, как у кадров: большому телефону (до 1320 точек) хватает w1280.
+              sizes="(min-aspect-ratio: 2/3) 64vh, 96vw"
               eager
               fallback={null}
               className="absolute inset-0 size-full object-cover"
