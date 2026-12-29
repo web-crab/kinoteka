@@ -216,7 +216,11 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
       <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto bg-mauve-950 sm:max-w-[520px] sm:border-l sm:border-mauve-800 2xl:max-w-[620px]">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
-            <PlaceTitle name="Рецензии" className="mb-0!" />
+            <PlaceTitle
+              name="Рецензии"
+              count={page?.total || undefined}
+              className="mb-0!"
+            />
             {/* На телефоне страницы фильма под панелью не видно. */}
             {name && (
               <p className="m-0 mt-1 truncate text-sm text-mauve-400 sm:hidden">

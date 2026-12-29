@@ -11,7 +11,9 @@ export interface Review {
 }
 
 export interface ReviewsPage {
-  /** Сколько всего положительных и отрицательных. */
+  /** Сколько всего, с нейтральными. */
+  total: number;
+  /** Из них положительных и отрицательных. */
   good: number;
   bad: number;
   list: Review[];
@@ -20,6 +22,7 @@ export interface ReviewsPage {
 }
 
 export const NO_REVIEWS: ReviewsPage = {
+  total: 0,
   good: 0,
   bad: 0,
   list: [],
@@ -73,6 +76,7 @@ export function mapReviews(
   raw: RawReviews,
 ): ReviewsPage {
   return {
+    total: raw.total ?? 0,
     good: raw.totalPositiveReviews ?? 0,
     bad: raw.totalNegativeReviews ?? 0,
     list: [...(raw.items ?? [])]

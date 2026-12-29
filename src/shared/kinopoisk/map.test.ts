@@ -14,12 +14,14 @@ const raw = {
 it('a review as the panel shows it, and where the next page is', () => {
   expect(
     mapReviews(301, 1, {
+      total: 45,
       totalPages: 3,
       totalPositiveReviews: 30,
       totalNegativeReviews: 10,
       items: [raw],
     }),
   ).toEqual({
+    total: 45,
     good: 30,
     bad: 10,
     list: [
