@@ -1,7 +1,6 @@
 import {
   CatchBoundary,
   useElementScrollRestoration,
-  useLocation,
 } from '@tanstack/react-router';
 import {
   Activity,
@@ -160,34 +159,32 @@ export function Kept<T>(props: {
   max?: number;
   /** Место страницы: другой тип, вкладка или запрос — то же место; без него место одно. */
   pathOf?(page: T): string;
-  /** Место у каждого открытия своё: ушли со страницы «Назад» — вернуться в неё уже нечем. */
-  once?: boolean;
+  /** Страница больше не пригодится, хотя место ей ещё есть. */
+  gone?(page: NoInfer<T>): boolean;
   /** Другое место, а страница та же: тег переименовали. */
   moved?(from: T, to: T): boolean;
   /** Переход, который прокрутку не трогает (`resetScroll: false`): вкладка, порядок. */
   still(from: T, to: T): boolean;
   children(page: T): ReactNode;
 }) {
-  const { now, max = 1, pathOf = () => '', once } = props;
+  const { now, max = 1, pathOf = () => '' } = props;
   const saved = useElementScrollRestoration({ getElement: () => window });
   const y = saved?.scrollY ?? 0;
-  // Номер шага истории ведёт роутер (по нему же работает его `useCanGoBack`).
-  const step = useLocation({ select: (at) => at.state.__TSR_index });
   const [last, setLast] = useState<readonly KeptPage<T>[]>([]);
   const path = now === null ? null : pathOf(now);
   const pages =
     now === null || path === null
       ? last
-      : withPage(last, { path, page: now, y, step }, props);
+      : withPage(last, { path, page: now, y }, props);
   if (pages !== last) setLast(pages);
   // Лишняя страница уходит, когда новая уже на экране: удаление целой страницы в одном кадре с
   // новой задерживало её на телевизоре на 30–40 мс (замер 29.12.2026).
   const tidy = useEffectEvent(() => {
-    setLast((all) => needed(all, { path, step }, { max, once }));
+    setLast((all) => needed(all, path, { max, gone: props.gone }));
   });
   useEffect(() => {
     idle(() => tidy());
-  }, [pages, path, step]);
+  }, [pages, path]);
   return pages.map((p) => {
     const shown = p.path === path;
     return (

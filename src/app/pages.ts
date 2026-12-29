@@ -23,8 +23,8 @@ declare module '@tanstack/history' {
      */
     list?: readonly string[];
     /**
-     * Открытие страницы фильма или похожего: у нового перехода своё, «Назад» возвращает
-     * прежнее, и с ним спрятанную страницу (`Kept`).
+     * Каким по счёту шагом истории открыли фильм или похожее: по нему «Назад» находит
+     * спрятанную страницу (`Kept`). Сосед по стрелке, сезон и кадры его не меняют.
      */
     visit?: number;
   }
@@ -55,6 +55,10 @@ export function openTitleId(router: AppRouter): string | undefined {
   return title && `${title.params.media}:${title.params.id}`;
 }
 
+type Now = { __TSR_index: number };
+/** Номер шага, который сделает ссылка. Номер нынешнего ведёт роутер: на нём его `useCanGoBack`. */
+export const nextVisit = (now: Now) => now.__TSR_index + 1;
+
 /** Страница фильма или сериала. */
 export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
   return {
@@ -67,8 +71,7 @@ export function titleTo(item: Pick<Item, 'media' | 'tmdb'>) {
 export const similarTo = (item: Item) => ({
   to: '/$media/$id/similar' as const,
   params: { media: item.media, id: item.tmdb },
-  // Функция: номер открытия — у каждого нажатия свой, а не один на ссылку.
-  state: () => ({ item, visit: Date.now() }),
+  state: (now: Now) => ({ item, visit: nextVisit(now) }),
   // Наведение и фокус начинают запрос заранее, как у ссылки на фильм.
   preload: 'intent' as const,
 });
@@ -165,7 +168,7 @@ export function useOpenTitle() {
     if (openTitleId(router) === item.id) return;
     void router.navigate({
       ...titleTo(item),
-      state: { item, visit: Date.now() },
+      state: (now) => ({ item, visit: nextVisit(now) }),
     });
   };
 }

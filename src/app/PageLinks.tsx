@@ -1,7 +1,7 @@
 import { deepEqual, Link } from '@tanstack/react-router';
 import { createContext, use, useState, type ReactNode } from 'react';
 import type { Item } from '../shared/domain/types';
-import { titleTo } from './pages';
+import { nextVisit, titleTo } from './pages';
 
 const ListContext = createContext<readonly string[] | undefined>(undefined);
 
@@ -47,10 +47,11 @@ export function TitleLink(props: {
   return (
     <Link
       {...titleTo(props.title)}
-      // Функция: номер открытия — у каждого нажатия свой. Открытая вместо другой (часть её
-      // коллекции) — то же открытие, а списка у неё нет.
+      // Открытая вместо другой (часть её коллекции) — то же открытие, а списка у неё нет.
       state={(now) =>
-        replace ? { item, visit: now.visit } : { item, list, visit: Date.now() }
+        replace
+          ? { item, visit: now.visit }
+          : { item, list, visit: nextVisit(now) }
       }
       replace={replace}
       preload="intent"

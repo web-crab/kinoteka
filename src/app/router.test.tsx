@@ -231,12 +231,13 @@ describe('the pages of a film and of a person', () => {
   });
 
   it('a film left with «Назад» is not kept: nothing leads back to it', async () => {
-    const { router } = await renderApp({
-      path: '/movie/603',
-      beneath: ['/liked'],
-    });
-    const film = await page('Матрица');
+    const { user, router } = await renderApp({ path: '/liked' });
+    const [card] = cardLinks();
+    await user.click(card!);
+    const film = await screen.findByRole('main');
+    expect(film).not.toContainElement(card!);
     back(router);
+    await waitFor(() => expect(card).toBeVisible());
     await waitFor(() => expect(film).not.toBeInTheDocument());
   });
 

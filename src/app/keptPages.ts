@@ -9,8 +9,6 @@ export interface KeptPage<T> {
   path: string;
   page: T;
   start: Start;
-  /** Каким по счёту шагом истории её открыли. */
-  step: number;
   /** Когда её показывали: младший номер уходит первым. */
   turn: number;
 }
@@ -21,7 +19,7 @@ export interface KeptPage<T> {
  */
 export function withPage<T>(
   pages: readonly KeptPage<T>[],
-  now: { path: string; page: T; y: number; step: number },
+  now: { path: string; page: T; y: number },
   rules: {
     /** Другое место, а страница та же: тег переименовали. */
     moved?(from: T, to: T): boolean;
@@ -29,7 +27,7 @@ export function withPage<T>(
     still(from: T, to: T): boolean;
   },
 ): readonly KeptPage<T>[] {
-  const { path, page, y, step } = now;
+  const { path, page, y } = now;
   const last = pages.reduce<KeptPage<T> | undefined>(
     (a, b) => (a && a.turn > b.turn ? a : b),
     undefined,
@@ -38,8 +36,7 @@ export function withPage<T>(
   const was =
     pages.find((p) => p.path === path) ??
     (last && rules.moved?.(last.page, page) ? last : undefined);
-  if (!was)
-    return [...pages, { key: turn, path, page, start: { y }, step, turn }];
+  if (!was) return [...pages, { key: turn, path, page, start: { y }, turn }];
   const next = replaceEqualDeep(was.page, page);
   // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
   if (next === was.page && was === last) return pages;
@@ -48,24 +45,23 @@ export function withPage<T>(
     path,
     page: next,
     start: was === last && rules.still(was.page, page) ? was.start : { y },
-    step,
     turn,
   };
   return pages.map((p) => (p === was ? shown : p));
 }
 
 /**
- * Страницы, которые ещё пригодятся, на своих местах: `max` показанных последними. С `once` — без
- * тех, с которых ушли «Назад»: они в истории впереди. Лишних нет — тот же массив.
+ * Страницы, которые ещё пригодятся, на своих местах: `max` показанных последними, без `gone`.
+ * Та, что на экране (`path`), остаётся всегда. Лишних нет — тот же массив.
  */
 export function needed<T>(
   pages: readonly KeptPage<T>[],
-  now: { path: string | null; step: number },
-  rules: { max: number; once?: boolean },
+  path: string | null,
+  rules: { max: number; gone?(page: T): boolean },
 ): readonly KeptPage<T>[] {
   const stay = new Set(
     pages
-      .filter((p) => !rules.once || p.path === now.path || p.step < now.step)
+      .filter((p) => p.path === path || !rules.gone?.(p.page))
       .sort((a, b) => b.turn - a.turn)
       .slice(0, rules.max),
   );

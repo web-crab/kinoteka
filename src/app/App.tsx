@@ -2,7 +2,7 @@ import {
   IsRestoringProvider,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { Outlet, RouterProvider } from '@tanstack/react-router';
+import { Outlet, RouterProvider, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { AuthGate } from '../features/auth/AuthGate';
 import { CatalogScreen } from '../features/catalog/CatalogScreen';
@@ -39,6 +39,10 @@ export function Shell() {
   const title = useTitleOnPage();
   const similar = useSimilarOnPage();
   const person = usePersonOnPage();
+  const { history } = useRouter();
+  // Со страницы ушли «Назад»: она в истории впереди, и вернуться в неё уже нечем.
+  const gone = (page: { visit?: number }) =>
+    (page.visit ?? 0) > history.location.state.__TSR_index;
   return (
     <>
       <AuthGate>
@@ -58,7 +62,7 @@ export function Shell() {
           <Kept
             now={title}
             max={2}
-            once
+            gone={gone}
             pathOf={(page) => String(page.visit)}
             still={(a, b) => a.media === b.media && a.id === b.id}
           >
@@ -73,6 +77,7 @@ export function Shell() {
           </Kept>
           <Kept
             now={similar}
+            gone={gone}
             still={(a, b) =>
               a.media === b.media && a.id === b.id && a.visit === b.visit
             }
