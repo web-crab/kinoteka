@@ -281,7 +281,7 @@ export function Viewer(props: {
             })}
           </div>
           {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
-          <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">
+          <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
             {of > 0 && (
               <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-semibold text-mauve-100 tabular-nums">
                 {at + 1} / {of}

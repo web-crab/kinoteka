@@ -89,7 +89,10 @@ export function PosterViewer(props: { media: Media; id: number }) {
       <button
         type="button"
         aria-label="Закрыть"
-        className={cx('absolute top-3 right-4', ICON_BUTTON)}
+        className={cx(
+          'absolute top-[calc(12px+env(safe-area-inset-top))] right-4',
+          ICON_BUTTON,
+        )}
       >
         <X size={18} strokeWidth={2.2} aria-hidden="true" />
       </button>
