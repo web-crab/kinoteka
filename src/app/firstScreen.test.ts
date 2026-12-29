@@ -23,10 +23,17 @@ function deferred() {
 
 /**
  * Сервисы на тестовом бэкенде, чей репозиторий отвечает, когда скажет тест: `pull` пускает
- * каталог, `memory` — память IMDb; с `fail` вместо них приходит «Нет связи». Записи он с
+ * каталог, `memory` — память IMDb, `news` из `opts` — новости «Ждётся»; с `fail` вместо них приходит «Нет связи». Записи он с
  * `silent` не подтверждает.
  */
-function setup(opts: { cfg?: Cfg; fail?: boolean; silent?: boolean } = {}) {
+function setup(
+  opts: {
+    cfg?: Cfg;
+    fail?: boolean;
+    silent?: boolean;
+    news?: Promise<void>;
+  } = {},
+) {
   const cfg = opts.cfg ?? signedIn;
   const storage = new MemoryStorage();
   storage.setItem('kt-dev.cfg', JSON.stringify(cfg));
@@ -50,6 +57,11 @@ function setup(opts: { cfg?: Cfg; fail?: boolean; silent?: boolean } = {}) {
           await memory.promise;
           if (opts.fail) throw offline();
           return client.imdb(known);
+        },
+        async follow(known) {
+          await opts.news;
+          if (opts.fail) throw offline();
+          return client.follow(known);
         },
         push: opts.silent ? () => new Promise(() => {}) : client.push,
       }
@@ -157,28 +169,21 @@ describe('firstScreen', () => {
     expect(done).toBe(true);
   });
 
-  it('waits for follow.json when the page has asked for it', async () => {
-    vi.useFakeTimers();
-    const { services, pull, memory, drawn } = setup();
-    const file = deferred();
+  it('waits for follow.json, asked before the page is drawn', async () => {
+    const news = deferred();
+    const { services, pull, memory, drawn } = setup({ news: news.promise });
+    const ready = watch(firstScreen(services));
     drawn();
-    void services.queryClient.prefetchQuery({
-      queryKey: ['follow', 'repo'],
-      queryFn: () => file.promise.then(() => null),
-    });
-    let done = false;
-    void firstScreen(services).then(() => (done = true));
     pull.resolve();
     memory.resolve();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(done).toBe(false);
-    file.resolve();
-    await vi.advanceTimersByTimeAsync(100);
-    expect(done).toBe(true);
+    expect(await ready()).toBe(false);
+    news.resolve();
+    await vi.waitFor(async () => expect(await ready()).toBe(true));
   });
 
   it('without the network shows what there is', async () => {
     const { services, pull, memory, drawn } = setup({ fail: true });
+    await services.followDisk.write({ sha: 's', checked: 0, text: '{}' });
     drawn();
     const ready = watch(firstScreen(services));
     pull.resolve();
