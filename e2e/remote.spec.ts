@@ -137,3 +137,38 @@ test("the remote goes up a scrolled film past its thin bar, back to the page's t
   }
   expect(await scrolled()).toBe(0);
 });
+
+test('the remote goes from the opened reviews down into them and reads one without losing its place', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('movie/603');
+  await login(page);
+  await page.goto('settings');
+  await page.getByLabel('Ключ Кинопоиска').fill('key');
+  await page.getByRole('button', { name: 'Сохранить' }).click();
+  await page.goto('movie/603');
+  await page.getByRole('button', { name: 'Рецензии' }).focus();
+  await page.keyboard.press('Enter');
+  const panel = page.getByRole('dialog', { name: 'Рецензии' });
+  await expect(panel.getByRole('button', { name: 'Закрыть' })).toBeFocused();
+  // Прокрученный к «Закрыть» лист показывал бы рывок вместо выезда.
+  expect(await panel.evaluate((sheet) => sheet.scrollLeft)).toBe(0);
+  await expect(panel.getByRole('article').first()).toBeVisible();
+
+  await page.keyboard.press('ArrowDown');
+  const first = panel.getByRole('article').first();
+  await expect(
+    first.getByRole('button', { name: 'Читать дальше' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  const collapse = first.getByRole('button', { name: 'Свернуть' });
+  await expect(collapse).toBeFocused();
+  await expect(collapse).toBeInViewport({ ratio: 1 });
+  // Дочитали — дальше следующая, а не крестик.
+  for (let i = 0; i < 60; i++) {
+    if (!(await collapse.evaluate((b) => b === document.activeElement))) break;
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(panel.locator('article').nth(1)).toBeFocused();
+});

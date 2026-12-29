@@ -62,17 +62,73 @@ it('«Ещё» asks for the next page only, without looking for the title again'
 
 it('an error is asked again only by hand: the day has few requests', async () => {
   const { user, find } = await open();
-  find.mockRejectedValueOnce(
-    new KinopoiskError(402, 'Запросы к Кинопоиску на сегодня кончились'),
-  );
+  find.mockRejectedValueOnce(new KinopoiskError(0, 'Нет связи с Кинопоиском'));
   await user.click(await openButton());
   const dialog = await panel();
-  await within(dialog).findByText('Запросы к Кинопоиску на сегодня кончились');
+  await within(dialog).findByText('Нет связи с Кинопоиском');
   expect(find).toHaveBeenCalledTimes(1);
   await user.click(within(dialog).getByRole('button', { name: 'Повторить' }));
   await within(dialog).findAllByRole('article');
   expect(find).toHaveBeenCalledTimes(2);
 });
+
+it('«Ещё» pressed again while the page is on its way asks nothing more', async () => {
+  const { user, reviews } = await open();
+  await user.click(await openButton());
+  const dialog = await panel();
+  await within(dialog).findAllByRole('article');
+  let come = () => {};
+  const answer = await reviews.mock.results[0]!.value;
+  reviews.mockImplementationOnce(
+    () => new Promise((resolve) => (come = () => resolve(answer))),
+  );
+  const more = within(dialog).getByRole('button', { name: 'Ещё' });
+  await user.click(more);
+  await user.click(more);
+  await user.click(more);
+  expect(reviews).toHaveBeenCalledTimes(2);
+  await act(async () => come());
+});
+
+it('«Ещё» gives way to what it brought: the focus goes on from the first new review', async () => {
+  const { user } = await open();
+  await user.click(await openButton());
+  const dialog = await panel();
+  const articles = () => within(dialog).findAllByRole('article');
+  let shown = (await articles()).length;
+  // До последней страницы: там кнопки больше нет.
+  while (within(dialog).queryByRole('button', { name: 'Ещё' })) {
+    await user.click(within(dialog).getByRole('button', { name: 'Ещё' }));
+    await waitFor(async () => expect((await articles())[shown]).toHaveFocus());
+    shown = (await articles()).length;
+  }
+  expect(shown).toBe(12);
+});
+
+it.each([
+  [401, /не принял ключ/],
+  [402, /на сегодня кончились/],
+])(
+  '%i: asking again would not help, so it is not offered',
+  async (status, text) => {
+    const { user, find } = await open();
+    find.mockRejectedValueOnce(
+      new KinopoiskError(
+        status,
+        status === 401
+          ? 'Кинопоиск не принял ключ'
+          : 'Запросы к Кинопоиску на сегодня кончились',
+      ),
+    );
+    await user.click(await openButton());
+    const alert = await within(await panel()).findByRole('alert');
+    expect(alert).toHaveTextContent(text);
+    expect(within(alert).queryAllByRole('link')).toHaveLength(
+      status === 401 ? 1 : 0,
+    );
+    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
+  },
+);
 
 it('without a key there is no button', async () => {
   await renderApp({ path: '/movie/603' });

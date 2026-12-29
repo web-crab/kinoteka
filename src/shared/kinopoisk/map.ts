@@ -19,9 +19,10 @@ export interface Review {
 
 export interface ReviewsPage {
   total: number;
-  /** Сколько всего хвалит и сколько ругает. */
+  /** Сколько всего хвалит, ругает и ни то ни другое. */
   good: number;
   bad: number;
+  even: number;
   list: Review[];
   /** Что просить дальше; null — это всё. */
   next: { id: number; page: number } | null;
@@ -31,6 +32,7 @@ export const NO_REVIEWS: ReviewsPage = {
   total: 0,
   good: 0,
   bad: 0,
+  even: 0,
   list: [],
   next: null,
 };
@@ -90,6 +92,7 @@ export function mapReviews(
     total: raw.total ?? 0,
     good: raw.totalPositiveReviews ?? 0,
     bad: raw.totalNegativeReviews ?? 0,
+    even: raw.totalNeutralReviews ?? 0,
     list: (raw.items ?? [])
       .flatMap(mapReview)
       .sort((a, b) => weight(b) - weight(a)),

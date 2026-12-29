@@ -20,12 +20,14 @@ it('a review as the panel shows it, and where the next page is', () => {
       totalPages: 3,
       totalPositiveReviews: 30,
       totalNegativeReviews: 10,
+      totalNeutralReviews: 5,
       items: [raw],
     }),
   ).toEqual({
     total: 45,
     good: 30,
     bad: 10,
+    even: 5,
     list: [
       {
         id: 7,
