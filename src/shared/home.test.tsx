@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
+import { markSeen } from './domain/catalog';
 import type { Item } from './domain/types';
 import { useFollowing } from './following';
 import { useFrames, useHome } from './home';
@@ -75,7 +76,6 @@ it('useHome: the new first in the carousel, whatever its list; the unreleased on
     sha: 's',
     text: JSON.stringify({
       v: 1,
-      date: '2026-12-25',
       titles: {
         'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
         'movie:157336': { later: { kind: 'film' }, unreleased: true },
@@ -92,6 +92,26 @@ it('useHome: the new first in the carousel, whatever its list; the unreleased on
     ...result.current.shelves.flatMap((s) => s.cards),
   ].map((c) => c.item.id);
   expect(shown).not.toContain('movie:157336');
+  // Открыли и вернулись: слайд на месте, только уже без плашки.
+  act(() =>
+    services.catalog.change(markSeen('tv:94605', '2026-12-20'), 'seen'),
+  );
+  expect(result.current.carousel[0]!.item.id).toBe('tv:94605');
+  expect(result.current.carousel[0]!.news).toBeUndefined();
+});
+
+it('useHome: no carousel until «Ждётся» has answered: its slides would be replaced', async () => {
+  const { wrapper, backend, services } = setup();
+  let answer: (file: null) => void = () => {};
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockReturnValue(
+    new Promise((done) => (answer = done)),
+  );
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(result.current.shelves).not.toEqual([]);
+  expect(result.current.carousel).toEqual([]);
+  answer(null);
+  await waitFor(() => expect(result.current.carousel).toHaveLength(5));
 });
 
 it('useHome: a new season of a watched series is not in the carousel', async () => {
@@ -104,7 +124,6 @@ it('useHome: a new season of a watched series is not in the carousel', async () 
     sha: 's',
     text: JSON.stringify({
       v: 1,
-      date: '2026-12-25',
       titles: { 'tv:94605': { now: season, season } },
     }),
   });

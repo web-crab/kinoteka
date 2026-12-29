@@ -20,7 +20,7 @@ import { titleOptions } from './tmdb/windowQueries';
 const SEED = Math.floor(Math.random() * 2 ** 32);
 
 export interface Home {
-  /** Карусель: новое, затем случайные записи; пусто, пока не прочитана память. */
+  /** Карусель: новое, затем случайные записи; пусто, пока не ответили память и «Ждётся». */
   carousel: readonly Card[];
   /** Полки по порядку страницы; пусто, пока не прочитана память. */
   shelves: Shelf[];
@@ -31,8 +31,8 @@ export interface Home {
 /**
  * Главная: «Напотом» каруселью и полками (`shelves`) и общий топ-250 без записей каталога.
  * Всё из каталога и памяти, не спрашивая TMDB. Новое из «Ждётся» (любой список) ведёт
- * карусель, невышедшего нет ни на полках, ни среди случайных слайдов; файла «Ждётся»
- * страница не ждёт (ждёт экран загрузки): пришёл — обновилась. Случайный порядок один до перезагрузки
+ * карусель, невышедшего нет ни на полках, ни среди случайных слайдов. Файла «Ждётся» ждёт
+ * только карусель: случайные слайды новое тут же сменило бы. Случайный порядок один до перезагрузки
  * сайта (`SEED`). Запись, добавленная с полки топа, остаётся на месте со своим списком на
  * карточке, а на полки «Напотом» попадает, когда страницу откроют снова.
  */
@@ -40,27 +40,25 @@ export function useHome(): Home {
   const { catalog } = useCatalog();
   const { memory, settled } = useMemory();
   const { cards } = useCards(visibleItems(catalog, { status: 'later' }));
-  const { list, unreleased } = useFollowing();
+  const { list, unreleased, settled: told } = useFollowing();
   // Новость на этих карточках ставит сама `useCards`. Мест в карусели пять: новые сезоны
   // «Смотрено» их не занимают, они в «Ждётся» и плашкой на карточке.
   const fresh = useCards(
-    list.filter((w) => w.fresh && !seasonsOnly(w.item)).map((w) => w.item),
+    list.filter((w) => w.lead && !seasonsOnly(w.item)).map((w) => w.item),
   );
   const top = useTop('all');
   const owned = useOwnedAt(memory);
   if (!settled) return { carousel: [], shelves: [], ready: false };
-  return {
-    ...shelves({
-      later: cards.filter(
-        (c) => owned.has(c.item.id) && !unreleased.has(c.item.id),
-      ),
-      unseen: top.cards.filter((c) => !owned.has(c.item.id)),
-      fresh: fresh.cards,
-      now: new Date(),
-      chance: (id) => chance(SEED, id),
-    }),
-    ready: true,
-  };
+  const home = shelves({
+    later: cards.filter(
+      (c) => owned.has(c.item.id) && !unreleased.has(c.item.id),
+    ),
+    unseen: top.cards.filter((c) => !owned.has(c.item.id)),
+    fresh: fresh.cards,
+    now: new Date(),
+    chance: (id) => chance(SEED, id),
+  });
+  return { ...home, carousel: told ? home.carousel : [], ready: true };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
@@ -112,27 +112,9 @@ function Slide(props: {
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
   const row = useRef<HTMLDivElement>(null);
-  const ids = props.cards.map((c) => c.item.id);
-  const key = ids.join(' ');
+  const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
-  // Показанный слайд и ряд, в котором он показан.
-  const [{ at, of }, setPlace] = useState({ at: 0, of: ids });
-  if (of.join(' ') !== key) {
-    // Состав сменился: первый слайд остаётся первым (пришло новое — оно и показано),
-    // с остальных — следом за той же записью.
-    const kept = at ? ids.indexOf(of[at] ?? '') : 0;
-    setPlace({ at: kept < 0 ? Math.min(at, count - 1) : kept, of: ids });
-  }
   const now = Math.max(0, Math.min(at, count - 1));
-  // Ряд с прокруткой по привязке сам держится за прежний слайд, когда перед ним встают новые:
-  // ставим его на показанный сразу, без движения.
-  const placed = useRef(key);
-  useLayoutEffect(() => {
-    const el = row.current;
-    if (!el || placed.current === key) return;
-    placed.current = key;
-    el.scrollLeft = now * el.clientWidth;
-  }, [key, now]);
   // TMDB спрашивается о показанной записи и следующей, а не о всех пяти сразу.
   const frames = useFrames(props.cards.slice(0, now + 2).map((c) => c.item));
   if (!count) return null;
@@ -164,7 +146,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
           if (!el.clientWidth) return;
           const place = el.scrollLeft / el.clientWidth;
           if (Math.abs(place - Math.round(place)) < 0.01) {
-            setPlace((p) => ({ ...p, at: Math.round(place) }));
+            setAt(Math.round(place));
           }
         }}
       >

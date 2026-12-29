@@ -2,8 +2,6 @@
 // каталоге сейчас, поэтому выключенное «Следить» действует сразу, а не со следующей сборкой файла.
 import { useCatalog } from '../app/context';
 import { itemOf } from './domain/catalog';
-import type { Catalog, Item } from './domain/types';
-import type { FollowFile } from './follow/job';
 import type { News } from './follow/news';
 import { useFollowFile } from './follow/queries';
 import {
@@ -14,19 +12,7 @@ import {
   waiting,
   type Waiting,
 } from './follow/rule';
-
-/**
- * Под слежкой ли запись каталога. Дождавшееся (`waited`) остаётся под слежкой и после выхода,
- * пока есть новости. Не из каталога — нет, что бы ни помнил вчерашний файл.
- */
-function followedIn(
-  catalog: Catalog,
-  file: FollowFile | null,
-  item: Item,
-): boolean {
-  const record = itemOf(catalog, item.id);
-  return record ? follows(record, awaited(file?.titles[item.id])) : false;
-}
+import { useHeldAt } from './owned';
 
 /** Для карточки: новость записи под слежкой, пока её не видели. Список для этого не собирается. */
 export function useFreshNews(): (id: string) => News | undefined {
@@ -34,19 +20,18 @@ export function useFreshNews(): (id: string) => News | undefined {
   const { file } = useFollowFile();
   return (id) => {
     const record = itemOf(catalog, id);
-    if (!record || !followedIn(catalog, file, record)) return undefined;
-    const news = newsFor(record, file?.titles[id]);
+    const filed = file?.titles[id];
+    if (!record || !follows(record, awaited(filed))) return undefined;
+    const news = newsFor(record, filed);
     return isNew(record, news) ? news : undefined;
   };
 }
 
 export interface Following {
+  /** Увиденное остаётся на месте до нового файла: «Назад» возвращает пульт на ту же карточку. */
   list: readonly Waiting[];
   /** Сколько нового. */
   fresh: number;
-  newsOf(id: string): News | undefined;
-  /** Под слежкой ли: правило плюс «невышедшее» из файла. Записи не из каталога — всегда нет. */
-  followed(item: Item): boolean;
   /** Невышедшие записи каталога: их нет в кубике, полках и случайной части карусели. */
   unreleased: ReadonlySet<string>;
   /** Файл прочитан или взять его неоткуда. */
@@ -57,12 +42,19 @@ export function useFollowing(): Following {
   const { catalog } = useCatalog();
   const { file, settled } = useFollowFile();
   const titles = file?.titles ?? {};
-  const list = waiting(catalog.items, titles);
+  const held = useHeldAt(
+    file,
+    () =>
+      new Set(
+        waiting(catalog.items, titles).flatMap((w) =>
+          w.fresh ? [w.item.id] : [],
+        ),
+      ),
+  );
+  const list = waiting(catalog.items, titles, held);
   return {
     list,
     fresh: list.filter((w) => w.fresh).length,
-    newsOf: (id) => titles[id],
-    followed: (item) => followedIn(catalog, file, item),
     unreleased: new Set(
       catalog.items.flatMap((item) =>
         titles[item.id]?.unreleased ? [item.id] : [],

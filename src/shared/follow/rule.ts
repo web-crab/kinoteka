@@ -66,32 +66,40 @@ export interface Waiting {
   item: Item;
   news: News;
   fresh: boolean;
+  /** Стоит среди новых: новое или было новым, когда список открыли (`held`). */
+  lead: boolean;
 }
 
 /** Новое — первым, за ним всё с датой, потом остальное. */
-const rank = ({ fresh, news }: Waiting): number =>
-  fresh ? 0 : news.next ? 1 : 2;
+const rank = ({ lead, news }: Waiting): number =>
+  lead ? 0 : news.next ? 1 : 2;
 
 /** Внутри новых свежее выше, внутри дат ближайшее выше. */
 function order(a: Waiting, b: Waiting): number {
   const group = rank(a) - rank(b);
   if (group) return group;
-  if (a.fresh) return b.news.now!.day.localeCompare(a.news.now!.day);
+  if (a.lead) {
+    return (b.news.now?.day ?? '').localeCompare(a.news.now?.day ?? '');
+  }
   return a.news.next?.day.localeCompare(b.news.next!.day) ?? 0;
 }
 
-/** Список «Ждётся»: новое (свежее выше), с датой (ближайшее выше), без даты. */
+/**
+ * Список «Ждётся»: новое (свежее выше), с датой (ближайшее выше), без даты. `held` — что было
+ * новым, когда список открыли: увиденное с тех пор остаётся на месте.
+ */
 export function waiting(
   items: readonly Item[],
   titles: Readonly<Record<string, News>>,
+  held?: ReadonlySet<string>,
 ): Waiting[] {
   return items
     .flatMap((item) => {
       const filed = titles[item.id];
       const news = newsFor(item, filed);
-      return news && hasNews(news) && follows(item, awaited(filed))
-        ? [{ item, news, fresh: isNew(item, news) }]
-        : [];
+      if (!news || !hasNews(news) || !follows(item, awaited(filed))) return [];
+      const fresh = isNew(item, news);
+      return [{ item, news, fresh, lead: fresh || !!held?.has(item.id) }];
     })
     .sort(order);
 }

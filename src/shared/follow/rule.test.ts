@@ -185,7 +185,12 @@ describe('waiting', () => {
       'tv:2': { now: episode, season },
     });
     expect(list).toEqual([
-      { item: series(2, watched), news: { now: season }, fresh: true },
+      {
+        item: series(2, watched),
+        news: { now: season },
+        fresh: true,
+        lead: true,
+      },
     ]);
   });
 
@@ -231,7 +236,7 @@ describe('waiting', () => {
     const record = series(1);
     const news: News = { now: out('2026-12-24') };
     expect(waiting([record], { 'tv:1': news })).toEqual([
-      { item: record, news, fresh: true },
+      { item: record, news, fresh: true, lead: true },
     ]);
   });
 });
