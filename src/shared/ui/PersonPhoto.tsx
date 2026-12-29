@@ -22,8 +22,6 @@ export function PersonPhoto(props: {
   const none = (
     <Placeholder of={sex ?? 'person'} className={props.imgClassName} />
   );
-  // Размеры людей у TMDB: 185×278, затем 421×632.
-  const small = backend.imageUrl(photo, 'w185');
   return (
     <span
       aria-hidden="true"
@@ -35,8 +33,11 @@ export function PersonPhoto(props: {
     >
       {photo ? (
         <TmdbImage
-          src={small}
-          srcSet={`${small} 185w, ${backend.imageUrl(photo, 'h632')} 421w`}
+          src={backend.imageUrl(photo, 'w185')}
+          // Размеры людей у TMDB: 185×278, затем 421×632. Карточке хватило бы меньшего, но со
+          // своим файлом шапка страницы человека ждала бы второй загрузки того же фото. w185 —
+          // запасной.
+          srcSet={`${backend.imageUrl(photo, 'h632')} 421w`}
           sizes={props.sizes}
           fallback={none}
           eager={props.eager}
