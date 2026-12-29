@@ -49,14 +49,31 @@ async function sourceOf(ref) {
 }
 
 /** Из чего собран сайт: у сборки, чей код с тех пор сменился, отпечаток другой. */
-const SITE = ['src', 'index.html', 'public', 'vite.config.ts', 'vite-plugins'];
+const SITE = [
+  'src',
+  'index.html',
+  'public',
+  'vite.config.ts',
+  'vite-plugins',
+  '.env',
+  '.env.development',
+  '.env.production',
+];
 const git = (...args) =>
   execFileSync('git', args, { cwd: REPO, maxBuffer: 1 << 30 });
 function printOf(ref) {
   const hash = createHash('sha1').update(
     git('ls-tree', ref === '.' ? 'HEAD' : ref, ...SITE, 'package-lock.json'),
   );
-  if (ref === '.') hash.update(git('diff', 'HEAD', '--', ...SITE));
+  if (ref === '.') {
+    hash.update(git('diff', 'HEAD', '--', ...SITE));
+    // Новых файлов, которых ещё нет в git, `diff` не видит.
+    const added = git('ls-files', '-oz', '--exclude-standard', '--', ...SITE);
+    for (const file of String(added).split('\0').filter(Boolean))
+      hash.update(file).update(readFileSync(join(REPO, file)));
+  }
+  // Сама сборка стенда — одна на все варианты.
+  hash.update(readFileSync(join(HERE, 'vite.config.ts')));
   return hash.digest('hex');
 }
 const markOf = (ref) => join(distOf(ref), '.built');
