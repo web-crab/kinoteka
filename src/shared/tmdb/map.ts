@@ -26,13 +26,11 @@ export interface Suggestion {
   item: Item;
   /** Главный кадр: у TMDB это тот, за который больше голосов. */
   backdrop: string;
-  about: string;
 }
 
 export const toSuggestion = (raw: TmdbListItem, media: Media): Suggestion => ({
   item: toItem(raw, media),
   backdrop: raw.backdrop_path || '',
-  about: (raw.overview ?? '').trim(),
 });
 
 export type Sex = 'man' | 'woman';

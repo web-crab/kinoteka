@@ -8,15 +8,7 @@ export function About(props: { text: string; status: Status | undefined }) {
   return (
     <section aria-label="О чём" className="min-w-0 flex-1">
       <h3 className={HEAD}>О чём</h3>
-      {/* Не line-clamp: многоточие съело бы последнюю плашку, а слово под ней есть. */}
-      <Plot
-        key={props.text}
-        text={props.text}
-        status={props.status}
-        cut="block max-h-[5lh] overflow-hidden"
-        mark="before:bg-mauve-800 group-hover:before:bg-mauve-700 group-active:before:bg-mauve-700"
-        className="max-w-[65ch] text-base leading-relaxed text-mauve-100"
-      />
+      <Plot key={props.text} text={props.text} status={props.status} />
     </section>
   );
 }

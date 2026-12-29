@@ -78,7 +78,7 @@ export function similarOptions(
 
 export interface SimilarList {
   /** Баннер над списком; null — всё похожее уже в каталоге. */
-  lead: { card: Card; backdrop: string; about: string } | null;
+  lead: { card: Card; backdrop: string } | null;
   /** Остальное, до `SHOWN`, в порядке TMDB. */
   cards: readonly Card[];
   /**
@@ -133,10 +133,7 @@ export function useSimilarList(data: TitleWindow): SimilarList {
   const of = lead && about.get(lead.item.id);
   const rest = cards.filter((c) => c !== lead).slice(0, SHOWN);
   return {
-    lead:
-      lead && of
-        ? { card: lead, backdrop: of.backdrop, about: of.about }
-        : null,
+    lead: lead && of ? { card: lead, backdrop: of.backdrop } : null,
     cards: rest,
     pending: !ready || (!lead && answer.isLoading),
     error: answer.error,

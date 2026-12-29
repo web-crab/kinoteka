@@ -11,7 +11,6 @@ import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { GOOD } from '../catalog/PosterInfo';
 import { useLater } from '../catalog/useLater';
-import { Plot } from './Plot';
 
 /** На телефоне кнопки делят ряд поровну. */
 const BUTTON = 'max-lg:flex-1 max-lg:px-3';
@@ -56,12 +55,8 @@ function Later({ card }: { card: Card }) {
  * на фоне ярче. Жанра и места в топе нет: жанр
  * у похожего почти всегда тот же, а место повторяет оценку.
  */
-export function SimilarLead(props: {
-  card: Card;
-  backdrop: string;
-  about: string;
-}) {
-  const { card, backdrop, about } = props;
+export function SimilarLead(props: { card: Card; backdrop: string }) {
+  const { card, backdrop } = props;
   const { item, rating } = card;
   const { backend } = useServices();
   const src = (size: 'w300' | 'w780' | 'w1280') =>
@@ -130,16 +125,6 @@ export function SimilarLead(props: {
             {card.years && <span>{card.years}</span>}
             {card.more && <span>{card.more}</span>}
           </div>
-          {about && (
-            <Plot
-              key={about}
-              text={about}
-              status={card.status}
-              // Как «Напотом» рядом: непрозрачная плашка на цвете кадра чужая.
-              mark="before:bg-mauve-50/14 group-hover:before:bg-mauve-50/22 group-active:before:bg-mauve-50/22"
-              className="line-clamp-3 max-w-[50ch] text-[15px] leading-normal text-mauve-100 lg:line-clamp-4 @min-[1400px]:text-lg @min-[1400px]:leading-normal"
-            />
-          )}
           <div className="mt-1 flex gap-2.5 lg:mt-2">
             <TitleLink
               title={item}
