@@ -130,7 +130,6 @@ export function toCard(
   };
 }
 
-
 /** Карточка с новостью; без новости — она же. */
 export function withNews(card: Card, news: CardNews | undefined): Card {
   return news ? { ...card, news } : card;
