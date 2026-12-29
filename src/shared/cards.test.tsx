@@ -137,18 +137,17 @@ it('useCards: the news on a followed record of the catalog while it is not seen'
   ];
   const { result } = renderHook(() => useCards(items), { wrapper });
   await waitFor(() => expect(result.current.cards[0]!.news).toBeDefined());
-  expect(result.current.cards.map((c) => c.news?.tone)).toEqual([
-    'new',
+  expect(result.current.cards.map((c) => c.news?.badge)).toEqual([
+    'Трейлер',
     undefined,
     undefined,
-    'new',
+    'Трейлер',
     undefined,
     undefined,
   ]);
-  expect(result.current.cards[0]!.news).toEqual({
+  expect(result.current.cards[0]!.news).toMatchObject({
     badge: 'Трейлер',
-    tone: 'new',
-    line: 'Новый трейлер',
+    line: 'Трейлер',
   });
 });
 

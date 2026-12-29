@@ -6,7 +6,8 @@ import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { titleSize } from '../../shared/ui/titleSize';
-import { GOOD, NewsBadge } from './PosterInfo';
+import { ON_POSTER_SHADOW } from './CardCorner';
+import { GOOD } from './PosterInfo';
 
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
@@ -56,10 +57,14 @@ function Slide(props: {
         className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
         {news?.badge && (
-          <NewsBadge
-            news={news}
-            className="self-start lg:px-3 lg:py-1 lg:text-sm"
-          />
+          <span
+            className={cx(
+              'self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 lg:px-3 lg:py-1 lg:text-sm',
+              ON_POSTER_SHADOW,
+            )}
+          >
+            {news.badge}
+          </span>
         )}
         <span
           className={cx(
@@ -84,7 +89,8 @@ function Slide(props: {
               {rating.toFixed(1)}
             </span>
           )}
-          {news?.line ? (
+          {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}
+          {news && news.line !== news.badge ? (
             <span className="truncate">{news.line}</span>
           ) : (
             <>

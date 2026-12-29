@@ -63,7 +63,7 @@ export interface Card {
    */
   imdbKind: boolean;
   facts: Facts;
-  /** Новость «Ждётся»: плашка на постере и строка; кладётся поверх (`withNews`). */
+  /** Новость «Ждётся»: строка вместо лет; кладётся поверх (`withNews`). */
   news?: CardNews;
 }
 

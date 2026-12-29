@@ -1,13 +1,15 @@
-// Слова новостей: плашка на постере и строка под названием. Единственное место, где они пишутся.
-import { dayText, inDays } from '../domain/schedule';
+// Слова новостей: две строки под названием карточки, плашка слайда и строки «Следить».
+// Единственное место, где они пишутся.
+import { inDays, longDay, nearDay } from '../domain/schedule';
 import type { Later, News, Next, Now, NowKind } from './news';
 
 export interface CardNews {
-  /** Плашка на постере; '' — без неё. */
+  /** Плашка на слайде карусели; '' — новость увидели или ничего ещё не вышло. */
   badge: string;
-  /** Коралловая (ещё не видели), тёмная с датой или плашки нет. */
-  tone: 'new' | 'date' | 'none';
+  /** Что вышло или выйдет: «4 сезон, 3 серия», «В кино». */
   line: string;
+  /** Когда: «вчера», «29 марта»; '' — дня нет. */
+  day: string;
 }
 
 const BADGES: Record<NowKind, string> = {
@@ -20,20 +22,21 @@ const BADGES: Record<NowKind, string> = {
   ended: 'Закрыт',
 };
 
-function nowLine({ kind, season, episode }: Now): string {
+/** Вышло или только выйдет — слова одни: это видно по дню и цвету. */
+function what({ kind, season, episode }: Now | Next): string {
   switch (kind) {
     case 'episode':
-      return `${episode} серия · ${season} сезон`;
+      return `${season} сезон, ${episode} серия`;
     case 'season':
-      return `Начался ${season} сезон`;
+      return `${season} сезон`;
     case 'finale':
-      return `${season} сезон вышел целиком`;
+      return `${season} сезон целиком`;
     case 'digital':
-      return 'Вышел в цифре';
+      return 'Онлайн';
     case 'cinema':
-      return 'Вышел в кино';
+      return 'В кино';
     case 'trailer':
-      return 'Новый трейлер';
+      return 'Трейлер';
     case 'ended':
       return 'Сериал закрыт';
   }
@@ -46,7 +49,7 @@ function nowLine({ kind, season, episode }: Now): string {
 export function outText({ now }: News): string {
   if (!now) return '';
   const { kind, day, season, episode } = now;
-  const on = dayText(day, day);
+  const on = longDay(day, day);
   switch (kind) {
     case 'episode':
       return `${episode} серия вышла ${on}`;
@@ -55,7 +58,7 @@ export function outText({ now }: News): string {
     case 'finale':
       return `${season} сезон вышел целиком ${on}`;
     case 'digital':
-      return `Вышел в цифре ${on}`;
+      return `Вышел онлайн ${on}`;
     case 'cinema':
       return `Вышел в кино ${on}`;
     case 'trailer':
@@ -68,40 +71,30 @@ const AHEAD: Record<Next['kind'], (next: Next) => string> = {
   episode: (next) => `${next.episode} серия`,
   season: (next) => `${next.season} сезон`,
   cinema: () => 'В кино',
-  digital: () => 'В цифре',
+  digital: () => 'Онлайн',
 };
-
-function nextLine(next: Next, today: string): string {
-  // Файл бывает вчерашним: у прошедшего дня срока нет, остаётся дата.
-  const when = inDays(next.day, today) || dayText(next.day, today);
-  const line = `${AHEAD[next.kind](next)} · ${when}`;
-  return next.moved ? `${line} · перенесён` : line;
-}
 
 /** Первый сезон не «объявлен»: ждут сам сериал. */
 const laterLine = ({ kind, season = 0 }: Later): string =>
   kind === 'season' && season > 1 ? `Объявлен ${season} сезон` : 'Даты нет';
 
 /**
- * `fresh` — событие ещё не видели: коралловая плашка `now`; иначе плашка даты, без даты её нет.
- * Дата следующей серии того же сезона понятна и без слов: под ней остаётся вышедшая, иначе она
- * пропала бы, как посмотренная.
+ * Новость карточки. `fresh` — событие ещё не видели: оно первое, с плашкой; иначе ближайшее
+ * впереди, объявленное без даты, а нет и его — последнее вышедшее.
  */
 export function newsText(news: News, fresh: boolean, today: string): CardNews {
   const { now, next, later } = news;
-  if (fresh && now) {
-    return { badge: BADGES[now.kind], tone: 'new', line: nowLine(now) };
+  const badge = fresh && now ? BADGES[now.kind] : '';
+  const event = (badge && now) || next;
+  if (!event && later) {
+    // Первый сезон не «1 сезон»: ждут сам сериал.
+    const { season = 0 } = later;
+    return { badge, line: season > 1 ? `${season} сезон` : 'Анонс', day: '' };
   }
-  if (next) {
-    const badge = dayText(next.day, today);
-    const same = next.kind === 'episode' && next.season === now?.season;
-    const line = (same && outText(news)) || nextLine(next, today);
-    return { badge, tone: 'date', line };
-  }
-  const line = later
-    ? laterLine(later)
-    : outText(news) || (now ? nowLine(now) : '');
-  return { badge: '', tone: 'none', line };
+  const shown = event ?? now;
+  if (!shown) return { badge, line: '', day: '' };
+  const day = shown.kind === 'ended' ? '' : nearDay(shown.day, today);
+  return { badge, line: what(shown), day };
 }
 
 /**
@@ -111,7 +104,7 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
 export function aheadText({ next, later }: News, today: string): string {
   if (!next) return later ? laterLine(later) : '';
   const from = next.kind === 'season' ? 'с ' : '';
-  const what = `${AHEAD[next.kind](next)} — ${from}${dayText(next.day, today)}`;
+  const what = `${AHEAD[next.kind](next)} — ${from}${longDay(next.day, today)}`;
   const moved = next.moved ? 'перенесён' : '';
   return [what, inDays(next.day, today), moved].filter(Boolean).join(' · ');
 }

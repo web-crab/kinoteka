@@ -7,7 +7,9 @@ import { expect, login, statusTab, test } from './fixtures';
 /** Подписи, по которым тесты находят своё. */
 const WAIT = /Ждётся/;
 const FOLLOW = 'Следить';
-/** Коралловая плашка серии: увиденную сменяет плашка с датой. */
+/** Слово для чтения с экрана у неувиденной новости карточки. */
+const FRESH = 'Новое:';
+/** Плашка новой серии на слайде карусели. */
 const FRESH_BADGE = 'Новая серия';
 /** Счётчик нового у ссылки: в колонке число, в нижней полосе телефона точка. */
 const FRESH_COUNT = /новых: 1|Есть новое/;
@@ -63,7 +65,7 @@ test('«Ждётся» opens its list; a title with something new is no longer n
   await expect(waitLink(page)).toHaveAccessibleName(FRESH_COUNT);
   await waitLink(page).click();
   await expect(page).toHaveURL(/\/wait$/);
-  await expect(card(page, SERIES)).toContainText(FRESH_BADGE);
+  await expect(card(page, SERIES)).toContainText(FRESH);
 
   await card(page, SERIES).click();
   await expect(followSwitch(page)).toBeChecked();
@@ -72,7 +74,7 @@ test('«Ждётся» opens its list; a title with something new is no longer n
   // «Назад» — на тот же список: запись в нём, но уже не новая.
   await expect(page).toHaveURL(/\/wait$/);
   await expect(card(page, SERIES)).toBeVisible();
-  await expect(card(page, SERIES)).not.toContainText(FRESH_BADGE);
+  await expect(card(page, SERIES)).not.toContainText(FRESH);
   await expect(waitLink(page)).not.toHaveAccessibleName(FRESH_COUNT);
 });
 

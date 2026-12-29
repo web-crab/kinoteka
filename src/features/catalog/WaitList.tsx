@@ -9,7 +9,7 @@ import { PlaceTitle } from './PlaceTitle';
 
 /**
  * «Ждётся»: что вышло, выйдет или объявлено. Порядок — как собрал `useFollowing`; типов,
- * фильтров и выбора порядка нет. В уголке карточки — её список, под названием — новость.
+ * фильтров и выбора порядка нет. В уголке карточки — её список, под названием — что и когда.
  * Пока файл не прочитан, под названием пусто.
  */
 export function WaitList() {
@@ -27,7 +27,10 @@ export function WaitList() {
           // Карточки — в порядке списка, одна к одной.
           cards={cards.map((c, i) => {
             const w = list[i];
-            return withNews(c, w && newsText(w.news, w.fresh, today));
+            if (!w) return c;
+            const news = newsText(w.news, w.fresh, today);
+            // Жанр здесь не нужен: чего ждут, известно. На его месте — когда.
+            return { ...withNews(c, news), genreLine: news.day };
           })}
           long
         />

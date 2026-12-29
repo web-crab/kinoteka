@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { comingEpisodes, dayOf, dayText, inDays } from './schedule';
+import {
+  comingEpisodes,
+  dayOf,
+  dayText,
+  inDays,
+  longDay,
+  nearDay,
+} from './schedule';
 
 const ep = (n: number, date: string) => ({ episode: n, date });
 
@@ -32,6 +39,20 @@ describe('the day of an episode', () => {
     expect(dayText('2026-12-28', '2026-12-22')).toBe('28 дек.');
     expect(dayText('2026-05-09', '2026-12-22')).toBe('9 мая');
     expect(dayText('2027-01-04', '2026-12-22')).toBe('4 янв. 2027');
+  });
+  it('in full: the year only when the day is half a year away or more', () => {
+    expect(longDay('2026-12-20', '2026-12-22')).toBe('20 декабря');
+    expect(longDay('2027-03-29', '2026-12-22')).toBe('29 марта');
+    expect(longDay('2027-07-08', '2026-12-22')).toBe('8 июля 2027');
+    expect(longDay('2026-12-20', '2027-01-05')).toBe('20 декабря');
+    expect(longDay('2026-12-30', '2026-01-05')).toBe('30 декабря');
+  });
+  it('the nearest days in a word, the rest in full', () => {
+    expect(nearDay('2026-12-21', '2026-12-22')).toBe('вчера');
+    expect(nearDay('2026-12-22', '2026-12-22')).toBe('сегодня');
+    expect(nearDay('2026-12-23', '2026-12-22')).toBe('завтра');
+    expect(nearDay('2026-12-24', '2026-12-22')).toBe('24 декабря');
+    expect(nearDay('2026-12-20', '2026-12-22')).toBe('20 декабря');
   });
   it('how soon', () => {
     expect(inDays('2026-12-22', '2026-12-22')).toBe('сегодня');

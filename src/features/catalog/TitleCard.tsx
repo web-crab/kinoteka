@@ -113,14 +113,17 @@ export function TitleCard(props: {
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={CARD_NAME}>{item.title}</span>{' '}
         <span className={YEARS}>
-          {/* Неувиденная новость светлее прочих строк, увиденная и дата — как они. */}
-          {card.news?.tone === 'new' ? (
-            <span className="text-mauve-100">{card.news.line}</span>
+          {/* Коралловая — новость, которую ещё не видели; чтению с экрана это говорит слово. */}
+          {card.news?.badge ? (
+            <span className="text-accent">
+              <span className="sr-only">Новое: </span>
+              {card.news.line}
+            </span>
           ) : (
             card.news?.line || card.line
           )}
         </span>{' '}
-        <span className={cx('first-letter:uppercase', GENRES)}>
+        <span className={cx(card.ago && 'first-letter:uppercase', GENRES)}>
           {card.ago ? <Ago>{card.ago}</Ago> : card.genreLine}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}

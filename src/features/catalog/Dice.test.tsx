@@ -30,7 +30,7 @@ it('the dice never opens an unreleased title of «Напотом»', async () =>
   });
   const user = userEvent.setup();
   const { router } = await renderAppWith(services, { path: '/liked' });
-  await screen.findAllByText(/Новый сезон/);
+  await screen.findAllByText(/Новое:/);
   // Без отсева выпала бы первая запись списка.
   vi.spyOn(Math, 'random').mockReturnValue(0);
   await user.click(screen.getByRole('button', { name: 'Случайно' }));
