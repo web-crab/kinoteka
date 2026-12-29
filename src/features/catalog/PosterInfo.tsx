@@ -8,7 +8,10 @@ import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 /** С этой оценки звезда коралловая; ниже — серая. */
 export const GOOD = 7;
 
-/** Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. */
+/**
+ * Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. Новость — через
+ * 4 px под ней (`top-8`).
+ */
 const CHIP_SHAPE = cx(
   'flex items-center gap-1 rounded-full px-2 py-[3px] text-xs tabular-nums',
   ON_POSTER_SHADOW,
@@ -66,45 +69,45 @@ export function PosterInfo(props: { card: Card }) {
   return (
     <>
       {heard}
-      {(rating !== undefined || top || badge) && (
+      {(rating !== undefined || top) && (
         <span
           aria-hidden="true"
-          className="absolute top-1.5 left-1.5 z-[1] flex flex-col items-start gap-1"
+          className="absolute top-1.5 left-1.5 z-[1] flex gap-1"
         >
-          {(rating !== undefined || top) && (
-            <span className="flex gap-1">
-              {rating !== undefined && (
-                <span className={CHIP}>
-                  <Star
-                    size="0.9em"
-                    strokeWidth={1}
-                    className={cx(
-                      'fill-current',
-                      rating === null || rating < GOOD
-                        ? 'text-mauve-400'
-                        : 'text-accent',
-                    )}
-                  />
-                  {rating === null ? (
-                    <span className="text-mauve-400">—</span>
-                  ) : (
-                    rating.toFixed(1)
-                  )}
-                </span>
-              )}
-              {top && (
-                <span className={CHIP}>
-                  <Hash
-                    size="0.9em"
-                    strokeWidth={3}
-                    className="flex-none text-accent"
-                  />
-                  {top}
-                </span>
+          {rating !== undefined && (
+            <span className={CHIP}>
+              <Star
+                size="0.9em"
+                strokeWidth={1}
+                className={cx(
+                  'fill-current',
+                  rating === null || rating < GOOD
+                    ? 'text-mauve-400'
+                    : 'text-accent',
+                )}
+              />
+              {rating === null ? (
+                <span className="text-mauve-400">—</span>
+              ) : (
+                rating.toFixed(1)
               )}
             </span>
           )}
-          {badge && <NewsBadge news={news} />}
+          {top && (
+            <span className={CHIP}>
+              <Hash
+                size="0.9em"
+                strokeWidth={3}
+                className="flex-none text-accent"
+              />
+              {top}
+            </span>
+          )}
+        </span>
+      )}
+      {badge && (
+        <span aria-hidden="true" className="absolute top-8 left-1.5 z-[1]">
+          <NewsBadge news={news} />
         </span>
       )}
       {awards && (

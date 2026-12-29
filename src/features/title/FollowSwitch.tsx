@@ -41,7 +41,7 @@ export function FollowSwitch(props: {
     return (
       <div className={ROW}>
         {icon}
-        <span className="min-w-0 font-medium">{words}</span>
+        <span className="font-medium">{words}</span>
       </div>
     );
   }
@@ -59,7 +59,7 @@ export function FollowSwitch(props: {
       )}
     >
       {icon}
-      <span className="min-w-0 flex-1">
+      <span className="flex-1">
         <span className="block text-sm font-semibold text-mauve-50">
           Следить
         </span>

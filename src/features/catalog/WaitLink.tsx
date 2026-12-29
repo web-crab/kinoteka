@@ -21,7 +21,7 @@ export function WaitRow() {
           fresh > 0 ? 'text-accent' : 'text-mauve-400',
         )}
       />
-      <span className="min-w-0 flex-1 truncate text-left">Ждётся</span>{' '}
+      <span className="flex-1 truncate text-left">Ждётся</span>{' '}
       {fresh > 0 && (
         <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-mauve-950 tabular-nums">
           <span className="sr-only">новых: </span>
