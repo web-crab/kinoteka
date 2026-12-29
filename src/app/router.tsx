@@ -4,17 +4,14 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
-  Outlet,
   type RouterHistory,
 } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import { PhotoViewer } from '../features/person/Photos';
 import { Trailer } from '../features/title/Trailer';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { PosterViewer } from '../features/title/Posters';
 import { StillViewer } from '../features/title/Stills';
-import { readSeason, type SeasonSearch } from '../shared/domain/season';
-import { TitlePage } from '../features/title/TitlePage';
+import { readSeason } from '../shared/domain/season';
 import { isStatus } from '../shared/domain/labels';
 import {
   readFind,
@@ -30,7 +27,6 @@ import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
 import { NotFound } from './NotFound';
 import { PageError } from './PageError';
-import { STAY } from './pages';
 import type { Services } from './services';
 
 /** Что видит каждый маршрут: сервисы и их клиент запросов. */
@@ -105,9 +101,6 @@ const settingsRoute = createRoute({
 /** Номер TMDB в адресе; null — там не номер. */
 const tmdbId = (raw: string) => (/^[1-9]\d*$/.test(raw) ? Number(raw) : null);
 
-// Другая запись — новая страница: от прежней ничего не остаётся.
-const remountDeps = ({ params }: { params: unknown }) => params;
-
 /** О неудаче говорит сама страница (его запрос), загрузчик молчит. */
 const ignore = () => {};
 
@@ -139,13 +132,16 @@ function titleParams(raw: {
   return id && (media === 'movie' || media === 'tv') ? { media, id } : false;
 }
 
+// Фильм, как каталог и человека, рисует оболочка: под актёром или другим фильмом он спрятан, а
+// не удалён. Кадры, постеры и трейлер — дочерние маршруты, они ложатся поверх страницы.
 const titleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$media/$id',
   params: { parse: titleParams },
   validateSearch: readSeason,
-  remountDeps,
   staticData: { fullScreen: true },
+  // Через маршрут, а не из адреса: спрятанной странице нужны данные её шага, а не нынешнего.
+  beforeLoad: ({ location }) => ({ visit: location.state.visit }),
   loader: ({ context: { services }, params: { media, id }, preload }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
@@ -160,8 +156,6 @@ const titleRoute = createRoute({
         .catch(ignore);
     });
   },
-  component: TitleRoute,
-  errorComponent: PageError,
 });
 
 /** Всё похожее на фильм: свой список, а не слой над его страницей. Рисует его оболочка. */
@@ -170,10 +164,8 @@ const similarRoute = createRoute({
   path: '$media/$id/similar',
   params: { parse: titleParams },
   validateSearch: readSimilar,
-  // Через маршрут, а не из адреса: спрятанной странице нужны данные её шага, а не нынешнего.
-  beforeLoad: ({ location }) => ({
-    visit: location.state.visit,
-  }),
+  // Как у фильма.
+  beforeLoad: ({ location }) => ({ visit: location.state.visit }),
   loader: ({ context: { services }, params: { media, id } }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
@@ -191,30 +183,6 @@ const similarRoute = createRoute({
     });
   },
 });
-
-// Кадры, постеры и трейлер ложатся поверх страницы, и она остаётся под ними.
-function TitleRoute(): ReactNode {
-  const { season } = titleRoute.useSearch();
-  const navigate = titleRoute.useNavigate();
-  // Сезон, как и вкладка человека, — не шаг истории: «Назад» уводит со страницы.
-  const setSeason = (n: number | null) =>
-    void navigate({
-      to: '.',
-      search: (s: SeasonSearch) => ({ ...s, season: n ?? undefined }),
-      replace: true,
-      ...STAY,
-    });
-  return (
-    <>
-      <TitlePage
-        {...titleRoute.useParams()}
-        season={season}
-        onSeason={setSeason}
-      />
-      <Outlet />
-    </>
-  );
-}
 
 /** Картинка, с которой открывается просмотр, с 1: `/movie/603/stills?n=3`. */
 export interface StillsSearch {

@@ -180,6 +180,75 @@ describe('the pages of a film and of a person', () => {
     await waitFor(() => expect(person).toBeVisible());
   });
 
+  it('a film is kept under an actor and under another film; opened anew it is another page', async () => {
+    const { user, router } = await renderApp({ path: '/movie/603' });
+    const film = await page('Матрица');
+    await user.click(
+      await within(film).findByRole('link', { name: /^Лоренс Фишбёрн/ }),
+    );
+    const person = await page('Лоренс Фишбёрн');
+    expect(film).not.toBeVisible();
+    await user.click(
+      await within(person).findByRole('link', {
+        name: /^Матрица: Перезагрузка/,
+      }),
+    );
+    const other = await page('Матрица: Перезагрузка');
+    back(router);
+    await page('Лоренс Фишбёрн');
+    back(router);
+    expect(await page('Матрица')).toBe(film);
+    expect(other).not.toBeVisible();
+    // Тот же фильм новым шагом: страница с начала, а прежняя ждёт под ним.
+    await user.click(link(/^Топчик \d+$/));
+    const [card] = cardLinks().filter((a) =>
+      a.getAttribute('href')?.endsWith('/movie/603'),
+    );
+    await user.click(card!);
+    expect(await page('Матрица')).not.toBe(film);
+    back(router);
+    await waitFor(() => expect(card).toBeVisible());
+    back(router);
+    expect(await page('Матрица')).toBe(film);
+  });
+
+  it('the arrows open a neighbour in place of the page: the film before them is still kept', async () => {
+    const { user, router } = await renderApp({ path: '/movie/603' });
+    const film = await page('Матрица');
+    await user.click(link(/^Топчик \d+$/));
+    await user.click(cardLinks()[0]!);
+    for (let i = 0; i < 2; i++) {
+      const { path } = at(router);
+      await user.click(
+        await screen.findByRole('link', { name: 'Следующая в списке' }),
+      );
+      await waitFor(() => expect(at(router).path).not.toBe(path));
+    }
+    back(router);
+    await waitFor(() => expect(at(router).path).toBe('/liked'));
+    back(router);
+    expect(await page('Матрица')).toBe(film);
+  });
+
+  it('the question of the trash does not wait on a page that was left', async () => {
+    const { router } = await renderApp({
+      path: '/movie/603',
+      beneath: ['/liked'],
+    });
+    const film = await page('Матрица');
+    const trash = within(film).getByRole('button', {
+      name: 'Убрать из кинотеки',
+    });
+    // Без фокуса, как касание в Safari на iPhone: `onBlur` потом не придёт.
+    act(() => trash.click());
+    expect(trash).toHaveTextContent('Точно убрать?');
+    back(router);
+    await waitFor(() => expect(film).not.toBeVisible());
+    act(() => router.history.forward());
+    await waitFor(() => expect(film).toBeVisible());
+    expect(trash).toHaveTextContent('');
+  });
+
   it('a list of the left column over a film is one step; «Назад» returns the film', async () => {
     const { user, router } = await renderApp({
       path: '/movie/603',
@@ -447,10 +516,9 @@ describe('the arrows to the neighbours of the list', () => {
     const watch = new MutationObserver(note);
     watch.observe(document.body, { childList: true, subtree: true });
     back(router);
-    await waitFor(() => expect(arrows).not.toBeInTheDocument());
+    await waitFor(() => expect(arrows).not.toBeVisible());
     note(watch.takeRecords());
     watch.disconnect();
-    expect(gone.some((node) => node.contains(arrows))).toBe(true);
     expect(gone).not.toContain(arrows);
   });
 

@@ -146,7 +146,9 @@ it('the switch that goes away under the focus hands it to the page title', async
   });
   await user.click(await followSwitch());
   await waitFor(() => expect(noSwitch()).toBeNull());
-  expect(document.activeElement).toBe(document.getElementById('title-name'));
+  expect(document.activeElement).toBe(
+    within(screen.getByRole('main')).getByRole('heading', { level: 2 }),
+  );
 });
 
 /** Окно поверх приложения, у которого в follow.json только эти записи. */

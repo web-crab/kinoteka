@@ -27,7 +27,7 @@ function Arrow(props: {
   return (
     <Link
       {...titleTo(titleOfId(to))}
-      state={{ list: props.list }}
+      state={({ visit }) => ({ list: props.list, visit })}
       replace
       preload="intent"
       aria-label={props.next ? 'Следующая в списке' : 'Предыдущая в списке'}

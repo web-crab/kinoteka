@@ -47,8 +47,11 @@ export function TitleLink(props: {
   return (
     <Link
       {...titleTo(props.title)}
-      // У записи, открытой вместо другой (часть её коллекции), списка нет.
-      state={{ item, list: replace ? undefined : list }}
+      // Функция: номер открытия — у каждого нажатия свой. Открытая вместо другой (часть её
+      // коллекции) — то же открытие, а списка у неё нет.
+      state={(now) =>
+        replace ? { item, visit: now.visit } : { item, list, visit: Date.now() }
+      }
       replace={replace}
       preload="intent"
       className={className}

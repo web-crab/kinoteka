@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-router';
 import { createContext, use, useState } from 'react';
 import type { CatalogPage, SimilarPage } from '../shared/domain/place';
+import type { SeasonSearch } from '../shared/domain/season';
 import type { Item, Media } from '../shared/domain/types';
 import type { PersonRef } from '../shared/tmdb/map';
 import type { AppRouter, PersonSearch } from './router';
@@ -21,7 +22,10 @@ declare module '@tanstack/history' {
      * стрелки страницы фильма.
      */
     list?: readonly string[];
-    /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
+    /**
+     * Открытие страницы фильма или похожего: у нового перехода своё, «Назад» возвращает
+     * прежнее, и с ним спрятанную страницу (`Kept`).
+     */
     visit?: number;
   }
 }
@@ -120,6 +124,25 @@ export const useSimilarOnPage = (): SimilarPage | null =>
     structuralSharing: true,
   }) ?? null;
 
+/**
+ * Фильм или сериал, который показывает адрес, под его кадрами, постерами и трейлером тоже;
+ * null — там другая страница.
+ */
+export const useTitleOnPage = ():
+  ({ media: Media; id: number; visit?: number } & SeasonSearch) | null =>
+  useMatch({
+    from: '/$media/$id',
+    shouldThrow: false,
+    // Номер кадра (`n`) в адресе — не для самой страницы.
+    select: ({ params: { media, id }, search: { season }, context }) => ({
+      media,
+      id,
+      visit: context.visit,
+      ...(season && { season }),
+    }),
+    structuralSharing: true,
+  }) ?? null;
+
 /** Человек, которого показывает адрес, под его фото тоже; null — там другая страница. */
 export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>
   useMatch({
@@ -140,7 +163,10 @@ export function useOpenTitle() {
   return (item: Item) => {
     // Уже открыта: второй такой же шаг увёл бы её наверх и лишил стрелок к соседям.
     if (openTitleId(router) === item.id) return;
-    void router.navigate({ ...titleTo(item), state: { item } });
+    void router.navigate({
+      ...titleTo(item),
+      state: { item, visit: Date.now() },
+    });
   };
 }
 

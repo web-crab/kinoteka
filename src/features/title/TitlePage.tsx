@@ -1,7 +1,8 @@
 import { Star } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { useEffect, useId, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { useHanded } from '../../app/pages';
+import { STAY, useHanded } from '../../app/pages';
 import {
   commitMessage,
   markSeen,
@@ -171,11 +172,13 @@ function Facts(props: {
 export function TitlePage(props: {
   media: Media;
   id: number;
-  /** У сериала — сезон из адреса и как выбрать другой (null — никакой). */
+  /** У сериала — сезон из адреса. */
   season?: number;
-  onSeason?: (n: number | null) => void;
 }) {
   const { media, id } = props;
+  // Страниц фильма в документе бывает две: открытая и спрятанная.
+  const nameId = useId();
+  const navigate = useNavigate();
   const itemId = `${media}:${id}`;
   const services = useServices();
   const { item, list } = useHanded();
@@ -210,6 +213,17 @@ export function TitlePage(props: {
     card?.top && card.topKind
       ? { place: card.top, kind: card.topKind, id }
       : null;
+  // Сезон, как и вкладка человека, — не шаг истории: «Назад» уводит со страницы.
+  const setSeason = (n: number | null) =>
+    void navigate({
+      to: '/$media/$id',
+      params: { media, id },
+      search: { season: n ?? undefined },
+      replace: true,
+      ...STAY,
+    });
+  const focusName = () =>
+    document.getElementById(nameId)?.focus({ preventScroll: true });
   const now = () => new Date().toISOString();
   const pick =
     base &&
@@ -231,7 +245,7 @@ export function TitlePage(props: {
     );
     services.notify('Удалено');
     // Страница остаётся; корзина исчезает вместе с записью.
-    document.getElementById('title-name')?.focus({ preventScroll: true });
+    focusName();
   };
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
   // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
@@ -258,9 +272,9 @@ export function TitlePage(props: {
     if (switchable || !pressed.current) return;
     pressed.current = false;
     if (document.activeElement === document.body) {
-      document.getElementById('title-name')?.focus({ preventScroll: true });
+      document.getElementById(nameId)?.focus({ preventScroll: true });
     }
-  }, [switchable]);
+  }, [switchable, nameId]);
   // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
   // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
   const follow = () => {
@@ -305,7 +319,7 @@ export function TitlePage(props: {
   );
 
   return (
-    <main aria-labelledby="title-name" className="page pb-10">
+    <main aria-labelledby={nameId} className="page pb-10">
       <TabTitle name={base?.title} />
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
@@ -339,7 +353,7 @@ export function TitlePage(props: {
             {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
             <div className={WINDOW_SIDE}>
               <WindowTitle
-                id="title-name"
+                id={nameId}
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
                 end={<Neighbours id={itemId} list={list} />}
               />
@@ -391,7 +405,7 @@ export function TitlePage(props: {
             seasons={data.seasons}
             kind={mine?.kind ?? base?.kind ?? data.item.kind}
             chosen={chosen}
-            onChoose={(n) => props.onSeason?.(n)}
+            onChoose={setSeason}
           />
           {base && card && (
             <div className="relative z-[3] mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14">
