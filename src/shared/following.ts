@@ -14,6 +14,8 @@ import {
 } from './follow/rule';
 import { useHeldAt } from './owned';
 
+const NONE: Readonly<Record<string, News>> = {};
+
 /** Для карточки: новость записи под слежкой, пока её не видели. Список для этого не собирается. */
 export function useFreshNews(): (id: string) => News | undefined {
   const { catalog } = useCatalog();
@@ -41,7 +43,7 @@ export interface Following {
 export function useFollowing(): Following {
   const { catalog } = useCatalog();
   const { file, settled } = useFollowFile();
-  const titles = file?.titles ?? {};
+  const titles = file?.titles ?? NONE;
   const held = useHeldAt(
     file,
     () =>

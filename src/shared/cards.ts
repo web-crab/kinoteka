@@ -1,5 +1,5 @@
 import { useCatalog } from '../app/context';
-import { toCard, type Card } from './domain/card';
+import { cardWith, toCard, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { dayOf } from './domain/schedule';
 import type { Item, KindFilter } from './domain/types';
@@ -36,10 +36,8 @@ function useCardOf({ top, status = false }: Options): (item: Item) => Card {
       status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
     });
     const news = freshNews(item.id);
-    // Без новости — та же карточка: новую React нарисовал бы заново.
     if (!news) return card;
-    // «Сегодня» — внутри: снаружи React Compiler бросает помнить весь список.
-    return { ...card, news: newsText(news, true, dayOf(new Date())) };
+    return cardWith(card, { news: newsText(news, true, dayOf(new Date())) });
   };
 }
 

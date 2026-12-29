@@ -31,7 +31,8 @@ vi.mock('../features/catalog/PosterInfo', async (load) => {
   };
 });
 
-const { cards, renderApp } = await import('../test/renderApp');
+const { cards, createTestServices, renderApp, renderAppWith } =
+  await import('../test/renderApp');
 
 /** Роутер и React доделывают то, что начал последний шаг. */
 const settle = () => act(() => new Promise((r) => setTimeout(r, 50)));
@@ -118,4 +119,23 @@ it('«Напотом» on a card of the top redraws that card alone', async () =
   await settle();
   expect(saved()).toBe(before + 1);
   expect(renders.card - drawn).toBe(1);
+});
+
+it('a change of a title that is not in «Ждётся» redraws none of its cards', async () => {
+  const { backend, services } = createTestServices();
+  const titles = {
+    'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
+    'movie:157336': { later: { kind: 'film' }, unreleased: true },
+  };
+  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({ v: 1, titles }),
+  });
+  await renderAppWith(services, { path: '/wait' });
+  await waitFor(() => expect(cards()).toHaveLength(2));
+  await settle();
+  const drawn = renders.card;
+  act(() => services.catalog.change(addTag('movie:603', 'новый'), 'тест'));
+  await settle();
+  expect(renders.card).toBe(drawn);
 });

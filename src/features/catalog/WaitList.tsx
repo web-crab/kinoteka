@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { useCards } from '../../shared/cards';
-import type { Card } from '../../shared/domain/card';
+import { cardWith, type Card } from '../../shared/domain/card';
 import { kindMatches } from '../../shared/domain/filters';
 import { kindSearch } from '../../shared/domain/place';
 import { countKinds, NO_REFINE } from '../../shared/domain/refine';
@@ -50,7 +50,7 @@ export function WaitList(props: { kind: KindFilter }) {
     const w = list[i];
     if (!w) return c;
     const news = newsText(w.news, w.fresh, today);
-    return { ...c, news, when: news.day, top: null, awards: null };
+    return cardWith(c, { news, when: news.day, top: null, awards: null });
   });
   const cards = all.filter((c) => kindMatches(c.item, kind));
   // Вышедшее стоит в списке первым.

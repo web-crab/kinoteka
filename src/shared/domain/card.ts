@@ -126,6 +126,22 @@ export function toCard(
   return card;
 }
 
+/** Карточки с добавкой каждой карточки: по одной на добавку. */
+const extended = new WeakMap<Card, Map<string, Card>>();
+
+/**
+ * Карточка, на которой что-то стоит поверх (новость, срок полки). Из той же карточки с той же
+ * добавкой — та же самая, как у `toCard`: иначе любая правка каталога рисовала бы такие заново.
+ */
+export function cardWith(card: Card, more: Partial<Card>): Card {
+  let made = extended.get(card);
+  if (!made) extended.set(card, (made = new Map()));
+  const key = JSON.stringify(more);
+  const full = made.get(key) ?? { ...card, ...more };
+  made.set(key, full);
+  return full;
+}
+
 function makeCard(item: Item, memory: Memory | null, options: Options): Card {
   const row = memory?.title(item) ?? null;
   const genres = genreNames(row?.genres ?? []);

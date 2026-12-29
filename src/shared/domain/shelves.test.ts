@@ -207,6 +207,9 @@ describe('the shelves of the home page', () => {
       '3 недели назад',
     ]);
     expect(find(page, 'latest')!.cards.every((c) => !c.ago)).toBe(true);
+    // Собранные заново — те же карточки: правка каталога их не рисует.
+    const [first] = find(page, 'waiting')!.cards;
+    expect(find(build(later), 'waiting')!.cards[0]).toBe(first);
   });
 
   it('waiting longest: two weeks at least, a title without the date left out; no shelf under three', () => {

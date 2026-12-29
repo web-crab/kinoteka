@@ -1,5 +1,5 @@
 import { agoText } from './ago';
-import type { Card } from './card';
+import { cardWith, type Card } from './card';
 import { listedAt } from './filters';
 import { withRefine, type ListSearch } from './place';
 import { refineCards } from './refine';
@@ -128,7 +128,7 @@ export function shelves(from: {
     const picked = [...new Set([...unshown(long), ...long])].slice(0, LONGEST);
     return long
       .filter((c) => picked.includes(c))
-      .map((c) => ({ ...c, ago: agoText(listedAt(c.item), now) }));
+      .map((c) => cardWith(c, { ago: agoText(listedAt(c.item), now) }));
   };
   /** Полка из готового ряда. */
   const shelf = (
