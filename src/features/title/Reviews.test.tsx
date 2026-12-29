@@ -66,9 +66,23 @@ it('an error is asked again only by hand: the day has few requests', async () =>
   const dialog = await panel();
   await within(dialog).findByRole('alert');
   expect(find).toHaveBeenCalledTimes(1);
-  await user.click(within(dialog).getByRole('button', { name: 'Повторить' }));
-  await within(dialog).findAllByRole('article');
+  // Снова не вышло: пульт остаётся на «Повторить», а не начинает сверху.
+  // Ответ не сразу: пока его ждут, кнопки нет.
+  find.mockImplementationOnce(
+    () =>
+      new Promise((_, fail) => setTimeout(() => fail(new Error('лимит')), 30)),
+  );
+  const again = () =>
+    within(dialog).findByRole('button', { name: 'Повторить' });
+  await user.click(await again());
+  expect(
+    within(dialog).queryByRole('button', { name: 'Повторить' }),
+  ).toBeNull();
+  await waitFor(async () => expect(await again()).toHaveFocus());
   expect(find).toHaveBeenCalledTimes(2);
+  await user.click(await again());
+  await within(dialog).findAllByRole('article');
+  expect(find).toHaveBeenCalledTimes(3);
 });
 
 it('«Ещё» pressed again while the page is on its way asks nothing more', async () => {

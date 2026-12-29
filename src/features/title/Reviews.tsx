@@ -1,6 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
 import { MessageSquareText, ThumbsDown, ThumbsUp, X } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
@@ -107,80 +113,80 @@ function ReviewCard(props: { review: Review }) {
       tabIndex={long ? -1 : 0}
       aria-labelledby={name}
       data-tone={tone}
-      // Фон — у тех, кто против, от края до края; остальных делит линия, а двух «против» — просвет.
+      // От края до края у всех: кольцо фокуса — внутри края и соседей не задевает.
       className={cx(
-        'pt-5.5',
-        long ? 'pb-2.5' : 'pb-5.5',
+        '-mx-4 px-4 sm:-mx-6 sm:px-6',
         tone === 'bad'
-          ? '-mx-4 bg-mauve-900/80 px-4 sm:-mx-6 sm:px-6 [[data-tone=bad]+&]:mt-1.5'
-          : 'border-mauve-800 bg-mauve-950 outline-offset-4 [article:not([data-tone=bad])+&]:border-t',
+          ? 'bg-mauve-900/80 [[data-tone=bad]+&]:mt-1.5'
+          : 'bg-mauve-950',
       )}
     >
-      {title && (
-        <h3
-          id={name}
-          className="m-0 mb-2 text-base leading-snug font-semibold text-mauve-50 2xl:text-lg 2xl:leading-snug"
-        >
-          <Tone tone={tone} />
-          {title}
-        </h3>
-      )}
-      {/* Начало — сплошным текстом: пустые строки между абзацами съели бы половину. */}
-      <p
+      {/* Двух «против» делит просвет, остальных, если не разделил фон, — линия. */}
+      <div
         className={cx(
-          'm-0 text-base leading-relaxed text-mauve-100 2xl:text-lg 2xl:leading-relaxed',
-          long && !open ? 'line-clamp-5' : 'whitespace-pre-line',
+          'border-mauve-800 pt-5.5 [article:not([data-tone=bad])+article:not([data-tone=bad])>&]:border-t',
+          long ? 'pb-2.5' : 'pb-5.5',
         )}
       >
-        {!title && <Tone tone={tone} id={name} />}
-        {text}
-      </p>
-      {/* Пока рецензию читают, «Свернуть» стоит у нижнего края: уехав за экран, она уводила бы
-          пульт на крестик. Во всю ширину, как и всё, на чём пульт останавливается: он берёт то,
-          что ровно под ним, и узкая кнопка слева проигрывала рецензии ниже. */}
-      {long && (
-        <div
+        {title && (
+          <h3
+            id={name}
+            className="m-0 mb-2 text-base leading-snug font-semibold text-balance text-mauve-50 2xl:text-lg 2xl:leading-snug"
+          >
+            <Tone tone={tone} />
+            {title}
+          </h3>
+        )}
+        {/* Начало — сплошным текстом: пустые строки между абзацами съели бы половину. */}
+        <p
+          // Ни заголовка, ни тона — рецензию называет сам текст.
+          id={title || tone ? undefined : name}
           className={cx(
-            open &&
-              'sticky bottom-0 mt-3 border-t border-mauve-700 bg-mauve-950 pb-[env(safe-area-inset-bottom)]',
-            // Полупрозрачный фон — поверх сплошного: иначе под кнопкой просвечивал бы текст.
-            open &&
-              tone === 'bad' &&
-              'bg-linear-to-r from-mauve-900/80 to-mauve-900/80',
+            'm-0 text-base leading-relaxed text-mauve-100 2xl:text-lg 2xl:leading-relaxed',
+            long && !open ? 'line-clamp-5' : 'whitespace-pre-line',
           )}
         >
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-describedby={name}
-            onClick={() => {
-              flushSync(() => setOpen(!open));
-              // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
-              if (open) ref.current?.scrollIntoView({ block: 'nearest' });
-            }}
-            className="-mx-2 h-11 w-[calc(100%+16px)] rounded-lg px-2 text-left text-sm font-semibold text-mauve-300 hover:text-mauve-50 2xl:text-base"
+          {!title && <Tone tone={tone} id={name} />}
+          {text}
+        </p>
+        {/* Пока рецензию читают, «Свернуть» стоит у нижнего края: уехав за экран, она уводила бы
+          пульт на крестик. Во всю ширину, как и всё, на чём пульт останавливается: он берёт то,
+          что ровно под ним, и узкая кнопка слева проигрывала рецензии ниже. */}
+        {long && (
+          <div
+            className={cx(
+              open &&
+                'sticky bottom-0 mt-3 border-t border-mauve-700 bg-mauve-950 pb-[env(safe-area-inset-bottom)]',
+              // Полупрозрачный фон — поверх сплошного: иначе под кнопкой просвечивал бы текст.
+              open &&
+                tone === 'bad' &&
+                'bg-linear-to-r from-mauve-900/80 to-mauve-900/80',
+            )}
           >
-            {open ? 'Свернуть' : 'Читать дальше'}
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-describedby={name}
+              onClick={() => {
+                flushSync(() => setOpen(!open));
+                // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
+                if (open) ref.current?.scrollIntoView({ block: 'nearest' });
+              }}
+              className="-mx-2 h-11 w-[calc(100%+16px)] rounded-lg px-2 text-left text-sm font-semibold text-mauve-300 hover:text-mauve-50 2xl:text-base"
+            >
+              {open ? 'Свернуть' : 'Читать дальше'}
+            </button>
+          </div>
+        )}
+      </div>
     </article>
   );
 }
 
-/** Почему — не говорит: служебное. Нажатой кнопки могло не стать, тогда фокус здесь. */
-function Failed() {
-  const ref = usePageFocus<HTMLParagraphElement>();
-  return (
-    <p
-      ref={ref}
-      tabIndex={-1}
-      role="alert"
-      className="m-0 min-w-0 flex-1 text-base leading-snug text-mauve-200 outline-offset-4"
-    >
-      Рецензии не загрузились
-    </p>
-  );
+/** «Ещё» и «Повторить». Нажатой могло не стать, пока ждали ответа: новая берёт её фокус. */
+function AskButton(props: ComponentProps<typeof Button>) {
+  const ref = usePageFocus<HTMLButtonElement>();
+  return <Button ref={ref} variant="ghost" {...props} />;
 }
 
 /**
@@ -211,9 +217,11 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
         if (e.target === e.currentTarget) close();
       }}
     >
+      {/* `overscroll`: на Android потянуть вниз у самого верха — перезагрузить страницу, и
+          рецензии пришлось бы спрашивать заново. */}
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto bg-mauve-950 sm:max-w-[520px] sm:border-l sm:border-mauve-800 2xl:max-w-[620px]">
+      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[520px] sm:border-l sm:border-mauve-800 2xl:max-w-[620px]">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
             <PlaceTitle
@@ -255,12 +263,19 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           ))}
           {(failed || more || idle) && (
             <div className="flex min-h-11 items-center gap-4 py-5">
-              {failed && <Failed />}
+              {/* Почему — не говорим: служебное. */}
+              {failed && (
+                <p
+                  role="alert"
+                  className="m-0 min-w-0 flex-1 text-base leading-snug text-mauve-200"
+                >
+                  Рецензии не загрузились
+                </p>
+              )}
               {/* «Ещё» и «Повторить» — одна кнопка: фокус на ней остаётся. Новая она с каждой
                   страницей, и тогда фокус переходит на первую из пришедших. */}
-              <Button
+              <AskButton
                 key={list.length}
-                variant="ghost"
                 className={failed ? 'flex-none' : 'w-full'}
                 aria-busy={busy}
                 onClick={ask}
@@ -272,7 +287,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
                     : page
                       ? 'Ещё'
                       : 'Показать рецензии'}
-              </Button>
+              </AskButton>
             </div>
           )}
         </div>
