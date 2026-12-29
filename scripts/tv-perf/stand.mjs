@@ -171,17 +171,17 @@ function openTunnel() {
 
 /**
  * Имя туннеля появляется в DNS не сразу. Спросить раньше — и роутер запомнит, что его нет:
- * телевизор тогда не откроет адрес. Поэтому ждём его у DNS Cloudflare, мимо роутера, до двадцати
- * минут: 28.12.2026 одно имя появилось на третьей, другое — после десятой. Перезапуск не
- * ускоряет: новое имя ждать с начала.
+ * телевизор тогда не откроет адрес. Поэтому ждём его у DNS Cloudflare, мимо роутера, до сорока
+ * минут: одно имя появилось на третьей, другое — на двадцать пятой (29.12.2026). Перезапуск не
+ * ускоряет: новое имя ждать с начала, а частые попытки Cloudflare отклоняет.
  */
 async function named(host) {
   const dns = new Resolver();
   dns.setServers(['1.1.1.1']);
-  for (let i = 0; i < 1200; i++) {
+  for (let i = 0; i < 2400; i++) {
     if (i === 180)
       console.log(
-        '[perf] Cloudflare медлит с именем адреса, жду (до 20 минут)',
+        '[perf] Cloudflare медлит с именем адреса, жду (до 40 минут)',
       );
     if (await dns.resolve4(host).catch(() => null)) return true;
     await new Promise((done) => setTimeout(done, 1000));
@@ -278,6 +278,9 @@ function serve(req, res) {
     return;
   }
   if (req.method !== 'GET') return send(405, '');
+  // Встал прогон — по журналу видно, на какой странице.
+  if (path === '/__perf/apart' || path === '/__perf/next')
+    record(JSON.stringify({ kind: 'page', page: path + url.search }));
   if (path === '/__perf/apart') {
     const page = readFileSync(join(HERE, 'apart.html'), 'utf8');
     return send(
