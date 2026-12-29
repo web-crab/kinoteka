@@ -8,7 +8,7 @@ export function appear(img: HTMLImageElement) {
     if (img.complete) return;
     const fade = img.animate(
       { opacity: [0, 1] },
-      { duration: 400, easing: 'ease-out' },
+      { duration: 250, easing: 'ease-out' },
     );
     // На паузе держит картинку невидимой, поэтому и недогруженной её не видно.
     fade.pause();
