@@ -161,9 +161,7 @@ test('the remote goes from the opened reviews down into them and reads one witho
 
   await page.keyboard.press('ArrowDown');
   const first = panel.getByRole('article').first();
-  await expect(
-    first.getByRole('button', { name: 'Читать дальше' }),
-  ).toBeFocused();
+  await expect(first.getByRole('button', { name: 'Дальше' })).toBeFocused();
   await page.keyboard.press('Enter');
   const collapse = first.getByRole('button', { name: 'Свернуть' });
   await expect(collapse).toBeFocused();

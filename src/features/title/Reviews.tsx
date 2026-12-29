@@ -1,5 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
-import { MessageSquareText, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  MessageSquareText,
+  ThumbsDown,
+  ThumbsUp,
+  X,
+} from 'lucide-react';
 import {
   useId,
   useLayoutEffect,
@@ -96,8 +103,11 @@ function Balance(props: { good: number; bad: number; fresh: boolean }) {
   );
 }
 
-/** Длиннее этого, в знаках, рецензия показана началом: строк пять на компьютере. */
-const LONG = 280;
+/**
+ * Длиннее этого, в знаках, рецензия показана началом. Пять строк на компьютере — до 350 знаков,
+ * и «Дальше» всегда открывает хотя бы строку.
+ */
+const LONG = 400;
 
 function ReviewCard(props: { review: Review }) {
   const { tone, title, text } = props.review;
@@ -106,6 +116,7 @@ function ReviewCard(props: { review: Review }) {
   const ref = usePageFocus<HTMLElement>();
   const name = useId();
   const long = text.length > LONG;
+  const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <article
       ref={ref}
@@ -172,9 +183,12 @@ function ReviewCard(props: { review: Review }) {
                 // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
                 if (open) ref.current?.scrollIntoView({ block: 'nearest' });
               }}
-              className="-mx-2 h-11 w-[calc(100%+16px)] rounded-lg px-2 text-left text-sm font-semibold text-mauve-300 hover:text-mauve-50 2xl:text-base"
+              className="group -mx-2 flex h-13 w-[calc(100%+16px)] items-center rounded-lg px-2"
             >
-              {open ? 'Свернуть' : 'Читать дальше'}
+              <span className="flex h-9 items-center gap-1.5 rounded-lg bg-mauve-800 pr-2.5 pl-3.5 text-sm font-semibold text-mauve-100 group-hover:bg-mauve-700 group-active:scale-[0.97] motion-safe:transition-transform 2xl:text-base">
+                {open ? 'Свернуть' : 'Дальше'}
+                <Chevron size={16} strokeWidth={2.2} aria-hidden="true" />
+              </span>
             </button>
           </div>
         )}
@@ -219,16 +233,21 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
     >
       {/* `overscroll`: на Android потянуть вниз у самого верха — перезагрузить страницу, и
           рецензии пришлось бы спрашивать заново. */}
+      {/* Ширина — 60ch текста при обоих кеглях: в строке 65 знаков, столько читать удобнее всего. */}
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[520px] sm:border-l sm:border-mauve-800 2xl:max-w-[620px]">
+      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[640px] sm:border-l sm:border-mauve-800 2xl:max-w-[720px]">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
-            <PlaceTitle
-              name="Рецензии"
-              count={page?.total || undefined}
-              className="mb-0!"
-            />
+            {/* Число тише, чем у списков: оно не про свой каталог. */}
+            <div className="flex items-baseline gap-2.5">
+              <PlaceTitle name="Рецензии" className="mb-0!" />
+              {page && page.total > 0 && (
+                <span className="text-base font-medium text-mauve-400">
+                  {page.total}
+                </span>
+              )}
+            </div>
             {/* На телефоне страницы фильма под панелью не видно. */}
             {name && (
               <p className="m-0 mt-1 truncate text-sm text-mauve-400 sm:hidden">
