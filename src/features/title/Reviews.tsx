@@ -59,7 +59,7 @@ const TONES: Record<
 const LONG = 420;
 
 function ReviewCard(props: { review: Review }) {
-  const { tone, title, text, author, date, useful } = props.review;
+  const { tone, title, text, author, date, useful, votes } = props.review;
   const [open, setOpen] = useState(false);
   const mark = tone && TONES[tone];
   const long = text.length > LONG;
@@ -72,8 +72,10 @@ function ReviewCard(props: { review: Review }) {
             <span className="text-mauve-200">{mark.name}</span>
           </>
         )}
-        {useful > 0 && (
-          <span className="ml-auto tabular-nums">Полезно: {useful}</span>
+        {votes > 0 && (
+          <span className="ml-auto tabular-nums">
+            Полезно: {useful} из {votes}
+          </span>
         )}
       </div>
       {title && (

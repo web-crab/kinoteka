@@ -5,6 +5,7 @@ export interface RawReview {
   /** «2010-09-05T20:37:00». */
   date?: string;
   positiveRating?: number;
+  negativeRating?: number;
   author?: string;
   title?: string | null;
   description?: string | null;
@@ -21,7 +22,7 @@ export interface RawReviews {
 export interface KinopoiskClient {
   /** Номер фильма или сериала на Кинопоиске по номеру IMDb; null — там его нет. */
   find(imdb: string): Promise<number | null>;
-  /** Рецензии по двадцать, самые полезные первыми. */
+  /** Рецензии по двадцать; первыми — у которых больше всего отметок «полезно». */
   reviews(id: number, page: number): Promise<RawReviews>;
 }
 

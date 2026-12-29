@@ -12,8 +12,9 @@ export interface Review {
   title: string;
   /** Абзацы — через пустую строку. */
   text: string;
-  /** Скольким она показалась полезной. */
+  /** Скольким она показалась полезной и сколько всего оценили. */
   useful: number;
+  votes: number;
 }
 
 export interface ReviewsPage {
@@ -57,6 +58,7 @@ function plain(html: string): string {
 function mapReview(raw: RawReview): Review[] {
   const text = plain(raw.description ?? '');
   if (!text) return [];
+  const useful = raw.positiveRating ?? 0;
   return [
     {
       id: raw.kinopoiskId,
@@ -65,12 +67,20 @@ function mapReview(raw: RawReview): Review[] {
       author: raw.author ?? '',
       title: plain(raw.title ?? ''),
       text,
-      useful: raw.positiveRating ?? 0,
+      useful,
+      votes: useful + (raw.negativeRating ?? 0),
     },
   ];
 }
 
-/** Страница `page` рецензий фильма `id`. */
+/** На сколько «полезно» перевешивает «бесполезно». */
+const weight = (r: Review) => 2 * r.useful - r.votes;
+
+/**
+ * Страница `page` рецензий фильма `id`. Кинопоиск ставит первыми те, что собрали больше всего
+ * «полезно», а это самые спорные: «бесполезно» у них бывает вдвое больше. Такие уходят вниз
+ * своей страницы; между страницами порядок его, чтобы «Ещё» не двигало прочитанное.
+ */
 export function mapReviews(
   id: number,
   page: number,
@@ -80,7 +90,9 @@ export function mapReviews(
     total: raw.total ?? 0,
     good: raw.totalPositiveReviews ?? 0,
     bad: raw.totalNegativeReviews ?? 0,
-    list: (raw.items ?? []).flatMap(mapReview),
+    list: (raw.items ?? [])
+      .flatMap(mapReview)
+      .sort((a, b) => weight(b) - weight(a)),
     next: page < (raw.totalPages ?? 1) ? { id, page: page + 1 } : null,
   };
 }

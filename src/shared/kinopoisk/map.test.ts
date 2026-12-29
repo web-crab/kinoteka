@@ -35,6 +35,7 @@ it('a review as the panel shows it, and where the next page is', () => {
         title: 'Заголовок',
         text: 'Первый абзац.\n\nВторой.',
         useful: 122,
+        votes: 134,
       },
     ],
     next: { id: 301, page: 2 },
@@ -60,4 +61,21 @@ it('a review without a text is left out; an unknown tone and an empty title are 
   });
   expect(list).toHaveLength(1);
   expect(list[0]).toMatchObject({ id: 8, tone: null, title: '' });
+});
+
+it('first the reviews readers agree with, not the ones with most votes', () => {
+  const voted = (
+    id: number,
+    positiveRating: number,
+    negativeRating: number,
+  ) => ({
+    ...raw,
+    kinopoiskId: id,
+    positiveRating,
+    negativeRating,
+  });
+  const { list } = mapReviews(1, 1, {
+    items: [voted(1, 2346, 4655), voted(2, 1335, 289), voted(3, 367, 120)],
+  });
+  expect(list.map((r) => r.id)).toEqual([2, 3, 1]);
 });
