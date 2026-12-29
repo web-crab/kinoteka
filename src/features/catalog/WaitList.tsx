@@ -5,7 +5,6 @@ import { dayOf } from '../../shared/domain/schedule';
 import { newsText } from '../../shared/follow/text';
 import { useFollowing } from '../../shared/following';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { SECTION_HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
@@ -24,22 +23,11 @@ function Cards(props: { cards: readonly Card[] }) {
   );
 }
 
-/** Раздел под заголовком; пустого нет. */
-function Part(props: { name: string; cards: readonly Card[] }) {
-  if (!props.cards.length) return null;
-  return (
-    <section aria-label={props.name} className="not-first-of-type:mt-8">
-      <h3 className={SECTION_HEAD}>{props.name}</h3>
-      <Cards cards={props.cards} />
-    </section>
-  );
-}
-
 /**
  * «Ждётся»: что вышло, выйдет или объявлено. Порядок — как собрал `useFollowing`; типов,
- * фильтров и выбора порядка нет. Что-то вышло — список делят два заголовка, иначе их нет. В
- * уголке карточки — её список, под названием — что и когда; места в топе и наград нет. Пока
- * файл не прочитан, под названием страницы пусто.
+ * фильтров и выбора порядка нет. Вышедшее от того, чего ждут, отделяет только отступ. В уголке
+ * карточки — её список, под названием — что и когда; места в топе и наград нет. Пока файл не
+ * прочитан, под названием страницы пусто.
  */
 export function WaitList() {
   const { list, settled } = useFollowing();
@@ -61,16 +49,13 @@ export function WaitList() {
     <>
       <PlaceTitle name="Ждётся" count={settled ? list.length : undefined} />
       {!settled ? null : list.length ? (
-        // Список один на оба раздела: стрелки страницы фильма идут из первого во второй.
+        // Список один на обе части: стрелки страницы фильма идут из первой во вторую.
         <TitleList ids={cards.map(cardKey)}>
-          {out ? (
-            <>
-              <Part name="Уже вышло" cards={cards.slice(0, out)} />
-              <Part name="Ещё ждём" cards={cards.slice(out)} />
-            </>
-          ) : (
-            <Cards cards={cards} />
-          )}
+          <div className="flex flex-col gap-14 lg:gap-20">
+            {[cards.slice(0, out), cards.slice(out)].map(
+              (part, i) => part.length > 0 && <Cards key={i} cards={part} />,
+            )}
+          </div>
         </TitleList>
       ) : (
         <EmptyState title="Пока нечего ждать">
