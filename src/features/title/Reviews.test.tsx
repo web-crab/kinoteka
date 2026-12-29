@@ -2,7 +2,6 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
-import { KinopoiskError } from '../../shared/kinopoisk/client';
 import { renderApp } from '../../test/renderApp';
 
 const openButton = () => screen.findByRole('button', { name: 'Рецензии' });
@@ -62,10 +61,10 @@ it('«Ещё» asks for the next page only, without looking for the title again'
 
 it('an error is asked again only by hand: the day has few requests', async () => {
   const { user, find } = await open();
-  find.mockRejectedValueOnce(new KinopoiskError(0, 'Нет связи с Кинопоиском'));
+  find.mockRejectedValueOnce(new Error('нет связи'));
   await user.click(await openButton());
   const dialog = await panel();
-  await within(dialog).findByText('Нет связи с Кинопоиском');
+  await within(dialog).findByRole('alert');
   expect(find).toHaveBeenCalledTimes(1);
   await user.click(within(dialog).getByRole('button', { name: 'Повторить' }));
   await within(dialog).findAllByRole('article');
@@ -105,55 +104,6 @@ it('«Ещё» gives way to what it brought: the focus goes on from the first ne
   expect(shown).toBe(12);
 });
 
-it.each([
-  [401, /не принял ключ/],
-  [402, /на сегодня кончились/],
-])(
-  '%i: asking again would not help, so it is not offered',
-  async (status, text) => {
-    const { user, find } = await open();
-    find.mockRejectedValueOnce(
-      new KinopoiskError(
-        status,
-        status === 401
-          ? 'Кинопоиск не принял ключ'
-          : 'Запросы к Кинопоиску на сегодня кончились',
-      ),
-    );
-    await user.click(await openButton());
-    const alert = await within(await panel()).findByRole('alert');
-    expect(alert).toHaveTextContent(text);
-    expect(within(alert).queryAllByRole('link')).toHaveLength(
-      status === 401 ? 1 : 0,
-    );
-    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull();
-  },
-);
-
-it('a new key gives another try where the old one was refused', async () => {
-  const { user, find } = await open();
-  find.mockRejectedValueOnce(
-    new KinopoiskError(401, 'Кинопоиск не принял ключ'),
-  );
-  await user.click(await openButton());
-  await user.click(
-    await within(await panel()).findByRole('link', {
-      name: 'Открыть настройки',
-    }),
-  );
-  await user.type(await screen.findByLabelText(/Ключ Кинопоиска/), '-new');
-  // «Сохранить» само возвращает назад, в панель.
-  await user.click(screen.getByRole('button', { name: 'Сохранить' }));
-  await user.click(
-    await within(await panel()).findByRole('button', {
-      name: 'Показать рецензии',
-    }),
-  );
-  expect(
-    (await within(await panel()).findAllByRole('article')).length,
-  ).toBeGreaterThan(0);
-});
-
 it('without a key there is no button', async () => {
   await renderApp({ path: '/movie/603' });
   // Кадры приходят тем же ответом, что и номер IMDb: дальше кнопке ждать нечего.
@@ -185,9 +135,7 @@ it('what has come stays after a failed «Ещё»: opening again asks nothing', 
   const { user, router, find, reviews } = await open();
   await user.click(await openButton());
   await within(await panel()).findAllByRole('article');
-  reviews.mockRejectedValueOnce(
-    new KinopoiskError(402, 'Запросы к Кинопоиску на сегодня кончились'),
-  );
+  reviews.mockRejectedValueOnce(new Error('лимит'));
   await user.click(screen.getByRole('button', { name: 'Ещё' }));
   await within(await panel()).findByRole('alert');
   act(() => router.history.back());

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { MessageSquareText, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -11,10 +11,8 @@ import {
   useHasReviews,
   useReviews,
   type Review,
-  type ReviewsTrouble,
 } from '../../shared/reviews';
 import { Button } from '../../shared/ui/Button';
-import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { CHIP } from '../../shared/ui/OutLink';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
@@ -70,13 +68,16 @@ function Tone(props: { tone: Review['tone']; id?: string }) {
 }
 
 /** Доли «за» и «против» вместо линии под шапкой; чисел на экране нет. */
-function Balance(props: { good: number; bad: number }) {
+function Balance(props: { good: number; bad: number; fresh: boolean }) {
   const { good, bad } = props;
   return (
     <div
       role="img"
       aria-label={`Положительных: ${good}, отрицательных: ${bad}`}
-      className="balance absolute inset-x-0 -bottom-px flex h-[3px] gap-[3px]"
+      className={cx(
+        'absolute inset-x-0 -bottom-px flex h-[3px] gap-[3px]',
+        props.fresh && 'balance-in',
+      )}
     >
       {/* И одна из тысячи видна. */}
       {good > 0 && (
@@ -111,7 +112,7 @@ function ReviewCard(props: { review: Review }) {
         'pt-5.5',
         long ? 'pb-2.5' : 'pb-5.5',
         tone === 'bad'
-          ? '-mx-4 bg-[color-mix(in_srgb,var(--color-mauve-800)_72%,var(--color-mauve-950))] px-4 sm:-mx-6 sm:px-6 [[data-tone=bad]+&]:mt-1.5'
+          ? '-mx-4 bg-mauve-900/80 px-4 sm:-mx-6 sm:px-6 [[data-tone=bad]+&]:mt-1.5'
           : 'border-mauve-800 bg-mauve-950 outline-offset-4 [article:not([data-tone=bad])+&]:border-t',
       )}
     >
@@ -141,7 +142,11 @@ function ReviewCard(props: { review: Review }) {
         <div
           className={cx(
             open &&
-              'sticky bottom-0 mt-3 border-t border-mauve-700 bg-inherit pb-[env(safe-area-inset-bottom)]',
+              'sticky bottom-0 mt-3 border-t border-mauve-700 bg-mauve-950 pb-[env(safe-area-inset-bottom)]',
+            // Полупрозрачный фон — поверх сплошного: иначе под кнопкой просвечивал бы текст.
+            open &&
+              tone === 'bad' &&
+              'bg-linear-to-r from-mauve-900/80 to-mauve-900/80',
           )}
         >
           <button
@@ -163,9 +168,8 @@ function ReviewCard(props: { review: Review }) {
   );
 }
 
-/** Что не вышло и что делать. Нажатой кнопки могло не стать, тогда фокус здесь. */
-function TroubleText(props: { trouble: ReviewsTrouble }) {
-  const { text, cure } = props.trouble;
+/** Почему — не говорит: служебное. Нажатой кнопки могло не стать, тогда фокус здесь. */
+function Failed() {
   const ref = usePageFocus<HTMLParagraphElement>();
   return (
     <p
@@ -174,19 +178,7 @@ function TroubleText(props: { trouble: ReviewsTrouble }) {
       role="alert"
       className="m-0 min-w-0 flex-1 text-base leading-snug text-mauve-200 outline-offset-4"
     >
-      {text}
-      {cure === 'tomorrow' && '. Завтра появятся снова'}
-      {cure === 'key' && (
-        <>
-          .{' '}
-          <Link
-            to="/settings"
-            className="rounded-sm font-medium whitespace-nowrap underline underline-offset-4 hover:text-mauve-50"
-          >
-            Открыть настройки
-          </Link>
-        </>
-      )}
+      Рецензии не загрузились
     </p>
   );
 }
@@ -196,7 +188,7 @@ function TroubleText(props: { trouble: ReviewsTrouble }) {
  * «Назад», Esc, крестик и щелчок мимо.
  */
 export function ReviewsPanel(props: { media: Media; id: number }) {
-  const { name, page, list, trouble, more, busy, ask } = useReviews(
+  const { name, page, list, failed, more, busy, ask } = useReviews(
     props.media,
     props.id,
   );
@@ -206,13 +198,15 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
   const cross = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => cross.current?.focus({ preventScroll: true }), []);
   // Панель открыли адресом: никто ничего не нажимал, и запрос ждёт нажатия здесь.
-  const idle = !page && !busy && !trouble;
+  const idle = !page && !busy && !failed;
+  // Полоса проявляется, только когда ответа ждали: у открытой снова она стоит сразу.
+  const [waited] = useState(!page);
   return (
     <Sheet
       label="Рецензии"
       // Не `hidden`: фокус встаёт на «Закрыть», пока панель ещё за краем, и браузер прокрутил
       // бы к ней лист — вместо выезда рывок.
-      className="justify-end! overflow-visible!"
+      className="side-sheet justify-end! overflow-visible!"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -235,12 +229,12 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             type="button"
             aria-label="Закрыть"
             onClick={close}
-            className={ICON_BUTTON}
+            className="-mr-2.5 grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
           >
-            <X size={18} strokeWidth={2.2} aria-hidden="true" />
+            <X size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
           {page && page.good + page.bad > 0 && (
-            <Balance good={page.good} bad={page.bad} />
+            <Balance good={page.good} bad={page.bad} fresh={waited} />
           )}
         </header>
         <div className="px-4 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-6">
@@ -249,34 +243,32 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             className="m-0 text-base text-mauve-400 not-empty:py-5"
           >
             {!page
-              ? busy && 'Спрашиваем Кинопоиск…'
+              ? busy && 'Загружаем…'
               : list.length === 0 && 'Об этом на Кинопоиске пока не писали'}
           </p>
           {list.map((review) => (
             <ReviewCard key={review.id} review={review} />
           ))}
-          {(trouble || more || idle) && (
+          {(failed || more || idle) && (
             <div className="flex min-h-11 items-center gap-4 py-5">
-              {trouble && <TroubleText trouble={trouble} />}
+              {failed && <Failed />}
               {/* «Ещё» и «Повторить» — одна кнопка: фокус на ней остаётся. Новая она с каждой
                   страницей, и тогда фокус переходит на первую из пришедших. */}
-              {(!trouble || trouble.cure === 'again') && (
-                <Button
-                  key={list.length}
-                  variant="ghost"
-                  className={trouble ? 'flex-none' : 'w-full'}
-                  aria-busy={busy}
-                  onClick={ask}
-                >
-                  {busy
-                    ? 'Спрашиваем Кинопоиск…'
-                    : trouble
-                      ? 'Повторить'
-                      : page
-                        ? 'Ещё'
-                        : 'Показать рецензии'}
-                </Button>
-              )}
+              <Button
+                key={list.length}
+                variant="ghost"
+                className={failed ? 'flex-none' : 'w-full'}
+                aria-busy={busy}
+                onClick={ask}
+              >
+                {busy
+                  ? 'Загружаем…'
+                  : failed
+                    ? 'Повторить'
+                    : page
+                      ? 'Ещё'
+                      : 'Показать рецензии'}
+              </Button>
             </div>
           )}
         </div>

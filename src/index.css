@@ -212,28 +212,38 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
-  /* Панель у правого края листа (рецензии): выезжает из-за него. */
+  /* Панель у правого края листа (рецензии): выезжает из-за него, а страница темнеет вместе с
+     ней. Кривая трогается мягко: с прежней, резкой, первый кадр проходил треть пути — рывок. */
   .side-panel {
-    animation: side-panel-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: side-panel-in 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .side-sheet::backdrop {
+    animation: side-shade-in 420ms ease-out;
   }
   @keyframes side-panel-in {
     from {
       transform: translateX(100%);
     }
   }
-  /* Доли «за» и «против» под шапкой рецензий: вытягиваются, когда пришёл ответ. */
-  .balance {
-    transform-origin: left;
-    animation: balance-in 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes side-shade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Доли «за» и «против» под шапкой рецензий: проступают сверху вниз, когда пришёл ответ. */
+  .balance-in {
+    transform-origin: top;
+    animation: balance-in 260ms ease-out;
   }
   @keyframes balance-in {
     from {
-      transform: scaleX(0);
+      transform: scaleY(0);
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .side-panel,
-    .balance {
+    .side-sheet::backdrop,
+    .balance-in {
       animation: none;
     }
   }

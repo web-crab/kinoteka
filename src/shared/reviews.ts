@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { Media } from './domain/types';
-import { KinopoiskError, type KinopoiskClient } from './kinopoisk/client';
+import type { KinopoiskClient } from './kinopoisk/client';
 import {
   mapReviews,
   NO_REVIEWS,
@@ -23,26 +23,6 @@ const FIRST: { id: number | null; page: number } = { id: null, page: 1 };
 
 /** Есть ли ключ Кинопоиска: без него рецензий не предлагают. */
 export const useHasReviews = (): boolean => useKinopoisk() !== null;
-
-/** Почему рецензий нет и что поможет. */
-export interface ReviewsTrouble {
-  text: string;
-  /** Ключ в настройках, подождать до завтра или спросить ещё раз. */
-  cure: 'key' | 'tomorrow' | 'again';
-}
-
-const NO_KEY: ReviewsTrouble = { text: 'Нужен ключ Кинопоиска', cure: 'key' };
-const CURES: Record<number, ReviewsTrouble['cure']> = {
-  401: 'key',
-  402: 'tomorrow',
-};
-
-const troubleOf = (error: Error): ReviewsTrouble => ({
-  text: error.message,
-  cure:
-    (error instanceof KinopoiskError ? CURES[error.status] : undefined) ??
-    'again',
-});
 
 /** Нажали ещё раз, пока ответ в пути: ждать его, а не начинать новый запрос. */
 const ONCE = { cancelRefetch: false };
@@ -97,8 +77,8 @@ export interface Reviews {
   /** null — ответа ещё нет. */
   page: ReviewsPage | null;
   list: readonly Review[];
-  /** null — всё хорошо или запрос ещё идёт. */
-  trouble: ReviewsTrouble | null;
+  /** Не пришло то, что просили последним; пришедшее раньше на месте. */
+  failed: boolean;
   /** Есть ещё страница. */
   more: boolean;
   /** Идёт запрос: первый, следующей страницы или повторный. */
@@ -116,17 +96,12 @@ export function useReviews(media: Media, id: number): Reviews {
   const options = useOptions(media, id);
   const title = useTitleWindow(media, id);
   const answer = useInfiniteQuery({ ...options, enabled: false });
-  const { data, error, isFetching: busy } = answer;
+  const { data, isFetching: busy } = answer;
   return {
     name: title.data?.item.title ?? '',
     page: data?.pages[0] ?? null,
     list: data?.pages.flatMap((p) => p.list) ?? NONE,
-    trouble:
-      options.queryFn === skipToken
-        ? NO_KEY
-        : error && !busy
-          ? troubleOf(error)
-          : null,
+    failed: answer.isError && !busy,
     more: answer.hasNextPage,
     busy,
     ask: () => {

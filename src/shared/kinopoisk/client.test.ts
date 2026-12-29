@@ -44,40 +44,17 @@ describe('Kinopoisk client', () => {
     });
   });
 
-  it.each([
-    [401, 'Кинопоиск не принял ключ'],
-    [402, 'Запросы к Кинопоиску на сегодня кончились'],
-    [500, 'Кинопоиск: ошибка 500'],
-  ])('says in words what %i means', async (status, message) => {
+  it('a refusal is an error, not an empty answer', async () => {
     const kinopoisk = createKinopoiskClient({
       key: 'k',
-      fetch: answer({}, status),
+      fetch: answer({}, 402),
     });
-    await expect(kinopoisk.find('tt1')).rejects.toThrow(message);
+    await expect(kinopoisk.find('tt1')).rejects.toThrow('402');
   });
 
   it('a silent Kinopoisk is not waited for forever', async () => {
-    const kinopoisk = createKinopoiskClient({
-      key: 'k',
-      fetch: vi.fn<typeof globalThis.fetch>((_, init) => {
-        expect(init?.signal).toBeInstanceOf(AbortSignal);
-        return Promise.reject(new DOMException('', 'TimeoutError'));
-      }),
-    });
-    await expect(kinopoisk.find('tt1')).rejects.toThrow(
-      'Кинопоиск не отвечает',
-    );
-  });
-
-  it('no network is said in words too', async () => {
-    const kinopoisk = createKinopoiskClient({
-      key: 'k',
-      fetch: vi
-        .fn<typeof globalThis.fetch>()
-        .mockRejectedValue(new TypeError('Failed to fetch')),
-    });
-    await expect(kinopoisk.find('tt1')).rejects.toThrow(
-      'Нет связи с Кинопоиском',
-    );
+    const fetch = answer({ items: [] });
+    await createKinopoiskClient({ key: 'k', fetch }).find('tt1');
+    expect(fetch.mock.calls[0]![1]?.signal).toBeInstanceOf(AbortSignal);
   });
 });
