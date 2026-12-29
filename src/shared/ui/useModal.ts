@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from 'react';
-import { holdPage, sheetStack } from './layers';
+import { openModal, sheetStack } from './layers';
 
 /**
  * <dialog>, открытый модально, пока он смонтирован: его ref и id среди
@@ -12,13 +12,11 @@ export function useModal() {
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const letGo = holdPage();
-    if (!dialog.open) dialog.showModal();
+    const close = openModal(dialog);
     sheetStack.set((stack) => [...stack, id]);
     return () => {
       sheetStack.set((stack) => stack.filter((x) => x !== id));
-      letGo();
-      if (dialog.open) dialog.close();
+      close();
     };
   }, [id]);
   return [ref, id] as const;
