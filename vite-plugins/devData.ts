@@ -135,6 +135,45 @@ function fromStubs(
 }
 
 /**
+ * Ответы снимка по адресам `/catalog.json`, `/imdb.json` и `/tmdb/…`; null — такого в нём нет.
+ * Их отдаёт dev-сервер, а счётчикам `/refactor` (scripts/refactor/measure.mjs) — сам скрипт.
+ */
+export function devAnswers(dir: string) {
+  let stubs: Stubs | undefined;
+  const readStubs = () =>
+    (stubs ??= readJson(join(dir, 'stubs.json.gz')) as Stubs);
+  // Собрать похожее — десятки файлов, а просят его страницами, по четыре сразу.
+  const similars = new Map<string, TmdbListItem[]>();
+
+  return async (url: URL): Promise<string | Buffer | null> => {
+    const path = url.pathname;
+    if (path === '/catalog.json' || path === '/imdb.json') {
+      return readFile(join(dir, path.slice(1)));
+    }
+    if (!path.startsWith('/tmdb/')) return null;
+    const asked = path.slice('/tmdb'.length);
+    if (/^\/search\/(multi|movie|tv)$/.test(asked)) {
+      return JSON.stringify(search(readStubs(), asked, url.searchParams));
+    }
+    if (/^\/(movie|tv)\/\d+\/recommendations$/.test(asked)) {
+      const read = (title: string) => {
+        const file = join(dir, 'tmdb', answerFile(title));
+        return existsSync(file) ? (readJson(file) as TmdbDetails) : null;
+      };
+      const all = similars.get(asked) ?? similar(asked, read);
+      similars.set(asked, all);
+      return JSON.stringify(pageOf(all, url.searchParams));
+    }
+    if (!/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked))
+      return null;
+    const file = join(dir, 'tmdb', answerFile(asked));
+    if (existsSync(file)) return gunzipSync(await readFile(file));
+    const stub = fromStubs(readStubs(), asked);
+    return stub && JSON.stringify(stub);
+  };
+}
+
+/**
  * Только dev-сервер на тестовом бэкенде: `dev-data/catalog.json`, `dev-data/imdb.json` и
  * `dev-data/tmdb/…` с адресами TMDB. Снимка нет — 404, бэкенд берёт фикстуры.
  */
@@ -152,41 +191,7 @@ export function devData(): Plugin {
           'Снимка настоящих данных нет, работают фикстуры. Собрать: npm run dev:data',
         );
       }
-      let stubs: Stubs | undefined;
-      const readStubs = () =>
-        (stubs ??= readJson(join(dir, 'stubs.json.gz')) as Stubs);
-      // Собрать похожее — десятки файлов, а просят его страницами, по четыре сразу.
-      const similars = new Map<string, TmdbListItem[]>();
-
-      const answer = async (url: URL): Promise<string | Buffer | null> => {
-        const path = url.pathname;
-        if (path === '/catalog.json' || path === '/imdb.json') {
-          return readFile(join(dir, path.slice(1)));
-        }
-        if (!path.startsWith('/tmdb/')) return null;
-        const asked = path.slice('/tmdb'.length);
-        if (/^\/search\/(multi|movie|tv)$/.test(asked)) {
-          return JSON.stringify(search(readStubs(), asked, url.searchParams));
-        }
-        if (/^\/(movie|tv)\/\d+\/recommendations$/.test(asked)) {
-          const read = (title: string) => {
-            const file = join(dir, 'tmdb', answerFile(title));
-            return existsSync(file) ? (readJson(file) as TmdbDetails) : null;
-          };
-          const all = similars.get(asked) ?? similar(asked, read);
-          similars.set(asked, all);
-          return JSON.stringify(pageOf(all, url.searchParams));
-        }
-        if (
-          !/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked)
-        )
-          return null;
-        const file = join(dir, 'tmdb', answerFile(asked));
-        if (existsSync(file)) return gunzipSync(await readFile(file));
-        const stub = fromStubs(readStubs(), asked);
-        return stub && JSON.stringify(stub);
-      };
-
+      const answer = devAnswers(dir);
       server.middlewares.use(`${config.base}dev-data`, (req, res) => {
         void answer(new URL(req.url ?? '/', 'http://dev'))
           .catch(() => null)

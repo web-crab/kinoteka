@@ -55,12 +55,13 @@ export function similarOptions(
   id: number,
   pages: number,
 ) {
+  const last = Math.min(PAGES, pages);
   return queryOptions({
-    queryKey: ['tmdb', 'similar', media, id],
+    queryKey: ['tmdb', 'similar', media, id, last],
     queryFn: tmdb
       ? async () => {
           const answers = await Promise.all(
-            Array.from({ length: Math.min(PAGES, pages) - 1 }, (_, i) =>
+            Array.from({ length: last - 1 }, (_, i) =>
               tmdb.recommendations(media, id, i + 2),
             ),
           );
@@ -69,7 +70,7 @@ export function similarOptions(
             .map((r) => toSuggestion(r, media));
         }
       : skipToken,
-    enabled: pages > 1,
+    enabled: last > 1,
     // Новый ответ переставил бы карточки под рукой.
     staleTime: Infinity,
   });

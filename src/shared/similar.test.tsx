@@ -98,8 +98,10 @@ async function setupList(total_pages: number, catalog?: Catalog) {
     { ...(movie603 as TmdbDetails), recommendations: answer(1) },
     'movie',
   );
-  const list = (parts: Item[] = []) =>
-    renderHook(() => useSimilarList({ ...data, parts }), { wrapper }).result;
+  const list = (parts: Item[] = [], recommendationPages = total_pages) =>
+    renderHook(() => useSimilarList({ ...data, parts, recommendationPages }), {
+      wrapper,
+    }).result;
   return { services, asked, pages, list };
 }
 
@@ -118,6 +120,14 @@ it('the banner and the first twenty stand at once, from the answer of the title;
   const ids = similar.current.cards.map((c) => c.item.id);
   expect(ids).not.toContain(lead!.card.item.id);
   expect(ids.slice(0, 19)).toEqual(cards.map((c) => c.item.id));
+});
+
+it('TMDB has more pages than before, beyond the ones we ask for: nothing is asked again', async () => {
+  const { list, pages } = await setupList(12);
+  const similar = list();
+  await waitFor(() => expect(similar.current.cards).toHaveLength(60));
+  expect(list([], 13).current.cards).toHaveLength(60);
+  expect(pages()).toEqual([2, 3, 4, 5]);
 });
 
 it('with nothing for the banner among the first twenty, the page waits for the rest: a late banner would push the cards down', async () => {
