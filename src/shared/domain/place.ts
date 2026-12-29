@@ -4,6 +4,7 @@ import {
   ORDERS,
   refineAny,
   refineFor,
+  TOP_FILTERS,
   type FilterKey,
   type Order,
   type Refine,
@@ -32,7 +33,7 @@ export type CatalogPage =
   | { at: 'list'; status: Status; search: ListSearch }
   | { at: 'tag'; tag: string; search: ListSearch }
   | { at: 'search'; search: FindSearch }
-  | { at: 'top'; search: KindSearch };
+  | { at: 'top'; search: ListSearch };
 
 /**
  * Страница похожего на запись: порядок и фильтры. Тип у неё один — самой записи, в адресе
@@ -72,6 +73,17 @@ export const refineSearch = (refine: Refine, order: Order): RefineSearch => ({
 export function readList(raw: Raw): ListSearch {
   const kind = readKind(raw);
   return withRefine(kind, refineFor(raw, kindOf(kind)), readOrder(raw));
+}
+
+/**
+ * Топ — список со своими фильтрами (`TOP_FILTERS`). Порядка «Лучшие» у него нет: так он уже
+ * стоит по местам.
+ */
+export function readTop(raw: Raw): ListSearch {
+  const own: Raw = { kind: raw.kind };
+  if (raw.by !== 'score') own.by = raw.by;
+  for (const key of TOP_FILTERS) own[key] = raw[key];
+  return readList(own);
 }
 
 /** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */

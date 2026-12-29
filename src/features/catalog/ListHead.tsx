@@ -1,5 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
-import { statusInfo } from '../../shared/domain/labels';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import {
   kindOf,
   orderOf,
@@ -9,34 +8,29 @@ import {
   type ListSearch,
 } from '../../shared/domain/place';
 import type { ChipGroup } from '../../shared/domain/refine';
-import type { KindFilter, Status } from '../../shared/domain/types';
+import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { KIND_ROW, KindTabs } from './KindTabs';
-import { ListTitle } from './ListTitle';
 import { Filters, OrderMenu } from './ListTools';
 
 /**
- * Шапка над сеткой списка: название со счётчиком всего списка (ни тип, ни фильтры его не
- * меняют), под ним вкладки типов и справа порядок, ниже фильтры типа одним рядом, всегда на
- * странице; у «Всё» — два, которые подходят любой записи. У тега без записей — только
- * название. На телефоне список уже назван
- * нижней полосой, и название видно только при нуле: пустая страница объясняет себя сама;
- * список тега назван только здесь.
+ * Шапка над сеткой списка и топа: название, под ним вкладки типов и справа порядок, ниже
+ * фильтры типа одним рядом, всегда на странице. У тега без записей — только название.
  */
 export function ListHead(props: {
-  /** Тег, чей это список; у списка по статусу — null. */
-  tag: string | null;
-  status: Status | null;
+  title: ReactNode;
   /** Тег без записей: только название. */
-  bare: boolean;
+  bare?: boolean;
   search: ListSearch;
-  count: number;
-  kinds: Record<KindFilter, number>;
+  /** Счётчики типов; у топа их нет. */
+  kinds?: Record<KindFilter, number>;
+  /** Как зовётся порядок, в котором список пришёл, если не «Недавние». */
+  first?: string;
   /** Чипы типа по порядку ряда. */
   groups: readonly ChipGroup[];
 }) {
-  const { groups, search, tag, status, bare } = props;
+  const { groups, search, bare } = props;
   const refine = refineOf(search);
   const order = orderOf(search);
   const title = useRef<HTMLDivElement>(null);
@@ -54,18 +48,13 @@ export function ListHead(props: {
     ]);
   return (
     <div onKeyDown={onKeyDown}>
-      <div ref={title}>
-        <ListTitle
-          tag={tag}
-          name={status ? statusInfo(status).name : ''}
-          count={props.count}
-          className={cx(tag === null && props.count > 0 && 'hidden lg:block')}
-        />
-      </div>
+      <div ref={title}>{props.title}</div>
       {!bare && (
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
           <div
             ref={types}
+            // Своя метка у топа: без чисел его ряд уже, и список вставал бы не туда (`KindRow`).
+            data-scroll-restoration-id={props.kinds ? 'kind-list' : 'kind-top'}
             className={cx(
               KIND_ROW,
               'w-[calc(100%+2rem)] flex-none lg:w-auto lg:min-w-0 lg:flex-1',
@@ -83,6 +72,7 @@ export function ListHead(props: {
           >
             <OrderMenu
               order={order}
+              first={props.first}
               searchOf={(o) => withRefine(search, refine, o)}
             />
           </div>

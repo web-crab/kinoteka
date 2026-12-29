@@ -47,9 +47,7 @@ export function KindTabs(props: {
 }) {
   const { now } = props;
   const navigate = useNavigate();
-  // Счётчики поиска приходят с первой буквой и раздвигают вкладки.
-  const counted = props.counts !== undefined;
-  useLayoutEffect(() => showKind(now), [now, counted]);
+  useLayoutEffect(() => showKind(now), [now]);
   return (
     <Tabs
       idPrefix="kind"
@@ -82,21 +80,18 @@ export function KindPanel(props: { kind: KindFilter; children: ReactNode }) {
 }
 
 /**
- * Типы отдельным рядом под названием: у топа и поиска нет ни порядка, ни фильтров. → с
- * последнего типа никуда не ведёт: иначе пульт уходил бы в карточку под ним.
+ * Типы отдельным рядом под названием: у поиска нет ни порядка, ни фильтров. → с последнего
+ * типа никуда не ведёт: иначе пульт уходил бы в карточку под ним.
  *
- * `page` — метка для роутера: прокрутку элемента он переносит на следующую страницу по его
- * месту в разметке, и без метки ряд топа вставал бы туда, где стоял ряд поиска.
+ * Метка — для роутера: прокрутку элемента он переносит на следующую страницу по его месту в
+ * разметке, и без метки другой ряд вставал бы туда, где стоял ряд поиска.
  */
-export function KindRow(props: {
-  page: 'top' | 'search';
-  children: ReactNode;
-}) {
+export function KindRow(props: { children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   return (
     <div
       ref={row}
-      data-scroll-restoration-id={`kind-${props.page}`}
+      data-scroll-restoration-id="kind-search"
       onKeyDown={(e) => walk(e, [stops(row.current, CHOICE)])}
       className={cx(KIND_ROW, 'mb-5')}
     >

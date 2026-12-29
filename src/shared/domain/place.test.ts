@@ -6,6 +6,7 @@ import {
   readKind,
   readList,
   readSimilar,
+  readTop,
   refineOf,
   withKind,
   withRefine,
@@ -90,6 +91,27 @@ it('the type alone, for a top', () => {
     kind: 'cartoon',
   });
   expect(readKind({ kind: 'person' })).toStrictEqual({});
+});
+
+describe('the top in the address', () => {
+  it('keeps its own filters and order: all of the top is acclaimed, and the best come first anyway', () => {
+    expect(
+      readTop({
+        kind: 'film',
+        tone: 'light',
+        len: 'short',
+        best: true,
+        by: 'year',
+      }),
+    ).toStrictEqual({ kind: 'film', tone: 'light', len: 'short', by: 'year' });
+    expect(readTop({ year: 'old', by: 'score' })).toStrictEqual({});
+  });
+
+  it('drops a filter the type has not', () => {
+    expect(readTop({ kind: 'cartoon', tone: 'light' })).toStrictEqual({
+      kind: 'cartoon',
+    });
+  });
 });
 
 describe('the page of similar titles in the address', () => {

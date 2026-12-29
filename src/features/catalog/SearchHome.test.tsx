@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { Item } from '../../shared/domain/types';
 import { renderApp } from '../../test/renderApp';
@@ -27,7 +27,7 @@ function stored(storage: Storage) {
   } | null;
 }
 
-it('a click on the field opens the search page: «Поиск», no list current; the types count nothing yet', async () => {
+it('a click on the field opens the search page: «Поиск», no list current', async () => {
   const { user, router } = await renderApp({ path: '/liked' });
   await user.click(searchbox());
   expect(router.state.location.pathname).toBe('/search');
@@ -74,23 +74,6 @@ it('a title opened from a list is no recent title: only those opened from the se
   );
   expect(await screen.findByRole('heading', { name: 'Матрица' })).toBeVisible();
   expect(stored(storage)?.titles ?? []).toEqual([]);
-});
-
-it('back to the search from a list, the type counts match the results at once, not a moment later', async () => {
-  const { user, router } = await renderApp({ path: '/liked' });
-  await user.type(searchbox(), 'форрест');
-  await screen.findByRole('region', { name: 'Все результаты' });
-  const all = screen.getByRole('tab', { name: /^Всё \d+$/ });
-  await waitFor(() => expect(all).not.toHaveAccessibleName('Всё 0'));
-  const counted = all.textContent;
-  await user.click(tab('Топчик 3'));
-  // На списке достаточно долго, чтобы закончилась любая пауза набора.
-  await new Promise((r) => setTimeout(r, 400));
-  act(() => router.history.back());
-  await screen.findByRole('region', { name: 'Все результаты' });
-  expect(screen.getByRole('tab', { name: /^Всё \d+$/ })).toHaveTextContent(
-    counted!,
-  );
 });
 
 it('a type with no recent titles says so instead of an empty page', async () => {

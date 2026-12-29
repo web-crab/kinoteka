@@ -1,5 +1,5 @@
 import { allTags } from './catalog';
-import { KIND_FILTERS, STATUSES } from './labels';
+import { STATUSES } from './labels';
 import { capital } from './titleMeta';
 import type { Catalog, Item, KindFilter, Status } from './types';
 
@@ -24,27 +24,6 @@ export function countByStatus(items: readonly Item[]): Record<Status, number> {
     if (i.status && i.status in counts) counts[i.status]++;
   }
   return counts;
-}
-
-/**
- * Сколько записей каждого типа в поиске: найденные в каталоге, затем найденные TMDB без них.
- * Добавленная оттуда запись стоит среди них до следующего запроса и считается один раз, как
- * запись каталога.
- */
-export function kindCounts(
-  c: Catalog,
-  q: string,
-  found: readonly Item[],
-): Record<KindFilter, number> {
-  const own = searchCatalog(c.items, q, 'all');
-  const ids = new Set(own.map((i) => i.id));
-  const place = [...own, ...found.filter((i) => !ids.has(i.id))];
-  return Object.fromEntries(
-    KIND_FILTERS.map(([kd]) => [
-      kd,
-      place.filter((i) => kindMatches(i, kd)).length,
-    ]),
-  ) as Record<KindFilter, number>;
 }
 
 /**

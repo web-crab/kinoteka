@@ -3,7 +3,6 @@ import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
 import {
-  kindCounts,
   kindMatches,
   tagLabel,
   visibleItems,
@@ -25,6 +24,7 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { Status } from '../../shared/domain/types';
+import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
@@ -33,6 +33,7 @@ import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
 import { KindPanel, KindRow, KindTabs } from './KindTabs';
 import { ListHead } from './ListHead';
+import { ListTitle } from './ListTitle';
 import { PlaceTitle } from './PlaceTitle';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
@@ -64,11 +65,18 @@ function CatalogList(props: {
   return (
     <>
       <ListHead
-        tag={tag}
-        status={status}
+        title={
+          // На телефоне список уже назван нижней полосой, и название видно только при нуле:
+          // пустая страница объясняет себя сама; список тега назван только здесь.
+          <ListTitle
+            tag={tag}
+            name={status ? statusInfo(status).name : ''}
+            count={all.length}
+            className={cx(tag === null && all.length > 0 && 'hidden lg:block')}
+          />
+        }
         bare={bare}
         search={search}
-        count={all.length}
         kinds={countKinds(all, refine, kind)}
         groups={chipGroups(ofKind, refine, kind)}
       />
@@ -105,25 +113,18 @@ function CatalogList(props: {
 
 /**
  * Поиск: до запроса — недавнее, с запросом — найденное. Название и типы над ними одни и те
- * же: первая буква ничего не сдвигает. До запроса чисел у типов нет: под ними недавно
- * открытые, и их число читалось бы как «найдено».
+ * же: первая буква ничего не сдвигает. Чисел у типов нет.
  */
 function SearchPage(props: { search: FindSearch }) {
-  const { catalog } = useCatalog();
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
   return (
     <>
       <PlaceTitle name="Поиск" />
-      <KindRow page="search">
+      <KindRow>
         <KindTabs
           now={kind}
-          counts={
-            search.query
-              ? kindCounts(catalog, search.query, search.items)
-              : undefined
-          }
           search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
         />
       </KindRow>
@@ -143,7 +144,7 @@ function Page({ page }: { page: CatalogPage }) {
     case 'home':
       return <Home />;
     case 'top':
-      return <TopList kind={kindOf(page.search)} />;
+      return <TopList search={page.search} />;
     case 'search':
       return <SearchPage search={page.search} />;
     case 'list':

@@ -37,7 +37,7 @@ test('the top of 250 draws only the rows near the screen', async ({ page }) => {
   expect(await cards(page).count()).toBeLessThan(100);
 });
 
-test('the remote walks the top down and up row by row: the focus is always on a card, above the first row on a type', async ({
+test('the remote walks the top down and up row by row: the focus is always on a card, above the first row on a filter', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'mobile', 'a TV is a big screen');
@@ -52,15 +52,15 @@ test('the remote walks the top down and up row by row: the focus is always on a 
   // Шестьдесят нажатий уводят далеко: за строки, нарисованные вначале.
   expect(down).toBeGreaterThan(3000);
   await expect(page.locator(':focus')).toBeInViewport();
-  // Вверх — по карточкам до первой строки, над ней вкладки типов.
-  const type = page.locator('[role=tab]:focus');
+  // Вверх — по карточкам до первой строки, над ней чипы фильтров.
+  const chip = page.locator('[aria-label="Фильтры"] button:focus');
   let last = '';
-  for (let i = 0; i < 80 && !(await type.count()); i++) {
+  for (let i = 0; i < 80 && !(await chip.count()); i++) {
     last = await focused(page);
     expect(last).not.toMatch(/^не карточка/);
     await page.keyboard.press('ArrowUp');
   }
-  await expect(type).toHaveCount(1);
+  await expect(chip).toHaveCount(1);
   expect(last).toBe(first);
   await expect(page.locator(':focus')).toBeInViewport();
   expect(first).not.toMatch(/^не карточка/);
