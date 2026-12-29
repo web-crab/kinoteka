@@ -1,9 +1,9 @@
-// How the memory is built from IMDb's datasets (datasets.imdbws.com): what it keeps of each
-// title and the four tops. Pure: the build script streams the files through it. The script runs
-// this file in Node as it is, so it imports with «.ts» and only types from the site.
+// Как память собирается из наборов IMDb (datasets.imdbws.com): что она хранит о каждом
+// названии и четыре топа. Чистая логика: скрипт сборки пропускает через неё файлы. Он
+// запускает этот файл в Node как есть, поэтому импорты — с «.ts», а с сайта — только типы.
 import type { Kind, Media } from '../domain/types.ts';
 
-/** The tops, in the catalog's order of types. */
+/** Топы, в порядке типов каталога. */
 export const KINDS: readonly Kind[] = [
   'film',
   'series',
@@ -11,26 +11,26 @@ export const KINDS: readonly Kind[] = [
   'animseries',
 ];
 
-/** Films and cartoons are TMDB's movies, the series its tv. */
+/** Фильмы и мультфильмы у TMDB — movie, сериалы — tv. */
 export const mediaOf = (kind: Kind): Media =>
   kind === 'film' || kind === 'cartoon' ? 'movie' : 'tv';
 
-/** A title of title.basics with its line of title.ratings. */
+/** Название из title.basics со своей строкой title.ratings. */
 export interface Title {
-  /** The IMDb number, «tt» left out. */
+  /** Номер IMDb без «tt». */
   imdb: number;
-  /** IMDb's type: movie, tvSeries, tvMiniSeries, tvEpisode… */
+  /** Тип IMDb: movie, tvSeries, tvMiniSeries, tvEpisode… */
   type: string;
-  /** The English name: what a look at the tops without TMDB shows. */
+  /** Английское название: его показывают топы, собранные без TMDB. */
   title: string;
   year: string;
-  /** A series: the year it ended; '' while it runs or unknown. */
+  /** У сериала — год конца; '' — идёт или неизвестно. */
   end: string;
-  /** Minutes (a series: of an episode); 0 unknown. */
+  /** Минуты (у сериала — серии); 0 — неизвестно. */
   runtime: number;
   adult: boolean;
   genres: string[];
-  /** The score ×10. */
+  /** Оценка ×10. */
   score10: number;
   votes: number;
 }
@@ -45,7 +45,7 @@ const idOf = (s: string | undefined) => {
   return m ? Number(m[1]) : null;
 };
 
-/** A line of title.basics; null for the header or a broken line. */
+/** Строка title.basics; null — заголовок или битая строка. */
 export function readBasics(line: string): Basics | null {
   const [id, type, title, , adult, year, end, runtime, genres] =
     line.split('\t');
@@ -63,7 +63,7 @@ export function readBasics(line: string): Basics | null {
   };
 }
 
-/** A line of title.episode: [episode, series, season (0 none)]; null for the header. */
+/** Строка title.episode: [серия, сериал, сезон (0 — нет)]; null — заголовок. */
 export function readEpisode(line: string): [number, number, number] | null {
   const [id, parent, season] = line.split('\t');
   const episode = idOf(id);
@@ -73,8 +73,8 @@ export function readEpisode(line: string): [number, number, number] | null {
 }
 
 /**
- * Seasons and episodes of the series asked (`series`), counting only the episodes aired:
- * those IMDb has a score for; an announced one has none yet. Series → [seasons, episodes].
+ * Сезоны и серии нужных сериалов (`series`). В счёт идут только вышедшие серии — те, у
+ * которых есть оценка IMDb; у объявленной её ещё нет. Сериал → [сезоны, серии].
  */
 export function tallyEpisodes(
   series: ReadonlySet<number>,
@@ -98,8 +98,8 @@ export function tallyEpisodes(
 }
 
 /**
- * The year a series ended, as a card shows it («2008–2013»); null while it runs. A
- * miniseries IMDb gives no end ended the year it began.
+ * Год конца сериала, как его показывает карточка («2008–2013»); null — ещё идёт.
+ * Мини-сериал, у которого IMDb не указал конец, кончился в год начала.
  */
 export function endedOf(
   t: Pick<Title, 'type' | 'year' | 'end'>,
@@ -108,7 +108,7 @@ export function endedOf(
   return t.type === 'tvMiniSeries' ? Number(t.year) || null : null;
 }
 
-/** A line of title.ratings: [number, score ×10, votes]; null for the header. */
+/** Строка title.ratings: [номер, оценка ×10, голоса]; null — заголовок. */
 export function readRatings(line: string): [number, number, number] | null {
   const [id, score, votes] = line.split('\t');
   const imdb = idOf(id);
@@ -119,9 +119,8 @@ export function readRatings(line: string): [number, number, number] | null {
 const SERIES_TYPES = new Set(['tvSeries', 'tvMiniSeries']);
 
 /**
- * Which top a title may stand in; null for none (an episode, a short, a TV film).
- * Documentaries, talk shows and the like stay, as in IMDb's own tops: on real data they
- * take a few places of the films and about a tenth of the series.
+ * В какой топ может попасть название; null — ни в какой (серия, короткометражка, телефильм).
+ * Документальные, ток-шоу и подобное остаются, как в топах самого IMDb.
  */
 export function kindOfTitle(t: Pick<Title, 'type' | 'genres'>): Kind | null {
   const animated = t.genres.includes('Animation');
@@ -131,83 +130,74 @@ export function kindOfTitle(t: Pick<Title, 'type' | 'genres'>): Kind | null {
 }
 
 /**
- * Who may stand in a top (`votes` at least) and m of the weighted score (`weight`): how
- * many votes a score needs to count in full. Films as IMDb counts its Top 250. Tuned on
- * the datasets of December 2026: with less weight, a new series or anime of its fans
- * (9.3 from 30 000 votes) stood above «Друзья» and «Симпсоны».
+ * Сколько голосов нужно, чтобы стоять в топе. Место решает сама оценка, поэтому порог —
+ * единственная защита от 9,2, которые поставили двенадцать тысяч фанатов. Подобраны на
+ * наборах декабря 2026: с порогом ниже топы фильмов и сериалов забирает кино, за которое
+ * голосует одна страна (индийских сериалов при 10 000 — 19, при 100 000 — 5), а выше уже
+ * уходит известное.
  */
-export const TOP_RULES: Record<Kind, { votes: number; weight: number }> = {
-  film: { votes: 25_000, weight: 25_000 },
-  cartoon: { votes: 25_000, weight: 50_000 },
-  series: { votes: 10_000, weight: 25_000 },
-  animseries: { votes: 10_000, weight: 25_000 },
+export const TOP_VOTES: Record<Kind, number> = {
+  film: 150_000,
+  cartoon: 50_000,
+  series: 100_000,
+  animseries: 15_000,
 };
 
+type Scored = Pick<Title, 'score10' | 'votes'>;
+
 /**
- * The best of a type, as IMDb counts its top: (v·R + m·C) / (v + m), R a title's score,
- * v its votes, C the mean score of the candidates, m the weight. Equal: more votes first.
- * Each with the weighted score it stands by: «Всё» merges the tops by it.
+ * Порядок топа: по оценке, которую показывает карточка, лучшие первыми; при равной выше
+ * тот, у кого больше голосов (решение пользователя 29.12.2026, вместо взвешенной оценки
+ * IMDb: с ней 9,4 стояло ниже 9,3).
  */
-export function rankTop(
+const byScore = (a: Scored, b: Scored) =>
+  b.score10 - a.score10 || b.votes - a.votes;
+
+/** Лучшие одного типа, лучшие первыми. */
+export function topCandidates(
   titles: Iterable<Title>,
   kind: Kind,
   count: number,
-): { title: Title; score: number }[] {
-  const { votes, weight } = TOP_RULES[kind];
+): Title[] {
   const candidates: Title[] = [];
   for (const t of titles) {
-    if (!t.adult && t.votes >= votes && kindOfTitle(t) === kind) {
+    if (!t.adult && t.votes >= TOP_VOTES[kind] && kindOfTitle(t) === kind) {
       candidates.push(t);
     }
   }
-  const mean =
-    candidates.reduce((sum, t) => sum + t.score10, 0) /
-    (candidates.length || 1);
-  const weighted = (t: Title) =>
-    (t.score10 * t.votes + mean * weight) / (t.votes + weight);
-  return candidates
-    .map((title) => ({ title, score: weighted(title) }))
-    .sort((a, b) => b.score - a.score || b.title.votes - a.title.votes)
-    .slice(0, count);
+  return candidates.sort(byScore).slice(0, count);
 }
 
-/** The best of a type, the best first. */
-export const topCandidates = (
-  titles: Iterable<Title>,
-  kind: Kind,
-  count: number,
-): Title[] => rankTop(titles, kind, count).map((r) => r.title);
-
-/** A place of «Всё»: the type and the place in its own top, from 0. */
+/** Место во «Всё»: тип и место в его топе, с 0. */
 export type TopRef = [Kind, number];
 
 /**
- * «Всё»: the four tops merged by the weighted score each title has in its own top, the
- * best first; equal scores in the order of the types, then of the places. All of it comes
- * from the four: a title of the 250 best of all is among the 250 best of its type.
+ * «Всё»: четыре топа, слитые в том же порядке, что и каждый из них (`byScore`); полная
+ * ничья — в порядке типов, потом мест. Четырёх топов хватает: кто среди 250 лучших всех,
+ * тот и среди 250 лучших своего типа.
  */
 export function topOfAll(
   tops: Record<Kind, readonly unknown[]>,
-  score: (kind: Kind, place: number) => number,
+  title: (kind: Kind, place: number) => Scored,
   count = 250,
 ): TopRef[] {
   const refs = KINDS.flatMap((kind) =>
     tops[kind].map((_, place) => ({
       ref: [kind, place] as TopRef,
-      score: score(kind, place),
+      title: title(kind, place),
     })),
   );
   return refs
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => byScore(a.title, b.title))
     .slice(0, count)
     .map((r) => r.ref);
 }
 
-/** Fewer votes than this, and the memory keeps nothing of a title: its score is chance. */
+/** Голосов меньше — память о названии ничего не хранит: его оценка случайна. */
 export const MIN_VOTES = 100;
 const KEPT_TYPES = new Set(['movie', 'tvMovie', 'tvSeries', 'tvMiniSeries']);
 
-/** The titles the memory keeps: films and series with enough votes. */
+/** Что хранит память: фильмы и сериалы, у которых хватает голосов. */
 export function remembered(titles: Iterable<Title>): Title[] {
   const kept: Title[] = [];
   for (const t of titles) {

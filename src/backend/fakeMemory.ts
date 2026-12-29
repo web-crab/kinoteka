@@ -146,6 +146,9 @@ export function fakeMemoryFile(big = false): MemoryFile {
     emmys: (big ? devEmmys : emmysFixture) as unknown as PrizesFile,
     globes: big ? (devGlobes as unknown as PrizesFile) : undefined,
     // «Всё»: четыре топа по очереди: «Аркейн» 12-й, «Унесённые призраками» 43-й.
-    tops: { ...four, all: topOfAll(four, (_, place) => -place) },
+    tops: {
+      ...four,
+      all: topOfAll(four, (_, place) => ({ score10: -place, votes: 0 })),
+    },
   });
 }
