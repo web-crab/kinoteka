@@ -145,6 +145,10 @@ describe('the same card', () => {
     );
     expect(toCard(MATRIX, memory, { status: 'later' }).top).toBe(118);
     expect(toCard(MATRIX, null, { status: 'later' }).rating).toBeUndefined();
+    // Страниц под открытой несколько: своя карточка у каждой, сколько бы другие ни собирали.
+    expect(toCard(MATRIX, null, { top: 'film' })).toBe(
+      (toCard(MATRIX, null), toCard(MATRIX, null, { top: 'film' })),
+    );
     expect(toCard({ ...MATRIX }, null, { status: 'later' })).not.toBe(
       toCard(MATRIX, null, { status: 'later' }),
     );

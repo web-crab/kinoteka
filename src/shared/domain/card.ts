@@ -93,28 +93,31 @@ interface Options {
   status?: Status | null;
 }
 
-/** Последняя карточка каждой записи и то, из чего она собрана. */
+/** Готовые карточки каждой записи из одной памяти: по одной на топ и список. */
 const made = new WeakMap<
   Item,
-  { memory: Memory | null; top?: KindFilter; card: Card }
+  { memory: Memory | null; cards: Map<string, Card> }
 >();
 
 /**
  * Карточка целиком из памяти по номеру TMDB, сразу и без запросов. Из того же — та же самая:
- * по ней `TitleCard` видит, что рисовать нечего, а открытый снова список её не собирает.
+ * по ней `TitleCard` видит, что рисовать нечего, а открытый снова список её не собирает. У
+ * каждой страницы под открытой (`Kept`) карточка своя: одна на всех собиралась бы ими заново
+ * после каждой правки.
  */
 export function toCard(
   item: Item,
   memory: Memory | null,
   options: Options = {},
 ): Card {
-  const { top, status } = options;
-  const was = made.get(item);
-  if (was?.memory === memory && was.top === top && was.card.status === status) {
-    return was.card;
+  const key = `${options.top} ${options.status}`;
+  let kept = made.get(item);
+  if (kept?.memory !== memory) {
+    kept = { memory, cards: new Map() };
+    made.set(item, kept);
   }
-  const card = makeCard(item, memory, options);
-  made.set(item, { memory, top, card });
+  const card = kept.cards.get(key) ?? makeCard(item, memory, options);
+  kept.cards.set(key, card);
   return card;
 }
 
