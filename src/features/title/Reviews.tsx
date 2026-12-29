@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  memo,
   useId,
   useLayoutEffect,
   useRef,
@@ -109,7 +110,8 @@ function Balance(props: { good: number; bad: number }) {
  */
 const LONG = 400;
 
-function ReviewCard(props: { review: Review }) {
+/** Под `memo`: «Ещё» рисует только новые, а прежних к тому времени десятки. */
+const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
   const { tone, title, text } = props.review;
   const [open, setOpen] = useState(false);
   // Первая из новых встаёт на место «Ещё», на которой был фокус.
@@ -190,7 +192,7 @@ function ReviewCard(props: { review: Review }) {
       </div>
     </article>
   );
-}
+});
 
 /** «Ещё» и «Повторить». Нажатой могло не стать, пока ждали ответа: новая берёт её фокус. */
 function AskButton(props: ComponentProps<typeof Button>) {
