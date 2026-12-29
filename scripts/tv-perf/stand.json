@@ -11,25 +11,16 @@
     "назад в топ"
   ],
   "variants": {
-    "b": {
-      "name": "Основа: ряд заранее, слой у карточки",
-      "ref": "claude/list-speed-lazy-both"
+    "a": {
+      "name": "Как сейчас",
+      "ref": "cd264af5"
     },
     "k": {
-      "name": "Контроль: копия основы",
-      "ref": "claude/list-speed-lazy-both"
+      "name": "Контроль: копия «как сейчас»",
+      "ref": "cd264af5"
     },
-    "q": {
-      "name": "Шапка первой, чипы раньше, предзагрузка 200 мс",
-      "ref": "claude/list-speed-quick"
-    },
-    "t": {
-      "name": "Три списка в памяти",
-      "ref": "claude/list-speed-three"
-    },
-    "s": {
-      "name": "Пройденные ряды остаются",
-      "ref": "claude/list-speed-stay"
+    "b": {
+      "name": "Эта ветка"
     }
   }
 }
