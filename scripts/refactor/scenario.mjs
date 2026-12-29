@@ -308,9 +308,88 @@ const STEPS = [
   ['открыть фильм с новостью', async (t) => (await inSight(t)).click()],
 ];
 
-async function steps(t) {
+/** Страница фильма вниз до конца, колесом. */
+const toBottom = async ({ page }) => {
+  await page.mouse.move(800, 500);
+  for (let i = 0; i < 30; i++) {
+    await page.mouse.wheel(0, 107);
+    await page.waitForTimeout(30);
+  }
+};
+
+const back = ({ page }) => page.goBack();
+
+/** Список записи, который не стоит: нажатие меняет одну отметку. */
+const pick = async ({ page }) => {
+  const row = page.locator('main [role="group"][aria-label="Список"]');
+  await row.locator('button[aria-pressed="false"]').first().click();
+};
+
+/** Карточка «Похожего» на странице фильма: в отличие от «Всех частей», это шаг истории. */
+const similarCard = ({ page }) =>
+  page.locator('main section[aria-label="Похожее"] a[href]:visible').nth(1);
+
+/** Страница фильма: свой путь в своей вкладке. */
+const FILM_STEPS = [
+  ['фильм: открыть сайт на нём', (t) => open(t, 'movie/603')],
+  ['фильм: прокрутка до конца', toBottom],
+  ['фильм: открыть похожий', (t) => similarCard(t).click()],
+  ['фильм: «Назад» с похожего', back],
+  ['фильм: открыть актёра', (t) => link(t, '/person/').click()],
+  ['фильм: «Назад» от актёра', back],
+  ['фильм: открыть похожее', (t) => link(t, '/similar').click()],
+  ['фильм: «Назад» от похожего', back],
+  ['фильм: другой список', pick],
+  [
+    'фильм: меню тегов',
+    ({ page }) =>
+      page.locator('main button[aria-haspopup="true"]:visible').first().click(),
+  ],
+  [
+    'фильм: тег из меню',
+    ({ page }) => page.locator('[data-menu] [aria-pressed]').first().click(),
+  ],
+  [
+    'фильм: открыть кадры',
+    async ({ page }) => {
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: /^Кадр 1 из/ }).click();
+    },
+  ],
+  ['фильм: следующий кадр', ({ page }) => page.keyboard.press('ArrowRight')],
+  ['фильм: закрыть кадры', ({ page }) => page.keyboard.press('Escape')],
+];
+
+/** Страница сериала и стрелки к соседям списка: ещё одна вкладка. */
+const SERIES_STEPS = [
+  ['сериал: открыть сайт на нём', (t) => open(t, 'tv/1399')],
+  [
+    'сериал: выбрать сезон',
+    ({ page }) =>
+      page.locator('section[aria-label="Сезоны"] button').nth(1).click(),
+  ],
+  [
+    'сериал: снять сезон',
+    ({ page }) =>
+      page.locator('section[aria-label="Сезоны"] button').nth(1).click(),
+  ],
+  [
+    'сосед: фильм из списка',
+    async (t) => {
+      await open(t, 'liked');
+      await (await inSight(t)).click();
+    },
+  ],
+  [
+    'сосед: стрелка',
+    ({ page }) =>
+      page.getByRole('link', { name: 'Следующая в списке' }).first().click(),
+  ],
+];
+
+async function steps(t, path = STEPS) {
   const result = {};
-  for (const [name, act] of STEPS) {
+  for (const [name, act] of path) {
     const before = await metrics(t);
     Object.assign(t.net, { tmdb: 0, pictures: 0 });
     await t.page.evaluate(() => window.__countReset?.());
@@ -488,15 +567,21 @@ export function walk({ dist, answer, shots }) {
           pages: await shoot(t, shots, name),
           jumps: await jumps(t),
         }));
-      const [counted, tv, phone] = await Promise.all([
+      const [counted, film, series, tv, phone] = await Promise.all([
         on(TV, async (t) => ({
           steps: await steps(t),
           memory: await memory(t),
         })),
+        on(TV, (t) => steps(t, FILM_STEPS)),
+        on(TV, (t) => steps(t, SERIES_STEPS)),
         look(TV, 'телевизор'),
         look(PHONE, 'телефон'),
       ]);
-      return { ...counted, screens: { телевизор: tv, телефон: phone } };
+      return {
+        steps: { ...counted.steps, ...film, ...series },
+        memory: counted.memory,
+        screens: { телевизор: tv, телефон: phone },
+      };
     },
     rate: () => on(TV, vitals),
   };
