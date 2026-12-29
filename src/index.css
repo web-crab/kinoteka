@@ -73,15 +73,6 @@
   [class*='active:scale-'] {
     will-change: transform;
   }
-  /* В длинной сетке слой — у ряда (`VirtualGrid`), а у карточки — только пока на ней указатель
-     или фокус: до нажатия он успевает. Слои всех карточек топа — это сотня, и собирать их
-     браузеру приходилось на каждом шаге пульта: самая дорогая часть этого шага. */
-  [data-row] [class*='active:scale-'] {
-    will-change: auto;
-  }
-  [data-row] .group:is(:hover, :focus-within) [class*='active:scale-'] {
-    will-change: transform;
-  }
 }
 
 @layer components {
