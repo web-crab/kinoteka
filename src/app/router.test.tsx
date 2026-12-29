@@ -230,22 +230,32 @@ describe('the pages of a film and of a person', () => {
     expect(await page('Матрица')).toBe(film);
   });
 
-  it('the question of the trash does not wait on a page that was left', async () => {
+  it('a film left with «Назад» is not kept: nothing leads back to it', async () => {
     const { router } = await renderApp({
       path: '/movie/603',
       beneath: ['/liked'],
     });
     const film = await page('Матрица');
+    back(router);
+    await waitFor(() => expect(film).not.toBeInTheDocument());
+  });
+
+  it('the question of the trash does not wait on a page that was left', async () => {
+    const { router } = await renderApp({ path: '/movie/603' });
+    const film = await page('Матрица');
+    const actor = await within(film).findByRole('link', {
+      name: /^Лоренс Фишбёрн/,
+    });
     const trash = within(film).getByRole('button', {
       name: 'Убрать из кинотеки',
     });
     // Без фокуса, как касание в Safari на iPhone: `onBlur` потом не придёт.
     act(() => trash.click());
     expect(trash).toHaveTextContent('Точно убрать?');
+    act(() => actor.click());
+    await page('Лоренс Фишбёрн');
     back(router);
-    await waitFor(() => expect(film).not.toBeVisible());
-    act(() => router.history.forward());
-    await waitFor(() => expect(film).toBeVisible());
+    expect(await page('Матрица')).toBe(film);
     expect(trash).toHaveTextContent('');
   });
 

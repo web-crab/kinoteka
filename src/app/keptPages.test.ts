@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { newest, withPage, type KeptPage } from './keptPages';
+import { needed, withPage, type KeptPage } from './keptPages';
 
 interface Place {
   at: string;
@@ -8,11 +8,17 @@ interface Place {
 type Kept = readonly KeptPage<Place>[];
 type Rules = Partial<Parameters<typeof withPage<Place>>[2]>;
 
-const show = (kept: Kept, page: Place, y = 0, rules: Rules = {}) =>
-  withPage(kept, { path: page.at, page, y }, { still: () => false, ...rules });
+const show = (kept: Kept, page: Place, y = 0, rules: Rules = {}, step = 0) =>
+  withPage(
+    kept,
+    { path: page.at, page, y, step },
+    { still: () => false, ...rules },
+  );
 const walk = (...pages: Place[]) =>
   pages.reduce<Kept>((kept, page) => show(kept, page), []);
 const paths = (kept: Kept) => kept.map((p) => p.path);
+const newest = (kept: Kept, max: number) =>
+  needed(kept, { path: null, step: 0 }, { max });
 
 it('a new place joins the others; the ones shown longest ago go', () => {
   const kept = walk({ at: 'a' }, { at: 'b' }, { at: 'a' }, { at: 'c' });
@@ -53,4 +59,18 @@ it('a place forgotten and shown again is a new page', () => {
   const again = show(newest(kept, 1), { at: 'a' });
   expect(paths(again)).toEqual(['b', 'a']);
   expect(again[1]?.key).not.toBe(kept[0]?.key);
+});
+
+it('opened once: the ones ahead in history go, the one on screen stays', () => {
+  const kept = ['a', 'b', 'c'].reduce<Kept>(
+    (all, at, step) => show(all, { at }, 0, {}, step),
+    [],
+  );
+  const rules = { max: 3, once: true };
+  expect(paths(needed(kept, { path: 'b', step: 1 }, rules))).toEqual([
+    'a',
+    'b',
+  ]);
+  expect(paths(needed(kept, { path: null, step: 1 }, rules))).toEqual(['a']);
+  expect(needed(kept, { path: null, step: 3 }, rules)).toBe(kept);
 });

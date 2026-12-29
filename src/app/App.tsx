@@ -58,6 +58,7 @@ export function Shell() {
           <Kept
             now={title}
             max={2}
+            once
             pathOf={(page) => String(page.visit)}
             still={(a, b) => a.media === b.media && a.id === b.id}
           >

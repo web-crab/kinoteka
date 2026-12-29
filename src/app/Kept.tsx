@@ -1,6 +1,7 @@
 import {
   CatchBoundary,
   useElementScrollRestoration,
+  useLocation,
 } from '@tanstack/react-router';
 import {
   Activity,
@@ -14,7 +15,7 @@ import {
 } from 'react';
 import { idle } from '../shared/lib/idle';
 import { focusLost } from '../shared/lib/useFocusBack';
-import { newest, withPage, type KeptPage } from './keptPages';
+import { needed, withPage, type KeptPage } from './keptPages';
 import { PageError } from './PageError';
 import { StartContext, type Start } from './pages';
 
@@ -159,28 +160,34 @@ export function Kept<T>(props: {
   max?: number;
   /** Место страницы: другой тип, вкладка или запрос — то же место; без него место одно. */
   pathOf?(page: T): string;
+  /** Место у каждого открытия своё: ушли со страницы «Назад» — вернуться в неё уже нечем. */
+  once?: boolean;
   /** Другое место, а страница та же: тег переименовали. */
   moved?(from: T, to: T): boolean;
   /** Переход, который прокрутку не трогает (`resetScroll: false`): вкладка, порядок. */
   still(from: T, to: T): boolean;
   children(page: T): ReactNode;
 }) {
-  const { now, max = 1, pathOf = () => '' } = props;
+  const { now, max = 1, pathOf = () => '', once } = props;
   const saved = useElementScrollRestoration({ getElement: () => window });
   const y = saved?.scrollY ?? 0;
+  // Номер шага истории ведёт роутер (по нему же работает его `useCanGoBack`).
+  const step = useLocation({ select: (at) => at.state.__TSR_index });
   const [last, setLast] = useState<readonly KeptPage<T>[]>([]);
   const path = now === null ? null : pathOf(now);
   const pages =
     now === null || path === null
       ? last
-      : withPage(last, { path, page: now, y }, props);
+      : withPage(last, { path, page: now, y, step }, props);
   if (pages !== last) setLast(pages);
   // Лишняя страница уходит, когда новая уже на экране: удаление целой страницы в одном кадре с
   // новой задерживало её на телевизоре на 30–40 мс (замер 29.12.2026).
-  const extra = pages.length > max;
+  const tidy = useEffectEvent(() => {
+    setLast((all) => needed(all, { path, step }, { max, once }));
+  });
   useEffect(() => {
-    if (extra) idle(() => setLast((now) => newest(now, max)));
-  }, [extra, max]);
+    idle(() => tidy());
+  }, [pages, path, step]);
   return pages.map((p) => {
     const shown = p.path === path;
     return (
