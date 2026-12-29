@@ -10,10 +10,9 @@ import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { GRID_SIZES } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { ToastViewport } from '../../shared/ui/ToastViewport';
-import { useModal } from '../../shared/ui/useModal';
 import { PICTURE } from '../catalog/CardFrame';
 import { HeadPicture } from './HeadPicture';
+import { Sheet } from './Sheet';
 
 /** Постер записи в шапке; нажатие открывает его во весь экран (шаг истории). */
 export function HeadPoster(props: { item: Item }) {
@@ -45,25 +44,16 @@ export function HeadPoster(props: { item: Item }) {
   );
 }
 
-/**
- * Постер поверх страницы, во всю высоту экрана (на телефоне — ширину). Шаг истории: Esc,
- * «Закрыть», щелчок где угодно и «Назад» закрывают его.
- */
+/** Постер поверх страницы, во весь экран; закрывает его и щелчок где угодно. */
 export function PosterViewer(props: { media: Media; id: number }) {
   const { backend } = useServices();
   const item = usePosterItem(props.media, props.id, useHanded().item);
   const close = useClose();
-  const [dialogRef, key] = useModal();
   const url = (size: ImageSize) => backend.imageUrl(item?.poster ?? '', size);
   return (
-    <dialog
-      ref={dialogRef}
-      aria-label="Постер"
-      className="sheet cursor-zoom-out bg-mauve-950"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
+    <Sheet
+      label="Постер"
+      className="cursor-zoom-out bg-mauve-950"
       // «Закрыть» — тоже отсюда. Второй щелчок двойного по постеру шапки приходится уже сюда:
       // постер мелькнул бы и закрылся.
       onClick={(e) => {
@@ -103,8 +93,6 @@ export function PosterViewer(props: { media: Media; id: number }) {
       >
         <X size={18} strokeWidth={2.2} aria-hidden="true" />
       </button>
-      {/* Верхний слой: пока постер открыт, сообщения видны здесь. */}
-      <ToastViewport sheetId={key} />
-    </dialog>
+    </Sheet>
   );
 }

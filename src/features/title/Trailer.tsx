@@ -4,9 +4,9 @@ import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
 import { CHIP } from '../../shared/ui/OutLink';
-import { useModal } from '../../shared/ui/useModal';
 import { cx } from '../../shared/lib/cx';
 import { ICON_BUTTON } from '../../shared/ui/buttonClass';
+import { Sheet } from './Sheet';
 
 /** Плеер YouTube без его cookie; начинает сразу и умолкает, когда его убирают. */
 const playerUrl = (key: string) =>
@@ -46,16 +46,10 @@ export function TrailerButton(props: { media: Media; id: number }) {
 export function Trailer(props: { media: Media; id: number }) {
   const trailer = useTrailer(props.media, props.id);
   const close = useClose();
-  const [dialogRef] = useModal();
   return (
-    <dialog
-      ref={dialogRef}
-      aria-label="Трейлер"
-      className="sheet bg-mauve-950/85!"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
+    <Sheet
+      label="Трейлер"
+      className="bg-mauve-950/85!"
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -89,6 +83,6 @@ export function Trailer(props: { media: Media; id: number }) {
           )}
         </div>
       </div>
-    </dialog>
+    </Sheet>
   );
 }

@@ -67,6 +67,15 @@ it('the second click of a double one does not close the poster it opened', async
   expect(at(router)).toMatchObject({ path: '/movie/603/poster', step: 1 });
 });
 
+// Фокус в нём сразу на «Закрыть», а удержанную клавишу браузер повторяет нажатиями.
+it('a held OK opens the poster and does not close it', async () => {
+  const { user } = await renderApp({ path: '/movie/603' });
+  await user.click(await poster());
+  const v = await screen.findByRole('dialog', { name: 'Постер' });
+  const close = within(v).getByRole('button', { name: 'Закрыть' });
+  expect(fireEvent.keyDown(close, { key: 'Enter', repeat: true })).toBe(false);
+});
+
 it('the open poster is the one in the header, even if TMDB has another now', async () => {
   const catalog = fix(structuredClone(fixture));
   catalog.items.find((i) => i.id === 'movie:603')!.poster = '/old.jpg';
