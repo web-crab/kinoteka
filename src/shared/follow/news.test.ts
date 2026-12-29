@@ -278,6 +278,18 @@ describe('newsOf', () => {
     expect(series({ seasons: [{ n: 1, day: '2020-01-01' }] })).toEqual({});
   });
 
+  it('tells the season that began though a special hides its episodes', () => {
+    const began = { kind: 'season', season: 2, day: '2026-12-10' };
+    expect(
+      series({
+        seasons: [
+          { n: 1, day: '2020-01-01' },
+          { n: 2, day: '2026-12-10' },
+        ],
+      }),
+    ).toEqual({ now: began, season: began });
+  });
+
   it('waits for the cinema date of a film', () => {
     expect(movie({ cinema: '2027-10-01' })).toEqual({
       unreleased: true,

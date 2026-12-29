@@ -192,6 +192,7 @@ function seriesNews(dates: Dates, today: string): News {
     [...out.filter(({ kind }) => kind !== 'episode'), ...started],
     today,
   );
+  if (running === undefined) out.push(...started);
   // Пока сезон идёт, трейлер не новость: он стёр бы вышедшую серию.
   const airing = coming !== undefined && coming.season === last?.season;
   if (dates.trailer && !airing) {
