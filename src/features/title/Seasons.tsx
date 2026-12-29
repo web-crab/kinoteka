@@ -71,7 +71,8 @@ export function Seasons(props: {
               // растягивает, и постер выходил 0×0.
               className="group flex min-w-0 flex-col items-stretch gap-2 text-left outline-none"
             >
-              <CardFrame className={cx(on && 'ring-3 ring-accent')}>
+              {/* Выбор светлый: коралловое кольцо — фокус, и на выбранном его должно быть видно. */}
+              <CardFrame className={cx(on && 'ring-3 ring-mauve-50')}>
                 <span
                   aria-hidden="true"
                   className={cx(

@@ -343,7 +343,7 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     defaultPreloadStaleTime: 0,
     // Новая страница начинается сверху, «Назад» — на том месте, где её оставили.
     scrollRestoration: true,
-    defaultNotFoundComponent: NotFound,
+    defaultNotFoundComponent: () => <NotFound />,
     context: { services, queryClient: services.queryClient },
   });
 }

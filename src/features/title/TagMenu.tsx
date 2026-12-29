@@ -15,10 +15,11 @@ import { cx } from '../../shared/lib/cx';
 import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
 import { NewTag } from '../../shared/ui/NewTag';
+import { LISTS_WIDTH } from './StatusRow';
 
 /** Чип тега: у записи под статусами и в меню, одного размера. */
 const CHIP =
-  'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-11 @min-[1400px]:px-4 @min-[1400px]:text-lg';
 
 /**
  * Ряд чипов под открытым меню компьютера не рисуется: длинный торчал бы из-под панели справа,
@@ -191,7 +192,10 @@ export function TagMenu(props: {
             if (justOpened.current && e.detail > 1) e.stopPropagation();
             else justOpened.current = false;
           }}
-          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-0 lg:bottom-auto lg:left-0 lg:max-h-[390px] lg:w-[440px] lg:rounded-[14px] lg:pb-3"
+          className={cx(
+            LISTS_WIDTH,
+            'fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-[14px] bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-0 lg:bottom-auto lg:left-0 lg:max-h-[390px] lg:rounded-[14px] lg:pb-3',
+          )}
         >
           {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}
           {tags.length > 0 && (

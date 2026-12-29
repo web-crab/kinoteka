@@ -17,7 +17,7 @@ import {
   mapSeason,
   mapSeasonWindow,
   mapTitleWindow,
-  type SeasonWindow,
+  type ChosenSeason,
   type TitleWindow,
 } from './window';
 
@@ -106,12 +106,14 @@ export function seasonOptions(
   id: number,
   season: number | null,
 ) {
-  return queryOptions<SeasonWindow | null>({
+  return queryOptions<ChosenSeason | null>({
     queryKey: ['tmdb', 'season-window', id, season],
     queryFn:
       tmdb && season !== null
-        ? async (): Promise<SeasonWindow> =>
-            mapSeasonWindow(await tmdb.seasonWindow(id, season))
+        ? async (): Promise<ChosenSeason> => ({
+            ...mapSeasonWindow(await tmdb.seasonWindow(id, season)),
+            n: season,
+          })
         : skipToken,
     initialData: season === null ? null : undefined,
     placeholderData: keepPreviousData,
@@ -144,6 +146,6 @@ export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
 export function useSeasonWindow(
   id: number,
   season: number | null,
-): UseQueryResult<SeasonWindow | null> {
+): UseQueryResult<ChosenSeason | null> {
   return useQuery(seasonOptions(useTmdb(), id, season));
 }

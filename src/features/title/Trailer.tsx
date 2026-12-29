@@ -29,7 +29,7 @@ export function TrailerButton(props: { media: Media; id: number }) {
       className={CHIP}
     >
       <Play
-        size={13}
+        size="0.95em"
         strokeWidth={2.2}
         aria-hidden="true"
         className="flex-none fill-current text-accent"

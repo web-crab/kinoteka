@@ -4,6 +4,9 @@ import { cx } from '../../shared/lib/cx';
 import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
+/** Ширина ряда списков на компьютере и телевизоре; по ней же «Следить» и меню тегов под ним. */
+export const LISTS_WIDTH = 'lg:w-[440px] @min-[1400px]:w-[540px]';
+
 /**
  * Четыре списка одной плашкой, у каждого значок и имя; нажатый — список записи, залит своим
  * цветом, значок сплошной, как уголок её карточки; второе нажатие убирает из него. Кнопки, а
@@ -29,7 +32,7 @@ export function StatusRow(props: {
         SEGMENTS,
         props.compact
           ? 'inline-flex flex-none'
-          : 'grid w-full grid-cols-4 lg:flex lg:w-[440px]',
+          : cx('grid w-full grid-cols-4 lg:flex', LISTS_WIDTH),
       )}
     >
       {STATUSES.map((s) => {
@@ -59,7 +62,7 @@ export function StatusRow(props: {
                 on && 'on-fill text-mauve-950',
                 props.compact
                   ? 'w-[34px]'
-                  : 'h-[54px] flex-col gap-0.5 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px]',
+                  : 'h-[54px] flex-col gap-0.5 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px] @min-[1400px]:h-12 @min-[1400px]:text-lg',
               ),
             )}
           >

@@ -266,16 +266,17 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
   };
 }
 
+/** Сезон со своим номером: пока выбранный в пути, на экране ещё прежний. */
+export type ChosenSeason = SeasonWindow & { n: number };
+
 /**
- * Что показывает окно с выбранным сезоном: его описание, состав и сценаристов вместо
- * сериальных. Чего у сезона нет (или он весь ещё не пришёл), остаётся от сериала.
+ * Что показывает окно с выбранным сезоном: его состав и сценаристов вместо сериальных. Чего у сезона нет (или он весь ещё не пришёл), остаётся от сериала.
  */
 export function withSeason(
   window: TitleWindow,
   season: SeasonWindow | null,
-): Pick<TitleWindow, 'overview' | 'cast' | 'crew'> {
+): Pick<TitleWindow, 'cast' | 'crew'> {
   return {
-    overview: season?.overview || window.overview,
     cast: season?.cast.length ? season.cast : window.cast,
     crew: season?.writers.length
       ? crewWith(window.heads, season.writers)

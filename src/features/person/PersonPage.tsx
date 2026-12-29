@@ -26,7 +26,10 @@ import {
   WindowTitle,
   WindowTrouble,
 } from '../../shared/ui/WindowTitle';
+import { isMissing } from '../../shared/trouble';
+import { HomeButton } from '../../shared/ui/HomeButton';
 import { OutLink } from '../../shared/ui/OutLink';
+import { NotFound } from '../../app/NotFound';
 import { PICTURE } from '../catalog/CardFrame';
 import { TitleCard, TitleCardBlank } from '../catalog/TitleCard';
 import { VirtualGrid } from '../catalog/VirtualGrid';
@@ -218,6 +221,8 @@ export function PersonPage(props: { id: number } & PersonSearch) {
     person: p,
     base,
     trouble,
+    retry,
+    busy,
     tabs,
     born,
   } = usePerson(id, useHanded().person);
@@ -225,10 +230,14 @@ export function PersonPage(props: { id: number } & PersonSearch) {
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
 
+  if (!base && isMissing(trouble))
+    return <NotFound name="Такого человека нет" />;
+
   return (
     <main aria-labelledby="person-name" className="page">
       <TabTitle name={base?.name} />
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
+        <HomeButton />
         <div className={WINDOW_HEADER}>
           {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
           {base ? (
@@ -242,6 +251,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
             <WindowTitle
               id="person-name"
               title={base?.name ?? 'Человек'}
+              trouble={Boolean(trouble)}
               end={
                 p && (
                   <Links links={p.links} className="hidden @min-[904px]:flex" />
@@ -252,7 +262,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
               {p ? (
                 <Facts person={p} born={born} />
               ) : trouble ? (
-                <WindowTrouble trouble={trouble} />
+                <WindowTrouble trouble={trouble} busy={busy} onRetry={retry} />
               ) : (
                 <FactsBlank className="gap-1.5 lg:gap-1" />
               )}

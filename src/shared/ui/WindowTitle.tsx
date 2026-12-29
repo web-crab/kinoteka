@@ -1,11 +1,12 @@
 import { Hash } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
-import { usePageFocus } from '../lib/useFocusBack';
-import type { Trouble } from '../trouble';
+import { focusLost, usePageFocus } from '../lib/useFocusBack';
+import { isMissing, needsKey, type Trouble } from '../trouble';
+import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
@@ -77,17 +78,37 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
-/** На месте сведений — почему их нет и не будет: нужен ключ TMDB или его ошибка. */
-export function WindowTrouble(props: { trouble: Trouble }) {
-  const { trouble } = props;
+/**
+ * На месте сведений — почему их нет: нужен ключ TMDB или ответ не пришёл. Причину не называет:
+ * служебное (решение пользователя 29.12.2026).
+ */
+export function WindowTrouble(props: {
+  trouble: Trouble;
+  busy: boolean;
+  onRetry: () => void;
+}) {
+  const { trouble, busy } = props;
   return (
     <div className="w-full lg:mt-2">
-      {trouble === 'noKey' ? (
+      {needsKey(trouble) ? (
         <EmptyState title="Нужен ключ TMDB">
-          Чтобы увидеть сведения, добавьте ключ в настройках.
+          Чтобы увидеть сведения, укажите ключ{' '}
+          <Link to="/settings" className="text-mauve-100 underline">
+            в настройках
+          </Link>
         </EmptyState>
       ) : (
-        <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
+        <div className="flex flex-col items-start gap-3">
+          <p role="alert" className="m-0 text-base text-mauve-200">
+            Сведения не загрузились
+          </p>
+          {/* Чего у TMDB нет, со второй попытки не появится. */}
+          {!isMissing(trouble) && (
+            <Button variant="ghost" aria-busy={busy} onClick={props.onRetry}>
+              {busy ? 'Загружаем…' : 'Повторить'}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -117,7 +138,9 @@ export function TopPlate(props: { top: TopRef }) {
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
         {place}{' '}
-        <small className="text-sm font-medium text-mauve-300">в топ-250</small>
+        <small className="text-[1em] font-medium text-mauve-300">
+          в топ-250
+        </small>
       </span>
       <span className="sr-only">{place}-е место в топ-250 IMDb</span>
     </Link>
@@ -134,8 +157,18 @@ export function WindowTitle(props: {
   id: string;
   title: string;
   end?: ReactNode;
+  /** Сведений нет: когда придут, «Повторить» исчезнет, и её фокус возьмёт название. */
+  trouble?: boolean;
 }) {
   const ref = usePageFocus<HTMLHeadingElement>();
+  const { trouble = false } = props;
+  const was = useRef(trouble);
+  useEffect(() => {
+    if (was.current && !trouble && focusLost()) {
+      ref.current?.focus({ preventScroll: true });
+    }
+    was.current = trouble;
+  }, [trouble, ref]);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
       <h2

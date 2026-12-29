@@ -1,14 +1,52 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useState } from 'react';
+import { cx } from '../../shared/lib/cx';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 
+/** Длиннее этого, в знаках, `brief` показывает начало: три строки компьютера — до 200 знаков. */
+const LONG = 240;
+
 /** «О чём»: описание под шапкой. Нет описания на русском — нет и раздела. */
-export function About(props: { text: string }) {
-  if (!props.text) return null;
+export function About(props: {
+  text: string;
+  /** Описание этого сезона, а не всего сериала. */
+  season?: number;
+  /** Длинное — тремя строками и «Дальше»: сезоны под ним остаются на первом экране. */
+  brief?: boolean;
+}) {
+  const { text, season } = props;
+  const [open, setOpen] = useState(false);
+  if (!text) return null;
+  const long = props.brief && text.length > LONG;
+  const Chevron = open ? ChevronUp : ChevronDown;
   return (
-    <section aria-label="О чём" className="min-w-0 flex-1">
-      <h3 className={HEAD}>О чём</h3>
-      <p className="m-0 max-w-[65ch] text-base leading-relaxed text-mauve-100">
-        {props.text}
-      </p>
+    <section
+      aria-label={season ? `О чём ${season} сезон` : 'О чём'}
+      className="min-w-0 flex-1"
+    >
+      <h3 className={HEAD}>
+        О чём
+        {season && <span className="text-mauve-400">{season} сезон</span>}
+      </h3>
+      <div className="max-w-[65ch] text-base leading-relaxed @min-[1400px]:text-xl @min-[1400px]:leading-relaxed">
+        <p
+          className={cx('m-0 text-mauve-100', long && !open && 'line-clamp-3')}
+        >
+          {text}
+        </p>
+        {/* Во всю ширину текста, как в рецензиях: узкую пульт проскакивал бы. */}
+        {long && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 font-semibold text-mauve-300 hover:text-mauve-50"
+          >
+            {open ? 'Свернуть' : 'Дальше'}
+            <Chevron size={18} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </section>
   );
 }

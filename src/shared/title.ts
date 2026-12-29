@@ -18,7 +18,7 @@ import {
 } from './follow/rule';
 import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
-import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
+import type { ChosenSeason, Episode, TitleWindow } from './tmdb/window';
 import {
   titleOptions,
   useSeasonWindow,
@@ -45,6 +45,10 @@ export interface Title {
   data: TitleWindow | undefined;
   /** Почему его нет и не будет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
+  /** Спросить TMDB снова: ответа нет из-за ошибки. */
+  retry: () => void;
+  /** Ответ TMDB в пути. */
+  busy: boolean;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
@@ -123,6 +127,8 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     card,
     data,
     trouble,
+    retry: () => void details.refetch(),
+    busy: details.isFetching,
     parts,
     ready,
     coming: data?.episodes.length
@@ -149,7 +155,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 export function useSeason(
   id: number,
   season: number | null,
-): SeasonWindow | null {
+): ChosenSeason | null {
   return useSeasonWindow(id, season).data ?? null;
 }
 

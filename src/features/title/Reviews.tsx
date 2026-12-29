@@ -46,7 +46,7 @@ export function ReviewsButton(props: { media: Media; id: number }) {
       className={CHIP}
     >
       <MessageSquareText
-        size={14}
+        size="1em"
         strokeWidth={2.2}
         aria-hidden="true"
         className="flex-none text-mauve-400"
