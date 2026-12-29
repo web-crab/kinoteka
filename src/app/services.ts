@@ -30,7 +30,6 @@ export interface Services {
   backend: Backend;
   kv: Kv;
   config: Store<Cfg>;
-  /** История поиска этого браузера. */
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;

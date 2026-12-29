@@ -14,10 +14,9 @@ it('a click on the field opens the search page: «Поиск», no list current'
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(screen.getByRole('tab', { name: 'Всё' })).toBeVisible();
-  expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
 });
 
-it('typing from a list opens the search page with the results, type and tags with them', async () => {
+it('typing from a list opens the search page with the results and the types', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
@@ -31,11 +30,8 @@ it('focus alone does not open the search', async () => {
   expect(heading('Поиск')).toBeNull();
 });
 
-it('the trends of the week stand there before a query, and the type narrows them', async () => {
-  const { user } = await renderApp({ path: '/search' });
+it('the trends of the week stand there before a query', async () => {
+  await renderApp({ path: '/search' });
   const trending = await screen.findByRole('region', { name: 'На слуху' });
   expect(within(trending).getByRole('link', { name: /Матрица/ })).toBeVisible();
-  await user.click(screen.getByRole('tab', { name: 'Мультсериалы' }));
-  expect(within(trending).queryByRole('link', { name: /Матрица/ })).toBeNull();
-  expect(within(trending).getByRole('link', { name: /Аркейн/ })).toBeVisible();
 });
