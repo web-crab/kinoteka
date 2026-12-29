@@ -269,30 +269,29 @@ html[data-modal] {
     );
   }
   /* Ещё темнота за самими словами, шириной в них: длинное название читается и на белом кадре,
-     а у короткого кадр чище. */
+     а у короткого кадр чище. Справа гаснет сам фон, остальные края — за баннером: на краю маски
+     видеокарта при плотности экрана 1,25 (телевизор) оставляла на белом черту. */
   .lead-words::before {
+    --dark: var(--color-mauve-950);
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -64px -130px -110px -60px;
-    background: color-mix(in oklab, var(--color-mauve-950) 54%, transparent);
-    mask-image:
-      linear-gradient(
-        to left,
-        transparent,
-        rgb(0 0 0 / 0.16) 30px,
-        rgb(0 0 0 / 0.5) 68px,
-        rgb(0 0 0 / 0.86) 108px,
-        #000 140px
-      ),
-      linear-gradient(
-        transparent,
-        rgb(0 0 0 / 0.16) 18px,
-        rgb(0 0 0 / 0.5) 42px,
-        rgb(0 0 0 / 0.86) 68px,
-        #000 92px
-      );
-    mask-composite: intersect;
+    inset: -400px -130px -110px -60px;
+    background: linear-gradient(
+      to left,
+      transparent,
+      color-mix(in oklab, var(--dark) 9%, transparent) 30px,
+      color-mix(in oklab, var(--dark) 27%, transparent) 68px,
+      color-mix(in oklab, var(--dark) 46%, transparent) 108px,
+      color-mix(in oklab, var(--dark) 54%, transparent) 140px
+    );
+    mask-image: linear-gradient(
+      transparent 336px,
+      rgb(0 0 0 / 0.16) 354px,
+      rgb(0 0 0 / 0.5) 378px,
+      rgb(0 0 0 / 0.86) 404px,
+      #000 428px
+    );
   }
 }
 /* Нажат сам баннер, а не кнопка: слова чуть подаются. */
