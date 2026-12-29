@@ -3,7 +3,7 @@ import { cx } from '../lib/cx';
 const VARIANTS = {
   primary: 'bg-accent text-mauve-950',
   ghost: 'bg-mauve-800/90 text-mauve-100 hover:bg-mauve-700',
-  /** Две кнопки на цвете кадра (баннер похожего): светлая и тихая. */
+  /** Две кнопки на кадре (баннер похожего): светлая и тихая. */
   light: 'bg-mauve-50 text-mauve-950 hover:bg-mauve-200',
   veil: 'bg-mauve-50/14 text-mauve-50 hover:bg-mauve-50/22',
   danger: 'bg-mauve-800/90 text-red-400 hover:bg-mauve-700',

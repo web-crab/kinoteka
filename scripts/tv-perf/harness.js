@@ -1004,7 +1004,8 @@
     return out;
   }
   var leadIn = function () {
-    var img = shown('.lead .lead-frame');
+    // Второе — баннер до 30.12.2026: у него первым шёл размытый фон.
+    var img = shown('.lead > img, .lead .lead-frame');
     return img && img.complete && img.naturalWidth > 0;
   };
   /**
@@ -1330,7 +1331,7 @@
       return out;
     },
     'открыть похожее': openSimilar,
-    // Фокус зажигает кадр и фон, уход гасит: обе анимации баннера.
+    // Фокус приближает кадр, уход возвращает: обе анимации баннера.
     'баннер в фокусе': async function () {
       await atLead();
       var button = shown('.lead a:not([tabindex="-1"])');
@@ -1344,7 +1345,7 @@
           await sleep(450);
         }
       });
-      if (!lit) throw new Error('баннер не зажёгся');
+      if (!lit) throw new Error('баннер не ответил на фокус');
       return out;
     },
     // Вверх и вниз на треть экрана: баннер всё время на виду.

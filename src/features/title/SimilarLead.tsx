@@ -1,5 +1,3 @@
-import { Star } from 'lucide-react';
-import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
@@ -7,9 +5,7 @@ import { cx } from '../../shared/lib/cx';
 import { Button } from '../../shared/ui/Button';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
-import { titleSize } from '../../shared/ui/titleSize';
-import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { GOOD } from '../catalog/PosterInfo';
+import { FramePicture, FrameWords } from '../catalog/OnFrame';
 import { useLater } from '../catalog/useLater';
 
 /** На телефоне кнопки делят ряд поровну. */
@@ -49,42 +45,20 @@ function Later({ card }: { card: Card }) {
 }
 
 /**
- * Лучшее из похожего баннером над списком, от фильтров не зависит. Вид «Цвет кадра» (выбор
- * пользователя 28.12.2026): фон — тот же кадр, размытый и притушенный до 35 %, резкий стоит
- * рядом целиком. Ссылка — весь баннер: под указателем и с фокусом внутри кадр ближе, его свет
- * на фоне ярче. Жанра и места в топе нет: жанр
- * у похожего почти всегда тот же, а место повторяет оценку.
+ * Лучшее из похожего баннером над списком, от фильтров не зависит. Вид — слайд карусели главной
+ * с двумя кнопками (выбор пользователя 30.12.2026). Темнота своя (`lead-dark`, `lead-words` в
+ * index.css): от полосы слайда во всю ширину белые кадры серели.
  */
 export function SimilarLead(props: { card: Card; backdrop: string }) {
   const { card, backdrop } = props;
-  const { item, rating } = card;
-  const { backend } = useServices();
-  const src = (size: 'w300' | 'w780' | 'w1280') =>
-    backend.imageUrl(backdrop, size);
+  const { item } = card;
   return (
     <section
       aria-label={item.title}
-      className="lead relative mb-6 overflow-hidden rounded-2xl lg:mb-7"
+      className="lead group/frame relative mb-6 flex min-h-[340px] items-end overflow-hidden rounded-2xl bg-mauve-900 lg:mb-7 lg:min-h-[clamp(344px,26cqi,460px)]"
     >
-      {/* Запас по краям: у края размытие смешалось бы с пустотой и посветлело. */}
-      <div
-        aria-hidden="true"
-        className="absolute -inset-16 blur-3xl brightness-60 saturate-[1.35]"
-      >
-        <TmdbImage
-          src={src('w300')}
-          srcSet={`${src('w300')} 300w`}
-          sizes="300px"
-          fallback={null}
-          className="size-full object-cover"
-        />
-      </div>
-      {/* 60 % под ней дают 35 %. Кадр «зажигается», когда она светлеет (index.css): гаснет
-          непрозрачность, а размытие второй раз не считается. */}
-      <div
-        aria-hidden="true"
-        className="lead-shade absolute inset-0 bg-black"
-      />
+      <FramePicture path={backdrop} first />
+      <span className="lead-dark absolute -inset-px" />
       {/* Ссылка — весь баннер. Она лежит под содержимым, а не вокруг него: кнопку внутрь ссылки
           класть нельзя. Содержимое нажатия пропускает, кнопки ловят свои. */}
       <TitleLink
@@ -95,59 +69,23 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
       >
         {null}
       </TitleLink>
-      <div className="pointer-events-none relative flex flex-col-reverse gap-4 p-3 pb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10 lg:p-4 lg:pl-9">
-        <div className="flex min-w-0 flex-col gap-3 max-lg:px-1.5 lg:gap-4 lg:py-3">
-          <h3
-            className={cx(
-              'm-0 line-clamp-2 pb-[0.06em] text-balance break-words',
-              titleSize(item.title),
-            )}
-          >
-            {item.title}
-          </h3>
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[15px] text-mauve-100 lg:text-base @min-[1400px]:text-lg">
-            {rating !== undefined && (
-              <span className="inline-flex flex-none items-center gap-1.5 font-semibold text-mauve-50 tabular-nums">
-                <Star
-                  size="1em"
-                  strokeWidth={1}
-                  aria-hidden="true"
-                  className={cx(
-                    'fill-current',
-                    rating === null || rating < GOOD
-                      ? 'text-mauve-400'
-                      : 'text-accent',
-                  )}
-                />
-                {rating === null ? '—' : rating.toFixed(1)}
-              </span>
-            )}
-            {card.years && <span>{card.years}</span>}
-            {card.more && <span>{card.more}</span>}
-          </div>
-          <div className="mt-1 flex gap-2.5 lg:mt-2">
-            <TitleLink
-              title={item}
-              item={item}
-              className={buttonClass(
-                'light',
-                cx('pointer-events-auto', BUTTON),
-              )}
-            >
-              Подробнее
-            </TitleLink>
-            <Later card={card} />
-          </div>
+      <div className="pointer-events-none relative flex w-full flex-col items-start gap-4 p-4 lg:gap-[22px] lg:p-8">
+        <div className="lead-words relative isolate flex max-w-full origin-bottom-left flex-col gap-2.5 motion-safe:transition-[scale] lg:gap-3">
+          <FrameWords card={card} badge="Советуем" heading>
+            {card.years && <span className="flex-none">{card.years}</span>}
+            <span className="truncate">{card.more}</span>
+          </FrameWords>
         </div>
-        <div className="lead-box relative aspect-video overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out">
-          <TmdbImage
-            src={src('w1280')}
-            srcSet={`${src('w780')} 780w, ${src('w1280')} 1280w`}
-            sizes="(max-width: 1023px) calc(100vw - 56px), calc(54vw - 190px)"
-            fallback={null}
-            className="lead-frame size-full object-cover"
-          />
-          <span className="absolute inset-0 rounded-xl ring-1 ring-mauve-50/8 ring-inset" />
+        {/* `relative` — поверх темноты за словами. */}
+        <div className="relative flex w-full gap-2.5">
+          <TitleLink
+            title={item}
+            item={item}
+            className={buttonClass('light', cx('pointer-events-auto', BUTTON))}
+          >
+            Подробнее
+          </TitleLink>
+          <Later card={card} />
         </div>
       </div>
       <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />

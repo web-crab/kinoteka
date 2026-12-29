@@ -38,3 +38,14 @@ test('the carousel waits under another page: «Назад» finds the same title
   expect(back.title).toBe(title);
   expect(back.time).toBeLessThan(2000);
 });
+
+test('the bar stands still under the pointer', async ({ page }) => {
+  await page.goto('');
+  await login(page);
+  const carousel = page.getByRole('region', { name: 'Наугад' });
+  const bar = carousel.locator('.carousel-bar');
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading');
+  await expect(bar).toHaveCSS('animation-play-state', 'running');
+  await carousel.hover({ position: { x: 300, y: 60 } });
+  await expect(bar).toHaveCSS('animation-play-state', 'paused');
+});

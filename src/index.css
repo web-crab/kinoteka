@@ -5,7 +5,8 @@
 
 @theme {
   /* Единственный свой цвет: коралловый старого сайта. Его мало: логотип и счётчик названия
-     списка, звезда оценки, «#» топа, лавры, «Топчик», фокус. Обычные счётчики и выбор — серые. */
+     списка, звезда оценки, «#» топа, лавры, «Топчик», метки новостей и «Советуем», фокус.
+     Обычные счётчики и выбор — серые. */
   --color-accent: #ff5a4e;
   --font-display: Unbounded, sans-serif;
   --font-sans: 'Golos Text', system-ui, sans-serif;
@@ -212,6 +213,27 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
+  /* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
+     следующую. Не у тех, кто просил меньше движения: у них карусель стоит. В слое:
+     вне его эти стили перебивали класс паузы, и под указателем полоска бежала. */
+  @keyframes carousel-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .carousel-bar {
+    transform: scaleX(0);
+  }
+  /* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
+  html[data-loading] .carousel-bar {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .carousel-bar {
+      transform: none;
+      animation: carousel-bar 6s linear both;
+    }
+  }
 }
 
 /* Вне слоёв, как и стиль html в index.html: слой он перебил бы. Диалог ложится и на место
@@ -221,58 +243,61 @@ html[data-modal] {
   scrollbar-gutter: auto;
 }
 
-/* Баннер похожего (`SimilarLead`): навели на него или встали внутри с пульта — кадр ближе, а
-   его свет на фоне ярче. На телефоне наведения нет: прилипшее после касания осталось бы
-   гореть. */
-.lead-shade {
-  opacity: 0.42;
-  transition: opacity 300ms ease-out;
-  will-change: opacity;
+/* Темнота под словами баннера похожего (`SimilarLead`) — только у них, от нижнего левого угла:
+   полоса во всю ширину, как у слайда карусели, белый кадр делала серым. Ступени идут по плавной
+   кривой, края темноты не видно. На телефоне слова занимают всю ширину, и она снизу. */
+.lead-dark {
+  --dark: var(--color-mauve-950);
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--dark) 92%, transparent),
+    color-mix(in oklab, var(--dark) 80%, transparent) 24%,
+    color-mix(in oklab, var(--dark) 58%, transparent) 48%,
+    color-mix(in oklab, var(--dark) 22%, transparent) 72%,
+    transparent 92%
+  );
 }
-.lead:has(:focus-visible) .lead-shade {
-  opacity: 0;
-}
-@media (hover: hover) {
-  .lead:hover .lead-shade {
-    opacity: 0;
+@media (min-width: 1024px) {
+  .lead-dark {
+    background: radial-gradient(
+      ellipse 66% 135% at 0% 100%,
+      color-mix(in oklab, var(--dark) 84%, transparent),
+      color-mix(in oklab, var(--dark) 70%, transparent) 26%,
+      color-mix(in oklab, var(--dark) 46%, transparent) 50%,
+      color-mix(in oklab, var(--dark) 18%, transparent) 76%,
+      transparent
+    );
+  }
+  /* Ещё темнота за самими словами, шириной в них: длинное название читается и на белом кадре,
+     а у короткого кадр чище. */
+  .lead-words::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -64px -130px -110px -60px;
+    background: color-mix(in oklab, var(--color-mauve-950) 54%, transparent);
+    mask-image:
+      linear-gradient(
+        to left,
+        transparent,
+        rgb(0 0 0 / 0.16) 30px,
+        rgb(0 0 0 / 0.5) 68px,
+        rgb(0 0 0 / 0.86) 108px,
+        #000 140px
+      ),
+      linear-gradient(
+        transparent,
+        rgb(0 0 0 / 0.16) 18px,
+        rgb(0 0 0 / 0.5) 42px,
+        rgb(0 0 0 / 0.86) 68px,
+        #000 92px
+      );
+    mask-composite: intersect;
   }
 }
-.lead-link:active ~ * .lead-box {
-  scale: 0.99;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lead-frame {
-    transition: scale 300ms ease-out;
-  }
-  .lead:has(:focus-visible) .lead-frame {
-    scale: 1.04;
-  }
-  @media (hover: hover) {
-    .lead:hover .lead-frame {
-      scale: 1.04;
-    }
-  }
-}
-
-/* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
-   следующую. Не у тех, кто просил меньше движения: у них карусель стоит. */
-@keyframes carousel-bar {
-  from {
-    transform: scaleX(0);
-  }
-}
-.carousel-bar {
-  transform: scaleX(0);
-}
-/* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
-html[data-loading] .carousel-bar {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .carousel-bar {
-    transform: none;
-    animation: carousel-bar 6s linear both;
-  }
+/* Нажат сам баннер, а не кнопка: слова чуть подаются. */
+.lead-link:active ~ * > .lead-words {
+  scale: 0.985;
 }
 
 /* Поле входа проступает вслед за логотипом: ждёт, пока тот собран и приподнимается. */

@@ -1,15 +1,10 @@
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
-import type { ImageSize } from '../../backend/types';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
-import { titleSize } from '../../shared/ui/titleSize';
-import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { ON_POSTER_SHADOW } from './CardCorner';
-import { GOOD } from './PosterInfo';
+import { FramePicture, FrameWords } from './OnFrame';
 
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
@@ -26,31 +21,16 @@ function Slide(props: {
   shown: boolean;
   first: boolean;
 }) {
-  const { backend } = useServices();
   const { card, frame } = props;
-  const { item, rating, news } = card;
-  const url = (size: ImageSize) => backend.imageUrl(frame ?? '', size);
+  const { item, news } = card;
   return (
     <div
       inert={!props.shown}
-      className="relative h-full w-full flex-none snap-center overflow-hidden"
+      className="group/frame relative h-full w-full flex-none snap-center overflow-hidden"
     >
-      {frame && (
-        // Не ленивая: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
-        // когда он выезжает. Первый — самая большая картинка страницы.
-        <TmdbImage
-          src={url('w1280')}
-          // w1920 — широкому или плотному экрану: w1280, растянутый на карусель компьютера,
-          // мылит. Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только
-          // экрану, где карусель шире 1920 точек: телевизору он ничего не добавляет.
-          srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`}
-          sizes="(max-width: 1023px) calc(100vw - 32px), calc(100vw - 300px)"
-          eager
-          fetchPriority={props.first ? 'high' : undefined}
-          fallback={null}
-          className="absolute inset-0 size-full object-cover object-[center_25%]"
-        />
-      )}
+      {/* Не ленивый: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
+          когда он выезжает. */}
+      {frame && <FramePicture path={frame} first={props.first} />}
       {/* Темно только там, где слова: слева внизу. Остальной кадр как есть. */}
       <span className="absolute inset-0 bg-linear-to-t from-mauve-950/90 to-mauve-950/0 to-55%" />
       <span className="absolute inset-0 bg-linear-to-r from-mauve-950/50 to-mauve-950/0 to-45%" />
@@ -59,39 +39,7 @@ function Slide(props: {
         item={item}
         className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
-        {news?.badge && (
-          <span
-            className={cx(
-              'self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 lg:px-3 lg:py-1 lg:text-sm',
-              ON_POSTER_SHADOW,
-            )}
-          >
-            {news.badge}
-          </span>
-        )}
-        <span
-          className={cx(
-            'line-clamp-2 max-w-[18em] pb-[0.06em]',
-            titleSize(item.title),
-          )}
-        >
-          {item.title}
-        </span>
-        <span className="flex min-w-0 items-center gap-2.5 text-sm text-mauve-100 lg:text-base @min-[1400px]:text-lg">
-          {typeof rating === 'number' && (
-            <span className="inline-flex flex-none items-center gap-1 font-semibold tabular-nums">
-              <Star
-                aria-hidden="true"
-                size="1em"
-                strokeWidth={1}
-                className={cx(
-                  'fill-current',
-                  rating < GOOD ? 'text-mauve-400' : 'text-accent',
-                )}
-              />
-              {rating.toFixed(1)}
-            </span>
-          )}
+        <FrameWords card={card} badge={news?.badge}>
           {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}
           {news && news.line !== news.badge ? (
             <span className="truncate">{news.line}</span>
@@ -104,7 +52,7 @@ function Slide(props: {
               <span className="truncate">{card.more}</span>
             </>
           )}
-        </span>
+        </FrameWords>
       </TitleLink>
     </div>
   );
