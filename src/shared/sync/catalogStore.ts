@@ -43,13 +43,11 @@ interface Pending {
   /** Пользователь о ней не просил: неудачное сохранение молча её выбрасывает. */
   quiet: boolean;
   /**
-   * Куда идёт и в какую эпоху отправлена: повтор берёт нынешние. null — взята с диска и ещё не
-   * отправлена.
+   * Куда идёт и в какую эпоху отправлена: повтор берёт нынешние. null — застряла и ждёт `retry`:
+   * не сохранилась она или та, что перед ней, либо её только что взяли с диска.
    */
   client: GithubClient | null;
   started: number;
-  /** Не сохранилась она или одна из тех, что перед ней: ждёт `retry`. */
-  stalled: boolean;
 }
 
 const LOCAL_ONLY =
@@ -96,8 +94,8 @@ export function createCatalogStore(opts: {
     for (const p of pending) p.recipe(c);
     return c;
   };
-  const stalled = () => pending.filter((p) => p.stalled);
-  const saving = () => pending.some((p) => !p.stalled);
+  const stalled = () => pending.filter((p) => !p.client);
+  const saving = () => pending.some((p) => p.client);
   const commit = (catalog: Catalog, sha: string | null) => {
     const unsaved = stalled().length;
     // Застрявшие правки лежат на диске отдельно, копия каталога — без них: та, что там не
@@ -135,7 +133,6 @@ export function createCatalogStore(opts: {
         recipe: replay(changes, at),
         client: null,
         started: epoch,
-        stalled: true,
       })),
     ];
     commit(withPending(base), baseSha);
@@ -196,7 +193,7 @@ export function createCatalogStore(opts: {
   async function drain() {
     for (;;) {
       const entry = pending[0];
-      if (!entry?.client || entry.stalled) break;
+      if (!entry?.client) break;
       try {
         await save(entry, entry.client);
       } catch (e) {
@@ -207,7 +204,7 @@ export function createCatalogStore(opts: {
         }
         // Тем временем её выбросил reset: хранить нечего.
         const kept = pending.includes(entry);
-        for (const p of pending) p.stalled = true;
+        for (const p of pending) p.client = null;
         draining = false;
         if (entry.started === epoch) commit(withPending(base), baseSha);
         else store.set((s) => ({ ...s, unsaved: stalled().length }));
@@ -230,8 +227,7 @@ export function createCatalogStore(opts: {
   /** Застрявшие правки идут снова, в нынешний репозиторий. */
   const revive = (client: GithubClient) => {
     for (const p of pending) {
-      if (!p.stalled) continue;
-      p.stalled = false;
+      if (p.client) continue;
       p.client = client;
       p.started = epoch;
     }
@@ -271,7 +267,7 @@ export function createCatalogStore(opts: {
       });
       pending = [
         ...pending,
-        { id, recipe, message, quiet, client, started: epoch, stalled: false },
+        { id, recipe, message, quiet, client, started: epoch },
       ];
       commit(catalog, store.get().sha);
       send();

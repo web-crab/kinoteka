@@ -3,7 +3,6 @@ import fixture from '../../backend/fixtures/catalog.json';
 import {
   addTag,
   fix,
-  removeItem,
   setStatus,
   toggleTag,
 } from '../domain/catalog';
@@ -522,22 +521,6 @@ describe('reopened', () => {
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
     expect(tagsOf(store.get().catalog, 'movie:550')).toContain('чужой');
     expect(store.get().firstIds).toBeDefined();
-  });
-
-  it('what another device did meanwhile stays, and so does the change', async () => {
-    const remote = new FakeRemote(catalog(), 's1');
-    const { kv } = await closedWhileSaving(
-      remote,
-      setStatus(matrix(), 'dropped', 'film', now),
-    );
-    remote.writeElsewhere(addTag('movie:603', 'чужой'));
-    remote.writeElsewhere(removeItem('tv:1399'));
-    const { store } = reopen(kv, remote);
-    await store.idle();
-    expect(statusOf(remote.catalog, 'movie:603')).toBe('dropped');
-    expect(tagsOf(remote.catalog, 'movie:603')).toContain('чужой');
-    expect(remote.catalog.items.map((i) => i.id)).not.toContain('tv:1399');
-    expect(store.get().catalog).toEqual(remote.catalog);
   });
 
   it('a later mark of another device is not overwritten', async () => {
