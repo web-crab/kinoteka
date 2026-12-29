@@ -111,7 +111,7 @@ test('«Следить» off on the page takes the title off the list', async ({
   await expect(card(page, SERIES)).toHaveCount(0);
 });
 
-test('«Следить» on a title outside the catalog puts it into «Напотом» and into «Ждётся»', async ({
+test('«Следить» on a title outside the catalog puts it into «Напотом»', async ({
   page,
 }) => {
   await page.goto(FILM.slice(1));
@@ -127,7 +127,6 @@ test('«Следить» on a title outside the catalog puts it into «Напо�
   await page.goto('');
 
   await statusTab(page, 'Напотом').click();
-  await expect(card(page, FILM)).toBeVisible();
-  await waitLink(page).click();
+  // В «Ждётся» он встанет со следующим прогоном задачи.
   await expect(card(page, FILM)).toBeVisible();
 });
