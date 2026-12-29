@@ -2,9 +2,7 @@
 // дни записаны сдвигом от сегодняшнего (-2 — позавчера, null — дня нет), поэтому каждое
 // состояние списка видно в любой день. Названия, постеры и описания берутся из самого каталога.
 import type { FollowFile } from '../shared/follow/job';
-import type { Item } from '../shared/domain/types';
-import { addDays, type News, type Now } from '../shared/follow/news';
-import { isNew } from '../shared/follow/rule';
+import { addDays } from '../shared/follow/news';
 import type {
   TmdbDetails,
   TmdbEpisode,
@@ -38,58 +36,6 @@ export const DEV_PAST: FollowFile = {
   date: '',
   titles: { 'movie:900003': { unreleased: true } },
 };
-
-/** Придуманная новость записи снимка: номер записи и что у неё вышло. */
-export interface DevNew {
-  id: string;
-  now: Now;
-}
-
-/** Сколько нового на dev-сервере со снимком, пока адрес не сказал другого. */
-export const DEV_NEW = 3;
-
-/**
- * Новое для снимка настоящих данных: в нём самом свежего почти не бывает. `count` записей каталога
- * с сегодняшней новостью, серии и фильмы вперемешку; уже увиденные сегодня не берутся.
- */
-export function devNew(
-  items: readonly Item[],
-  count: number,
-  today: string,
-): DevNew[] {
-  const free = (media: Item['media'], status: string) =>
-    items.filter(
-      (i) =>
-        i.media === media &&
-        i.status === status &&
-        i.follow !== false &&
-        isNew(i, { now: { kind: 'episode', day: today } }),
-    );
-  const series = free('tv', 'liked');
-  const films = free('movie', 'later');
-  const kinds: [Item[], Omit<Now, 'day'>][] = [
-    [series, { kind: 'episode', season: 3, episode: 5 }],
-    [films, { kind: 'digital' }],
-    [series, { kind: 'finale', season: 2, episode: 8 }],
-    [series, { kind: 'season', season: 4, episode: 1 }],
-    [films, { kind: 'cinema' }],
-  ];
-  return Array.from({ length: count }).flatMap((_, n) => {
-    const [from, now] = kinds[n % kinds.length]!;
-    const item = from.shift();
-    return item ? [{ id: item.id, now: { ...now, day: today } }] : [];
-  });
-}
-
-/** Файл, где новое — ровно `fresh`: настоящие новости снимка уходят, даты впереди остаются. */
-export function withDevNew(file: FollowFile, fresh: DevNew[]): FollowFile {
-  const titles: Record<string, News> = {};
-  for (const [id, news] of Object.entries(file.titles)) {
-    titles[id] = { ...news, now: undefined, season: undefined };
-  }
-  for (const { id, now } of fresh) titles[id] = { waited: true, now };
-  return { ...file, titles };
-}
 
 const dayFrom = (day: Day, today: string): string =>
   typeof day === 'number' ? addDays(today, day) : day;

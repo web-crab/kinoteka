@@ -36,15 +36,7 @@ import searchFixture from './fixtures/tmdb/search.json';
 import tv100088 from './fixtures/tmdb/tv-100088.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import season1399 from './fixtures/tmdb/tv-1399-season-8.json';
-import {
-  DEV_PAST,
-  devDetails,
-  devSeason,
-  DEV_NEW,
-  devNew,
-  withDevNew,
-  type DevNew,
-} from './fakeFollow';
+import { DEV_PAST, devDetails, devSeason } from './fakeFollow';
 import { fakeMemoryFile } from './fakeMemory';
 import { installNetworkGuard } from './guard';
 import type { Snapshot } from './snapshot';
@@ -219,21 +211,6 @@ export function createFakeBackend(
           seed,
         );
   };
-  // Снимок: сколько нового показать, говорит адрес (`?new=5`); набор держится, пока его не
-  // спросят заново, иначе вместо увиденного вставало бы следующее.
-  const asked = snapshot && new URLSearchParams(location.search).get('new');
-  if (asked) kv.set('new', null);
-  const freshOf = (): DevNew[] => {
-    const saved = kv.get<DevNew[] | null>('new', null);
-    if (saved) return saved;
-    const fresh = devNew(
-      load().catalog.items,
-      asked ? Number(asked) || 0 : DEV_NEW,
-      isoDay(new Date()),
-    );
-    kv.set('new', fresh);
-    return fresh;
-  };
   const maybeFail = () => {
     if (failNext === null) return;
     const status = failNext;
@@ -282,9 +259,7 @@ export function createFakeBackend(
       });
       followed = built.file;
       released = built.released;
-      const text = JSON.stringify(
-        snapshot ? withDevNew(built.file, freshOf()) : built.file,
-      );
+      const text = JSON.stringify(built.file);
       // Отпечаток текста — sha фейкового файла.
       const sha = `fake-follow-${chance(0, text).toString(16)}`;
       return { sha, text: sha === known ? null : text };
