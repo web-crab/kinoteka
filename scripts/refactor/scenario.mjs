@@ -325,9 +325,9 @@ const pick = async ({ page }) => {
   await row.locator('button[aria-pressed="false"]').first().click();
 };
 
-/** Карточка «Похожего» на странице фильма: в отличие от «Всех частей», это шаг истории. */
+/** Карточка «Похожих» на странице фильма: в отличие от «Всех частей», это шаг истории. */
 const similarCard = ({ page }) =>
-  page.locator('main section[aria-label="Похожее"] a[href]:visible').nth(1);
+  page.locator('main section[aria-label="Похожие"] a[href]:visible').nth(1);
 
 /** Страница фильма: свой путь в своей вкладке. */
 const FILM_STEPS = [

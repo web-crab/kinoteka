@@ -548,13 +548,13 @@ describe('the home page', () => {
 });
 
 describe('the page of similar titles', () => {
-  it('«Похожее» of a film opens it, a step of history; «Назад» returns the film', async () => {
+  it('«Похожие» of a film opens it, a step of history; «Назад» returns the film', async () => {
     const { user, router } = await renderApp({
       path: '/movie/603',
       beneath: ['/liked'],
     });
-    await user.click(await screen.findByRole('link', { name: 'Похожее' }));
-    expect(await page('Похожее')).toBeVisible();
+    await user.click(await screen.findByRole('link', { name: 'Похожие' }));
+    expect(await page('Похожие')).toBeVisible();
     expect(at(router)).toEqual({
       path: '/movie/603/similar',
       search: {},
@@ -567,19 +567,19 @@ describe('the page of similar titles', () => {
   it('takes the focus on its name; opened anew, does not offer in the banner what was saved from it', async () => {
     const { user, router } = await renderApp({ path: '/movie/603' });
     const open = async () => {
-      await user.click(await screen.findByRole('link', { name: 'Похожее' }));
-      await page('Похожее');
+      await user.click(await screen.findByRole('link', { name: 'Похожие' }));
+      await page('Похожие');
     };
     const lead = () => screen.queryByRole('link', { name: 'Подробнее' });
     await open();
-    expect(screen.getByRole('heading', { name: 'Похожее' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Похожие' })).toHaveFocus();
     await waitFor(() => expect(lead()).toBeVisible());
     await user.click(screen.getByRole('button', { name: 'Напотом' }));
     // «Назад» с фильма: баннер тот же.
     await user.click(lead()!);
     await page('Терминатор 2: Судный день');
     back(router);
-    await page('Похожее');
+    await page('Похожие');
     expect(lead()).toBeVisible();
     back(router);
     await page('Матрица');
