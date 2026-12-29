@@ -16,8 +16,8 @@ export function StatusRow(props: {
   /** Нажали список, свой тоже. */
   onPick(s: StatusInfo): void;
   /**
-   * В липкой полосе: одни значки, ряд по их ширине; на компьютере у выбранного списка есть
-   * имя.
+   * В липкой полосе: одни значки, все одной ширины, чтобы снятый список не сдвигал соседей под
+   * курсор. Стрелки пульта и Tab их обходят: у шапки полоса исчезает, и фокус пропал бы с ней.
    */
   compact?: boolean;
 }) {
@@ -38,6 +38,7 @@ export function StatusRow(props: {
           <button
             key={s.key}
             type="button"
+            tabIndex={props.compact ? -1 : undefined}
             aria-pressed={on}
             // Второе нажатие снимает список, поэтому двойной щелчок — одно нажатие, и удержанный
             // Enter (OK пульта) тоже: браузер нажимал бы кнопку, пока его держат.
@@ -56,10 +57,7 @@ export function StatusRow(props: {
               cx(
                 on && 'on-fill text-mauve-950',
                 props.compact
-                  ? cx(
-                      'group justify-center gap-1.5',
-                      on ? 'max-lg:w-[34px] max-lg:px-0' : 'w-[34px] px-0',
-                    )
+                  ? 'group w-[34px] justify-center px-0'
                   : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px]',
               ),
             )}
@@ -73,13 +71,7 @@ export function StatusRow(props: {
                 !on && 'text-mauve-400 group-hover:text-mauve-200',
               )}
             />
-            {props.compact ? (
-              <span className={on ? 'max-lg:sr-only' : 'sr-only'}>
-                {s.name}
-              </span>
-            ) : (
-              s.name
-            )}
+            {props.compact ? <span className="sr-only">{s.name}</span> : s.name}
           </button>
         );
       })}

@@ -290,7 +290,6 @@ export function TitlePage(props: {
       <TabTitle name={base?.title} />
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
-        <Neighbours id={itemId} list={list} className="max-lg:hidden" />
       </StickyBar>
       {/* Кадр лежит вне `PAGE`: он от края экрана, а содержимое на очень широком экране стоит
           посередине. Где он и как гаснет — `.page-backdrop` в index.css. */}
