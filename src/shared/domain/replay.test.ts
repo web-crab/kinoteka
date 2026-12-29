@@ -170,6 +170,21 @@ describe('over what another device did meanwhile', () => {
     });
   });
 
+  it('a new title tagged here keeps the kind, the list and the dates it got there', () => {
+    const c = both(
+      [setStatus(dune, 'liked', 'cartoon', earlier)],
+      tagNew(dune, 'мой', at),
+    );
+    expect(itemOf(c, dune.id)).toEqual({
+      ...dune,
+      kind: 'cartoon',
+      status: 'liked',
+      tags: ['мой'],
+      added: earlier,
+      updated: earlier,
+    });
+  });
+
   it('a title removed here keeps the tag it got there, in no list', () => {
     const c = both([addTag(matrix.id, 'чужой')], removed(matrix.id));
     expect(itemOf(c, matrix.id)).toMatchObject({ tags: ['чужой'] });

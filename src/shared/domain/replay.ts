@@ -98,8 +98,10 @@ export function replay({ before, after }: Changes, at: string): Recipe {
         follow: undefined,
         tags: [],
       };
+      // Новой записи здесь дали только тег, а там она уже есть: остальное у неё своё.
+      const was = a ?? (next.status ? {} : { ...next, tags: [] });
       const { status, kind, updated } = now;
-      redo(a ?? {}, later ? { ...next, status, kind, updated } : next, now);
+      redo(was, later ? { ...next, status, kind, updated } : next, now);
       if (!held(now)) c.items = c.items.filter((i) => i !== now);
     }
   };
