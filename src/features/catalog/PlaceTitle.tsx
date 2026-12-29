@@ -10,7 +10,7 @@ export function PlaceTitle(props: {
   count?: number;
   id?: string;
   className?: string;
-  /** Название берёт фокус открывшейся страницы (`useTitleFocus`). */
+  /** Название берёт фокус открывшейся страницы (`usePageFocus`). */
   ref?: RefObject<HTMLHeadingElement | null>;
 }) {
   const { ref } = props;

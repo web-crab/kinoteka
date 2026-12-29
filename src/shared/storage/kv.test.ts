@@ -29,11 +29,24 @@ describe('kv', () => {
     expect(storage.length).toBe(0);
   });
 
+  it('lists its own keys by their beginning', () => {
+    const storage = new MemoryStorage();
+    const kv = createKv('kt-dev.', storage);
+    storage.setItem('kt.unsent.1', '1');
+    kv.set('unsent.1', 1);
+    kv.set('unsent.2', 2);
+    kv.set('sha', 'abc');
+    expect(kv.keys('unsent.').sort()).toEqual(['unsent.1', 'unsent.2']);
+    expect(kv.keys('data')).toEqual([]);
+  });
+
   it('swallows storage errors', () => {
     const fail = () => {
       throw new Error('denied');
     };
     const broken = {
+      length: 1,
+      key: fail,
       getItem: fail,
       setItem: fail,
       removeItem: fail,
@@ -42,5 +55,6 @@ describe('kv', () => {
     expect(kv.get('x', 1)).toBe(1);
     expect(() => kv.set('x', 2)).not.toThrow();
     expect(() => kv.remove('x')).not.toThrow();
+    expect(kv.keys('x')).toEqual([]);
   });
 });

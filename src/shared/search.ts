@@ -17,7 +17,7 @@ import type { TmdbSearchResponse } from './tmdb/types';
 
 const HOUR = 60 * 60 * 1000;
 
-/** Прочитанные страницы одним ответом; повторы TMDB — записи и люди — по одному разу. */
+/** Прочитанные страницы одним ответом; кого TMDB повторяет — один раз. */
 function found(data: InfiniteData<TmdbSearchResponse>) {
   const { items, people } = searchResults({
     results: data.pages.flatMap((p) => p.results),
@@ -29,13 +29,13 @@ function found(data: InfiniteData<TmdbSearchResponse>) {
 }
 
 function searchOptions(tmdb: TmdbClient | null, q: string) {
-  const split = splitYear(q);
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'search', q],
     queryFn: tmdb
       ? async ({ pageParam: page }): Promise<TmdbSearchResponse> => {
-          // Год в конце: сперва записи этого года, затем весь запрос — год бывает частью
+          // Год в конце: сначала вышедшее в тот год, потом весь запрос — год может быть частью
           // названия («Чудо-женщина 1984»).
+          const split = splitYear(q);
           const [whole, ofYear] = await Promise.all([
             tmdb.search(q, { page }),
             split && page === 1
@@ -51,37 +51,37 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
     getNextPageParam: (last, _all, page) =>
       page < (last.total_pages ?? 1) ? page + 1 : undefined,
     staleTime: HOUR,
-    // Старые запросы уходят из памяти через час, на диск их не пишут.
+    // Старый поиск уходит из памяти через час; на диск он не пишется.
     gcTime: HOUR,
     select: found,
   });
 }
 
 /**
- * Поиск по каталогу и TMDB: отобранные записи каждой части выдачи. Карточки из них
- * (`useCards`) экран делает там, где рисует: каталог под результатами память не ждёт.
+ * Поиск по каталогу и по TMDB: что показывает каждый блок. Карточки (`useCards`) из этого
+ * делает экран там, где рисует, поэтому каталог под выдачей не ждёт память IMDb.
  */
 export interface Search {
   query: string;
   /**
    * false, пока идёт пауза набора или ответ TMDB: `items`, `found` и `people` были бы от
-   * другого запроса, поэтому до ответа они пусты.
+   * другого запроса, поэтому до тех пор пусты.
    */
   current: boolean;
   /** Свои записи по запросу и типу. */
   own: readonly Item[];
   /**
-   * Всё, что нашёл TMDB, любого типа, своя запись — какая она в каталоге: их вместе со своими
-   * считают вкладки типов, каждую один раз.
+   * Всё, что нашёл TMDB, любого типа; своя запись — такая, как в каталоге. Вместе со своими
+   * их считают вкладки типов, каждую один раз.
    */
   items: readonly Item[];
   /**
-   * Всё, что нашёл TMDB, выбранного типа, в его порядке. Своя запись стоит на своём месте,
-   * поэтому добавление отсюда ничего не сдвигает.
+   * Найденное TMDB этого типа, в его порядке. Своя запись среди них — запись каталога на
+   * своём месте, поэтому сохранение отсюда ничего не сдвигает.
    */
   found: readonly Item[];
   people: readonly PersonRef[];
-  /** Просит у TMDB следующую страницу; null — больше нет. */
+  /** Спрашивает у TMDB следующую страницу; null — больше нет. */
   more: (() => void) | null;
   /** Следующая страница в пути. */
   loadingMore: boolean;
@@ -110,9 +110,9 @@ function useFound(q: string) {
 }
 
 /**
- * Поиск по запросу: свои записи сразу, TMDB — с двух букв и после паузы в наборе (уже
- * спрошенный запрос, при возврате из списка, виден сразу). Год в конце («дюна 1984») уходит
- * в TMDB и отдельно от текста: записи этого года первыми.
+ * Поиск по запросу: своё — сразу, TMDB — с двух букв и после паузы набора (уже спрошенное,
+ * при возврате из списка, — тоже сразу). Год в конце («дюна 1984») уходит в TMDB ещё и
+ * отдельно от текста: вышедшее в тот год стоит первым.
  */
 export function useSearch(q: string, kd: KindFilter): Search {
   const { catalog } = useCatalog();

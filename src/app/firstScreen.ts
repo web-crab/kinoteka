@@ -1,5 +1,6 @@
 import { sleep } from '../shared/lib/sleep';
 import { memoryOptions } from '../shared/memory/queries';
+import type { CatalogStore } from '../shared/sync/catalogStore';
 import type { Services } from './services';
 
 /**
@@ -12,6 +13,23 @@ export async function loadMemory(services: Services): Promise<void> {
   // Тот же клиент и ключ, что у карточек (useMemory, useGithub).
   const github = backend.github({ tmdb: '', gh, repo });
   await queryClient.prefetchQuery(memoryOptions(github, memoryDisk, repo));
+}
+
+/**
+ * Каталог пришёл с GitHub или уже не придёт: нет сети или токена. Правка, которую не успели
+ * отправить в прошлый раз, уходит следом, её не ждут.
+ */
+async function catalogCame(catalog: CatalogStore): Promise<void> {
+  let stop = () => {};
+  const came = new Promise<void>((done) => {
+    const look = () => {
+      if (catalog.get().firstIds) done();
+    };
+    stop = catalog.subscribe(look);
+    look();
+  });
+  await Promise.race([came, catalog.idle()]);
+  stop();
 }
 
 /** Как часто смотреть, пришли ли ответы TMDB, мс. */
@@ -32,7 +50,7 @@ export async function firstScreen(
   let late = false;
   const data = async () => {
     // Запросы страницы стоят, пока не прочитана копия с диска (`restored`).
-    await Promise.all([loadMemory(services), catalog.idle(), restored]);
+    await Promise.all([loadMemory(services), catalogCame(catalog), restored]);
     while (!late && queryClient.isFetching({ queryKey: ['tmdb'] })) {
       await sleep(LOOK);
     }

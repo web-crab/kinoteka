@@ -53,7 +53,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "grep -Eq 'git( -C [^ ]+)? worktree add' && printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"additionalContext\": \"Создана рабочая копия. Панель Changes у пользователя смотрит на папку сессии, а не терминала: сейчас же, до любых правок, вызови mcp__ccd_directory__change_directory с абсолютным путём новой копии, если правки этой сессии пойдут в неё. Папка сменится, только когда закончится ход. Перед итогом проверь git diff --stat origin/main и открой Changes (show_pane, diff).\"}}' || true"
+            "command": "jq -r '.tool_input.command // empty' | grep -Eq '(^|[;&|(]|then|do|time)[[:space:]]*git( -C [^ ]+)? worktree add ' && printf '%s' '{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"additionalContext\": \"Создана рабочая копия. Панель Changes у пользователя смотрит на папку сессии, а не терминала: сейчас же, до любых правок, вызови mcp__ccd_directory__change_directory с абсолютным путём новой копии, если правки этой сессии пойдут в неё. Папка сменится, только когда закончится ход. Перед итогом проверь git diff --stat origin/main и открой Changes (show_pane, diff).\"}}' || true"
           }
         ]
       }

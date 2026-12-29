@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
-import { addTag, fix, setStatus } from '../domain/catalog';
+import { addTag, fix, setStatus, toggleTag } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient, type Pulled } from '../github/client';
-import { createKv } from '../storage/kv';
+import { createKv, type Kv } from '../storage/kv';
 import { MemoryStorage } from '../storage/memory';
 import { createCatalogStore } from './catalogStore';
 
@@ -11,7 +11,7 @@ const LOCAL_ONLY =
   'Сохранено только на этом устройстве — добавьте токен GitHub в настройках';
 const now = '2026-12-16T12:00:00.000Z';
 
-/** A data repo in memory: pull/push behave like the Contents API, including 409 on a stale sha. */
+/** Репозиторий с данными в памяти: pull и push ведут себя как Contents API, с 409 на старый sha. */
 class FakeRemote implements GithubClient {
   catalog: Catalog;
   sha: string | null;
@@ -28,13 +28,13 @@ class FakeRemote implements GithubClient {
     this.sha = sha;
   }
 
-  /** Another device saves its own change. */
+  /** Другое устройство сохраняет свою правку. */
   writeElsewhere(recipe: Recipe) {
     recipe(this.catalog);
     this.sha = `elsewhere${++this.version}`;
   }
 
-  /** The catalog store never reads the memory. */
+  /** Память хранилище каталога не читает. */
   async imdb() {
     return null;
   }
@@ -83,6 +83,18 @@ function setup(
   return { store, kv, notes };
 }
 
+/** Тот же браузер, новая страница: прежняя закрыта или осталась в соседней вкладке. */
+function reopen(kv: Kv, remote: FakeRemote | null) {
+  const notes: string[] = [];
+  const store = createCatalogStore({ kv, notify: (t) => notes.push(t) });
+  store.setRemote(remote);
+  return { store, notes };
+}
+
+const offline = () => new GithubError(0, 'Нет связи с GitHub');
+/** Ответа на запись страница уже не дождётся: её закрыли. */
+const never = () => new Promise<void>(() => {});
+
 const tagsOf = (c: Catalog, id: string) =>
   c.items.find((i) => i.id === id)?.tags;
 const matrix = () => catalog().items[0]!;
@@ -99,12 +111,34 @@ describe('change', () => {
       'пересмотреть',
       'новый',
     ]);
-    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
+    const next = createCatalogStore({ kv, notify: () => {} });
+    expect(tagsOf(next.get().catalog, 'movie:603')).toEqual([
       'пересмотреть',
       'новый',
     ]);
     expect(remote.pulls).toBe(0);
     await store.idle();
+  });
+
+  it('writes the whole catalog to the device once a change, not twice', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store, kv } = setup({ saved: catalog(), savedSha: 's1', remote });
+    await store.refresh();
+    const set = vi.spyOn(kv, 'set');
+    store.change(addTag('movie:603', 'новый'), 'm1');
+    await store.idle();
+    expect(set.mock.calls.filter(([key]) => key === 'data')).toHaveLength(1);
+    expect(kv.get('data', null)).toEqual(remote.catalog);
+    expect(kv.get('sha', null)).toBe(remote.sha);
+  });
+
+  it('a change on its way when the token goes stays on the device', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pushHolds = [never()];
+    const { store, kv } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'новый'), 'm1');
+    store.setRemote(null);
+    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toContain('новый');
   });
 
   it('without a remote notifies the local-only message', () => {
@@ -196,7 +230,7 @@ describe('change', () => {
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('новый');
     expect(store.get().unsaved).toBe(1);
     expect(store.busy()).toBe(false);
-    // A reload would not have the recipe to save: the disk keeps what GitHub has.
+    // Сама правка ждёт рядом, в очереди: в копии каталога — то, что на GitHub.
     expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
       'пересмотреть',
     ]);
@@ -391,6 +425,22 @@ describe('change', () => {
     expect(store.get().catalog).toEqual({ items: [], tags: [] });
     expect(store.get().sha).toBeNull();
   });
+
+  it('a save on its way at a logout still ends, even over a change made elsewhere', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const hold = deferred();
+    remote.pushHolds = [hold.promise];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'мой'), 'm1');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    remote.writeElsewhere(addTag('movie:550', 'чужой'));
+    store.setRemote(null);
+    store.reset();
+    hold.resolve();
+    await store.idle();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('мой');
+    expect(tagsOf(remote.catalog, 'movie:550')).toContain('чужой');
+  });
 });
 
 describe('refresh', () => {
@@ -447,5 +497,295 @@ describe('reset', () => {
     expect(store.get().sha).toBeNull();
     expect(kv.get('data', null)).toEqual({ items: [], tags: [] });
     expect(kv.get('sha', 'x')).toBeNull();
+  });
+});
+
+describe('reopened', () => {
+  /** Правку сделали и закрыли сайт раньше, чем GitHub ответил на запись. */
+  async function closedWhileSaving(
+    remote: FakeRemote,
+    recipe: Recipe,
+    opts?: { quiet?: boolean },
+  ) {
+    const { store, kv } = setup({ saved: catalog(), savedSha: 's1', remote });
+    remote.pushHolds = [never()];
+    store.change(recipe, 'm1', opts);
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    remote.pushes = [];
+    return { store, kv };
+  }
+
+  it('a change whose save had no time to end is shown at once and sent', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { kv } = await closedWhileSaving(remote, addTag('movie:603', 'мой'));
+    const { store, notes } = reopen(kv, remote);
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
+    expect(store.get().unsaved).toBe(0);
+    await store.refresh();
+    expect(remote.pushes.map((p) => p.message)).toEqual(['m1']);
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('мой');
+    expect(store.get().catalog).toEqual(remote.catalog);
+    expect(notes).toEqual([]);
+  });
+
+  it('the fresh copy is on the screen before the change is sent', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { kv } = await closedWhileSaving(remote, addTag('movie:603', 'мой'));
+    remote.writeElsewhere(addTag('movie:550', 'чужой'));
+    remote.pushHolds = [never()];
+    const { store } = reopen(kv, remote);
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
+    expect(tagsOf(store.get().catalog, 'movie:550')).toContain('чужой');
+    expect(store.get().firstIds).toBeDefined();
+  });
+
+  it('a later mark of another device is not overwritten', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { kv } = await closedWhileSaving(
+      remote,
+      setStatus(matrix(), 'dropped', 'film', now),
+    );
+    const later = new Date(Date.now() + 60_000).toISOString();
+    remote.writeElsewhere(setStatus(matrix(), 'liked', 'film', later));
+    const { store } = reopen(kv, remote);
+    await store.idle();
+    expect(statusOf(remote.catalog, 'movie:603')).toBe('liked');
+    expect(statusOf(store.get().catalog, 'movie:603')).toBe('liked');
+  });
+
+  it('a change GitHub took, though its answer found no page, is not sent twice', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { kv } = await closedWhileSaving(remote, addTag('movie:603', 'мой'));
+    remote.writeElsewhere(addTag('movie:603', 'мой'));
+    const { store } = reopen(kv, remote);
+    await store.idle();
+    expect(remote.pushes).toEqual([]);
+    expect(store.get()).toMatchObject({
+      catalog: remote.catalog,
+      sha: remote.sha,
+      unsaved: 0,
+    });
+  });
+
+  it('changes that failed without the network wait on the device, in their order', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [offline()];
+    const { store: closed, kv } = setup({ saved: catalog(), remote });
+    closed.change(setStatus(matrix(), 'later', 'film', now), 'первая');
+    closed.change(setStatus(matrix(), 'dropped', 'film', now), 'вторая');
+    await closed.idle();
+
+    remote.pullErrors = [offline()];
+    const { store: still, notes } = reopen(kv, remote);
+    await still.idle();
+    expect(statusOf(still.get().catalog, 'movie:603')).toBe('dropped');
+    expect(still.get().unsaved).toBe(2);
+    expect(notes).toEqual(['Нет связи с GitHub']);
+
+    const { store } = reopen(kv, remote);
+    await store.idle();
+    expect(remote.pushes.map((p) => p.message)).toEqual(['первая', 'вторая']);
+    expect(statusOf(remote.catalog, 'movie:603')).toBe('dropped');
+    expect(store.get().unsaved).toBe(0);
+  });
+
+  it('changes made in one millisecond keep their order too', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [offline()];
+    const { store: closed, kv } = setup({ saved: catalog(), remote });
+    const order = ['1', '2', '3', '4', '5', '6'];
+    for (const n of order) closed.change(addTag('movie:603', n), n);
+    await closed.idle();
+    await reopen(kv, remote).store.idle();
+    expect(remote.pushes.map((p) => p.message)).toEqual(order);
+  });
+
+  it('a saved change is not sent again: what undid it elsewhere stays', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store: closed, kv } = setup({ saved: catalog(), remote });
+    closed.change(addTag('movie:603', 'мой'), 'm1');
+    await closed.idle();
+    remote.writeElsewhere(toggleTag('movie:603', 'мой', false));
+    const { store } = reopen(kv, remote);
+    await store.refresh();
+    expect(remote.pushes).toHaveLength(1);
+    expect(tagsOf(store.get().catalog, 'movie:603')).not.toContain('мой');
+  });
+
+  it('a quiet change that fails again is dropped for good, and says nothing', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { kv } = await closedWhileSaving(remote, addTag('movie:603', 'мой'), {
+      quiet: true,
+    });
+    remote.pullErrors = [offline()];
+    const { store, notes } = reopen(kv, remote);
+    await store.idle();
+    expect(store.get().unsaved).toBe(0);
+    expect(notes).toEqual([]);
+    await reopen(kv, remote).store.idle();
+    expect(remote.pushes).toEqual([]);
+  });
+
+  it('after a logout nothing is left to send', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store: out, kv } = await closedWhileSaving(
+      remote,
+      addTag('movie:603', 'мой'),
+    );
+    out.setRemote(null);
+    out.reset();
+    const { store } = reopen(kv, remote);
+    expect(store.get().catalog).toEqual({ items: [], tags: [] });
+    await store.refresh();
+    expect(remote.pushes).toEqual([]);
+    expect(store.get().catalog).toEqual(remote.catalog);
+  });
+
+  it('a change made without a token stays on the device and waits for nobody', async () => {
+    const { store: closed, kv } = setup({ saved: catalog() });
+    closed.change(addTag('movie:603', 'мой'), 'm1');
+    const { store } = reopen(kv, null);
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
+    expect(store.get().unsaved).toBe(0);
+    const remote = new FakeRemote(catalog(), 's1');
+    store.setRemote(remote);
+    await store.idle();
+    expect(remote.pushes).toEqual([]);
+  });
+
+  it('without the token an unsaved change is the device’s own: undone there, it does not return', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [offline()];
+    const { store: closed, kv } = setup({ saved: catalog(), remote });
+    closed.change(addTag('movie:603', 'мой'), 'm1');
+    await closed.idle();
+    const { store } = reopen(kv, null);
+    expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
+    expect(store.get().unsaved).toBe(0);
+    store.change(toggleTag('movie:603', 'мой', false), 'm2');
+    const { store: again } = reopen(kv, null);
+    expect(tagsOf(again.get().catalog, 'movie:603')).not.toContain('мой');
+  });
+
+  it('a save that fails after the token went leaves nothing to send: undone here, it does not return', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const hold = deferred();
+    remote.pushHolds = [hold.promise];
+    remote.pushErrors = [offline()];
+    const { store, kv } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'мой'), 'm1');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    store.setRemote(null);
+    hold.resolve();
+    await store.idle();
+    expect(store.get().unsaved).toBe(0);
+    store.change(toggleTag('movie:603', 'мой', false), 'm2');
+    const { store: next } = reopen(kv, null);
+    expect(tagsOf(next.get().catalog, 'movie:603')).not.toContain('мой');
+  });
+
+  it('a browser that keeps nothing still saves', async () => {
+    const storage = new MemoryStorage();
+    storage.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store } = reopen(createKv('kt.', storage), remote);
+    store.change(addTag('movie:603', 'мой'), 'm1');
+    await store.idle();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('мой');
+    expect(store.get().unsaved).toBe(0);
+  });
+
+  it('a broken queue on the device does not stop the site', async () => {
+    const { kv } = setup({ saved: catalog() });
+    const remote = new FakeRemote(catalog(), 's1');
+    const changes = { before: {}, after: { tags: ['мой'] } };
+    for (const broken of [
+      null,
+      7,
+      { at: now, changes },
+      { message: 'm1', changes },
+      { at: now, message: 'm1' },
+      { at: now, message: 'm1', changes: { before: 'x', after: [7] } },
+    ]) {
+      kv.set(`unsent.${now}`, broken);
+      const { store } = reopen(kv, remote);
+      expect(store.get()).toMatchObject({ catalog: catalog(), unsaved: 0 });
+      await store.idle();
+      expect(remote.pushes).toEqual([]);
+    }
+  });
+});
+
+describe('two tabs', () => {
+  it('the tab left open sends the change of the one closed while saving', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store: closed, kv } = setup({ saved: catalog(), remote });
+    const { store: left } = reopen(kv, remote);
+    remote.pushHolds = [never()];
+    closed.change(addTag('movie:603', 'мой'), 'm1');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    await left.refresh();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('мой');
+    expect(left.get()).toMatchObject({ catalog: remote.catalog, unsaved: 0 });
+  });
+
+  it('the unsaved changes of both outlive them', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store: one, kv } = setup({ saved: catalog(), remote });
+    // Записанное в одной вкладке браузер показывает другой не сразу.
+    const late: Kv = {
+      ...kv,
+      get: (key, fallback) =>
+        key.startsWith('unsent') ? fallback : kv.get(key, fallback),
+    };
+    const { store: two } = reopen(late, remote);
+    remote.pullErrors = [offline(), offline()];
+    one.change(addTag('movie:603', 'a'), 'm1');
+    two.change(addTag('movie:550', 'b'), 'm2');
+    await Promise.all([one.idle(), two.idle()]);
+    const { store } = reopen(kv, remote);
+    await store.idle();
+    expect(tagsOf(remote.catalog, 'movie:603')).toContain('a');
+    expect(tagsOf(remote.catalog, 'movie:550')).toContain('b');
+  });
+
+  it('opened while the other saves, it does not send the change twice', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const hold = deferred();
+    remote.pushHolds = [hold.promise];
+    const { store: one, kv } = setup({ saved: catalog(), remote });
+    one.change(addTag('movie:603', 'мой'), 'm1');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    const { store: two } = reopen(kv, remote);
+    expect(tagsOf(two.get().catalog, 'movie:603')).toContain('мой');
+    await two.idle();
+    hold.resolve();
+    await one.idle();
+    // Второй отправил первым, первый получил 409 и увидел, что правка уже там.
+    expect(remote.version).toBe(2);
+    expect(one.get().catalog).toEqual(remote.catalog);
+    expect(two.get().catalog).toEqual(remote.catalog);
+  });
+
+  it('a change the other tab has sent does not come back over what followed it', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [offline()];
+    const { store: first, kv } = setup({ saved: catalog(), remote });
+    first.change(addTag('movie:603', 'мой'), 'm1');
+    await first.idle();
+    const { store: second } = reopen(kv, remote);
+    await second.idle();
+    second.change(toggleTag('movie:603', 'мой', false), 'm2');
+    await second.idle();
+    first.retry();
+    await first.idle();
+    expect(remote.pushes.map((p) => p.message)).toEqual(['m1', 'm2']);
+    expect(tagsOf(first.get().catalog, 'movie:603')).not.toContain('мой');
+    expect(first.get().unsaved).toBe(0);
   });
 });
