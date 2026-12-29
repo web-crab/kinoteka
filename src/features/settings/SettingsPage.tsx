@@ -99,6 +99,8 @@ export function SettingsPage() {
                 );
               }
               if (signedIn && kinopoisk.trim() !== kinopoiskKeyOf(catalog)) {
+                // Ответы и ошибки прежнего ключа: с новым можно спросить снова.
+                services.queryClient.removeQueries({ queryKey: ['kinopoisk'] });
                 services.catalog.change(
                   setKinopoiskKey(kinopoisk),
                   commitMessage.kinopoisk(kinopoisk.trim() !== ''),

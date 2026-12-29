@@ -1,14 +1,20 @@
-import { skipToken, useInfiniteQuery } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  skipToken,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { Media } from './domain/types';
-import { KinopoiskError } from './kinopoisk/client';
+import { KinopoiskError, type KinopoiskClient } from './kinopoisk/client';
 import {
   mapReviews,
   NO_REVIEWS,
   type Review,
   type ReviewsPage,
 } from './kinopoisk/map';
-import { useKinopoisk } from './sources';
-import { useTitleWindow } from './tmdb/windowQueries';
+import { useKinopoisk, useTmdb } from './sources';
+import type { TmdbClient } from './tmdb/client';
+import { titleOptions, useTitleWindow } from './tmdb/windowQueries';
 
 export type { Review, ReviewsPage } from './kinopoisk/map';
 
@@ -41,6 +47,49 @@ const troubleOf = (error: Error): ReviewsTrouble => ({
 /** Нажали ещё раз, пока ответ в пути: ждать его, а не начинать новый запрос. */
 const ONCE = { cancelRefetch: false };
 
+/** Номер IMDb запрос берёт у окна фильма сам: нажать могут раньше, чем ответит TMDB. */
+const reviewsOptions = (
+  kinopoisk: KinopoiskClient | null,
+  tmdb: TmdbClient | null,
+  media: Media,
+  id: number,
+) =>
+  infiniteQueryOptions({
+    queryKey: ['kinopoisk', 'reviews', media, id],
+    queryFn: kinopoisk
+      ? async ({ client, pageParam }): Promise<ReviewsPage> => {
+          let found = pageParam.id;
+          if (found === null) {
+            const title = titleOptions(tmdb, media, id);
+            const { imdb } = await client.ensureQueryData(title);
+            found = imdb ? await kinopoisk.find(imdb) : null;
+          }
+          if (found === null) return NO_REVIEWS;
+          const { page } = pageParam;
+          return mapReviews(found, page, await kinopoisk.reviews(found, page));
+        }
+      : skipToken,
+    initialPageParam: FIRST,
+    getNextPageParam: (last: ReviewsPage) => last.next,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+function useOptions(media: Media, id: number) {
+  return reviewsOptions(useKinopoisk(), useTmdb(), media, id);
+}
+
+/** Нажатие «Рецензии»: просит первую страницу, если её ещё нет. */
+export function useAskReviews(media: Media, id: number): () => void {
+  const client = useQueryClient();
+  const options = useOptions(media, id);
+  return () => {
+    // Не полагаясь на свежесть: упавшее «Ещё» помечает и пришедшее устаревшим.
+    if (!client.getQueryData(options.queryKey))
+      void client.prefetchInfiniteQuery(options);
+  };
+}
+
 /** Рецензии фильма, готовые к показу. */
 export interface Reviews {
   /** Название фильма; '' — ещё неизвестно. */
@@ -54,54 +103,34 @@ export interface Reviews {
   more: boolean;
   /** Идёт запрос: первый, следующей страницы или повторный. */
   busy: boolean;
-  /** Просит следующую страницу, а после ошибки — то, что не пришло. */
+  /** Просит первую страницу или следующую, а после ошибки — то, что не пришло. */
   ask: () => void;
 }
 
 /**
- * Рецензии Кинопоиска. Зовёт только открытая панель: запросов 500 в сутки, поэтому заранее их не
- * просят, ответ держат до конца сеанса, а упавший запрос повторяет только человек.
+ * Рецензии Кинопоиска. Запросов 500 в сутки, поэтому сам хук не просит ничего и никогда: ни
+ * открытой панелью, ни адресом, ни вернувшейся сетью. Просит только нажатие — `useAskReviews` у
+ * кнопки фильма и `ask` в панели. Ответ держат до конца сеанса.
  */
 export function useReviews(media: Media, id: number): Reviews {
-  const kinopoisk = useKinopoisk();
+  const options = useOptions(media, id);
   const title = useTitleWindow(media, id);
-  const imdb = title.data?.imdb;
-  const answer = useInfiniteQuery({
-    queryKey: ['kinopoisk', 'reviews', imdb],
-    queryFn:
-      kinopoisk && imdb
-        ? async ({ pageParam }) => {
-            const found = pageParam.id ?? (await kinopoisk.find(imdb));
-            if (found === null) return NO_REVIEWS;
-            const { page } = pageParam;
-            return mapReviews(
-              found,
-              page,
-              await kinopoisk.reviews(found, page),
-            );
-          }
-        : skipToken,
-    initialPageParam: FIRST,
-    getNextPageParam: (last: ReviewsPage) => last.next,
-    staleTime: Infinity,
-    retry: false,
-    refetchOnReconnect: false,
-  });
-  const pages = answer.data?.pages;
-  // Номера IMDb у записи нет — искать нечего.
-  const page = pages?.[0] ?? (title.data && !imdb ? NO_REVIEWS : null);
-  const busy = answer.isFetching || (!page && title.isFetching);
-  const error = answer.error ?? (page ? null : title.error);
+  const answer = useInfiniteQuery({ ...options, enabled: false });
+  const { data, error, isFetching: busy } = answer;
   return {
     name: title.data?.item.title ?? '',
-    page,
-    list: pages?.flatMap((p) => p.list) ?? NONE,
-    trouble: !kinopoisk ? NO_KEY : error && !busy ? troubleOf(error) : null,
+    page: data?.pages[0] ?? null,
+    list: data?.pages.flatMap((p) => p.list) ?? NONE,
+    trouble:
+      options.queryFn === skipToken
+        ? NO_KEY
+        : error && !busy
+          ? troubleOf(error)
+          : null,
     more: answer.hasNextPage,
     busy,
     ask: () => {
-      if (title.isError) void title.refetch(ONCE);
-      else if (pages) void answer.fetchNextPage(ONCE);
+      if (data) void answer.fetchNextPage(ONCE);
       else void answer.refetch(ONCE);
     },
   };

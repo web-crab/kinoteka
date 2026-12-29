@@ -1,12 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { MessageSquareText, ThumbsDown, ThumbsUp, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import {
+  useAskReviews,
   useHasReviews,
   useReviews,
   type Review,
@@ -18,21 +19,23 @@ import { CHIP } from '../../shared/ui/OutLink';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
 
-/** «Рецензии» рядом с трейлером. Кинопоиск спрашивает открытая панель, а не кнопка. */
+/** «Рецензии» рядом с трейлером: Кинопоиск спрашивает нажатие, а не открытая панель. */
 export function ReviewsButton(props: { media: Media; id: number }) {
   const navigate = useNavigate();
+  const ask = useAskReviews(props.media, props.id);
   if (!useHasReviews()) return null;
   return (
     <button
       type="button"
-      onClick={() =>
+      onClick={() => {
+        ask();
         void navigate({
           to: '/$media/$id/reviews',
           params: { media: props.media, id: props.id },
           search: true,
           ...STAY,
-        })
-      }
+        });
+      }}
       className={CHIP}
     >
       <MessageSquareText
@@ -198,6 +201,12 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
     props.id,
   );
   const close = useClose();
+  // Пульт начинает с «Закрыть». Когда рецензии уже есть, браузер выбрал бы саму прокрутку: она
+  // длиннее экрана, — и стрелка вниз листала бы мимо кнопок.
+  const cross = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => cross.current?.focus({ preventScroll: true }), []);
+  // Панель открыли адресом: никто ничего не нажимал, и запрос ждёт нажатия здесь.
+  const idle = !page && !busy && !trouble;
   return (
     <Sheet
       label="Рецензии"
@@ -222,6 +231,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             )}
           </div>
           <button
+            ref={cross}
             type="button"
             aria-label="Закрыть"
             onClick={close}
@@ -239,13 +249,13 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             className="m-0 text-base text-mauve-400 not-empty:py-5"
           >
             {!page
-              ? !trouble && 'Спрашиваем Кинопоиск…'
+              ? busy && 'Спрашиваем Кинопоиск…'
               : list.length === 0 && 'Об этом на Кинопоиске пока не писали'}
           </p>
           {list.map((review) => (
             <ReviewCard key={review.id} review={review} />
           ))}
-          {(trouble || more) && (
+          {(trouble || more || idle) && (
             <div className="flex min-h-11 items-center gap-4 py-5">
               {trouble && <TroubleText trouble={trouble} />}
               {/* «Ещё» и «Повторить» — одна кнопка: фокус на ней остаётся. Новая она с каждой
@@ -262,7 +272,9 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
                     ? 'Спрашиваем Кинопоиск…'
                     : trouble
                       ? 'Повторить'
-                      : 'Ещё'}
+                      : page
+                        ? 'Ещё'
+                        : 'Показать рецензии'}
                 </Button>
               )}
             </div>

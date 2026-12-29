@@ -168,6 +168,13 @@ test('the remote goes from the opened reviews down into them and reads one witho
   const collapse = first.getByRole('button', { name: 'Свернуть' });
   await expect(collapse).toBeFocused();
   await expect(collapse).toBeInViewport({ ratio: 1 });
+  // Второй раз рецензии уже есть, и панель длиннее экрана с первого кадра.
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(cross).toBeFocused();
+  await expect(cross).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('ArrowDown');
   // Дальше — остальные, и короткие без кнопки, до конца списка; на крестик не возвращает.
   const more = panel.getByRole('button', { name: 'Ещё' });
   for (

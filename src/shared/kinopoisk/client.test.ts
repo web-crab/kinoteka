@@ -56,6 +56,19 @@ describe('Kinopoisk client', () => {
     await expect(kinopoisk.find('tt1')).rejects.toThrow(message);
   });
 
+  it('a silent Kinopoisk is not waited for forever', async () => {
+    const kinopoisk = createKinopoiskClient({
+      key: 'k',
+      fetch: vi.fn<typeof globalThis.fetch>((_, init) => {
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+        return Promise.reject(new DOMException('', 'TimeoutError'));
+      }),
+    });
+    await expect(kinopoisk.find('tt1')).rejects.toThrow(
+      'Кинопоиск не отвечает',
+    );
+  });
+
   it('no network is said in words too', async () => {
     const kinopoisk = createKinopoiskClient({
       key: 'k',
