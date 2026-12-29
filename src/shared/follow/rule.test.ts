@@ -241,6 +241,22 @@ describe('waiting', () => {
     ]);
   });
 
+  it('seen while the list is open: stays with what is out and says only that', () => {
+    const seen = series(1, { seen: '2026-12-20' });
+    const now = out('2026-12-20');
+    const held = new Set(['tv:1']);
+    const [kept] = waiting(
+      [seen],
+      { 'tv:1': { now, ...next('2027-01-05') } },
+      held,
+    );
+    expect(kept).toMatchObject({ fresh: false, lead: true, out: true });
+    expect(kept!.news).toEqual({ now });
+    // Вышедшего больше нет — среди вышедшего ему не место.
+    const [ahead] = waiting([seen], { 'tv:1': next('2027-01-05') }, held);
+    expect(ahead).toMatchObject({ lead: false, out: false });
+  });
+
   it('counts as out what is new or has nothing ahead', () => {
     const items = [1, 2, 3, 4].map((n) => series(n, { seen: '2026-12-10' }));
     const titles: Record<string, News> = {

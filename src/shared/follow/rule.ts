@@ -64,6 +64,7 @@ export const hasNews = (n: News | undefined): boolean =>
 
 export interface Waiting {
   item: Item;
+  /** У вышедшего (`out`) — только оно: дата следующей серии среди вышедшего сбивала бы. */
   news: News;
   fresh: boolean;
   /** Стоит среди новых: новое или было новым, когда список открыли (`held`). */
@@ -101,9 +102,10 @@ export function waiting(
       const news = newsFor(item, filed);
       if (!news || !hasNews(news) || !follows(item, awaited(filed))) return [];
       const fresh = isNew(item, news);
-      const lead = fresh || !!held?.has(item.id);
-      const out = lead || (!!news.now && !news.next && !news.later);
-      return [{ item, news, fresh, lead, out }];
+      const { now } = news;
+      const lead = fresh || (!!now && !!held?.has(item.id));
+      const out = lead || (!!now && !news.next && !news.later);
+      return [{ item, news: out ? { now } : news, fresh, lead, out }];
     })
     .sort(order);
 }
