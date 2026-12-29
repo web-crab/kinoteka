@@ -113,10 +113,10 @@ const remountDeps = ({ params }: { params: unknown }) => params;
 const ignore = () => {};
 
 /** Начинает загрузку картинки: `<img>` с тем же адресом и CORS (`TmdbImage`) подхватит её. */
-function preloadImage(src: string) {
+function preloadImage(src: string, priority: 'high' | 'low') {
   const img = new Image();
   img.crossOrigin = 'anonymous';
-  img.fetchPriority = 'high';
+  img.fetchPriority = priority;
   img.src = src;
 }
 
@@ -154,9 +154,13 @@ const titleRoute = createRoute({
       services.queryClient
         .query(titleOptions(tmdb, media, id))
         .then(({ backdrop }) => {
-          // Страницу уже открывают: кадр шапки грузится, пока React её рисует, а не после.
-          if (backdrop && !preload)
-            preloadImage(services.backend.imageUrl(backdrop, 'w1280'));
+          // Кадр шапки — вслед за данными. По наведению он уступает постерам, а страницу уже
+          // открывают — грузится первым, пока React её рисует.
+          if (backdrop)
+            preloadImage(
+              services.backend.imageUrl(backdrop, 'w1280'),
+              preload ? 'low' : 'high',
+            );
         })
         .catch(ignore);
     });
