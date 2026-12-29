@@ -1,5 +1,5 @@
 import { Tag } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import { useId, type MouseEvent } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
@@ -53,6 +53,8 @@ function CatalogList(props: {
   const { catalog } = useCatalog();
   const { status, tag, search } = props;
   const kind = kindOf(search);
+  // Списков в документе несколько: под открытым — спрятанные (`Kept`).
+  const ids = useId();
   // Записи всех типов: шапка считает все. В списке тега записи из всех списков, и каждая
   // карточка говорит, из какого она.
   const { cards: all } = useCards(visibleItems(catalog, { status, tag }), {
@@ -66,6 +68,7 @@ function CatalogList(props: {
   return (
     <>
       <ListHead
+        ids={ids}
         tag={tag}
         status={status}
         bare={bare}
@@ -86,11 +89,11 @@ function CatalogList(props: {
             : 'Его удалили или переименовали'}
         </EmptyState>
       ) : (
-        // Панель вкладок типа: их `idPrefix` — `kind`.
+        // Панель вкладок типа: их `idPrefix` — `ids`.
         <div
-          id="kind-panel"
+          id={`${ids}-panel`}
           role="tabpanel"
-          aria-labelledby={`kind-tab-${kind}`}
+          aria-labelledby={`${ids}-tab-${kind}`}
         >
           {cards.length ? (
             <CatalogGrid cards={cards} long />

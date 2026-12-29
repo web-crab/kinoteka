@@ -68,6 +68,8 @@ const tagRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'tag/$tag',
   validateSearch: readList,
+  // Через маршрут, а не из адреса: он меняется раньше, чем страница.
+  beforeLoad: ({ location }) => ({ step: location.state.__TSR_index }),
 });
 
 const searchRoute = createRoute({

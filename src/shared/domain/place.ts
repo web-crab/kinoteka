@@ -30,7 +30,13 @@ export interface FindSearch extends KindSearch {
 export type CatalogPage =
   | { at: 'home' }
   | { at: 'list'; status: Status; search: ListSearch }
-  | { at: 'tag'; tag: string; search: ListSearch }
+  | {
+      at: 'tag';
+      tag: string;
+      search: ListSearch;
+      /** Шаг истории: другой тег на том же шаге — этот, переименованный (`renames`). */
+      step?: number;
+    }
   | { at: 'search'; search: FindSearch }
   | { at: 'top'; search: KindSearch };
 
@@ -116,3 +122,13 @@ export const unfolds = (from: CatalogPage, to: CatalogPage): boolean =>
   to.at === 'search' &&
   from.search.q === to.search.q &&
   kindOf(from.search) === kindOf(to.search);
+
+/** Место страницы каталога: без типа, фильтров, порядка и запроса. */
+export function pathOf(page: CatalogPage): string {
+  if (page.at === 'list') return page.status;
+  return page.at === 'tag' ? `tag/${page.tag}` : page.at;
+}
+
+/** Тег переименовали: новый адрес заменил прежний на том же шаге истории. */
+export const renames = (from: CatalogPage, to: CatalogPage): boolean =>
+  from.at === 'tag' && to.at === 'tag' && from.step === to.step;

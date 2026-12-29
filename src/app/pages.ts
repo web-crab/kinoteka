@@ -82,7 +82,12 @@ function catalogPage(match: AnyRouteMatch | undefined): CatalogPage | null {
     case '/$status':
       return { at: 'list', status: match.params.status, search: match.search };
     case '/tag/$tag':
-      return { at: 'tag', tag: match.params.tag, search: match.search };
+      return {
+        at: 'tag',
+        tag: match.params.tag,
+        search: match.search,
+        step: match.context.step,
+      };
     case '/search':
       return { at: 'search', search: match.search };
     case '/top':

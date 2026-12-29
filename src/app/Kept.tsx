@@ -1,6 +1,5 @@
 import {
   CatchBoundary,
-  deepEqual,
   useElementScrollRestoration,
 } from '@tanstack/react-router';
 import {
@@ -14,6 +13,7 @@ import {
 } from 'react';
 import { cx } from '../shared/lib/cx';
 import { focusLost } from '../shared/lib/useFocusBack';
+import { withPage, type KeptPage } from './keptPages';
 import { PageError } from './PageError';
 import { StartContext, type Start } from './pages';
 
@@ -89,35 +89,14 @@ const KEEPS_LAYOUT =
   CSS.supports('content-visibility', 'hidden');
 
 /**
- * Последняя страница своего вида: пока адрес показывает другую, она спрятана, а не удалена,
- * и «Назад» её не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310). Роутер
- * такого не умеет, поэтому рисует её оболочка, а не маршрут. Держать так стоит только то,
- * куда возвращаются и что дорого рисовать: каталог, похожее и человека.
- *
- * `<Activity>` прячет через `display: none`, и браузер забывает стили и раскладку сотен
- * элементов: на «Назад» он считал бы их заново. Поэтому `display` снимается, а страницу прячет
- * `.kept-under` с `content-visibility: hidden`: та же ширина, вне потока, раскладка цела.
+ * Место страницы. `<Activity>` прячет через `display: none`, и браузер забывает стили и
+ * раскладку сотен элементов: на «Назад» он считал бы их заново. Поэтому `display` снимается, а
+ * страницу прячет `.kept-under` с `content-visibility: hidden`: та же ширина, вне потока,
+ * раскладка цела.
  */
-export function Kept<T>(props: {
-  /** Что показывает адрес; null — другую страницу. */
-  now: T | null;
-  /** Переход, который прокрутку не трогает (`resetScroll: false`): вкладка, порядок. */
-  still(from: T, to: T): boolean;
-  children(page: T): ReactNode;
-}) {
-  const { now } = props;
-  const saved = useElementScrollRestoration({ getElement: () => window });
-  const y = saved?.scrollY ?? 0;
-  const [last, setLast] = useState<{ page: T; start: Start } | null>(
-    now === null ? null : { page: now, start: { y } },
-  );
-  // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
-  if (now !== null && (last === null || !deepEqual(now, last.page))) {
-    const stays = last !== null && props.still(last.page, now);
-    setLast({ page: now, start: stays ? last.start : { y } });
-  }
+function Under(props: { hidden: boolean; children: ReactNode }) {
+  const { hidden } = props;
   const root = useRef<HTMLDivElement>(null);
-  const hidden = now === null;
   // Сразу за `<Activity>`, раньше эффектов раскладки: между ними React возвращает фокус и
   // читает прокрутку, браузер раскладывал бы страницу без списка и забывал его.
   useInsertionEffect(() => {
@@ -140,24 +119,58 @@ export function Kept<T>(props: {
   return (
     <>
       <LetGo shown={!hidden} />
-      {last !== null && (
-        <div ref={root} className={cx(hidden && KEEPS_LAYOUT && 'kept-under')}>
-          <Activity mode={hidden ? 'hidden' : 'visible'}>
-            <Place start={last.start} y={y} />
-            <StartContext value={last.start}>
-              <Focus>
-                {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
-                <CatchBoundary
-                  getResetKey={() => now}
-                  errorComponent={PageError}
-                >
-                  {props.children(last.page)}
-                </CatchBoundary>
-              </Focus>
-            </StartContext>
-          </Activity>
-        </div>
-      )}
+      <div ref={root} className={cx(hidden && KEEPS_LAYOUT && 'kept-under')}>
+        <Activity mode={hidden ? 'hidden' : 'visible'}>
+          {props.children}
+        </Activity>
+      </div>
     </>
   );
+}
+
+/**
+ * Последние страницы своего вида, до `max`: пока адрес показывает другую, они спрятаны, а не
+ * удалены, и «Назад» их не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310).
+ * Роутер такого не умеет, поэтому рисует их оболочка, а не маршрут. Держать так стоит только
+ * то, куда возвращаются и что дорого рисовать: каталог, похожее и человека.
+ */
+export function Kept<T>(props: {
+  /** Что показывает адрес; null — другую страницу. */
+  now: T | null;
+  /** Сколько мест помнить вместе с открытым. */
+  max?: number;
+  /** Место страницы: другой тип, вкладка или запрос — то же место; без него место одно. */
+  pathOf?(page: T): string;
+  /** Другое место, а страница та же: тег переименовали. */
+  moved?(from: T, to: T): boolean;
+  /** Переход, который прокрутку не трогает (`resetScroll: false`): вкладка, порядок. */
+  still(from: T, to: T): boolean;
+  children(page: T): ReactNode;
+}) {
+  const { now, max = 1, pathOf = () => '' } = props;
+  const saved = useElementScrollRestoration({ getElement: () => window });
+  const y = saved?.scrollY ?? 0;
+  const [last, setLast] = useState<readonly KeptPage<T>[]>([]);
+  const path = now === null ? null : pathOf(now);
+  const pages =
+    now === null || path === null
+      ? last
+      : withPage(last, { path, page: now, y }, { ...props, max });
+  if (pages !== last) setLast(pages);
+  return pages.map((p) => (
+    <Under key={p.key} hidden={p.path !== path}>
+      <Place start={p.start} y={y} />
+      <StartContext value={p.start}>
+        <Focus>
+          {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
+          <CatchBoundary
+            getResetKey={() => (p.path === path ? now : null)}
+            errorComponent={PageError}
+          >
+            {props.children(p.page)}
+          </CatchBoundary>
+        </Focus>
+      </StartContext>
+    </Under>
+  ));
 }

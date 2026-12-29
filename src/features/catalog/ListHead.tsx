@@ -23,6 +23,7 @@ import { Filters, OrderMenu } from './ListTools';
 
 /** Типы вкладками, у каждой счётчик; панель рисует `CatalogScreen`. */
 function KindSwitch(props: {
+  ids: string;
   search: ListSearch;
   counts: Record<KindFilter, number>;
 }) {
@@ -30,7 +31,7 @@ function KindSwitch(props: {
   const navigate = useNavigate();
   return (
     <Tabs
-      idPrefix="kind"
+      idPrefix={props.ids}
       label="Тип"
       tabs={KIND_FILTERS.map(([key, name]) => ({
         key,
@@ -59,6 +60,8 @@ function KindSwitch(props: {
  * список тега назван только здесь.
  */
 export function ListHead(props: {
+  /** Начало `id` вкладок типа и их панели. */
+  ids: string;
   /** Тег, чей это список; у списка по статусу — null. */
   tag: string | null;
   status: Status | null;
@@ -103,7 +106,7 @@ export function ListHead(props: {
             ref={types}
             className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
           >
-            <KindSwitch search={search} counts={props.kinds} />
+            <KindSwitch ids={props.ids} search={search} counts={props.kinds} />
           </div>
           <div
             ref={tools}
