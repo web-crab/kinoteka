@@ -1,4 +1,8 @@
-import { deepEqual, useElementScrollRestoration } from '@tanstack/react-router';
+import {
+  CatchBoundary,
+  deepEqual,
+  useElementScrollRestoration,
+} from '@tanstack/react-router';
 import {
   Activity,
   useEffectEvent,
@@ -8,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { focusLost } from '../shared/lib/useFocusBack';
+import { PageError } from './PageError';
 
 /**
  * Ставит прокрутку на место шага истории. Первой на странице, раньше её сеток: роутер делает
@@ -76,7 +81,12 @@ export function Kept<T>(props: {
   return (
     <Activity mode={now === null ? 'hidden' : 'visible'}>
       <Place path={props.pathOf(last)} y={saved?.scrollY ?? 0} />
-      <Focus>{props.children(last)}</Focus>
+      <Focus>
+        {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
+        <CatchBoundary getResetKey={() => now} errorComponent={PageError}>
+          {props.children(last)}
+        </CatchBoundary>
+      </Focus>
     </Activity>
   );
 }

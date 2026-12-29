@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
+import type { Status } from '../shared/domain/types';
 import { cards as cardLinks, renderApp } from '../test/renderApp';
 import type { AppRouter } from './router';
 
@@ -232,6 +233,68 @@ it('the settings are a page: saved, they go one step back, on a direct link — 
   await waitFor(() =>
     expect(at(direct.router)).toMatchObject({ path: '/', step: 0 }),
   );
+});
+
+it('the tab is named after the page on screen, not after one kept under it, «Назад» too', async () => {
+  document.title = 'Кинотека'; // Стоит в index.html.
+  const { user, router } = await renderApp({ path: '/' });
+  const tab = (name: string) =>
+    waitFor(() => expect(document.title).toBe(name));
+  await tab('Кинотека');
+  await user.click(link(/^Топчик \d+$/));
+  await tab('Топчик — Кинотека');
+  await user.click(link(/^Матрица 1999/));
+  await tab('Матрица — Кинотека');
+  const film = await page('Матрица');
+  await user.click(
+    await within(film).findByRole('link', { name: /^Лоренс Фишбёрн/ }),
+  );
+  await tab('Лоренс Фишбёрн — Кинотека');
+  // Список нарисован раньше человека и показан снова, а не создан: он всё равно главный.
+  await user.click(link(/^Топчик \d+$/));
+  await tab('Топчик — Кинотека');
+  back(router);
+  await tab('Лоренс Фишбёрн — Кинотека');
+  back(router);
+  await tab('Матрица — Кинотека');
+  back(router);
+  await tab('Топчик — Кинотека');
+  back(router);
+  await tab('Кинотека');
+});
+
+it('a page that falls leaves the menu and the pages under it; another page and «Назад» clear the error', async () => {
+  // React пишет об ошибке в консоль: здесь она нарочно.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const refresh = () =>
+    screen.findByRole('button', { name: 'Обновить страницу' });
+  const calm = () =>
+    waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Обновить страницу' }),
+      ).toBeNull(),
+    );
+  // Старая версия сайта и статус, которого она не знает.
+  const catalog = fix(structuredClone(fixture));
+  catalog.items.find((i) => i.id === 'movie:550')!.status = 'new' as Status;
+  const { user, router, services } = await renderApp({
+    path: '/liked',
+    catalog,
+  });
+  await user.click(link(/^Пересмотреть \d+$/));
+  expect(await refresh()).toBeVisible();
+  await user.click(link(/^Топчик \d+$/));
+  await calm();
+  const card = link(/^Матрица 1999/);
+  // Ответ TMDB без полей, которых ждёт страница.
+  services.queryClient.setQueryData(['tmdb', 'title', 'movie', 603], {});
+  await user.click(card);
+  expect(await refresh()).toBeVisible();
+  expect(link(/^Напотом \d+$/)).toBeVisible();
+  back(router);
+  await waitFor(() => expect(card).toBeVisible());
+  await calm();
 });
 
 describe('cards are links', () => {

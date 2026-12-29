@@ -17,12 +17,13 @@ import {
 import type { Item, Kind } from '../../shared/domain/types';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { useSimilarList, type SimilarList } from '../../shared/similar';
-import { useTitleFocus } from '../../shared/lib/useFocusBack';
+import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useTitle } from '../../shared/title';
 import type { TitleWindow } from '../../shared/tmdb/window';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { NOTE } from '../../shared/ui/Block';
 import { PLACE } from '../../shared/ui/grid';
+import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { Filters, OrderMenu } from '../catalog/ListTools';
 import { PlaceTitle } from '../catalog/PlaceTitle';
@@ -30,7 +31,7 @@ import { SimilarLead } from './SimilarLead';
 
 /** «Похожее на фильм «Матрица»»: ссылка туда — только название. */
 function Heading({ base }: { base: Item | undefined }) {
-  const ref = useTitleFocus();
+  const ref = usePageFocus<HTMLHeadingElement>();
   return (
     <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
       <PlaceTitle
@@ -138,6 +139,7 @@ export function SimilarPage(props: Page) {
   }
   return (
     <main aria-labelledby="similar-name" className={PLACE}>
+      <TabTitle name={base ? `Похожее на «${base.title}»` : 'Похожее'} />
       <Heading base={base} />
       {body}
     </main>
