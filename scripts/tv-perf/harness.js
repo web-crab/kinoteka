@@ -637,7 +637,7 @@
       });
     }
     countCards();
-    var row = document.querySelector('main [data-row]');
+    var row = onTopPage().querySelector('[data-row]');
     var grid = row && row.parentElement;
     (async function watch() {
       while (going) {
@@ -649,7 +649,13 @@
         if (m.n) bare++;
         bareMax = Math.max(bareMax, m.n);
         if (grid) {
-          var rows = grid.querySelectorAll(':scope > [data-row]');
+          // Спрятанный ряд (`content-visibility`) на экране пустой.
+          var rows = Array.prototype.filter.call(
+            grid.querySelectorAll(':scope > [data-row]'),
+            function (r) {
+              return r.style.contentVisibility !== 'hidden';
+            },
+          );
           if (rows.length) {
             var top = grid.getBoundingClientRect().top;
             var y = function (r) {
@@ -839,6 +845,61 @@
     await settle();
   }
 
+  var pressedChips = function () {
+    return shownAll('[aria-label="Фильтры"] button[aria-pressed="true"]')
+      .length;
+  };
+  /** Держит стрелку: `count` рядов вниз (`way` 1) или вверх (-1), нажатие каждые `pace` мс. */
+  async function walk(count, way, pace) {
+    var moved = [];
+    var late = 0;
+    for (var i = 0; i < count; i++) {
+      var at = document.activeElement.getBoundingClientRect();
+      var next = cardsOnTop()
+        .map(function (a) {
+          return [a, a.getBoundingClientRect()];
+        })
+        .filter(function (c) {
+          var further =
+            way > 0 ? c[1].top > at.bottom - 5 : c[1].bottom < at.top + 5;
+          return further && Math.abs(c[1].left - at.left) < 5;
+        })
+        .sort(function (a, b) {
+          return way * (a[1].top - b[1].top);
+        })[0];
+      if (!next) break;
+      var t = performance.now();
+      next[0].focus({ preventScroll: true });
+      next[0].scrollIntoView({ block: 'center' });
+      await frame();
+      await sleep(0);
+      moved.push(performance.now() - t);
+      watchImgs();
+      await sleep(pace);
+      if (missing().n) late++;
+    }
+    var n = moved.length;
+    moved.sort(function (a, b) {
+      return a - b;
+    });
+    return {
+      rows: n,
+      mid: r1(moved[n >> 1] || -1),
+      worst: r1(moved[n - 1] || -1),
+      late: late,
+    };
+  }
+  /** К числам шага — чем был занят главный поток с `t0`. */
+  function withWork(out, t0) {
+    var s = since(t0);
+    out.longTasks = s.longTasks;
+    out.longMax = s.longMax;
+    out.loafScript = s.script;
+    out.loafStyleLayout = s.styleLayout;
+    out.loafPaint = s.paintCommit;
+    return out;
+  }
+
   // Шаги сценария: какие идут и в каком порядке, говорит steps в stand.json.
   var STEPS = {
     'смена списка': async function () {
@@ -880,7 +941,7 @@
       }
       return out;
     },
-    // Первые два чипа: включить и снять.
+    // Первые два чипа: включить и снять. toChip — когда ответил сам чип.
     фильтр: async function () {
       await goList(lists()[0].st);
       scrollTo(0, 0);
@@ -894,15 +955,22 @@
         };
         if (!chip()) break;
         var was = location.search;
-        out.push(
-          await timed(
-            chip,
-            function () {
-              return location.search !== was;
+        var pressed = pressedChips();
+        var o = await timed(
+          chip,
+          function () {
+            return location.search !== was;
+          },
+          {
+            cards: true,
+            watch: function () {
+              return pressedChips() !== pressed;
             },
-            { cards: true },
-          ),
+          },
         );
+        o.toChip = o.toCard;
+        delete o.toCard;
+        out.push(o);
       }
       return out;
     },
@@ -918,50 +986,43 @@
       var t0 = performance.now();
       cardsInSight()[0].focus();
       await sleep(250);
-      var moved = [];
-      var late = 0;
-      for (var i = 0; i < 12; i++) {
-        var at = document.activeElement.getBoundingClientRect();
-        var next = cardsOnTop()
-          .map(function (a) {
-            return [a, a.getBoundingClientRect()];
-          })
-          .filter(function (c) {
-            return (
-              c[1].top > at.bottom - 5 && Math.abs(c[1].left - at.left) < 5
-            );
-          })
-          .sort(function (a, b) {
-            return a[1].top - b[1].top;
-          })[0];
-        if (!next) break;
-        var t = performance.now();
-        next[0].focus({ preventScroll: true });
-        next[0].scrollIntoView({ block: 'center' });
-        await frame();
-        await sleep(0);
-        moved.push(performance.now() - t);
-        watchImgs();
-        await sleep(250);
-        if (missing().n) late++;
-      }
-      var n = moved.length;
-      moved.sort(function (a, b) {
-        return a - b;
-      });
-      var s = since(t0);
-      return {
-        rows: n,
-        moved: r1(moved[n >> 1] || -1),
-        movedWorst: r1(moved[n - 1] || -1),
-        late: late,
-        images: requests(t0, 'image.tmdb.org').n,
-        longTasks: s.longTasks,
-        longMax: s.longMax,
-        loafScript: s.script,
-        loafStyleLayout: s.styleLayout,
-        loafPaint: s.paintCommit,
-      };
+      var o = await walk(12, 1, 250);
+      return withWork(
+        {
+          rows: o.rows,
+          moved: o.mid,
+          movedWorst: o.worst,
+          late: o.late,
+          images: requests(t0, 'image.tmdb.org').n,
+        },
+        t0,
+      );
+    },
+    // Стрелку держат: 14 рядов вниз по непройденным, потом столько же обратно.
+    'пульт быстро': async function () {
+      await goTop();
+      scrollTo(0, innerHeight * 17);
+      await settle(800);
+      await postersBy(performance.now());
+      var t0 = performance.now();
+      cardsInSight()[0].focus();
+      await sleep(250);
+      var down = await walk(14, 1, 150);
+      var api = requests(t0, 'api.themoviedb.org').n;
+      var up = await walk(14, -1, 150);
+      return withWork(
+        {
+          rows: down.rows,
+          moved: down.mid,
+          movedWorst: down.worst,
+          late: down.late,
+          upRows: up.rows,
+          upMoved: up.mid,
+          upWorst: up.worst,
+          tmdbRequests: api,
+        },
+        t0,
+      );
     },
     'топ-250': function () {
       return timed(topLink, onTop, { cards: true });
@@ -997,6 +1058,37 @@
     'назад в топ': async function () {
       await goTop();
       return [await thereAndBack(0, 6), await thereAndBack(3, 3)];
+    },
+    // «Назад» с одного списка на другой, прокрученный: фильма между ними нет.
+    'назад между списками': async function () {
+      var ls = lists();
+      var a = ls[0].st;
+      var out = [];
+      for (var i = 0; i < 3; i++) {
+        await goList(a);
+        scrollTo(0, innerHeight * 2);
+        await settle(600);
+        if (i % 2) await goTop();
+        else await goList(ls[1].st);
+        scrollTo(0, innerHeight);
+        await settle(600);
+        out.push(
+          await timed(
+            function () {
+              return {
+                click: function () {
+                  history.back();
+                },
+              };
+            },
+            function () {
+              return onList(a);
+            },
+            { cards: true },
+          ),
+        );
+      }
+      return out;
     },
     'назад на главную': async function () {
       await goHome();

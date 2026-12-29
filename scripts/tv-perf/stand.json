@@ -1,38 +1,35 @@
 {
-  "rounds": 4,
+  "rounds": 2,
   "auto": true,
   "steps": [
     "смена списка",
-    "список из глубины",
     "фильтр",
     "топ-250",
     "прокрутка топа",
-    "пульт по топу",
+    "пульт быстро",
+    "назад между списками",
     "назад в топ"
   ],
   "variants": {
-    "a": {
-      "name": "До ускорения",
-      "ref": "e6e6843"
+    "b": {
+      "name": "Основа: ряд заранее, слой у карточки",
+      "ref": "claude/list-speed-lazy-both"
     },
     "k": {
-      "name": "Контроль: копия «до»",
-      "ref": "e6e6843"
+      "name": "Контроль: копия основы",
+      "ref": "claude/list-speed-lazy-both"
     },
-    "b": {
-      "name": "Ускорение"
+    "q": {
+      "name": "Шапка первой, чипы раньше, предзагрузка 200 мс",
+      "ref": "claude/list-speed-quick"
     },
-    "l": {
-      "name": "Ускорение, постеры ленивые",
-      "ref": "claude/list-speed-lazy"
+    "t": {
+      "name": "Три списка в памяти",
+      "ref": "claude/list-speed-three"
     },
-    "g": {
-      "name": "Ускорение, прежняя сетка",
-      "ref": "claude/list-speed-oldgrid"
-    },
-    "c": {
-      "name": "Ускорение, ряд и постеры заранее",
-      "ref": "claude/list-speed-posters-ahead"
+    "s": {
+      "name": "Пройденные ряды остаются",
+      "ref": "claude/list-speed-stay"
     }
   }
 }

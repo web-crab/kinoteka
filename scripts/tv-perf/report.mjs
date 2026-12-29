@@ -101,6 +101,7 @@ console.log(
 // true — чем больше, тем лучше; остальное — чем меньше.
 const HEADLINE = {
   codeToCards: ['код пришёл → карточки', false],
+  toChip: ['нажатие → чип ответил', false],
   toFirst: ['нажатие → новое на экране', false],
   toLastFrame: ['нажатие → последний кадр', false],
   to_title: ['нажатие → заголовок', false],
@@ -111,6 +112,8 @@ const HEADLINE = {
   worstFrame: ['самый долгий кадр', false],
   moved: ['нажатие → новый ряд', false],
   movedWorst: ['нажатие → новый ряд, худшее', false],
+  upMoved: ['обратно, нажатие → ряд', false],
+  upWorst: ['обратно, нажатие → ряд, худшее', false],
   late: ['нажатий с пустыми постерами', false],
 };
 const MORE = {
@@ -129,6 +132,8 @@ const MORE = {
   images: ['разных картинок скачано', false],
   to_lower: ['вся страница фильма', false],
   shift: ['сдвиг карточки, px', false],
+  upRows: ['рядов пройдено обратно', true],
+  tmdbRequests: ['запросов к TMDB', false],
   tmdbSlowest: ['ответ TMDB', false],
 };
 const all = args.includes('--all');
