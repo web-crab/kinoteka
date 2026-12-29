@@ -20,18 +20,19 @@ function trending(kind: KindFilter = 'all', cfg: Partial<Cfg> = {}) {
   return { services, ...renderHook(() => useTrending(kind), { wrapper }) };
 }
 
-it('films and series take turns, each in the order of TMDB; an own title is as the catalog has it', async () => {
+it('two films to a series, each in the order of TMDB, a film of both pages once; an own title is as the catalog has it', async () => {
   const { result, services } = trending();
   expect(result.current.items).toEqual([]);
   await waitFor(() => expect(result.current.pending).toBe(false));
   expect(result.current.items.map((i) => i.id)).toEqual([
     'movie:693134',
-    'tv:90228',
     'movie:603',
-    'tv:94605',
+    'tv:90228',
     'movie:55931',
+    'movie:841',
+    'tv:94605',
   ]);
-  expect(result.current.items[2]).toBe(
+  expect(result.current.items[1]).toBe(
     services.catalog.get().catalog.items.find((i) => i.id === 'movie:603'),
   );
 });

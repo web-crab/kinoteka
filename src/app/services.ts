@@ -1,7 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
-import { readRecent, type Recent } from '../shared/domain/recent';
 import type { Cfg } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
 import { createStore, persistTo, type Store } from '../shared/store/store';
@@ -32,7 +31,6 @@ export interface Services {
   kv: Kv;
   config: Store<Cfg>;
   /** История поиска этого браузера. */
-  recent: Store<Recent>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
@@ -75,8 +73,6 @@ export function createServices(
   const kv = createKv(backend.kvPrefix, opts.storage);
   const config = createStore(readCfg(kv.get<unknown>('cfg', null)));
   persistTo(config, kv, 'cfg');
-  const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
-  persistTo(recent, kv, 'recent');
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;
@@ -147,7 +143,6 @@ export function createServices(
     backend,
     kv,
     config,
-    recent,
     catalog,
     toasts,
     notify,

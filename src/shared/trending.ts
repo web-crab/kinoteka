@@ -5,24 +5,34 @@ import type { Item, KindFilter } from './domain/types';
 import { useTmdb } from './sources';
 import type { TmdbClient } from './tmdb/client';
 import { searchResults } from './tmdb/map';
+import type { TmdbSearchResponse } from './tmdb/types';
 
 const DAY = 24 * 60 * 60 * 1000;
+
+/** Записи страниц подряд; кого TMDB повторяет — один раз. */
+const itemsOf = (...pages: TmdbSearchResponse[]) => [
+  ...new Map(
+    pages.flatMap((p) => searchResults(p).items).map((i) => [i.id, i]),
+  ).values(),
+];
 
 const trendingOptions = (tmdb: TmdbClient | null) =>
   queryOptions({
     queryKey: ['tmdb', 'trending'],
     queryFn: tmdb
       ? async (): Promise<Item[]> => {
-          const [films, series] = (
-            await Promise.all([tmdb.trending('movie'), tmdb.trending('tv')])
-          ).map((answer) => searchResults(answer).items);
-          const places = Math.max(films!.length, series!.length);
-          return Array.from({ length: places }, (_, i) => [
-            films![i],
-            series![i],
-          ])
-            .flat()
-            .filter((item) => item !== undefined);
+          const [first, second, tv] = await Promise.all([
+            tmdb.trending('movie'),
+            tmdb.trending('movie', 2),
+            tmdb.trending('tv'),
+          ]);
+          const films = itemsOf(first, second);
+          const series = itemsOf(tv);
+          const rounds = Math.max(Math.ceil(films.length / 2), series.length);
+          return Array.from({ length: rounds }, (_, i) => [
+            ...films.slice(i * 2, i * 2 + 2),
+            ...series.slice(i, i + 1),
+          ]).flat();
         }
       : skipToken,
     // Список недели: чаще раза в день спрашивать незачем.
@@ -31,9 +41,9 @@ const trendingOptions = (tmdb: TmdbClient | null) =>
   });
 
 /**
- * Что на этой неделе популярно на TMDB, для поиска без запроса. Фильмы и сериалы спрашиваются
- * порознь, по двадцать, и идут через один: в общем списке TMDB ещё и люди, и типам досталось бы
- * по нескольку записей. Своя запись — такая, как в каталоге.
+ * Тренды недели TMDB, для поиска без запроса: сорок фильмов и двадцать сериалов, два фильма
+ * на сериал (решение пользователя 29.12.2026). Общий список TMDB не подходит: в нём ещё и
+ * люди, а доли случайны. Своя запись — такая, как в каталоге.
  */
 export function useTrending(kind: KindFilter): {
   items: readonly Item[];

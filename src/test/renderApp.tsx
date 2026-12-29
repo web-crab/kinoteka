@@ -26,8 +26,6 @@ export const TEST_CFG: Cfg = {
 interface Seed {
   catalog?: Catalog;
   cfg?: Partial<Cfg>;
-  /** Недавнее в поиске, как лежит под kt-dev.recent. */
-  recent?: unknown;
   /** 'cdn' — тестам, которые читают адреса картинок; jsdom их не грузит. */
   images?: 'cdn' | 'local';
   /** Кэш запросов и память на диске (idb-keyval, его подменяет тест). */
@@ -42,9 +40,6 @@ export function createTestServices(seed: Seed = {}) {
   storage.setItem('kt-dev.data', JSON.stringify(catalog));
   storage.setItem('kt-dev.sha', JSON.stringify('fake-1'));
   seedFakeRemote(storage, catalog);
-  if (seed.recent !== undefined) {
-    storage.setItem('kt-dev.recent', JSON.stringify(seed.recent));
-  }
   const backend = createFakeBackend({
     storage,
     images: seed.images ?? 'local',

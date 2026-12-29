@@ -31,6 +31,10 @@ export function devDataDir(root: string): string {
 export const answerFile = (path: string) =>
   `${path.slice(1).replaceAll('/', '-')}.json.gz`;
 
+/** Где в снимке страница трендов недели: в адресе TMDB её номер — параметр. */
+export const trendingPath = (media: string, page: number) =>
+  `/trending/${media}/week${page > 1 ? `/${page}` : ''}`;
+
 /** Что известно о фильме или человеке, чьего полного ответа в снимке нет. */
 export interface Stubs {
   /** «movie/603» → запись, какой она стоит в списках TMDB. */
@@ -89,14 +93,12 @@ function search(stubs: Stubs, path: string, params: URLSearchParams) {
   return pageOf(found, params);
 }
 
-/** Снимок собран раньше, чем в нём появилось популярное недели: вместо него — популярное снимка. */
-const popular = (stubs: Stubs, media: string) => ({
-  results: Object.entries(stubs.titles)
+/** Снимок собран раньше, чем в нём появились тренды недели: вместо них — популярное снимка. */
+const popular = (stubs: Stubs, media: string) =>
+  Object.entries(stubs.titles)
     .filter(([key]) => key.startsWith(`${media}/`))
     .map(([, t]) => ({ ...t, media_type: media }))
-    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-    .slice(0, PAGE),
-});
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
 
 /**
  * Страница похожего просит не дальше пятой страницы, а в снимке только первая: дальше идут
@@ -175,9 +177,13 @@ export function devAnswers(dir: string) {
     }
     const trending = /^\/trending\/(movie|tv)\/week$/.exec(asked);
     if (trending) {
-      const file = join(dir, 'tmdb', answerFile(asked));
+      const media = trending[1]!;
+      const page = Number(url.searchParams.get('page') ?? 1);
+      const file = join(dir, 'tmdb', answerFile(trendingPath(media, page)));
       if (existsSync(file)) return gunzipSync(await readFile(file));
-      return JSON.stringify(popular(readStubs(), trending[1]!));
+      return JSON.stringify(
+        pageOf(popular(readStubs(), media), url.searchParams),
+      );
     }
     if (!/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked))
       return null;

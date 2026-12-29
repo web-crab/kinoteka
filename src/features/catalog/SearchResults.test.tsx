@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const region = (name: string) => screen.getByRole('region', { name });
 
-it('a person opens one step deep; «Назад» returns the query, the person is no recent title', async () => {
+it('a person opens one step deep; «Назад» returns the query', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'ривз');
   const people = await screen.findByRole('region', { name: 'Люди' });
@@ -30,8 +30,6 @@ it('a person opens one step deep; «Назад» returns the query, the person i
   act(() => router.history.back());
   await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
   expect(searchbox()).toHaveValue('ривз');
-  await user.click(screen.getByRole('button', { name: 'Очистить' }));
-  expect(screen.queryByRole('region', { name: 'Недавно открытые' })).toBeNull();
 });
 
 it('fast typing shows results of the last query only', async () => {

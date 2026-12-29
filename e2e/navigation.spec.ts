@@ -105,18 +105,13 @@ test('search page: «Назад» from a title and from a list returns to the qu
   await expect(field).toHaveValue('форрест');
   await expect(forrest).toBeVisible();
 
-  // Перезагрузка сохраняет историю, а из адреса — поиск с его запросом.
+  // Перезагрузка сохраняет поиск с его запросом: он в адресе.
   await page.reload();
   await expect(field).toHaveValue('форрест');
   await expect(forrest).toBeVisible();
   await clearField.click();
   await expect(
     main.getByRole('heading', { level: 2, name: 'Поиск', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('region', { name: 'Недавно открытые' })
-      .getByRole('link', { name: /^Форрест Гамп/ }),
   ).toBeVisible();
 });
 

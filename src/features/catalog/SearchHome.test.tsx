@@ -1,30 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import type { Item } from '../../shared/domain/types';
 import { renderApp } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
-const main = () => screen.getByRole('main');
 const tab = (name: string) => screen.getByRole('link', { name });
 const heading = (name: string) =>
   screen.queryByRole('heading', { level: 2, name });
-
-const matrix: Item = {
-  id: 'movie:603',
-  tmdb: 603,
-  media: 'movie',
-  kind: 'film',
-  title: 'Матрица',
-  orig: 'The Matrix',
-  year: '1999',
-  poster: '',
-};
-
-function stored(storage: Storage) {
-  return JSON.parse(storage.getItem('kt-dev.recent') ?? 'null') as {
-    titles: Item[];
-  } | null;
-}
 
 it('a click on the field opens the search page: «Поиск», no list current', async () => {
   const { user, router } = await renderApp({ path: '/liked' });
@@ -33,7 +14,6 @@ it('a click on the field opens the search page: «Поиск», no list current'
   expect(heading('Поиск')).toBeVisible();
   expect(tab('Топчик 3')).not.toHaveAttribute('aria-current');
   expect(screen.getByRole('tab', { name: 'Всё' })).toBeVisible();
-  // Недавних нет — и теги выбирать не из чего.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
 });
 
@@ -51,43 +31,11 @@ it('focus alone does not open the search', async () => {
   expect(heading('Поиск')).toBeNull();
 });
 
-const matrixCard = () =>
-  within(screen.getByRole('region', { name: 'Добавлено' })).getByRole('link', {
-    name: /^Топчик Матрица 1999(,| |$)/,
-  });
-
-it('a title opened from the results is a recent one; nothing goes to the data file', async () => {
-  const { user, storage, services, backend } = await renderApp();
-  await user.type(searchbox(), 'мат');
-  await user.click(matrixCard());
-  expect(stored(storage)?.titles.map((t) => t.id)).toEqual(['movie:603']);
-  await services.catalog.idle();
-  expect(backend.remote.log()).toEqual([]);
-});
-
-it('a title opened from a list is no recent title: only those opened from the search are', async () => {
-  const { user, storage } = await renderApp({ path: '/liked' });
-  await user.click(
-    within(main()).getByRole('link', { name: /^Матрица 1999(,| |$)/ }),
-  );
-  expect(await screen.findByRole('heading', { name: 'Матрица' })).toBeVisible();
-  expect(stored(storage)?.titles ?? []).toEqual([]);
-});
-
-it('the popular titles stand under the recent ones; a type with none of the recent hides them', async () => {
-  const { user } = await renderApp({
-    path: '/search',
-    recent: { titles: [matrix] },
-  });
-  const recent = () =>
-    screen.queryByRole('region', { name: 'Недавно открытые' });
-  const popular = await screen.findByRole('region', {
-    name: 'Популярное на этой неделе',
-  });
-  expect(
-    within(recent()!).getByRole('link', { name: /Матрица/ }),
-  ).toBeVisible();
+it('the trends of the week stand there before a query, and the type narrows them', async () => {
+  const { user } = await renderApp({ path: '/search' });
+  const trending = await screen.findByRole('region', { name: 'На слуху' });
+  expect(within(trending).getByRole('link', { name: /Матрица/ })).toBeVisible();
   await user.click(screen.getByRole('tab', { name: 'Мультсериалы' }));
-  expect(recent()).toBeNull();
-  expect(within(popular).getAllByRole('link')).toHaveLength(1);
+  expect(within(trending).queryByRole('link', { name: /Матрица/ })).toBeNull();
+  expect(within(trending).getByRole('link', { name: /Аркейн/ })).toBeVisible();
 });

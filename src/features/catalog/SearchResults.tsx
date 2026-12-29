@@ -1,12 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useCfg, useRecent } from '../../app/context';
+import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { readFind } from '../../shared/domain/place';
-import { addTitle } from '../../shared/domain/recent';
 import type { Card } from '../../shared/domain/card';
-import type { Item } from '../../shared/domain/types';
 import { useColumns } from '../../shared/lib/useColumns';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
@@ -67,11 +65,7 @@ const WIDEST = 5;
  * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает. Раскрыт ли ряд, держит
  * адрес: после «Назад» страница той же высоты, и прокрутка попадает на место.
  */
-function OwnRow(props: {
-  cards: readonly Card[];
-  all: boolean;
-  onOpen(item: Item): void;
-}) {
+function OwnRow(props: { cards: readonly Card[]; all: boolean }) {
   const { cards, all } = props;
   const navigate = useNavigate();
   const [columns, grid] = useColumns();
@@ -81,16 +75,11 @@ function OwnRow(props: {
   return (
     <>
       {all ? (
-        <CatalogGrid cards={cards} onOpen={props.onOpen} long />
+        <CatalogGrid cards={cards} long />
       ) : (
         <div ref={grid} className={GRID}>
           {cards.slice(0, row).map((c) => (
-            <TitleCard
-              key={c.item.id}
-              card={c}
-              sizes={GRID_SIZES}
-              onOpen={props.onOpen}
-            />
+            <TitleCard key={c.item.id} card={c} sizes={GRID_SIZES} />
           ))}
         </div>
       )}
@@ -124,8 +113,6 @@ export function SearchResults(props: {
   all: boolean;
 }) {
   const hasKey = useCfg().tmdb !== '';
-  const [, setRecent] = useRecent();
-  const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   const { search } = props;
   const { query, current, people } = search;
   const own = useCards(search.own, { status: true }).cards;
@@ -145,7 +132,7 @@ export function SearchResults(props: {
     tmdb = (
       <SearchBlock title="Все результаты">
         {found.length ? (
-          <CatalogGrid cards={found} onOpen={opened} />
+          <CatalogGrid cards={found} />
         ) : (
           // Первая страница из одних своих записей молчит: под ней «Ещё».
           !search.more && (
@@ -173,7 +160,7 @@ export function SearchResults(props: {
     <>
       {own.length > 0 && (
         <SearchBlock title="Добавлено">
-          <OwnRow cards={own} all={props.all} onOpen={opened} />
+          <OwnRow cards={own} all={props.all} />
         </SearchBlock>
       )}
       {people.length > 0 && (

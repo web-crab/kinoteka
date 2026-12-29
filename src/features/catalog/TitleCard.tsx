@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
-import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
@@ -72,8 +71,6 @@ export function TitleCard(props: {
    * ещё посмотреть. Под указателем и в фокусе светлеет.
    */
   dimSeen?: boolean;
-  /** Зовётся, когда карточка открывает запись: поиск помнит, что открывали. */
-  onOpen?(item: Item): void;
 }) {
   const { card } = props;
   // На постере вопрос «Убрать вместе с тегами?» (`CardCorner`).
@@ -104,7 +101,6 @@ export function TitleCard(props: {
           dimmed &&
             'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 focus-visible:opacity-100 focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]',
         )}
-        onOpen={() => props.onOpen?.(item)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={CARD_NAME}>{item.title}</span>{' '}

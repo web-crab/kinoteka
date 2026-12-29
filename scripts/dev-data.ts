@@ -9,7 +9,12 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { answerFile, devDataDir, type Stubs } from '../vite-plugins/devData';
+import {
+  answerFile,
+  devDataDir,
+  trendingPath,
+  type Stubs,
+} from '../vite-plugins/devData';
 import { unseal, type SealedBox } from '../src/shared/crypto/seal';
 import { DEFAULT_REPO } from '../src/shared/domain/labels';
 import type { Media } from '../src/shared/domain/types';
@@ -225,9 +230,13 @@ await each('Фильмы и сериалы', titles, async (title) => {
   }
 });
 
-for (const media of ['movie', 'tv'] as const) {
-  const raw = await take<TmdbSearchResponse>(`/trending/${media}/week`, () =>
-    tmdb.trending(media),
+for (const [media, page] of [
+  ['movie', 1],
+  ['movie', 2],
+  ['tv', 1],
+] as const) {
+  const raw = await take<TmdbSearchResponse>(trendingPath(media, page), () =>
+    tmdb.trending(media, page),
   );
   for (const t of raw?.results ?? []) keepTitle(t, media);
 }
