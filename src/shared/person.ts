@@ -1,5 +1,5 @@
 import { useCatalog } from '../app/context';
-import type { Awards, PersonAward } from './domain/awards';
+import { personLaurels, type Awards, type PersonAward } from './domain/awards';
 import { bornText, type Born } from './domain/person';
 import type { Item } from './domain/types';
 import { useMemory } from './memory/queries';
@@ -95,8 +95,8 @@ export interface PersonAwardView {
 /** «Оскары», «Эмми» и «Глобусы» человека, из памяти. */
 export function usePersonAwards(person: PersonWindow): PersonAwardView[] {
   const { memory } = useMemory();
-  if (!memory || !person.imdb) return [];
-  return memory.personAwards(person.imdb).map((award) => ({
+  if (!memory) return [];
+  return memory.personAwards(person.id).map((award) => ({
     award,
     item: award.work
       ? person.known[`${award.work.media}:${award.work.tmdb}`]
@@ -104,8 +104,17 @@ export function usePersonAwards(person: PersonWindow): PersonAwardView[] {
   }));
 }
 
-/** Для карточки человека: его награды одним числом, из памяти, по номеру TMDB. */
-export function usePersonLaurels(): (id: number) => Awards | null {
+/** Человек и его награды одним числом; null — их нет. */
+export interface PersonCardView {
+  person: PersonRef;
+  awards: Awards | null;
+}
+
+/** Люди карточками, награды из памяти: на карточке столько же, сколько на странице человека. */
+export function usePersonCards(people: readonly PersonRef[]): PersonCardView[] {
   const { memory } = useMemory();
-  return (id) => memory?.personLaurels(id) ?? null;
+  return people.map((person) => ({
+    person,
+    awards: memory && personLaurels(memory.personAwards(person.id)),
+  }));
 }

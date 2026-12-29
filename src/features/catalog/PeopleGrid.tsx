@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useColumns } from '../../shared/lib/useColumns';
-import { usePersonLaurels } from '../../shared/person';
+import { usePersonCards } from '../../shared/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { PEOPLE } from '../../shared/ui/grid';
@@ -16,26 +16,25 @@ export function PeopleGrid(props: {
   /** Только один ряд (люди в поиске, над его фильмами). */
   row?: boolean;
 }) {
-  const { people } = props;
-  const laurelsOf = usePersonLaurels();
+  const cards = usePersonCards(props.people);
   const [columns, grid] = useColumns();
   const [all, setAll] = useState(false);
   const id = useId();
   // Все, пока сетка не измерена.
-  let rows = people.length;
+  let rows = cards.length;
   if (columns) rows = props.row ? columns : Math.max(2 * columns, 6);
-  const shown = all ? people : people.slice(0, rows);
+  const shown = all ? cards : cards.slice(0, rows);
   return (
     <>
       <div ref={grid} id={id} className={PEOPLE}>
-        {shown.map((p) => (
-          <PersonCard key={p.id} person={p} awards={laurelsOf(p.id)} />
+        {shown.map(({ person, awards }) => (
+          <PersonCard key={person.id} person={person} awards={awards} />
         ))}
       </div>
-      {people.length > rows && (
+      {cards.length > rows && (
         <FoldButton
           open={all}
-          count={people.length}
+          count={cards.length}
           controls={id}
           onClick={() => setAll(!all)}
         />

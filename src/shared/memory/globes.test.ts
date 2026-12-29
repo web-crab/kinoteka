@@ -108,6 +108,7 @@ test('the file: by TMDB id, films and series apart, a title TMDB does not know l
         e(3, true, 'Музыка'),
       ],
       links,
+      new Map(),
     ),
   ).toEqual({
     cats: ['Песня', 'Музыка'],
@@ -118,20 +119,25 @@ test('the file: by TMDB id, films and series apart, a title TMDB does not know l
 test("a person's prizes: with the title's key, without one TMDB does not know; two alike are one", () => {
   const links: Links = new Map([[1, { media: 'tv', tmdb: 1399 }]]);
   const e = { won: true, category: 'Режиссёр', year: 2016, people: [5, 6] };
-  const { titles, people } = packPrizes(
+  const { titles, persons } = packPrizes(
     [
       { ...e, imdb: 1 },
       { ...e, imdb: 1 },
       { ...e, imdb: 2, won: false, people: [5] },
     ],
     links,
+    new Map([
+      [5, 2975],
+      [6, null],
+    ]),
   );
   expect(titles).toEqual({ t1399: [[0, 0], []] });
-  expect(readPersonPrizes(people![5]!)).toEqual([
+  expect(readPersonPrizes(persons![2975]!)).toEqual([
     { cat: 0, won: true, year: 2016, work: 't1399' },
     { cat: 0, won: false, year: 2016, work: '' },
   ]);
-  expect(readPersonPrizes(people![6]!)).toHaveLength(1);
+  // Второго TMDB не знает: на сайте ему негде стоять.
+  expect(Object.keys(persons!)).toEqual(['2975']);
 });
 
 test('a title linked by hand needs no IMDb number', () => {
@@ -140,7 +146,7 @@ test('a title linked by hand needs no IMDb number', () => {
     [[{ page, name: page, won: true, category: 'Мини-сериал', people: [] }]],
     () => undefined,
   );
-  expect(packPrizes(entries, new Map()).titles).toEqual({
+  expect(packPrizes(entries, new Map(), new Map()).titles).toEqual({
     t113988: [[0], []],
   });
 });
@@ -160,7 +166,7 @@ test("last month's Globes stay when the new ones failed or lost their titles", (
   expect(keepPrizes(next, undefined)).toBe(next);
   expect(keepPrizes(null, undefined)).toBeUndefined();
   // Пропали люди, а фильмы на месте.
-  const withPeople = { ...prize(10), people: { 5: '0+2016' } };
+  const withPeople = { ...prize(10), persons: { 5: '0+2016' } };
   expect(keepPrizes(prize(10), withPeople)).toBe(withPeople);
   expect(keepPrizes(withPeople, last)).toBe(withPeople);
 });

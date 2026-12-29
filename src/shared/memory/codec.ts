@@ -187,7 +187,7 @@ export function unpackTitles(p: PackedTitles): TitleTable {
 }
 
 /** Строка таблицы по номеру TMDB, делением пополам; -1 — такого номера в ней нет. */
-export function rowOf(table: Pick<TitleTable, 'ids'>, id: number): number {
+export function rowOf(table: TitleTable, id: number): number {
   const { ids } = table;
   let lo = 0;
   let hi = ids.length - 1;
@@ -246,8 +246,9 @@ export const readPersonPrizes = (words: string): PersonPrize[] =>
     work: m[4] ?? '',
   }));
 
-/** 68646 → «tt0068646». */
-export const imdbId = (n: number): string => `tt${String(n).padStart(7, '0')}`;
+/** 68646 → «tt0068646»; у человека — «nm0000401». */
+export const imdbId = (n: number, kind: 'tt' | 'nm' = 'tt'): string =>
+  `${kind}${String(n).padStart(7, '0')}`;
 
 /** «tt0068646» → 68646; null — номер человека или что-то другое. */
 export function imdbNumber(id: string | undefined): number | null {

@@ -46,7 +46,6 @@ import {
   type PrizeEntry,
 } from '../src/shared/memory/globes.ts';
 import {
-  awardedPeople,
   buildMemoryFile,
   fillTop,
   findOnTmdb,
@@ -307,23 +306,15 @@ if (noTmdb) {
   );
 }
 
-const last = (
-  existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
-) as Partial<MemoryFile>;
-const kinds = {
-  oscars: keepPrizes(oscars && packPrizes(oscars, links), last.oscars),
-  globes: keepPrizes(globes && packPrizes(globes, links), last.globes),
-  emmys: keepPrizes(
-    emmys.entries.length ? packPrizes(ofPeople, links) : null,
-    last.emmys,
+// Люди с наградами: спрашиваем так же, раз, а кого TMDB не знал — каждый месяц.
+const awarded = new Set(
+  [...(oscars ?? []), ...(globes ?? []), ...ofPeople].flatMap(
+    (e) => e.people ?? [],
   ),
-};
-
-// Люди с наградами: карточка в составе и в поиске знает только номер TMDB.
-const awarded = awardedPeople(kinds);
+);
 if (!noTmdb) {
-  const strangers = awarded.filter((nm) => !people.get(nm));
-  const asked = await linkAll(
+  const strangers = [...awarded].filter((nm) => !people.get(nm));
+  const answer = await linkAll(
     strangers.map((imdb) => ({ imdb })),
     people,
     (p) => findPerson(p.imdb, key, fetch),
@@ -331,17 +322,24 @@ if (!noTmdb) {
   saveLinks();
   const unknown = strangers.filter((nm) => people.get(nm) === null).length;
   console.log(
-    `Люди с наградами: ${awarded.length}, спрошено ${asked.asked}, TMDB не знает ${unknown}, не ответил ${asked.failed}, ${took()}`,
+    `Люди с наградами: ${awarded.size}, спрошено ${answer.asked}, TMDB не знает ${unknown}, не ответил ${answer.failed}, ${took()}`,
   );
 }
 
+const last = (
+  existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
+) as Partial<MemoryFile>;
 const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
   links,
   episodes,
-  ...kinds,
-  people,
+  oscars: keepPrizes(oscars && packPrizes(oscars, links, people), last.oscars),
+  globes: keepPrizes(globes && packPrizes(globes, links, people), last.globes),
+  emmys: keepPrizes(
+    emmys.entries.length ? packPrizes(ofPeople, links, people) : null,
+    last.emmys,
+  ),
   tops,
 });
 const text = JSON.stringify(file);

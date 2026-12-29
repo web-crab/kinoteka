@@ -4,7 +4,7 @@
 import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
-import { tmdbFind, type Links, type PeopleLinks } from './links.ts';
+import { tmdbFind, type Links } from './links.ts';
 import type { PrizesFile } from './globes.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
@@ -84,19 +84,9 @@ export async function askWikidata(
   return r.text();
 }
 
-/** Номера IMDb всех, у кого в памяти есть награды, каждый один раз. */
-export function awardedPeople(
-  prizes: Pick<MemoryFile, 'oscars' | 'globes' | 'emmys'>,
-): number[] {
-  const files = [prizes.oscars, prizes.emmys, prizes.globes];
-  return [
-    ...new Set(files.flatMap((f) => Object.keys(f?.people ?? {}).map(Number))),
-  ];
-}
-
 /**
  * Файл памяти из собранного, по номерам TMDB: чего TMDB не знает, тому на сайте места нет.
- * Две записи или два человека IMDb на одном номере TMDB (редко): остаётся первый.
+ * Две записи IMDb на одном номере TMDB (редко): остаётся первая.
  */
 export function buildMemoryFile(parts: {
   date: string;
@@ -107,7 +97,6 @@ export function buildMemoryFile(parts: {
   oscars?: PrizesFile;
   globes?: PrizesFile;
   emmys?: PrizesFile;
-  people: PeopleLinks;
   tops: MemoryFile['tops'];
 }): MemoryFile {
   const rows: Record<Media, Map<number, TitleRow>> = {
@@ -135,11 +124,6 @@ export function buildMemoryFile(parts: {
     }
     rows[link.media].set(link.tmdb, row);
   }
-  const people: Record<string, number> = {};
-  for (const nm of awardedPeople(parts)) {
-    const id = parts.people.get(nm);
-    if (id) people[id] ??= nm;
-  }
   return {
     v: 3,
     date: parts.date,
@@ -150,7 +134,6 @@ export function buildMemoryFile(parts: {
     ...(parts.oscars && { oscars: parts.oscars }),
     ...(parts.globes && { globes: parts.globes }),
     ...(parts.emmys && { emmys: parts.emmys }),
-    people,
     tops: parts.tops,
   };
 }

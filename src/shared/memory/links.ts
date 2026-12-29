@@ -167,8 +167,7 @@ export async function findPerson(
   key: string,
   send: typeof fetch,
 ): Promise<number | null> {
-  const id = `nm${String(nm).padStart(7, '0')}`;
-  const body = (await tmdbFind(id, key, send)) as {
+  const body = (await tmdbFind(imdbId(nm, 'nm'), key, send)) as {
     person_results?: { id: number }[];
   };
   return body.person_results?.[0]?.id ?? null;
