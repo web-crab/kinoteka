@@ -22,7 +22,15 @@ export function memoryOptions(
     queryKey: ['memory', github ? repo : ''],
     queryFn: async (): Promise<Memory | null> =>
       github
-        ? readThrough(disk, DAY, (known) => github.imdb(known), readMemory)
+        ? readThrough(
+            disk,
+            DAY,
+            (known) => github.imdb(known),
+            readMemory,
+          ).then(
+            (read) => read.value,
+            () => null,
+          )
         : null,
     staleTime: DAY,
     // В памяти функции и Map на сотни тысяч записей: вглубь её не сравнивают.

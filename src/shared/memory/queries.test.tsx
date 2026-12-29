@@ -106,7 +106,15 @@ it('no network: the copy on the disk; nothing at all: no memory', async () => {
 });
 
 it('no file in the data repo, or a broken one: no memory', async () => {
-  expect(await fetchMemory(githubWith(async () => null))).toBeNull();
+  const disk = inMemoryDisk();
+  await disk.write({ sha: 's1', checked: 0, text: TEXT });
+  expect(
+    await fetchMemory(
+      githubWith(async () => null),
+      disk,
+    ),
+  ).toBeNull();
+  expect(await disk.read()).toBeUndefined();
   const broken = githubWith(async () => ({ sha: 's', text: 'not json' }));
   expect(await fetchMemory(broken)).toBeNull();
 });

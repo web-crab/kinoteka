@@ -7,13 +7,11 @@ import { followOptions } from './queries';
 
 const HOUR = 60 * 60 * 1000;
 
-const file = (date: string): FollowFile => ({
+const OLD: FollowFile = {
   v: 1,
-  date,
   titles: { 'movie:603': { later: { kind: 'film' } } },
-});
-const OLD = file('2026-12-24');
-const NEW = file('2026-12-25');
+};
+const NEW: FollowFile = { v: 1, titles: {} };
 
 const githubWith = (follow: GithubClient['follow']): GithubClient => ({
   pull: vi.fn(),
@@ -32,48 +30,13 @@ const diskWith = async (ago: number, text = JSON.stringify(OLD)) => {
 };
 
 describe('followOptions', () => {
-  it('a copy younger than six hours: GitHub is not asked', async () => {
-    const github = githubWith(async () => ({ sha: 's2', text: '{}' }));
-    await expect(
-      fetchFollow(github, await diskWith(5 * HOUR)),
-    ).resolves.toEqual(OLD);
-    expect(github.follow).not.toHaveBeenCalled();
-  });
-
-  it('after six hours the same sha keeps the copy and marks it checked', async () => {
-    const disk = await diskWith(7 * HOUR);
-    const github = githubWith(async (known) => ({ sha: known!, text: null }));
-    await expect(fetchFollow(github, disk)).resolves.toEqual(OLD);
-    expect(github.follow).toHaveBeenCalledWith('s1');
-    expect((await disk.read())?.checked).toBeGreaterThan(Date.now() - 1000);
-  });
-
-  it('a new sha puts the new text on the disk', async () => {
-    const disk = await diskWith(7 * HOUR);
-    const text = JSON.stringify(NEW);
-    const github = githubWith(async () => ({ sha: 's2', text }));
-    await expect(fetchFollow(github, disk)).resolves.toEqual(NEW);
-    expect(await disk.read()).toMatchObject({ sha: 's2', text });
-  });
-
-  it('no file in the data repo: nothing, and the copy is dropped', async () => {
-    const disk = await diskWith(7 * HOUR);
-    await expect(
-      fetchFollow(
-        githubWith(async () => null),
-        disk,
-      ),
-    ).resolves.toBeNull();
-    expect(await disk.read()).toBeUndefined();
-  });
-
   it('no network: the copy on the disk; nothing saved: an error, to ask again', async () => {
     const offline = githubWith(async () => {
       throw new Error('Нет связи с GitHub');
     });
     await expect(
       fetchFollow(offline, await diskWith(7 * HOUR)),
-    ).resolves.toEqual(OLD);
+    ).resolves.toMatchObject({ value: OLD });
     await expect(fetchFollow(offline)).rejects.toThrow('Нет связи с GitHub');
   });
 
@@ -88,10 +51,10 @@ describe('followOptions', () => {
         return { sha: 's2', text: JSON.stringify(NEW) };
       });
       const fetch = () => client.fetchQuery(followOptions(github, disk, 'x/y'));
-      await expect(fetch()).resolves.toEqual(OLD);
+      await expect(fetch()).resolves.toMatchObject({ value: OLD });
       online = true;
       vi.advanceTimersByTime(10 * 60 * 1000);
-      await expect(fetch()).resolves.toEqual(NEW);
+      await expect(fetch()).resolves.toMatchObject({ value: NEW });
       expect(github.follow).toHaveBeenCalledTimes(2);
       vi.advanceTimersByTime(10 * 60 * 1000);
       await fetch();
@@ -101,14 +64,7 @@ describe('followOptions', () => {
     }
   });
 
-  it('a file of another version, or a broken one: nothing', async () => {
-    for (const text of ['{"v":2,"titles":{}}', 'not json']) {
-      const github = githubWith(async () => ({ sha: 's', text }));
-      await expect(fetchFollow(github)).resolves.toBeNull();
-    }
-  });
-
   it('without a GitHub token there is nothing to ask', async () => {
-    await expect(fetchFollow(null)).resolves.toBeNull();
+    await expect(fetchFollow(null)).resolves.toMatchObject({ value: null });
   });
 });

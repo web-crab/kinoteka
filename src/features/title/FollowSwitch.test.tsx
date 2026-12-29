@@ -4,7 +4,6 @@ import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
 import { dayOf } from '../../shared/domain/schedule';
 import type { Item } from '../../shared/domain/types';
-import type { FollowFile } from '../../shared/follow/job';
 import { addDays, type News } from '../../shared/follow/news';
 import {
   createTestServices,
@@ -159,7 +158,7 @@ async function openFiled(
   const { services, backend } = createTestServices({ catalog });
   vi.spyOn(backend.github(TEST_CFG)!, 'follow').mockResolvedValue({
     sha: 'f1',
-    text: JSON.stringify({ v: 1, date: '', titles }),
+    text: JSON.stringify({ v: 1, titles }),
   });
   await renderAppWith(services, { path });
   await within(win()).findByRole('region', { name: 'Создатели' });
@@ -183,22 +182,6 @@ it('an ended series with news in the file keeps the switch', async () => {
     },
   });
   expect(await followSwitch()).toBeChecked();
-});
-
-it('pressed, the switch asks for the file again: the title is in it now', async () => {
-  const { user, services } = await renderApp({
-    path: '/tv/100088',
-    catalog: catalogWith(running()),
-  });
-  const filed = () =>
-    services.queryClient.getQueriesData<FollowFile | null>({
-      queryKey: ['follow'],
-    })[0]?.[1];
-  const button = await followSwitch();
-  await waitFor(() => expect(filed()).toBeTruthy());
-  expect(filed()!.titles).not.toHaveProperty('tv:100088');
-  await user.click(button);
-  await waitFor(() => expect(filed()!.titles).toHaveProperty('tv:100088'));
 });
 
 it('a title not in the catalog: what is next; pressed, it goes to «Напотом» followed', async () => {
@@ -291,7 +274,6 @@ it('«seen» takes the day of the file when it is later than the window knows', 
     sha: 'f1',
     text: JSON.stringify({
       v: 1,
-      date: '',
       titles: { 'tv:100088': { now: { kind: 'episode', day } } },
     }),
   });

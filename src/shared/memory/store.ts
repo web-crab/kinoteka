@@ -42,10 +42,16 @@ export function inMemoryDisk(): MemoryDisk {
   };
 }
 
+/** Что прочитано; `confirmed` false — GitHub не ответил, и это копия, которую он не подтвердил. */
+export interface Read<T> {
+  value: T | null;
+  confirmed: boolean;
+}
+
 /**
  * Файл репозитория с данными через копию на устройстве. Копия моложе `maxAge` годится сразу;
  * иначе `ask` спрашивается с её sha, а сам файл приходит, только когда изменился. Без сети —
- * копия; нет файла — ничего, и копия выбрасывается. `parse` получает разобранный JSON; текст,
+ * копия, а без неё ошибка; нет файла — ничего, и копия выбрасывается. `parse` получает разобранный JSON; текст,
  * который не разобрать, — тоже ничего.
  */
 export async function readThrough<T>(
@@ -55,7 +61,7 @@ export async function readThrough<T>(
     known: string | undefined,
   ) => Promise<{ sha: string; text: string | null } | null>,
   parse: (raw: unknown) => T | null,
-): Promise<T | null> {
+): Promise<Read<T>> {
   const parsed = (file: SavedMemory | undefined): T | null => {
     if (!file) return null;
     try {
@@ -65,16 +71,19 @@ export async function readThrough<T>(
     }
   };
   const saved = await disk.read();
-  if (saved && Date.now() - saved.checked < maxAge) return parsed(saved);
+  if (saved && Date.now() - saved.checked < maxAge) {
+    return { value: parsed(saved), confirmed: true };
+  }
   let answer;
   try {
     answer = await ask(saved?.sha);
-  } catch {
-    return parsed(saved);
+  } catch (error) {
+    if (!saved) throw error;
+    return { value: parsed(saved), confirmed: false };
   }
   if (!answer) {
     await disk.drop();
-    return null;
+    return { value: null, confirmed: true };
   }
   const next = {
     sha: answer.sha,
@@ -82,5 +91,5 @@ export async function readThrough<T>(
     text: answer.text ?? saved?.text ?? '',
   };
   await disk.write(next);
-  return parsed(next);
+  return { value: parsed(next), confirmed: true };
 }

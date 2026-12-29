@@ -15,7 +15,6 @@ import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
 import { dayOf } from '../../shared/domain/schedule';
 import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
-import { refreshFollow } from '../../shared/follow/queries';
 import { aheadText, outText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { usePassed } from '../../shared/lib/usePassed';
@@ -268,12 +267,6 @@ export function TitlePage(props: {
       setFollow(base, on, mine?.kind ?? base.kind, now()),
       commitMessage.follow(on, base.title),
     );
-    // Включённое есть в файле не всегда: спросить его, когда правка дойдёт до репозитория.
-    if (on) {
-      void services.catalog
-        .idle()
-        .then(() => refreshFollow(services.queryClient, services.followDisk));
-    }
   };
   // Открыли по ссылке — до ответа не известно ничего.
   const facts = base && card && <Facts base={base} data={data} card={card} />;
