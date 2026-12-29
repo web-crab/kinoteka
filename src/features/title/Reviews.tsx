@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { MessageSquareText, X } from 'lucide-react';
+import { MessageSquareText, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { STAY, useClose } from '../../app/pages';
-import { plural } from '../../shared/domain/titleMeta';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
@@ -45,17 +45,28 @@ export function ReviewsButton(props: { media: Media; id: number }) {
   );
 }
 
-const TONES: Record<NonNullable<Review['tone']>, string> = {
-  good: 'Хвалит',
-  bad: 'Ругает',
-  even: 'Нейтрально',
-};
+/** Палец вверх или вниз: в шапке у числа, в списке у заголовка, а без него — у текста. */
+function Tone(props: { tone: Review['tone']; id?: string }) {
+  if (!props.tone) return null;
+  const good = props.tone === 'good';
+  const Icon = good ? ThumbsUp : ThumbsDown;
+  return (
+    <Icon
+      id={props.id}
+      size="1em"
+      strokeWidth={2.2}
+      role="img"
+      aria-label={good ? 'Положительно' : 'Отрицательно'}
+      className="mr-2 inline-block align-[-0.125em] text-mauve-400"
+    />
+  );
+}
 
 /** Длиннее этого, в знаках, рецензия показана началом: строк пять на компьютере. */
 const LONG = 280;
 
 function ReviewCard(props: { review: Review }) {
-  const { tone, title, text, author, year } = props.review;
+  const { tone, title, text } = props.review;
   const [open, setOpen] = useState(false);
   // Первая из новых встаёт на место «Ещё», на которой был фокус.
   const ref = usePageFocus<HTMLElement>();
@@ -72,26 +83,23 @@ function ReviewCard(props: { review: Review }) {
         long ? 'pb-2' : 'pb-5',
       )}
     >
-      <div id={name} className="flex gap-4 text-sm text-mauve-400">
-        {tone && (
-          <span className="font-medium text-mauve-200">{TONES[tone]}</span>
-        )}{' '}
-        <span className="ml-auto min-w-0 truncate">
-          {[author, year].filter(Boolean).join(', ')}
-        </span>
-      </div>
       {title && (
-        <h3 className="m-0 mt-2 text-base leading-snug font-semibold text-mauve-50 2xl:text-lg 2xl:leading-snug">
+        <h3
+          id={name}
+          className="m-0 mb-2 text-base leading-snug font-semibold text-mauve-50 2xl:text-lg 2xl:leading-snug"
+        >
+          <Tone tone={tone} />
           {title}
         </h3>
       )}
       {/* Начало — сплошным текстом: пустые строки между абзацами съели бы половину. */}
       <p
         className={cx(
-          'm-0 mt-2 text-base leading-relaxed text-mauve-100 2xl:text-lg 2xl:leading-relaxed',
+          'm-0 text-base leading-relaxed text-mauve-100 2xl:text-lg 2xl:leading-relaxed',
           long && !open ? 'line-clamp-5' : 'whitespace-pre-line',
         )}
       >
+        {!title && <Tone tone={tone} id={name} />}
         {text}
       </p>
       {/* Пока рецензию читают, «Свернуть» стоит у нижнего края: уехав за экран, она уводила бы
@@ -109,12 +117,9 @@ function ReviewCard(props: { review: Review }) {
             aria-expanded={open}
             aria-describedby={name}
             onClick={() => {
-              // Начало рецензии возвращается на экран раньше, чем она сожмётся.
-              if (open)
-                ref.current?.firstElementChild?.scrollIntoView({
-                  block: 'nearest',
-                });
-              setOpen(!open);
+              flushSync(() => setOpen(!open));
+              // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
+              if (open) ref.current?.scrollIntoView({ block: 'nearest' });
             }}
             className="-mx-2 h-11 w-[calc(100%+16px)] rounded-lg px-2 text-left text-sm font-semibold text-mauve-300 hover:text-mauve-50 2xl:text-base"
           >
@@ -192,11 +197,18 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
               role="status"
               className="m-0 mt-1 min-h-5 text-sm text-mauve-400 tabular-nums"
             >
-              {!page
-                ? !trouble && 'Спрашиваем Кинопоиск…'
-                : list.length === 0
-                  ? 'Об этом пока не писали'
-                  : `${plural(page.good, 'хвалит', 'хвалят', 'хвалят')}, ${plural(page.bad, 'ругает', 'ругают', 'ругают')}`}
+              {!page ? (
+                !trouble && 'Спрашиваем Кинопоиск…'
+              ) : list.length === 0 ? (
+                'Об этом пока не писали'
+              ) : (
+                <>
+                  <Tone tone="good" />
+                  <span className="mr-4">{page.good}</span>
+                  <Tone tone="bad" />
+                  {page.bad}
+                </>
+              )}
             </p>
           </div>
           <button

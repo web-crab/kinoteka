@@ -2,11 +2,8 @@ import type { RawReview, RawReviews } from './client';
 
 export interface Review {
   id: number;
-  /** Хвалит, ругает, ни то ни другое; null — Кинопоиск не знает. */
-  tone: 'good' | 'bad' | 'even' | null;
-  /** '' — без даты. */
-  year: string;
-  author: string;
+  /** Положительная или отрицательная; null — нейтральная или Кинопоиск не знает. */
+  tone: 'good' | 'bad' | null;
   /** '' — без заголовка. */
   title: string;
   /** Абзацы — через пустую строку. */
@@ -14,7 +11,7 @@ export interface Review {
 }
 
 export interface ReviewsPage {
-  /** Сколько всего хвалит и сколько ругает. */
+  /** Сколько всего положительных и отрицательных. */
   good: number;
   bad: number;
   list: Review[];
@@ -32,7 +29,6 @@ export const NO_REVIEWS: ReviewsPage = {
 const TONES: Record<string, Review['tone']> = {
   POSITIVE: 'good',
   NEGATIVE: 'bad',
-  NEUTRAL: 'even',
 };
 
 /** Текст без разметки: разбирает её браузер, в страницу она не попадает. */
@@ -56,8 +52,6 @@ function mapReview(raw: RawReview): Review[] {
     {
       id: raw.kinopoiskId,
       tone: TONES[raw.type ?? ''] ?? null,
-      year: raw.date?.slice(0, 4) ?? '',
-      author: raw.author ?? '',
       title: plain(raw.title ?? ''),
       text,
     },

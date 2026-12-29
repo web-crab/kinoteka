@@ -5,10 +5,8 @@ import { mapReviews } from './map';
 const raw = {
   kinopoiskId: 7,
   type: 'POSITIVE',
-  date: '2010-09-05T20:37:00',
   positiveRating: 122,
   negativeRating: 12,
-  author: 'Зритель',
   title: 'Заголовок',
   description: 'Первый абзац.\r\n\r\nВторой.',
 };
@@ -28,8 +26,6 @@ it('a review as the panel shows it, and where the next page is', () => {
       {
         id: 7,
         tone: 'good',
-        year: '2010',
-        author: 'Зритель',
         title: 'Заголовок',
         text: 'Первый абзац.\n\nВторой.',
       },

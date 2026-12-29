@@ -2,11 +2,8 @@
 export interface RawReview {
   kinopoiskId: number;
   type?: string;
-  /** «2010-09-05T20:37:00». */
-  date?: string;
   positiveRating?: number;
   negativeRating?: number;
-  author?: string;
   title?: string | null;
   description?: string | null;
 }
