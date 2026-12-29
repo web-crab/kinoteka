@@ -1,6 +1,6 @@
 import { TitleList } from '../../app/PageLinks';
 import { useCards } from '../../shared/cards';
-import { withNews, type Card } from '../../shared/domain/card';
+import type { Card } from '../../shared/domain/card';
 import { kindMatches } from '../../shared/domain/filters';
 import { kindSearch } from '../../shared/domain/place';
 import { countKinds, NO_REFINE } from '../../shared/domain/refine';
@@ -30,10 +30,10 @@ function Cards(props: { cards: readonly Card[] }) {
 }
 
 /**
- * «Ждётся»: что вышло, выйдет или объявлено. Порядок — как собрал `useFollowing`;
- * сверху типы вкладками, фильтров и выбора порядка нет. Вышедшее от того, чего ждут, отделяет только отступ. В уголке
- * карточки — её список, под названием — что и когда; места в топе и наград нет. Пока файл не
- * прочитан, под названием страницы пусто.
+ * «Ждётся»: что вышло, выйдет или объявлено. Порядок — как собрал `useFollowing`; сверху
+ * типы вкладками, фильтров и выбора порядка нет. Вышедшее от того, чего ждут, отделяет только
+ * отступ. В уголке карточки — её список, под названием — что и когда; места в топе и наград нет.
+ * Пока файл не прочитан, под названием страницы пусто.
  */
 export function WaitList(props: { kind: KindFilter }) {
   const { kind } = props;
@@ -48,7 +48,7 @@ export function WaitList(props: { kind: KindFilter }) {
     const w = list[i];
     if (!w) return c;
     const news = newsText(w.news, w.fresh, today);
-    return { ...withNews(c, news), when: news.day, top: null, awards: null };
+    return { ...c, news, when: news.day, top: null, awards: null };
   });
   const cards = all.filter((c) => kindMatches(c.item, kind));
   // Вышедшее стоит в списке первым.

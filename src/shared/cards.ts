@@ -1,5 +1,5 @@
 import { useCatalog } from '../app/context';
-import { toCard, withNews, type Card } from './domain/card';
+import { toCard, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { dayOf } from './domain/schedule';
 import type { Item, KindFilter } from './domain/types';
@@ -46,7 +46,9 @@ export function useCards(
     // «Сегодня» — внутри: снаружи React Compiler бросает помнить весь список.
     cards: cards.map((card) => {
       const news = freshNews(card.item.id);
-      return withNews(card, news && newsText(news, true, dayOf(new Date())));
+      // Без новости — та же карточка: новую React нарисовал бы заново.
+      if (!news) return card;
+      return { ...card, news: newsText(news, true, dayOf(new Date())) };
     }),
     ready,
   };

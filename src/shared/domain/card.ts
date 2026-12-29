@@ -65,7 +65,7 @@ export interface Card {
    */
   imdbKind: boolean;
   facts: Facts;
-  /** Новость «Ждётся»: строка вместо лет; кладётся поверх (`withNews`). */
+  /** Новость «Ждётся»: строка вместо лет; её кладёт поверх `useCards`. */
   news?: CardNews;
 }
 
@@ -130,9 +130,4 @@ export function toCard(
       ended: row?.ended,
     },
   };
-}
-
-/** Карточка с новостью; без новости — она же. */
-export function withNews(card: Card, news: CardNews | undefined): Card {
-  return news ? { ...card, news } : card;
 }

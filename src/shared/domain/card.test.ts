@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { readMemory } from '../memory/memory';
 import { toAwards } from './awards';
-import { toCard, withNews } from './card';
+import { toCard } from './card';
 import type { Item } from './types';
 
 // Память фейкового бэкенда, как её видят тесты приложения.
@@ -134,21 +134,4 @@ it("a series' minutes are an episode's: the filters read them, the card never sh
   });
   expect(bare.facts.runtime).toBe(45);
   expect(shown(bare)).not.toContain('мин');
-});
-
-describe('withNews', () => {
-  const card = toCard(MATRIX, memory);
-
-  it('adds the news, the rest of the card as it was', () => {
-    const news = {
-      badge: 'Вышел',
-      line: 'В сети',
-      day: '20 декабря',
-    };
-    expect(withNews(card, news)).toEqual({ ...card, news });
-  });
-
-  it('without news the card is the same one', () => {
-    expect(withNews(card, undefined)).toBe(card);
-  });
 });
