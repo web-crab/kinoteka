@@ -278,6 +278,9 @@ function serve(req, res) {
     return;
   }
   if (req.method !== 'GET') return send(405, '');
+  // Встал прогон — по журналу видно, на какой странице.
+  if (path === '/__perf/apart' || path === '/__perf/next')
+    record(JSON.stringify({ kind: 'page', page: path + url.search }));
   if (path === '/__perf/apart') {
     const page = readFileSync(join(HERE, 'apart.html'), 'utf8');
     return send(

@@ -33,6 +33,10 @@
         location.hash.slice(1),
       );
       var home = '__BACK__';
+      // Зависла — начинает заново.
+      setTimeout(function () {
+        location.reload();
+      }, 60e3);
       // Сеть моргнула — ждём её здесь: на странице ошибки прогон встал бы до утра.
       setTimeout(function back() {
         fetch(home, {

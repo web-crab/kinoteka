@@ -1,7 +1,8 @@
 // Сводка прогона: каждый вариант против первого, внутри круга, и были ли условия равными.
 //   node scripts/tv-perf/report.mjs [номер прогона]   последний прогон или этот
 //   … --all     все числа по кругам, а не только главные
-//   … --wait    дождаться конца прогона, который начнётся или уже идёт, до 3 часов
+//   … --wait    дождаться конца прогона, который начнётся или уже идёт, до 3 часов; замолчал на
+//               три минуты — сказать, где, и выйти с ошибкой
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { baseOf, compare, median, noiseOf } from './compare.mjs';
@@ -19,11 +20,26 @@ const read = () =>
     : [];
 
 if (args.includes('--wait')) {
+  const SILENCE = 3 * 60e3;
   const since = Date.now();
-  while (!read().some((l) => l.kind === 'done' && l.time > since)) {
+  for (;;) {
+    const log = read();
+    if (log.some((l) => l.kind === 'done' && l.time > since)) break;
     if (Date.now() - since > 3 * 3600e3) {
       console.log('не дождался');
       process.exit(1);
+    }
+    // Прогон идёт, если после его начала конца нет. Давно брошенный не в счёт.
+    const last = log.at(-1);
+    const begun = log.findLastIndex((l) => l.kind === 'start');
+    const going =
+      begun >= 0 &&
+      last.time > since - SILENCE &&
+      !log.slice(begun).some((l) => l.kind === 'done' || l.kind === 'erased');
+    if (going && Date.now() - last.time > SILENCE) {
+      const { v, ...where } = last;
+      console.log(`прогон замолчал, последнее: ${JSON.stringify(where)}`);
+      process.exit(2);
     }
     await new Promise((d) => setTimeout(d, 5000));
   }
