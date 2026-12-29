@@ -157,6 +157,8 @@ export function TagMenu(props: {
             key={tag}
             to="/tag/$tag"
             params={{ tag }}
+            // Страница под тегом не удаляется, а прячется: «Назад» вернул бы её с открытым меню.
+            onClick={close}
             className={cx(
               CHIP,
               'bg-mauve-800 text-mauve-100 hover:bg-mauve-700',
