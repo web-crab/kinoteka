@@ -1,5 +1,5 @@
 import { replaceEqualDeep } from '@tanstack/react-query';
-import { itemOf } from './catalog';
+import { held, itemOf } from './catalog';
 import type { Catalog, Recipe } from './types';
 
 /**
@@ -84,21 +84,23 @@ export function replay({ before, after }: Changes, at: string): Recipe {
       const a = itemOf(before, id);
       const b = itemOf(after, id);
       const now = c.items.find((i) => i.id === id);
+      if (!now) {
+        // Там записи уже нет: статус её возвращает, как и рецепт, а тег — нет.
+        if (b && a?.updated !== b.updated) c.items.push({ ...b });
+        continue;
+      }
       // Отметка, которую здесь уже видели, не поздняя: часы устройств могут расходиться.
-      const later = now?.updated !== a?.updated && (now?.updated ?? '') > at;
-      if (!b) {
-        // Без списка запись держали теги, и ушла она с ними: положенная там в список или с
-        // чужим тегом остаётся.
-        if (now && a && !a.status) redo(a, { ...a, tags: [] }, now);
-        const kept = a && !a.status && (now?.status || now?.tags?.length);
-        if (!later && !kept) c.items = c.items.filter((i) => i !== now);
-      } else if (now) {
+      const later = now.updated !== a?.updated && (now.updated ?? '') > at;
+      if (b) {
         const { status, kind, updated } = now;
         redo(a ?? {}, later ? { ...b, status, kind, updated } : b, now);
-      } else if (a?.updated !== b.updated) {
-        // Там записи уже нет: статус её возвращает, как и рецепт, а тег — нет.
-        c.items.push({ ...b });
+      } else if (a && !a.status) {
+        // Без списка запись держали теги, и ушла она с ними: положенная там в список или с
+        // чужим тегом остаётся.
+        redo(a, { ...a, tags: [] }, now);
       }
+      const removed = !b && a?.status && !later;
+      if (removed || !held(now)) c.items = c.items.filter((i) => i !== now);
     }
   };
 }

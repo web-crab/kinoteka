@@ -1,6 +1,5 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { addTag, removeItem } from '../../shared/domain/catalog';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
@@ -41,69 +40,6 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   await user.click(pressed);
   expect(itemOf(services, 'movie:604')).toBeUndefined();
   expect(pressed).toHaveAttribute('aria-pressed', 'false');
-});
-
-it('уголок записи с тегами сперва спрашивает: «Оставить», Esc и щелчок мимо её не трогают', async () => {
-  const { user, services } = await renderApp();
-  const title = 'Матрица: Перезагрузка';
-  await user.type(searchbox(), 'матрица');
-  // «В каталоге»: карточка из ответа TMDB, о тегах знает только каталог.
-  const corner = await within(region('В каталоге')).findByRole('button', {
-    name: later(title),
-  });
-  const question = () => screen.queryByRole('group', { name: /Убрать/ });
-  const saved = () => itemOf(services, 'movie:604');
-
-  await user.click(corner);
-  act(() => services.catalog.change(addTag('movie:604', 'с друзьями'), 'тег'));
-
-  await user.click(corner);
-  expect(question()).toHaveTextContent('С друзьями');
-  // Тег, пришедший с другого устройства под открытым вопросом, тоже виден.
-  act(() => services.catalog.change(addTag('movie:604', 'однажды'), 'тег'));
-  expect(question()).toHaveTextContent('Однажды');
-  await user.click(screen.getByRole('button', { name: 'Оставить' }));
-  expect(question()).toBeNull();
-
-  await user.click(corner);
-  await user.keyboard('{Escape}');
-  expect(question()).toBeNull();
-  expect(corner).toHaveFocus();
-
-  await user.click(corner);
-  await user.click(searchbox());
-  expect(question()).toBeNull();
-  expect(saved()).toMatchObject({
-    status: 'later',
-    tags: ['с друзьями', 'однажды'],
-  });
-
-  await user.click(corner);
-  await user.click(screen.getByRole('button', { name: 'Убрать' }));
-  expect(question()).toBeNull();
-  expect(saved()).toBeUndefined();
-});
-
-it('запись убрали на другом устройстве под открытым вопросом: сохранённая снова, она не спрашивает', async () => {
-  const { user, services } = await renderApp();
-  await user.type(searchbox(), 'матрица');
-  const corner = await within(region('В каталоге')).findByRole('button', {
-    name: later('Матрица: Перезагрузка'),
-  });
-  const question = () => screen.queryByRole('group', { name: /Убрать/ });
-
-  await user.click(corner);
-  act(() => services.catalog.change(addTag('movie:604', 'с друзьями'), 'тег'));
-  await user.click(corner);
-  expect(question()).not.toBeNull();
-
-  act(() => services.catalog.change(removeItem('movie:604'), 'убрать'));
-  expect(question()).toBeNull();
-  await user.click(corner);
-  await waitFor(() =>
-    expect(itemOf(services, 'movie:604')).toMatchObject({ status: 'later' }),
-  );
-  expect(question()).toBeNull();
 });
 
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */

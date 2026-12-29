@@ -5,6 +5,7 @@ import {
   createTag,
   deleteTag,
   fix,
+  leaveList,
   markSeen,
   moveTag,
   removeItem,
@@ -48,6 +49,7 @@ describe('a change read back from the device', () => {
     ['a mark', setStatus(matrix, 'dropped', 'film', at)],
     ['a new title', setStatus(dune, 'later', 'film', at)],
     ['a title removed', removeItem('movie:603')],
+    ['a title with tags out of its list', leaveList('movie:603', 'liked')],
     ['a new tag on a title', addTag('movie:603', 'новый')],
     ['a new title with a tag only', tagNew(dune, 'новый', at)],
     ['a tag taken off', toggleTag('movie:550', 'пересмотреть', false)],
@@ -163,6 +165,14 @@ describe('over what another device did meanwhile', () => {
       status: 'liked',
       tags: [],
     });
+  });
+
+  it('out of its list here, its last tag taken off there: nothing holds the title', () => {
+    const c = both(
+      [toggleTag('movie:603', 'пересмотреть', false)],
+      leaveList('movie:603', 'liked'),
+    );
+    expect(itemOf(c, 'movie:603')).toBeUndefined();
   });
 
   it('a mark already seen here is not a later one, even by a wrong clock', () => {

@@ -9,6 +9,7 @@ import {
   deleteTag,
   fix,
   kindOf,
+  leaveList,
   markSeen,
   moveTag,
   removeItem,
@@ -323,6 +324,27 @@ describe('recipes', () => {
     deleteTag('a')(d);
     deleteTag('b')(d);
     expect(d.items.map((i) => i.id)).toEqual(['tv:94605']);
+  });
+
+  it('leaveList: tags keep the title in the catalog, without them it leaves', () => {
+    const c: Catalog = {
+      items: [
+        { ...matrix, status: 'later', tags: ['a'], follow: true, updated: 'U' },
+        { ...arcane, status: 'later', tags: [] },
+      ],
+      tags: ['a'],
+    };
+    leaveList('movie:603', 'later')(c);
+    leaveList('tv:94605', 'later')(c);
+    expect(c.items).toEqual([{ ...matrix, tags: ['a'], updated: 'U' }]);
+    expect(c.items[0]).not.toHaveProperty('status');
+    expect(c.items[0]).not.toHaveProperty('follow');
+  });
+
+  it('leaveList leaves alone a title another device has put in another list', () => {
+    const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
+    leaveList('movie:603', 'later')(c);
+    expect(c.items).toEqual([{ ...matrix, status: 'watched' }]);
   });
 
   it('removeItem removes only that title', () => {

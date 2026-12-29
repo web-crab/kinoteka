@@ -1,18 +1,21 @@
 import { useState } from 'react';
 import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
-import { commitMessage, itemOf, setStatus } from '../../shared/domain/catalog';
+import {
+  commitMessage,
+  leaveList,
+  setStatus,
+} from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
 import { useSavedKind } from '../../shared/title';
-import { removeLater } from './removeLater';
 
 const LATER = statusInfo('later');
 
 /**
- * Кнопка «Напотом» карточки: кладёт запись в список, нажатая — убирает. Теги пропали бы
- * вместе с записью, поэтому с ними она не убирает, а зовёт `ask`: спрашивает тот, чья кнопка.
+ * Кнопка «Напотом» карточки: кладёт запись в список, нажатая — убирает из него. Теги остаются,
+ * и с ними запись стоит в каталоге без списка (`leaveList`).
  */
-export function useLater(card: Card, ask: () => void) {
+export function useLater(card: Card) {
   const services = useServices();
   const kindToSave = useSavedKind();
   // Нажата сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
@@ -21,10 +24,11 @@ export function useLater(card: Card, ask: () => void) {
   const toggle = async () => {
     if (saving) return;
     if (status === 'later') {
-      // Теги знает каталог: у карточки из поиска или топа запись без них.
-      const { tags } = itemOf(services.catalog.get().catalog, item.id) ?? {};
-      if (tags?.length) ask();
-      else removeLater(services, item);
+      services.catalog.change(
+        leaveList(item.id, LATER.key),
+        commitMessage.leave(LATER.name, item.title),
+      );
+      services.notify(`«${item.title}» убрано из «${LATER.name}»`);
       return;
     }
     setSaving(true);

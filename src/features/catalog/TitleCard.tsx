@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
@@ -80,11 +80,7 @@ export const TitleCard = memo(function TitleCard(props: {
   dimSeen?: boolean;
 }) {
   const { card } = props;
-  // На постере вопрос «Убрать вместе с тегами?» (`CardCorner`).
-  const [asking, setAsking] = useState(false);
   const { item, status } = card;
-  // Запись могли убрать на другом устройстве, пока вопрос открыт: постер возвращается.
-  if (asking && status !== 'later') setAsking(false);
   const dimmed =
     props.dimSeen &&
     !props.current &&
@@ -134,7 +130,7 @@ export const TitleCard = memo(function TitleCard(props: {
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
         <CardFrame
-          className={cx('-order-1', asking && 'question-behind')}
+          className="-order-1"
           // Уголок рядом со ссылкой не гаснет: он называет список.
           inner={props.dimSeen === undefined ? undefined : dimmed}
         >
@@ -148,9 +144,7 @@ export const TitleCard = memo(function TitleCard(props: {
           {props.current && <Here />}
         </CardFrame>
       </TitleLink>
-      {!props.current && (
-        <CardCorner card={card} asking={asking} onAsk={setAsking} />
-      )}
+      {!props.current && <CardCorner card={card} />}
     </div>
   );
 });

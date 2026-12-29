@@ -169,7 +169,7 @@ function keepTags(c: Catalog): void {
 }
 
 /** Запись без списка держат только её теги: ушёл последний — уходит и она. */
-const held = (i: Item): boolean => Boolean(i.status || i.tags?.length);
+export const held = (i: Item): boolean => Boolean(i.status || i.tags?.length);
 
 /** Новый тег без записей; такой уже есть — ничего. */
 export function createTag(tag: string): Recipe {
@@ -216,6 +216,21 @@ export function tagNew(base: Item, tag: string, now: string): Recipe {
   };
 }
 
+/**
+ * Убирает запись из списка `status`, и слежку вместе с ним: следят за тем, что в списках. С
+ * тегами она остаётся в каталоге, без них уходит. Дата прежняя: в списке тега запись на месте.
+ */
+export function leaveList(id: string, status: Status): Recipe {
+  return (c) => {
+    const x = find(c, id);
+    if (x?.status !== status) return;
+    delete x.status;
+    delete x.follow;
+    if (!held(x)) c.items = c.items.filter((i) => i !== x);
+  };
+}
+
+/** Убирает запись из каталога совсем, вместе с тегами. */
 export function removeItem(id: string): Recipe {
   return (c) => {
     keepTags(c);
@@ -267,6 +282,7 @@ export const commitMessage = {
   status: (statusName: string, title: string) => `${statusName}: ${title}`,
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
+  leave: (statusName: string, title: string) => `-${statusName}: ${title}`,
   remove: (title: string) => `delete: ${title}`,
   follow: (on: boolean, title: string) =>
     `${on ? 'Следить' : 'Не следить'}: ${title}`,

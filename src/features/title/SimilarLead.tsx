@@ -1,5 +1,4 @@
 import { Star } from 'lucide-react';
-import { useState } from 'react';
 import { useServices } from '../../app/context';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
@@ -11,7 +10,6 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { GOOD } from '../catalog/PosterInfo';
-import { removeLater } from '../catalog/removeLater';
 import { useLater } from '../catalog/useLater';
 
 /** На телефоне кнопки делят ряд поровну. */
@@ -19,13 +17,10 @@ const BUTTON = 'max-lg:flex-1 max-lg:px-3';
 
 /**
  * «Напотом». Нажатая того же цвета, меняются слова и значок: синяя спорила бы с цветом
- * кадра (решение пользователя 28.12.2026). На записи с тегами второе нажатие спрашивает, и
- * убирает третье. В другом списке — его имя, уже не кнопка.
+ * кадра (решение пользователя 28.12.2026). В другом списке — его имя, уже не кнопка.
  */
 function Later({ card }: { card: Card }) {
-  const services = useServices();
-  const [asking, setAsking] = useState(false);
-  const { saved, toggle } = useLater(card, () => setAsking(true));
+  const { saved, toggle } = useLater(card);
   const { status } = card;
   if (status && status !== 'later') {
     return (
@@ -40,21 +35,15 @@ function Later({ card }: { card: Card }) {
       </span>
     );
   }
-  const question = asking && saved;
   return (
     <Button
       variant="veil"
       aria-pressed={saved}
-      onBlur={() => setAsking(false)}
-      onClick={() => {
-        if (!question) return void toggle();
-        setAsking(false);
-        removeLater(services, card.item);
-      }}
+      onClick={() => void toggle()}
       className={cx('pointer-events-auto', BUTTON)}
     >
-      {!question && <StatusIcon status="later" size={18} solid={saved} />}
-      {question ? 'Убрать с тегами?' : saved ? 'В «Напотом»' : 'Напотом'}
+      <StatusIcon status="later" size={18} solid={saved} />
+      {saved ? 'В «Напотом»' : 'Напотом'}
     </Button>
   );
 }
