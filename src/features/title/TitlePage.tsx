@@ -281,9 +281,7 @@ export function TitlePage(props: {
         on={switchable ? followed : undefined}
         onToggle={follow}
       />
-      <div className="w-full">
-        <TagMenu mine={mine} base={base} />
-      </div>
+      <TagMenu mine={mine} base={base} />
     </>
   );
 

@@ -138,7 +138,7 @@ export function TagMenu(props: {
   return (
     <div
       ref={rootRef}
-      className="relative"
+      className="relative w-full"
       onBlur={(e) => {
         const to = e.relatedTarget;
         if (

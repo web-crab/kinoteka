@@ -52,7 +52,7 @@ export function CardCorner(props: { card: Card }) {
           onClick={toggle}
           className={cx(
             CORNER,
-            'pointer-events-auto origin-top-right outline-none focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-transform active:scale-95',
+            'pointer-events-auto origin-top-right motion-safe:transition-transform active:scale-95',
             saved
               ? 'text-mauve-950'
               : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),

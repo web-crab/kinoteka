@@ -23,7 +23,6 @@ import { Dropdown, MENU_ITEM } from './Dropdown';
 import { PlaceTitle } from './PlaceTitle';
 
 const records = (n: number) => plural(n, 'запись', 'записи', 'записей');
-const one = (n: number) => n % 10 === 1 && n % 100 !== 11;
 
 /** Что будет с записями удалённого тега: лежащие без списка держал только он. */
 function fate(c: Catalog, tag: string, count: number): string {
@@ -33,9 +32,9 @@ function fate(c: Catalog, tag: string, count: number): string {
   const stay = count - gone;
   const parts = [
     stay &&
-      `${records(stay)} ${one(stay) ? 'останется' : 'останутся'} в кинотеке`,
+      `${plural(stay, 'запись останется', 'записи останутся', 'записей останутся')} в кинотеке`,
     gone &&
-      `${records(gone)} без списка ${one(gone) ? 'уйдёт' : 'уйдут'} вместе с ним`,
+      `${plural(gone, 'запись без списка уйдёт', 'записи без списка уйдут', 'записей без списка уйдут')} вместе с ним`,
   ].filter(Boolean);
   return parts.length ? `${parts.join(', ')}.` : 'С ним нет записей.';
 }
@@ -132,10 +131,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
         save={merge === null ? 'Сохранить' : null}
         ready={Boolean(cleanTag(draft))}
       />
-      <p
-        role="alert"
-        className="m-0 w-full text-sm text-mauve-300 empty:hidden"
-      >
+      <p role="alert" className="w-full text-sm text-mauve-300 empty:hidden">
         {merge !== null &&
           `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
             tagLists(catalog).find((f) => f.tag === merge)?.count ?? 0,
@@ -177,12 +173,10 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
       aria-label="Удалить тег"
       className="fixed inset-x-0 bottom-0 z-30 rounded-t-[14px] bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:right-0 lg:mt-2 lg:w-[340px] lg:rounded-[14px] lg:pb-4"
     >
-      <p className="m-0 font-semibold break-words">
+      <p className="font-semibold break-words">
         Удалить тег «{tagLabel(tag)}»?
       </p>
-      <p className="m-0 mt-1 text-sm text-mauve-400">
-        {fate(catalog, tag, count)}
-      </p>
+      <p className="mt-1 text-sm text-mauve-400">{fate(catalog, tag, count)}</p>
       <div className="mt-3.5 flex gap-2">
         <button
           type="button"
