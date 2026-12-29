@@ -286,4 +286,6 @@ export const commitMessage = {
   moveTag: (tag: string) => `move #${tag}`,
   deleteTag: (tag: string) => `delete #${tag}`,
   rezka: (host: string) => `rezka: ${host || '—'}`,
+  /** Самого ключа в истории правок нет. */
+  kinopoisk: (on: boolean) => `Ключ Кинопоиска: ${on ? 'новый' : '—'}`,
 };

@@ -1,9 +1,12 @@
 const GUARDED = Symbol.for('kinoteka.networkGuard');
 
 const blocked = (host: string) =>
-  ['github.com', 'themoviedb.org', 'wikidata.org'].some(
-    (domain) => host === domain || host.endsWith(`.${domain}`),
-  );
+  [
+    'github.com',
+    'themoviedb.org',
+    'wikidata.org',
+    'kinopoiskapiunofficial.tech',
+  ].some((domain) => host === domain || host.endsWith(`.${domain}`));
 
 function hostOf(input: RequestInfo | URL): string | null {
   try {
@@ -15,8 +18,8 @@ function hostOf(input: RequestInfo | URL): string | null {
 }
 
 /**
- * Тестовый режим и тесты: запросы к настоящим GitHub и TMDB, а из сборки памяти — и к
- * Wikidata падают сразу. Второй вызов ничего не меняет.
+ * Тестовый режим и тесты: запросы к настоящим GitHub, TMDB и Кинопоиску, а из сборки памяти — и
+ * к Wikidata падают сразу. Второй вызов ничего не меняет.
  */
 export function installNetworkGuard(
   target: { fetch: typeof fetch } = globalThis,

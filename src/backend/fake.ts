@@ -10,6 +10,7 @@ import {
 } from '../shared/follow/job';
 import { addDays } from '../shared/follow/news';
 import { GithubError, type GithubClient } from '../shared/github/client';
+import type { KinopoiskClient } from '../shared/kinopoisk/client';
 import { readMemory, type MemoryFile } from '../shared/memory/memory';
 import { createKv } from '../shared/storage/kv';
 import { TmdbError, type TmdbClient } from '../shared/tmdb/client';
@@ -23,6 +24,7 @@ import type {
 import accessFixture from './fixtures/access.json';
 import catalogFixture from './fixtures/catalog.json';
 import devCatalog from './fixtures/dev/catalog.json';
+import reviewsFixture from './fixtures/kinopoisk/reviews.json';
 import collection2344 from './fixtures/tmdb/collection-2344.json';
 import movie13 from './fixtures/tmdb/movie-13.json';
 import movie603 from './fixtures/tmdb/movie-603.json';
@@ -47,6 +49,9 @@ import type { Backend } from './types';
 
 /** Страница фейкового поиска: у TMDB их по двадцать, в фикстурах столько не найдётся. */
 export const SEARCH_PAGE = 5;
+
+/** Страница фейковых рецензий: у Кинопоиска их по двадцать. */
+const REVIEWS_PAGE = 5;
 
 export const FAKE_PASSWORD = 'test';
 const PREFIX = 'kt-dev.';
@@ -366,6 +371,19 @@ export function createFakeBackend(
       return structuredClone(found);
     },
   };
+  // У любого фильма одни и те же рецензии, выдуманные.
+  const kinopoisk: KinopoiskClient = {
+    find: async () => 1,
+    async reviews(_, page) {
+      const { items, ...totals } = reviewsFixture;
+      return {
+        ...totals,
+        total: items.length,
+        totalPages: Math.ceil(items.length / REVIEWS_PAGE),
+        items: items.slice((page - 1) * REVIEWS_PAGE, page * REVIEWS_PAGE),
+      };
+    },
+  };
   // Задача follow.json — не сайт: тесты, следящие за тем, что сайт спрашивает у TMDB, её
   // запросов не видят.
   const jobDetails = tmdb.details;
@@ -376,6 +394,9 @@ export function createFakeBackend(
     testPassword: FAKE_PASSWORD,
     github: (cfg) => (cfg.gh ? github : null),
     tmdb: (cfg) => (cfg.tmdb ? (snapshot?.tmdb ?? tmdb) : null),
+    // У dev-сервера кнопка есть и без ключа: в снимке каталога его может не быть.
+    kinopoisk: (key) =>
+      key || import.meta.env.MODE === 'development' ? kinopoisk : null,
     accessBox: async () => accessFixture as SealedBox,
     imageUrl: (path, size) =>
       images === 'local'

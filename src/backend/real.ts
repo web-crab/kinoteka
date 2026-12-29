@@ -1,6 +1,7 @@
 import type { SealedBox } from '../shared/crypto/seal';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import { createGithubClient } from '../shared/github/client';
+import { createKinopoiskClient } from '../shared/kinopoisk/client';
 import { createTmdbClient } from '../shared/tmdb/client';
 import type { Backend } from './types';
 
@@ -17,7 +18,7 @@ const isSealedBox = (v: unknown): v is SealedBox => {
   );
 };
 
-/** The live site: GitHub, TMDB and access.json beside the page. */
+/** Настоящий сайт: GitHub, TMDB, Кинопоиск и access.json рядом со страницей. */
 export function createRealBackend(
   opts: { fetch?: typeof fetch; base?: string } = {},
 ): Backend {
@@ -37,6 +38,8 @@ export function createRealBackend(
         : null,
     tmdb: (cfg) =>
       cfg.tmdb ? createTmdbClient({ key: cfg.tmdb, fetch: opts.fetch }) : null,
+    kinopoisk: (key) =>
+      key ? createKinopoiskClient({ key, fetch: opts.fetch }) : null,
     async accessBox() {
       try {
         const r = await send(`${base}access.json?t=${Date.now()}`, {

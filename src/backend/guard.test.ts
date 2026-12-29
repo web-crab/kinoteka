@@ -23,6 +23,9 @@ it('rejects api.github.com and api.themoviedb.org and lets other hosts through',
     target.fetch('https://query.wikidata.org/sparql?query=x'),
   ).rejects.toThrow('query.wikidata.org');
   await expect(
+    target.fetch('https://kinopoiskapiunofficial.tech/api/v2.2/films'),
+  ).rejects.toThrow('kinopoiskapiunofficial.tech');
+  await expect(
     target.fetch(new URL('https://uploads.github.com/x')),
   ).rejects.toThrow();
   expect(network).not.toHaveBeenCalled();

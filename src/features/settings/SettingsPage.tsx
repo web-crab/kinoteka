@@ -4,6 +4,7 @@ import { useCatalog, useCfg, useServices } from '../../app/context';
 import { useBack } from '../../app/pages';
 import { commitMessage } from '../../shared/domain/catalog';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
+import { kinopoiskKeyOf, setKinopoiskKey } from '../../shared/domain/kinopoisk';
 import { rezkaHost, rezkaOf, setRezka } from '../../shared/domain/rezka';
 import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
@@ -23,6 +24,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
   const [mirror, setMirror] = useState(rezkaOf(catalog));
+  const [kinopoisk, setKinopoisk] = useState(kinopoiskKeyOf(catalog));
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
@@ -58,7 +60,18 @@ export function SettingsPage() {
           value={repo}
           onChange={(e) => setRepo(e.target.value)}
         />
-        {/* Поле каталога, а не ключ: появляется вместе с каталогом. */}
+        {/* Поля каталога, а не этого устройства: появляются вместе с ним. */}
+        {signedIn && (
+          <Field
+            label="Ключ Кинопоиска"
+            hint="Со страницы kinopoiskapiunofficial.tech: на странице фильма появятся рецензии. Пусто — их нет. Хранится вместе с кинотекой: один на всех устройствах"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={kinopoisk}
+            onChange={(e) => setKinopoisk(e.target.value)}
+          />
+        )}
         {signedIn && (
           <Field
             label="Зеркало HDRezka"
@@ -83,6 +96,12 @@ export function SettingsPage() {
                 services.catalog.change(
                   setRezka(host),
                   commitMessage.rezka(host),
+                );
+              }
+              if (signedIn && kinopoisk.trim() !== kinopoiskKeyOf(catalog)) {
+                services.catalog.change(
+                  setKinopoiskKey(kinopoisk),
+                  commitMessage.kinopoisk(kinopoisk.trim() !== ''),
                 );
               }
               services.notify('Сохранено');

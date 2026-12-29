@@ -57,6 +57,10 @@ export function longDay(day: string, today: string): string {
   return far ? `${text} ${yearOf(day)}` : text;
 }
 
+/** «5 сентября 2010». */
+export const fullDay = (day: string): string =>
+  `${LONG.format(Date.parse(day))} ${yearOf(day)}`;
+
 /** «Вчера», «Сегодня», «Завтра», остальное — `longDay`. */
 export function nearDay(day: string, today: string): string {
   const near = ['Вчера', 'Сегодня', 'Завтра'][daysTo(day, today) + 1];
