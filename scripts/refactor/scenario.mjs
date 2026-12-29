@@ -32,6 +32,7 @@ const PAGES = {
   сериал: 'tv/1399',
   человек: 'person/6384',
   похожее: 'movie/603/similar',
+  рецензии: 'movie/603/reviews',
   поиск: 'search?q=матрица',
   настройки: 'settings',
 };
@@ -358,6 +359,19 @@ const FILM_STEPS = [
   ],
   ['фильм: следующий кадр', ({ page }) => page.keyboard.press('ArrowRight')],
   ['фильм: закрыть кадры', ({ page }) => page.keyboard.press('Escape')],
+  [
+    'фильм: открыть рецензии',
+    ({ page }) => page.getByRole('button', { name: 'Рецензии' }).click(),
+  ],
+  [
+    'фильм: рецензия дальше',
+    ({ page }) => page.getByRole('button', { name: 'Дальше' }).first().click(),
+  ],
+  [
+    'фильм: ещё рецензии',
+    ({ page }) => page.getByRole('button', { name: 'Ещё' }).click(),
+  ],
+  ['фильм: закрыть рецензии', ({ page }) => page.keyboard.press('Escape')],
 ];
 
 /** Страница сериала и стрелки к соседям списка: ещё одна вкладка. */
