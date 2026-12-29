@@ -1149,7 +1149,11 @@
       if (!shown(FILM)) await openFilm(0);
       var film = location.pathname;
       return awayAndBack(
-        inSection('Похожее', 'a[href*="/movie/"]:not([href$="/similar"])'),
+        // Первыми в топе бывают сериалы, похожие у них — тоже сериалы.
+        inSection(
+          'Похожее',
+          ':is(a[href*="/movie/"], a[href*="/tv/"]):not([href$="/similar"])',
+        ),
         function () {
           return location.pathname !== film && onFilm() && shown(FILM);
         },
