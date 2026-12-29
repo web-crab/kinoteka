@@ -205,7 +205,7 @@ export function createCatalogStore(opts: {
           if (entry.started === epoch) commit(withPending(base), baseSha);
           continue;
         }
-        // Тем временем её выбросил reset: хранить нечего.
+        // Тем временем вышли или убрали токен: хранить нечего.
         const kept = pending.includes(entry);
         for (const p of pending) p.client = null;
         draining = false;
