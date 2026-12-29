@@ -4,7 +4,6 @@ import {
   ORDERS,
   refineAny,
   refineFor,
-  TOP_FILTERS,
   type FilterKey,
   type Order,
   type Refine,
@@ -76,15 +75,15 @@ export function readList(raw: Raw): ListSearch {
 }
 
 /**
- * Топ — список со своими фильтрами (`TOP_FILTERS`). Порядка «Лучшие» у него нет: так он уже
- * стоит по местам.
+ * Топ — список как список, но без «Признан»: признаны там все (решение пользователя
+ * 29.12.2026). Порядка «Лучшие» у него тоже нет: так он уже стоит по местам.
  */
-export function readTop(raw: Raw): ListSearch {
-  const own: Raw = { kind: raw.kind };
-  if (raw.by !== 'score') own.by = raw.by;
-  for (const key of TOP_FILTERS) own[key] = raw[key];
-  return readList(own);
-}
+export const readTop = (raw: Raw): ListSearch =>
+  readList({
+    ...raw,
+    best: undefined,
+    by: raw.by === 'score' ? undefined : raw.by,
+  });
 
 /** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */
 export const readSimilar = (raw: Raw): RefineSearch =>

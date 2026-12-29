@@ -8,12 +8,7 @@ import {
   refineOf,
   type ListSearch,
 } from '../../shared/domain/place';
-import {
-  chipGroups,
-  refineCards,
-  sortCards,
-  TOP_FILTERS,
-} from '../../shared/domain/refine';
+import { chipGroups, refineCards, sortCards } from '../../shared/domain/refine';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { KindPanel } from './KindTabs';
@@ -73,8 +68,9 @@ export function TopList({ search }: { search: ListSearch }) {
         title={<PlaceTitle name="Топ-250" />}
         search={search}
         first="Лучшие"
-        groups={chipGroups(top.cards, refine, kind).filter((g) =>
-          TOP_FILTERS.includes(g.key),
+        // Признаны здесь все: этого выбора у топа нет (`readTop`).
+        groups={chipGroups(top.cards, refine, kind).filter(
+          (g) => g.key !== 'best',
         )}
       />
       <KindPanel kind={kind}>{body}</KindPanel>

@@ -94,23 +94,17 @@ it('the type alone, for a top', () => {
 });
 
 describe('the top in the address', () => {
-  it('keeps its own filters and order: all of the top is acclaimed, and the best come first anyway', () => {
+  it('is a list without «Признан», as all of it is, and without «Лучшие», as they come first anyway', () => {
     expect(
       readTop({
         kind: 'film',
         tone: 'light',
-        len: 'short',
+        year: 'old',
         best: true,
         by: 'year',
       }),
-    ).toStrictEqual({ kind: 'film', tone: 'light', len: 'short', by: 'year' });
-    expect(readTop({ year: 'old', by: 'score' })).toStrictEqual({});
-  });
-
-  it('drops a filter the type has not', () => {
-    expect(readTop({ kind: 'cartoon', tone: 'light' })).toStrictEqual({
-      kind: 'cartoon',
-    });
+    ).toStrictEqual({ kind: 'film', tone: 'light', year: 'old', by: 'year' });
+    expect(readTop({ best: true, by: 'score' })).toStrictEqual({});
   });
 });
 
