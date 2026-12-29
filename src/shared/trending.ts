@@ -10,7 +10,7 @@ import type { TmdbSearchResponse } from './tmdb/types';
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Записи страниц подряд; кого TMDB повторяет — один раз. */
-const itemsOf = (...pages: TmdbSearchResponse[]) => [
+const itemsOf = (pages: readonly TmdbSearchResponse[]) => [
   ...new Map(
     pages.flatMap((p) => searchResults(p).items).map((i) => [i.id, i]),
   ).values(),
@@ -21,18 +21,16 @@ const trendingOptions = (tmdb: TmdbClient | null) =>
     queryKey: ['tmdb', 'trending'],
     queryFn: tmdb
       ? async (): Promise<Item[]> => {
-          const [first, second, tv] = await Promise.all([
-            tmdb.trending('movie'),
-            tmdb.trending('movie', 2),
+          const [tv, ...movies] = await Promise.all([
             tmdb.trending('tv'),
+            // На страницу больше, чем нужно: часть фильмов TMDB повторяет на следующей.
+            ...[1, 2, 3].map((page) => tmdb.trending('movie', page)),
           ]);
-          const films = itemsOf(first, second);
-          const series = itemsOf(tv);
-          const rounds = Math.max(Math.ceil(films.length / 2), series.length);
-          return Array.from({ length: rounds }, (_, i) => [
+          const films = itemsOf(movies);
+          return itemsOf([tv]).flatMap((series, i) => [
             ...films.slice(i * 2, i * 2 + 2),
-            ...series.slice(i, i + 1),
-          ]).flat();
+            series,
+          ]);
         }
       : skipToken,
     // Список недели: чаще раза в день спрашивать незачем.

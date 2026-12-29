@@ -233,6 +233,7 @@ await each('Фильмы и сериалы', titles, async (title) => {
 for (const [media, page] of [
   ['movie', 1],
   ['movie', 2],
+  ['movie', 3],
   ['tv', 1],
 ] as const) {
   const raw = await take<TmdbSearchResponse>(trendingPath(media, page), () =>
