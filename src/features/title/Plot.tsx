@@ -1,21 +1,25 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 
 /**
  * Сюжет под размытием, чтобы не выдать лишнего; нажатие его открывает (решение пользователя
  * 29.12.2026). Обратно не прячет: иначе открытый текст было бы не выделить. Другому тексту
- * (сезон, соседний фильм) ставят свой `key`: он снова спрятан.
+ * (сезон, соседний фильм) ставят свой `key`: он снова спрятан. В «Топчике» и «Смотрено» сюжет
+ * уже известен и виден сразу; брошенное не досмотрели.
  */
 export function Plot(props: {
   text: string;
+  /** Список, в котором лежит запись. */
+  status: Status | null | undefined;
   className: string;
   /** Обрезка, пока спрятан: открытый виден весь. */
   cut?: string;
 }) {
   const [open, setOpen] = useState(false);
   const shown = useRef<HTMLParagraphElement>(null);
-  if (open) {
+  if (open || props.status === 'liked' || props.status === 'watched') {
     return (
       <p
         ref={shown}

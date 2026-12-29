@@ -375,7 +375,7 @@ export function TitlePage(props: {
           />
           {base && card && (
             <div className="relative z-[3] mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14">
-              <About text={shown.overview} />
+              <About text={shown.overview} status={mine?.status} />
               <AwardsPanel awards={card.awards} />
             </div>
           )}

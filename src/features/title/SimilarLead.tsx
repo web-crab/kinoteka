@@ -134,6 +134,7 @@ export function SimilarLead(props: {
             <Plot
               key={about}
               text={about}
+              status={card.status}
               className="line-clamp-3 max-w-[50ch] text-[15px] leading-normal text-mauve-100 lg:line-clamp-4 @min-[1400px]:text-lg @min-[1400px]:leading-normal"
             />
           )}
