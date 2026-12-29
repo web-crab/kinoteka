@@ -110,7 +110,10 @@ it('«Напотом» on a card of the top redraws that card alone', async () =
   await settle();
   const saved = () => screen.getAllByRole('button', { pressed: true }).length;
   const [drawn, before] = [renders.card, saved()];
-  await user.click(screen.getAllByRole('button', { pressed: false })[0]!);
+  // Кнопки карточек, а не чипы фильтров над ними.
+  await user.click(
+    screen.getAllByRole('button', { name: /^Напотом: /, pressed: false })[0]!,
+  );
   await waitFor(() => expect(services.catalog.busy()).toBe(false));
   await settle();
   expect(saved()).toBe(before + 1);

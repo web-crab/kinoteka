@@ -71,9 +71,7 @@ export function TopList({ search }: { search: ListSearch }) {
         search={search}
         first="Лучшие"
         // Признаны здесь все: этого выбора у топа нет (`readTop`).
-        groups={chipGroups(all, refine, kind).filter(
-          (g) => g.key !== 'best',
-        )}
+        groups={chipGroups(all, refine, kind).filter((g) => g.key !== 'best')}
       />
       <KindPanel ids={ids} kind={kind}>
         {body}
