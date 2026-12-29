@@ -15,7 +15,6 @@ describe('mapPersonWindow', () => {
       birthday: '1961-07-30',
       deathday: '',
       place: 'Augusta, Georgia, USA',
-      imdb: 'nm0000401',
     });
     expect(p.tabs.map((t) => [t.name, t.works.length])).toEqual([
       ['Актёр', 6],
@@ -73,7 +72,6 @@ describe('mapPersonWindow', () => {
       deathday: '',
       place: '',
       orig: '',
-      imdb: null,
     });
   });
 

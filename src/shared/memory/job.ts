@@ -1,6 +1,6 @@
-// The build script's talks with TMDB and Wikidata, with the fetch it is given: tests give a
-// stand-in, never the real network. Node runs this file as it is: «.ts» imports, only types
-// from the site.
+// Разговоры задачи сборки с TMDB и Wikidata через переданный ей fetch: тесты дают свой, в
+// настоящую сеть не ходят. Node выполняет этот файл как есть: пути с «.ts», из сайта только
+// типы.
 import type { Media } from '../domain/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
@@ -9,7 +9,7 @@ import type { PrizesFile } from './globes.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
 const WIKIDATA = 'https://query.wikidata.org/sparql';
-/** Wikidata asks a script to name itself. */
+/** Wikidata просит скрипты называть себя. */
 export const AGENT = 'kinoteka-memory/1 (personal film catalog; monthly)';
 
 interface Found {
@@ -23,7 +23,7 @@ interface Found {
   poster_path?: string | null;
 }
 
-/** A title by its IMDb id, as TMDB names it in Russian; null when TMDB does not know it. */
+/** Запись по номеру IMDb с русским названием TMDB; null — TMDB её не знает. */
 export async function findOnTmdb(
   imdb: string,
   media: Media,
@@ -50,8 +50,8 @@ export async function findOnTmdb(
 const AT_ONCE = 8;
 
 /**
- * A top's places in order: the candidates, each looked up (`find`), eight at a time; one
- * that is not found gives its place to the next, until `want` are found.
+ * Места топа по порядку: кандидатов ищут (`find`) по восемь сразу; кого не нашли, уступает
+ * место следующему, пока не наберётся `want`.
  */
 export async function fillTop(
   candidates: readonly Title[],
@@ -85,16 +85,16 @@ export async function askWikidata(
 }
 
 /**
- * The memory file from what the script gathered, by TMDB id: a title TMDB does not know
- * has no place on the site. Two IMDb titles on one TMDB title (rare): the first stays.
+ * Файл памяти из собранного, по номерам TMDB: чего TMDB не знает, тому на сайте места нет.
+ * Две записи IMDb на одном номере TMDB (редко): остаётся первая.
  */
 export function buildMemoryFile(parts: {
   date: string;
   titles: Iterable<Title>;
   links: Links;
-  /** A series' IMDb number → [seasons, episodes] aired. */
+  /** Номер IMDb сериала → [сезоны, вышедшие серии]. */
   episodes: ReadonlyMap<number, readonly [number, number]>;
-  oscars: MemoryFile['oscars'];
+  oscars?: PrizesFile;
   globes?: PrizesFile;
   emmys?: PrizesFile;
   tops: MemoryFile['tops'];
@@ -106,7 +106,7 @@ export function buildMemoryFile(parts: {
   for (const t of remembered(parts.titles)) {
     const link = parts.links.get(t.imdb);
     if (!link || rows[link.media].has(link.tmdb)) continue;
-    // The minutes: a film's, or an episode's of a series (the «Серия» filter).
+    // Минуты фильма или серии сериала (фильтр «Серия»).
     const row: TitleRow = {
       id: link.tmdb,
       score10: t.score10,
@@ -131,7 +131,7 @@ export function buildMemoryFile(parts: {
       movie: packTitles([...rows.movie.values()]),
       tv: packTitles([...rows.tv.values()]),
     },
-    oscars: parts.oscars,
+    ...(parts.oscars && { oscars: parts.oscars }),
     ...(parts.globes && { globes: parts.globes }),
     ...(parts.emmys && { emmys: parts.emmys }),
     tops: parts.tops,

@@ -30,7 +30,6 @@ export interface PersonWindow {
   /** «Актриса», «умерла» и заглушка вместо фото; undefined — TMDB не знает. */
   sex: Sex | undefined;
   place: string;
-  imdb: string | null;
   /** Все фото, главное первым; [] — ни одного. */
   photos: string[];
   /** Человек в других местах: IMDb, Instagram, свой сайт. */
@@ -141,7 +140,6 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     deathday: raw.deathday || '',
     sex: sexOf(raw.gender),
     place: raw.place_of_birth || '',
-    imdb: raw.external_ids?.imdb_id || null,
     photos: picturesOf(raw.profile_path, raw.images?.profiles),
     links: linksOf(raw),
     tabs: tabsOf(raw, known),

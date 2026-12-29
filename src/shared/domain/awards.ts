@@ -66,6 +66,16 @@ export function toAwards(list: readonly Award[]): Awards | null {
   };
 }
 
+/** Награды человека вместе, как у записи: каждая взятая, а побед нет — каждая номинация. */
+export const personLaurels = (list: readonly PersonAward[]): Awards | null =>
+  toAwards(
+    (Object.keys(AWARD_NAMES) as AwardName[]).flatMap((name) => {
+      const own = list.filter((a) => a.name === name);
+      const wins = own.filter((a) => a.won).length;
+      return own.length ? [toAward(name, wins > 0, wins || own.length)] : [];
+    }),
+  );
+
 export const toAward = (
   name: AwardName,
   won: boolean,

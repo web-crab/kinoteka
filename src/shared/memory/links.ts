@@ -1,37 +1,45 @@
-// IMDb → TMDB: the site's lists know a title by its TMDB id, IMDb's datasets by the IMDb
-// one; the memory is keyed by TMDB's, so a card knows its score at once. TMDB is asked
-// once per title (`/find`), and the answers are kept in the data repo (imdb-tmdb.json):
-// a month later only the new titles are asked. Node runs this file as it is.
+// IMDb → TMDB: списки сайта знают запись и человека по номеру TMDB, наборы IMDb и премии —
+// по номеру IMDb. Память — по номерам TMDB, поэтому карточка знает оценку и награды сразу.
+// TMDB спрашивают один раз о каждом (`/find`), ответы лежат в репозитории с данными
+// (imdb-tmdb.json): через месяц спрашивают только о новых. Node выполняет этот файл как есть.
 import type { Media } from '../domain/types.ts';
 import { sleep } from '../lib/sleep.ts';
 import { imdbId, titleKey } from './codec.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 
-/** A title on TMDB. */
+/** Запись на TMDB. */
 export interface Link {
   media: Media;
   tmdb: number;
 }
 
-/** IMDb number → its title on TMDB; null: TMDB did not know it when asked. */
+/** Номер IMDb → запись на TMDB; null — TMDB её не знал, когда спрашивали. */
 export type Links = Map<number, Link | null>;
 
-/** imdb-tmdb.json: «m603» a film, «t1399» a series, '' not on TMDB; keys in ascending order. */
+/** Номер IMDb человека («nm» отброшено) → его номер на TMDB; null — TMDB его не знал. */
+export type PeopleLinks = Map<number, number | null>;
+
+/** imdb-tmdb.json: «m603» — фильм, «t1399» — сериал, '' — на TMDB нет; номера по возрастанию. */
 export interface LinksFile {
   v: 1;
   links: Record<string, string>;
+  /**
+   * Люди с наградами. Кого TMDB не знает, здесь нет: их немного, и о них спрашивают каждый
+   * месяц. В файле, записанном до 29.12.2026, поля нет.
+   */
+  people?: Record<string, number>;
 }
 
 const LINK = /^([mt])(\d+)$/;
 
-/** «t1399» → the title; null for anything else. */
+/** «t1399» → запись; null — что-то другое. */
 export function readLink(value: string): Link | null {
   const m = LINK.exec(value);
   return m && { media: m[1] === 'm' ? 'movie' : 'tv', tmdb: Number(m[2]) };
 }
 
-/** The links from the file as JSON gives it; none for no file or one of another shape. */
+/** Связи из файла, как его отдаёт JSON; файла нет или он другого вида — пусто. */
 export function readLinks(raw: unknown): Links {
   const links: Links = new Map();
   if (typeof raw !== 'object' || raw === null) return links;
@@ -45,13 +53,27 @@ export function readLinks(raw: unknown): Links {
   return links;
 }
 
-export function linksFile(links: Links): LinksFile {
+/** Люди из того же файла. */
+export function readPeople(raw: unknown): PeopleLinks {
+  const { people } = (raw ?? {}) as Partial<LinksFile>;
+  return new Map(
+    Object.entries(people ?? {}).map(([nm, id]) => [Number(nm), id]),
+  );
+}
+
+export function linksFile(links: Links, people: PeopleLinks): LinksFile {
   const out: Record<string, string> = {};
   for (const imdb of [...links.keys()].sort((a, b) => a - b)) {
     const link = links.get(imdb);
     out[imdb] = link ? titleKey(link) : '';
   }
-  return { v: 1, links: out };
+  return {
+    v: 1,
+    links: out,
+    people: Object.fromEntries(
+      [...people].flatMap(([nm, id]) => (id === null ? [] : [[nm, id]])),
+    ),
+  };
 }
 
 interface Asked {
@@ -61,8 +83,8 @@ interface Asked {
 }
 
 /**
- * The titles to ask TMDB about: those never asked, and those it did not know when they
- * were new (this year or the last), since TMDB adds new titles as they come.
+ * О ком спрашивать TMDB: о ком ещё не спрашивали и кого он не знал новым (этого или прошлого
+ * года): новое он добавляет постепенно.
  */
 export function toAsk<T extends Asked>(
   titles: Iterable<T>,
@@ -101,10 +123,7 @@ export async function tmdbGet(
   }
 }
 
-/**
- * TMDB's `/find` by an IMDb id, raw. A v4 token (starts with eyJ) goes as Bearer, a v3 key
- * as api_key, as on the site. Too many requests (429): waits as TMDB says and asks again.
- */
+/** `/find` TMDB по номеру IMDb («tt0133093», «nm0000401»), ответ как есть. */
 export async function tmdbFind(
   imdb: string,
   key: string,
@@ -119,10 +138,10 @@ export async function tmdbFind(
   return r.json();
 }
 
-/** IMDb's films (and TV films) are TMDB's movies; its series, TMDB's tv. */
+/** Фильмы IMDb (и телефильмы) у TMDB — movie, сериалы — tv. */
 const SERIES = new Set(['tvSeries', 'tvMiniSeries']);
 
-/** A title on TMDB by its IMDb number: among the results of its own kind first. */
+/** Запись на TMDB по номеру IMDb: сперва среди найденного своего вида. */
 export async function findLink(
   imdb: number,
   type: string,
@@ -142,14 +161,26 @@ export async function findLink(
   return null;
 }
 
+/** Номер человека на TMDB по его номеру IMDb. */
+export async function findPerson(
+  nm: number,
+  key: string,
+  send: typeof fetch,
+): Promise<number | null> {
+  const body = (await tmdbFind(imdbId(nm, 'nm'), key, send)) as {
+    person_results?: { id: number }[];
+  };
+  return body.person_results?.[0]?.id ?? null;
+}
+
 /**
- * Asks about every title, `atOnce` at a time, and puts the answers into `links`. An ask
- * that failed leaves its title out: it is asked next month. `report` hears the progress.
+ * Спрашивает обо всех, по `atOnce` сразу, и кладёт ответы в `links`. На чей вопрос TMDB не
+ * ответил, того в них нет: о нём спросят через месяц. `report` слышит, сколько сделано.
  */
-export async function linkAll<T extends { imdb: number }>(
+export async function linkAll<T extends { imdb: number }, L>(
   titles: readonly T[],
-  links: Links,
-  find: (title: T) => Promise<Link | null>,
+  links: Map<number, L>,
+  find: (title: T) => Promise<L>,
   atOnce = 20,
   report?: (done: number, total: number) => void,
 ): Promise<{ asked: number; failed: number }> {
