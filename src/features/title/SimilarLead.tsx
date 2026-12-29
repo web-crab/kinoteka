@@ -11,6 +11,7 @@ import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { GOOD } from '../catalog/PosterInfo';
 import { useLater } from '../catalog/useLater';
+import { Plot } from './Plot';
 
 /** На телефоне кнопки делят ряд поровну. */
 const BUTTON = 'max-lg:flex-1 max-lg:px-3';
@@ -130,9 +131,11 @@ export function SimilarLead(props: {
             {card.more && <span>{card.more}</span>}
           </div>
           {about && (
-            <p className="m-0 line-clamp-3 max-w-[50ch] text-[15px] leading-normal text-mauve-100 lg:line-clamp-4 @min-[1400px]:text-lg @min-[1400px]:leading-normal">
-              {about}
-            </p>
+            <Plot
+              key={about}
+              text={about}
+              className="line-clamp-3 max-w-[50ch] text-[15px] leading-normal text-mauve-100 lg:line-clamp-4 @min-[1400px]:text-lg @min-[1400px]:leading-normal"
+            />
           )}
           <div className="mt-1 flex gap-2.5 lg:mt-2">
             <TitleLink
