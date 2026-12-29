@@ -134,7 +134,7 @@ describe('createServices', () => {
 });
 
 describe('the copy of the query cache on the disk', () => {
-  /** A stand-in IndexedDB that only counts how often it is opened. */
+  /** Вместо IndexedDB: только считает, сколько раз её открыли. */
   function indexedDbOpens() {
     const open = vi.fn(() => {
       throw new Error('no disk here');

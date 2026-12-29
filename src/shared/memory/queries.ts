@@ -17,9 +17,9 @@ const parse = (saved: SavedMemory | undefined): Memory | null => {
 };
 
 /**
- * The memory: the copy on the device, and once a day GitHub is asked for the file's sha;
- * the file itself comes only when it changed, once a month. Without the network, the copy;
- * without the file in the data repo (the build has not run), none.
+ * Память: копия на устройстве, и раз в день у GitHub спрашивают sha файла; сам файл приходит,
+ * только когда изменился, раз в месяц. Нет сети — копия; нет файла в репозитории с данными
+ * (сборки ещё не было) — памяти нет.
  */
 export function memoryOptions(
   github: GithubClient | null,
@@ -51,18 +51,18 @@ export function memoryOptions(
       return parse(next);
     },
     staleTime: DAY,
-    // A memory holds functions and a map of hundreds of thousands: never compared deep.
+    // В памяти функции и карта на сотни тысяч записей: вглубь её не сравнивают.
     structuralSharing: false,
   });
 }
 
 export interface MemoryState {
   memory: Memory | null;
-  /** Read from the disk and checked, or there is nowhere to take it from: no more waiting. */
+  /** Прочитана с диска и проверена, или взять её неоткуда: ждать больше нечего. */
   settled: boolean;
 }
 
-/** IMDb's scores, the tops and the Oscars of the data repo's memory. */
+/** Оценки IMDb, топы и награды из памяти в репозитории с данными. */
 export function useMemory(): MemoryState {
   const { memoryDisk } = useServices();
   const { repo } = useCfg();

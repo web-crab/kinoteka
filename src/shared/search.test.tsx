@@ -8,7 +8,7 @@ import { removeItem, setStatus } from './domain/catalog';
 import type { Cfg, KindFilter } from './domain/types';
 import { useSearch } from './search';
 
-// The fixture catalog holds «Матрица» (603, «Топчик»), not its sequels.
+// В каталоге фикстур есть «Матрица» (603, «Топчик»), продолжений нет.
 function setup(cfg: Partial<Cfg> = {}) {
   const { services } = createTestServices({ cfg });
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -58,7 +58,7 @@ it("a title saved from TMDB's results stays in its place among them, and joins o
   );
   expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).toContain('movie:604');
-  // Taken out again: TMDB's alone, in the same place.
+  // Убрали: снова только у TMDB, на том же месте.
   act(() => services.catalog.change(removeItem('movie:604'), '- Перезагрузка'));
   expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).not.toContain('movie:604');
@@ -106,7 +106,7 @@ it('a year at the end of the query: the titles of that year first, then what the
   const { result } = search('дюна 1984');
   await waitFor(() => expect(result.current.current).toBe(true));
   expect(result.current.found.map((i) => i.id)).toEqual(['movie:841']);
-  // The year is a part of the title: nothing of 1984, the whole query finds it.
+  // Год — часть названия: за 1984-й ничего нет, находит весь запрос.
   const title = search('чудо-женщина 1984');
   await waitFor(() => expect(title.result.current.current).toBe(true));
   expect(title.result.current.found.map((i) => i.id)).toEqual(['movie:464052']);
