@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { createContext, use, type ReactNode } from 'react';
 import type { Item } from '../shared/domain/types';
-import { ownClick } from '../shared/lib/ownClick';
 import { titleTo } from './pages';
 
 const ListContext = createContext<readonly string[] | undefined>(undefined);
@@ -31,8 +30,6 @@ export function TitleLink(props: {
   replace?: boolean;
   /** Вторая ссылка туда же (весь баннер под кнопкой): пульт, Tab и чтение с экрана её обходят. */
   twin?: boolean;
-  /** Зовётся, когда ссылка открывает страницу здесь, а не в новой вкладке. */
-  onOpen?(): void;
   children: ReactNode;
 }) {
   const { item, replace, className, children } = props;
@@ -53,9 +50,6 @@ export function TitleLink(props: {
       preload="intent"
       className={className}
       {...(props.twin && { tabIndex: -1, 'aria-hidden': true })}
-      onClick={(e) => {
-        if (ownClick(e)) props.onOpen?.();
-      }}
     >
       {children}
     </Link>

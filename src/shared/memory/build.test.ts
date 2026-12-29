@@ -8,7 +8,7 @@ import {
   readRatings,
   remembered,
   tallyEpisodes,
-  rankTop,
+  TOP_VOTES,
   topCandidates,
   topOfAll,
   type Title,
@@ -61,7 +61,7 @@ const t = (over: Partial<Title>): Title => ({
   adult: false,
   genres: ['Drama'],
   score10: 80,
-  votes: 50_000,
+  votes: 200_000,
   ...over,
 });
 
@@ -85,12 +85,12 @@ test('the four tops by IMDb type and animation; documentaries and shows stay', (
   expect(kindOfTitle(t({ type: 'short' }))).toBeNull();
 });
 
-test('a top goes by the weighted score: a high score from few votes falls back', () => {
+test('a top goes by the score, the best first; equal scores: more votes first', () => {
   const titles = [
-    t({ imdb: 1, score10: 88, votes: 30_000 }),
-    t({ imdb: 2, score10: 87, votes: 750_000 }),
-    t({ imdb: 3, score10: 80, votes: 30_000 }),
-    t({ imdb: 4, score10: 84, votes: 400_000 }),
+    t({ imdb: 1, score10: 87, votes: 750_000 }),
+    t({ imdb: 2, score10: 88, votes: 160_000 }),
+    t({ imdb: 3, score10: 84, votes: 200_000 }),
+    t({ imdb: 4, score10: 84, votes: 900_000 }),
   ];
   expect(topCandidates(titles, 'film', 10).map((x) => x.imdb)).toEqual([
     2, 1, 4, 3,
@@ -100,56 +100,43 @@ test('a top goes by the weighted score: a high score from few votes falls back',
 
 test('a top leaves out too few votes, the adult and other types', () => {
   const titles = [
-    t({ imdb: 1, score10: 95, votes: 100 }),
+    t({ imdb: 1, score10: 95, votes: TOP_VOTES.film - 1 }),
     t({ imdb: 2, adult: true }),
     t({ imdb: 3, genres: ['Animation'] }),
     t({ imdb: 4, type: 'tvSeries' }),
-    t({ imdb: 5 }),
+    t({ imdb: 5, votes: TOP_VOTES.film }),
   ];
   expect(topCandidates(titles, 'film', 10).map((x) => x.imdb)).toEqual([5]);
   expect(topCandidates(titles, 'cartoon', 10).map((x) => x.imdb)).toEqual([3]);
 });
 
-test("a top's places carry the weighted score each title stands by", () => {
-  const titles = [
-    t({ imdb: 1, score10: 88, votes: 30_000 }),
-    t({ imdb: 2, score10: 87, votes: 750_000 }),
-  ];
-  const ranked = rankTop(titles, 'film', 10);
-  // The mean is 87.5: (88·30 000 + 87.5·25 000) / 55 000, (87·750 000 + 87.5·25 000) / 775 000.
-  expect(ranked.map((r) => r.title.imdb)).toEqual([1, 2]);
-  expect(ranked[0]!.score).toBeCloseTo(87.773, 3);
-  expect(ranked[1]!.score).toBeCloseTo(87.016, 3);
-});
-
-test("«Всё»: the four tops merged by the score each title has in its own; a tie goes in the types' order", () => {
+test("«Всё»: the four tops merged by the score, then the votes; a full tie goes in the types' order", () => {
   const tops = {
     film: ['a', 'b'],
     series: ['c'],
-    cartoon: [],
+    cartoon: ['e'],
     animseries: ['d'],
   };
-  const scores: Record<string, number> = { a: 90, b: 80, c: 85, d: 80 };
-  const score = (kind: keyof typeof tops, place: number) =>
-    scores[tops[kind][place]!]!;
-  expect(topOfAll(tops, score)).toEqual([
+  const of: Record<string, Pick<Title, 'score10' | 'votes'>> = {
+    a: { score10: 90, votes: 200_000 },
+    b: { score10: 80, votes: 200_000 },
+    c: { score10: 85, votes: 100_000 },
+    d: { score10: 80, votes: 200_000 },
+    e: { score10: 80, votes: 300_000 },
+  };
+  const title = (kind: keyof typeof tops, place: number) =>
+    of[tops[kind][place]!]!;
+  expect(topOfAll(tops, title)).toEqual([
     ['film', 0],
     ['series', 0],
+    ['cartoon', 0],
     ['film', 1],
     ['animseries', 0],
   ]);
-  expect(topOfAll(tops, score, 2)).toEqual([
+  expect(topOfAll(tops, title, 2)).toEqual([
     ['film', 0],
     ['series', 0],
   ]);
-});
-
-test('equal weighted scores: more votes first', () => {
-  const titles = [
-    t({ imdb: 1, score10: 80, votes: 40_000 }),
-    t({ imdb: 2, score10: 80, votes: 90_000 }),
-  ];
-  expect(topCandidates(titles, 'film', 10).map((x) => x.imdb)).toEqual([2, 1]);
 });
 
 test('the scores kept: films and series with enough votes, no episodes', () => {
@@ -179,9 +166,9 @@ test('seasons and episodes of the series asked, only the episodes aired (rated)'
   tally.add([1, 10, 1]);
   tally.add([2, 10, 1]);
   tally.add([3, 10, 2]);
-  tally.add([99, 10, 3]); // announced, no rating yet
-  tally.add([4, 30, 1]); // a series not asked
-  tally.add([5, 20, 0]); // no season number
+  tally.add([99, 10, 3]); // объявлена, оценки ещё нет
+  tally.add([4, 30, 1]); // об этом сериале не спрашивали
+  tally.add([5, 20, 0]); // без номера сезона
   expect(tally.counts()).toEqual(
     new Map([
       [10, [2, 3]],

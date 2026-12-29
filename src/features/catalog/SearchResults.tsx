@@ -1,22 +1,21 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useCfg, useRecent } from '../../app/context';
+import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { readFind } from '../../shared/domain/place';
-import { addTitle } from '../../shared/domain/recent';
 import type { Card } from '../../shared/domain/card';
-import type { Item } from '../../shared/domain/types';
 import { useColumns } from '../../shared/lib/useColumns';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
-import { PlaceTitle } from './PlaceTitle';
 import { cx } from '../../shared/lib/cx';
+import { NOTE } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
+import { SearchBlock } from './SearchBlock';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -58,19 +57,6 @@ function MoreButton(props: {
   );
 }
 
-/**
- * Часть выдачи. Числа у названия нет: у TMDB оно известно только для прочитанных страниц, а
- * свёрнутый ряд говорит, сколько в нём, на «Все N».
- */
-function Block(props: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={props.title} className="mt-10 first:mt-0">
-      <PlaceTitle name={props.title} />
-      {props.children}
-    </section>
-  );
-}
-
 /** Больше всего колонок у сетки записей. */
 const WIDEST = 5;
 
@@ -79,11 +65,7 @@ const WIDEST = 5;
  * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает. Раскрыт ли ряд, держит
  * адрес: после «Назад» страница той же высоты, и прокрутка попадает на место.
  */
-function OwnRow(props: {
-  cards: readonly Card[];
-  all: boolean;
-  onOpen(item: Item): void;
-}) {
+function OwnRow(props: { cards: readonly Card[]; all: boolean }) {
   const { cards, all } = props;
   const navigate = useNavigate();
   const [columns, grid] = useColumns();
@@ -93,16 +75,11 @@ function OwnRow(props: {
   return (
     <>
       {all ? (
-        <CatalogGrid cards={cards} onOpen={props.onOpen} long />
+        <CatalogGrid cards={cards} long />
       ) : (
         <div ref={grid} className={GRID}>
           {cards.slice(0, row).map((c) => (
-            <TitleCard
-              key={c.item.id}
-              card={c}
-              sizes={GRID_SIZES}
-              onOpen={props.onOpen}
-            />
+            <TitleCard key={c.item.id} card={c} sizes={GRID_SIZES} />
           ))}
         </div>
       )}
@@ -127,7 +104,8 @@ function OwnRow(props: {
 /**
  * Сначала свои записи, один ряд; затем люди, которых нашёл TMDB, тоже один ряд; затем вся
  * выдача TMDB, свои записи среди неё, по двадцать: «Ещё» просит следующую страницу. Тип
- * действует на записи, люди остаются при любом.
+ * действует на записи, люди остаются при любом. Чисел у названий разделов нет: у TMDB число
+ * известно только для прочитанных страниц, а свёрнутый ряд говорит своё на «Все N».
  */
 export function SearchResults(props: {
   search: Search;
@@ -135,8 +113,6 @@ export function SearchResults(props: {
   all: boolean;
 }) {
   const hasKey = useCfg().tmdb !== '';
-  const [, setRecent] = useRecent();
-  const opened = (item: Item) => setRecent((r) => addTitle(r, item));
   const { search } = props;
   const { query, current, people } = search;
   const own = useCards(search.own, { status: true }).cards;
@@ -154,13 +130,13 @@ export function SearchResults(props: {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <Block title="Все результаты">
+      <SearchBlock title="В каталоге">
         {found.length ? (
-          <CatalogGrid cards={found} onOpen={opened} />
+          <CatalogGrid cards={found} />
         ) : (
           // Первая страница из одних своих записей молчит: под ней «Ещё».
           !search.more && (
-            <p className="m-0 text-base leading-tight text-mauve-400">
+            <p className={NOTE}>
               {!current
                 ? 'Ищу…'
                 : search.error
@@ -176,21 +152,21 @@ export function SearchResults(props: {
             apart={found.length > 0}
           />
         )}
-      </Block>
+      </SearchBlock>
     );
   }
 
   return (
     <>
       {own.length > 0 && (
-        <Block title="Добавлено">
-          <OwnRow cards={own} all={props.all} onOpen={opened} />
-        </Block>
+        <SearchBlock title="В коллекции">
+          <OwnRow cards={own} all={props.all} />
+        </SearchBlock>
       )}
       {people.length > 0 && (
-        <Block title="Люди">
+        <SearchBlock title="Люди">
           <PeopleGrid people={people} row />
-        </Block>
+        </SearchBlock>
       )}
       {tmdb}
     </>

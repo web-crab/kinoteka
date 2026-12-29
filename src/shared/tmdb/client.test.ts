@@ -29,6 +29,16 @@ describe('TMDB client', () => {
     expect(urlOf(fetch, 0).searchParams.get('page')).toBe('3');
   });
 
+  it('trending: of the week, films and series apart, by pages', async () => {
+    const fetch = recorder();
+    const tmdb = createTmdbClient({ key: 'abc123', fetch });
+    await tmdb.trending('tv');
+    await tmdb.trending('movie', 2);
+    expect(urlOf(fetch, 0).pathname).toBe('/3/trending/tv/week');
+    expect(urlOf(fetch, 1).pathname).toBe('/3/trending/movie/week');
+    expect(urlOf(fetch, 1).searchParams.get('page')).toBe('2');
+  });
+
   it('search with a year: films and series asked apart, each by its year; the films first', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

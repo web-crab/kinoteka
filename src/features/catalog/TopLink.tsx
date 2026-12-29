@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 import { Hash } from 'lucide-react';
-import { readKind } from '../../shared/domain/place';
+import { readTop } from '../../shared/domain/place';
 import { SIDE_ROW } from './navRows';
 import { WaitRow } from './WaitLink';
 
 /**
- * «Ждётся» и «Топ-250» под списками левой колонки, на компьютере: топ — выбранного типа
- * («Всё» у «Всё»). В нижней полосе телефона топа нет: туда ведёт страница поиска.
+ * «Ждётся» и «Топ-250» под списками левой колонки, на компьютере: топ — выбранного типа («Всё» —
+ * для «Всё»), с теми же фильтрами и порядком, если они у топа есть. В нижней полосе телефона топа
+ * нет: туда ведёт страница поиска.
  */
 export function TopLink() {
   return (
@@ -17,7 +18,7 @@ export function TopLink() {
       <WaitRow />
       <Link
         to="/top"
-        search={readKind}
+        search={readTop}
         activeOptions={{ includeSearch: false }}
         className={SIDE_ROW}
       >

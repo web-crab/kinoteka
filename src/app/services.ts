@@ -1,7 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
-import { readRecent, type Recent } from '../shared/domain/recent';
 import type { Cfg } from '../shared/domain/types';
 import { createKv, type Kv } from '../shared/storage/kv';
 import { createStore, persistTo, type Store } from '../shared/store/store';
@@ -31,8 +30,6 @@ export interface Services {
   backend: Backend;
   kv: Kv;
   config: Store<Cfg>;
-  /** История поиска этого браузера. */
-  recent: Store<Recent>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
   notify(text: string): void;
@@ -79,8 +76,6 @@ export function createServices(
   const kv = createKv(backend.kvPrefix, opts.storage);
   const config = createStore(readCfg(kv.get<unknown>('cfg', null)));
   persistTo(config, kv, 'cfg');
-  const recent = createStore(readRecent(kv.get<unknown>('recent', null)));
-  persistTo(recent, kv, 'recent');
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;
@@ -118,6 +113,8 @@ export function createServices(
         // Запрос идёт, даже когда браузер говорит «нет сети»: упавший fetch станет «Нет связи
         // с TMDB», а не запросом, навсегда застывшим за скелетоном.
         networkMode: 'always',
+        // Этот режим выключает повтор при возвращении сети: без него ошибка так и стояла бы.
+        refetchOnReconnect: true,
       },
     },
   });
@@ -155,7 +152,6 @@ export function createServices(
     backend,
     kv,
     config,
-    recent,
     catalog,
     toasts,
     notify,

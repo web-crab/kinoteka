@@ -16,6 +16,8 @@ export interface TmdbClient {
     query: string,
     opts?: { page?: number; year?: number },
   ): Promise<TmdbSearchResponse>;
+  /** Тренды этой недели: фильмы или сериалы, страница в двадцать. */
+  trending(media: Media, page?: number): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
   /**
@@ -109,6 +111,8 @@ export function createTmdbClient(opts: {
         ],
       };
     },
+    trending: (media, page = 1) =>
+      get(`/trending/${media}/week`, page > 1 ? { page: String(page) } : {}),
     // Возраст фильма — среди дат выхода; у сериала свои оценки возраста, а номер IMDb — среди
     // внешних. Картинки — без языка, русские и английские: кадры нужны без названия на них, а
     // постеры как раз с ним. Видео — на русском и английском: на одном русском у большинства

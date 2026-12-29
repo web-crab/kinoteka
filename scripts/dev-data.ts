@@ -9,7 +9,12 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { answerFile, devDataDir, type Stubs } from '../vite-plugins/devData';
+import {
+  answerFile,
+  devDataDir,
+  trendingPath,
+  type Stubs,
+} from '../vite-plugins/devData';
 import { unseal, type SealedBox } from '../src/shared/crypto/seal';
 import { DEFAULT_REPO } from '../src/shared/domain/labels';
 import type { Media } from '../src/shared/domain/types';
@@ -22,6 +27,7 @@ import type {
   TmdbDetails,
   TmdbListItem,
   TmdbPerson,
+  TmdbSearchResponse,
   TmdbSeason,
 } from '../src/shared/tmdb/types';
 import { mapSeasonWindow, mapTitleWindow } from '../src/shared/tmdb/window';
@@ -223,6 +229,18 @@ await each('Фильмы и сериалы', titles, async (title) => {
     if (s.season_number > 0) seasons.push([title, s.season_number]);
   }
 });
+
+for (const [media, page] of [
+  ['movie', 1],
+  ['movie', 2],
+  ['movie', 3],
+  ['tv', 1],
+] as const) {
+  const raw = await take<TmdbSearchResponse>(trendingPath(media, page), () =>
+    tmdb.trending(media, page),
+  );
+  for (const t of raw?.results ?? []) keepTitle(t, media);
+}
 
 await each('Коллекции', [...collections], async (id) => {
   const raw = await take<TmdbCollection>(`/collection/${id}`, () =>

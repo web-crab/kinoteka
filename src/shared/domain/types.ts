@@ -3,7 +3,7 @@ export type Kind = 'film' | 'series' | 'cartoon' | 'animseries';
 export type KindFilter = Kind | 'all';
 export type Media = 'movie' | 'tv';
 
-/** Запись каталога. Незнакомые поля (например, `from` у импорта из HDrezka) остаются как есть. */
+/** Запись каталога. Незнакомые поля (например, `from` у взятых из HDrezka) остаются как есть. */
 export interface Item {
   id: string;
   tmdb: number;
@@ -27,8 +27,6 @@ export interface Item {
 export interface Catalog {
   items: Item[];
   tags: string[];
-  /** Последние запросы поиска, новые первыми (`queriesOf`); в старых файлах их нет. */
-  searches?: unknown;
   [extra: string]: unknown;
 }
 
@@ -38,5 +36,5 @@ export interface Cfg {
   repo: string;
 }
 
-/** Правка каталога; меняет копию, которую ей дали. */
+/** Правка каталога: меняет копию, которую ей дали. */
 export type Recipe = (c: Catalog) => void;

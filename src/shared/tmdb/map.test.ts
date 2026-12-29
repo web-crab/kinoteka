@@ -20,6 +20,11 @@ describe('search', () => {
     ]);
   });
 
+  it('what TMDB repeats on the next page stands once, in its first place', () => {
+    const all = searchResults(search);
+    expect(searchResults(search, search)).toEqual(all);
+  });
+
   it('keeps people apart, in TMDB order, with what they are known for', () => {
     expect(searchPeople(search)).toEqual([
       {

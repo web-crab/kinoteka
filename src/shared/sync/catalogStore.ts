@@ -19,7 +19,7 @@ export interface CatalogStore {
   get(): CatalogState;
   subscribe(listener: () => void): () => void;
   /**
-   * `quiet`: правка, которую пользователь сохранять не просил (запрос поиска), молчит, когда
+   * `quiet`: правка, которую пользователь сохранять не просил (новость увидели), молчит, когда
    * сохранять некуда и когда сохранение не удалось: её просто нет.
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;

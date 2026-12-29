@@ -1,0 +1,24 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "id": 90228,
+      "media_type": "tv",
+      "name": "Дюна: Пророчество",
+      "original_name": "Dune: Prophecy",
+      "first_air_date": "2024-11-17",
+      "poster_path": null,
+      "genre_ids": [10765, 18]
+    },
+    {
+      "id": 94605,
+      "media_type": "tv",
+      "name": "Аркейн",
+      "original_name": "Arcane",
+      "first_air_date": "2021-11-06",
+      "poster_path": "/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg",
+      "overview": "Две сестры оказываются по разные стороны конфликта двух городов.",
+      "genre_ids": [16, 10765]
+    }
+  ]
+}

@@ -13,7 +13,6 @@ import {
   setStatus,
   toggleTag,
 } from './catalog';
-import { forgetQueries, forgetQuery, rememberQuery } from './recent';
 import { changesOf, replay, type Changes } from './replay';
 import { setRezka } from './rezka';
 import type { Catalog, Recipe } from './types';
@@ -24,7 +23,6 @@ const later = '2026-12-21T12:00:00.000Z';
 
 const catalog = (): Catalog => ({
   ...fix(structuredClone(fixture)),
-  searches: ['дюна', 'матрица', 'чужой'],
   rezka: 'rezka.ag',
 });
 const matrix = catalog().items[0]!;
@@ -60,10 +58,6 @@ describe('a change read back from the device', () => {
     ['following off', setFollow(matrix, false, 'film', at)],
     ['a new title to follow', setFollow(dune, true, 'film', at)],
     ['news seen', markSeen('movie:603', '2026-12-20')],
-    ['a query', rememberQuery('аркейн')],
-    ['a query again', rememberQuery('матрица')],
-    ['a query forgotten', forgetQuery('дюна')],
-    ['no queries', forgetQueries()],
     ['a mirror', setRezka('rezka.me')],
     ['no mirror', setRezka('')],
     [
@@ -210,16 +204,5 @@ describe('over what another device did meanwhile', () => {
     ],
   ])('the tags: %s', (_, theirs, mine, tags) => {
     expect(both([theirs], mine).tags).toEqual(tags);
-  });
-
-  it('the queries of both stay, the later ones of the other device first', () => {
-    const c = both([rememberQuery('интерстеллар')], rememberQuery('аркейн'));
-    expect(c.searches).toEqual([
-      'интерстеллар',
-      'аркейн',
-      'дюна',
-      'матрица',
-      'чужой',
-    ]);
   });
 });
