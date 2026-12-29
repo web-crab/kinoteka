@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import { PhotoViewer } from '../features/person/Photos';
 import { Trailer } from '../features/title/Trailer';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { PosterViewer } from '../features/title/Posters';
+import { PosterViewer } from '../features/title/HeadPoster';
 import { StillViewer } from '../features/title/Stills';
 import { readSeason, type SeasonSearch } from '../shared/domain/season';
 import { TitlePage } from '../features/title/TitlePage';
@@ -192,7 +192,7 @@ const similarRoute = createRoute({
   },
 });
 
-// Кадры, постеры и трейлер ложатся поверх страницы, и она остаётся под ними.
+// Кадры, постер и трейлер ложатся поверх страницы, и она остаётся под ними.
 function TitleRoute(): ReactNode {
   const { season } = titleRoute.useSearch();
   const navigate = titleRoute.useNavigate();
@@ -238,18 +238,12 @@ const stillsRoute = createRoute({
   },
 });
 
-/** Постеры поверх страницы фильма, тем же просмотром: `/movie/603/posters?n=1`. */
-const postersRoute = createRoute({
+/** Постер поверх страницы фильма, во весь экран: шаг истории. */
+const posterRoute = createRoute({
   getParentRoute: () => titleRoute,
-  path: 'posters',
-  validateSearch: readStills,
-  component: function PostersRoute() {
-    return (
-      <PosterViewer
-        {...titleRoute.useParams()}
-        n={postersRoute.useSearch().n}
-      />
-    );
+  path: 'poster',
+  component: function PosterRoute() {
+    return <PosterViewer {...titleRoute.useParams()} />;
   },
 });
 
@@ -318,7 +312,7 @@ const routeTree = rootRoute.addChildren([
   topRoute,
   waitRoute,
   settingsRoute,
-  titleRoute.addChildren([stillsRoute, postersRoute, trailerRoute]),
+  titleRoute.addChildren([stillsRoute, posterRoute, trailerRoute]),
   similarRoute,
   personRoute.addChildren([personPhotosRoute]),
 ]);

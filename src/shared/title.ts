@@ -143,8 +143,8 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 }
 
 /**
- * Выбранный в окне сериала сезон: его описание и актёры. null, пока сезон не выбран, пока он
- * в пути и если не пришёл: на экране остаётся то, что у самого сериала.
+ * Выбранный в окне сериала сезон: его описание и актёры. Пока он в пути, на экране прежний
+ * сезон, а если его не было — сам сериал. null, пока сезон не выбран и если не пришёл.
  */
 export function useSeason(
   id: number,
@@ -159,21 +159,17 @@ export function useStills(media: Media, id: number): readonly string[] {
 }
 
 /**
- * Постеры фильма для их просмотра, главный первым. Постер шапки — из каталога или от карточки
- * (`passed`) — у TMDB мог смениться или не войти в список: тогда первым стоит он, чтобы
- * просмотр открывался с него.
+ * Запись, чей постер открыт во весь экран: переданная шапкой, а по прямой ссылке — из каталога
+ * или от TMDB. Главный постер у TMDB мог с тех пор смениться, поэтому он последний.
  */
-export function usePosters(
+export function usePosterItem(
   media: Media,
   id: number,
   passed?: Item,
-): readonly string[] {
-  const itemId = `${media}:${id}`;
-  const mine = itemOf(useCatalog().catalog, itemId);
-  const posters = useTitleWindow(media, id).data?.posters;
-  if (!posters) return NO_PICTURES;
-  const shown = (mine ?? (passed?.id === itemId ? passed : undefined))?.poster;
-  return shown && !posters.includes(shown) ? [shown, ...posters] : posters;
+): Item | undefined {
+  const { catalog } = useCatalog();
+  const { data } = useTitleWindow(media, id);
+  return passed ?? itemOf(catalog, `${media}:${id}`) ?? data?.item;
 }
 
 /** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */

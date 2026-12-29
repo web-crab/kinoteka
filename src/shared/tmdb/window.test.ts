@@ -245,7 +245,7 @@ describe('mapTitleWindow', () => {
     expect(mapTitleWindow(raw, 'tv').episode).toBe('по 45 мин');
   });
 
-  it('stills: the frames without a language, in TMDB order, not the one behind the header', () => {
+  it('stills: the frames in TMDB order, not the one behind the header', () => {
     const film = mapTitleWindow(movie(), 'movie');
     expect(film.stills).toHaveLength(19);
     expect(film.stills.slice(0, 3)).toEqual([
@@ -254,40 +254,9 @@ describe('mapTitleWindow', () => {
       '/ncEsesgOJDNrTUED89hYbA117wo.jpg',
     ]);
     expect(film.stills).not.toContain(film.backdrop);
-    expect(film.stills).not.toContain('/text-ru.jpg');
-    expect(film.stills).not.toContain('/text-en.jpg');
     const series = mapTitleWindow(tv(), 'tv');
     expect(series.stills).toHaveLength(20);
     expect(series.stills[0]).toBe('/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg');
-  });
-
-  it('posters: the main one, the Russian ones, then the rest in TMDB order, each once', () => {
-    expect(mapTitleWindow(movie(), 'movie').posters).toEqual([
-      '/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg',
-      '/poster-ru.jpg',
-      '/poster-en.jpg',
-      '/iLWzJxatuwwMT76dtMuwh3FEp2X.jpg',
-      '/cz2tKU9d9thHwgu2NvT4eDrf0vD.jpg',
-    ]);
-  });
-
-  it('posters: no more than 20; without images the main one, without it none', () => {
-    const raw = movie();
-    raw.poster_path = '/main.jpg';
-    raw.images = {
-      posters: Array.from({ length: 30 }, (_, i) => ({
-        file_path: `/${i}.jpg`,
-        iso_639_1: 'en',
-      })),
-    };
-    expect(mapTitleWindow(raw, 'movie').posters).toEqual([
-      '/main.jpg',
-      ...Array.from({ length: 19 }, (_, i) => `/${i}.jpg`),
-    ]);
-    delete raw.images;
-    expect(mapTitleWindow(raw, 'movie').posters).toEqual(['/main.jpg']);
-    raw.poster_path = null;
-    expect(mapTitleWindow(raw, 'movie').posters).toEqual([]);
   });
 
   it('stills: no more than 20; none without images', () => {
@@ -296,7 +265,6 @@ describe('mapTitleWindow', () => {
     raw.images = {
       backdrops: Array.from({ length: 30 }, (_, i) => ({
         file_path: `/${i}.jpg`,
-        iso_639_1: null,
       })),
     };
     expect(mapTitleWindow(raw, 'movie').stills).toEqual(

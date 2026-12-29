@@ -105,7 +105,7 @@ const HEADLINE = {
   toFirst: ['нажатие → новое на экране', false],
   toLastFrame: ['нажатие → последний кадр', false],
   to_title: ['нажатие → заголовок', false],
-  toCard: ['«Назад» → та же карточка', false],
+  toCard: ['нажатие → нужное на экране', false],
   toPosters: ['все постеры', false],
   longTasks: ['главный поток занят', false],
   frames: ['кадров за прокрутку', true],

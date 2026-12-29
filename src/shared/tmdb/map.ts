@@ -35,18 +35,6 @@ export const toSuggestion = (raw: TmdbListItem, media: Media): Suggestion => ({
   about: (raw.overview ?? '').trim(),
 });
 
-/** Пути картинок TMDB: главная, за ней остальные, каждая один раз. */
-export const picturesOf = (
-  main: string | null | undefined,
-  rest: readonly { file_path?: string | null }[] = [],
-): string[] => [
-  ...new Set(
-    [main, ...rest.map((p) => p.file_path)].filter((p): p is string =>
-      Boolean(p),
-    ),
-  ),
-];
-
 export type Sex = 'man' | 'woman';
 
 /** Пол по числу TMDB: 1 — женщина, 2 — мужчина; не указан или другой — undefined. */

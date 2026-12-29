@@ -185,7 +185,7 @@
     });
   });
 
-  // --- Observers ---
+  // --- Наблюдатели ---
   var P = (window.__perf = {
     lt: [],
     loaf: [],
@@ -214,8 +214,8 @@
       script += s.duration;
       forced += s.forcedStyleAndLayoutDuration || 0;
     });
-    // What ran in the frame: platform names (Response.json.then, IDBRequest.onsuccess) and
-    // the file, no address, nothing of the catalog.
+    // Что работало в кадре: имена браузера (Response.json.then, IDBRequest.onsuccess) и файл,
+    // без адреса и без данных каталога.
     var top = (e.scripts || [])
       .slice()
       .sort(function (a, b) {
@@ -245,7 +245,7 @@
   observe('largest-contentful-paint', function (e) {
     P.lcp = e.renderTime || e.startTime;
   });
-  // Real presses of the remote: time to the next painted frame, what was pressed (not in real mode).
+  // Настоящие нажатия пульта: время до следующего кадра и что нажали (не в настоящем режиме).
   observe(
     'event',
     function (e) {
@@ -276,7 +276,7 @@
     { durationThreshold: 16 },
   );
 
-  // Pictures on the screen: which <img> are in sight, and which of them have not arrived.
+  // Картинки на экране: какие <img> на виду и какие из них ещё не пришли.
   var watched = new WeakSet();
   var inView = new Set();
   var io = null;
@@ -344,13 +344,15 @@
     });
   }
   document.addEventListener('DOMContentLoaded', function () {
+    // И классы: «Назад» между спрятанными страницами узлов не трогает, только `.kept-under`.
     new MutationObserver(onMutation).observe(document.body, {
       childList: true,
       subtree: true,
+      attributeFilter: ['class'],
     });
   });
 
-  // --- Helpers ---
+  // --- Помощники ---
   var sleep = function (ms) {
     return new Promise(function (d) {
       setTimeout(d, ms);
@@ -391,7 +393,7 @@
   var r1 = function (x) {
     return Math.round(x);
   };
-  /** From `t0` until every picture in sight has arrived (three frames in a row), at most 20 s. */
+  /** От `t0`, пока не придут все картинки на виду (три кадра подряд), не дольше 20 с. */
   async function postersBy(t0) {
     var calm = 0;
     var until = performance.now() + 20000;
@@ -484,7 +486,7 @@
     };
   }
 
-  // --- The run ---
+  // --- Прогон ---
   // Полоса внизу справа: непрозрачная, своего размера и меняется только между шагами, у всех
   // вариантов одна. Невидимый щит под ней не пускает к карточкам указатель: наведение рисует.
   var strip;
@@ -555,7 +557,7 @@
     return -1;
   }
 
-  /** Presses what `sel` finds (with `dwell`, focused first, as the remote does) and waits for `ready`. */
+  /** Нажимает то, что нашёл `sel` (с `dwell` сперва фокус, как у пульта), и ждёт `ready`. */
   async function timed(sel, ready, extra) {
     extra = extra || {};
     await settle();
@@ -642,7 +644,7 @@
       });
     };
   }
-  /** The status lists, biggest first, by the counts the left column shows. */
+  /** Списки, сначала самые большие, по числам в колонке слева. */
   function lists() {
     return Array.prototype.map
       .call(
@@ -668,7 +670,7 @@
     });
     await settle();
   }
-  /** Smooth scrolls down the list, as the remote's arrow does: frame gaps, rows not drawn, pictures not there. */
+  /** Плавно листает вниз, как стрелка пульта: паузы между кадрами, пустые ряды и картинки. */
   // Все карточки сетки как виденные: те же свойства, что у TitleCard dimSeen. Свой слой слабее
   // стилей вариантов, поэтому вариант «без filter и opacity» снимает приглушение и тут.
   var ALL_SEEN = 'kt-all-seen';
@@ -813,7 +815,7 @@
       { armGone: true, watch: watch },
     );
   }
-  /** Фильм топа, который заход ещё не открывал. У всех заходов фильмы одни. */
+  /** Фильм топа по его месту. У всех заходов фильмы одни, у каждого шага свои. */
   async function openTop(k, dwell) {
     scrollTo(0, 0);
     await settle(800);
@@ -903,7 +905,8 @@
   }
 
   var topLink = function () {
-    return document.querySelector('nav[aria-label="Топы"] a');
+    // У прежних вариантов топы — свой блок меню.
+    return shown('header a[href*="/top"], nav[aria-label="Топы"] a');
   };
   var onTop = function () {
     return (
@@ -1030,6 +1033,81 @@
     );
   }
 
+  // --- Страница фильма ---
+  var FILM = 'main:has([data-testid="title-poster"])';
+  /** Раздел страницы фильма, `sel` внутри него. */
+  function inSection(name, sel) {
+    return FILM + ' section[aria-label="' + name + '"] ' + sel;
+  }
+  /** Открывает карточку и ждёт всю страницу. */
+  async function openCard(card) {
+    var path = pathOf(card);
+    P.marks = {};
+    card.focus({ preventScroll: true });
+    await sleep(300);
+    card.click();
+    await waitFor(function () {
+      return location.pathname === path && openReady();
+    });
+    await settle(1200);
+    await postersBy(performance.now());
+  }
+  /** Фильм, с которого идут шаги: у всех вариантов один, в каждом круге свой. */
+  async function openFilm(k) {
+    if (MODE === 'fake') await goList('liked');
+    else await goTop();
+    scrollTo(0, 0);
+    await settle(400);
+    var cards = cardsOnTop();
+    await openCard(
+      MODE === 'fake'
+        ? cards.find(function (a) {
+            return /\/movie\/603$/.test(pathOf(a));
+          })
+        : cards[(visit.round * 3 + k) % cards.length],
+    );
+  }
+  /** «Назад» пульта; `ready` — и адрес, и страница прежние. */
+  function backTo(ready) {
+    return timed(
+      function () {
+        return {
+          click: function () {
+            history.back();
+          },
+        };
+      },
+      ready,
+      { watch: ready },
+    );
+  }
+  /**
+   * Со страницы фильма по ссылке `sel` и «Назад» к нему. toCard — когда та же ссылка снова на
+   * экране: страница и нарисована, и прокручена на место.
+   */
+  async function awayAndBack(sel, there) {
+    var film = location.pathname;
+    var link = shown(sel);
+    if (!link) throw new Error('на странице нет: ' + sel);
+    link.scrollIntoView({ block: 'center' });
+    await settle(600);
+    await postersBy(performance.now());
+    var href = pathOf(link);
+    link.focus({ preventScroll: true });
+    await sleep(500);
+    link.click();
+    await waitFor(there);
+    await settle(1500);
+    await postersBy(performance.now());
+    return backTo(function () {
+      if (location.pathname !== film) return false;
+      return shownAll(sel).some(function (a) {
+        var r = a.getBoundingClientRect();
+        return pathOf(a) === href && r.top >= 0 && r.top < innerHeight;
+      });
+    });
+  }
+
   var waitLink = function () {
     return shown('a[href$="/wait"]');
   };
@@ -1039,6 +1117,53 @@
 
   // Шаги сценария: какие идут и в каком порядке, говорит steps в stand.json.
   var STEPS = {
+    'назад к фильму от актёра': async function () {
+      await openFilm(0);
+      return awayAndBack(
+        inSection('В ролях', 'a[href*="/person/"]'),
+        function () {
+          return /\/person\//.test(location.pathname) && hasCard();
+        },
+      );
+    },
+    'назад к фильму от похожего': async function () {
+      if (!shown(FILM)) await openFilm(0);
+      var film = location.pathname;
+      return awayAndBack(
+        // Первыми в топе бывают сериалы, похожие у них — тоже сериалы.
+        inSection(
+          'Похожее',
+          ':is(a[href*="/movie/"], a[href*="/tv/"]):not([href$="/similar"])',
+        ),
+        function () {
+          return location.pathname !== film && onFilm() && shown(FILM);
+        },
+      );
+    },
+    // Сосед по стрелке: страница встаёт на место прежней.
+    'стрелка к соседу': async function () {
+      await openFilm(1);
+      scrollTo(0, 0);
+      var out = [];
+      for (var i = 0; i < 3; i++) {
+        var was = location.pathname;
+        var name = shown(MARKS.title).textContent;
+        var other = function () {
+          var h = shown(MARKS.title);
+          return Boolean(h) && h.textContent !== name;
+        };
+        out.push(
+          await timed(
+            'a[aria-label="Следующая в списке"]',
+            function () {
+              return location.pathname !== was && other() && openReady();
+            },
+            { dwell: 500, watch: other },
+          ),
+        );
+      }
+      return out;
+    },
     'открыть похожее': openSimilar,
     // Фокус зажигает кадр и фон, уход гасит: обе анимации баннера.
     'баннер в фокусе': async function () {
@@ -1320,7 +1445,8 @@
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {
       await goTop();
-      return [await openTop(0, 0), await openTop(1, 0), await openTop(2, 0)];
+      // Не первые три: их открывает «окно фильма», а стрелки доходят до пятого, и ответ был бы в кэше.
+      return [await openTop(5, 0), await openTop(6, 0), await openTop(7, 0)];
     },
   };
 
