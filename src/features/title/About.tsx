@@ -14,7 +14,7 @@ export function About(props: { text: string; status: Status | undefined }) {
         text={props.text}
         status={props.status}
         cut="block max-h-[5lh] overflow-hidden"
-        mark="before:bg-mauve-800 group-hover:before:bg-mauve-700"
+        mark="before:bg-mauve-800 group-hover:before:bg-mauve-700 group-active:before:bg-mauve-700"
         className="max-w-[65ch] text-base leading-relaxed text-mauve-100"
       />
     </section>

@@ -7,6 +7,21 @@ import { cx } from '../../shared/lib/cx';
 const pieces = (text: string) => text.match(/\s+|[^\s-]*-+|[^\s-]+/g) ?? [];
 
 /**
+ * Текст по словам, и закрытый, и открытый: целиком он переносился бы чуть иначе, и слова съезжали
+ * бы со своих плашек. Неразрывные пробелы — обычными: цепочка из них шире телефона.
+ */
+const words = (text: string, plate?: string) =>
+  pieces(text).map((piece, i) =>
+    piece.trim() ? (
+      <span key={i} className={plate}>
+        {piece}
+      </span>
+    ) : (
+      ' '
+    ),
+  );
+
+/**
  * Сюжет закрашен, чтобы не выдать лишнего; нажатие его открывает. Вид «Маркер» — выбор
  * пользователя 29.12.2026: плашка на каждом слове, и слово открывается ровно на её месте. Обратно
  * не прячет: иначе открытый текст было бы не выделить. Другому тексту (сезон, соседний фильм)
@@ -18,7 +33,7 @@ export function Plot(props: {
   /** Список, в котором лежит запись. */
   status: Status | null | undefined;
   className: string;
-  /** Цвет плашек. */
+  /** Цвет плашек, под указателем и под пальцем. Не `scale`: слова съехали бы с плашек. */
   mark: string;
   /** Обрезка, пока спрятан: открытый виден весь. */
   cut?: string;
@@ -37,7 +52,7 @@ export function Plot(props: {
       tabIndex={-1}
       className={cx('m-0 outline-none', props.className)}
     >
-      {props.text}
+      {words(props.text)}
     </p>
   ) : (
     <button
@@ -48,19 +63,11 @@ export function Plot(props: {
     >
       {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. */}
       <span className={cx(props.className, props.cut, 'text-transparent!')}>
-        {pieces(props.text).map((piece, i) =>
-          piece.trim() ? (
-            <span
-              key={i}
-              className={cx(
-                'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-[0.25em]',
-                props.mark,
-              )}
-            >
-              {piece}
-            </span>
-          ) : (
-            ' '
+        {words(
+          props.text,
+          cx(
+            'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-[0.25em]',
+            props.mark,
           ),
         )}
       </span>
