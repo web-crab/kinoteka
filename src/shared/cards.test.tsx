@@ -22,7 +22,7 @@ function setup(
   const github = backend.github(services.config.get());
   const follow = vi.fn(async () => ({
     sha: 's',
-    text: JSON.stringify({ v: 1, date: '2026-12-25', titles }),
+    text: JSON.stringify({ v: 1, titles }),
   }));
   if (github) github.follow = follow;
   const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;

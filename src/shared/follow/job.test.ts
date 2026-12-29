@@ -102,7 +102,6 @@ describe('buildFollow', () => {
     expect(asked()).toEqual(['tv:1', 'movie:2', 'movie:3']);
     expect(Object.keys(file.titles)).toEqual(['tv:1', 'movie:2']);
     expect(file.v).toBe(1);
-    expect(file.date).toBe(TODAY);
     expect(file.titles['tv:1']?.next).toEqual({
       kind: 'episode',
       season: 2,
@@ -149,7 +148,7 @@ describe('buildFollow', () => {
     const { built } = run(
       [item('tv:1'), item('movie:3')],
       { 'tv:1': new Error('500'), 'movie:3': new Error('500') },
-      { prev: { v: 1, date: '2026-12-24', titles: { 'tv:1': before } } },
+      { prev: { v: 1, titles: { 'tv:1': before } } },
     );
     const { file, released, failed } = await built;
     expect(file.titles).toEqual({ 'tv:1': before });
@@ -164,7 +163,6 @@ describe('buildFollow', () => {
       {
         prev: {
           v: 1,
-          date: '2026-12-24',
           titles: { 'movie:2': { unreleased: true, later: { kind: 'film' } } },
         },
       },
@@ -203,7 +201,6 @@ describe('buildFollow', () => {
       {
         prev: {
           v: 1,
-          date: yesterday,
           titles: {
             'tv:1': {
               status: 'Returning Series',
@@ -246,7 +243,6 @@ describe('buildFollow', () => {
       {
         prev: {
           v: 1,
-          date: addDays(TODAY, -1),
           titles: {
             'tv:1': past(addDays(TODAY, -61)),
             'tv:2': past(addDays(TODAY, -60)),
@@ -306,7 +302,6 @@ describe('buildFollow', () => {
 describe('buildFollow: what was awaited', () => {
   const before = (news: News): FollowFile => ({
     v: 1,
-    date: '2026-12-24',
     titles: { 'movie:2': news },
   });
   const inCinema: TmdbDetails = {
@@ -520,7 +515,7 @@ describe('tmdbDetails', () => {
 
 describe('readFollow', () => {
   it('reads its own file only', () => {
-    const file = { v: 1, date: TODAY, titles: {} };
+    const file = { v: 1, titles: {} };
     expect(readFollow(file)).toEqual(file);
     expect(readFollow(null)).toBeNull();
     expect(readFollow({ v: 2 })).toBeNull();

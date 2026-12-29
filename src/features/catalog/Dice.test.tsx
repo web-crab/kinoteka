@@ -17,7 +17,6 @@ it('the dice never opens an unreleased title of «Напотом»', async () =>
     sha: 's',
     text: JSON.stringify({
       v: 1,
-      date: '2026-12-25',
       titles: {
         ...Object.fromEntries(
           later

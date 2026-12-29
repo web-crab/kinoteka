@@ -13,7 +13,6 @@ const AT_ONCE = 8;
 
 export interface FollowFile {
   v: 1;
-  date: string;
   titles: Record<string, News>;
 }
 
@@ -202,7 +201,7 @@ export async function buildFollow(parts: {
   const present = new Set(catalog.items.map((item) => item.id));
   const ids = [...new Set([...done, ...out])].filter((id) => present.has(id));
   return {
-    file: { v: 1, date: today, titles },
+    file: { v: 1, titles },
     released: { v: 1, ids },
     asked: wanted.length,
     failed,

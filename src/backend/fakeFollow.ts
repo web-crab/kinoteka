@@ -33,7 +33,6 @@ const OFFSETS = devFollow as unknown as Record<string, Offsets>;
 /** Прошлая сборка follow.json: этот фильм ждали невышедшим, и он дождался. */
 export const DEV_PAST: FollowFile = {
   v: 1,
-  date: '',
   titles: { 'movie:900003': { unreleased: true } },
 };
 
