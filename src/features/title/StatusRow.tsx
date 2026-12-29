@@ -55,10 +55,11 @@ export function StatusRow(props: {
             className={segmentClass(
               on,
               cx(
+                'group justify-center',
                 on && 'on-fill text-mauve-950',
                 props.compact
-                  ? 'group w-[34px] justify-center px-0'
-                  : 'group h-[54px] flex-col justify-center gap-0.5 px-0 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px]',
+                  ? 'w-[34px]'
+                  : 'h-[54px] flex-col gap-0.5 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px]',
               ),
             )}
           >
