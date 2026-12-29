@@ -14,6 +14,7 @@ import {
   tagNew,
   dropTag,
 } from './catalog';
+import { setKinopoiskKey } from './kinopoisk';
 import { changesOf, replay, type Changes } from './replay';
 import { setRezka } from './rezka';
 import type { Catalog, Recipe } from './types';
@@ -25,6 +26,7 @@ const later = '2026-12-21T12:00:00.000Z';
 const catalog = (): Catalog => ({
   ...fix(structuredClone(fixture)),
   rezka: 'rezka.ag',
+  kinopoisk: 'key',
 });
 const matrix = catalog().items[0]!;
 const dune = { ...matrix, id: 'movie:438631', tmdb: 438631, title: 'Дюна' };
@@ -70,6 +72,8 @@ describe('a change read back from the device', () => {
     ['news seen', markSeen('movie:603', '2026-12-20')],
     ['a mirror', setRezka('rezka.me')],
     ['no mirror', setRezka('')],
+    ['a Kinopoisk key', setKinopoiskKey('new')],
+    ['no Kinopoisk key', setKinopoiskKey('')],
     [
       'a field nobody here knows',
       (c) => {

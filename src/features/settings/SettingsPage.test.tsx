@@ -1,6 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setKinopoiskKey } from '../../shared/domain/kinopoisk';
 import { DEFAULT_REPO } from '../../shared/domain/labels';
+import { setRezka } from '../../shared/domain/rezka';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { downloadText } from '../../shared/lib/download';
 import { TmdbError, type TmdbClient } from '../../shared/tmdb/client';
@@ -72,16 +74,32 @@ it('the HDRezka mirror is saved to the catalog, for every device: its host, what
   expect(backend.remote.log()).toContain('rezka: rezka.ag');
 });
 
-it('export downloads kinoteka-<date>.json', async () => {
+it('a catalog that comes while the settings are open is not overwritten by their old fields', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
   const main = await page();
+  act(() => {
+    services.catalog.change(setKinopoiskKey('key'), 'с другого устройства');
+    services.catalog.change(setRezka('rezka.ag'), 'с другого устройства');
+  });
+  await user.click(within(main).getByRole('button', { name: 'Сохранить' }));
+  expect(services.catalog.get().catalog).toMatchObject({
+    kinopoisk: 'key',
+    rezka: 'rezka.ag',
+  });
+});
+
+it('export downloads kinoteka-<date>.json, without the Kinopoisk key', async () => {
+  const { user, services } = await renderApp({ path: '/settings' });
+  const main = await page();
+  const { catalog } = services.catalog.get();
+  act(() => services.catalog.change(setKinopoiskKey('key'), 'ключ'));
   await user.click(
     within(main).getByRole('button', { name: 'Скачать кинотеку' }),
   );
   expect(downloadText).toHaveBeenCalledTimes(1);
   const [name, text] = vi.mocked(downloadText).mock.calls[0]!;
   expect(name).toMatch(/^kinoteka-\d{4}-\d{2}-\d{2}\.json$/);
-  expect(JSON.parse(text)).toEqual(services.catalog.get().catalog);
+  expect(JSON.parse(text)).toEqual(catalog);
 });
 
 it('password file: the mismatch message, then access.json that opens with the new password', async () => {

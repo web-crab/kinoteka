@@ -23,8 +23,11 @@ export function SettingsPage() {
   const back = useBack();
   const navigate = useNavigate();
   const [tmdb, setTmdb] = useState(cfg.tmdb);
-  const [mirror, setMirror] = useState(rezkaOf(catalog));
-  const [kinopoisk, setKinopoisk] = useState(kinopoiskKeyOf(catalog));
+  // Поля каталога помнят только набранное: каталог приходит и при открытых настройках, и прежнее
+  // значение стёрло бы новое на всех устройствах.
+  const [mirror = rezkaOf(catalog), setMirror] = useState<string>();
+  const [kinopoisk = kinopoiskKeyOf(catalog), setKinopoisk] =
+    useState<string>();
   const [gh, setGh] = useState(cfg.gh);
   const [repo, setRepo] = useState(cfg.repo);
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
@@ -115,7 +118,8 @@ export function SettingsPage() {
             onClick={() =>
               downloadText(
                 `kinoteka-${new Date().toLocaleDateString('sv')}.json`,
-                JSON.stringify(catalog, null, 1),
+                // Файл может уйти к кому угодно, ключ — нет.
+                JSON.stringify({ ...catalog, kinopoisk: undefined }, null, 1),
               )
             }
           >
