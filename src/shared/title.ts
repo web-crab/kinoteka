@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCatalog } from '../app/context';
+import { useCatalog, useServices } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
@@ -182,15 +182,18 @@ export function useTrailer(media: Media, id: number): string {
 }
 
 /**
- * Тип, с которым карточка сохраняет фильм: тип TMDB, откуда бы ни сохраняли (21.12). У
- * карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
+ * Тип, с которым карточка сохраняет фильм: у записи каталога — её, у новой — тип TMDB, откуда бы
+ * ни сохраняли (21.12). У карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
  * уже загрузили наведение или фокус (тогда и окно откроется сразу). Без TMDB или при его
  * ошибке — тип карточки.
  */
 export function useSavedKind(): (card: Card) => Promise<Kind> {
   const client = useQueryClient();
   const tmdb = useTmdb();
+  const services = useServices();
   return async ({ item, imdbKind }) => {
+    const mine = itemOf(services.catalog.get().catalog, item.id);
+    if (mine) return mine.kind;
     if (!imdbKind || !tmdb) return item.kind;
     try {
       const answer = await client.fetchQuery(

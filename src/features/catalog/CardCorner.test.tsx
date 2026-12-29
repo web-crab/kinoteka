@@ -1,5 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
+import { tagNew } from '../../shared/domain/catalog';
+import type { Item } from '../../shared/domain/types';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
@@ -46,7 +48,7 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
 const TOP = 30_000;
 
 it(
-  "«Напотом» on a top's card: the record takes TMDB's type, not its top's; without TMDB's answer, the card's",
+  "«Напотом» on a top's card: the record takes TMDB's type, not its top's; without TMDB's answer, the card's; a tagged one keeps its own",
   async () => {
     const { user, backend, services } = await renderApp({
       path: '/top?kind=film',
@@ -81,6 +83,30 @@ it(
         kind: 'film',
       }),
     );
+    // «Фильм № 2» уже лежит в каталоге с тегом: тип у него свой.
+    act(() =>
+      services.catalog.change(
+        tagNew(
+          {
+            id: 'movie:9000002',
+            tmdb: 9000002,
+            media: 'movie',
+            kind: 'cartoon',
+            title: 'Фильм № 2',
+          } as Item,
+          'x',
+          'T',
+        ),
+        '',
+      ),
+    );
+    await user.click(
+      within(top).getByRole('button', { name: later('Фильм № 2') }),
+    );
+    await waitFor(() =>
+      expect(itemOf(services, 'movie:9000002')?.status).toBe('later'),
+    );
+    expect(itemOf(services, 'movie:9000002')?.kind).toBe('cartoon');
   },
   TOP,
 );
