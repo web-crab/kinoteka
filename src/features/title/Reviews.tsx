@@ -183,12 +183,10 @@ function ReviewCard(props: { review: Review }) {
                 // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
                 if (open) ref.current?.scrollIntoView({ block: 'nearest' });
               }}
-              className="group -mx-2 flex h-13 w-[calc(100%+16px)] items-center rounded-lg px-2"
+              className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 text-base font-semibold text-mauve-300 hover:text-mauve-50 2xl:text-lg"
             >
-              <span className="flex h-9 items-center gap-1.5 rounded-lg bg-mauve-800 pr-2.5 pl-3.5 text-sm font-semibold text-mauve-100 group-hover:bg-mauve-700 group-active:scale-[0.97] motion-safe:transition-transform 2xl:text-base">
-                {open ? 'Свернуть' : 'Дальше'}
-                <Chevron size={16} strokeWidth={2.2} aria-hidden="true" />
-              </span>
+              {open ? 'Свернуть' : 'Дальше'}
+              <Chevron size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -233,10 +231,10 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
     >
       {/* `overscroll`: на Android потянуть вниз у самого верха — перезагрузить страницу, и
           рецензии пришлось бы спрашивать заново. */}
-      {/* Ширина — 60ch текста при обоих кеглях: в строке 65 знаков, столько читать удобнее всего. */}
+      {/* Ширина — чтобы в строке было около 60 знаков при обоих кеглях. */}
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[640px] sm:border-l sm:border-mauve-800 2xl:max-w-[720px]">
+      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px]">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
             {/* Число тише, чем у списков: оно не про свой каталог. */}
