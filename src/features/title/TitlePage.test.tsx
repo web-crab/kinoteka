@@ -60,6 +60,18 @@ it('«Похожее» opens its title a step of history above', async () => {
   expect(router.history.length).toBe(2);
 });
 
+it('a double click or a held Enter is one press: the title stays in its list', async () => {
+  const { user, services } = await renderApp({ path: '/movie/603' });
+  const lists = await within(win()).findByRole('group', { name: 'Список' });
+  const watched = within(lists).getByRole('button', { name: 'Смотрено' });
+  await user.dblClick(watched);
+  expect(itemOf(services, 'movie:603')?.status).toBe('watched');
+  // Удержанную клавишу браузер повторяет, и каждый повтор был бы нажатием.
+  expect(fireEvent.keyDown(watched, { key: 'Enter', repeat: true })).toBe(
+    false,
+  );
+});
+
 it('the pressed list pressed again takes the title out of it; tags, the page and the focus stay', async () => {
   const { user, services, backend, router } = await renderApp({
     path: '/movie/603',

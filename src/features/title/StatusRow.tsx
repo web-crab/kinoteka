@@ -39,7 +39,14 @@ export function StatusRow(props: {
             key={s.key}
             type="button"
             aria-pressed={on}
-            onClick={() => props.onPick(s)}
+            // Второе нажатие снимает список, поэтому двойной щелчок — одно нажатие, и удержанный
+            // Enter (OK пульта) тоже: браузер нажимал бы кнопку, пока его держат.
+            onClick={(e) => {
+              if (e.detail < 2) props.onPick(s);
+            }}
+            onKeyDown={(e) => {
+              if (e.repeat && e.key === 'Enter') e.preventDefault();
+            }}
             style={on ? { background: s.color } : undefined}
             title={
               on ? `Убрать из «${s.name}»` : props.compact ? s.name : undefined
