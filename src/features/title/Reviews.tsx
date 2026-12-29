@@ -121,23 +121,24 @@ function ReviewCard(props: { review: Review }) {
       data-tone={tone}
       // От края до края у всех: кольцо фокуса — внутри края и соседей не задевает.
       className={cx(
-        '-mx-4 px-4 sm:-mx-6 sm:px-6',
+        '-mx-4 px-4 sm:-mx-6 sm:px-6 2xl:text-lg',
+        // Смесь, а не прозрачность: этот же фон под «Свернуть», и текст сквозь него не виден.
         tone === 'bad'
-          ? 'bg-mauve-900/80 [[data-tone=bad]+&]:mt-1.5'
+          ? 'bg-[color-mix(in_srgb,var(--color-mauve-900)_80%,var(--color-mauve-950))] [[data-tone=bad]+&]:mt-1.5'
           : 'bg-mauve-950',
       )}
     >
       {/* Двух «против» делит просвет, остальных, если не разделил фон, — линия. */}
       <div
         className={cx(
-          'border-mauve-800 pt-5.5 [article:not([data-tone=bad])+article:not([data-tone=bad])>&]:border-t',
+          'border-mauve-800 bg-inherit pt-5.5 [article:not([data-tone=bad])+article:not([data-tone=bad])>&]:border-t',
           long ? 'pb-2.5' : 'pb-5.5',
         )}
       >
         {title && (
           <h3
             id={name}
-            className="m-0 mb-2 text-base leading-snug font-semibold text-balance text-mauve-50 2xl:text-lg 2xl:leading-snug"
+            className="mb-2 leading-snug font-semibold text-balance text-mauve-50"
           >
             <Tone tone={tone} />
             {title}
@@ -148,7 +149,7 @@ function ReviewCard(props: { review: Review }) {
           // Ни заголовка, ни тона — рецензию называет сам текст.
           id={title || tone ? undefined : name}
           className={cx(
-            'm-0 text-base leading-relaxed text-mauve-100 2xl:text-lg 2xl:leading-relaxed',
+            'leading-relaxed',
             long && !open ? 'line-clamp-5' : 'whitespace-pre-line',
           )}
         >
@@ -162,11 +163,7 @@ function ReviewCard(props: { review: Review }) {
           <div
             className={cx(
               open &&
-                'sticky bottom-0 mt-3 border-t border-mauve-700 bg-mauve-950 pb-[env(safe-area-inset-bottom)]',
-              // Полупрозрачный фон — поверх сплошного: иначе под кнопкой просвечивал бы текст.
-              open &&
-                tone === 'bad' &&
-                'bg-linear-to-r from-mauve-900/80 to-mauve-900/80',
+                'sticky bottom-0 mt-3 border-t border-mauve-700 bg-inherit pb-[env(safe-area-inset-bottom)]',
             )}
           >
             <button
@@ -178,7 +175,7 @@ function ReviewCard(props: { review: Review }) {
                 // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
                 if (open) ref.current?.scrollIntoView({ block: 'nearest' });
               }}
-              className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 text-base font-semibold text-mauve-300 hover:text-mauve-50 2xl:text-lg"
+              className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 font-semibold text-mauve-300 hover:text-mauve-50"
             >
               {open ? 'Свернуть' : 'Дальше'}
               <Chevron size={18} strokeWidth={2.2} aria-hidden="true" />
@@ -219,7 +216,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
       label="Рецензии"
       // Не `hidden`: фокус встаёт на «Закрыть», пока панель ещё за краем, и браузер прокрутил
       // бы к ней лист — вместо выезда рывок.
-      className="side-sheet justify-end! overflow-visible!"
+      className="side-sheet justify-end overflow-visible"
     >
       {/* Щелчок мимо ловит слой под панелью, а не сам лист: выделение, начатое в тексте и
           отпущенное за краем, браузер отдаёт листу. Второй щелчок двойного по «Рецензии»
@@ -238,19 +235,19 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           клавиатуры до рецензий не доставали бы. */}
       <div className="side-panel relative h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px]">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
-          <div className="min-w-0 flex-1">
+          <div className="flex-1">
             {/* Число тише, чем у списков: оно не про свой каталог. */}
             <div className="flex items-baseline gap-2.5">
               <PlaceTitle name="Рецензии" className="mb-0!" />
               {page && page.total > 0 && (
-                <span className="text-base font-medium text-mauve-400">
+                <span className="leading-none font-medium text-mauve-400">
                   {page.total}
                 </span>
               )}
             </div>
             {/* На телефоне страницы фильма под панелью не видно. */}
             {name && (
-              <p className="m-0 mt-1 truncate text-sm text-mauve-400 sm:hidden">
+              <p className="mt-1 truncate text-sm text-mauve-400 sm:hidden">
                 {name}
               </p>
             )}
@@ -269,10 +266,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           )}
         </header>
         <div className="px-4 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-6">
-          <p
-            role="status"
-            className="m-0 text-base text-mauve-400 not-empty:py-5"
-          >
+          <p role="status" className="text-mauve-400 not-empty:py-5">
             {!page
               ? busy && 'Загружаем…'
               : list.length === 0 && 'Об этом на Кинопоиске пока не писали'}
@@ -281,13 +275,10 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             <ReviewCard key={review.id} review={review} />
           ))}
           {(failed || more || idle) && (
-            <div className="flex min-h-11 items-center gap-4 py-5">
+            <div className="flex items-center gap-4 py-5">
               {/* Почему — не говорим: служебное. */}
               {failed && (
-                <p
-                  role="alert"
-                  className="m-0 min-w-0 flex-1 text-base leading-snug text-mauve-200"
-                >
+                <p role="alert" className="flex-1 leading-snug text-mauve-200">
                   Рецензии не загрузились
                 </p>
               )}
