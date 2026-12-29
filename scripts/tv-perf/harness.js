@@ -323,6 +323,8 @@
     head: '[data-testid="window-poster"], [data-testid="title-poster"]',
     lower:
       'section[aria-label="В ролях"], section[aria-label="Все части"], section[aria-label="Похожее"]',
+    name: '#person-name',
+    works: 'main:has(#person-name) [data-row] a',
   };
   var pending = false;
   function onMutation() {
@@ -423,6 +425,17 @@
     );
     return {
       n: names.size,
+      // Последний ответ, от `t0`.
+      last: r1(
+        Math.max.apply(
+          null,
+          [0].concat(
+            rs.map(function (r) {
+              return r.responseEnd - t0;
+            }),
+          ),
+        ),
+      ),
       slowest: r1(
         Math.max.apply(
           null,
@@ -557,7 +570,10 @@
     return -1;
   }
 
-  /** Нажимает то, что нашёл `sel` (с `dwell` сперва фокус, как у пульта), и ждёт `ready`. */
+  /**
+   * Нажимает то, что нашёл `sel` (с `dwell` сперва фокус, как у пульта), и ждёт `ready`.
+   * `each` — каждый кадр до конца шага, со временем от нажатия.
+   */
   async function timed(sel, ready, extra) {
     extra = extra || {};
     await settle();
@@ -581,10 +597,19 @@
     }
     var t0 = performance.now();
     var watched = extra.watch ? watchFrames(extra.watch, t0) : null;
+    var going = true;
+    if (extra.each)
+      (async function () {
+        while (going) {
+          await frame();
+          extra.each(r1(performance.now() - t0));
+        }
+      })();
     el.click();
     await waitFor(ready);
     var pics = await postersBy(t0);
     await settle(700);
+    going = false;
     var s = since(t0);
     var out = { toLastFrame: r1(s.last - t0) };
     if (P.first) out.toFirst = r1(P.first - t0);
@@ -602,6 +627,8 @@
     if (api.n) {
       out.tmdbRequests = api.n;
       out.tmdbSlowest = api.slowest;
+      // Ответ мог прийти ещё до нажатия, пока карточка была в фокусе.
+      out.toAnswer = Math.max(0, r1(api.last - (t0 - focusAt + 20)));
     }
     return out;
   }
@@ -1108,6 +1135,144 @@
     });
   }
 
+  // --- Страница человека ---
+  var PERSON = 'main:has(#person-name)';
+  var FACES = inSection(
+    'В ролях',
+    // На фейке ответы есть только о двух актёрах «Матрицы».
+    MODE === 'fake'
+      ? 'a:is([href$="/person/6384"], [href$="/person/2975"])'
+      : 'a[href*="/person/"]',
+  );
+  /** Кого заход уже открывал, и сколько у него работ: второй раз ответ TMDB был бы из кэша. */
+  var met = {};
+  function onPerson() {
+    return /\/person\/\d+$/.test(location.pathname) && P.marks.works;
+  }
+  /**
+   * Следит за фото в шапке, пока идёт шаг. toPhoto — первый кадр с фото этого человека, хоть
+   * мелким, с карточки: браузер рисует его, пока качается крупное, но сам `img` тогда говорит
+   * «не загружено». toSharp — кадр, с которого файл уже не менялся; photoFile — какой он
+   * (ширина у TMDB: 185 или 421).
+   */
+  function photoWatch(face) {
+    var file = function (url) {
+      return url.replace(/[?#].*/, '').replace(/.*\//, '');
+    };
+    var mine = file(face.querySelector('img').currentSrc);
+    var out = { toPhoto: -1, toSharp: -1, photoFile: 0 };
+    var was = '';
+    return {
+      out: out,
+      each: function (ms) {
+        // Верхняя из загруженных: в одном из вариантов под крупной лежит мелкая.
+        var img = shownAll(PERSON + ' [data-testid="person-photo"] img')
+          .filter(function (i) {
+            return (
+              i.complete && i.naturalWidth > 0 && file(i.currentSrc) === mine
+            );
+          })
+          .pop();
+        var now = img ? img.currentSrc : '';
+        if (now && out.toPhoto < 0) out.toPhoto = ms;
+        if (now && now !== was) {
+          out.toSharp = ms;
+          out.photoFile = /\/w185\//.test(now) ? 185 : 421;
+        }
+        was = now;
+      },
+    };
+  }
+  /** Первый ряд фильмографии: сменился — новые карточки на экране. */
+  function firstRow() {
+    var row = document.querySelector(PERSON + ' [data-row="0"]');
+    return row
+      ? Array.prototype.map.call(row.querySelectorAll('a'), pathOf).join()
+      : '';
+  }
+  /** Открывает актёра фильма. */
+  async function openPerson(face, dwell) {
+    var path = pathOf(face);
+    face.scrollIntoView({ block: 'center' });
+    await settle(400);
+    await postersBy(performance.now());
+    var photo = photoWatch(face);
+    var o = await timed(
+      function () {
+        return face;
+      },
+      onPerson,
+      { dwell: dwell, each: photo.each },
+    );
+    Object.assign(o, photo.out);
+    var tabs = shownAll(PERSON + ' [role="tab"]');
+    var count = shown(PERSON + ' :is([role="tab"], h3)');
+    met[path] = {
+      tabs: tabs.length,
+      works: parseInt((count.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10),
+    };
+    return o;
+  }
+  /** Актёры фильма с фото: без него ждать в шапке нечего. */
+  function facesWithPhoto() {
+    return shownAll(FACES).filter(function (a) {
+      return a.querySelector('img');
+    });
+  }
+  /**
+   * Фильм, где актёров с фото хватит на оба шага по трое: в топе бывают и документальные, в них
+   * один рассказчик. Второй по счёту оставлен прокрутке фильма.
+   */
+  async function openCast() {
+    for (var k = 0; k < 8; k++) {
+      if (k === 1) continue;
+      await openFilm(k);
+      if (MODE === 'fake' || facesWithPhoto().length >= 6) return;
+    }
+    throw new Error('нет фильма, где шестеро актёров с фото');
+  }
+  /** «Назад» с человека к фильму, без счёта. */
+  async function backToFilm() {
+    history.back();
+    await waitFor(function () {
+      return onFilm() && shown(FACES);
+    });
+    await settle(1000);
+  }
+  /** Трёх актёров, которых заход ещё не видел (`seen` — виденных), по очереди. */
+  async function openThree(dwell, seen) {
+    if (!shown(FACES)) await openCast();
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var face = facesWithPhoto().filter(function (a) {
+        return Boolean(met[pathOf(a)]) === Boolean(seen);
+      })[seen ? i : 0];
+      if (!face) break;
+      out.push(await openPerson(face, dwell));
+      await backToFilm();
+    }
+    return out;
+  }
+  /** Человек с самой длинной фильмографией среди открытых; `tabs` — и с несколькими вкладками. */
+  async function goRichest(tabs) {
+    if (!shown(FACES)) await openCast();
+    var known = function () {
+      return shownAll(FACES)
+        .filter(function (a) {
+          var m = met[pathOf(a)];
+          return m && (!tabs || m.tabs > 1);
+        })
+        .sort(function (a, b) {
+          return met[pathOf(b)].works - met[pathOf(a)].works;
+        });
+    };
+    if (!known().length) await openThree(500);
+    var face = known()[0];
+    if (!face) return false;
+    await openPerson(face, 500);
+    return true;
+  }
+
   var waitLink = function () {
     return shown('a[href$="/wait"]');
   };
@@ -1198,6 +1363,11 @@
     'прокрутка похожего': async function () {
       await atLead();
       return scrollTest(12);
+    },
+    // Фильм, которого шаги человека не открывали: кадр, актёры, кадры, похожее.
+    'прокрутка фильма': async function () {
+      await openFilm(1);
+      return scrollTest(6);
     },
     // Слайды главной листаются стрелкой: едет ряд широких кадров.
     карусель: async function () {
@@ -1441,6 +1611,135 @@
         return /\/person\//.test(location.pathname) && hasCard();
       });
       return [await thereAndBack(0, 3), await thereAndBack(3, 2)];
+    },
+    // Из фильма, полсекунды в фокусе: ответ TMDB обычно уже есть.
+    'открыть человека': function () {
+      return openThree(500);
+    },
+    // Фокус и OK сразу: toAnswer — ответ TMDB, to_works — фильмография, toPhoto — фото в шапке.
+    'человек сразу': function () {
+      return openThree(0);
+    },
+    // Ответ и фото уже на устройстве: остаются наш код и раскладка. После двух шагов выше.
+    'открыть виденного': function () {
+      return openThree(500, true);
+    },
+    'вкладка человека': async function () {
+      if (!(await goRichest(true))) return [];
+      var out = [];
+      for (var i = 0; i < 4; i++) {
+        var tab = shownAll(PERSON + ' [role="tab"]')[i % 2 ? 0 : 1];
+        var was = firstRow();
+        var other = function () {
+          return firstRow() !== was;
+        };
+        out.push(
+          await timed(
+            function () {
+              return tab;
+            },
+            other,
+            { watch: other },
+          ),
+        );
+      }
+      await backToFilm();
+      return out;
+    },
+    'порядок человека': async function () {
+      await goRichest();
+      var out = [];
+      for (var i = 0; i < 4; i++) {
+        var was = firstRow();
+        var other = function () {
+          return firstRow() !== was;
+        };
+        var choose = function () {
+          return {
+            click: function () {
+              var el = shown(PERSON + ' select');
+              // Мимо React: он помнит прежнее значение и иначе не заметил бы смены.
+              Object.getOwnPropertyDescriptor(
+                HTMLSelectElement.prototype,
+                'value',
+              ).set.call(el, i % 2 ? 'best' : 'new');
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+            },
+          };
+        };
+        out.push(await timed(choose, other, { watch: other }));
+      }
+      await backToFilm();
+      return out;
+    },
+    'прокрутка фильмографии': async function () {
+      await goRichest();
+      var out = await scrollTest(12);
+      await backToFilm();
+      return out;
+    },
+    // Стрелка вниз по рядам, которые «прокрутка фильмографии» уже прошла: постеры загружены.
+    'пульт по фильмографии': async function () {
+      await goRichest();
+      var first = shown(PERSON + ' [data-row="0"] a');
+      first.focus({ preventScroll: true });
+      first.scrollIntoView({ block: 'center' });
+      await settle(600);
+      await postersBy(performance.now());
+      var t0 = performance.now();
+      var o = await walk(12, 1, 250);
+      var out = withWork(
+        { rows: o.rows, moved: o.mid, movedWorst: o.worst, late: o.late },
+        t0,
+      );
+      await backToFilm();
+      return out;
+    },
+    // Открыть фото, следующее, закрыть; у кого фото одно, тех пропускаем.
+    'фото человека': async function () {
+      if (!shown(FACES)) await openCast();
+      if (!Object.keys(met).length) await openThree(500);
+      var faces = shownAll(FACES).map(pathOf);
+      var big = function () {
+        var img = shown(
+          'dialog.sheet .snap-start:first-child img:last-of-type',
+        );
+        return img && img.complete && img.naturalWidth > 0;
+      };
+      var button = PERSON + ' button[aria-label^="Фото: "]:enabled';
+      for (var i = 0; i < faces.length; i++) {
+        if (!met[faces[i]]) continue;
+        var face = shownAll(FACES).find(function (a) {
+          return pathOf(a) === faces[i];
+        });
+        await openPerson(face, 500);
+        if (!shown(button)) {
+          await backToFilm();
+          continue;
+        }
+        scrollTo(0, 0);
+        var o = await timed(button, big, { watch: big });
+        var c = await timed(
+          function () {
+            return {
+              click: function () {
+                history.back();
+              },
+            };
+          },
+          function () {
+            return !document.querySelector('dialog.sheet');
+          },
+          {
+            watch: function () {
+              return !document.querySelector('dialog.sheet');
+            },
+          },
+        );
+        await backToFilm();
+        return { open: o, close: c };
+      }
+      return {};
     },
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {

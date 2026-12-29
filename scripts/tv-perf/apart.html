@@ -32,8 +32,25 @@
       document.getElementById('title').textContent = decodeURIComponent(
         location.hash.slice(1),
       );
+      var home = '__BACK__';
+      // Зависла — начинает заново.
       setTimeout(function () {
-        location.replace('__BACK__');
+        location.reload();
+      }, 60e3);
+      // Сеть моргнула — ждём её здесь: на странице ошибки прогон встал бы до утра.
+      setTimeout(function back() {
+        fetch(home, {
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(10000),
+        }).then(
+          function () {
+            location.replace(home);
+          },
+          function () {
+            setTimeout(back, 2000);
+          },
+        );
       }, 2000);
     </script>
   </body>

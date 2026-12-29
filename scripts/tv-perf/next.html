@@ -72,6 +72,8 @@
       if (!run) location.replace('/');
       else {
         navigator.wakeLock?.request('screen').catch(() => {});
+        // Дольше полуминуты здесь быть нечему: зависла — начинает заново с того же места.
+        setTimeout(() => location.reload(), 60e3);
         if (run.result) {
           const { result, ...rest } = run;
           const visit = run.plan[run.i];
