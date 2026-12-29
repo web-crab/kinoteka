@@ -42,12 +42,81 @@
       return Promise.reject(
         new Error('Стенд замеров: каталог только для чтения'),
       );
-    return realFetch.call(
+    var answer = realFetch.call(
       window,
       input,
       Object.assign({}, init, { cache: 'no-store' }),
     );
+    if (/api\.github\.com.*\/contents\/data\.json/.test(url))
+      answer.then(readCatalog, function () {});
+    // Дорога до GitHub остаётся настоящей, подменяется только ответ.
+    if (/api\.github\.com.*\/contents\/follow\.json/.test(url))
+      return Promise.all([answer, catalogItems]).then(function (got) {
+        return followAnswer(got[1]);
+      });
+    return answer;
   };
+
+  // Новости «Ждётся» — условные, из каталога на самом телевизоре: файла follow.json в репозитории
+  // может ещё не быть, а с настоящим прогоны разных дней не сравнить. Наружу ничего не уходит.
+  var gotItems;
+  var catalogItems = new Promise(function (d) {
+    gotItems = d;
+  });
+  function readCatalog(response) {
+    response
+      .clone()
+      .json()
+      .then(function (body) {
+        // Большой файл приходит вторым запросом, сразу каталогом.
+        if (body.items) return gotItems(body.items);
+        if (!body.content) return;
+        var bytes = Uint8Array.from(
+          atob(body.content.replace(/\s/g, '')),
+          function (c) {
+            return c.charCodeAt(0);
+          },
+        );
+        gotItems(JSON.parse(new TextDecoder().decode(bytes)).items);
+      })
+      .catch(function () {});
+  }
+  function followAnswer(items) {
+    var day = function (shift) {
+      return new Date(Date.now() + shift * 864e5).toISOString().slice(0, 10);
+    };
+    var titles = {};
+    var pick = function (media, status, n) {
+      return items
+        .filter(function (i) {
+          return i.media === media && i.status === status;
+        })
+        .slice(0, n);
+    };
+    // Пять новых, пятнадцать с датой, остальные объявлены.
+    pick('tv', 'liked', 45).forEach(function (item, i) {
+      titles[item.id] =
+        i < 5
+          ? { now: { kind: 'episode', day: day(0), season: 2, episode: 3 } }
+          : i < 20
+            ? { next: { kind: 'season', day: day(i), season: 3 } }
+            : { later: { kind: 'season', season: 3 } };
+    });
+    pick('movie', 'later', 15).forEach(function (item, i) {
+      titles[item.id] = {
+        next: { kind: 'cinema', day: day(10 + i) },
+        unreleased: true,
+      };
+    });
+    return new Response(
+      JSON.stringify({
+        sha: 'stand',
+        content: btoa(JSON.stringify({ v: 1, titles: titles })),
+        encoding: 'base64',
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  }
   try {
     performance.setResourceTimingBufferSize(20000);
   } catch (e) {}
@@ -819,6 +888,13 @@
     );
   }
 
+  var waitLink = function () {
+    return shown('a[href$="/wait"]');
+  };
+  var onWait = function () {
+    return /\/wait$/.test(location.pathname) && hasCard();
+  };
+
   // Шаги сценария: какие идут и в каком порядке, говорит steps в stand.json.
   var STEPS = {
     'открыть похожее': openSimilar,
@@ -855,6 +931,33 @@
     'прокрутка похожего': async function () {
       await atLead();
       return scrollTest(12);
+    },
+    // Слайды главной листаются стрелкой: едет ряд широких кадров.
+    карусель: async function () {
+      await goHome();
+      scrollTo(0, 0);
+      await settle(1200);
+      await postersBy(performance.now());
+      return framesOf(async function () {
+        for (var i = 0; i < 6; i++) {
+          shown('button[aria-label="Следующий"]').click();
+          await sleep(1200);
+        }
+      });
+    },
+    // У вариантов без «Ждётся» эти два шага пустые: сравнивать с «топ-250» и «прокрутка списка».
+    'открыть Ждётся': async function () {
+      if (!waitLink()) return {};
+      await goList(lists()[0].st);
+      return timed(waitLink, onWait);
+    },
+    'прокрутка Ждётся': async function () {
+      if (!waitLink()) return {};
+      if (!onWait()) {
+        waitLink().click();
+        await waitFor(onWait);
+      }
+      return scrollTest(6);
     },
     'смена списка': async function () {
       var ls = lists();
