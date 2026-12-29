@@ -52,7 +52,7 @@ export interface Title {
   ready: boolean;
   /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
   coming: readonly Episode[];
-  /** Что вышло и что впереди — из ответа окна, свежее файла; без ответа пусто. */
+  /** Что вышло и что впереди: из ответа окна, он свежее файла, а пока его нет — из файла. */
   news: News;
   /** Под слежкой ли запись каталога; записи не из каталога — нет. */
   followed: boolean;
@@ -91,9 +91,10 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
   const ready = useMemory().settled;
-  const today = dayOf(new Date());
-  const news = data ? newsOf(media, data.dates, today) : NO_NEWS;
   const filed = useFollowFile().file?.titles[itemId];
+  const news = data
+    ? newsOf(media, data.dates, dayOf(new Date()))
+    : (filed ?? NO_NEWS);
   // Дождавшееся помнит только файл (`waited`, а в день выхода — ещё вчерашнее `unreleased`),
   // как и список «Ждётся».
   const followed = mine
@@ -126,7 +127,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     parts,
     ready,
     coming: data?.episodes.length
-      ? comingEpisodes(data.episodes, today)
+      ? comingEpisodes(data.episodes, dayOf(new Date()))
       : NO_EPISODES,
     news,
     followed,

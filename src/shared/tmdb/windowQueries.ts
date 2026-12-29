@@ -4,7 +4,10 @@ import {
   useQuery,
   type UseQueryResult,
 } from '@tanstack/react-query';
+import { dayOf } from '../domain/schedule';
 import type { Media } from '../domain/types';
+import { newsOf } from '../follow/news';
+import { closed, hasNews } from '../follow/rule';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
@@ -21,6 +24,16 @@ import {
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEK = 7 * DAY;
+
+/**
+ * Новостей не ждём: сериал закончен, у фильма ничего нового и ничего впереди. Остальное
+ * спрашивается раз в день, как и «Ждётся»: иначе карточка звала бы на страницу со старыми датами.
+ */
+function calm(media: Media, { dates }: TitleWindow): boolean {
+  if (media === 'tv') return closed(dates.status);
+  const news = newsOf(media, dates, dayOf(new Date()));
+  return !hasNews(news) && !news.unreleased;
+}
 
 /**
  * The window with what a series' seasons give: the writers of the last aired one (of the
@@ -75,7 +88,7 @@ export function titleOptions(
     staleTime: (query) =>
       query.state.data?.incomplete
         ? 0
-        : query.state.data?.season != null
+        : query.state.data && !calm(media, query.state.data)
           ? DAY
           : WEEK,
   });

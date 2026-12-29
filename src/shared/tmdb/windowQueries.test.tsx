@@ -7,6 +7,7 @@ import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
+import type { Dates } from '../follow/news';
 import { titleOptions, usePersonWindow, useTitleWindow } from './windowQueries';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -125,6 +126,18 @@ describe('TMDB queries', () => {
     expect(typeof staleTime === 'function' && staleTime(query as never)).toBe(
       DAY,
     );
+  });
+
+  it('a series between seasons is asked again in a day, a finished one and an old film in a week', () => {
+    const staleTime = (media: 'movie' | 'tv', dates: Dates) => {
+      const stale = titleOptions(null, media, 1).staleTime;
+      const query = { state: { data: { season: null, dates } } };
+      return typeof stale === 'function' && stale(query as never);
+    };
+    expect(staleTime('tv', { status: 'Returning Series' })).toBe(DAY);
+    expect(staleTime('tv', { status: 'Ended' })).toBe(7 * DAY);
+    expect(staleTime('movie', { cinema: '2099-01-01' })).toBe(DAY);
+    expect(staleTime('movie', { cinema: '1999-03-31' })).toBe(7 * DAY);
   });
 
   it('a season that fails leaves the last and the next episode of the details', async () => {

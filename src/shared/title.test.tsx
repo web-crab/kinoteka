@@ -269,3 +269,18 @@ it('a finished series of «Топчик» has no switch before TMDB answers: the
   expect(result.current.followed).toBe(true);
   expect(result.current.switchable).toBe(false);
 });
+
+it('TMDB does not answer: the page tells the news of the file, which it marks as seen', async () => {
+  const { wrapper, services } = setup({ tmdb: '' });
+  const news = { now: { kind: 'season', season: 3, day: '2099-01-01' } };
+  vi.spyOn(
+    services.backend.github(services.config.get())!,
+    'follow',
+  ).mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({ v: 1, titles: { 'tv:94605': news } }),
+  });
+  const { result } = renderHook(() => useTitle('tv', 94605), { wrapper });
+  await waitFor(() => expect(result.current.fresh).toBe(true));
+  expect(result.current.news).toEqual(news);
+});
