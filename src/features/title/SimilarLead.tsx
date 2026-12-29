@@ -135,6 +135,8 @@ export function SimilarLead(props: {
               key={about}
               text={about}
               status={card.status}
+              // Как «Напотом» рядом: непрозрачная плашка на цвете кадра чужая.
+              mark="before:bg-mauve-50/14 group-hover:before:bg-mauve-50/22"
               className="line-clamp-3 max-w-[50ch] text-[15px] leading-normal text-mauve-100 lg:line-clamp-4 @min-[1400px]:text-lg @min-[1400px]:leading-normal"
             />
           )}
