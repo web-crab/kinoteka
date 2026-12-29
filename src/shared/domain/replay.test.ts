@@ -131,7 +131,7 @@ describe('over what another device did meanwhile', () => {
     expect(c.items.filter((i) => i.id === dune.id)).toHaveLength(1);
     expect(itemOf(c, dune.id)).toMatchObject({
       status: 'later',
-      tags: ['пересмотреть', 'чужой'],
+      tags: ['чужой'],
     });
   });
 

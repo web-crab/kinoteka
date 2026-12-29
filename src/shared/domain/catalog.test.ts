@@ -143,6 +143,26 @@ describe('recipes', () => {
     ]);
   });
 
+  it('setStatus does not bring back the tags and following of a title that has left the catalog', () => {
+    // Такую запись помнит страница и хранит шаг истории.
+    const gone: Item = {
+      ...matrix,
+      status: 'later',
+      tags: ['old'],
+      follow: true,
+      added: 'A',
+      updated: 'U',
+    };
+    const c: Catalog = { items: [], tags: [] };
+    setStatus(gone, 'dropped', 'film', now)(c);
+    const back = { ...matrix, status: 'dropped', added: now, updated: now };
+    expect(c.items).toEqual([back]);
+    // Отказ следить — слово пользователя, он остаётся.
+    const refused: Catalog = { items: [], tags: [] };
+    setStatus({ ...gone, follow: false }, 'dropped', 'film', now)(refused);
+    expect(refused.items).toEqual([{ ...back, follow: false }]);
+  });
+
   it('setStatus changes status, kind and updated of a saved title and keeps added', () => {
     const c: Catalog = {
       items: [

@@ -105,6 +105,18 @@ export function kindOf(media: Media, genreIds: readonly number[]): Kind {
 const find = (c: Catalog, id: string) => c.items.find((i) => i.id === id);
 
 /**
+ * Новая запись из `base`. Ею бывает и запись, ушедшая из каталога: её помнят страница и шаг
+ * истории. Её список, теги и включённое «Следить» сюда не идут, отказ следить остаётся отказом.
+ */
+function fresh(base: Item, now: string): Item {
+  const item: Item = { ...base, added: now, updated: now };
+  delete item.status;
+  delete item.tags;
+  if (item.follow) delete item.follow;
+  return item;
+}
+
+/**
  * Кладёт запись в список. Бросил — «Следить», включённое раньше, снимается: сайт больше не зовёт.
  * Включённое после этого держится, а отказ следить остаётся отказом.
  */
@@ -124,7 +136,7 @@ export function setStatus(
       x.kind = kind;
       x.updated = now;
     } else {
-      c.items.push({ ...base, kind, status, added: now, updated: now });
+      c.items.push({ ...fresh(base, now), kind, status });
     }
   };
 }
@@ -199,19 +211,10 @@ export function addTag(id: string, tag: string): Recipe {
   };
 }
 
-/**
- * Тег фильму, которого в каталоге нет: запись ложится без списка, с одним этим тегом. `base`
- * бывает только что убранной записью — её список, теги и слежка сюда не идут.
- */
+/** Тег фильму, которого в каталоге нет: запись ложится без списка, с одним этим тегом. */
 export function tagNew(base: Item, tag: string, now: string): Recipe {
   return (c) => {
-    if (!find(c, base.id)) {
-      const item: Item = { ...base, added: now, updated: now };
-      delete item.status;
-      delete item.tags;
-      delete item.follow;
-      c.items.push(item);
-    }
+    if (!find(c, base.id)) c.items.push(fresh(base, now));
     addTag(base.id, tag)(c);
   };
 }

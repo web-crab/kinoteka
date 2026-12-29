@@ -35,8 +35,8 @@ export interface Title {
   /** Запись каталога со списком и тегами; у несохранённого её нет. */
   mine: Item | undefined;
   /**
-   * Запись, которую показывает окно: из каталога; ушла из него — последняя, что была, без тегов;
-   * от карточки, с которой окно открыли, — с типом TMDB, когда он ответит; от самого TMDB.
+   * Запись, которую показывает окно: из каталога; ушла из него — последняя, что была; от
+   * карточки, с которой окно открыли, — с типом TMDB, когда он ответит; от самого TMDB.
    */
   base: Item | undefined;
   /** То же, что на карточке: оценка, награда, место в топе, годы, длина, жанры. */
@@ -79,8 +79,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const mine = itemOf(catalog, itemId);
   const [kept, setKept] = useState(mine);
   if (mine && mine !== kept) setKept(mine);
-  // Запись уходит из каталога с последним тегом: снятый, он со списком вернуться не должен.
-  const last = kept && { ...kept, tags: undefined };
   const fromCard = passed?.id === itemId ? passed : undefined;
   // Новая запись берёт тип TMDB, откуда бы её ни открыли: карточка топа даёт тип своего
   // топа, по жанрам IMDb (21.12). Пока TMDB не ответил или без него — тип карточки.
@@ -88,7 +86,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     fromCard && data && fromCard.kind !== data.item.kind
       ? { ...fromCard, kind: data.item.kind }
       : fromCard;
-  const base = mine ?? last ?? typed ?? data?.item;
+  const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = useCards(data?.parts ?? [], { status: true }).cards;
   const ready = useMemory().settled;
