@@ -5,6 +5,18 @@ export const focusLost = (): boolean =>
   !document.activeElement || document.activeElement === document.body;
 
 /**
+ * С чего пульт начинает открытую страницу: карточки, которой её открыли, на экране больше нет, и
+ * потерянный фокус берёт её название (ему нужен `tabIndex={-1}`), а у упавшей — кнопка.
+ */
+export function usePageFocus<T extends HTMLElement>(): RefObject<T | null> {
+  const start = useRef<T>(null);
+  useEffect(() => {
+    if (focusLost()) start.current?.focus({ preventScroll: true });
+  }, []);
+  return start;
+}
+
+/**
  * Меню или поле закрылось под фокусом, и фокус пропал вместе с ним: пульт начал бы с верха
  * страницы. Возвращает фокус кнопке, которая его открывала. Фокус, ушедший в другое место,
  * не трогает.

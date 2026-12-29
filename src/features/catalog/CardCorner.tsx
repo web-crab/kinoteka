@@ -1,14 +1,11 @@
 import { Bookmark } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { useServices } from '../../app/context';
+import { useRef } from 'react';
 import type { Card } from '../../shared/domain/card';
-import { commitMessage, itemOf, setStatus } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
-import { useSavedKind } from '../../shared/title';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
-import { removeLater } from './removeLater';
 import { RemoveQuestion } from './RemoveQuestion';
+import { useLater } from './useLater';
 
 /** Тень того, что лежит на постере: плашек и уголка. */
 export const ON_POSTER_SHADOW = 'shadow-[0_2px_8px_rgb(0_0_0/0.45)]';
@@ -43,33 +40,11 @@ export function CardCorner(props: {
   asking: boolean;
   onAsk(asking: boolean): void;
 }) {
-  const services = useServices();
-  const kindToSave = useSavedKind();
-  // Нажат сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
-  const [saving, setSaving] = useState(false);
   const { card, asking, onAsk } = props;
   const { item, status } = card;
+  const { saved, toggle } = useLater(card, () => onAsk(true));
   const cornerRef = useRef<HTMLButtonElement>(null);
   if (status === undefined) return null;
-  const saved = status === 'later' || saving;
-  const toggle = async () => {
-    if (saving) return;
-    if (status === 'later') {
-      // Теги знает каталог: у карточки из поиска или топа запись без них.
-      const { tags } = itemOf(services.catalog.get().catalog, item.id) ?? {};
-      if (tags?.length) onAsk(true);
-      else removeLater(services, item);
-      return;
-    }
-    setSaving(true);
-    const kind = await kindToSave(card);
-    services.catalog.change(
-      setStatus(item, LATER.key, kind, new Date().toISOString()),
-      commitMessage.status(LATER.name, item.title),
-    );
-    services.notify(`«${item.title}» → ${LATER.name}`);
-    setSaving(false);
-  };
   return (
     <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]">
       {/* Коробка размером с постер: под вопросом уголок отступает вместе с ним. */}

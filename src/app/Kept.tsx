@@ -1,4 +1,8 @@
-import { deepEqual, useElementScrollRestoration } from '@tanstack/react-router';
+import {
+  CatchBoundary,
+  deepEqual,
+  useElementScrollRestoration,
+} from '@tanstack/react-router';
 import {
   Activity,
   useEffectEvent,
@@ -10,6 +14,7 @@ import {
 } from 'react';
 import { cx } from '../shared/lib/cx';
 import { focusLost } from '../shared/lib/useFocusBack';
+import { PageError } from './PageError';
 import { StartContext, type Start } from './pages';
 
 /**
@@ -87,7 +92,7 @@ const KEEPS_LAYOUT =
  * Последняя страница своего вида: пока адрес показывает другую, она спрятана, а не удалена,
  * и «Назад» её не рисует заново (замер на телевизоре 27.12.2026: 200 мс вместо 310). Роутер
  * такого не умеет, поэтому рисует её оболочка, а не маршрут. Держать так стоит только то,
- * куда возвращаются и что дорого рисовать: каталог и человека.
+ * куда возвращаются и что дорого рисовать: каталог, похожее и человека.
  *
  * `<Activity>` прячет через `display: none`, и браузер забывает стили и раскладку сотен
  * элементов: на «Назад» он считал бы их заново. Поэтому `display` снимается, а страницу прячет
@@ -140,7 +145,15 @@ export function Kept<T>(props: {
           <Activity mode={hidden ? 'hidden' : 'visible'}>
             <Place start={last.start} y={y} />
             <StartContext value={last.start}>
-              <Focus>{props.children(last.page)}</Focus>
+              <Focus>
+                {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
+                <CatchBoundary
+                  getResetKey={() => now}
+                  errorComponent={PageError}
+                >
+                  {props.children(last.page)}
+                </CatchBoundary>
+              </Focus>
             </StartContext>
           </Activity>
         </div>

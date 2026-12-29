@@ -612,6 +612,19 @@
     document.head.append(style);
     document.documentElement.classList.add(ALL_SEEN);
   }
+  /** Медленные, худший и 95-й процентиль среди промежутков между кадрами. */
+  function gapStats(gaps) {
+    var sorted = gaps.slice().sort(function (a, b) {
+      return a - b;
+    });
+    return {
+      slowFrames: sorted.filter(function (g) {
+        return g > 34;
+      }).length,
+      worstFrame: r1(sorted[sorted.length - 1] || 0),
+      p95: r1(sorted[Math.floor(sorted.length * 0.95)] || 0),
+    };
+  }
   async function scrollTest(steps) {
     scrollTo(0, 0);
     await settle(1200);
@@ -688,20 +701,12 @@
     var behind = r1(Math.round(innerHeight * 0.6) * steps - scrollY);
     var pics = await postersBy(end);
     var s = since(t0);
-    var over = gaps.filter(function (g) {
-      return g > 34;
-    });
-    gaps.sort(function (a, b) {
-      return a - b;
-    });
     return {
       frames: gaps.length,
       behind: behind,
       cardsPassed: passed.size,
       cardsDimmed: dimmed.size,
-      slowFrames: over.length,
-      worstFrame: r1(gaps[gaps.length - 1] || 0),
-      p95: r1(gaps[Math.floor(gaps.length * 0.95)] || 0),
+      ...gapStats(gaps),
       emptyFrames: empty,
       framesWithoutPictures: bare,
       picturesMissingMax: bareMax,
@@ -899,9 +904,100 @@
     out.loafPaint = s.paintCommit;
     return out;
   }
+  var leadIn = function () {
+    var img = shown('.lead .lead-frame');
+    return img && img.complete && img.naturalWidth > 0;
+  };
+  /**
+   * Страница похожего с баннером, со страницы фильма. Фильм в круге у всех вариантов один:
+   * баннеры разные, и сравнивать их между собой нельзя.
+   */
+  async function openSimilar() {
+    if (MODE === 'fake') await goList('liked');
+    else await goTop();
+    var cards = cardsOnTop();
+    var card =
+      MODE === 'fake'
+        ? cards.find(function (a) {
+            return /\/movie\/603$/.test(pathOf(a));
+          })
+        : cards[visit.round % cards.length];
+    card.click();
+    var link = 'main section h3 a[href*="/similar"]';
+    await waitFor(function () {
+      return shown(link);
+    });
+    await settle(1500);
+    shown(link).scrollIntoView({ block: 'center' });
+    return timed(link, leadIn, { dwell: 500, watch: leadIn });
+  }
+  async function atLead() {
+    if (!leadIn()) await openSimilar();
+    scrollTo(0, 0);
+    await settle(1200);
+    await postersBy(performance.now());
+  }
+  /** Кадры, пока идёт `fn`. */
+  async function framesOf(fn) {
+    var gaps = [],
+      going = true,
+      t0 = performance.now(),
+      last = t0;
+    (async function watch() {
+      while (going) {
+        var t = await frame();
+        gaps.push(t - last);
+        last = t;
+      }
+    })();
+    await fn();
+    going = false;
+    var ms = performance.now() - t0;
+    var s = since(t0);
+    return Object.assign(
+      { fps: Math.round((gaps.length / ms) * 10000) / 10 },
+      gapStats(gaps),
+      { longTasks: s.longTasks, loafPaint: s.paintCommit },
+    );
+  }
 
   // Шаги сценария: какие идут и в каком порядке, говорит steps в stand.json.
   var STEPS = {
+    'открыть похожее': openSimilar,
+    // Фокус зажигает кадр и фон, уход гасит: обе анимации баннера.
+    'баннер в фокусе': async function () {
+      await atLead();
+      var button = shown('.lead a:not([tabindex="-1"])');
+      var lit = 0;
+      var out = await framesOf(async function () {
+        for (var i = 0; i < 8; i++) {
+          button.focus({ preventScroll: true });
+          if (button.matches(':focus-visible')) lit++;
+          await sleep(450);
+          button.blur();
+          await sleep(450);
+        }
+      });
+      if (!lit) throw new Error('баннер не зажёгся');
+      return out;
+    },
+    // Вверх и вниз на треть экрана: баннер всё время на виду.
+    'прокрутка у баннера': async function () {
+      await atLead();
+      return framesOf(async function () {
+        for (var i = 0; i < 12; i++) {
+          scrollTo({
+            top: i % 2 ? 0 : Math.round(innerHeight * 0.35),
+            behavior: 'smooth',
+          });
+          await sleep(500);
+        }
+      });
+    },
+    'прокрутка похожего': async function () {
+      await atLead();
+      return scrollTest(12);
+    },
     'смена списка': async function () {
       var ls = lists();
       await goList(ls[0].st);

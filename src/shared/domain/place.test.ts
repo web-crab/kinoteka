@@ -5,6 +5,7 @@ import {
   readFind,
   readKind,
   readList,
+  readSimilar,
   refineOf,
   unfolds,
   withKind,
@@ -103,5 +104,19 @@ describe('unfolds', () => {
       unfolds(folded, { at: 'search', search: { q: 'мат', kind: 'film' } }),
     ).toBe(false);
     expect(unfolds({ at: 'home' }, folded)).toBe(false);
+  });
+});
+
+describe('the page of similar titles in the address', () => {
+  it('keeps an order and the filters any type has, and drops the rest', () => {
+    const raw = { kind: 'film', by: 'score', year: '00s', best: true };
+    expect(readSimilar({ ...raw, len: 'nope', q: 'мат' })).toStrictEqual({
+      by: 'score',
+      year: '00s',
+      best: true,
+    });
+    expect(readSimilar({ by: 'recent', vol: 'mini' })).toStrictEqual({
+      vol: 'mini',
+    });
   });
 });

@@ -19,6 +19,7 @@ import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
+import { TabTitle } from '../../shared/ui/TabTitle';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { TrashButton } from '../../shared/ui/TrashButton';
 import {
@@ -240,6 +241,7 @@ export function TitlePage(props: {
 
   return (
     <main aria-labelledby="title-name" className="page pb-10">
+      <TabTitle name={base?.title} />
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
         <Neighbours id={itemId} list={list} className="max-lg:hidden" />

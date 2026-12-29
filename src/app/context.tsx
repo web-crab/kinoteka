@@ -20,10 +20,10 @@ export function ServicesProvider(props: {
   services: Services;
   children: ReactNode;
 }) {
-  const { catalog, unsaved } = useStore(props.services.catalog);
+  const { catalog, unsaved, firstIds } = useStore(props.services.catalog);
   return (
     <ServicesContext value={props.services}>
-      <CatalogContext value={{ catalog, unsaved }}>
+      <CatalogContext value={{ catalog, unsaved, firstIds }}>
         {props.children}
       </CatalogContext>
     </ServicesContext>

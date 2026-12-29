@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import fixture from '../backend/fixtures/catalog.json';
+import { addTag } from '../shared/domain/catalog';
 import type { Cfg } from '../shared/domain/types';
 import { GithubError } from '../shared/github/client';
 import { memoryOptions } from '../shared/memory/queries';
@@ -22,9 +23,10 @@ function deferred() {
 
 /**
  * Сервисы на тестовом бэкенде, чей репозиторий отвечает, когда скажет тест: `pull` пускает
- * каталог, `memory` — память IMDb; с `fail` вместо них приходит «Нет связи».
+ * каталог, `memory` — память IMDb; с `fail` вместо них приходит «Нет связи». Записи он с
+ * `silent` не подтверждает.
  */
-function setup(opts: { cfg?: Cfg; fail?: boolean } = {}) {
+function setup(opts: { cfg?: Cfg; fail?: boolean; silent?: boolean } = {}) {
   const cfg = opts.cfg ?? signedIn;
   const storage = new MemoryStorage();
   storage.setItem('kt-dev.cfg', JSON.stringify(cfg));
@@ -49,6 +51,7 @@ function setup(opts: { cfg?: Cfg; fail?: boolean } = {}) {
           if (opts.fail) throw offline();
           return client.imdb(known);
         },
+        push: opts.silent ? () => new Promise(() => {}) : client.push,
       }
     );
   };
@@ -86,6 +89,17 @@ describe('firstScreen', () => {
 
   it('waits for the catalog from GitHub after the memory has come', async () => {
     const { services, pull, memory, drawn } = setup();
+    drawn();
+    const ready = watch(firstScreen(services));
+    memory.resolve();
+    expect(await ready()).toBe(false);
+    pull.resolve();
+    expect(await ready()).toBe(true);
+  });
+
+  it('a change left unsent: waits for the catalog, not for the save', async () => {
+    const { services, pull, memory, drawn } = setup({ silent: true });
+    services.catalog.change(addTag('movie:603', 'мой'), 'm1');
     drawn();
     const ready = watch(firstScreen(services));
     memory.resolve();

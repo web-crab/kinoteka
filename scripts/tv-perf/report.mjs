@@ -110,6 +110,7 @@ const HEADLINE = {
   longTasks: ['главный поток занят', false],
   frames: ['кадров за прокрутку', true],
   worstFrame: ['самый долгий кадр', false],
+  fps: ['кадров в секунду', true],
   moved: ['нажатие → новый ряд', false],
   movedWorst: ['нажатие → новый ряд, худшее', false],
   upMoved: ['обратно, нажатие → ряд', false],

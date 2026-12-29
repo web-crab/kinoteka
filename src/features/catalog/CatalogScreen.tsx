@@ -3,7 +3,12 @@ import type { MouseEvent } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
-import { kindMatches, visibleItems } from '../../shared/domain/filters';
+import {
+  kindMatches,
+  tagLabel,
+  visibleItems,
+} from '../../shared/domain/filters';
+import { statusInfo } from '../../shared/domain/labels';
 import {
   kindOf,
   orderOf,
@@ -27,6 +32,7 @@ import type { Status } from '../../shared/domain/types';
 import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
+import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
 import { ListHead } from './ListHead';
@@ -143,6 +149,22 @@ function Page({ page }: { page: CatalogPage }) {
   }
 }
 
+/** Как страница называется на вкладке браузера; у главной своего названия нет. */
+function nameOf(page: CatalogPage): string | undefined {
+  switch (page.at) {
+    case 'home':
+      return undefined;
+    case 'top':
+      return 'Топ-250';
+    case 'search':
+      return page.search.q?.trim() || 'Поиск';
+    case 'list':
+      return statusInfo(page.status).name;
+    case 'tag':
+      return tagLabel(page.tag);
+  }
+}
+
 /**
  * Страница каталога: главная, список, поиск или топ. Что показать, говорит `page`, а не
  * адрес: спрятанная под фильмом, она остаётся какой была.
@@ -150,6 +172,7 @@ function Page({ page }: { page: CatalogPage }) {
 export function CatalogScreen(props: { page: CatalogPage }) {
   return (
     <main className={PLACE}>
+      <TabTitle name={nameOf(props.page)} />
       <Page page={props.page} />
     </main>
   );

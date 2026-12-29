@@ -16,12 +16,19 @@ import { StillViewer } from '../features/title/Stills';
 import { readSeason, type SeasonSearch } from '../shared/domain/season';
 import { TitlePage } from '../features/title/TitlePage';
 import { isStatus } from '../shared/domain/labels';
-import { readFind, readKind, readList } from '../shared/domain/place';
+import {
+  readFind,
+  readKind,
+  readList,
+  readSimilar,
+} from '../shared/domain/place';
+import { similarOptions } from '../shared/similar';
 import { tmdbOf } from '../shared/sources';
 import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
 import { NotFound } from './NotFound';
+import { PageError } from './PageError';
 import { STAY } from './pages';
 import type { Services } from './services';
 
@@ -36,6 +43,8 @@ const BASE = import.meta.env.BASE_URL;
 /** Оболочка сайта: колонка, страницы, вход и сообщения. */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: Shell,
+  // Упала сама оболочка; у страниц границы свои.
+  errorComponent: PageError,
 });
 
 // Страницы каталога рисует оболочка (`Shell`): под фильмом последняя из них спрятана, а не
@@ -77,6 +86,7 @@ const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'settings',
   component: SettingsPage,
+  errorComponent: PageError,
 });
 
 // `parse` говорит false — адрес не этого маршрута: «Такой страницы нет». `stringify` нет
@@ -141,6 +151,35 @@ const titleRoute = createRoute({
     });
   },
   component: TitleRoute,
+  errorComponent: PageError,
+});
+
+/** Всё похожее на фильм: свой список, а не слой над его страницей. Рисует его оболочка. */
+const similarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$media/$id/similar',
+  params: { parse: titleParams },
+  validateSearch: readSimilar,
+  // Через маршрут, а не из адреса: спрятанной странице нужны данные её шага, а не нынешнего.
+  beforeLoad: ({ location }) => ({
+    visit: location.state.visit,
+  }),
+  loader: ({ context: { services }, params: { media, id } }) => {
+    const tmdb = tmdbOf(services);
+    if (!tmdb) return;
+    afterDisk(services, () => {
+      const { queryClient } = services;
+      // Название, части коллекции и первая двадцатка — из ответа окна.
+      queryClient
+        .query(titleOptions(tmdb, media, id))
+        .then(({ recommendationPages }) =>
+          queryClient.query(
+            similarOptions(tmdb, media, id, recommendationPages),
+          ),
+        )
+        .catch(ignore);
+    });
+  },
 });
 
 // Кадры, постеры и трейлер ложатся поверх страницы, и она остаётся под ними.
@@ -269,6 +308,7 @@ const routeTree = rootRoute.addChildren([
   topRoute,
   settingsRoute,
   titleRoute.addChildren([stillsRoute, postersRoute, trailerRoute]),
+  similarRoute,
   personRoute.addChildren([personPhotosRoute]),
 ]);
 

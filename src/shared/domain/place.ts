@@ -2,13 +2,14 @@ import { isKindFilter } from './labels';
 import {
   NO_REFINE,
   ORDERS,
+  refineAny,
   refineFor,
   type FilterKey,
   type Order,
   type Refine,
   type RefineSearch,
 } from './refine';
-import type { Kind, KindFilter, Status } from './types';
+import type { Kind, KindFilter, Media, Status } from './types';
 
 /** Тип в адресе; у «Всё» его нет. */
 export interface KindSearch {
@@ -33,6 +34,18 @@ export type CatalogPage =
   | { at: 'search'; search: FindSearch }
   | { at: 'top'; search: KindSearch };
 
+/**
+ * Страница похожего на запись: порядок и фильтры. Тип у неё один — самой записи, в адресе
+ * его нет.
+ */
+export interface SimilarPage {
+  media: Media;
+  id: number;
+  search: RefineSearch;
+  /** Какое это открытие: другое собирает баннер заново. */
+  visit?: number;
+}
+
 /** Разобранный адрес, любой страницы: чужие и незнакомые параметры отбрасываются. */
 type Raw = Partial<Record<'kind' | 'q' | 'all' | 'by' | FilterKey, unknown>>;
 
@@ -47,11 +60,23 @@ export const kindSearch = (kind: KindFilter): KindSearch =>
 export const readKind = (raw: Raw): KindSearch =>
   isKindFilter(raw.kind) ? kindSearch(raw.kind) : {};
 
+const readOrder = (raw: Raw): Order =>
+  ORDERS.find(([o]) => o === raw.by)?.[0] ?? 'recent';
+
+/** Выбор и порядок, как их пишет адрес. */
+export const refineSearch = (refine: Refine, order: Order): RefineSearch => ({
+  ...(order !== 'recent' && { by: order }),
+  ...refine,
+});
+
 export function readList(raw: Raw): ListSearch {
   const kind = readKind(raw);
-  const order = ORDERS.find(([o]) => o === raw.by)?.[0] ?? 'recent';
-  return withRefine(kind, refineFor(raw, kindOf(kind)), order);
+  return withRefine(kind, refineFor(raw, kindOf(kind)), readOrder(raw));
 }
+
+/** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */
+export const readSimilar = (raw: Raw): RefineSearch =>
+  refineSearch(refineAny(raw), readOrder(raw));
 
 export function readFind(raw: Raw): FindSearch {
   const s: FindSearch = readKind(raw);
@@ -71,8 +96,7 @@ export function withRefine(
 ): ListSearch {
   return {
     ...readKind(s),
-    ...(order !== 'recent' && { by: order }),
-    ...refineFor(refine, kindOf(s)),
+    ...refineSearch(refineFor(refine, kindOf(s)), order),
   };
 }
 

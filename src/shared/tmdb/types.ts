@@ -22,6 +22,10 @@ export interface TmdbListItem {
   genre_ids?: number[];
   genres?: TmdbGenre[];
   origin_country?: string[];
+  /** Главный кадр. */
+  backdrop_path?: string | null;
+  /** Описание на языке запроса; '' — на нём у TMDB нет. */
+  overview?: string;
 }
 
 export interface TmdbSearchResponse {
@@ -71,8 +75,7 @@ export interface TmdbDetails extends TmdbListItem {
   last_air_date?: string | null;
   created_by?: TmdbPersonRef[];
   credits?: { cast?: TmdbCast[]; crew?: TmdbCrew[] };
-  recommendations?: { results?: TmdbListItem[] };
-  backdrop_path?: string | null;
+  recommendations?: { results?: TmdbListItem[]; total_pages?: number };
   belongs_to_collection?: { id: number; name: string } | null;
   /** У сериала — минуты серии, обычная длина первой; часто пусто. */
   episode_run_time?: number[];
@@ -80,8 +83,6 @@ export interface TmdbDetails extends TmdbListItem {
   last_episode_to_air?: TmdbEpisode | null;
   /** Её дата и сезон — расписание сериала: что впереди. */
   next_episode_to_air?: TmdbEpisode | null;
-  /** Описание на языке запроса; '' — на нём у TMDB нет. */
-  overview?: string;
   /** С append_to_response=videos: трейлеры и другие ролики, чаще на YouTube. */
   videos?: { results?: TmdbVideo[] };
   /** Возрастные отметки фильма по странам, с append_to_response=release_dates. */

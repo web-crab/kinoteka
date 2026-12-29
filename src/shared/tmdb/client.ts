@@ -18,6 +18,15 @@ export interface TmdbClient {
   ): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
   person(id: number): Promise<TmdbPerson>;
+  /**
+   * Похожее на фильм или сериал, страница в двадцать, самое близкое первым. Советует TMDB
+   * только своё: к фильму — фильмы, к сериалу — сериалы.
+   */
+  recommendations(
+    media: Media,
+    id: number,
+    page: number,
+  ): Promise<TmdbSearchResponse>;
   /** Фильмы одной серии («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
   /** Серии сезона с датами: расписание идущего сериала. */
@@ -117,6 +126,8 @@ export function createTmdbClient(opts: {
       get(`/person/${id}`, {
         append_to_response: 'combined_credits,external_ids,images',
       }),
+    recommendations: (media, id, page) =>
+      get(`/${media}/${id}/recommendations`, { page: String(page) }),
     collection: (id) => get(`/collection/${id}`, {}),
     season: (id, season) =>
       get(`/tv/${id}/season/${season}`, {

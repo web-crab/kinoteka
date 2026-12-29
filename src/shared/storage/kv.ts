@@ -3,6 +3,8 @@ export interface Kv {
   /** false — не записано: места нет или хранилище закрыто. */
   set(key: string, value: unknown): boolean;
   remove(key: string): void;
+  /** Ключи с таким началом. */
+  keys(start: string): string[];
 }
 
 /**
@@ -18,6 +20,16 @@ export function createKv(prefix: string, storage?: Storage): Kv {
         return raw == null ? fallback : (JSON.parse(raw) as T);
       } catch {
         return fallback;
+      }
+    },
+    keys(start) {
+      try {
+        const all = store();
+        return Array.from({ length: all.length }, (_, i) => all.key(i) ?? '')
+          .filter((key) => key.startsWith(prefix + start))
+          .map((key) => key.slice(prefix.length));
+      } catch {
+        return [];
       }
     },
     set(key, value) {

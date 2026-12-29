@@ -15,7 +15,9 @@ const onScreen = () =>
       bottom > 0 &&
       right > 0 &&
       top < innerHeight &&
-      left < innerWidth
+      left < innerWidth &&
+      // Соседний слайд карусели: край на экране, но она его обрезает.
+      !img.closest('[inert]')
     );
   });
 

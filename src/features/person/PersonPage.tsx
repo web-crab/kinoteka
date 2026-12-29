@@ -16,6 +16,7 @@ import { HEAD_TEXT } from '../../shared/ui/Block';
 import { SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
+import { TabTitle } from '../../shared/ui/TabTitle';
 import {
   FactsBlank,
   WINDOW_FACTS,
@@ -216,6 +217,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
 
   return (
     <main aria-labelledby="person-name" className="page">
+      <TabTitle name={base?.name} />
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
         <div className={WINDOW_HEADER}>
           {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}

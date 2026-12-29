@@ -23,14 +23,16 @@ const GENRES = cx('-mt-1.5', LINE);
 const DIMMED =
   'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]';
 
-/** Заготовка карточки: место и подпись те же, поэтому карточка встаёт точно на неё. */
+/**
+ * Заготовка карточки: тихий постер, а место подписи пустое, но той же высоты, поэтому карточка
+ * встаёт точно на неё.
+ */
 export function TitleCardBlank() {
-  const bar = <span className="block h-full rounded-md bg-mauve-800" />;
   return (
     <span className={COLUMN}>
-      <span className="aspect-[2/3] rounded-xl bg-mauve-800" />
-      <span className={cx('h-[1lh] w-3/4 py-0.5', CARD_NAME)}>{bar}</span>
-      <span className={cx('h-[1lh] w-1/2 py-0.5', YEARS)}>{bar}</span>
+      <span className="aspect-[2/3] rounded-xl bg-mauve-900" />
+      <span className={CARD_NAME}>&nbsp;</span>
+      <span className={YEARS} />
       <span className={GENRES} />
     </span>
   );

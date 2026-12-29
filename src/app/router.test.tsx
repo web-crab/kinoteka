@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
+import type { Status } from '../shared/domain/types';
 import { cards as cardLinks, renderApp } from '../test/renderApp';
 import type { AppRouter } from './router';
 
@@ -232,6 +233,68 @@ it('the settings are a page: saved, they go one step back, on a direct link — 
   await waitFor(() =>
     expect(at(direct.router)).toMatchObject({ path: '/', step: 0 }),
   );
+});
+
+it('the tab is named after the page on screen, not after one kept under it, «Назад» too', async () => {
+  document.title = 'Кинотека'; // Стоит в index.html.
+  const { user, router } = await renderApp({ path: '/' });
+  const tab = (name: string) =>
+    waitFor(() => expect(document.title).toBe(name));
+  await tab('Кинотека');
+  await user.click(link(/^Топчик \d+$/));
+  await tab('Топчик — Кинотека');
+  await user.click(link(/^Матрица 1999/));
+  await tab('Матрица — Кинотека');
+  const film = await page('Матрица');
+  await user.click(
+    await within(film).findByRole('link', { name: /^Лоренс Фишбёрн/ }),
+  );
+  await tab('Лоренс Фишбёрн — Кинотека');
+  // Список нарисован раньше человека и показан снова, а не создан: он всё равно главный.
+  await user.click(link(/^Топчик \d+$/));
+  await tab('Топчик — Кинотека');
+  back(router);
+  await tab('Лоренс Фишбёрн — Кинотека');
+  back(router);
+  await tab('Матрица — Кинотека');
+  back(router);
+  await tab('Топчик — Кинотека');
+  back(router);
+  await tab('Кинотека');
+});
+
+it('a page that falls leaves the menu and the pages under it; another page and «Назад» clear the error', async () => {
+  // React пишет об ошибке в консоль: здесь она нарочно.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const refresh = () =>
+    screen.findByRole('button', { name: 'Обновить страницу' });
+  const calm = () =>
+    waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Обновить страницу' }),
+      ).toBeNull(),
+    );
+  // Старая версия сайта и статус, которого она не знает.
+  const catalog = fix(structuredClone(fixture));
+  catalog.items.find((i) => i.id === 'movie:550')!.status = 'new' as Status;
+  const { user, router, services } = await renderApp({
+    path: '/liked',
+    catalog,
+  });
+  await user.click(link(/^Пересмотреть \d+$/));
+  expect(await refresh()).toBeVisible();
+  await user.click(link(/^Топчик \d+$/));
+  await calm();
+  const card = link(/^Матрица 1999/);
+  // Ответ TMDB без полей, которых ждёт страница.
+  services.queryClient.setQueryData(['tmdb', 'title', 'movie', 603], {});
+  await user.click(card);
+  expect(await refresh()).toBeVisible();
+  expect(link(/^Напотом \d+$/)).toBeVisible();
+  back(router);
+  await waitFor(() => expect(card).toBeVisible());
+  await calm();
 });
 
 describe('cards are links', () => {
@@ -481,5 +544,73 @@ describe('the home page', () => {
       expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
     );
     expect(home()).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('the page of similar titles', () => {
+  it('«Похожее» of a film opens it, a step of history; «Назад» returns the film', async () => {
+    const { user, router } = await renderApp({
+      path: '/movie/603',
+      beneath: ['/liked'],
+    });
+    await user.click(await screen.findByRole('link', { name: 'Похожее' }));
+    expect(await page('Похожее')).toBeVisible();
+    expect(at(router)).toEqual({
+      path: '/movie/603/similar',
+      search: {},
+      step: 2,
+    });
+    back(router);
+    expect(await page('Матрица')).toBeVisible();
+  });
+
+  it('takes the focus on its name; opened anew, does not offer in the banner what was saved from it', async () => {
+    const { user, router } = await renderApp({ path: '/movie/603' });
+    const open = async () => {
+      await user.click(await screen.findByRole('link', { name: 'Похожее' }));
+      await page('Похожее');
+    };
+    const lead = () => screen.queryByRole('link', { name: 'Подробнее' });
+    await open();
+    expect(screen.getByRole('heading', { name: 'Похожее' })).toHaveFocus();
+    await waitFor(() => expect(lead()).toBeVisible());
+    await user.click(screen.getByRole('button', { name: 'Напотом' }));
+    // «Назад» с фильма: баннер тот же.
+    await user.click(lead()!);
+    await page('Терминатор 2: Судный день');
+    back(router);
+    await page('Похожее');
+    expect(lead()).toBeVisible();
+    back(router);
+    await page('Матрица');
+    await open();
+    await waitFor(() => expect(cardLinks().length).toBeGreaterThan(1));
+    expect(lead()).toBeNull();
+  });
+
+  it('says so when TMDB knows nothing similar', async () => {
+    await renderApp({ path: '/movie/13/similar' });
+    expect(await screen.findByText(/не знает ничего похожего/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Попробовать снова' })).toBe(
+      null,
+    );
+  });
+
+  it('a filter and an order are no steps of history, and a film opened from it comes back to them', async () => {
+    const { user, router } = await renderApp({ path: '/movie/603/similar' });
+    await user.click(await screen.findByRole('button', { name: /^1990–2014/ }));
+    await user.click(screen.getByRole('button', { name: /Похожие/ }));
+    await user.click(screen.getByRole('link', { name: 'Лучшие' }));
+    const chosen = {
+      path: '/movie/603/similar',
+      search: { by: 'score', year: 'mid' },
+      step: 0,
+    };
+    expect(at(router)).toEqual(chosen);
+    await user.click(screen.getByRole('link', { name: 'Подробнее' }));
+    expect(await page('Терминатор 2: Судный день')).toBeVisible();
+    expect(at(router).path).toBe('/movie/280');
+    back(router);
+    await waitFor(() => expect(at(router)).toEqual(chosen));
   });
 });

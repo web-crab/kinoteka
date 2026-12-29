@@ -1,7 +1,7 @@
 import { createRealBackend } from './real';
 import type { Backend } from './types';
 
-export type { Backend, ImageSize } from './types';
+export type { Backend } from './types';
 
 /**
  * Бэкенд этой сборки. Фейковый загружается только в тестовом режиме: его пароль и фикстуры

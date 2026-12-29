@@ -11,14 +11,12 @@ import { VirtualGrid } from './VirtualGrid';
 const keyOf = (item: Item) => item.id;
 const anchor = (item: Item) => `tmdb-${item.tmdb}`;
 
-const NOTE = 'm-0 text-base leading-tight text-mauve-400';
-
 /**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
  * выбирают в «Тип». Номер карточки — её место здесь: во «Всё» фильм бывает 12-м, а среди
  * фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того, кого
  * назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда: роутер прокручивает
- * к нему. Топы приходят с памятью IMDb; до её первой сборки их нет.
+ * к нему. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её первой сборки их нет.
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTop(props.kind);
@@ -47,8 +45,6 @@ export function TopList(props: { kind: KindFilter }) {
         Их раз в месяц собирает задача в репозитории с данными.
       </EmptyState>
     );
-  } else {
-    body = <p className={NOTE}>Загружаю…</p>;
   }
   return (
     <>

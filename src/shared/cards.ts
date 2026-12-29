@@ -49,22 +49,19 @@ export function useTitleCard(item: Item | undefined): Card | null {
 
 /**
  * 250 лучших типа или всех, из памяти: записи по местам и карточка записи, с её местом здесь
- * и списком. Карточку собирают, когда рисуют: на экране их полтора десятка. `pending` —
- * память ещё читается; `missing` — её нет (месячная сборка не запускалась, нет токена GitHub).
+ * и списком. Карточку собирают, когда рисуют: на экране их полтора десятка. `missing` — памяти
+ * нет: месячной сборки ещё не было, или нет токена GitHub.
  */
 export function useTop(kind: KindFilter): {
   items: readonly Item[];
   cardOf(item: Item): Card;
-  pending: boolean;
   missing: boolean;
 } {
   const { memory, settled } = useMemory();
   const { catalog } = useCatalog();
-  const cardOf = maker(memory, catalog, { top: kind, status: true });
   return {
     items: memory?.tops[kind] ?? NO_ITEMS,
-    cardOf,
-    pending: !settled,
+    cardOf: maker(memory, catalog, { top: kind, status: true }),
     missing: settled && !memory,
   };
 }

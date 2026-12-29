@@ -13,7 +13,7 @@ import { renderApp, TEST_CFG } from '../test/renderApp';
 import { IDLE } from './Screensaver';
 
 afterEach(() => {
-  // The half second after a closing input, when its release and click are eaten, ends.
+  // Полсекунды после ввода, который закрыл заставку, его остаток никому не достаётся.
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -21,7 +21,7 @@ afterEach(() => {
 
 const saver = () => screen.queryByRole('dialog', { name: 'Заставка' });
 
-/** A computer or a TV: the screensaver is theirs. */
+/** Компьютер или телевизор: заставка только у них. */
 function wide(matches = true) {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) =>
@@ -38,7 +38,7 @@ function wide(matches = true) {
   );
 }
 
-/** The fixture with its lists changed: «Матрица» and «Игра престолов» have frames. */
+/** Фикстура с другими списками: кадры есть у «Матрицы» и «Игры престолов». */
 function catalogWith(change: (c: Catalog) => void): Catalog {
   const c = fix(structuredClone(fixture));
   change(c);
@@ -50,19 +50,19 @@ const matrixLater = () =>
       i.status = i.id === 'movie:603' ? 'later' : 'watched';
   });
 
-/** The app after `IDLE` without input. */
+/** Сайт после `IDLE` без ввода. */
 async function idleApp(
   catalog: Catalog,
   path = '/watched',
   // Чего ждать на открытой странице.
   shown = /^Во все тяжкие/,
 ) {
-  // The pause's timer starts with the app: the timers are the test's from before it.
+  // Таймер паузы пускает сам сайт: подменить таймеры надо до него.
   vi.useFakeTimers({
     toFake: ['setTimeout', 'clearTimeout'],
     shouldAdvanceTime: true,
   });
-  const app = await renderApp({ catalog, path });
+  const app = await renderApp({ catalog, path, images: 'cdn' });
   await screen.findAllByRole(path === '/watched' ? 'link' : 'heading', {
     name: shown,
   });
@@ -72,8 +72,8 @@ async function idleApp(
 }
 
 /**
- * Lets the frames' timers and answers run until `check` holds. waitFor's own timeout is one
- * of the timers moved here: a long one.
+ * Двигает таймеры и ответы кадров, пока не выполнится `check`. Срок самого waitFor — тоже
+ * таймер, который здесь двигают, поэтому он длинный.
  */
 const eventually = (check: () => void) =>
   waitFor(
@@ -137,6 +137,18 @@ it('a click on the title opens its window', async () => {
   );
 });
 
+// w1920 нет в документации TMDB. Пропади он — кадр не проступил бы, и заставка осталась чёрной.
+it('a frame lost in w1920 comes as the original', async () => {
+  wide();
+  await idleApp(matrixLater());
+  await eventually(() => expect(saver()).toBeVisible());
+  const img = () => saver()!.querySelector('img');
+  expect(img()?.srcset).toContain('/w1920/');
+  fireEvent.error(img()!);
+  expect(img()).not.toHaveAttribute('srcset');
+  expect(img()?.src).toContain('/original/');
+});
+
 it('without frames it never covers the screen', async () => {
   wide();
   const { asked } = await idleApp(
@@ -147,6 +159,6 @@ it('without frames it never covers the screen', async () => {
   await eventually(() => expect(asked.mock.calls.length).toBe(3));
   act(() => void vi.advanceTimersByTime(60_000));
   expect(saver()).toBeNull();
-  // It has given up: nothing more is asked.
+  // Заставка сдалась: больше ни о чём не спрашивает.
   expect(asked.mock.calls.length).toBe(3);
 });
