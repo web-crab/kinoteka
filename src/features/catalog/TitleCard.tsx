@@ -112,7 +112,7 @@ export function TitleCard(props: {
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={CARD_NAME}>{item.title}</span>{' '}
-        <span className={YEARS}>
+        <span className={cx(card.news && 'font-medium', YEARS)}>
           {/* Коралловая — новость, которую ещё не видели; чтению с экрана это говорит слово. */}
           {card.news?.badge ? (
             <span className="text-accent">
