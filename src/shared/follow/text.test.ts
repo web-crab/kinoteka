@@ -31,14 +31,6 @@ describe('newsText', () => {
     });
   });
 
-  it('a closed series: the day of it says nothing', () => {
-    expect(newsText(now('ended'), true, TODAY)).toEqual({
-      badge: 'Закрыт',
-      line: 'Сериал закрыт',
-      day: '',
-    });
-  });
-
   it.each([
     [
       next('episode', '2026-12-28', { season: 3, episode: 6 }),
@@ -46,7 +38,7 @@ describe('newsText', () => {
       '28 декабря',
     ],
     [next('season', '2027-01-14', { season: 4 }), '4 сезон', '14 января'],
-    [next('cinema', '2026-12-26', { moved: true }), 'В кино', 'Завтра'],
+    [next('cinema', '2026-12-26'), 'В кино', 'Завтра'],
     [next('digital', '2027-07-08'), 'В сети', '8 июля 2027'],
   ])('a date ahead: %o', (news, line, day) => {
     expect(newsText(news, false, TODAY)).toEqual({ badge: '', line, day });
@@ -103,7 +95,6 @@ describe('outText', () => {
     [now('digital'), 'Вышел в сети 20 декабря'],
     [now('cinema'), 'Вышел в кино 20 декабря'],
     [now('trailer'), ''],
-    [now('ended'), ''],
     [{}, ''],
   ])('%o', (news, line) => {
     expect(outText(news)).toBe(line);
@@ -122,10 +113,6 @@ describe('aheadText', () => {
     ],
     [next('cinema', '2026-12-26'), 'В кино — 26 декабря · завтра'],
     [next('digital', '2026-12-25'), 'В сети — 25 декабря · сегодня'],
-    [
-      next('cinema', '2026-12-26', { moved: true }),
-      'В кино — 26 декабря · завтра · перенесён',
-    ],
     [{ later: { kind: 'season' as const, season: 4 } }, 'Объявлен 4 сезон'],
     [{ later: { kind: 'film' as const } }, 'Даты нет'],
   ])('%o', (news, line) => {

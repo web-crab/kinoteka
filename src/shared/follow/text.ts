@@ -19,7 +19,6 @@ const BADGES: Record<NowKind, string> = {
   digital: 'Вышел',
   cinema: 'Вышел',
   trailer: 'Трейлер',
-  ended: 'Закрыт',
 };
 
 /** Вышло или только выйдет — слова одни: это видно по дню и цвету. */
@@ -37,13 +36,11 @@ function what({ kind, season, episode }: Now | Next): string {
       return 'В кино';
     case 'trailer':
       return 'Трейлер';
-    case 'ended':
-      return 'Сериал закрыт';
   }
 }
 
 /**
- * Вышедшее с днём: остаётся и после того, как новость увидели; о трейлере и закрытии — ''. Года
+ * Вышедшее с днём: остаётся и после того, как новость увидели; о трейлере — ''. Года
  * нет и в январе: вышедшему не больше шестидесяти дней.
  */
 export function outText({ now }: News): string {
@@ -62,7 +59,6 @@ export function outText({ now }: News): string {
     case 'cinema':
       return `Вышел в кино ${on}`;
     case 'trailer':
-    case 'ended':
       return '';
   }
 }
@@ -93,8 +89,7 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
   }
   const shown = event ?? now;
   if (!shown) return { badge, line: '', day: '' };
-  const day = shown.kind === 'ended' ? '' : nearDay(shown.day, today);
-  return { badge, line: what(shown), day };
+  return { badge, line: what(shown), day: nearDay(shown.day, today) };
 }
 
 /**
@@ -105,6 +100,5 @@ export function aheadText({ next, later }: News, today: string): string {
   if (!next) return later ? laterLine(later) : '';
   const from = next.kind === 'season' ? 'с ' : '';
   const what = `${AHEAD[next.kind](next)} — ${from}${longDay(next.day, today)}`;
-  const moved = next.moved ? 'перенесён' : '';
-  return [what, inDays(next.day, today), moved].filter(Boolean).join(' · ');
+  return [what, inDays(next.day, today)].filter(Boolean).join(' · ');
 }

@@ -178,7 +178,7 @@ it('an ended series with news in the file keeps the switch', async () => {
   await openFiled('/tv/1399', catalogWith(ended({ status: 'liked' })), {
     'tv:1399': {
       status: 'Ended',
-      now: { kind: 'ended', day: '2020-01-01' },
+      now: { kind: 'trailer', day: '2020-01-01' },
     },
   });
   expect(await followSwitch()).toBeChecked();

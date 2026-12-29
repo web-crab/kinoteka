@@ -191,7 +191,7 @@ export function createFakeBackend(
   let failNext: number | null = null;
   let memory: MemoryFile | null = fakeMemoryFile(big);
   let memorySha = 1;
-  // Прошлая сборка follow.json: по ней задача замечает перенос, «Закрыт» и дождавшихся.
+  // Прошлая сборка follow.json: по ней задача узнаёт дождавшихся.
   let followed: FollowFile | null = big && !snapshot ? DEV_PAST : null;
   let released: ReleasedFile | null = null;
   let snapshotMemory: Promise<ReturnType<typeof readMemory>> | undefined;

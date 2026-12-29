@@ -36,7 +36,7 @@ export interface Dates {
 }
 
 export type NowKind =
-  'episode' | 'season' | 'finale' | 'digital' | 'cinema' | 'trailer' | 'ended';
+  'episode' | 'season' | 'finale' | 'digital' | 'cinema' | 'trailer';
 
 export interface Now {
   kind: NowKind;
@@ -50,7 +50,6 @@ export interface Next {
   day: string;
   season?: number;
   episode?: number;
-  moved?: true;
 }
 
 export interface Later {

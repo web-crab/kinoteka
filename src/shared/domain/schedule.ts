@@ -28,62 +28,33 @@ export function comingEpisodes<T extends Dated>(
     .slice(0, max);
 }
 
-const stamp = (day: string) => {
-  const [y, m, d] = day.split('-').map(Number);
-  return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1);
-};
-
 /** Сколько дней от `today` до `day`; прошедшему — меньше нуля. */
 const daysTo = (day: string, today: string) =>
-  Math.round((stamp(day) - stamp(today)) / 86_400_000);
+  (Date.parse(day) - Date.parse(today)) / 86_400_000;
 
-const MONTHS = [
-  'янв.',
-  'фев.',
-  'мар.',
-  'апр.',
-  'мая',
-  'июн.',
-  'июл.',
-  'авг.',
-  'сен.',
-  'окт.',
-  'ноя.',
-  'дек.',
-];
+// Дни — даты без времени, поэтому UTC: иначе западнее Гринвича они на день раньше. Год — словом
+// отдельно: стандартный пишет «2027 г.».
+const writer = (month: 'short' | 'long') =>
+  new Intl.DateTimeFormat('ru', { day: 'numeric', month, timeZone: 'UTC' });
+const SHORT = writer('short');
+const LONG = writer('long');
+
+const yearOf = (day: string) => day.slice(0, 4);
 
 /** «28 дек.», год — только не этот: «4 янв. 2027». */
 export function dayText(day: string, today: string): string {
-  const [y, m, d] = day.split('-').map(Number);
-  const text = `${d} ${MONTHS[(m ?? 1) - 1]}`;
-  return day.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${y}`;
+  const text = SHORT.format(Date.parse(day));
+  return yearOf(day) === yearOf(today) ? text : `${text} ${yearOf(day)}`;
 }
-
-const LONG_MONTHS = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
-  'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
-];
 
 /** Ближе этого, в днях, год понятен и без слов. */
 const HALF_YEAR = 180;
 
 /** «28 декабря»; год — только если ждать полгода и дольше: «8 июля 2027». */
 export function longDay(day: string, today: string): string {
-  const [y, m, d] = day.split('-').map(Number);
-  const text = `${d} ${LONG_MONTHS[(m ?? 1) - 1]}`;
-  const far =
-    day.slice(0, 4) !== today.slice(0, 4) && daysTo(day, today) >= HALF_YEAR;
-  return far ? `${text} ${y}` : text;
+  const text = LONG.format(Date.parse(day));
+  const far = yearOf(day) !== yearOf(today) && daysTo(day, today) >= HALF_YEAR;
+  return far ? `${text} ${yearOf(day)}` : text;
 }
 
 /** «Вчера», «Сегодня», «Завтра», остальное — `longDay`. */

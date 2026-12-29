@@ -6,7 +6,6 @@ import {
   buildFollow,
   readFollow,
   tmdbDetails,
-  withPast,
   type FollowFile,
   type ReleasedFile,
 } from './job.ts';
@@ -222,7 +221,6 @@ describe('buildFollow', () => {
     );
     const { file } = await built;
     expect(file.titles).toEqual({
-      'tv:1': { status: 'Returning Series' },
       'tv:2': {
         now: { kind: 'episode', day: fresh },
         next: { kind: 'episode', day: TODAY },
@@ -272,30 +270,20 @@ describe('buildFollow', () => {
     await expect(built).rejects.toThrow(TypeError);
   });
 
-  it('keeps the status of a followed series without news to see it closed', async () => {
-    const quiet = { id: 1, status: 'Returning Series' };
-    const aired = {
-      ...quiet,
+  it('a followed series without news is not in the file', async () => {
+    const aired: TmdbDetails = {
+      id: 1,
+      status: 'Returning Series',
       last_episode_to_air: {
         air_date: '2025-01-10',
         season_number: 2,
         episode_number: 8,
       },
     };
-    const first = await run([item('tv:1')], { 'tv:1': aired }, { inMemory })
-      .built;
-    expect(first.file.titles).toEqual({
-      'tv:1': { status: 'Returning Series' },
-    });
-    const second = await run(
-      [item('tv:1')],
-      { 'tv:1': { ...aired, status: 'Canceled' } },
-      { inMemory, prev: first.file },
-    ).built;
-    expect(second.file.titles['tv:1']?.now).toEqual({
-      kind: 'ended',
-      day: TODAY,
-    });
+    const { built } = run([item('tv:1')], { 'tv:1': aired }, { inMemory });
+    const { file, released } = await built;
+    expect(file.titles).toEqual({});
+    expect(released.ids).toEqual([]);
   });
 });
 
@@ -353,88 +341,6 @@ describe('buildFollow: what was awaited', () => {
     });
     expect(file.titles).toEqual({});
     expect(released.ids).toEqual(['movie:2']);
-  });
-});
-
-describe('withPast', () => {
-  const next = (day: string, episode?: number): News['next'] =>
-    episode
-      ? { kind: 'episode', season: 2, episode, day }
-      : { kind: 'cinema', day };
-
-  it('marks a moved date and remembers it while the day stands', () => {
-    const moved = withPast(
-      'tv',
-      { next: next('2027-10-01') },
-      { next: next('2027-03-12') },
-      TODAY,
-    );
-    expect(moved.next?.moved).toBe(true);
-    const same = withPast('tv', { next: next('2027-10-01') }, moved, TODAY);
-    expect(same.next?.moved).toBe(true);
-    expect(
-      withPast(
-        'tv',
-        { next: next('2027-10-01') },
-        { next: next('2027-10-01') },
-        TODAY,
-      ).next?.moved,
-    ).toBeUndefined();
-  });
-
-  it('does not take the following episode for a moved one', () => {
-    const news = withPast(
-      'tv',
-      { next: next('2027-01-04', 6) },
-      { next: next('2026-12-24', 5) },
-      TODAY,
-    );
-    expect(news.next?.moved).toBeUndefined();
-  });
-
-  it('notices a series closed and keeps it for FRESH days', () => {
-    const closed = withPast(
-      'tv',
-      { status: 'Canceled' },
-      { status: 'Returning Series' },
-      TODAY,
-    );
-    expect(closed.now).toEqual({ kind: 'ended', day: TODAY });
-    const later = (days: number) =>
-      withPast('tv', { status: 'Canceled' }, closed, addDays(TODAY, days)).now;
-    expect(later(60)).toEqual({ kind: 'ended', day: TODAY });
-    expect(later(61)).toBeUndefined();
-  });
-
-  it('gives way to fresher news after the closing day', () => {
-    const trailer = { kind: 'trailer' as const, day: addDays(TODAY, 3) };
-    const news = withPast(
-      'tv',
-      { status: 'Ended', now: trailer },
-      { status: 'Ended', now: { kind: 'ended', day: TODAY } },
-      addDays(TODAY, 4),
-    );
-    expect(news.now).toEqual(trailer);
-  });
-
-  it('does not call a cancelled film closed', () => {
-    expect(
-      withPast(
-        'movie',
-        { status: 'Canceled' },
-        { status: 'In Production' },
-        TODAY,
-      ).now,
-    ).toBeUndefined();
-  });
-
-  it('says nothing about a series that was closed before', () => {
-    expect(
-      withPast('tv', { status: 'Canceled' }, { status: 'Ended' }, TODAY).now,
-    ).toBeUndefined();
-    expect(
-      withPast('tv', { status: 'Ended' }, undefined, TODAY).now,
-    ).toBeUndefined();
   });
 });
 

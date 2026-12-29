@@ -5,7 +5,7 @@ import type { Catalog, Item, Media } from '../domain/types.ts';
 import type { TmdbDetails } from '../tmdb/types.ts';
 import { FRESH, addDays, datesOf, newsOf, type News } from './news.ts';
 import { tmdbGet } from '../memory/links.ts';
-import { awaited, closed, follows, hasNews } from './rule.ts';
+import { awaited, follows, hasNews } from './rule.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 /** Сколько записей спрашивать одновременно. */
@@ -60,65 +60,22 @@ export async function tmdbDetails(
   return (await r.json()) as TmdbDetails;
 }
 
-/** Вчерашняя новость в сегодняшней: перенос даты и «Закрыт». */
-export function withPast(
-  media: Media,
-  news: News,
-  prev: News | undefined,
-  today: string,
-): News {
-  if (!prev) return news;
-  const out: News = { ...news };
-  const { next } = news;
-  const was = prev.next;
-  // Перенос — у того же события: следующая серия после вышедшей ничего не переносит.
-  if (
-    next &&
-    was &&
-    next.kind === was.kind &&
-    next.season === was.season &&
-    next.episode === was.episode &&
-    (next.day !== was.day || was.moved)
-  ) {
-    out.next = { ...next, moved: true };
-  }
-  // «Закрыт» говорят только о сериале: отменённый фильм не закрывали.
-  if (media === 'tv' && closed(news.status)) {
-    // О закрытии TMDB дня не говорит: им считается день, когда задача это заметила.
-    const ended = !closed(prev.status)
-      ? { kind: 'ended' as const, day: today }
-      : prev.now?.kind === 'ended' && prev.now.day >= addDays(today, -FRESH)
-        ? prev.now
-        : undefined;
-    if (ended && (!news.now || news.now.day <= ended.day)) out.now = ended;
-  }
-  return out;
-}
-
 /**
  * Вчерашняя новость записи, о которой TMDB сегодня не ответил: вышедшее давнее `FRESH` дней и
  * прошедшая дата уходят, иначе у вечно не отвечающего номера они остались бы навсегда.
  */
-function kept(item: Item, past: News, today: string): News | undefined {
+function kept(past: News, today: string): News | undefined {
   const news = { ...past };
   const from = addDays(today, -FRESH);
   if (news.now && news.now.day < from) delete news.now;
   if (news.season && news.season.day < from) delete news.season;
   if (news.next && news.next.day < today) delete news.next;
-  return entry(item, news);
+  return entry(news);
 }
 
-/**
- * Что писать в файл о записи под слежкой. Без новостей — только статус идущего сериала: без него
- * завтра не заметить, что сериал закрыли.
- */
-function entry(item: Item, news: News): News | undefined {
-  if (hasNews(news) || news.unreleased) return news;
-  if (item.media === 'tv' && news.status && !closed(news.status)) {
-    return { status: news.status };
-  }
-  return undefined;
-}
+/** Что писать в файл о записи под слежкой: сказать нечего — ничего. */
+const entry = (news: News): News | undefined =>
+  hasNews(news) || news.unreleased ? news : undefined;
 
 export async function buildFollow(parts: {
   catalog: Catalog;
@@ -172,18 +129,13 @@ export async function buildFollow(parts: {
         }
         failed++;
         error ??= e instanceof Error ? e.message : String(e);
-        found[i] = past && kept(item, past, today);
+        found[i] = past && kept(past, today);
         continue;
       }
-      const news = withPast(
-        item.media,
-        newsOf(item.media, datesOf(item.media, raw), today),
-        past,
-        today,
-      );
+      const news = newsOf(item.media, datesOf(item.media, raw), today);
       if (follows(item, false) || news.unreleased) {
-        found[i] = entry(item, news);
-      } else if (awaited(prev?.titles[item.id]) && hasNews(news)) {
+        found[i] = entry(news);
+      } else if (awaited(past) && hasNews(news)) {
         found[i] = { ...news, waited: true };
       } else {
         out.push(item.id);
