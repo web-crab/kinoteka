@@ -299,6 +299,12 @@ const STEPS = [
       await page.waitForTimeout(700);
     },
   ],
+  [
+    'открыть «Ждётся»',
+    ({ page }) => page.locator('a[href$="/wait"]:visible').first().click(),
+  ],
+  // Первая карточка там — новое: её страница тут же отмечает его увиденным, а это правка каталога.
+  ['открыть фильм с новостью', async (t) => (await inSight(t)).click()],
 ];
 
 async function steps(t) {
