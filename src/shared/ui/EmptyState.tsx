@@ -5,6 +5,8 @@ export function EmptyState(props: {
   icon?: ReactNode;
   title: string;
   children: ReactNode;
+  /** Кнопки под текстом. */
+  action?: ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-[460px] px-4 py-12 text-center text-mauve-400">
@@ -17,6 +19,12 @@ export function EmptyState(props: {
         {props.title}
       </strong>
       <p className="m-0">{props.children}</p>
+      {props.action && (
+        // Без полей текста: на телефоне две кнопки встают в ряд.
+        <div className="-mx-4 mt-6 flex flex-wrap justify-center gap-2">
+          {props.action}
+        </div>
+      )}
     </div>
   );
 }

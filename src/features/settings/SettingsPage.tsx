@@ -10,6 +10,7 @@ import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
 import { Field } from '../../shared/ui/Field';
 import { PLACE } from '../../shared/ui/grid';
+import { TabTitle } from '../../shared/ui/TabTitle';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { PasswordFileForm } from './PasswordFileForm';
 
@@ -30,6 +31,7 @@ export function SettingsPage() {
 
   return (
     <main className={PLACE}>
+      <TabTitle name="Настройки" />
       <PlaceTitle name="Настройки" />
       <div className="max-w-[560px]">
         <Field

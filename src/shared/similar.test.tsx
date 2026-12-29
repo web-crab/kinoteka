@@ -98,8 +98,10 @@ async function setupList(total_pages: number, catalog?: Catalog) {
     { ...(movie603 as TmdbDetails), recommendations: answer(1) },
     'movie',
   );
-  const list = (parts: Item[] = []) =>
-    renderHook(() => useSimilarList({ ...data, parts }), { wrapper }).result;
+  const list = (parts: Item[] = [], recommendationPages = total_pages) =>
+    renderHook(() => useSimilarList({ ...data, parts, recommendationPages }), {
+      wrapper,
+    }).result;
   return { services, asked, pages, list };
 }
 
@@ -112,14 +114,37 @@ it('the banner and the first twenty stand at once, from the answer of the title;
   const { lead, cards } = similar.current;
   expect(lead).not.toBeNull();
   expect(cards).toHaveLength(19);
-  expect(similar.current.ghosts).toBe(41);
-  await waitFor(() => expect(similar.current.ghosts).toBe(0));
+  await waitFor(() => expect(similar.current.cards).toHaveLength(60));
   expect(pages()).toEqual([2, 3, 4, 5]);
   expect(similar.current.lead!.card.item.id).toBe(lead!.card.item.id);
   const ids = similar.current.cards.map((c) => c.item.id);
-  expect(ids).toHaveLength(60);
   expect(ids).not.toContain(lead!.card.item.id);
   expect(ids.slice(0, 19)).toEqual(cards.map((c) => c.item.id));
+});
+
+it('TMDB has more pages than before, beyond the ones we ask for: nothing is asked again', async () => {
+  const { list, pages } = await setupList(12);
+  const similar = list();
+  await waitFor(() => expect(similar.current.cards).toHaveLength(60));
+  expect(list([], 13).current.cards).toHaveLength(60);
+  expect(pages()).toEqual([2, 3, 4, 5]);
+});
+
+it('with nothing for the banner among the first twenty, the page waits for the rest: a late banner would push the cards down', async () => {
+  const onGithub = fix({});
+  for (let id = 1000; id < 1020; id++) {
+    setStatus(
+      film(id),
+      'watched',
+      'film',
+      '2026-12-01T10:00:00.000Z',
+    )(onGithub);
+  }
+  const { list } = await setupList(2, onGithub);
+  const similar = list();
+  expect(similar.current.pending).toBe(true);
+  await waitFor(() => expect(similar.current.pending).toBe(false));
+  expect(similar.current.lead!.card.item.id).toBe('movie:1020');
 });
 
 it('the rest that did not come leaves the first twenty and says why', async () => {
@@ -130,7 +155,6 @@ it('the rest that did not come leaves the first twenty and says why', async () =
     timeout: 4000,
   });
   expect(similar.current.cards).toHaveLength(19);
-  expect(similar.current.ghosts).toBe(0);
 });
 
 it('the lead is a title not in the catalog; saved from here, it stays the lead', async () => {
@@ -146,7 +170,6 @@ it('the lead is a title not in the catalog; saved from here, it stays the lead',
     );
   };
   let similar = list([film(1001)]);
-  await waitFor(() => expect(similar.current.ghosts).toBe(0));
   expect(similar.current.lead).toMatchObject({
     card: { item: { id: 'movie:1000' }, status: null },
     backdrop: '/frame.jpg',
@@ -158,7 +181,6 @@ it('the lead is a title not in the catalog; saved from here, it stays the lead',
   });
   // Открыли снова: он уже свой, а часть коллекции (1001) не показывается нигде.
   similar = list([film(1001)]);
-  await waitFor(() => expect(similar.current.ghosts).toBe(0));
   expect(similar.current.lead!.card.item.id).toBe('movie:1002');
   const rest = similar.current.cards.map((c) => c.item.id);
   expect(rest[0]).toBe('movie:1000');
@@ -178,7 +200,6 @@ it('a lead chosen before the catalog came from GitHub gives way to one not in it
   // Новое устройство: своей копии каталога нет.
   services.catalog.reset();
   const similar = list();
-  await waitFor(() => expect(similar.current.ghosts).toBe(0));
   expect(similar.current.lead!.card.item.id).toBe('movie:1000');
   await act(async () => {
     services.catalog.change(

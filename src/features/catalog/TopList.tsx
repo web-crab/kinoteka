@@ -3,7 +3,6 @@ import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
 import type { Card } from '../../shared/domain/card';
 import type { KindFilter } from '../../shared/domain/types';
-import { NOTE } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { PlaceTitle } from './PlaceTitle';
@@ -18,7 +17,7 @@ const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
  * выбирают в «Тип». Номер карточки — её место здесь: во «Всё» фильм бывает 12-м, а среди
  * фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того, кого
  * назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда: роутер прокручивает
- * к нему. Топы приходят с памятью IMDb; до её первой сборки их нет.
+ * к нему. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её первой сборки их нет.
  */
 export function TopList(props: { kind: KindFilter }) {
   const top = useTop(props.kind);
@@ -47,8 +46,6 @@ export function TopList(props: { kind: KindFilter }) {
         Их раз в месяц собирает задача в репозитории с данными.
       </EmptyState>
     );
-  } else {
-    body = <p className={NOTE}>Загружаю…</p>;
   }
   return (
     <>

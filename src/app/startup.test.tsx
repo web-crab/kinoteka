@@ -50,7 +50,12 @@ async function copyWithMatrix() {
 
 it('the app renders before the disk answers; a page kept there opens from it, TMDB not asked', async () => {
   idb.data.set('kt-dev.cache', await copyWithMatrix());
+  // Секунду, дольше которой диск не ждут, отсчитывает тест: прошло 999 мс, и часы встали.
+  // Настоящая на занятом компьютере истекала раньше проверок, и страница шла в TMDB.
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
   const { services, backend } = createTestServices({ persist: true });
+  vi.advanceTimersByTime(999);
+  vi.useRealTimers();
   const details = vi.spyOn(backend.tmdb(TEST_CFG)!, 'details');
   await renderAppWith(services, { path: '/movie/603' });
   expect(screen.getByRole('heading', { name: 'Матрица' })).toBeVisible();

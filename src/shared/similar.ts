@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useCatalog, useServices } from '../app/context';
 import { useCards } from './cards';
 import { toCard, type Card } from './domain/card';
-import { leadOf, NEAR, similarOf, similarPool } from './domain/similar';
+import { leadOf, similarOf, similarPool } from './domain/similar';
 import type { Media } from './domain/types';
 import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
@@ -40,7 +40,7 @@ export function useSimilar(data: TitleWindow): readonly Card[] {
  */
 const SHOWN = 60;
 /**
- * Сколько страниц TMDB спрашиваем, по `NEAR` записей: на одну больше, чем нужно, потому что
+ * Сколько страниц TMDB спрашиваем, по двадцать записей: на одну больше, чем нужно, потому что
  * часть уйдёт на баннер, повторы и части коллекции. Первая приходит с самим фильмом.
  */
 const PAGES = 5;
@@ -55,12 +55,13 @@ export function similarOptions(
   id: number,
   pages: number,
 ) {
+  const last = Math.min(PAGES, pages);
   return queryOptions({
-    queryKey: ['tmdb', 'similar', media, id],
+    queryKey: ['tmdb', 'similar', media, id, last],
     queryFn: tmdb
       ? async () => {
           const answers = await Promise.all(
-            Array.from({ length: Math.min(PAGES, pages) - 1 }, (_, i) =>
+            Array.from({ length: last - 1 }, (_, i) =>
               tmdb.recommendations(media, id, i + 2),
             ),
           );
@@ -69,7 +70,7 @@ export function similarOptions(
             .map((r) => toSuggestion(r, media));
         }
       : skipToken,
-    enabled: pages > 1,
+    enabled: last > 1,
     // Новый ответ переставил бы карточки под рукой.
     staleTime: Infinity,
   });
@@ -80,9 +81,10 @@ export interface SimilarList {
   lead: { card: Card; backdrop: string; about: string } | null;
   /** Остальное, до `SHOWN`, в порядке TMDB. */
   cards: readonly Card[];
-  /** Сколько карточек ещё в пути: на их месте заглушки. */
-  ghosts: number;
-  /** Память IMDb ещё читается: без оценок лучшего не выбрать. */
+  /**
+   * Показывать рано: читается память IMDb, без оценок лучшего не выбрать, или в первой
+   * двадцатке нет ничего для баннера, а остальное в пути. Встав позже, он сдвинул бы карточки.
+   */
   pending: boolean;
   error: Error | null;
 }
@@ -130,15 +132,13 @@ export function useSimilarList(data: TitleWindow): SimilarList {
   const lead = leadAmong(near) ?? leadAmong(later);
   const of = lead && about.get(lead.item.id);
   const rest = cards.filter((c) => c !== lead).slice(0, SHOWN);
-  const filling = pages > 1 && answer.isPending;
   return {
     lead:
       lead && of
         ? { card: lead, backdrop: of.backdrop, about: of.about }
         : null,
     cards: rest,
-    ghosts: filling ? Math.min(SHOWN, pages * NEAR - 1) - rest.length : 0,
-    pending: !ready,
+    pending: !ready || (!lead && answer.isLoading),
     error: answer.error,
   };
 }

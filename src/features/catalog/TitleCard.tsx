@@ -16,28 +16,18 @@ const COLUMN = 'flex flex-col gap-2';
 const YEARS = cx('-mt-1', LINE);
 const GENRES = cx('-mt-1.5', LINE);
 
-/** Заготовка карточки: место и подпись те же, поэтому карточка встаёт точно на неё. */
+/**
+ * Заготовка карточки: тихий постер, а место подписи пустое, но той же высоты, поэтому карточка
+ * встаёт точно на неё.
+ */
 export function TitleCardBlank() {
-  const bar = <span className="block h-full rounded-md bg-mauve-800" />;
   return (
     <span className={COLUMN}>
-      <span className="aspect-[2/3] rounded-xl bg-mauve-800" />
-      <span className={cx('h-[1lh] w-3/4 py-0.5', CARD_NAME)}>{bar}</span>
-      <span className={cx('h-[1lh] w-1/2 py-0.5', YEARS)}>{bar}</span>
+      <span className="aspect-[2/3] rounded-xl bg-mauve-900" />
+      <span className={CARD_NAME}>&nbsp;</span>
+      <span className={YEARS} />
       <span className={GENRES} />
     </span>
-  );
-}
-
-/** Место карточки, которая ещё в пути: той же высоты, иначе ряды сетки сдвинулись бы. */
-export function GhostCard() {
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-2">
-      <span className="aspect-[2/3] rounded-xl bg-mauve-900 motion-safe:animate-pulse" />
-      <span className={CARD_NAME}>&nbsp;</span>
-      <span className={cx('-mt-1', LINE)} />
-      <span className={cx('-mt-1.5', LINE)} />
-    </div>
   );
 }
 

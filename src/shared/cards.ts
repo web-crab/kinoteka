@@ -11,14 +11,14 @@ const NO_ITEMS: readonly Item[] = [];
 
 export interface Cards {
   cards: readonly Card[];
-  /** Память прочитана или её нет: порядок по оценке уже не изменится. */
+  /** Память прочитана, или её нет: порядок по оценке уже не изменится. */
   ready: boolean;
 }
 
 /**
- * Любой список записей карточками (`toCard`), сразу. `status` — на карточке список из каталога,
- * null у записи не из него; `top` — места в этом топе, а не в топе типа каждой. У записи под
- * слежкой с неувиденной новостью — она (`news`); файла «Ждётся» карточки не ждут.
+ * Любой список записей карточками (`toCard`), сразу. `status` — у каждой карточки её список в
+ * каталоге, null — её там нет; `top` — места в этом топе, а не в топе типа самой записи. У
+ * записи под слежкой с неувиденной новостью — она (`news`); файла «Ждётся» карточки не ждут.
  */
 export function useCards(
   items: readonly Item[],
@@ -39,20 +39,18 @@ export function useCards(
   return { cards, ready: settled };
 }
 
-/** Карточка записи, открытой в окне; null без записи. */
+/** Карточка записи, чья страница открыта; null — записи нет. */
 export function useTitleCard(item: Item | undefined): Card | null {
   const { memory } = useMemory();
   return item ? toCard(item, memory) : null;
 }
 
 /**
- * 250 лучших одного типа или всех — из памяти, карточками с номерами этого топа, свои записи со
- * списками. `pending` — память ещё читается; `missing` — её нет (месячная сборка не шла или нет
- * токена GitHub).
+ * 250 лучших типа или всех, из памяти, карточками с номером в этом топе, свои записи — со своими
+ * списками. `missing` — памяти нет: месячной сборки ещё не было, или нет токена GitHub.
  */
 export function useTop(kind: KindFilter): {
   cards: readonly Card[];
-  pending: boolean;
   missing: boolean;
 } {
   const { memory, settled } = useMemory();
@@ -60,5 +58,5 @@ export function useTop(kind: KindFilter): {
     top: kind,
     status: true,
   });
-  return { cards, pending: !settled, missing: settled && !memory };
+  return { cards, missing: settled && !memory };
 }

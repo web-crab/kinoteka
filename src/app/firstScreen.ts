@@ -1,5 +1,6 @@
 import { sleep } from '../shared/lib/sleep';
 import { memoryOptions } from '../shared/memory/queries';
+import type { CatalogStore } from '../shared/sync/catalogStore';
 import type { Services } from './services';
 
 /**
@@ -14,6 +15,23 @@ export async function loadMemory(services: Services): Promise<void> {
   await queryClient.prefetchQuery(memoryOptions(github, memoryDisk, repo));
 }
 
+/**
+ * Каталог пришёл с GitHub или уже не придёт: нет сети или токена. Правка, которую не успели
+ * отправить в прошлый раз, уходит следом, её не ждут.
+ */
+async function catalogCame(catalog: CatalogStore): Promise<void> {
+  let stop = () => {};
+  const came = new Promise<void>((done) => {
+    const look = () => {
+      if (catalog.get().firstIds) done();
+    };
+    stop = catalog.subscribe(look);
+    look();
+  });
+  await Promise.race([came, catalog.idle()]);
+  stop();
+}
+
 /** Как часто смотреть, пришли ли ответы, мс. */
 const LOOK = 50;
 
@@ -23,8 +41,8 @@ const AWAITED: readonly unknown[] = ['tmdb', 'follow'];
 /**
  * Готово, когда для первого экрана есть все данные: прочитана память IMDb (жанры, оценки,
  * годы и длина каждой карточки), каталог пришёл с GitHub (его загрузку уже начал AuthGate) и
- * TMDB ответил на то, о чём страница уже спросила: без ответа фильма его страница пуста. Так же ждёт и follow.json: придя
- * позже, он сменил бы карусель на виду.
+ * TMDB ответил на то, о чём страница уже спросила: без ответа фильма его страница пуста. Так же
+ * ждёт и follow.json: придя позже, он сменил бы карусель на виду.
  * Без сети — то, что лежит на устройстве. Сеть, которая не отвечает, ждут не дольше `limit`
  * на всё вместе. Картинок здесь ещё нет: их ждёт `picturesReady`.
  */
@@ -36,7 +54,7 @@ export async function firstScreen(
   let late = false;
   const data = async () => {
     // Запросы страницы стоят, пока не прочитана копия с диска (`restored`).
-    await Promise.all([loadMemory(services), catalog.idle(), restored]);
+    await Promise.all([loadMemory(services), catalogCame(catalog), restored]);
     while (
       !late &&
       queryClient.isFetching({
