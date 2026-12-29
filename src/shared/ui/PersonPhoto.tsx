@@ -14,8 +14,6 @@ export function PersonPhoto(props: {
   sizes: string;
   className?: string;
   imgClassName?: string;
-  /** Грузится сразу (`TmdbImage`). */
-  eager?: boolean;
 }) {
   const { backend } = useServices();
   const { photo, sex } = props.person;
@@ -40,7 +38,6 @@ export function PersonPhoto(props: {
           srcSet={`${backend.imageUrl(photo, 'h632')} 421w`}
           sizes={props.sizes}
           fallback={none}
-          eager={props.eager}
           className={cx(
             'absolute inset-0 size-full object-contain',
             props.imgClassName,
