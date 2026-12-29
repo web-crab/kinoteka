@@ -11,7 +11,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { cx } from '../shared/lib/cx';
 import { focusLost } from '../shared/lib/useFocusBack';
 import { withPage, type KeptPage } from './keptPages';
 import { PageError } from './PageError';
@@ -89,13 +88,22 @@ const KEEPS_LAYOUT =
   CSS.supports('content-visibility', 'hidden');
 
 /**
- * Место страницы. `<Activity>` прячет через `display: none`, и браузер забывает стили и
+ * Страница на своём месте. Отдельно от `Kept`, чтобы шаг на открытой не рисовал спрятанные.
+ * `<Activity>` прячет через `display: none`, и браузер забывает стили и
  * раскладку сотен элементов: на «Назад» он считал бы их заново. Поэтому `display` снимается, а
  * страницу прячет `.kept-under` с `content-visibility: hidden`: та же ширина, вне потока,
  * раскладка цела.
  */
-function Under(props: { hidden: boolean; children: ReactNode }) {
-  const { hidden } = props;
+function Under<T>(props: {
+  kept: KeptPage<T>;
+  /** Что показывает адрес; null — другую страницу, а эта спрятана. */
+  now: T | null;
+  /** Куда адрес возвращает прокрутку. */
+  y: number;
+  children(page: T): ReactNode;
+}) {
+  const { kept, now, children } = props;
+  const hidden = now === null;
   const root = useRef<HTMLDivElement>(null);
   // Сразу за `<Activity>`, раньше эффектов раскладки: между ними React возвращает фокус и
   // читает прокрутку, браузер раскладывал бы страницу без списка и забывал его.
@@ -119,9 +127,17 @@ function Under(props: { hidden: boolean; children: ReactNode }) {
   return (
     <>
       <LetGo shown={!hidden} />
-      <div ref={root} className={cx(hidden && KEEPS_LAYOUT && 'kept-under')}>
+      <div ref={root} className={hidden ? 'kept-under' : undefined}>
         <Activity mode={hidden ? 'hidden' : 'visible'}>
-          {props.children}
+          <Place start={kept.start} y={props.y} />
+          <StartContext value={kept.start}>
+            <Focus>
+              {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
+              <CatchBoundary getResetKey={() => now} errorComponent={PageError}>
+                {children(kept.page)}
+              </CatchBoundary>
+            </Focus>
+          </StartContext>
         </Activity>
       </div>
     </>
@@ -157,20 +173,12 @@ export function Kept<T>(props: {
       ? last
       : withPage(last, { path, page: now, y }, { ...props, max });
   if (pages !== last) setLast(pages);
-  return pages.map((p) => (
-    <Under key={p.key} hidden={p.path !== path}>
-      <Place start={p.start} y={y} />
-      <StartContext value={p.start}>
-        <Focus>
-          {/* Ушли со страницы или вернулись на неё — упавшая рисуется снова. */}
-          <CatchBoundary
-            getResetKey={() => (p.path === path ? now : null)}
-            errorComponent={PageError}
-          >
-            {props.children(p.page)}
-          </CatchBoundary>
-        </Focus>
-      </StartContext>
-    </Under>
-  ));
+  return pages.map((p) => {
+    const shown = p.path === path;
+    return (
+      <Under key={p.key} kept={p} now={shown ? now : null} y={shown ? y : 0}>
+        {props.children}
+      </Under>
+    );
+  });
 }

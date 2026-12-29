@@ -1,4 +1,4 @@
-import { deepEqual } from '@tanstack/react-router';
+import { replaceEqualDeep } from '@tanstack/react-router';
 import type { Start } from './pages';
 
 /** Страница, которую помнит оболочка (`Kept`). */
@@ -43,13 +43,13 @@ export function withPage<T>(
     const oldest = Math.min(...next.map((p) => p.turn));
     return next.filter((p) => p.turn !== oldest);
   }
-  const same = deepEqual(was.page, page);
+  const next = replaceEqualDeep(was.page, page);
   // Вернулись к тому же — страница остаётся как есть, ни одна карточка не рисуется заново.
-  if (same && was === last) return pages;
+  if (next === was.page && was === last) return pages;
   const shown = {
     ...was,
     path,
-    page: same ? was.page : page,
+    page: next,
     start: was === last && rules.still(was.page, page) ? was.start : { y },
     turn,
   };

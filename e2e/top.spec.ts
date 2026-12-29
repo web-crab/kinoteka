@@ -110,6 +110,24 @@ test("the page's place in the top leads to the top at that title, a step above",
   ).toBeVisible();
 });
 
+test('the same when that top is already open beneath, at its beginning', async ({
+  page,
+}) => {
+  await page.goto('top?kind=film');
+  await login(page);
+  await statusTab(page, 'Топчик').click();
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: /^Матрица 1999/ }).click();
+  await main
+    .getByRole('link', { name: '118-е место в топ-250 IMDb' })
+    .locator('visible=true')
+    .click();
+  await expect(page).toHaveURL(/\/top\?kind=film#tmdb-603$/);
+  await expect(
+    main.getByRole('link', { name: /Матрица 1999/ }),
+  ).toBeInViewport();
+});
+
 test('on a computer the left column leads to the top of the type chosen; the type stays in the list', async ({
   page,
 }, info) => {
