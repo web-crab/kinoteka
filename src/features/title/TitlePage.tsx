@@ -17,6 +17,7 @@ import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { aheadText, outText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
+import { idle } from '../../shared/lib/idle';
 import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
@@ -235,16 +236,19 @@ export function TitlePage(props: {
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
   // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
   // Ответ TMDB может прийти после файла и знать о событии позже — тогда пишется и оно.
+  // Не сразу: правка каталога задержала бы саму страницу, на медленном устройстве в полтора раза.
   const marked = useRef('');
   useEffect(() => {
     if (!fresh || !mine || !newsDay) return;
     const mark = `${mine.id} ${newsDay}`;
     if (marked.current === mark) return;
     marked.current = mark;
-    services.catalog.change(
-      markSeen(mine.id, newsDay),
-      commitMessage.seen(mine.title),
-      { quiet: true },
+    idle(() =>
+      services.catalog.change(
+        markSeen(mine.id, newsDay),
+        commitMessage.seen(mine.title),
+        { quiet: true },
+      ),
     );
   }, [fresh, mine, newsDay, services]);
   // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
