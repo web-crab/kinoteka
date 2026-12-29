@@ -4,8 +4,10 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useServices } from '../app/context';
 import type { Media } from './domain/types';
 import type { KinopoiskClient } from './kinopoisk/client';
+import type { ReviewsDisk } from './kinopoisk/disk';
 import {
   mapReviews,
   NO_REVIEWS,
@@ -24,25 +26,54 @@ const FIRST: { id: number | null; page: number } = { id: null, page: 1 };
 /** Нажали ещё раз, пока ответ в пути: ждать его, а не начинать новый запрос. */
 const ONCE = { cancelRefetch: false };
 
+/**
+ * Страница рецензий: с устройства, а если её там нет — у Кинопоиска, и тогда ложится на
+ * устройство. `find` — номер фильма на Кинопоиске; null — его там нет.
+ */
+async function readPage(
+  kinopoisk: KinopoiskClient,
+  disk: ReviewsDisk | null,
+  title: string,
+  page: number,
+  find: () => Promise<number | null>,
+): Promise<ReviewsPage> {
+  const saved = await disk?.read(title);
+  const kept = saved?.pages[page - 1];
+  if (saved && kept) return mapReviews(saved.id, page, kept);
+  const id = await find();
+  if (id === null) return NO_REVIEWS;
+  const raw = await kinopoisk.reviews(id, page);
+  // Рецензий пока нет — не храним: завтра они могут быть.
+  if (page === 1 && raw.items?.length) {
+    void disk?.write(title, { at: Date.now(), id, pages: [raw] });
+  } else if (saved?.pages.length === page - 1) {
+    void disk?.write(title, { ...saved, pages: [...saved.pages, raw] });
+  }
+  return mapReviews(id, page, raw);
+}
+
 /** Номер IMDb запрос берёт у окна фильма сам: нажать могут раньше, чем ответит TMDB. */
 function useOptions(media: Media, id: number) {
-  // Типы названы для линтера: клиентов он узнаёт по ним (eslint.config.js).
+  // Типы названы для линтера: клиентов и диск он узнаёт по ним (eslint.config.js).
   const kinopoisk: KinopoiskClient | null = useKinopoisk();
   const tmdb: TmdbClient | null = useTmdb();
+  const disk: ReviewsDisk | null = useServices().reviewsDisk;
   return infiniteQueryOptions({
     queryKey: ['kinopoisk', 'reviews', media, id],
     queryFn: kinopoisk
-      ? async ({ client, pageParam }): Promise<ReviewsPage> => {
-          let found = pageParam.id;
-          if (found === null) {
-            const title = titleOptions(tmdb, media, id);
-            const { imdb } = await client.ensureQueryData(title);
-            found = imdb ? await kinopoisk.find(imdb) : null;
-          }
-          if (found === null) return NO_REVIEWS;
-          const { page } = pageParam;
-          return mapReviews(found, page, await kinopoisk.reviews(found, page));
-        }
+      ? ({ client, pageParam }) =>
+          readPage(
+            kinopoisk,
+            disk,
+            `${media}/${id}`,
+            pageParam.page,
+            async () => {
+              if (pageParam.id !== null) return pageParam.id;
+              const title = titleOptions(tmdb, media, id);
+              const { imdb } = await client.ensureQueryData(title);
+              return imdb ? kinopoisk.find(imdb) : null;
+            },
+          )
       : skipToken,
     initialPageParam: FIRST,
     getNextPageParam: (last: ReviewsPage) => last.next,
@@ -80,7 +111,7 @@ export interface Reviews {
 /**
  * Рецензии Кинопоиска. Запросов 500 в сутки, поэтому сам хук не просит ничего и никогда: ни
  * открытой панелью, ни адресом, ни вернувшейся сетью. Просит только нажатие — `useAskReviews` у
- * кнопки фильма и `ask` в панели. Ответ держат до конца сеанса.
+ * кнопки фильма и `ask` в панели. Ответ месяц лежит на устройстве (`kinopoisk/disk.ts`).
  */
 export function useReviews(media: Media, id: number): Reviews {
   const options = useOptions(media, id);

@@ -161,7 +161,7 @@ it('with one key alone the device can still log out, back to the password', asyn
 
 it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
-  const clear = vi.spyOn(services, 'clearTmdbCache');
+  const clear = vi.spyOn(services, 'clearCache');
   await services.followDisk.write({ sha: 's', checked: Date.now(), text: '' });
   const followed = () =>
     services.queryClient.getQueryCache().findAll({ queryKey: ['follow'] });

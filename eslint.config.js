@@ -35,10 +35,14 @@ export default defineConfig([
     rules: {
       // React Compiler молча пропускает компонент, синтаксиса которого не знает.
       'react-hooks/todo': 'error',
-      // Клиенты TMDB и Кинопоиска и диск устройства — не данные: ответ от них не меняется.
+      // Клиенты TMDB и Кинопоиска и диски устройства — не данные: ответ от них не меняется.
       '@tanstack/query/exhaustive-deps': [
         'error',
-        { allowlist: { types: ['TmdbClient', 'KinopoiskClient', 'FileDisk'] } },
+        {
+          allowlist: {
+            types: ['TmdbClient', 'KinopoiskClient', 'FileDisk', 'ReviewsDisk'],
+          },
+        },
       ],
     },
   },
