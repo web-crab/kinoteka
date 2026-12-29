@@ -32,7 +32,10 @@ const FILE: MemoryFile = {
       },
     ]),
   },
-  oscars: { '603': [4, 4], '550': [0, 1] },
+  oscars: {
+    cats: ['Звук', 'Монтаж'],
+    titles: { m603: [[0, 1], [0]], m550: [[], [1]] },
+  },
   tops: {
     film: [entry(278, 'Побег из Шоушенка')],
     series: [entry(1396, 'Во все тяжкие')],
@@ -75,24 +78,14 @@ test('a series: its score and genres, the year it ended (null running), seasons,
   expect(memory.title(series(603))).toBeNull();
 });
 
-test('the Oscars with their categories, as the other prizes', () => {
-  const memory = readMemory({
-    ...structuredClone(FILE),
-    oscars: { cats: ['Звук', 'Монтаж'], titles: { m603: [[0, 1], [0]] } },
-  })!;
-  expect(memory.awards(film(603))).toEqual([
-    {
-      ...toAward('oscar', true, 2),
-      categories: ['Звук', 'Монтаж'],
-    },
-  ]);
-  expect(memory.awards(film(550))).toEqual([]);
-});
-
-test('a file from before the categories: the Oscars by number alone', () => {
+test('the Oscars with their categories: the wins, and the nominations of one that won none', () => {
   const memory = readMemory(structuredClone(FILE))!;
-  expect(memory.awards(film(603))).toEqual([toAward('oscar', true, 4)]);
-  expect(memory.awards(film(550))).toEqual([toAward('oscar', false, 1)]);
+  expect(memory.awards(film(603))).toEqual([
+    { ...toAward('oscar', true, 2), categories: ['Звук', 'Монтаж'] },
+  ]);
+  expect(memory.awards(film(550))).toEqual([
+    { ...toAward('oscar', false, 1), categories: ['Монтаж'] },
+  ]);
   expect(memory.awards(film(278))).toEqual([]);
   expect(memory.awards(series(603))).toEqual([]);
 });
@@ -105,8 +98,8 @@ test('the Golden Globes after the Oscars, with their categories; films and serie
       titles: { m603: [[1], [0, 0]], t94605: [[], [0]] },
     },
   })!;
-  expect(memory.awards(film(603))).toEqual([
-    toAward('oscar', true, 4),
+  expect(memory.awards(film(603))).toMatchObject([
+    toAward('oscar', true, 2),
     {
       ...toAward('globe', true, 1),
       categories: ['Музыка'],

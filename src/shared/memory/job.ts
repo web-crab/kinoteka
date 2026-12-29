@@ -88,13 +88,7 @@ export async function askWikidata(
 export function awardedPeople(
   prizes: Pick<MemoryFile, 'oscars' | 'globes' | 'emmys'>,
 ): number[] {
-  const { oscars, globes, emmys } = prizes;
-  // У «Оскаров» прежнего файла людей нет, одни номера фильмов.
-  const files = [
-    'cats' in oscars ? (oscars as PrizesFile) : null,
-    emmys,
-    globes,
-  ];
+  const files = [prizes.oscars, prizes.emmys, prizes.globes];
   return [
     ...new Set(files.flatMap((f) => Object.keys(f?.people ?? {}).map(Number))),
   ];
@@ -110,7 +104,7 @@ export function buildMemoryFile(parts: {
   links: Links;
   /** Номер IMDb сериала → [сезоны, вышедшие серии]. */
   episodes: ReadonlyMap<number, readonly [number, number]>;
-  oscars: MemoryFile['oscars'];
+  oscars?: PrizesFile;
   globes?: PrizesFile;
   emmys?: PrizesFile;
   people: PeopleLinks;
@@ -153,7 +147,7 @@ export function buildMemoryFile(parts: {
       movie: packTitles([...rows.movie.values()]),
       tv: packTitles([...rows.tv.values()]),
     },
-    oscars: parts.oscars,
+    ...(parts.oscars && { oscars: parts.oscars }),
     ...(parts.globes && { globes: parts.globes }),
     ...(parts.emmys && { emmys: parts.emmys }),
     people,

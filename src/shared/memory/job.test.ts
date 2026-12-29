@@ -213,6 +213,4 @@ test('the people TMDB is asked about: those of all three prizes, each once', () 
       globes: undefined,
     }),
   ).toEqual([1, 2, 3]);
-  // «Оскары» прежнего файла — числа фильмов, людей в них нет.
-  expect(awardedPeople({ oscars: { '603': [4, 4] } })).toEqual([]);
 });

@@ -5,7 +5,6 @@ import {
   imdbOfItems,
   imdbOfPages,
   itemsOf,
-  keepOscars,
   keepPrizes,
   numbered,
   packPrizes,
@@ -164,15 +163,6 @@ test("last month's Globes stay when the new ones failed or lost their titles", (
   const withPeople = { ...prize(10), people: { 5: '0+2016' } };
   expect(keepPrizes(prize(10), withPeople)).toBe(withPeople);
   expect(keepPrizes(withPeople, last)).toBe(withPeople);
-});
-
-test('the Oscars: a file of numbers alone gives way to categories, and stays without them', () => {
-  const numbers: Record<string, [number, number]> = { '603': [4, 4] };
-  const next: PrizesFile = { cats: ['Звук'], titles: { m603: [[0], []] } };
-  expect(keepOscars(next, numbers)).toBe(next);
-  expect(keepOscars(null, numbers)).toBe(numbers);
-  expect(keepOscars(null, next)).toBe(next);
-  expect(keepOscars(null, undefined)).toEqual({});
 });
 
 test('pages into IMDb numbers by their addresses, as Wikidata writes them', async () => {

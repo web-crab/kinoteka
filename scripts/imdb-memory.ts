@@ -41,7 +41,6 @@ import {
 } from '../src/shared/memory/emmys.ts';
 import {
   gatherGlobes,
-  keepOscars,
   keepPrizes,
   packPrizes,
   type PrizeEntry,
@@ -312,7 +311,7 @@ const last = (
   existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
 ) as Partial<MemoryFile>;
 const kinds = {
-  oscars: keepOscars(oscars && packPrizes(oscars, links), last.oscars),
+  oscars: keepPrizes(oscars && packPrizes(oscars, links), last.oscars),
   globes: keepPrizes(globes && packPrizes(globes, links), last.globes),
   emmys: keepPrizes(
     emmys.entries.length ? packPrizes(ofPeople, links) : null,

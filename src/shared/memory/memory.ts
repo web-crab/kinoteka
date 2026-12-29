@@ -44,11 +44,7 @@ export interface MemoryFile {
   date: string;
   /** Записи IMDb по номеру TMDB: фильмы (movie) и сериалы (tv) он нумерует отдельно. */
   titles: Record<Media, PackedTitles>;
-  /**
-   * «Оскары» с категориями. В файле, собранном до 26.12.2026, — только числа: номер фильма
-   * на TMDB → [победы, номинации].
-   */
-  oscars: PrizesFile | Record<string, [number, number]>;
+  oscars?: PrizesFile;
   /** «Золотые глобусы»; в файле, собранном до 24.12.2026, их нет. */
   globes?: PrizesFile;
   /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
@@ -93,7 +89,7 @@ function isFile(raw: unknown): raw is MemoryFile {
   if (!isRecord(raw) || raw.v !== 3 || typeof raw.date !== 'string') {
     return false;
   }
-  const { titles, oscars, tops } = raw;
+  const { titles, tops } = raw;
   const isPacked = (p: unknown) =>
     isRecord(p) &&
     typeof p.ids === 'string' &&
@@ -103,7 +99,6 @@ function isFile(raw: unknown): raw is MemoryFile {
     isRecord(titles) &&
     isPacked(titles.movie) &&
     isPacked(titles.tv) &&
-    isRecord(oscars) &&
     isRecord(tops) &&
     KINDS.every((k) => Array.isArray(tops[k])) &&
     Array.isArray(tops.all)
@@ -140,18 +135,6 @@ function personPrizes(
     return [{ name, won: p.won, year: p.year, category, work: work || null }];
   });
 }
-
-/** «Оскары» прежнего файла, без категорий: он лежит на устройстве, пока не придёт новый. */
-function oscarCount(
-  file: Record<string, [number, number]>,
-  title: Title,
-): Award | null {
-  const [won, noms] = (title.media === 'movie' && file[title.tmdb]) || [0, 0];
-  return won || noms ? toAward('oscar', won > 0, won || noms) : null;
-}
-
-const hasCategories = (file: MemoryFile['oscars']): file is PrizesFile =>
-  'cats' in file;
 
 const toRecord = (e: TopEntry, kind: Kind): Item => {
   const media = mediaOf(kind);
@@ -228,15 +211,14 @@ const withoutPeople = (file: PrizesFile | undefined) =>
 export function packMemory(raw: unknown): DeviceMemory | null {
   if (!isFile(raw)) return null;
   const { titles, oscars, globes, emmys, tops } = raw;
-  const known = hasCategories(oscars) ? oscars : undefined;
   const rest: Rest = {
-    oscars: known ? withoutPeople(known)! : oscars,
+    oscars: withoutPeople(oscars),
     globes: withoutPeople(globes),
     emmys: withoutPeople(emmys),
     tops,
   };
   const people: People = {
-    oscar: known?.people,
+    oscar: oscars?.people,
     globe: globes?.people,
     emmy: emmys?.people,
   };
@@ -260,7 +242,6 @@ export function openMemory(device: DeviceMemory): Memory {
   const { tables, laurels } = device;
   const raw = JSON.parse(device.rest) as Rest;
   let people: People | undefined;
-  const oscars = raw.oscars;
   const four = Object.fromEntries(
     KINDS.map((k) => [k, raw.tops[k].map((e) => toRecord(e, k))]),
   ) as Record<Kind, Item[]>;
@@ -279,9 +260,7 @@ export function openMemory(device: DeviceMemory): Memory {
     title: (title) => readRow(tables[title.media], title.tmdb),
     awards(title) {
       return [
-        hasCategories(oscars)
-          ? prizeOf('oscar', oscars, title)
-          : oscarCount(oscars, title),
+        prizeOf('oscar', raw.oscars, title),
         prizeOf('emmy', raw.emmys, title),
         prizeOf('globe', raw.globes, title),
       ].filter((a) => a !== null);
@@ -293,11 +272,7 @@ export function openMemory(device: DeviceMemory): Memory {
         device.people,
       ) as People);
       return sortPersonAwards([
-        ...personPrizes(
-          'oscar',
-          hasCategories(oscars) ? oscars : undefined,
-          oscar?.[nm],
-        ),
+        ...personPrizes('oscar', raw.oscars, oscar?.[nm]),
         ...personPrizes('emmy', raw.emmys, emmy?.[nm]),
         ...personPrizes('globe', raw.globes, globe?.[nm]),
       ]);

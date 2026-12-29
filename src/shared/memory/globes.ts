@@ -11,7 +11,6 @@ import {
 import { packPersonPrize, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
 import { linkByHand } from './byHand.ts';
-import type { MemoryFile } from './memory.ts';
 import { sleep } from '../lib/sleep.ts';
 import type { Link, Links } from './links.ts';
 
@@ -325,13 +324,4 @@ export function keepPrizes(
     Object.keys(next[field] ?? {}).length <
     Object.keys(last[field] ?? {}).length * 0.8;
   return fewer('titles') || fewer('people') ? last : next;
-}
-
-/** «Оскары» так же; прежний файл хранил одни числа, с ними размер не сравнить. */
-export function keepOscars(
-  next: PrizesFile | null,
-  last: MemoryFile['oscars'] | undefined,
-): MemoryFile['oscars'] {
-  if (last && !('cats' in last)) return next ?? last;
-  return keepPrizes(next, last as PrizesFile | undefined) ?? {};
 }
