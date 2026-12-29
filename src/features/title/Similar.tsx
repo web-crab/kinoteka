@@ -5,7 +5,7 @@ import type { TitleWindow } from '../../shared/tmdb/window';
 import { ShelfRow } from '../catalog/Shelf';
 
 /**
- * «Похожее» полкой, название ведёт на весь список (`SimilarPage`). Отдельно от страницы,
+ * «Похожие» полкой, название ведёт на весь список (`SimilarPage`). Отдельно от страницы,
  * чтобы пятёрка собралась один раз, при появлении.
  */
 export function Similar(props: { data: TitleWindow }) {
@@ -14,7 +14,7 @@ export function Similar(props: { data: TitleWindow }) {
   return (
     <TitleList ids={cards.map((c) => c.item.id)}>
       <ShelfRow
-        name="Похожее"
+        name="Похожие"
         cards={cards}
         to={similarTo(props.data.item)}
         dimSeen

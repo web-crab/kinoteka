@@ -322,7 +322,7 @@
     title: '#title-name, #window-title',
     head: '[data-testid="window-poster"], [data-testid="title-poster"]',
     lower:
-      'section[aria-label="В ролях"], section[aria-label="Все части"], section[aria-label="Похожее"]',
+      'section[aria-label="В ролях"], section[aria-label="Все части"], section[aria-label="Похожие"]',
     name: '#person-name',
     works: 'main:has(#person-name) [data-row] a',
   };
@@ -1298,7 +1298,7 @@
       return awayAndBack(
         // Первыми в топе бывают сериалы, похожие у них — тоже сериалы.
         inSection(
-          'Похожее',
+          'Похожие',
           ':is(a[href*="/movie/"], a[href*="/tv/"]):not([href$="/similar"])',
         ),
         function () {

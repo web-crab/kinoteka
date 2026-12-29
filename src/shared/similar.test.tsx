@@ -20,7 +20,7 @@ const MATRIX = {
   parts: mapCollection(collection2344),
 };
 
-/** «Похожее» «Матрицы»: 550 уже в каталоге, 280 новый; у TMDB 550 стоит раньше. */
+/** «Похожие» «Матрицы»: 550 уже в каталоге, 280 новый; у TMDB 550 стоит раньше. */
 async function setup(catalog?: Catalog) {
   const { services } = createTestServices({ catalog });
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -39,7 +39,7 @@ async function setup(catalog?: Catalog) {
   return { services, wrapper, open };
 }
 
-it('a title saved from «Похожее» keeps its place until the window opens again', async () => {
+it('a title saved from «Похожие» keeps its place until the window opens again', async () => {
   const { services, open } = await setup();
   const shown = open();
   expect(shown()).toEqual([
@@ -64,7 +64,7 @@ it('a title saved from «Похожее» keeps its place until the window opens
   ]);
 });
 
-it('an own title taken out of its list from «Похожее» keeps its place', async () => {
+it('an own title taken out of its list from «Похожие» keeps its place', async () => {
   const { services, open } = await setup();
   const shown = open();
   act(() =>

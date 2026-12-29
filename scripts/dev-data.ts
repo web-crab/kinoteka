@@ -287,7 +287,11 @@ writeFileSync(join(dir, 'imdb.json'), memoryText);
 // Последним: по нему dev-сервер видит, что снимок собран.
 writeFileSync(
   join(dir, 'catalog.json'),
-  JSON.stringify({ date: new Date().toISOString(), catalog }),
+  JSON.stringify({
+    date: new Date().toISOString(),
+    // Рецензии у dev-сервера выдуманные: ключ Кинопоиска ему незачем.
+    catalog: { ...catalog, kinopoisk: undefined },
+  }),
 );
 console.log(
   `Готово: полностью ${full} фильмов и сериалов и ${people.length} человек, коротко — ещё ${Object.keys(stubs.titles).length - full} фильмов. Обновите страницу dev-сервера.`,

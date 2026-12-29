@@ -10,7 +10,7 @@ import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
 
-// Что с этим делает экран — в TitlePage.test.tsx (список, 404, нет ключа), «Похожее» — в
+// Что с этим делает экран — в TitlePage.test.tsx (список, 404, нет ключа), «Похожие» — в
 // similar.test.tsx. Здесь — откуда окно берёт данные.
 
 function setup(cfg: Partial<Cfg> = {}, matrix = true) {

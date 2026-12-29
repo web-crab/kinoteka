@@ -91,10 +91,10 @@ test('a page keeps its own scroll: a film from the filmography, «Назад», 
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
 });
 
-test("a film's page keeps its scroll: a title from «Похожее» at its bottom, «Назад», the film where it was", async ({
+test("a film's page keeps its scroll: a title from «Похожие» at its bottom, «Назад», the film where it was", async ({
   page,
 }) => {
-  // Экран низкий: «Похожее» далеко под шапкой.
+  // Экран низкий: «Похожие» далеко под шапкой.
   const width = page.viewportSize()!.width;
   await page.setViewportSize({ width, height: 400 });
   await page.goto('');
@@ -104,7 +104,7 @@ test("a film's page keeps its scroll: a title from «Похожее» at its bot
   const win = page.getByRole('main');
   const title = win.getByRole('heading', { name: 'Матрица', exact: true });
   const similar = win
-    .getByRole('region', { name: 'Похожее' })
+    .getByRole('region', { name: 'Похожие' })
     .getByRole('link')
     .last();
   await similar.scrollIntoViewIfNeeded();

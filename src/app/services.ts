@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import type { Cfg } from '../shared/domain/types';
+import { idbReviews, type ReviewsDisk } from '../shared/kinopoisk/disk';
 import { createKv, type Kv } from '../shared/storage/kv';
 import { createStore, persistTo, type Store } from '../shared/store/store';
 import {
@@ -41,13 +42,16 @@ export interface Services {
   memoryDisk: FileDisk<SavedMemory>;
   /** follow.json на устройстве, так же. */
   followDisk: FileDisk<SavedText>;
+  /** Рецензии прочитанных фильмов; null — без диска (dev, тесты). */
+  reviewsDisk: ReviewsDisk | null;
   /**
    * Копия кэша запросов, прочитанная из IndexedDB и дальше обновляемая; null — без
    * диска (dev, тесты). Первый кадр её не ждёт, ждут запросы и загрузчики страниц
    * (App, router.tsx): медленный диск — не дольше секунды.
    */
   restored: Promise<void> | null;
-  clearTmdbCache(): Promise<void>;
+  /** Выход: кэш запросов и рецензии. */
+  clearCache(): Promise<void>;
   /** Выход: копия follow.json и её запрос — часть личного каталога, на устройстве не остаются. */
   forgetFollow(): Promise<void>;
 }
@@ -152,6 +156,7 @@ export function createServices(
   const followDisk: FileDisk<SavedText> = persist
     ? idbDisk(`${backend.kvPrefix}follow`)
     : inMemoryDisk();
+  const reviewsDisk = persist ? idbReviews(backend.kvPrefix) : null;
 
   return {
     backend,
@@ -163,10 +168,12 @@ export function createServices(
     queryClient,
     memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
     followDisk,
+    reviewsDisk,
     restored,
-    async clearTmdbCache() {
+    async clearCache() {
       if (disk) await disk.clear();
       else queryClient.clear();
+      await reviewsDisk?.drop();
     },
     async forgetFollow() {
       queryClient.removeQueries({ queryKey: ['follow'] });

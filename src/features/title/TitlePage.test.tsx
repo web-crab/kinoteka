@@ -45,10 +45,10 @@ it('another part of the collection takes the place of this page: «Назад» 
   expect(router.state.location.state.__TSR_index).toBe(0);
 });
 
-it('«Похожее» opens its title a step of history above', async () => {
+it('«Похожие» opens its title a step of history above', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   const similar = await within(win()).findByRole('region', {
-    name: 'Похожее',
+    name: 'Похожие',
   });
   await user.click(
     within(similar).getByRole('link', { name: /^Терминатор 2/ }),

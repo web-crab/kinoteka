@@ -1,6 +1,7 @@
 import type { SealedBox } from '../shared/crypto/seal';
 import type { Cfg } from '../shared/domain/types';
 import type { GithubClient } from '../shared/github/client';
+import type { KinopoiskClient } from '../shared/kinopoisk/client';
 import type { TmdbClient } from '../shared/tmdb/client';
 
 /** Постеры — по ширине; фото человека крупнее w185 — только высотой 632. */
@@ -25,6 +26,8 @@ export interface Backend {
   github(cfg: Cfg): GithubClient | null;
   /** null — нет cfg.tmdb. */
   tmdb(cfg: Cfg): TmdbClient | null;
+  /** Рецензии; null — ключа нет. Он в каталоге, а не в cfg. */
+  kinopoisk(key: string): KinopoiskClient | null;
   /** null — файла входа нет или он не читается. */
   accessBox(): Promise<SealedBox | null>;
   imageUrl(path: string, size: ImageSize): string;

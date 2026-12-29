@@ -29,14 +29,14 @@ import { Filters, OrderMenu } from '../catalog/ListTools';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { SimilarLead } from './SimilarLead';
 
-/** «Похожее на фильм «Матрица»»: ссылка туда — только название. */
+/** «Похожие на фильм «Матрица»»: ссылка туда — только название. */
 function Heading({ base }: { base: Item | undefined }) {
   const ref = usePageFocus<HTMLHeadingElement>();
   return (
     <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
       <PlaceTitle
         id="similar-name"
-        name="Похожее"
+        name="Похожие"
         className="mb-0!"
         ref={ref}
       />
@@ -129,7 +129,7 @@ export function SimilarPage(props: Page) {
   if (trouble === 'noKey') {
     body = (
       <EmptyState title="Нужен ключ TMDB">
-        Чтобы увидеть похожее, добавьте ключ в настройках.
+        Чтобы увидеть похожие, добавьте ключ в настройках.
       </EmptyState>
     );
   } else if (trouble) {
@@ -139,7 +139,7 @@ export function SimilarPage(props: Page) {
   }
   return (
     <main aria-labelledby="similar-name" className={PLACE}>
-      <TabTitle name={base ? `Похожее на «${base.title}»` : 'Похожее'} />
+      <TabTitle name={base ? `Похожие на «${base.title}»` : 'Похожие'} />
       <Heading base={base} />
       {body}
     </main>
