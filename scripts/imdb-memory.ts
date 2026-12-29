@@ -1,16 +1,16 @@
-// Builds imdb.json, the site's memory: IMDb's scores, genres, minutes, a series' years
-// and seasons, the four tops and «Всё», the Oscars, Emmys and Golden Globes, all by TMDB id. Runs
-// once a month in the catalog's data repo (scripts/imdb-memory.yml); Node 24 runs it as it
-// is, without npm packages.
+// Собирает imdb.json, память сайта: оценки IMDb, жанры, минуты, годы и сезоны сериалов,
+// четыре топа и «Всё», «Оскары», «Эмми» и «Золотые глобусы», всё по номерам TMDB. Запускается
+// раз в месяц в репозитории с данными каталога (scripts/imdb-memory.yml); Node 24 выполняет
+// его как есть, без пакетов npm.
 //
 //   TMDB_KEY=… node scripts/imdb-memory.ts imdb.json [--links=imdb-tmdb.json]
-//   node scripts/imdb-memory.ts out.json --no-tmdb --from=<folder with the .tsv.gz>
+//   node scripts/imdb-memory.ts out.json --no-tmdb --from=<папка с .tsv.gz>
 //
-// --links: the IMDb → TMDB links kept between months (read and written back). The first
-// run asks TMDB about every rated title, some 210 thousand, for about an hour and a half;
-// a month later only the new ones. --no-tmdb: no links asked, the tops with IMDb's English
-// names and no TMDB ids, to look at them on real data without a TMDB key. --from: the
-// datasets from a folder instead of datasets.imdbws.com.
+// --links: связи IMDb → TMDB, которые хранятся между месяцами (читаются и пишутся обратно).
+// Первый запуск спрашивает TMDB обо всех названиях с оценкой, их около 210 тысяч, это часа
+// полтора; через месяц — только о новых. --no-tmdb: связей не спрашивает, топы — с
+// английскими названиями IMDb и без номеров TMDB: посмотреть на них на настоящих данных без
+// ключа TMDB. --from: наборы из папки, а не с datasets.imdbws.com.
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -27,7 +27,7 @@ import {
   readEpisode,
   readRatings,
   tallyEpisodes,
-  rankTop,
+  topCandidates,
   topOfAll,
   type Title,
 } from '../src/shared/memory/build.ts';
@@ -64,9 +64,9 @@ import {
 import type { MemoryFile, TopEntry } from '../src/shared/memory/memory.ts';
 
 const DATASETS = 'https://datasets.imdbws.com/';
-/** Places a top asks TMDB for: 250 and some for the titles TMDB does not know. */
+/** О скольких местах топа спрашивать TMDB: 250 и запас на тех, кого TMDB не знает. */
 const CANDIDATES = 280;
-/** Titles the scores and the tops are taken from; episodes, shorts and games are left out. */
+/** Откуда берутся оценки и топы; серии, короткометражки и игры не нужны. */
 const TYPES = new Set(['movie', 'tvMovie', 'tvSeries', 'tvMiniSeries']);
 
 const args = process.argv.slice(2);
@@ -103,7 +103,7 @@ async function* lines(name: string): AsyncGenerator<string> {
 const started = Date.now();
 const took = () => `${Math.round((Date.now() - started) / 1000)} с`;
 
-// title.ratings first: of the eleven million lines of title.basics only the rated are kept.
+// Сначала title.ratings: из одиннадцати миллионов строк title.basics нужны только с оценкой.
 const rated = new Map<number, [number, number]>();
 for await (const line of lines('title.ratings.tsv.gz')) {
   const r = readRatings(line);
@@ -140,7 +140,7 @@ console.log(
   `title.basics: ${titles.length} фильмов и сериалов с оценкой, ${took()}`,
 );
 
-// title.episode: the seasons and episodes aired (IMDb has a score for them) of each series.
+// title.episode: сезоны и вышедшие серии (с оценкой IMDb) каждого сериала.
 const series = new Set(
   titles
     .filter((t) => t.type === 'tvSeries' || t.type === 'tvMiniSeries')
@@ -169,12 +169,11 @@ const asIs = (t: Title): TopEntry => ({
 });
 
 const four = {} as Record<Kind, TopEntry[]>;
-/** IMDb id («tt0111161») → the weighted score it stands by in its top. */
-const weighted = new Map<string, number>();
+/** Номер IMDb («tt0111161») → название с оценкой и голосами, по которым оно стоит в топе. */
+const ranked = new Map<string, Title>();
 for (const kind of KINDS) {
-  const ranked = rankTop(titles, kind, CANDIDATES);
-  const candidates = ranked.map((r) => r.title);
-  for (const r of ranked) weighted.set(asIs(r.title).imdb, r.score);
+  const candidates = topCandidates(titles, kind, CANDIDATES);
+  for (const t of candidates) ranked.set(imdbId(t.imdb), t);
   four[kind] = noTmdb
     ? candidates.slice(0, 250).map(asIs)
     : await fillTop(candidates, (imdb) =>
@@ -182,20 +181,16 @@ for (const kind of KINDS) {
       );
   console.log(`\nТоп ${kind}: ${four[kind].length}, ${took()}`);
   four[kind].slice(0, 30).forEach((e, i) => {
-    const t = candidates.find((c) => asIs(c).imdb === e.imdb);
-    const score = t ? `${(t.score10 / 10).toFixed(1)} / ${t.votes}` : '';
+    const { score10, votes } = ranked.get(e.imdb)!;
     console.log(
-      `${String(i + 1).padStart(3)}. ${e.title} (${e.year}) ${score}`,
+      `${String(i + 1).padStart(3)}. ${e.title} (${e.year}) ${(score10 / 10).toFixed(1)} / ${votes}`,
     );
   });
 }
 
 const tops = {
   ...four,
-  all: topOfAll(
-    four,
-    (kind, place) => weighted.get(four[kind][place]!.imdb) ?? 0,
-  ),
+  all: topOfAll(four, (kind, place) => ranked.get(four[kind][place]!.imdb)!),
 };
 console.log('\nТоп «Всё»:');
 tops.all.slice(0, 30).forEach(([kind, place], i) => {
@@ -264,7 +259,7 @@ if (from && !existsSync(join(from, 'name.basics.tsv.gz'))) {
   );
 }
 
-// IMDb → TMDB: the rated titles and those with prizes, asked once and kept between months.
+// IMDb → TMDB: названия с оценкой и с наградами; спрашиваем раз и храним между месяцами.
 const links = readLinks(
   existsSync(linksPath) ? JSON.parse(await readFile(linksPath, 'utf8')) : null,
 );
@@ -285,8 +280,8 @@ const asking = noTmdb ? [] : toAsk(wanted, links, new Date().getUTCFullYear());
 console.log(
   `\nСвязи IMDb → TMDB: ${links.size} известно, спрашиваю ${asking.length}, ${took()}`,
 );
-// Kept every 10 000 answers too: a run cut short by the job's time limit keeps what it
-// learned, and the job commits it; the next run asks only the rest.
+// Сохраняются и каждые 10 000 ответов: если задаче не хватит времени, узнанное останется,
+// задача его закоммитит, и следующий запуск спросит только остальное.
 const saveLinks = () =>
   writeFileSync(linksPath, JSON.stringify(linksFile(links)) + '\n');
 const { failed } = await linkAll(
