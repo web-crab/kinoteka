@@ -20,7 +20,7 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
   );
 }
 
-/** Плашка корзины, стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
+/** Плашка стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
 export const TOOL = 'glass rounded-xl';
 
 /** Кнопка-значок на такой плашке, 40 px. */

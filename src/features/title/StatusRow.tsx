@@ -6,12 +6,13 @@ import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /**
  * Четыре списка одной плашкой, у каждого значок и имя; нажатый — список записи, залит своим
- * цветом, значок сплошной, как уголок её карточки. Кнопки, а не радио: стрелки пульта не
- * должны менять список. На телефоне четыре ячейки во всю ширину, значок над именем; на
+ * цветом, значок сплошной, как уголок её карточки; второе нажатие убирает из него. Кнопки, а
+ * не радио: стрелки пульта не должны менять список. На телефоне четыре ячейки во всю ширину, значок над именем; на
  * компьютере ряд 440 px, как меню тегов под ним (`TagMenu`), значок рядом с именем.
  */
 export function StatusRow(props: {
   value: Status | undefined;
+  /** Нажали список, свой тоже. */
   onPick(s: StatusInfo): void;
   /**
    * В липкой полосе: одни значки, ряд по их ширине; на компьютере у выбранного списка есть
@@ -37,11 +38,11 @@ export function StatusRow(props: {
             key={s.key}
             type="button"
             aria-pressed={on}
-            onClick={() => {
-              if (!on) props.onPick(s);
-            }}
+            onClick={() => props.onPick(s)}
             style={on ? { background: s.color } : undefined}
-            title={props.compact ? s.name : undefined}
+            title={
+              on ? `Убрать из «${s.name}»` : props.compact ? s.name : undefined
+            }
             className={segmentClass(
               on,
               cx(

@@ -91,16 +91,16 @@ export function replay({ before, after }: Changes, at: string): Recipe {
       }
       // Отметка, которую здесь уже видели, не поздняя: часы устройств могут расходиться.
       const later = now.updated !== a?.updated && (now.updated ?? '') > at;
-      if (b) {
-        const { status, kind, updated } = now;
-        redo(a ?? {}, later ? { ...b, status, kind, updated } : b, now);
-      } else if (a && !a.status) {
-        // Без списка запись держали теги, и ушла она с ними: положенная там в список или с
-        // чужим тегом остаётся.
-        redo(a, { ...a, tags: [] }, now);
-      }
-      const removed = !b && a?.status && !later;
-      if (removed || !held(now)) c.items = c.items.filter((i) => i !== now);
+      // Записи не стало: её убрали из списка и сняли теги. Чужой тег оставит её и здесь.
+      const next = b ?? {
+        ...a,
+        status: undefined,
+        follow: undefined,
+        tags: [],
+      };
+      const { status, kind, updated } = now;
+      redo(a ?? {}, later ? { ...next, status, kind, updated } : next, now);
+      if (!held(now)) c.items = c.items.filter((i) => i !== now);
     }
   };
 }

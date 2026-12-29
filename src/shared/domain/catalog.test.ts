@@ -12,7 +12,6 @@ import {
   leaveList,
   markSeen,
   moveTag,
-  removeItem,
   renameTag,
   setFollow,
   setStatus,
@@ -217,7 +216,8 @@ describe('recipes', () => {
     };
     toggleTag('movie:603', 'a', false)(c);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
-    removeItem('movie:603')(c);
+    toggleTag('movie:603', 'b', false)(c);
+    expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
   });
 
@@ -281,7 +281,7 @@ describe('recipes', () => {
 
   it('tagNew puts a title that is not in the catalog there with this tag only, in no list', () => {
     const c: Catalog = { items: [], tags: ['a'] };
-    // После корзины страница помнит прежнюю запись: её список и теги сюда не идут.
+    // Страница помнит запись, ушедшую из каталога: её список и теги сюда не идут.
     const gone: Item = {
       ...matrix,
       status: 'liked',
@@ -345,12 +345,6 @@ describe('recipes', () => {
     const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
     leaveList('movie:603', 'later')(c);
     expect(c.items).toEqual([{ ...matrix, status: 'watched' }]);
-  });
-
-  it('removeItem removes only that title', () => {
-    const c: Catalog = { items: [{ ...matrix }, { ...arcane }], tags: [] };
-    removeItem('movie:603')(c);
-    expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
   });
 });
 
@@ -457,7 +451,7 @@ describe('commitMessage', () => {
     expect(commitMessage.status('Топчик', 'Матрица')).toBe('Топчик: Матрица');
     expect(commitMessage.tag(true, 'tag', 'Матрица')).toBe('+#tag: Матрица');
     expect(commitMessage.tag(false, 'tag', 'Матрица')).toBe('-#tag: Матрица');
-    expect(commitMessage.remove('Матрица')).toBe('delete: Матрица');
+    expect(commitMessage.leave('Топчик', 'Матрица')).toBe('-Топчик: Матрица');
     expect(commitMessage.createTag('a')).toBe('new #a');
     expect(commitMessage.renameTag('a', 'b')).toBe('rename #a → #b');
     expect(commitMessage.deleteTag('a')).toBe('delete #a');

@@ -4,8 +4,8 @@ import { useCatalog, useServices } from '../../app/context';
 import { useHanded } from '../../app/pages';
 import {
   commitMessage,
+  leaveList,
   markSeen,
-  removeItem,
   setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
@@ -27,7 +27,6 @@ import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { TrashButton } from '../../shared/ui/TrashButton';
 import {
   FactsBlank,
   TopPlate,
@@ -214,25 +213,24 @@ export function TitlePage(props: {
   const pick =
     base &&
     ((s: StatusInfo) => {
-      services.catalog.change(
-        setStatus(base, s.key, mine?.kind ?? base.kind, now()),
-        commitMessage.status(s.name, base.title),
-      );
-      const quiet = s.key === 'dropped' && switchable && followed;
+      // Второе нажатие на список убирает из него.
+      const off = mine?.status === s.key;
+      if (off) {
+        services.catalog.change(
+          leaveList(base.id, s.key),
+          commitMessage.leave(s.name, base.title),
+        );
+      } else {
+        services.catalog.change(
+          setStatus(base, s.key, mine?.kind ?? base.kind, now()),
+          commitMessage.status(s.name, base.title),
+        );
+      }
+      const quiet = (off || s.key === 'dropped') && switchable && followed;
       services.notify(
-        `«${base.title}» → ${s.name}${quiet ? ', больше не следим' : ''}`,
+        `«${base.title}» ${off ? `убрано из «${s.name}»` : `→ ${s.name}`}${quiet ? ', больше не следим' : ''}`,
       );
     });
-  const remove = () => {
-    if (!mine) return;
-    services.catalog.change(
-      removeItem(mine.id),
-      commitMessage.remove(mine.title),
-    );
-    services.notify('Удалено');
-    // Страница остаётся; корзина исчезает вместе с записью.
-    document.getElementById('title-name')?.focus({ preventScroll: true });
-  };
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
   // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
   // Ответ TMDB может прийти после файла и знать о событии позже — тогда пишется и оно.
@@ -252,7 +250,7 @@ export function TitlePage(props: {
     );
   }, [fresh, mine, newsDay, services]);
   // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
-  // фокус: пульту некуда идти. Тогда он переходит на название, как после корзины.
+  // фокус: пульту некуда идти. Тогда он переходит на название.
   const pressed = useRef(false);
   useEffect(() => {
     if (switchable || !pressed.current) return;
@@ -274,7 +272,6 @@ export function TitlePage(props: {
   };
   // Открыли по ссылке — до ответа не известно ничего.
   const facts = base && card && <Facts base={base} data={data} card={card} />;
-  // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
@@ -284,23 +281,8 @@ export function TitlePage(props: {
         on={switchable ? followed : undefined}
         onToggle={follow}
       />
-      <div className="flex w-full items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <TagMenu mine={mine} base={base} />
-        </div>
-        {/* Вопрос корзины ложится поверх тегов: ряд не переносится, страница стоит. Место под неё
-            есть и без записи: с первым тегом ряд не сдвигается. */}
-        <div className="relative z-[1] size-10 flex-none">
-          {mine && (
-            <div className="absolute right-0 bottom-0">
-              <TrashButton
-                label="Убрать из кинотеки"
-                question="Точно убрать?"
-                onConfirm={remove}
-              />
-            </div>
-          )}
-        </div>
+      <div className="w-full">
+        <TagMenu mine={mine} base={base} />
       </div>
     </>
   );

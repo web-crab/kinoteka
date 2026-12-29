@@ -3,7 +3,7 @@ import fixture from '../../backend/fixtures/catalog.json';
 import {
   addTag,
   fix,
-  removeItem,
+  leaveList,
   setStatus,
   toggleTag,
 } from '../domain/catalog';
@@ -572,8 +572,10 @@ describe('identity', () => {
 
   it('a removed title leaves the others as they are', () => {
     const { store } = setup({ saved: catalog() });
-    const [, ...rest] = store.get().catalog.items;
-    store.change(removeItem('movie:603'), 'delete: Матрица');
+    const rest = store
+      .get()
+      .catalog.items.filter((item) => item.id !== 'tv:94605');
+    store.change(leaveList('tv:94605', 'liked'), '-Топчик: Аркейн');
     const left = store.get().catalog.items;
     expect(left).toHaveLength(rest.length);
     expect(left.every((item, i) => item === rest[i])).toBe(true);

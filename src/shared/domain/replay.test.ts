@@ -8,7 +8,6 @@ import {
   leaveList,
   markSeen,
   moveTag,
-  removeItem,
   renameTag,
   setFollow,
   setStatus,
@@ -44,11 +43,18 @@ const kept = (...recipes: Recipe[]): Recipe => {
 
 const itemOf = (c: Catalog, id: string) => c.items.find((i) => i.id === id);
 
+/** Запись ушла из каталога: её убрали из списка и сняли все теги. */
+const removed =
+  (id: string): Recipe =>
+  (c) => {
+    c.items = c.items.filter((i) => i.id !== id);
+  };
+
 describe('a change read back from the device', () => {
   it.each<[string, Recipe]>([
     ['a mark', setStatus(matrix, 'dropped', 'film', at)],
     ['a new title', setStatus(dune, 'later', 'film', at)],
-    ['a title removed', removeItem('movie:603')],
+    ['a title removed', removed('movie:603')],
     ['a title with tags out of its list', leaveList('movie:603', 'liked')],
     ['a new tag on a title', addTag('movie:603', 'новый')],
     ['a new title with a tag only', tagNew(dune, 'новый', at)],
@@ -130,7 +136,7 @@ describe('over what another device did meanwhile', () => {
   });
 
   it('a title removed there: a mark brings it back, a tag does not', () => {
-    const gone = [removeItem('movie:603')];
+    const gone = [removed('movie:603')];
     const marked = both(gone, setStatus(matrix, 'dropped', 'film', at));
     expect(itemOf(marked, 'movie:603')).toMatchObject({ status: 'dropped' });
     const tagged = both(gone, addTag('movie:603', 'мой'));
@@ -141,10 +147,7 @@ describe('over what another device did meanwhile', () => {
   it('a title removed here stays if it was marked there later', () => {
     const left = (when: string) =>
       itemOf(
-        both(
-          [setStatus(matrix, 'watched', 'film', when)],
-          removeItem(matrix.id),
-        ),
+        both([setStatus(matrix, 'watched', 'film', when)], removed(matrix.id)),
         matrix.id,
       );
     expect(left(later)).toMatchObject({ status: 'watched' });
@@ -167,6 +170,12 @@ describe('over what another device did meanwhile', () => {
     });
   });
 
+  it('a title removed here keeps the tag it got there, in no list', () => {
+    const c = both([addTag(matrix.id, 'чужой')], removed(matrix.id));
+    expect(itemOf(c, matrix.id)).toMatchObject({ tags: ['чужой'] });
+    expect(itemOf(c, matrix.id)).not.toHaveProperty('status');
+  });
+
   it('out of its list here, its last tag taken off there: nothing holds the title', () => {
     const c = both(
       [toggleTag('movie:603', 'пересмотреть', false)],
@@ -184,7 +193,7 @@ describe('over what another device did meanwhile', () => {
       );
     const mark = setStatus(matrix, 'dropped', 'film', at);
     expect(again(mark)).toMatchObject({ status: 'dropped' });
-    expect(again(removeItem(matrix.id))).toBeUndefined();
+    expect(again(removed(matrix.id))).toBeUndefined();
   });
 
   it('tags of a title: put on and taken off here and there', () => {

@@ -161,8 +161,8 @@ export function markSeen(id: string, day: string): Recipe {
 }
 
 /**
- * Тег живёт, пока его не удалят: перед тем как запись его лишится или уйдёт из каталога,
- * имена, которые держались только на записях, ложатся в сохранённые.
+ * Тег живёт, пока его не удалят: перед тем как запись его лишится, имена, которые держались
+ * только на записях, ложатся в сохранённые.
  */
 function keepTags(c: Catalog): void {
   c.tags = allTags(c);
@@ -217,24 +217,17 @@ export function tagNew(base: Item, tag: string, now: string): Recipe {
 }
 
 /**
- * Убирает запись из списка `status`, и слежку вместе с ним: следят за тем, что в списках. С
- * тегами она остаётся в каталоге, без них уходит. Дата прежняя: в списке тега запись на месте.
+ * Убирает запись из списка `status`. С тегами она остаётся в каталоге, без них уходит. Включённое
+ * «Следить» снимается: следят за тем, что в списках; отказ следить остаётся отказом. Дата
+ * прежняя: в списке тега запись на месте.
  */
 export function leaveList(id: string, status: Status): Recipe {
   return (c) => {
     const x = find(c, id);
     if (x?.status !== status) return;
     delete x.status;
-    delete x.follow;
+    if (x.follow) delete x.follow;
     if (!held(x)) c.items = c.items.filter((i) => i !== x);
-  };
-}
-
-/** Убирает запись из каталога совсем, вместе с тегами. */
-export function removeItem(id: string): Recipe {
-  return (c) => {
-    keepTags(c);
-    c.items = c.items.filter((i) => i.id !== id);
   };
 }
 
@@ -283,7 +276,6 @@ export const commitMessage = {
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
   leave: (statusName: string, title: string) => `-${statusName}: ${title}`,
-  remove: (title: string) => `delete: ${title}`,
   follow: (on: boolean, title: string) =>
     `${on ? 'Следить' : 'Не следить'}: ${title}`,
   seen: (title: string) => `Увидено: ${title}`,

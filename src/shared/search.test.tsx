@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { expect, it } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
-import { removeItem, setStatus } from './domain/catalog';
+import { leaveList, setStatus } from './domain/catalog';
 import type { Cfg, KindFilter } from './domain/types';
 import { useSearch } from './search';
 
@@ -59,7 +59,9 @@ it("a title saved from TMDB's results stays in its place among them, and joins o
   expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).toContain('movie:604');
   // Убрали: снова только у TMDB, на том же месте.
-  act(() => services.catalog.change(removeItem('movie:604'), '- Перезагрузка'));
+  act(() =>
+    services.catalog.change(leaveList('movie:604', 'later'), '- Перезагрузка'),
+  );
   expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).not.toContain('movie:604');
 });
