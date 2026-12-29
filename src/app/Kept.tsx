@@ -69,7 +69,7 @@ function Focus(props: { children: ReactNode }) {
  * перед `<Activity>`: уборка эффектов идёт по порядку соседей. Она — часть самой смены
  * страниц, поэтому несостоявшийся переход, сезон и кадры фокуса не трогают.
  */
-function LetGo({ shown }: { shown: boolean }) {
+function DropFocus({ shown }: { shown: boolean }) {
   useLayoutEffect(() => {
     if (shown) return;
     return () => {
@@ -126,7 +126,7 @@ function Under<T>(props: {
   }, [hidden]);
   return (
     <>
-      <LetGo shown={!hidden} />
+      <DropFocus shown={!hidden} />
       <div ref={root} className={hidden ? 'kept-under' : undefined}>
         <Activity mode={hidden ? 'hidden' : 'visible'}>
           <Place start={kept.start} y={props.y} />
