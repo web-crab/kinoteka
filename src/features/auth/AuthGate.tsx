@@ -14,11 +14,11 @@ import { LoginPage } from './LoginPage';
  * Страницы сайта или вход. Без ключей на любом адресе, кроме настроек, стоит вход, если рядом
  * с сайтом лежит access.json; адрес не меняется, и после пароля открывается то, куда шли. Файла
  * нет — настройки: ключи вводят там. С одним из двух ключей сайт открыт: чего не хватает,
- * говорят сами страницы. Каталог загружается с каждой сменой ключей.
+ * говорят сами страницы.
  */
 export function AuthGate(props: { children: ReactNode }) {
   const services = useServices();
-  const { backend, catalog } = services;
+  const { backend } = services;
   const cfg = useCfg();
   const navigate = useNavigate();
   const atSettings = useMatches({
@@ -27,19 +27,14 @@ export function AuthGate(props: { children: ReactNode }) {
   // undefined — ещё не ответил; null — файла нет.
   const [box, setBox] = useState<SealedBox | null>();
   const signedIn = cfg.tmdb !== '' || cfg.gh !== '';
-  const keys = `${cfg.tmdb}\n${cfg.gh}\n${cfg.repo}`;
 
   const onSignedOut = useEffectEvent((found: SealedBox | null) => {
     setBox(found);
     if (!found) void navigate({ to: '/settings' });
   });
 
-  // Раньше эффекта ниже: загрузка ждёт каталог, который уже запрошен.
   useLayoutEffect(() => {
-    if (signedIn) {
-      void catalog.refresh();
-      return;
-    }
+    if (signedIn) return;
     let live = true;
     void backend.accessBox().then((found) => {
       if (live) onSignedOut(found);
@@ -47,7 +42,7 @@ export function AuthGate(props: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [signedIn, keys, backend, catalog]);
+  }, [signedIn, backend]);
 
   const show =
     signedIn || atSettings || box === null ? 'page' : box ? 'login' : 'wait';

@@ -100,6 +100,8 @@ export function createServices(
     if (key === remoteKey) return;
     remoteKey = key;
     catalog.setRemote(backend.github(cfg));
+    // При старте — раньше первой отрисовки: каталог не ждёт, пока React нарисует страницу.
+    void catalog.refresh();
   };
   syncRemote();
   config.subscribe(syncRemote);

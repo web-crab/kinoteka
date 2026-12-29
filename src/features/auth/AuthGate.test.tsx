@@ -38,12 +38,11 @@ it('without keys and without access.json opens the settings', async () => {
   expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 
-it('with keys refreshes the catalog and shows no login', async () => {
+it('with keys it asks for no login', async () => {
   const { services, backend } = createTestServices();
   const accessBox = vi.spyOn(backend, 'accessBox');
-  const refresh = vi.spyOn(services.catalog, 'refresh');
   await renderAppWith(services, { path: '/' });
-  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
   expect(accessBox).not.toHaveBeenCalled();
 });
 

@@ -544,20 +544,6 @@ describe('refresh', () => {
     expect(notes).toEqual(['Нет связи с GitHub']);
   });
 
-  it('asked again before the answer, it asks GitHub once; a new remote is asked anew', async () => {
-    const remote = new FakeRemote(catalog(), 's1');
-    const { store } = setup({ saved: catalog(), remote });
-    await Promise.all([store.refresh(), store.refresh()]);
-    expect(remote.pulls).toBe(1);
-    await store.refresh();
-    expect(remote.pulls).toBe(2);
-    const other = new FakeRemote(catalog(), 's9');
-    const first = store.refresh();
-    store.setRemote(other);
-    await Promise.all([first, store.refresh()]);
-    expect(other.pulls).toBeGreaterThan(0);
-  });
-
   it('does nothing without a remote', async () => {
     const { store, notes } = setup({ saved: catalog(), savedSha: 's0' });
     await store.refresh();

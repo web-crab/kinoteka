@@ -16,12 +16,7 @@ import { loadBackend } from './backend';
 async function start() {
   const services = createServices(await loadBackend());
   const router = createAppRouter(services);
-  // До первой отрисовки: ни память, ни каталог не ждут, пока React нарисует страницу. AuthGate
-  // потом спросит каталог сам и получит этот же запрос.
-  if (services.config.get().gh !== '') {
-    void loadMemory(services);
-    void services.catalog.refresh();
-  }
+  if (services.config.get().gh !== '') void loadMemory(services);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App services={services} router={router} />

@@ -22,7 +22,6 @@ export interface CatalogStore {
    * сохранять некуда и когда сохранение не удалось: её просто нет.
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
-  /** Спрашивает каталог; пока ответа нет, второй раз не спрашивает. */
   refresh(): Promise<void>;
   /** Отправляет несохранённые правки ещё раз, по порядку. */
   retry(): void;
@@ -91,8 +90,6 @@ export function createCatalogStore(opts: {
   // Растёт в reset() и setRemote(): ответы прежних запросов не нужны.
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
-  // Запрос каталога, который уже стоит в очереди или идёт.
-  let refreshing: Promise<void> | null = null;
 
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
@@ -294,13 +291,7 @@ export function createCatalogStore(opts: {
     refresh() {
       // Соседнюю вкладку могли закрыть раньше, чем ответил GitHub: её правки дошлёт эта.
       if (remote && adopt()) retry();
-      if (!refreshing) {
-        const asked = enqueue(pull).finally(() => {
-          if (refreshing === asked) refreshing = null;
-        });
-        refreshing = asked;
-      }
-      return refreshing;
+      return enqueue(pull);
     },
 
     retry,
@@ -308,7 +299,6 @@ export function createCatalogStore(opts: {
     setRemote(next) {
       remote = next;
       epoch++;
-      refreshing = null;
       // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда. Та, что
       // уже в пути, дойдёт, но ждать её незачем.
       if (!next && pending.length) {
