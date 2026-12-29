@@ -1,47 +1,32 @@
-import { Images } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from '../../shared/lib/cx';
 import { CardFrame } from '../catalog/CardFrame';
 
 /**
- * Постер или фото в шапке, с волосной линией карточки. Картинок больше одной — это кнопка,
- * которая открывает все поверх страницы, их число в её углу. Одна — кнопка выключена, а не
- * заменена другим элементом: постер стоит раньше ответа TMDB, и замена загружала бы его
- * заново.
+ * Постер или фото в шапке, с волосной линией карточки, — кнопка, которая открывает их поверх
+ * страницы. Открывать нечего — кнопка выключена, а не заменена другим элементом: картинка стоит
+ * раньше ответа TMDB, и замена загружала бы её заново.
  */
 export function HeadPicture(props: {
-  /** «Фото», «Постеры»: кнопка называется «Постеры: 12». */
-  name: string;
-  count: number;
+  label: string;
+  disabled: boolean;
   onOpen: () => void;
   children: ReactNode;
 }) {
-  const { name, count } = props;
-  const many = count > 1;
+  const { disabled } = props;
   return (
     <button
       type="button"
-      disabled={!many}
-      aria-hidden={!many}
-      aria-label={`${name}: ${count}`}
+      disabled={disabled}
+      aria-hidden={disabled}
+      aria-label={props.label}
       onClick={props.onOpen}
       className={cx(
         'col-start-1 block w-full self-start outline-none',
-        many ? 'group' : 'cursor-auto',
+        disabled ? 'cursor-auto' : 'group',
       )}
     >
-      <CardFrame className="block">
-        {props.children}
-        {many && (
-          <span
-            aria-hidden="true"
-            className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-medium text-mauve-50 tabular-nums"
-          >
-            <Images size={14} strokeWidth={2.2} />
-            {count}
-          </span>
-        )}
-      </CardFrame>
+      <CardFrame className="block">{props.children}</CardFrame>
     </button>
   );
 }

@@ -45,35 +45,18 @@ export const FRAMES: ViewerKind = {
   small: 'w300',
 };
 
-/** Фото и постер, 2:3: большая картинка — во всю высоту, ширина — около двух третей её. */
-const UPRIGHT = {
-  thumb: 'h-11.25 w-7.5',
-  sizes: () => '(min-aspect-ratio: 2/3) 67vh, 100vw',
-  small: 'w185',
-} satisfies Partial<ViewerKind>;
-
 export const PHOTOS: ViewerKind = {
-  ...UPRIGHT,
   all: 'Фото',
   strip: 'Все фото',
   one: 'Фото',
   prev: 'Предыдущее фото',
   next: 'Следующее фото',
+  thumb: 'h-11.25 w-7.5',
   big: (url) => ({
     src: url('h632'),
     srcSet: `${url('h632')} 421w, ${url('original')} 1400w`,
   }),
-};
-
-export const POSTERS: ViewerKind = {
-  ...UPRIGHT,
-  all: 'Постеры',
-  strip: 'Все постеры',
-  one: 'Постер',
-  prev: 'Предыдущий постер',
-  next: 'Следующий постер',
-  big: (url) => ({
-    src: url('w780'),
-    srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w`,
-  }),
+  // Фото 2:3 во всю высоту: ширина — около двух третей её.
+  sizes: () => '(min-aspect-ratio: 2/3) 67vh, 100vw',
+  small: 'w185',
 };

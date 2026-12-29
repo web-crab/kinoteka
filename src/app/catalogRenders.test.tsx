@@ -137,7 +137,7 @@ const PAGES: Record<string, string | null> = {
   '/$media/$id/similar': '/movie/603/similar',
   '/person/$id': '/person/6384',
   '/$media/$id/stills': null,
-  '/$media/$id/posters': null,
+  '/$media/$id/poster': null,
   '/$media/$id/trailer': null,
   '/person/$id/photos': null,
   '/settings': null,

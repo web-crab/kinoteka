@@ -44,7 +44,7 @@ import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
-import { HeadPoster } from './Posters';
+import { HeadPoster } from './HeadPoster';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
 import { Similar } from './Similar';

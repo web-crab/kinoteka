@@ -159,21 +159,19 @@ export function useStills(media: Media, id: number): readonly string[] {
 }
 
 /**
- * Постеры фильма для их просмотра, главный первым. Постер шапки — из каталога или от карточки
- * (`passed`) — у TMDB мог смениться или не войти в список: тогда первым стоит он, чтобы
- * просмотр открывался с него.
+ * Запись, чей постер открыт во весь экран, — та же, что в шапке: из каталога, от неё самой
+ * (`passed`) или, по прямой ссылке, от TMDB. Главный постер у TMDB мог с тех пор смениться.
  */
-export function usePosters(
+export function usePosterItem(
   media: Media,
   id: number,
   passed?: Item,
-): readonly string[] {
+): Item | undefined {
+  const { catalog } = useCatalog();
+  const { data } = useTitleWindow(media, id);
   const itemId = `${media}:${id}`;
-  const mine = itemOf(useCatalog().catalog, itemId);
-  const posters = useTitleWindow(media, id).data?.posters;
-  if (!posters) return NO_PICTURES;
-  const shown = (mine ?? (passed?.id === itemId ? passed : undefined))?.poster;
-  return shown && !posters.includes(shown) ? [shown, ...posters] : posters;
+  const mine = itemOf(catalog, itemId);
+  return mine ?? (passed?.id === itemId ? passed : data?.item);
 }
 
 /** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */
