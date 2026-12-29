@@ -574,6 +574,12 @@ async function shoot(t, shots, screen) {
   const result = {};
   for (const [name, path] of Object.entries(PAGES)) {
     await open(t, path);
+    // Рецензии приходят только на нажатие: без него снимок показал бы пустую панель.
+    const ask = t.page.getByRole('button', { name: 'Показать рецензии' });
+    if (await ask.isVisible()) {
+      await ask.click();
+      await settled(t);
+    }
     result[name] = {
       'МБ картинок': await pictureMemory(t),
       слоёв: await layerCount(t),
