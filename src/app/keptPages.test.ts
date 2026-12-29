@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { withPage, type KeptPage } from './keptPages';
+import { newest, withPage, type KeptPage } from './keptPages';
 
 interface Place {
   at: string;
@@ -9,19 +9,17 @@ type Kept = readonly KeptPage<Place>[];
 type Rules = Partial<Parameters<typeof withPage<Place>>[2]>;
 
 const show = (kept: Kept, page: Place, y = 0, rules: Rules = {}) =>
-  withPage(
-    kept,
-    { path: page.at, page, y },
-    { max: 3, still: () => false, ...rules },
-  );
+  withPage(kept, { path: page.at, page, y }, { still: () => false, ...rules });
 const walk = (...pages: Place[]) =>
   pages.reduce<Kept>((kept, page) => show(kept, page), []);
 const paths = (kept: Kept) => kept.map((p) => p.path);
 
-it('a new place joins the others; the one shown longest ago goes', () => {
+it('a new place joins the others; the ones shown longest ago go', () => {
   const kept = walk({ at: 'a' }, { at: 'b' }, { at: 'a' }, { at: 'c' });
   expect(paths(kept)).toEqual(['a', 'b', 'c']);
-  expect(paths(show(kept, { at: 'd' }))).toEqual(['a', 'c', 'd']);
+  expect(newest(kept, 3)).toBe(kept);
+  expect(paths(newest(kept, 2))).toEqual(['a', 'c']);
+  expect(paths(newest(kept, 1))).toEqual(['c']);
 });
 
 it('the place on screen stays the same object, and the kept ones do not move', () => {
@@ -50,9 +48,9 @@ it('a renamed place is the same page, and its old name is not kept', () => {
   expect(renamed[1]?.key).toBe(kept[1]?.key);
 });
 
-it('one place kept: a new one takes its place as a new page', () => {
-  const kept = walk({ at: 'a' });
-  const next = show(kept, { at: 'b' }, 0, { max: 1 });
-  expect(paths(next)).toEqual(['b']);
-  expect(next[0]?.key).not.toBe(kept[0]?.key);
+it('a place forgotten and shown again is a new page', () => {
+  const kept = walk({ at: 'a' }, { at: 'b' });
+  const again = show(newest(kept, 1), { at: 'a' });
+  expect(paths(again)).toEqual(['b', 'a']);
+  expect(again[1]?.key).not.toBe(kept[0]?.key);
 });

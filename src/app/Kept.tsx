@@ -4,6 +4,7 @@ import {
 } from '@tanstack/react-router';
 import {
   Activity,
+  useEffect,
   useEffectEvent,
   useInsertionEffect,
   useLayoutEffect,
@@ -11,8 +12,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { idle } from '../shared/lib/idle';
 import { focusLost } from '../shared/lib/useFocusBack';
-import { withPage, type KeptPage } from './keptPages';
+import { newest, withPage, type KeptPage } from './keptPages';
 import { PageError } from './PageError';
 import { StartContext, type Start } from './pages';
 
@@ -171,8 +173,14 @@ export function Kept<T>(props: {
   const pages =
     now === null || path === null
       ? last
-      : withPage(last, { path, page: now, y }, { ...props, max });
+      : withPage(last, { path, page: now, y }, props);
   if (pages !== last) setLast(pages);
+  // Лишняя страница уходит, когда новая уже на экране: удаление целой страницы в одном кадре с
+  // новой задерживало её на телевизоре на 30–40 мс (замер 29.12.2026).
+  const extra = pages.length > max;
+  useEffect(() => {
+    if (extra) idle(() => setLast((now) => newest(now, max)));
+  }, [extra, max]);
   return pages.map((p) => {
     const shown = p.path === path;
     return (
