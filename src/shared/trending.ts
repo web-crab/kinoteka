@@ -28,7 +28,6 @@ const trendingOptions = (tmdb: TmdbClient | null) =>
       : skipToken,
     // Список недели: чаще раза в день спрашивать незачем.
     staleTime: DAY,
-    gcTime: DAY,
   });
 
 /**
