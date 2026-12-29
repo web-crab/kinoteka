@@ -108,7 +108,8 @@ const HEADLINE = {
   to_name: ['нажатие → имя', false],
   toAnswer: ['нажатие → ответ TMDB', false],
   to_works: ['нажатие → фильмография', false],
-  toPhoto: ['нажатие → фото в шапке', false],
+  toPhoto: ['нажатие → фото в шапке, хоть мелкое', false],
+  toSharp: ['нажатие → фото в шапке, окончательное', false],
   toCard: ['нажатие → нужное на экране', false],
   toPosters: ['все постеры', false],
   longTasks: ['главный поток занят', false],
@@ -138,6 +139,7 @@ const MORE = {
   to_lower: ['вся страница фильма', false],
   shift: ['сдвиг карточки, px', false],
   upRows: ['рядов пройдено обратно', true],
+  photoFile: ['ширина файла в шапке', true],
   tmdbRequests: ['запросов к TMDB', false],
   tmdbSlowest: ['ответ TMDB', false],
 };

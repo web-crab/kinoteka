@@ -570,7 +570,10 @@
     return -1;
   }
 
-  /** Presses what `sel` finds (with `dwell`, focused first, as the remote does) and waits for `ready`. */
+  /**
+   * Presses what `sel` finds (with `dwell`, focused first, as the remote does) and waits for `ready`.
+   * `each` — каждый кадр до конца шага, со временем от нажатия.
+   */
   async function timed(sel, ready, extra) {
     extra = extra || {};
     await settle();
@@ -594,10 +597,19 @@
     }
     var t0 = performance.now();
     var watched = extra.watch ? watchFrames(extra.watch, t0) : null;
+    var going = true;
+    if (extra.each)
+      (async function () {
+        while (going) {
+          await frame();
+          extra.each(r1(performance.now() - t0));
+        }
+      })();
     el.click();
     await waitFor(ready);
     var pics = await postersBy(t0);
     await settle(700);
+    going = false;
     var s = since(t0);
     var out = { toLastFrame: r1(s.last - t0) };
     if (P.first) out.toFirst = r1(P.first - t0);
@@ -1137,10 +1149,39 @@
   function onPerson() {
     return /\/person\/\d+$/.test(location.pathname) && P.marks.works;
   }
-  /** Фото в шапке пришло. Прежний человек спрятан под фильмом, и его фото не в счёт. */
-  function headPhoto() {
-    var img = shown(PERSON + ' [data-testid="person-photo"] img');
-    return img && img.complete && img.naturalWidth > 0;
+  /**
+   * Следит за фото в шапке, пока идёт шаг. toPhoto — первый кадр с фото этого человека, хоть
+   * мелким, с карточки: браузер рисует его, пока качается крупное, но сам `img` тогда говорит
+   * «не загружено». toSharp — кадр, с которого файл уже не менялся; photoFile — какой он
+   * (ширина у TMDB: 185 или 421).
+   */
+  function photoWatch(face) {
+    var file = function (url) {
+      return url.replace(/[?#].*/, '').replace(/.*\//, '');
+    };
+    var mine = file(face.querySelector('img').currentSrc);
+    var out = { toPhoto: -1, toSharp: -1, photoFile: 0 };
+    var was = '';
+    return {
+      out: out,
+      each: function (ms) {
+        // Верхняя из загруженных: в одном из вариантов под крупной лежит мелкая.
+        var img = shownAll(PERSON + ' [data-testid="person-photo"] img')
+          .filter(function (i) {
+            return (
+              i.complete && i.naturalWidth > 0 && file(i.currentSrc) === mine
+            );
+          })
+          .pop();
+        var now = img ? img.currentSrc : '';
+        if (now && out.toPhoto < 0) out.toPhoto = ms;
+        if (now && now !== was) {
+          out.toSharp = ms;
+          out.photoFile = /\/w185\//.test(now) ? 185 : 421;
+        }
+        was = now;
+      },
+    };
   }
   /** Первый ряд фильмографии: сменился — новые карточки на экране. */
   function firstRow() {
@@ -1149,21 +1190,21 @@
       ? Array.prototype.map.call(row.querySelectorAll('a'), pathOf).join()
       : '';
   }
-  /** Открывает актёра фильма; toPhoto — когда в шапке стоит его фото. */
+  /** Открывает актёра фильма. */
   async function openPerson(face, dwell) {
     var path = pathOf(face);
     face.scrollIntoView({ block: 'center' });
     await settle(400);
     await postersBy(performance.now());
+    var photo = photoWatch(face);
     var o = await timed(
       function () {
         return face;
       },
       onPerson,
-      { dwell: dwell, watch: headPhoto },
+      { dwell: dwell, each: photo.each },
     );
-    o.toPhoto = o.toCard;
-    delete o.toCard;
+    Object.assign(o, photo.out);
     var tabs = shownAll(PERSON + ' [role="tab"]');
     var count = shown(PERSON + ' :is([role="tab"], h3)');
     met[path] = {
@@ -1171,6 +1212,24 @@
       works: parseInt((count.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10),
     };
     return o;
+  }
+  /** Актёры фильма с фото: без него ждать в шапке нечего. */
+  function facesWithPhoto() {
+    return shownAll(FACES).filter(function (a) {
+      return a.querySelector('img');
+    });
+  }
+  /**
+   * Фильм, где актёров с фото хватит на оба шага по трое: в топе бывают и документальные, в них
+   * один рассказчик. Второй по счёту оставлен прокрутке фильма.
+   */
+  async function openCast() {
+    for (var k = 0; k < 8; k++) {
+      if (k === 1) continue;
+      await openFilm(k);
+      if (MODE === 'fake' || facesWithPhoto().length >= 6) return;
+    }
+    throw new Error('нет фильма, где шестеро актёров с фото');
   }
   /** «Назад» с человека к фильму, без счёта. */
   async function backToFilm() {
@@ -1182,14 +1241,11 @@
   }
   /** Трёх актёров, которых заход ещё не видел (`seen` — виденных), по очереди. */
   async function openThree(dwell, seen) {
-    if (!shown(FACES)) await openFilm(0);
+    if (!shown(FACES)) await openCast();
     var out = [];
     for (var i = 0; i < 3; i++) {
-      var face = shownAll(FACES).filter(function (a) {
-        // Без фото ждать в шапке нечего.
-        return (
-          Boolean(met[pathOf(a)]) === Boolean(seen) && a.querySelector('img')
-        );
+      var face = facesWithPhoto().filter(function (a) {
+        return Boolean(met[pathOf(a)]) === Boolean(seen);
       })[seen ? i : 0];
       if (!face) break;
       out.push(await openPerson(face, dwell));
@@ -1199,7 +1255,7 @@
   }
   /** Человек с самой длинной фильмографией среди открытых; `tabs` — и с несколькими вкладками. */
   async function goRichest(tabs) {
-    if (!shown(FACES)) await openFilm(0);
+    if (!shown(FACES)) await openCast();
     var known = function () {
       return shownAll(FACES)
         .filter(function (a) {
@@ -1641,7 +1697,7 @@
     },
     // Открыть фото, следующее, закрыть; у кого фото одно, тех пропускаем.
     'фото человека': async function () {
-      if (!shown(FACES)) await openFilm(0);
+      if (!shown(FACES)) await openCast();
       if (!Object.keys(met).length) await openThree(500);
       var faces = shownAll(FACES).map(pathOf);
       var big = function () {
