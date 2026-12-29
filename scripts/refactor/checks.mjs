@@ -3,6 +3,7 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { transformAsync } from '@babel/core';
 import css from '@eslint/css';
 import { ESLint } from 'eslint';
 
@@ -113,9 +114,78 @@ function names() {
   return found.join('\n');
 }
 
+const git = (...args) =>
+  execFileSync('git', args, {
+    encoding: 'utf8',
+    maxBuffer: 1e8,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+
+/** Сколько кусков React Compiler бросил запоминать в каждой функции файла: имя → строка и число. */
+async function dropped(file, code) {
+  const found = new Map();
+  await transformAsync(code, {
+    filename: join(ROOT, file),
+    configFile: false,
+    babelrc: false,
+    code: false,
+    parserOpts: { plugins: ['typescript', 'jsx'] },
+    plugins: [
+      [
+        'babel-plugin-react-compiler',
+        {
+          logger: {
+            logEvent(_, { kind, fnName, fnLoc, prunedMemoBlocks: count }) {
+              if (kind !== 'CompileSuccess' || !count) return;
+              const name = fnName ?? 'без имени';
+              const before = found.get(name)?.count ?? 0;
+              found.set(name, {
+                line: fnLoc?.start.line,
+                count: before + count,
+              });
+            },
+          },
+        },
+      ],
+    ],
+  });
+  return found;
+}
+
+/**
+ * Функции, где React Compiler запоминает меньше, чем на сайте (`origin/main`): посчитано до хука
+ * или из нового пустого объекта (`?? {}`). Такой результат новый на каждую отрисовку, и всё, что
+ * из него сделано, рисуется заново. Молча: линтер об этом не говорит.
+ */
+async function forgotten() {
+  const base = git('merge-base', 'origin/main', 'HEAD').trim();
+  const files = git('diff', '--name-only', '--diff-filter=d', base, '--', 'src')
+    .split('\n')
+    .filter((f) => /(?<!\.test)\.tsx?$/.test(f));
+  const found = await Promise.all(
+    files.map(async (file) => {
+      let past = '';
+      try {
+        past = git('show', `${base}:${file}`);
+      } catch {
+        // Файла там ещё не было.
+      }
+      const [was, now] = await Promise.all([
+        dropped(file, past),
+        dropped(file, readFileSync(file, 'utf8')),
+      ]);
+      return [...now]
+        .filter(([name, { count }]) => count > (was.get(name)?.count ?? 0))
+        .map(([name, { line }]) => `${file}:${line}: ${name}`);
+    }),
+  );
+  return found.flat().join('\n');
+}
+
 const CHECKS = {
   Типы: () => tool('typescript/bin/tsc', '--noEmit', '--pretty', 'false'),
   Линтер: () => tool('eslint/bin/eslint.js', '.', '--max-warnings', '0'),
+  'React Compiler бросил запоминать': forgotten,
   'Лишний код': () => tool('knip/bin/knip.js', '--no-progress'),
   'Стили не для телевизора или Safari': styles,
   'Устаревшие имена в описаниях': async () => names(),
