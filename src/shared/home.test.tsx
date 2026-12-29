@@ -1,8 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
+import { StartContext } from '../app/pages';
 import { createTestServices } from '../test/renderApp';
 import type { Item } from './domain/types';
 import { useFrames, useHome } from './home';
@@ -17,14 +18,26 @@ function setup(asked = true) {
     const spy = vi.spyOn(tmdb, name);
     if (asked) spy.mockImplementation(tmdbAsked);
   }
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <ServicesProvider services={services}>
-      <QueryClientProvider client={services.queryClient}>
-        {children}
-      </QueryClientProvider>
-    </ServicesProvider>
-  );
-  return { wrapper, services, tmdb, tmdbAsked };
+  let open = () => {};
+  const Wrapper = ({ children }: { children: ReactNode }) => {
+    // Новый объект — страница открыта снова (`Kept`).
+    const [start, setStart] = useState({ y: 0 });
+    open = () => setStart({ y: 0 });
+    return (
+      <ServicesProvider services={services}>
+        <QueryClientProvider client={services.queryClient}>
+          <StartContext value={start}>{children}</StartContext>
+        </QueryClientProvider>
+      </ServicesProvider>
+    );
+  };
+  return {
+    wrapper: Wrapper,
+    services,
+    openAgain: () => open(),
+    tmdb,
+    tmdbAsked,
+  };
 }
 
 const shelf = (home: ReturnType<typeof useHome>, key: string) =>
@@ -65,6 +78,27 @@ it('useHome: a title saved from the top’s shelf stays on it, with its list, an
     expect(shelf(result.current, 'top')!.cards[0]!.status).toBe('later'),
   );
   expect(page()).toEqual(before);
+});
+
+it('useHome: opened again, it holds what was added meanwhile', async () => {
+  const { wrapper, services, openAgain } = setup();
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  const added = shelf(result.current, 'top')!.cards[0]!.item;
+  /** «Напотом» на странице: карусель и все полки, кроме топа. */
+  const later = () => {
+    const { carousel, shelves } = result.current;
+    const rows = shelves.filter((s) => s.key !== 'top').map((s) => s.cards);
+    return [carousel, ...rows].flat().map((c) => c.item.id);
+  };
+  act(() => {
+    services.catalog.change((c) => {
+      c.items.unshift({ ...added, status: 'later' });
+    }, 'test');
+  });
+  expect(later()).not.toContain(added.id);
+  act(openAgain);
+  expect(later()).toContain(added.id);
 });
 
 it('useFrames: each title’s frame from its window’s answer, asked once; none for a title without one', async () => {
