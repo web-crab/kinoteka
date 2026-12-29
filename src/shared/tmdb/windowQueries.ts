@@ -21,7 +21,7 @@ import {
   type TitleWindow,
 } from './window';
 
-// The windows' queries, apart from the catalog's: their code comes with the windows.
+// Запросы страниц фильма и человека, отдельно от запросов каталога.
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEK = 7 * DAY;
@@ -37,10 +37,10 @@ function calm(media: Media, { dates }: TitleWindow): boolean {
 }
 
 /**
- * The window with what a series' seasons give: the writers of the last aired one (of the
- * first while none has aired) and the dated episodes of the one that airs, mostly the same
- * season and one answer. A season that fails leaves the creators and the details' two
- * episodes, and only until the next open.
+ * Окно вместе с тем, что дают сезоны сериала: сценаристы последнего вышедшего (пока не вышел
+ * ни один — первого) и серии с датами того, который идёт; обычно это один сезон и один ответ.
+ * Сезон не пришёл — остаются создатели и две серии из ответа окна, и только до следующего
+ * открытия.
  */
 async function windowOf(
   tmdb: TmdbClient,
@@ -64,10 +64,10 @@ async function windowOf(
 }
 
 /**
- * A title's window in one query: the details, mapped, with the films of its collection by
- * date, and what a series' seasons give (`windowOf`). A collection that fails
- * leaves «Все части» out, not the window, and only until the next open. A series with
- * episodes ahead is asked again in a day: their days move.
+ * Окно фильма или сериала одним запросом: разобранный ответ TMDB, фильмы его серии по датам и
+ * то, что дают сезоны (`windowOf`). Серия не пришла — нет только «Всех частей», и только до
+ * следующего открытия. Сериал, у которого серии впереди, спрашивают снова через день: их дни
+ * сдвигаются.
  */
 export function titleOptions(
   tmdb: TmdbClient | null,
@@ -96,10 +96,10 @@ export function titleOptions(
 }
 
 /**
- * A season chosen in a series' window, mapped: asked when it is chosen, never before.
- * Kept in memory only (the disk keeps windows, queryCache.ts). Пока новый сезон в пути, стоит
- * прежний: иначе между ними мелькал бы состав сериала. Без сезона ответ — null, и после
- * снятого выбора прежний не всплывает.
+ * Выбранный сезон сериала: спрашивают, когда его выбрали, не раньше. Живёт только в памяти
+ * (на диске — окна, queryCache.ts). Пока новый сезон в пути, стоит прежний: иначе между ними
+ * мелькал бы состав сериала. Без сезона ответ — null, и после снятого выбора прежний не
+ * всплывает.
  */
 export function seasonOptions(
   tmdb: TmdbClient | null,
@@ -119,7 +119,7 @@ export function seasonOptions(
   });
 }
 
-/** A person's window, mapped. */
+/** Окно человека: разобранный ответ TMDB. */
 export function personOptions(tmdb: TmdbClient | null, id: number) {
   return queryOptions({
     queryKey: ['tmdb', 'person', id],
