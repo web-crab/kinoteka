@@ -10,8 +10,8 @@ import { BAR_TAB } from './navRows';
 import { WaitTab } from './WaitLink';
 
 /**
- * Статусы, у каждого — сколько в нём записей. Тип, фильтры и порядок переходят из списка в
- * список. На телефоне — полоса внизу, пятой в ней «Ждётся»; на компьютере — строки левой колонки.
+ * Статусы. Тип, фильтры и порядок переходят из списка в список. На телефоне — полоса внизу,
+ * пятой в ней «Ждётся»; на компьютере — строки левой колонки, у каждой — сколько в списке записей.
  */
 export function StatusTabs() {
   const { catalog } = useCatalog();
@@ -39,13 +39,11 @@ export function StatusTabs() {
             size={22}
             className="flex-none group-current:text-(--status) lg:size-[18px] lg:text-(--status)"
           />
-          <span className="flex max-w-full items-baseline gap-1 lg:contents">
-            <span className="truncate lg:min-w-0 lg:flex-1 lg:text-left">
-              {s.name}
-            </span>{' '}
-            <span className="opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
-              {counts[s.key]}
-            </span>
+          <span className="max-w-full truncate lg:flex-1 lg:text-left">
+            {s.name}
+          </span>{' '}
+          <span className="hidden text-sm text-mauve-400 lg:inline">
+            {counts[s.key]}
           </span>
         </Link>
       ))}
