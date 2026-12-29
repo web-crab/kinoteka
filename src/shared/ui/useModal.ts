@@ -12,13 +12,13 @@ export function useModal() {
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
     const letGo = holdPage();
+    if (!dialog.open) dialog.showModal();
     sheetStack.set((stack) => [...stack, id]);
     return () => {
       sheetStack.set((stack) => stack.filter((x) => x !== id));
-      if (dialog.open) dialog.close();
       letGo();
+      if (dialog.open) dialog.close();
     };
   }, [id]);
   return [ref, id] as const;

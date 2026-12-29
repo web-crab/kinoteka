@@ -180,11 +180,11 @@ function Frames(props: {
     const dialog = dialogRef.current;
     if (!dialog) return;
     const before = document.activeElement;
-    if (!dialog.open) dialog.showModal();
     const letGo = holdPage();
+    if (!dialog.open) dialog.showModal();
     return () => {
-      if (dialog.open) dialog.close();
       letGo();
+      if (dialog.open) dialog.close();
       if (before instanceof HTMLElement && before.isConnected) {
         before.focus({ preventScroll: true });
       }
