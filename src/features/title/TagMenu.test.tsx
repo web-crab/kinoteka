@@ -78,6 +78,35 @@ it('a chip toggles at once and the menu stays', async () => {
   expect(filmChip('Пересмотреть')).toBeNull();
 });
 
+it('a title that is not in the catalog: a tag puts it there in no list, the last one taken off removes it', async () => {
+  const catalog = fix(structuredClone(fixture));
+  catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
+  const { user, services, backend } = await renderApp({
+    path: '/movie/603',
+    catalog,
+  });
+  const mine = () =>
+    services.catalog.get().catalog.items.find((i) => i.id === 'movie:603');
+  const m = await openMenu(user);
+  const chip = m.getByRole('button', { name: 'С друзьями' });
+  await user.click(chip);
+  expect(mine()).toMatchObject({ tags: ['с друзьями'] });
+  expect(mine()).not.toHaveProperty('status');
+  await waitFor(() =>
+    expect(backend.remote.log()).toContain('+#с друзьями: Матрица'),
+  );
+  await user.click(chip);
+  expect(mine()).toBeUndefined();
+  // Меню то же: снятое по ошибке ставится обратно тем же чипом.
+  expect(chip).toHaveFocus();
+  expect(pressed(chip)).toBe('false');
+  // Снятый тег не возвращается вместе со списком.
+  await user.click(within(win()).getByRole('button', { name: 'Смотрено' }));
+  expect(mine()).toMatchObject({ status: 'watched' });
+  expect(mine()!.tags ?? []).toEqual([]);
+  expect(filmChip('С друзьями')).toBeNull();
+});
+
 it('the second click of the double click that opened the menu toggles nothing', async () => {
   const { user, services } = await renderApp({ path: '/movie/603' });
   const m = await openMenu(user);

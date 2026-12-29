@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
-import { toggleTag } from '../../shared/domain/catalog';
+import { dropTag } from '../../shared/domain/catalog';
 import { searchResults } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPlaceholder } from '../../test/photo';
@@ -60,37 +60,41 @@ it('«Похожее» opens its title a step of history above', async () => {
   expect(router.history.length).toBe(2);
 });
 
-it('trash asks once more, then removes; the page stays', async () => {
+it('a double click or a held Enter is one press: the title stays in its list', async () => {
+  const { user, services } = await renderApp({ path: '/movie/603' });
+  const lists = await within(win()).findByRole('group', { name: 'Список' });
+  const watched = within(lists).getByRole('button', { name: 'Смотрено' });
+  await user.dblClick(watched);
+  expect(itemOf(services, 'movie:603')?.status).toBe('watched');
+  // Удержанную клавишу браузер повторяет, и каждый повтор был бы нажатием.
+  expect(fireEvent.keyDown(watched, { key: 'Enter', repeat: true })).toBe(
+    false,
+  );
+});
+
+it('the pressed list pressed again takes the title out of it; tags, the page and the focus stay', async () => {
   const { user, services, backend, router } = await renderApp({
     path: '/movie/603',
   });
   const lists = await within(win()).findByRole('group', { name: 'Список' });
-  await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  );
-  expect(itemOf(services, 'movie:603')).toBeDefined();
-  await user.click(
-    within(win()).getByRole('button', { name: 'Точно убрать?' }),
-  );
-  expect(itemOf(services, 'movie:603')).toBeUndefined();
-  expect(await screen.findByText('Удалено')).toBeInTheDocument();
+  const liked = within(lists).getByRole('button', { name: 'Топчик' });
+  await user.click(liked);
+  expect(itemOf(services, 'movie:603')).toMatchObject({
+    tags: ['пересмотреть'],
+  });
+  expect(itemOf(services, 'movie:603')).not.toHaveProperty('status');
   await new Promise((r) => setTimeout(r, 50));
   expect(router.state.location.pathname).toBe('/movie/603');
   expect(router.history.length).toBe(1);
-  const title = within(win()).getByRole('heading', { name: 'Матрица' });
-  expect(document.activeElement).toBe(title);
+  expect(liked).toHaveFocus();
   for (const name of STATUS_NAMES) {
     expect(within(lists).getByRole('button', { name })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
   }
-  expect(within(win()).queryByRole('button', { name: /Тег/ })).toBeNull();
-  expect(
-    within(win()).queryByRole('button', { name: 'Убрать из кинотеки' }),
-  ).toBeNull();
   await waitFor(() =>
-    expect(backend.remote.log()).toContain('delete: Матрица'),
+    expect(backend.remote.log()).toContain('-Топчик: Матрица'),
   );
 });
 
@@ -110,12 +114,7 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
   expect(itemOf(services, 'movie:1')).toMatchObject({
     title: 'Матрица: Перезагрузка',
   });
-  await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  );
-  await user.click(
-    within(win()).getByRole('button', { name: 'Точно убрать?' }),
-  );
+  await user.click(within(lists).getByRole('button', { name: 'Напотом' }));
   expect(itemOf(services, 'movie:1')).toBeUndefined();
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   expect(itemOf(services, 'movie:1')).toMatchObject({ status: 'liked' });
@@ -123,28 +122,27 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
-it("removed without TMDB's answer, a title keeps its name and lists and goes back as it was removed", async () => {
+it("out of the catalog without TMDB's answer, a title keeps its name and lists and can go back, without the tags taken off", async () => {
   // Прямая ссылка: записи в history.state нет, TMDB отвечает 404.
   const { user, services } = await renderApp({ path: '/movie/550' });
   expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
-  services.catalog.change(toggleTag('movie:550', 'пересмотреть', false), '');
-  await user.click(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
-  );
-  await user.click(
-    within(win()).getByRole('button', { name: 'Точно убрать?' }),
-  );
+  const lists = within(win()).getByRole('group', { name: 'Список' });
+  await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
+  act(() => {
+    for (const tag of ['пересмотреть', 'с друзьями']) {
+      services.catalog.change(dropTag('movie:550', tag), '');
+    }
+  });
   expect(itemOf(services, 'movie:550')).toBeUndefined();
   expect(
     within(win()).getByRole('heading', { name: 'Бойцовский клуб' }),
   ).toBeVisible();
-  const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Смотрено' }));
   expect(itemOf(services, 'movie:550')).toMatchObject({
     title: 'Бойцовский клуб',
     status: 'watched',
-    tags: ['с друзьями'],
   });
+  expect(itemOf(services, 'movie:550')!.tags ?? []).toEqual([]);
 });
 
 it('without a TMDB key: the title, a hint and the lists', async () => {
@@ -153,7 +151,7 @@ it('without a TMDB key: the title, a hint and the lists', async () => {
   expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
   expect(within(win()).getByRole('group', { name: 'Список' })).toBeVisible();
   expect(
-    within(win()).getByRole('button', { name: 'Убрать из кинотеки' }),
+    within(win()).getByRole('link', { name: 'Пересмотреть' }),
   ).toBeVisible();
 });
 

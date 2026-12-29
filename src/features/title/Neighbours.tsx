@@ -47,7 +47,6 @@ function Arrow(props: {
 export function Neighbours(props: {
   id: string;
   list: readonly string[] | undefined;
-  className?: string;
 }) {
   const { list } = props;
   const neighbours = neighboursOf(list, props.id);
@@ -56,11 +55,7 @@ export function Neighbours(props: {
     <div
       role="group"
       aria-label="Соседние в списке"
-      className={cx(
-        TOOL,
-        'flex flex-none items-center p-[3px]',
-        props.className,
-      )}
+      className={cx(TOOL, 'flex flex-none items-center p-[3px]')}
     >
       <Arrow to={neighbours.prev} list={list} />
       <span className="hidden min-w-14 px-1 text-center text-sm font-semibold tabular-nums lg:inline">

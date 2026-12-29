@@ -1,6 +1,6 @@
 import type { Item } from '../domain/types';
 import { BOOK, DIRECTING, HEAD, SCRIPT } from './jobs';
-import { isActing, isMedia, picturesOf, sexOf, toItem, type Sex } from './map';
+import { isActing, isMedia, sexOf, toItem, type Sex } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
@@ -30,7 +30,6 @@ export interface PersonWindow {
   /** «Актриса», «умерла» и заглушка вместо фото; undefined — TMDB не знает. */
   sex: Sex | undefined;
   place: string;
-  imdb: string | null;
   /** Все фото, главное первым; [] — ни одного. */
   photos: string[];
   /** Человек в других местах: IMDb, Instagram, свой сайт. */
@@ -100,6 +99,16 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   return list;
 }
 
+/** Пути фото: главное, за ним остальные, каждое один раз. */
+const photosOf = (raw: TmdbPerson): string[] => [
+  ...new Set(
+    [
+      raw.profile_path,
+      ...(raw.images?.profiles ?? []).map((p) => p.file_path),
+    ].filter((p): p is string => Boolean(p)),
+  ),
+];
+
 const IMDB_ID = /^nm\d+$/;
 const INSTAGRAM_ID = /^[\w.]+$/;
 
@@ -141,8 +150,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     deathday: raw.deathday || '',
     sex: sexOf(raw.gender),
     place: raw.place_of_birth || '',
-    imdb: raw.external_ids?.imdb_id || null,
-    photos: picturesOf(raw.profile_path, raw.images?.profiles),
+    photos: photosOf(raw),
     links: linksOf(raw),
     tabs: tabsOf(raw, known),
     known,

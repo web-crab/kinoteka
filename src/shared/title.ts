@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCatalog } from '../app/context';
+import { useCatalog, useServices } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import type { Card } from './domain/card';
 import { itemOf } from './domain/catalog';
@@ -35,9 +35,8 @@ export interface Title {
   /** Запись каталога со списком и тегами; у несохранённого её нет. */
   mine: Item | undefined;
   /**
-   * Запись, которую показывает окно: из каталога; после корзины — последняя, что была (список
-   * вернёт фильм таким же); от карточки, с которой окно открыли, — с типом TMDB, когда он
-   * ответит; от самого TMDB.
+   * Запись, которую показывает окно: из каталога; ушла из него — последняя, что была; от
+   * карточки, с которой окно открыли, — с типом TMDB, когда он ответит; от самого TMDB.
    */
   base: Item | undefined;
   /** То же, что на карточке: оценка, награда, место в топе, годы, длина, жанры. */
@@ -160,21 +159,17 @@ export function useStills(media: Media, id: number): readonly string[] {
 }
 
 /**
- * Постеры фильма для их просмотра, главный первым. Постер шапки — из каталога или от карточки
- * (`passed`) — у TMDB мог смениться или не войти в список: тогда первым стоит он, чтобы
- * просмотр открывался с него.
+ * Запись, чей постер открыт во весь экран: переданная шапкой, а по прямой ссылке — из каталога
+ * или от TMDB. Главный постер у TMDB мог с тех пор смениться, поэтому он последний.
  */
-export function usePosters(
+export function usePosterItem(
   media: Media,
   id: number,
   passed?: Item,
-): readonly string[] {
-  const itemId = `${media}:${id}`;
-  const mine = itemOf(useCatalog().catalog, itemId);
-  const posters = useTitleWindow(media, id).data?.posters;
-  if (!posters) return NO_PICTURES;
-  const shown = (mine ?? (passed?.id === itemId ? passed : undefined))?.poster;
-  return shown && !posters.includes(shown) ? [shown, ...posters] : posters;
+): Item | undefined {
+  const { catalog } = useCatalog();
+  const { data } = useTitleWindow(media, id);
+  return passed ?? itemOf(catalog, `${media}:${id}`) ?? data?.item;
 }
 
 /** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */
@@ -183,15 +178,18 @@ export function useTrailer(media: Media, id: number): string {
 }
 
 /**
- * Тип, с которым карточка сохраняет фильм: тип TMDB, откуда бы ни сохраняли (21.12). У
- * карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
+ * Тип, с которым карточка сохраняет фильм: у записи каталога — её, у новой — тип TMDB, откуда бы
+ * ни сохраняли (21.12). У карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
  * уже загрузили наведение или фокус (тогда и окно откроется сразу). Без TMDB или при его
  * ошибке — тип карточки.
  */
 export function useSavedKind(): (card: Card) => Promise<Kind> {
   const client = useQueryClient();
   const tmdb = useTmdb();
+  const services = useServices();
   return async ({ item, imdbKind }) => {
+    const mine = itemOf(services.catalog.get().catalog, item.id);
+    if (mine) return mine.kind;
     if (!imdbKind || !tmdb) return item.kind;
     try {
       const answer = await client.fetchQuery(

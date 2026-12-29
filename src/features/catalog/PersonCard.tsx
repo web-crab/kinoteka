@@ -1,16 +1,22 @@
 import { Link } from '@tanstack/react-router';
+import type { Awards } from '../../shared/domain/awards';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { CardFrame, PICTURE } from './CardFrame';
+import { AwardsChip } from './PosterInfo';
 import { cx } from '../../shared/lib/cx';
 import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
 
 /**
- * Человек в составе или в поиске: фото формой с постер, имя и роль или чем известен;
- * открывает страницу человека и передаёт ей себя: имя и фото там сразу. Под указателем ведёт себя как карточка записи.
+ * Человек в составе или в поиске: фото формой с постер, на нём награды, имя и роль или чем
+ * известен; открывает страницу человека и передаёт ей себя: имя и фото там сразу. Под
+ * указателем ведёт себя как карточка записи.
  */
-export function PersonCard(props: { person: PersonRef }) {
-  const { person } = props;
+export function PersonCard(props: {
+  person: PersonRef;
+  awards: Awards | null;
+}) {
+  const { person, awards } = props;
   return (
     <Link
       to="/person/$id"
@@ -26,6 +32,7 @@ export function PersonCard(props: { person: PersonRef }) {
           className="isolate w-full"
           imgClassName={PICTURE}
         />
+        {awards && <AwardsChip awards={awards} />}
       </CardFrame>{' '}
       <span className={CARD_NAME}>{person.name}</span>
       {person.sub && (
@@ -36,6 +43,7 @@ export function PersonCard(props: { person: PersonRef }) {
           </span>
         </>
       )}
+      {awards && <span className="sr-only"> {awards.text}</span>}
     </Link>
   );
 }

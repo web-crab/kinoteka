@@ -240,25 +240,6 @@ describe('the pages of a film and of a person', () => {
     await waitFor(() => expect(film).not.toBeInTheDocument());
   });
 
-  it('the question of the trash does not wait on a page that was left', async () => {
-    const { router } = await renderApp({ path: '/movie/603' });
-    const film = await page('Матрица');
-    const actor = await within(film).findByRole('link', {
-      name: /^Лоренс Фишбёрн/,
-    });
-    const trash = within(film).getByRole('button', {
-      name: 'Убрать из кинотеки',
-    });
-    // Без фокуса, как касание в Safari на iPhone: `onBlur` потом не придёт.
-    act(() => trash.click());
-    expect(trash).toHaveTextContent('Точно убрать?');
-    act(() => actor.click());
-    await page('Лоренс Фишбёрн');
-    back(router);
-    expect(await page('Матрица')).toBe(film);
-    expect(trash).toHaveTextContent('');
-  });
-
   it('a list of the left column over a film is one step; «Назад» returns the film', async () => {
     const { user, router } = await renderApp({
       path: '/movie/603',

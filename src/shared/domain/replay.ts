@@ -1,5 +1,5 @@
 import { replaceEqualDeep } from '@tanstack/react-query';
-import { itemOf } from './catalog';
+import { held, itemOf } from './catalog';
 import type { Catalog, Recipe } from './types';
 
 /**
@@ -84,17 +84,25 @@ export function replay({ before, after }: Changes, at: string): Recipe {
       const a = itemOf(before, id);
       const b = itemOf(after, id);
       const now = c.items.find((i) => i.id === id);
-      // Отметка, которую здесь уже видели, не поздняя: часы устройств могут расходиться.
-      const later = now?.updated !== a?.updated && (now?.updated ?? '') > at;
-      if (!b) {
-        if (!later) c.items = c.items.filter((i) => i !== now);
-      } else if (now) {
-        const { status, kind, updated } = now;
-        redo(a ?? {}, later ? { ...b, status, kind, updated } : b, now);
-      } else if (a?.updated !== b.updated) {
+      if (!now) {
         // Там записи уже нет: статус её возвращает, как и рецепт, а тег — нет.
-        c.items.push({ ...b });
+        if (b && a?.updated !== b.updated) c.items.push({ ...b });
+        continue;
       }
+      // Отметка, которую здесь уже видели, не поздняя: часы устройств могут расходиться.
+      const later = now.updated !== a?.updated && (now.updated ?? '') > at;
+      // Записи не стало: её убрали из списка и сняли теги. Чужой тег оставит её и здесь.
+      const next = b ?? {
+        ...a,
+        status: undefined,
+        follow: undefined,
+        tags: [],
+      };
+      // Новой записи здесь дали только тег, а там она уже есть: остальное у неё своё.
+      const was = a ?? (next.status ? {} : { ...next, tags: [] });
+      const { status, kind, updated } = now;
+      redo(was, later ? { ...next, status, kind, updated } : next, now);
+      if (!held(now)) c.items = c.items.filter((i) => i !== now);
     }
   };
 }

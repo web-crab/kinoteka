@@ -46,6 +46,10 @@ describe('follows', () => {
     );
   });
 
+  it('does not wait for what only has tags: it is in no list', () => {
+    expect(follows(film({ status: undefined, tags: ['a'] }), true)).toBe(false);
+  });
+
   it('obeys the word of the user', () => {
     expect(follows(item({ follow: false }), false)).toBe(false);
     expect(follows(item({ follow: false }), true)).toBe(false);

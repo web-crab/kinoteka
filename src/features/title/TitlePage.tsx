@@ -5,8 +5,8 @@ import { useCatalog, useServices } from '../../app/context';
 import { STAY, useHanded } from '../../app/pages';
 import {
   commitMessage,
+  leaveList,
   markSeen,
-  removeItem,
   setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
@@ -28,7 +28,6 @@ import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { TrashButton } from '../../shared/ui/TrashButton';
 import {
   FactsBlank,
   TopPlate,
@@ -46,7 +45,7 @@ import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
-import { HeadPoster } from './Posters';
+import { HeadPoster } from './HeadPoster';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
 import { Similar } from './Similar';
@@ -222,31 +221,28 @@ export function TitlePage(props: {
       replace: true,
       ...STAY,
     });
-  const focusName = () =>
-    document.getElementById(nameId)?.focus({ preventScroll: true });
   const now = () => new Date().toISOString();
   const pick =
     base &&
     ((s: StatusInfo) => {
-      services.catalog.change(
-        setStatus(base, s.key, mine?.kind ?? base.kind, now()),
-        commitMessage.status(s.name, base.title),
-      );
-      const quiet = s.key === 'dropped' && switchable && followed;
+      // Второе нажатие на список убирает из него.
+      const off = mine?.status === s.key;
+      if (off) {
+        services.catalog.change(
+          leaveList(base.id, s.key),
+          commitMessage.leave(s.name, base.title),
+        );
+      } else {
+        services.catalog.change(
+          setStatus(base, s.key, mine?.kind ?? base.kind, now()),
+          commitMessage.status(s.name, base.title),
+        );
+      }
+      const quiet = (off || s.key === 'dropped') && switchable && followed;
       services.notify(
-        `«${base.title}» → ${s.name}${quiet ? ', больше не следим' : ''}`,
+        `«${base.title}» ${off ? `убрано из «${s.name}»` : `→ ${s.name}`}${quiet ? ', больше не следим' : ''}`,
       );
     });
-  const remove = () => {
-    if (!mine) return;
-    services.catalog.change(
-      removeItem(mine.id),
-      commitMessage.remove(mine.title),
-    );
-    services.notify('Удалено');
-    // Страница остаётся; корзина исчезает вместе с записью.
-    focusName();
-  };
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
   // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
   // Ответ TMDB может прийти после файла и знать о событии позже — тогда пишется и оно.
@@ -266,7 +262,7 @@ export function TitlePage(props: {
     );
   }, [fresh, mine, newsDay, services]);
   // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
-  // фокус: пульту некуда идти. Тогда он переходит на название, как после корзины.
+  // фокус: пульту некуда идти. Тогда он переходит на название.
   const pressed = useRef(false);
   useEffect(() => {
     if (switchable || !pressed.current) return;
@@ -288,7 +284,6 @@ export function TitlePage(props: {
   };
   // Открыли по ссылке — до ответа не известно ничего.
   const facts = base && card && <Facts base={base} data={data} card={card} />;
-  // Корзина справа в строке тегов, вровень с низом постера.
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
@@ -298,23 +293,7 @@ export function TitlePage(props: {
         on={switchable ? followed : undefined}
         onToggle={follow}
       />
-      {mine && (
-        <div className="flex w-full items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <TagMenu item={mine} />
-          </div>
-          {/* Вопрос корзины ложится поверх тегов: ряд не переносится, страница стоит. */}
-          <div className="relative z-[1] size-10 flex-none">
-            <div className="absolute right-0 bottom-0">
-              <TrashButton
-                label="Убрать из кинотеки"
-                question="Точно убрать?"
-                onConfirm={remove}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <TagMenu mine={mine} base={base} />
     </>
   );
 
@@ -323,7 +302,6 @@ export function TitlePage(props: {
       <TabTitle name={base?.title} />
       <StickyBar shown={passed && Boolean(base)} title={base?.title ?? ''}>
         {pick && <StatusRow compact value={mine?.status} onPick={pick} />}
-        <Neighbours id={itemId} list={list} className="max-lg:hidden" />
       </StickyBar>
       {/* Кадр лежит вне `PAGE`: он от края экрана, а содержимое на очень широком экране стоит
           посередине. Где он и как гаснет — `.page-backdrop` в index.css. */}

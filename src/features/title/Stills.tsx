@@ -16,10 +16,9 @@ import { useStills } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { useModal } from '../../shared/ui/useModal';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
-import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
+import { Sheet } from './Sheet';
 import { FRAMES, type ViewerKind } from './viewerKinds';
 
 /** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
@@ -158,7 +157,7 @@ export function StillViewer(props: { media: Media; id: number; n?: number }) {
  * Картинки поверх страницы, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
- * движется только лента миниатюр. Кадры и постеры записи, фото человека.
+ * движется только лента миниатюр. Кадры записи, фото человека.
  */
 export function Viewer(props: {
   kind: ViewerKind;
@@ -169,7 +168,6 @@ export function Viewer(props: {
   const close = useClose();
   const { kind, pictures: stills } = props;
   const of = stills.length;
-  const [dialogRef, key] = useModal();
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const placedRef = useRef(false);
@@ -247,15 +245,7 @@ export function Viewer(props: {
   }, []);
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-label={kind.all}
-      className="sheet bg-mauve-950"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
+    <Sheet label={kind.all} className="bg-mauve-950">
       {/* Кадр над лентой всех; лента — выше полосы телефона без кнопки «Домой». */}
       <div className="flex size-full flex-col pb-[env(safe-area-inset-bottom)]">
         {/* Со скрытым переполнением кадр уступает ленте место. */}
@@ -291,7 +281,7 @@ export function Viewer(props: {
             })}
           </div>
           {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
-          <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-3">
+          <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
             {of > 0 && (
               <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-semibold text-mauve-100 tabular-nums">
                 {at + 1} / {of}
@@ -360,8 +350,6 @@ export function Viewer(props: {
           </div>
         </div>
       </div>
-      {/* Верхний слой: пока кадры открыты, сообщения видны здесь. */}
-      <ToastViewport sheetId={key} />
-    </dialog>
+    </Sheet>
   );
 }

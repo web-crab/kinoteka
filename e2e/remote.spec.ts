@@ -117,3 +117,23 @@ test('the remote goes down the left column: from the lists to «Ждётся» a
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('link', { name: 'Топ-250' })).toBeFocused();
 });
+
+test("the remote goes up a scrolled film past its thin bar, back to the page's top", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('movie/603');
+  await login(page);
+  const main = page.getByRole('main');
+  const bar = main.getByRole('toolbar', { name: 'Шапка фильма' });
+  // Под кнопками полосы, справа: над левыми карточками ↑ берёт левую колонку.
+  await main.getByRole('link', { name: /^Джо Пантолиано/ }).focus();
+  await expect(bar).toBeVisible();
+  // У шапки полоса исчезает: фокус пропал бы вместе с ней, и страницу бросило бы вниз.
+  const scrolled = () => page.evaluate(() => scrollY);
+  for (let i = 0; i < 80 && (await scrolled()) > 0; i++) {
+    await page.keyboard.press('ArrowUp');
+    await expect(bar.locator(':focus')).toHaveCount(0, { timeout: 1000 });
+  }
+  expect(await scrolled()).toBe(0);
+});

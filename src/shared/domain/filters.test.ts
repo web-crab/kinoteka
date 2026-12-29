@@ -49,12 +49,13 @@ describe('sections', () => {
     expect(tagLabel('')).toBe('');
   });
 
-  it("a tag's list holds only the titles that are in a list", () => {
+  it("a tag's list holds the titles that are in no list too; the lists do not", () => {
     const loose = { ...items[0]!, id: 'movie:1', status: undefined };
-    expect(tagLists({ ...c, items: [...items, loose] })[0]).toEqual({
-      tag: 'пересмотреть',
-      count: 2,
-    });
+    const all = { ...c, items: [...items, loose] };
+    expect(tagLists(all)[0]).toEqual({ tag: 'пересмотреть', count: 3 });
+    const tagged = visibleItems(all, { status: null, tag: 'пересмотреть' });
+    expect(tagged).toContain(loose);
+    expect(countByStatus(all.items)).toEqual(countByStatus(items));
   });
 
   it('a title without updated goes by the date it was added', () => {

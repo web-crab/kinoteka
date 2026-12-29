@@ -9,13 +9,14 @@ import {
   deleteTag,
   fix,
   kindOf,
+  leaveList,
   markSeen,
   moveTag,
-  removeItem,
   renameTag,
   setFollow,
   setStatus,
-  toggleTag,
+  tagNew,
+  dropTag,
 } from './catalog';
 import type { Catalog, Item } from './types';
 
@@ -142,6 +143,26 @@ describe('recipes', () => {
     ]);
   });
 
+  it('setStatus does not bring back the tags and following of a title that has left the catalog', () => {
+    // Такую запись помнит страница и хранит шаг истории.
+    const gone: Item = {
+      ...matrix,
+      status: 'later',
+      tags: ['old'],
+      follow: true,
+      added: 'A',
+      updated: 'U',
+    };
+    const c: Catalog = { items: [], tags: [] };
+    setStatus(gone, 'dropped', 'film', now)(c);
+    const back = { ...matrix, status: 'dropped', added: now, updated: now };
+    expect(c.items).toEqual([back]);
+    // Отказ следить — слово пользователя, он остаётся.
+    const refused: Catalog = { items: [], tags: [] };
+    setStatus({ ...gone, follow: false }, 'dropped', 'film', now)(refused);
+    expect(refused.items).toEqual([{ ...back, follow: false }]);
+  });
+
   it('setStatus changes status, kind and updated of a saved title and keeps added', () => {
     const c: Catalog = {
       items: [
@@ -167,23 +188,18 @@ describe('recipes', () => {
       items: [{ ...matrix, status: 'later', updated: 'U', tags: ['a'] }],
       tags: ['a', 'b'],
     };
-    toggleTag('movie:603', 'b', true)(c);
-    toggleTag('movie:603', 'a', false)(c);
+    addTag('movie:603', 'b')(c);
+    dropTag('movie:603', 'a')(c);
     addTag('movie:603', 'new')(c);
     renameTag('new', 'b')(c);
     deleteTag('b')(c);
     expect(c.items[0]).toMatchObject({ updated: 'U', tags: [] });
   });
 
-  it('toggleTag adds the tag to the end and removes it', () => {
+  it('dropTag takes only this tag off the title', () => {
     const c: Catalog = { items: [{ ...matrix, tags: ['b', 'a'] }], tags: [] };
-    toggleTag('movie:603', 'b', true)(c);
-    expect(c.items[0]!.tags).toEqual(['a', 'b']);
-    toggleTag('movie:603', 'a', false)(c);
+    dropTag('movie:603', 'a')(c);
     expect(c.items[0]!.tags).toEqual(['b']);
-    const bare: Catalog = { items: [{ ...arcane }], tags: [] };
-    toggleTag('tv:94605', 'x', true)(bare);
-    expect(bare.items[0]!.tags).toEqual(['x']);
   });
 
   it('addTag puts a new tag into c.tags and moves it to the end of the item tags', () => {
@@ -213,9 +229,10 @@ describe('recipes', () => {
       ],
       tags: [],
     };
-    toggleTag('movie:603', 'a', false)(c);
+    dropTag('movie:603', 'a')(c);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
-    removeItem('movie:603')(c);
+    dropTag('movie:603', 'b')(c);
+    expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
   });
 
@@ -277,10 +294,72 @@ describe('recipes', () => {
     expect(c.items[1]!.tags).toBeUndefined();
   });
 
-  it('removeItem removes only that title', () => {
-    const c: Catalog = { items: [{ ...matrix }, { ...arcane }], tags: [] };
-    removeItem('movie:603')(c);
+  it('tagNew puts a title that is not in the catalog there with this tag only, in no list', () => {
+    const c: Catalog = { items: [], tags: ['a'] };
+    // Страница помнит запись, ушедшую из каталога: её список и теги сюда не идут.
+    const gone: Item = {
+      ...matrix,
+      status: 'liked',
+      tags: ['old'],
+      follow: true,
+      added: 'A',
+      updated: 'U',
+    };
+    tagNew(gone, 'b', now)(c);
+    expect(c).toEqual({
+      items: [{ ...matrix, tags: ['b'], added: now, updated: now }],
+      tags: ['a', 'b'],
+    });
+    expect(c.items[0]).not.toHaveProperty('status');
+  });
+
+  it('tagNew only adds the tag when another device has saved the title meanwhile', () => {
+    const saved: Item = { ...matrix, status: 'liked', tags: ['a'], added: 'A' };
+    const c: Catalog = { items: [{ ...saved }], tags: ['a'] };
+    tagNew(matrix, 'b', now)(c);
+    expect(c.items).toEqual([{ ...saved, tags: ['a', 'b'] }]);
+  });
+
+  it('a title in no list leaves the catalog with its last tag; the tag stays', () => {
+    const start = (): Catalog => ({
+      items: [
+        { ...matrix, tags: ['a', 'b'] },
+        { ...arcane, status: 'later', tags: ['a'] },
+      ],
+      tags: ['a', 'b'],
+    });
+    const c = start();
+    dropTag('movie:603', 'a')(c);
+    expect(c.items.map((i) => i.id)).toEqual(['movie:603', 'tv:94605']);
+    dropTag('movie:603', 'b')(c);
+    dropTag('tv:94605', 'a')(c);
     expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
+    expect(allTags(c)).toEqual(['a', 'b']);
+    const d = start();
+    deleteTag('a')(d);
+    deleteTag('b')(d);
+    expect(d.items.map((i) => i.id)).toEqual(['tv:94605']);
+  });
+
+  it('leaveList: tags keep the title in the catalog, without them it leaves', () => {
+    const c: Catalog = {
+      items: [
+        { ...matrix, status: 'later', tags: ['a'], follow: true, updated: 'U' },
+        { ...arcane, status: 'later', tags: [] },
+      ],
+      tags: ['a'],
+    };
+    leaveList('movie:603', 'later')(c);
+    leaveList('tv:94605', 'later')(c);
+    expect(c.items).toEqual([{ ...matrix, tags: ['a'], updated: 'U' }]);
+    expect(c.items[0]).not.toHaveProperty('status');
+    expect(c.items[0]).not.toHaveProperty('follow');
+  });
+
+  it('leaveList leaves alone a title another device has put in another list', () => {
+    const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
+    leaveList('movie:603', 'later')(c);
+    expect(c.items).toEqual([{ ...matrix, status: 'watched' }]);
   });
 });
 
@@ -351,6 +430,22 @@ describe('following', () => {
     ]);
   });
 
+  it('setFollow puts a title that has only tags into «later», with them', () => {
+    const c: Catalog = { items: [], tags: [] };
+    tagNew(matrix, 'a', 'A')(c);
+    setFollow(matrix, true, 'film', now)(c);
+    expect(c.items).toEqual([
+      {
+        ...matrix,
+        tags: ['a'],
+        status: 'later',
+        follow: true,
+        added: 'A',
+        updated: now,
+      },
+    ]);
+  });
+
   it('setFollow adds nothing to stop following what is not there', () => {
     const c: Catalog = { items: [], tags: [] };
     setFollow(matrix, false, 'film', now)(c);
@@ -371,7 +466,7 @@ describe('commitMessage', () => {
     expect(commitMessage.status('Топчик', 'Матрица')).toBe('Топчик: Матрица');
     expect(commitMessage.tag(true, 'tag', 'Матрица')).toBe('+#tag: Матрица');
     expect(commitMessage.tag(false, 'tag', 'Матрица')).toBe('-#tag: Матрица');
-    expect(commitMessage.remove('Матрица')).toBe('delete: Матрица');
+    expect(commitMessage.leave('Топчик', 'Матрица')).toBe('-Топчик: Матрица');
     expect(commitMessage.createTag('a')).toBe('new #a');
     expect(commitMessage.renameTag('a', 'b')).toBe('rename #a → #b');
     expect(commitMessage.deleteTag('a')).toBe('delete #a');

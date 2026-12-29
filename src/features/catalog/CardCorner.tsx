@@ -1,10 +1,8 @@
 import { Bookmark } from 'lucide-react';
-import { useRef } from 'react';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
-import { RemoveQuestion } from './RemoveQuestion';
 import { useLater } from './useLater';
 
 /** Тень того, что лежит на постере: плашек и уголка. */
@@ -28,81 +26,64 @@ const LATER = statusInfo('later');
 /**
  * Правый верхний угол постера карточки там, где список показывает списки. Записи нет в
  * каталоге — уголок предлагает «Напотом»: щелчок или касание сохраняет её, не открывая окна.
- * Запись в «Напотом» показывает его нажатым, второе нажатие её убирает; если на ней есть
- * теги, они пропали бы вместе с ней, поэтому сперва вопрос на постере (`RemoveQuestion`).
+ * Запись в «Напотом» показывает его нажатым, второе нажатие убирает её из списка, теги
+ * остаются.
  * Другой список — только метка (нажатие открывает окно, как везде на постере). Не внутри
  * ссылки карточки: кнопка в ссылке для чтения с экрана не кнопка. Лежит над постером в
  * коробке его размера, которая поддаётся под нажатием вместе с ним.
  */
-export function CardCorner(props: {
-  card: Card;
-  /** На постере вопрос, убрать ли запись с тегами. */
-  asking: boolean;
-  onAsk(asking: boolean): void;
-}) {
-  const { card, asking, onAsk } = props;
+export function CardCorner(props: { card: Card }) {
+  const { card } = props;
   const { item, status } = card;
-  const { saved, toggle } = useLater(card, () => onAsk(true));
-  const cornerRef = useRef<HTMLButtonElement>(null);
+  const { saved, toggle } = useLater(card);
   if (status === undefined) return null;
   return (
     <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]">
-      {/* Коробка размером с постер: под вопросом уголок отступает вместе с ним. */}
-      <span className={cx('absolute inset-0', asking && 'question-behind')}>
-        {status === null || saved ? (
-          <button
-            ref={cornerRef}
-            type="button"
-            // Стрелки пульта и Tab его обходят: пространственная навигация браузера при любой
-            // стрелке берёт сперва кнопку внутри карточки в фокусе, и каждая карточка стоила бы
-            // двух нажатий. С пультом — списки в окне.
-            tabIndex={-1}
-            aria-pressed={saved}
-            aria-label={`${LATER.name}: ${item.title}`}
-            title={saved ? `Убрать из «${LATER.name}»` : `В «${LATER.name}»`}
-            onClick={toggle}
-            className={cx(
-              CORNER,
-              'pointer-events-auto origin-top-right outline-none focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:ring-inset motion-safe:transition-transform active:scale-95',
-              saved
-                ? 'text-mauve-950'
-                : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
-            )}
-            style={saved ? { background: LATER.color } : undefined}
-          >
-            {saved ? (
-              <StatusIcon status="later" size={18} solid />
-            ) : (
-              <Bookmark
-                aria-hidden="true"
-                size={18}
-                strokeWidth={2.2}
-                className="flex-none"
-              />
-            )}
-          </button>
-        ) : (
-          // Для чтения с экрана список называет ссылка карточки.
-          <span
-            aria-hidden="true"
-            className={cx(CORNER, 'text-mauve-950')}
-            style={{ background: statusInfo(status).color }}
-          >
-            <StatusIcon
-              status={status}
+      {status === null || saved ? (
+        <button
+          type="button"
+          // Стрелки пульта и Tab его обходят: пространственная навигация браузера при любой
+          // стрелке берёт сперва кнопку внутри карточки в фокусе, и каждая карточка стоила бы
+          // двух нажатий. С пультом — списки в окне.
+          tabIndex={-1}
+          aria-pressed={saved}
+          aria-label={`${LATER.name}: ${item.title}`}
+          title={saved ? `Убрать из «${LATER.name}»` : `В «${LATER.name}»`}
+          onClick={toggle}
+          className={cx(
+            CORNER,
+            'pointer-events-auto origin-top-right motion-safe:transition-transform active:scale-95',
+            saved
+              ? 'text-mauve-950'
+              : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
+          )}
+          style={saved ? { background: LATER.color } : undefined}
+        >
+          {saved ? (
+            <StatusIcon status="later" size={18} solid />
+          ) : (
+            <Bookmark
+              aria-hidden="true"
               size={18}
-              solid
-              on={statusInfo(status).color}
+              strokeWidth={2.2}
+              className="flex-none"
             />
-          </span>
-        )}
-      </span>
-      {asking && (
-        <RemoveQuestion
-          item={item}
-          corner={cornerRef}
-          onClose={() => onAsk(false)}
-        />
+          )}
+        </button>
+      ) : (
+        // Для чтения с экрана список называет ссылка карточки.
+        <span
+          aria-hidden="true"
+          className={cx(CORNER, 'text-mauve-950')}
+          style={{ background: statusInfo(status).color }}
+        >
+          <StatusIcon
+            status={status}
+            size={18}
+            solid
+            on={statusInfo(status).color}
+          />
+        </span>
       )}
     </span>
   );

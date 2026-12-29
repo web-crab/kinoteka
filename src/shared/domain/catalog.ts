@@ -105,6 +105,18 @@ export function kindOf(media: Media, genreIds: readonly number[]): Kind {
 const find = (c: Catalog, id: string) => c.items.find((i) => i.id === id);
 
 /**
+ * Новая запись из `base`. Ею бывает и запись, ушедшая из каталога: её помнят страница и шаг
+ * истории. Её список, теги и включённое «Следить» сюда не идут, отказ следить остаётся отказом.
+ */
+function fresh(base: Item, now: string): Item {
+  const item: Item = { ...base, added: now, updated: now };
+  delete item.status;
+  delete item.tags;
+  if (item.follow) delete item.follow;
+  return item;
+}
+
+/**
  * Кладёт запись в список. Бросил — «Следить», включённое раньше, снимается: сайт больше не зовёт.
  * Включённое после этого держится, а отказ следить остаётся отказом.
  */
@@ -124,15 +136,15 @@ export function setStatus(
       x.kind = kind;
       x.updated = now;
     } else {
-      c.items.push({ ...base, kind, status, added: now, updated: now });
+      c.items.push({ ...fresh(base, now), kind, status });
     }
   };
 }
 
 /**
  * Выключатель «Следить». «Нет» пишется всегда: невышедшее следится и без поля, а вышло ли оно,
- * правка не знает. «Да» не хранится, только если правило даёт его и так. Записи нет — «Следить»
- * кладёт её в «Напотом».
+ * правка не знает. «Да» не хранится, только если правило даёт его и так. Записи нет или она без
+ * списка — «Следить» кладёт её в «Напотом».
  */
 export function setFollow(
   base: Item,
@@ -141,21 +153,14 @@ export function setFollow(
   now: string,
 ): Recipe {
   return (c) => {
-    const x = find(c, base.id);
-    if (x) {
-      if (follow && follows({ ...x, follow: undefined }, false)) {
-        delete x.follow;
-      } else x.follow = follow;
-    } else if (follow) {
-      c.items.push({
-        ...base,
-        kind,
-        status: 'later',
-        follow,
-        added: now,
-        updated: now,
-      });
+    if (follow && !find(c, base.id)?.status) {
+      setStatus(base, 'later', kind, now)(c);
     }
+    const x = find(c, base.id);
+    if (!x) return;
+    if (follow && follows({ ...x, follow: undefined }, false)) {
+      delete x.follow;
+    } else x.follow = follow;
   };
 }
 
@@ -168,12 +173,15 @@ export function markSeen(id: string, day: string): Recipe {
 }
 
 /**
- * Тег живёт, пока его не удалят: перед тем как запись его лишится или уйдёт из каталога,
- * имена, которые держались только на записях, ложатся в сохранённые.
+ * Тег живёт, пока его не удалят: перед тем как запись его лишится, имена, которые держались
+ * только на записях, ложатся в сохранённые.
  */
 function keepTags(c: Catalog): void {
   c.tags = allTags(c);
 }
+
+/** Запись без списка держат только её теги: ушёл последний — уходит и она. */
+export const held = (i: Item): boolean => Boolean(i.status || i.tags?.length);
 
 /** Новый тег без записей; такой уже есть — ничего. */
 export function createTag(tag: string): Recipe {
@@ -182,13 +190,13 @@ export function createTag(tag: string): Recipe {
   };
 }
 
-export function toggleTag(id: string, tag: string, on: boolean): Recipe {
+export function dropTag(id: string, tag: string): Recipe {
   return (c) => {
     const x = find(c, id);
     if (!x) return;
     keepTags(c);
     x.tags = (x.tags ?? []).filter((t) => t !== tag);
-    if (on) x.tags.push(tag);
+    if (!held(x)) c.items = c.items.filter((i) => i !== x);
   };
 }
 
@@ -202,10 +210,26 @@ export function addTag(id: string, tag: string): Recipe {
   };
 }
 
-export function removeItem(id: string): Recipe {
+/** Тег фильму, которого в каталоге нет: запись ложится без списка, с одним этим тегом. */
+export function tagNew(base: Item, tag: string, now: string): Recipe {
   return (c) => {
-    keepTags(c);
-    c.items = c.items.filter((i) => i.id !== id);
+    if (!find(c, base.id)) c.items.push(fresh(base, now));
+    addTag(base.id, tag)(c);
+  };
+}
+
+/**
+ * Убирает запись из списка `status`. С тегами она остаётся в каталоге, без них уходит. Включённое
+ * «Следить» снимается: следят за тем, что в списках; отказ следить остаётся отказом. Дата
+ * прежняя: в списке тега запись на месте.
+ */
+export function leaveList(id: string, status: Status): Recipe {
+  return (c) => {
+    const x = find(c, id);
+    if (x?.status !== status) return;
+    delete x.status;
+    if (x.follow) delete x.follow;
+    if (!held(x)) c.items = c.items.filter((i) => i !== x);
   };
 }
 
@@ -236,13 +260,15 @@ export function moveTag(tag: string, before: string | null): Recipe {
   };
 }
 
-/** Удаляет тег; записи остаются в каталоге. */
+/** Удаляет тег; записи остаются в каталоге, кроме тех, которые держал только он. */
 export function deleteTag(tag: string): Recipe {
   return (c) => {
     c.tags = c.tags.filter((t) => t !== tag);
-    for (const i of c.items) {
-      if (i.tags?.includes(tag)) i.tags = i.tags.filter((t) => t !== tag);
-    }
+    c.items = c.items.filter((i) => {
+      if (!i.tags?.includes(tag)) return true;
+      i.tags = i.tags.filter((t) => t !== tag);
+      return held(i);
+    });
   };
 }
 
@@ -251,7 +277,7 @@ export const commitMessage = {
   status: (statusName: string, title: string) => `${statusName}: ${title}`,
   tag: (on: boolean, tag: string, title: string) =>
     `${on ? '+' : '-'}#${tag}: ${title}`,
-  remove: (title: string) => `delete: ${title}`,
+  leave: (statusName: string, title: string) => `-${statusName}: ${title}`,
   follow: (on: boolean, title: string) =>
     `${on ? 'Следить' : 'Не следить'}: ${title}`,
   seen: (title: string) => `Увидено: ${title}`,

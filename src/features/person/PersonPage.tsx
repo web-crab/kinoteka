@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDownUp } from 'lucide-react';
+import { ArrowDownUp, Images } from 'lucide-react';
 import { useId } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { STAY, useHanded } from '../../app/pages';
@@ -104,11 +104,12 @@ function Facts(props: { person: PersonWindow; born: Born }) {
 
 /** Фото человека; если их больше одного — кнопка ко всем (шаг истории). */
 function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
+  const { count } = props;
   const navigate = useNavigate();
   return (
     <HeadPicture
-      name="Фото"
-      count={props.count}
+      label={`Фото: ${count}`}
+      disabled={count < 2}
       onOpen={() =>
         void navigate({
           to: '/person/$id/photos',
@@ -123,6 +124,15 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
         sizes={GRID_SIZES}
         imgClassName={PICTURE}
       />
+      {count > 1 && (
+        <span
+          aria-hidden="true"
+          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-medium text-mauve-50 tabular-nums"
+        >
+          <Images size={14} strokeWidth={2.2} />
+          {count}
+        </span>
+      )}
     </HeadPicture>
   );
 }

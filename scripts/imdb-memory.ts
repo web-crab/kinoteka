@@ -8,7 +8,7 @@
 //
 // --links: связи IMDb → TMDB, которые хранятся между месяцами (читаются и пишутся обратно).
 // Первый запуск спрашивает TMDB обо всех названиях с оценкой, их около 210 тысяч, это часа
-// полтора; через месяц — только о новых. --no-tmdb: связей не спрашивает, топы — с
+// полтора, и о людях с наградами, их 12 тысяч; через месяц — только о новых. --no-tmdb: связей не спрашивает, топы — с
 // английскими названиями IMDb и без номеров TMDB: посмотреть на них на настоящих данных без
 // ключа TMDB. --from: наборы из папки, а не с datasets.imdbws.com.
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,6 @@ import {
 } from '../src/shared/memory/emmys.ts';
 import {
   gatherGlobes,
-  keepOscars,
   keepPrizes,
   packPrizes,
   type PrizeEntry,
@@ -56,9 +55,11 @@ import { imdbId } from '../src/shared/memory/codec.ts';
 import { own } from '../src/shared/memory/names.ts';
 import {
   findLink,
+  findPerson,
   linkAll,
   linksFile,
   readLinks,
+  readPeople,
   toAsk,
 } from '../src/shared/memory/links.ts';
 import type { MemoryFile, TopEntry } from '../src/shared/memory/memory.ts';
@@ -260,9 +261,11 @@ if (from && !existsSync(join(from, 'name.basics.tsv.gz'))) {
 }
 
 // IMDb → TMDB: названия с оценкой и с наградами; спрашиваем раз и храним между месяцами.
-const links = readLinks(
-  existsSync(linksPath) ? JSON.parse(await readFile(linksPath, 'utf8')) : null,
-);
+const linked: unknown = existsSync(linksPath)
+  ? JSON.parse(await readFile(linksPath, 'utf8'))
+  : null;
+const links = readLinks(linked);
+const people = readPeople(linked);
 const kept = new Set(titles.map((t) => t.imdb));
 const wanted = [
   ...titles.filter((t) => t.votes >= MIN_VOTES),
@@ -283,7 +286,7 @@ console.log(
 // Сохраняются и каждые 10 000 ответов: если задаче не хватит времени, узнанное останется,
 // задача его закоммитит, и следующий запуск спросит только остальное.
 const saveLinks = () =>
-  writeFileSync(linksPath, JSON.stringify(linksFile(links)) + '\n');
+  writeFileSync(linksPath, JSON.stringify(linksFile(links, people)) + '\n');
 const { failed } = await linkAll(
   asking,
   links,
@@ -303,6 +306,26 @@ if (noTmdb) {
   );
 }
 
+// Люди с наградами: спрашиваем так же, раз, а кого TMDB не знал — каждый месяц.
+const awarded = new Set(
+  [...(oscars ?? []), ...(globes ?? []), ...ofPeople].flatMap(
+    (e) => e.people ?? [],
+  ),
+);
+if (!noTmdb) {
+  const strangers = [...awarded].filter((nm) => !people.get(nm));
+  const answer = await linkAll(
+    strangers.map((imdb) => ({ imdb })),
+    people,
+    (p) => findPerson(p.imdb, key, fetch),
+  );
+  saveLinks();
+  const unknown = strangers.filter((nm) => people.get(nm) === null).length;
+  console.log(
+    `Люди с наградами: ${awarded.size}, спрошено ${answer.asked}, TMDB не знает ${unknown}, не ответил ${answer.failed}, ${took()}`,
+  );
+}
+
 const last = (
   existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
 ) as Partial<MemoryFile>;
@@ -311,10 +334,10 @@ const file = buildMemoryFile({
   titles,
   links,
   episodes,
-  oscars: keepOscars(oscars && packPrizes(oscars, links), last.oscars),
-  globes: keepPrizes(globes && packPrizes(globes, links), last.globes),
+  oscars: keepPrizes(oscars && packPrizes(oscars, links, people), last.oscars),
+  globes: keepPrizes(globes && packPrizes(globes, links, people), last.globes),
   emmys: keepPrizes(
-    emmys.entries.length ? packPrizes(ofPeople, links) : null,
+    emmys.entries.length ? packPrizes(ofPeople, links, people) : null,
     last.emmys,
   ),
   tops,

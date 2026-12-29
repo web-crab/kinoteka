@@ -147,7 +147,10 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
       [7, null],
     ]),
     episodes: new Map([[944947, [8, 73]]]),
-    oscars: { cats: ['Звук'], titles: { m603: [[0], []] } },
+    oscars: {
+      cats: ['Звук'],
+      titles: { m603: [[0], []] },
+    },
     tops: {
       film: [entry('tt0000278')],
       series: [],

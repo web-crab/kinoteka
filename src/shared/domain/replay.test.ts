@@ -5,13 +5,14 @@ import {
   createTag,
   deleteTag,
   fix,
+  leaveList,
   markSeen,
   moveTag,
-  removeItem,
   renameTag,
   setFollow,
   setStatus,
-  toggleTag,
+  tagNew,
+  dropTag,
 } from './catalog';
 import { changesOf, replay, type Changes } from './replay';
 import { setRezka } from './rezka';
@@ -42,13 +43,22 @@ const kept = (...recipes: Recipe[]): Recipe => {
 
 const itemOf = (c: Catalog, id: string) => c.items.find((i) => i.id === id);
 
+/** Запись ушла из каталога: её убрали из списка и сняли все теги. */
+const removed =
+  (id: string): Recipe =>
+  (c) => {
+    c.items = c.items.filter((i) => i.id !== id);
+  };
+
 describe('a change read back from the device', () => {
   it.each<[string, Recipe]>([
     ['a mark', setStatus(matrix, 'dropped', 'film', at)],
     ['a new title', setStatus(dune, 'later', 'film', at)],
-    ['a title removed', removeItem('movie:603')],
+    ['a title removed', removed('movie:603')],
+    ['a title with tags out of its list', leaveList('movie:603', 'liked')],
     ['a new tag on a title', addTag('movie:603', 'новый')],
-    ['a tag taken off', toggleTag('movie:550', 'пересмотреть', false)],
+    ['a new title with a tag only', tagNew(dune, 'новый', at)],
+    ['a tag taken off', dropTag('movie:550', 'пересмотреть')],
     ['an empty tag', createTag('пустой')],
     ['a tag renamed', renameTag('с друзьями', 'вместе')],
     ['two tags made one', renameTag('пересмотреть', 'с друзьями')],
@@ -121,12 +131,12 @@ describe('over what another device did meanwhile', () => {
     expect(c.items.filter((i) => i.id === dune.id)).toHaveLength(1);
     expect(itemOf(c, dune.id)).toMatchObject({
       status: 'later',
-      tags: ['пересмотреть', 'чужой'],
+      tags: ['чужой'],
     });
   });
 
   it('a title removed there: a mark brings it back, a tag does not', () => {
-    const gone = [removeItem('movie:603')];
+    const gone = [removed('movie:603')];
     const marked = both(gone, setStatus(matrix, 'dropped', 'film', at));
     expect(itemOf(marked, 'movie:603')).toMatchObject({ status: 'dropped' });
     const tagged = both(gone, addTag('movie:603', 'мой'));
@@ -137,14 +147,56 @@ describe('over what another device did meanwhile', () => {
   it('a title removed here stays if it was marked there later', () => {
     const left = (when: string) =>
       itemOf(
-        both(
-          [setStatus(matrix, 'watched', 'film', when)],
-          removeItem(matrix.id),
-        ),
+        both([setStatus(matrix, 'watched', 'film', when)], removed(matrix.id)),
         matrix.id,
       );
     expect(left(later)).toMatchObject({ status: 'watched' });
     expect(left(earlier)).toBeUndefined();
+  });
+
+  it('the last tag taken off here: a title in no list stays if it got a list or a tag there', () => {
+    const tagged = after(catalog(), tagNew(dune, 'мой', earlier));
+    const off = replay(
+      changesOf(tagged, after(tagged, dropTag(dune.id, 'мой'))),
+      at,
+    );
+    const left = (...theirs: Recipe[]) =>
+      itemOf(after(tagged, ...theirs, off), dune.id);
+    expect(left()).toBeUndefined();
+    expect(left(addTag(dune.id, 'чужой'))).toMatchObject({ tags: ['чужой'] });
+    expect(left(setStatus(dune, 'liked', 'film', earlier))).toMatchObject({
+      status: 'liked',
+      tags: [],
+    });
+  });
+
+  it('a new title tagged here keeps the kind, the list and the dates it got there', () => {
+    const c = both(
+      [setStatus(dune, 'liked', 'cartoon', earlier)],
+      tagNew(dune, 'мой', at),
+    );
+    expect(itemOf(c, dune.id)).toEqual({
+      ...dune,
+      kind: 'cartoon',
+      status: 'liked',
+      tags: ['мой'],
+      added: earlier,
+      updated: earlier,
+    });
+  });
+
+  it('a title removed here keeps the tag it got there, in no list', () => {
+    const c = both([addTag(matrix.id, 'чужой')], removed(matrix.id));
+    expect(itemOf(c, matrix.id)).toMatchObject({ tags: ['чужой'] });
+    expect(itemOf(c, matrix.id)).not.toHaveProperty('status');
+  });
+
+  it('out of its list here, its last tag taken off there: nothing holds the title', () => {
+    const c = both(
+      [dropTag('movie:603', 'пересмотреть')],
+      leaveList('movie:603', 'liked'),
+    );
+    expect(itemOf(c, 'movie:603')).toBeUndefined();
   });
 
   it('a mark already seen here is not a later one, even by a wrong clock', () => {
@@ -156,16 +208,13 @@ describe('over what another device did meanwhile', () => {
       );
     const mark = setStatus(matrix, 'dropped', 'film', at);
     expect(again(mark)).toMatchObject({ status: 'dropped' });
-    expect(again(removeItem(matrix.id))).toBeUndefined();
+    expect(again(removed(matrix.id))).toBeUndefined();
   });
 
   it('tags of a title: put on and taken off here and there', () => {
     const c = both(
-      [
-        toggleTag('movie:550', 'пересмотреть', false),
-        addTag('movie:550', 'чужой'),
-      ],
-      toggleTag('movie:550', 'с друзьями', false),
+      [dropTag('movie:550', 'пересмотреть'), addTag('movie:550', 'чужой')],
+      dropTag('movie:550', 'с друзьями'),
       addTag('movie:550', 'мой'),
     );
     expect(itemOf(c, 'movie:550')!.tags).toEqual(['чужой', 'мой']);

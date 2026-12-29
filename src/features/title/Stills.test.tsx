@@ -41,24 +41,42 @@ it('a frame opens over the page, the whole screen, a step of history; «Закр
   expect(router.history.length).toBe(3);
 });
 
-it('the poster opens the posters over the page, a step of history', async () => {
+const poster = () =>
+  screen.findByRole('button', { name: 'Постер во весь экран' });
+
+it('the poster opens over the page, a step of history; a click on it is a step back', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
     beneath: ['/'],
   });
-  await user.click(await screen.findByRole('button', { name: 'Постеры: 5' }));
-  const v = await screen.findByRole('dialog', { name: 'Постеры' });
-  expect(at(router)).toMatchObject({
-    path: '/movie/603/posters',
-    search: { n: 1 },
-    step: 2,
-  });
-  expect(within(v).getByText('1 / 5')).toBeVisible();
+  await user.click(await poster());
+  const v = await screen.findByRole('dialog', { name: 'Постер' });
+  expect(at(router)).toMatchObject({ path: '/movie/603/poster', step: 2 });
+  await user.click(v);
+  await waitFor(() =>
+    expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 }),
+  );
+  expect(screen.queryByRole('dialog', { name: 'Постер' })).toBeNull();
 });
 
-// Главный постер у TMDB с тех пор сменился, а прежнего в её ответе нет: просмотр открывался
-// с чужого.
-it('the posters open on the one in the header, even if TMDB does not list it', async () => {
+it('the second click of a double one does not close the poster it opened', async () => {
+  const { user, router } = await renderApp({ path: '/movie/603' });
+  await user.click(await poster());
+  const v = await screen.findByRole('dialog', { name: 'Постер' });
+  fireEvent.click(v, { detail: 2 });
+  expect(at(router)).toMatchObject({ path: '/movie/603/poster', step: 1 });
+});
+
+// Фокус в нём сразу на «Закрыть», а удержанную клавишу браузер повторяет нажатиями.
+it('a held OK opens the poster and does not close it', async () => {
+  const { user } = await renderApp({ path: '/movie/603' });
+  await user.click(await poster());
+  const v = await screen.findByRole('dialog', { name: 'Постер' });
+  const close = within(v).getByRole('button', { name: 'Закрыть' });
+  expect(fireEvent.keyDown(close, { key: 'Enter', repeat: true })).toBe(false);
+});
+
+it('the open poster is the one in the header, even if TMDB has another now', async () => {
   const catalog = fix(structuredClone(fixture));
   catalog.items.find((i) => i.id === 'movie:603')!.poster = '/old.jpg';
   const { user } = await renderApp({
@@ -66,13 +84,12 @@ it('the posters open on the one in the header, even if TMDB does not list it', a
     images: 'cdn',
     catalog,
   });
-  await user.click(await screen.findByRole('button', { name: 'Постеры: 6' }));
-  const v = await screen.findByRole('dialog', { name: 'Постеры' });
-  expect(within(v).getByText('1 / 6')).toBeVisible();
-  expect(v.querySelector('img')).toHaveAttribute(
-    'src',
-    expect.stringContaining('/old.jpg'),
-  );
+  await user.click(await poster());
+  const v = await screen.findByRole('dialog', { name: 'Постер' });
+  for (const img of v.querySelectorAll('img')) {
+    expect(img).toHaveAttribute('src', expect.stringContaining('/old.jpg'));
+  }
+  expect(v.querySelectorAll('img')).toHaveLength(2);
 });
 
 const player = (v: HTMLElement) => v.querySelector('iframe');

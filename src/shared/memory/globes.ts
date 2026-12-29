@@ -1,6 +1,6 @@
-// The Golden Globes for the memory file: the ceremonies' pages from the Wikipedia, their
-// links into IMDb numbers through Wikidata, by TMDB id in the end. With the fetch it is
-// given: tests give a stand-in. Node runs this file as it is.
+// «Золотые глобусы» для файла памяти: страницы церемоний из Википедии, их ссылки — в номера
+// IMDb через Wikidata, а в конце — в номера TMDB. Сеть — через переданный fetch: тесты дают
+// свой. Node выполняет этот файл как есть.
 import {
   globeCeremonies,
   norm,
@@ -11,9 +11,8 @@ import {
 import { packPersonPrize, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
 import { linkByHand } from './byHand.ts';
-import type { MemoryFile } from './memory.ts';
 import { sleep } from '../lib/sleep.ts';
-import type { Link, Links } from './links.ts';
+import type { Link, Links, PeopleLinks } from './links.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
@@ -21,16 +20,16 @@ const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 export interface PrizesFile {
   /** In Russian, as shown: «Фильм (драма)». */
   cats: string[];
-  /** «m603» a film, «t1399» a series → [won, nominated and not won]. */
+  /** «m603» — фильм, «t1399» — сериал → [взятые, номинации без победы]. */
   titles: Record<string, [number[], number[]]>;
   /**
-   * Номер IMDb человека («nm» и нули отброшены) → его награды (`packPersonPrize`). В файле,
-   * собранном до 27.12.2026, нет.
+   * Номер человека на TMDB → его награды (`packPersonPrize`). В файле, собранном до 29.12.2026,
+   * нет: там люди лежат в `people` под номерами IMDb, а их карточки не знают.
    */
-  people?: Record<string, string>;
+  persons?: Record<string, string>;
 }
 
-/** A win or a nomination of a title: by its IMDb number, or linked to TMDB by hand. */
+/** Победа или номинация записи: по её номеру IMDb или с привязкой к TMDB вручную. */
 export interface PrizeEntry {
   imdb?: number;
   link?: Link;
@@ -60,7 +59,7 @@ function chunks<T>(list: readonly T[], size: number): T[][] {
   return out;
 }
 
-/** Between two questions: the Wikipedia refuses a script that asks without a break. */
+/** Между двумя вопросами: скрипту, который спрашивает без перерыва, Википедия отказывает. */
 const PAUSE = 1500;
 
 type AskWikipedia = (
@@ -68,7 +67,7 @@ type AskWikipedia = (
   params: Record<string, string>,
 ) => Promise<WikiAnswer>;
 
-/** The Wikipedia's answers about pages by their names. */
+/** Ответы Википедии о страницах по их названиям. */
 export function wikipedia(
   send: typeof fetch,
   wait: (ms: number) => Promise<void> = sleep,
@@ -86,7 +85,7 @@ export function wikipedia(
     const init = { headers: { 'User-Agent': AGENT } };
     await wait(PAUSE);
     let r = await send(url.href, init);
-    // Too many requests: waits as told, else longer each time.
+    // Слишком часто: ждём, сколько велено, а не сказано — каждый раз дольше.
     for (let tries = 1; r.status === 429 && tries <= 6; tries++) {
       await wait((Number(r.headers.get('Retry-After')) || 5 * tries) * 1000);
       r = await send(url.href, init);
@@ -96,7 +95,7 @@ export function wikipedia(
   };
 }
 
-/** Every ceremony's entries up to the year's; a page not written yet gives none. */
+/** Записи всех церемоний по год включительно; ещё не написанная страница не даёт ничего. */
 async function readCeremonies(
   ceremonies: readonly Ceremony[],
   rules: Rules,
@@ -122,8 +121,8 @@ async function readCeremonies(
 }
 
 /**
- * The Wikidata items of the Wikipedia's pages by the name a link gives. A link that leads
- * into a part of another page (an episode into its series) is not that page's title.
+ * Записи Wikidata о страницах Википедии по названию из ссылки. Ссылка на часть другой страницы
+ * (серия внутри страницы сериала) — не название этой страницы.
  */
 export async function itemsOf(
   names: Iterable<string>,
@@ -188,7 +187,7 @@ export async function imdbOfPages(
   return out;
 }
 
-/** Wikidata's items → IMDb numbers (CSV «item,imdb»), titles only. */
+/** Записи Wikidata → номера IMDb (CSV «item,imdb»): фильмов или людей (`kind`). */
 export async function imdbOfItems(
   items: Iterable<string>,
   ask: (query: string) => Promise<string>,
@@ -208,8 +207,8 @@ export async function imdbOfItems(
 }
 
 /**
- * The entries with IMDb numbers. A link that is no title (a book, a series of films) takes
- * the number of another link of the same ceremony with the same name; else it is left out.
+ * Записи с номерами IMDb. Ссылка не на фильм (на книгу, на серию фильмов) берёт номер другой
+ * ссылки той же церемонии с тем же названием; нет такой — запись пропускается.
  */
 export function numbered(
   ceremonies: readonly (readonly CeremonyEntry[])[],
@@ -277,36 +276,39 @@ export const gatherGlobes = (year: number, send: typeof fetch) =>
   gatherPrizes(globeCeremonies(year), undefined, send);
 
 /**
- * Премия для файла, по номерам TMDB. Фильма, которого TMDB не знает, в нём нет, но людям его
- * награда остаётся, без ссылки. Две одинаковые (две серии одного сезона) — одна.
+ * Премия для файла, по номерам TMDB. Кого TMDB не знает, того в нём нет; людям награда за
+ * фильм, которого он не знает, остаётся, без ссылки. Две одинаковые (две серии одного
+ * сезона) — одна.
  */
 export function packPrizes(
   entries: readonly PrizeEntry[],
   links: Links,
+  people: PeopleLinks,
 ): PrizesFile {
   const cats: string[] = [];
   const titles: PrizesFile['titles'] = {};
-  const people = new Map<number, Set<string>>();
+  const persons = new Map<number, Set<string>>();
   for (const entry of entries) {
     const { imdb, link: byHand, won, category, year } = entry;
     const link = byHand ?? (imdb && links.get(imdb));
-    if (!link && !entry.people?.length) continue;
+    const whose = (entry.people ?? []).flatMap((nm) => people.get(nm) ?? []);
+    if (!link && !whose.length) continue;
     let cat = cats.indexOf(category);
     if (cat < 0) cat = cats.push(category) - 1;
     if (link) (titles[titleKey(link)] ??= [[], []])[won ? 0 : 1].push(cat);
     if (!year) continue;
     const work = link ? titleKey(link) : '';
     const word = packPersonPrize({ cat, won, year, work });
-    for (const person of entry.people ?? []) {
-      people.set(person, (people.get(person) ?? new Set()).add(word));
+    for (const id of whose) {
+      persons.set(id, (persons.get(id) ?? new Set()).add(word));
     }
   }
   return {
     cats,
     titles,
-    ...(people.size && {
-      people: Object.fromEntries(
-        [...people].map(([nm, words]) => [nm, [...words].join(' ')]),
+    ...(persons.size && {
+      persons: Object.fromEntries(
+        [...persons].map(([id, words]) => [id, [...words].join(' ')]),
       ),
     }),
   };
@@ -321,17 +323,8 @@ export function keepPrizes(
   last: PrizesFile | undefined,
 ): PrizesFile | undefined {
   if (!next || !last) return next ?? last;
-  const fewer = (field: 'titles' | 'people') =>
+  const fewer = (field: 'titles' | 'persons') =>
     Object.keys(next[field] ?? {}).length <
     Object.keys(last[field] ?? {}).length * 0.8;
-  return fewer('titles') || fewer('people') ? last : next;
-}
-
-/** «Оскары» так же; прежний файл хранил одни числа, с ними размер не сравнить. */
-export function keepOscars(
-  next: PrizesFile | null,
-  last: MemoryFile['oscars'] | undefined,
-): MemoryFile['oscars'] {
-  if (last && !('cats' in last)) return next ?? last;
-  return keepPrizes(next, last as PrizesFile | undefined) ?? {};
+  return fewer('titles') || fewer('persons') ? last : next;
 }

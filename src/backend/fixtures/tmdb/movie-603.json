@@ -258,13 +258,6 @@
       {
         "aspect_ratio": 1.778,
         "height": 1080,
-        "iso_639_1": "ru",
-        "file_path": "/text-ru.jpg",
-        "width": 1920
-      },
-      {
-        "aspect_ratio": 1.778,
-        "height": 1080,
         "iso_639_1": null,
         "file_path": "/8K9qHeM6G6QjQN0C5XKFGvK5lzM.jpg",
         "width": 1920
@@ -288,13 +281,6 @@
         "height": 1080,
         "iso_639_1": null,
         "file_path": "/icmmSD4vTTDKOq2vvdulafOGw93.jpg",
-        "width": 1920
-      },
-      {
-        "aspect_ratio": 1.778,
-        "height": 1080,
-        "iso_639_1": "en",
-        "file_path": "/text-en.jpg",
         "width": 1920
       },
       {
@@ -390,43 +376,7 @@
       }
     ],
     "logos": [],
-    "posters": [
-      {
-        "aspect_ratio": 0.667,
-        "height": 3000,
-        "iso_639_1": "en",
-        "file_path": "/poster-en.jpg",
-        "width": 2000
-      },
-      {
-        "aspect_ratio": 0.667,
-        "height": 3000,
-        "iso_639_1": null,
-        "file_path": "/iLWzJxatuwwMT76dtMuwh3FEp2X.jpg",
-        "width": 2000
-      },
-      {
-        "aspect_ratio": 0.667,
-        "height": 3000,
-        "iso_639_1": "ru",
-        "file_path": "/poster-ru.jpg",
-        "width": 2000
-      },
-      {
-        "aspect_ratio": 0.667,
-        "height": 3000,
-        "iso_639_1": "ru",
-        "file_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
-        "width": 2000
-      },
-      {
-        "aspect_ratio": 0.667,
-        "height": 3000,
-        "iso_639_1": null,
-        "file_path": "/cz2tKU9d9thHwgu2NvT4eDrf0vD.jpg",
-        "width": 2000
-      }
-    ]
+    "posters": []
   },
   "videos": {
     "results": [

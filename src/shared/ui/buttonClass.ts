@@ -20,13 +20,13 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
   );
 }
 
-/** Плашка корзины, стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
+/** Плашка стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
 export const TOOL = 'glass rounded-xl';
 
 /** Кнопка-значок на такой плашке, 40 px. */
 export const ICON_BUTTON = cx(
   TOOL,
-  'flex h-10 min-w-10 flex-none items-center justify-center active:scale-[0.97] motion-safe:transition-transform',
+  'flex size-10 flex-none items-center justify-center active:scale-[0.97] motion-safe:transition-transform',
 );
 
 /** Подложка переключателя, несколько кнопок рядом: одна плашка без рамки ({@link segmentClass}). */

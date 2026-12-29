@@ -41,11 +41,7 @@ export interface MemoryFile {
   date: string;
   /** Записи IMDb по номеру TMDB: фильмы (movie) и сериалы (tv) он нумерует отдельно. */
   titles: Record<Media, PackedTitles>;
-  /**
-   * «Оскары» с категориями. В файле, собранном до 26.12.2026, — только числа: номер фильма
-   * на TMDB → [победы, номинации].
-   */
-  oscars: PrizesFile | Record<string, [number, number]>;
+  oscars?: PrizesFile;
   /** «Золотые глобусы»; в файле, собранном до 24.12.2026, их нет. */
   globes?: PrizesFile;
   /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
@@ -68,8 +64,8 @@ export interface Memory {
    * номинации. Отдельно от `title`: у короткометражки «Оскары» есть, а строки нет.
    */
   awards(title: Title): readonly Award[];
-  /** Награды человека по его номеру IMDb («nm0000401»): по одной, победы первыми. */
-  personAwards(imdb: string): PersonAward[];
+  /** Награды человека по его номеру TMDB: по одной, победы первыми. */
+  personAwards(tmdb: number): PersonAward[];
   /** По 250 лучших каждого типа и всех вместе («Всё»), лучшие первыми, записями каталога. */
   tops: Record<KindFilter, Item[]>;
   /** Место записи в топе по её полному id, первое — 1; null — её там нет. */
@@ -83,7 +79,7 @@ function isFile(raw: unknown): raw is MemoryFile {
   if (!isRecord(raw) || raw.v !== 3 || typeof raw.date !== 'string') {
     return false;
   }
-  const { titles, oscars, tops } = raw;
+  const { titles, tops } = raw;
   const isPacked = (p: unknown) =>
     isRecord(p) &&
     typeof p.ids === 'string' &&
@@ -93,7 +89,6 @@ function isFile(raw: unknown): raw is MemoryFile {
     isRecord(titles) &&
     isPacked(titles.movie) &&
     isPacked(titles.tv) &&
-    isRecord(oscars) &&
     isRecord(tops) &&
     KINDS.every((k) => Array.isArray(tops[k])) &&
     Array.isArray(tops.all)
@@ -131,18 +126,6 @@ function personPrizes(
   });
 }
 
-/** «Оскары» прежнего файла, без категорий: он лежит на устройстве, пока не придёт новый. */
-function oscarCount(
-  file: Record<string, [number, number]>,
-  title: Title,
-): Award | null {
-  const [won, noms] = (title.media === 'movie' && file[title.tmdb]) || [0, 0];
-  return won || noms ? toAward('oscar', won > 0, won || noms) : null;
-}
-
-const hasCategories = (file: MemoryFile['oscars']): file is PrizesFile =>
-  'cats' in file;
-
 const toRecord = (e: TopEntry, kind: Kind): Item => {
   const media = mediaOf(kind);
   return {
@@ -157,26 +140,27 @@ const toRecord = (e: TopEntry, kind: Kind): Item => {
   };
 };
 
-/** Награды людей трёх премий; нужны только странице человека. */
-type People = Partial<Record<AwardName, PrizesFile['people']>>;
+/** Награды людей трёх премий; нужны, только где показывают людей. */
+type People = Partial<Record<AwardName, PrizesFile['persons']>>;
 /** Остальное, кроме строк записей: премии без людей и топы. */
 type Rest = Pick<MemoryFile, 'oscars' | 'globes' | 'emmys' | 'tops'>;
 
 /**
  * Память, как её держит устройство: файл разбирается один раз, когда приходит (раз в месяц), а
  * каждый старт читает готовое. Столбцы записей — массивами чисел: их браузер отдаёт копией
- * байтов. Премии и топы — текстом JSON, люди — отдельным: его читает первая страница человека.
+ * байтов. Премии и топы — текстом JSON, люди — отдельным: его читает первая страница, где они
+ * есть.
  */
 export interface DeviceMemory {
   /** Растёт, когда меняется этот вид или то, что кладёт в него `packMemory`. */
-  v: 1;
+  v: 2;
   tables: Record<Media, TitleTable>;
   rest: string;
   people: string;
 }
 
 export const isDeviceMemory = (m: unknown): m is DeviceMemory =>
-  isRecord(m) && m.v === 1;
+  isRecord(m) && m.v === 2;
 
 const withoutPeople = (file: PrizesFile | undefined) =>
   file && { cats: file.cats, titles: file.titles };
@@ -185,20 +169,19 @@ const withoutPeople = (file: PrizesFile | undefined) =>
 export function packMemory(raw: unknown): DeviceMemory | null {
   if (!isFile(raw)) return null;
   const { titles, oscars, globes, emmys, tops } = raw;
-  const known = hasCategories(oscars) ? oscars : undefined;
   const rest: Rest = {
-    oscars: known ? withoutPeople(known)! : oscars,
+    oscars: withoutPeople(oscars),
     globes: withoutPeople(globes),
     emmys: withoutPeople(emmys),
     tops,
   };
   const people: People = {
-    oscar: known?.people,
-    globe: globes?.people,
-    emmy: emmys?.people,
+    oscar: oscars?.persons,
+    globe: globes?.persons,
+    emmy: emmys?.persons,
   };
   return {
-    v: 1,
+    v: 2,
     tables: { movie: unpackTitles(titles.movie), tv: unpackTitles(titles.tv) },
     rest: JSON.stringify(rest),
     people: JSON.stringify(people),
@@ -216,7 +199,6 @@ export function openMemory(device: DeviceMemory): Memory {
   const { tables } = device;
   const raw = JSON.parse(device.rest) as Rest;
   let people: People | undefined;
-  const oscars = raw.oscars;
   const four = Object.fromEntries(
     KINDS.map((k) => [k, raw.tops[k].map((e) => toRecord(e, k))]),
   ) as Record<Kind, Item[]>;
@@ -235,27 +217,19 @@ export function openMemory(device: DeviceMemory): Memory {
     title: (title) => readRow(tables[title.media], title.tmdb),
     awards(title) {
       return [
-        hasCategories(oscars)
-          ? prizeOf('oscar', oscars, title)
-          : oscarCount(oscars, title),
+        prizeOf('oscar', raw.oscars, title),
         prizeOf('emmy', raw.emmys, title),
         prizeOf('globe', raw.globes, title),
       ].filter((a) => a !== null);
     },
-    personAwards(imdb) {
-      const nm = Number(/^nm(\d+)$/.exec(imdb)?.[1]);
-      if (!nm) return [];
+    personAwards(tmdb) {
       const { oscar, emmy, globe } = (people ??= JSON.parse(
         device.people,
       ) as People);
       return sortPersonAwards([
-        ...personPrizes(
-          'oscar',
-          hasCategories(oscars) ? oscars : undefined,
-          oscar?.[nm],
-        ),
-        ...personPrizes('emmy', raw.emmys, emmy?.[nm]),
-        ...personPrizes('globe', raw.globes, globe?.[nm]),
+        ...personPrizes('oscar', raw.oscars, oscar?.[tmdb]),
+        ...personPrizes('emmy', raw.emmys, emmy?.[tmdb]),
+        ...personPrizes('globe', raw.globes, globe?.[tmdb]),
       ]);
     },
     tops,

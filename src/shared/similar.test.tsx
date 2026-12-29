@@ -6,7 +6,7 @@ import { ServicesProvider } from '../app/context';
 import collection2344 from '../backend/fixtures/tmdb/collection-2344.json';
 import movie603 from '../backend/fixtures/tmdb/movie-603.json';
 import { createTestServices, TEST_CFG } from '../test/renderApp';
-import { fix, removeItem, setStatus } from './domain/catalog';
+import { fix, leaveList, setStatus } from './domain/catalog';
 import type { Catalog, Item } from './domain/types';
 import { useMemory } from './memory/queries';
 import { useSimilar, useSimilarList } from './similar';
@@ -64,11 +64,14 @@ it('a title saved from «Похожее» keeps its place until the window opens
   ]);
 });
 
-it('an own title removed from «Похожее» keeps its place', async () => {
+it('an own title taken out of its list from «Похожее» keeps its place', async () => {
   const { services, open } = await setup();
   const shown = open();
   act(() =>
-    services.catalog.change(removeItem('movie:550'), 'Убрано: Бойцовский клуб'),
+    services.catalog.change(
+      leaveList('movie:550', 'liked'),
+      'Убрано: Бойцовский клуб',
+    ),
   );
   expect(shown()).toEqual([
     [280, null],
