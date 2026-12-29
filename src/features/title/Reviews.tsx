@@ -225,16 +225,23 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
       // Не `hidden`: фокус встаёт на «Закрыть», пока панель ещё за краем, и браузер прокрутил
       // бы к ней лист — вместо выезда рывок.
       className="side-sheet justify-end! overflow-visible!"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
     >
+      {/* Щелчок мимо ловит слой под панелью, а не сам лист: выделение, начатое в тексте и
+          отпущенное за краем, браузер отдаёт листу. Второй щелчок двойного по «Рецензии»
+          приходится сюда же. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0"
+        onClick={(e) => {
+          if (e.detail < 2) close();
+        }}
+      />
       {/* `overscroll`: на Android потянуть вниз у самого верха — перезагрузить страницу, и
           рецензии пришлось бы спрашивать заново. */}
       {/* Ширина — чтобы в строке было около 60 знаков при обоих кеглях. */}
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="side-panel h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px]">
+      <div className="side-panel relative h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px]">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
             {/* Число тише, чем у списков: оно не про свой каталог. */}

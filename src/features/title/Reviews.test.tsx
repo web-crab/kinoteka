@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
@@ -160,4 +166,20 @@ it('what has come stays after a failed «Ещё»: opening again asks nothing', 
   await act(() => new Promise((done) => setTimeout(done, 50)));
   expect(find).toHaveBeenCalledTimes(1);
   expect(reviews).toHaveBeenCalledTimes(2);
+});
+
+it('a click past the panel closes it, the end of a selection or of a double click does not', async () => {
+  const { user, router } = await open();
+  await user.click(await openButton());
+  const dialog = await panel();
+  const past = dialog.firstElementChild!;
+  // Текст выделяли и отпустили мышь за краем: браузер шлёт щелчок общему предку, самому листу.
+  fireEvent.click(dialog);
+  // Второй щелчок двойного по «Рецензии».
+  fireEvent.click(past, { detail: 2 });
+  expect(router.state.location.pathname).toBe('/movie/603/reviews');
+  fireEvent.click(past, { detail: 1 });
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/movie/603'),
+  );
 });
