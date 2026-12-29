@@ -206,15 +206,6 @@ export function VirtualGrid<T>(props: Props<T>) {
     look(next, window.scrollY, (set) => set());
   });
 
-  // Сетка раскрылась на открытой странице выше того, что на экране (свои записи в поиске):
-  // браузер держит видное и уводит страницу вниз. Возвращаем туда, где её застала отрисовка.
-  // Один раз: у страницы, показанной снова, место ставит `Kept`.
-  const opened = useRef<number | null>(last.y);
-  useLayoutEffect(() => {
-    if (opened.current === null) return;
-    window.scrollTo(0, opened.current);
-    opened.current = null;
-  }, []);
   // До отрисовки: новый список, новая раскладка; потом — всё, что меняет размер. Не на каждой
   // прокрутке: каждое измерение раскладывает страницу.
   useLayoutEffect(() => measure(), [items, geo]);
