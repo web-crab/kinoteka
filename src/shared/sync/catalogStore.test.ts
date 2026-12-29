@@ -1,12 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
-import {
-  addTag,
-  fix,
-  leaveList,
-  setStatus,
-  toggleTag,
-} from '../domain/catalog';
+import { addTag, fix, leaveList, setStatus, dropTag } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient, type Pulled } from '../github/client';
 import { createKv, type Kv } from '../storage/kv';
@@ -699,7 +693,7 @@ describe('reopened', () => {
     const { store: closed, kv } = setup({ saved: catalog(), remote });
     closed.change(addTag('movie:603', 'мой'), 'm1');
     await closed.idle();
-    remote.writeElsewhere(toggleTag('movie:603', 'мой', false));
+    remote.writeElsewhere(dropTag('movie:603', 'мой'));
     const { store } = reopen(kv, remote);
     await store.refresh();
     expect(remote.pushes).toHaveLength(1);
@@ -756,7 +750,7 @@ describe('reopened', () => {
     const { store } = reopen(kv, null);
     expect(tagsOf(store.get().catalog, 'movie:603')).toContain('мой');
     expect(store.get().unsaved).toBe(0);
-    store.change(toggleTag('movie:603', 'мой', false), 'm2');
+    store.change(dropTag('movie:603', 'мой'), 'm2');
     const { store: again } = reopen(kv, null);
     expect(tagsOf(again.get().catalog, 'movie:603')).not.toContain('мой');
   });
@@ -773,7 +767,7 @@ describe('reopened', () => {
     hold.resolve();
     await store.idle();
     expect(store.get().unsaved).toBe(0);
-    store.change(toggleTag('movie:603', 'мой', false), 'm2');
+    store.change(dropTag('movie:603', 'мой'), 'm2');
     const { store: next } = reopen(kv, null);
     expect(tagsOf(next.get().catalog, 'movie:603')).not.toContain('мой');
   });
@@ -871,7 +865,7 @@ describe('two tabs', () => {
     await first.idle();
     const { store: second } = reopen(kv, remote);
     await second.idle();
-    second.change(toggleTag('movie:603', 'мой', false), 'm2');
+    second.change(dropTag('movie:603', 'мой'), 'm2');
     await second.idle();
     first.retry();
     await first.idle();

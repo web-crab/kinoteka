@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
-import { toggleTag } from '../shared/domain/catalog';
+import { addTag } from '../shared/domain/catalog';
 import type { Cfg } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createServices } from './services';
@@ -110,12 +110,12 @@ describe('createServices', () => {
 
   it('switching config switches the catalog remote', async () => {
     const { services } = fakeServices();
-    services.catalog.change(toggleTag('movie:603', 'x', true), '+#x: Матрица');
+    services.catalog.change(addTag('movie:603', 'x'), '+#x: Матрица');
     await services.catalog.idle();
     expect(services.backend).toMatchObject({ mode: 'fake' });
     expect(services.toasts.get()).toBeNull();
     services.config.set((c) => ({ ...c, gh: '' }));
-    services.catalog.change(toggleTag('movie:603', 'y', true), '+#y: Матрица');
+    services.catalog.change(addTag('movie:603', 'y'), '+#y: Матрица');
     expect(services.toasts.get()?.text).toBe(
       'Сохранено только на этом устройстве — добавьте токен GitHub в настройках',
     );

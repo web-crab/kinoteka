@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import searchFixture from '../../backend/fixtures/tmdb/search.json';
-import { toggleTag } from '../../shared/domain/catalog';
+import { dropTag } from '../../shared/domain/catalog';
 import { searchResults } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
 import { expectPlaceholder } from '../../test/photo';
@@ -118,7 +118,7 @@ it("out of the catalog without TMDB's answer, a title keeps its name and lists a
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   act(() => {
     for (const tag of ['пересмотреть', 'с друзьями']) {
-      services.catalog.change(toggleTag('movie:550', tag, false), '');
+      services.catalog.change(dropTag('movie:550', tag), '');
     }
   });
   expect(itemOf(services, 'movie:550')).toBeUndefined();

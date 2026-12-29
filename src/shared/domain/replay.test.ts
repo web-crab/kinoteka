@@ -12,7 +12,7 @@ import {
   setFollow,
   setStatus,
   tagNew,
-  toggleTag,
+  dropTag,
 } from './catalog';
 import { changesOf, replay, type Changes } from './replay';
 import { setRezka } from './rezka';
@@ -58,7 +58,7 @@ describe('a change read back from the device', () => {
     ['a title with tags out of its list', leaveList('movie:603', 'liked')],
     ['a new tag on a title', addTag('movie:603', 'новый')],
     ['a new title with a tag only', tagNew(dune, 'новый', at)],
-    ['a tag taken off', toggleTag('movie:550', 'пересмотреть', false)],
+    ['a tag taken off', dropTag('movie:550', 'пересмотреть')],
     ['an empty tag', createTag('пустой')],
     ['a tag renamed', renameTag('с друзьями', 'вместе')],
     ['two tags made one', renameTag('пересмотреть', 'с друзьями')],
@@ -157,7 +157,7 @@ describe('over what another device did meanwhile', () => {
   it('the last tag taken off here: a title in no list stays if it got a list or a tag there', () => {
     const tagged = after(catalog(), tagNew(dune, 'мой', earlier));
     const off = replay(
-      changesOf(tagged, after(tagged, toggleTag(dune.id, 'мой', false))),
+      changesOf(tagged, after(tagged, dropTag(dune.id, 'мой'))),
       at,
     );
     const left = (...theirs: Recipe[]) =>
@@ -178,7 +178,7 @@ describe('over what another device did meanwhile', () => {
 
   it('out of its list here, its last tag taken off there: nothing holds the title', () => {
     const c = both(
-      [toggleTag('movie:603', 'пересмотреть', false)],
+      [dropTag('movie:603', 'пересмотреть')],
       leaveList('movie:603', 'liked'),
     );
     expect(itemOf(c, 'movie:603')).toBeUndefined();
@@ -198,11 +198,8 @@ describe('over what another device did meanwhile', () => {
 
   it('tags of a title: put on and taken off here and there', () => {
     const c = both(
-      [
-        toggleTag('movie:550', 'пересмотреть', false),
-        addTag('movie:550', 'чужой'),
-      ],
-      toggleTag('movie:550', 'с друзьями', false),
+      [dropTag('movie:550', 'пересмотреть'), addTag('movie:550', 'чужой')],
+      dropTag('movie:550', 'с друзьями'),
       addTag('movie:550', 'мой'),
     );
     expect(itemOf(c, 'movie:550')!.tags).toEqual(['чужой', 'мой']);

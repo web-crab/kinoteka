@@ -16,7 +16,7 @@ import {
   setFollow,
   setStatus,
   tagNew,
-  toggleTag,
+  dropTag,
 } from './catalog';
 import type { Catalog, Item } from './types';
 
@@ -188,23 +188,18 @@ describe('recipes', () => {
       items: [{ ...matrix, status: 'later', updated: 'U', tags: ['a'] }],
       tags: ['a', 'b'],
     };
-    toggleTag('movie:603', 'b', true)(c);
-    toggleTag('movie:603', 'a', false)(c);
+    addTag('movie:603', 'b')(c);
+    dropTag('movie:603', 'a')(c);
     addTag('movie:603', 'new')(c);
     renameTag('new', 'b')(c);
     deleteTag('b')(c);
     expect(c.items[0]).toMatchObject({ updated: 'U', tags: [] });
   });
 
-  it('toggleTag adds the tag to the end and removes it', () => {
+  it('dropTag takes only this tag off the title', () => {
     const c: Catalog = { items: [{ ...matrix, tags: ['b', 'a'] }], tags: [] };
-    toggleTag('movie:603', 'b', true)(c);
-    expect(c.items[0]!.tags).toEqual(['a', 'b']);
-    toggleTag('movie:603', 'a', false)(c);
+    dropTag('movie:603', 'a')(c);
     expect(c.items[0]!.tags).toEqual(['b']);
-    const bare: Catalog = { items: [{ ...arcane }], tags: [] };
-    toggleTag('tv:94605', 'x', true)(bare);
-    expect(bare.items[0]!.tags).toEqual(['x']);
   });
 
   it('addTag puts a new tag into c.tags and moves it to the end of the item tags', () => {
@@ -234,9 +229,9 @@ describe('recipes', () => {
       ],
       tags: [],
     };
-    toggleTag('movie:603', 'a', false)(c);
+    dropTag('movie:603', 'a')(c);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
-    toggleTag('movie:603', 'b', false)(c);
+    dropTag('movie:603', 'b')(c);
     expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
     expect(allTags(c)).toEqual(['a', 'b', 'c']);
   });
@@ -334,10 +329,10 @@ describe('recipes', () => {
       tags: ['a', 'b'],
     });
     const c = start();
-    toggleTag('movie:603', 'a', false)(c);
+    dropTag('movie:603', 'a')(c);
     expect(c.items.map((i) => i.id)).toEqual(['movie:603', 'tv:94605']);
-    toggleTag('movie:603', 'b', false)(c);
-    toggleTag('tv:94605', 'a', false)(c);
+    dropTag('movie:603', 'b')(c);
+    dropTag('tv:94605', 'a')(c);
     expect(c.items.map((i) => i.id)).toEqual(['tv:94605']);
     expect(allTags(c)).toEqual(['a', 'b']);
     const d = start();

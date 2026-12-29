@@ -190,13 +190,12 @@ export function createTag(tag: string): Recipe {
   };
 }
 
-export function toggleTag(id: string, tag: string, on: boolean): Recipe {
+export function dropTag(id: string, tag: string): Recipe {
   return (c) => {
     const x = find(c, id);
     if (!x) return;
     keepTags(c);
     x.tags = (x.tags ?? []).filter((t) => t !== tag);
-    if (on) x.tags.push(tag);
     if (!held(x)) c.items = c.items.filter((i) => i !== x);
   };
 }

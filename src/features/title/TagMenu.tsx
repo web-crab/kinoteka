@@ -8,7 +8,7 @@ import {
   commitMessage,
   findTag,
   tagNew,
-  toggleTag,
+  dropTag,
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
@@ -74,7 +74,7 @@ export function TagMenu(props: {
     if (!mine.includes(tag)) put(tag);
     else {
       services.catalog.change(
-        toggleTag(base.id, tag, false),
+        dropTag(base.id, tag),
         commitMessage.tag(false, tag, base.title),
       );
     }
