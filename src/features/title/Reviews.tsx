@@ -1,12 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import {
-  MessageSquareText,
-  Minus,
-  ThumbsDown,
-  ThumbsUp,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { MessageSquareText, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { STAY, useClose } from '../../app/pages';
 import { plural } from '../../shared/domain/titleMeta';
@@ -17,12 +10,10 @@ import {
   useHasReviews,
   useReviews,
   type Review,
-  type ReviewsPage,
   type ReviewsTrouble,
 } from '../../shared/reviews';
 import { Button } from '../../shared/ui/Button';
 import { ICON_BUTTON } from '../../shared/ui/buttonClass';
-import { EmptyState } from '../../shared/ui/EmptyState';
 import { CHIP } from '../../shared/ui/OutLink';
 import { Sheet } from './Sheet';
 
@@ -54,25 +45,21 @@ export function ReviewsButton(props: { media: Media; id: number }) {
   );
 }
 
-const TONES: Record<
-  NonNullable<Review['tone']>,
-  { name: string; icon: LucideIcon }
-> = {
-  good: { name: 'Хвалит', icon: ThumbsUp },
-  bad: { name: 'Ругает', icon: ThumbsDown },
-  even: { name: 'Нейтрально', icon: Minus },
+const TONES: Record<NonNullable<Review['tone']>, string> = {
+  good: 'Хвалит',
+  bad: 'Ругает',
+  even: 'Нейтрально',
 };
 
-/** Длиннее этого, в знаках, рецензия показана началом: строк восемь на компьютере. */
-const LONG = 420;
+/** Длиннее этого, в знаках, рецензия показана началом: строк пять на компьютере. */
+const LONG = 280;
 
 function ReviewCard(props: { review: Review }) {
-  const { tone, title, text, author, date, useful, votes } = props.review;
+  const { tone, title, text, author, year } = props.review;
   const [open, setOpen] = useState(false);
   // Первая из новых встаёт на место «Ещё», на которой был фокус.
   const ref = usePageFocus<HTMLElement>();
   const name = useId();
-  const mark = tone && TONES[tone];
   const long = text.length > LONG;
   return (
     <article
@@ -80,26 +67,21 @@ function ReviewCard(props: { review: Review }) {
       // У короткой кнопки нет: без остановки на ней самой пульт терял бы место в списке.
       tabIndex={long ? -1 : 0}
       aria-labelledby={name}
-      className="border-mauve-800 py-5 outline-offset-4 not-first:border-t"
+      className={cx(
+        'border-mauve-800 pt-5 outline-offset-4 not-first:border-t',
+        long ? 'pb-2' : 'pb-5',
+      )}
     >
-      <div className="flex items-center gap-1.5 text-sm font-medium text-mauve-400">
-        {mark && (
-          <>
-            <mark.icon size={14} strokeWidth={2.2} aria-hidden="true" />
-            <span className="text-mauve-200">{mark.name}</span>
-          </>
-        )}
-        {votes > 0 && (
-          <span className="ml-auto tabular-nums">
-            Полезно: {useful} из {votes}
-          </span>
-        )}
+      <div id={name} className="flex gap-4 text-sm text-mauve-400">
+        {tone && (
+          <span className="font-medium text-mauve-200">{TONES[tone]}</span>
+        )}{' '}
+        <span className="ml-auto min-w-0 truncate">
+          {[author, year].filter(Boolean).join(', ')}
+        </span>
       </div>
       {title && (
-        <h3
-          id={name}
-          className="m-0 mt-2 text-base leading-snug font-semibold text-mauve-50 2xl:text-lg 2xl:leading-snug"
-        >
+        <h3 className="m-0 mt-2 text-base leading-snug font-semibold text-mauve-50 2xl:text-lg 2xl:leading-snug">
           {title}
         </h3>
       )}
@@ -107,7 +89,7 @@ function ReviewCard(props: { review: Review }) {
       <p
         className={cx(
           'm-0 mt-2 text-base leading-relaxed text-mauve-100 2xl:text-lg 2xl:leading-relaxed',
-          long && !open ? 'line-clamp-8' : 'whitespace-pre-line',
+          long && !open ? 'line-clamp-5' : 'whitespace-pre-line',
         )}
       >
         {text}
@@ -140,25 +122,9 @@ function ReviewCard(props: { review: Review }) {
           </button>
         </div>
       )}
-      <p
-        id={title ? undefined : name}
-        className={cx('m-0 text-sm text-mauve-400', long ? 'mt-1' : 'mt-2')}
-      >
-        {[author, date].filter(Boolean).join(', ')}
-      </p>
     </article>
   );
 }
-
-/** «264 хвалят, 25 ругают, 30 нейтральных»; чего нет, о том ни слова. */
-const summary = ({ good, bad, even }: ReviewsPage): string =>
-  [
-    good && plural(good, 'хвалит', 'хвалят', 'хвалят'),
-    bad && plural(bad, 'ругает', 'ругают', 'ругают'),
-    even && plural(even, 'нейтральная', 'нейтральные', 'нейтральных'),
-  ]
-    .filter(Boolean)
-    .join(', ');
 
 /** Что не вышло и что делать. Нажатой кнопки могло не стать, тогда фокус здесь. */
 function TroubleText(props: { trouble: ReviewsTrouble }) {
@@ -214,32 +180,23 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
         <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="min-w-0 flex-1">
             <h2 className="m-0 text-xl leading-tight font-semibold text-mauve-50">
-              Рецензии
-              {page && page.total > 0 && (
-                <span className="font-medium text-mauve-400 tabular-nums">
-                  {' '}
-                  {page.total}
-                </span>
-              )}
+              Рецензии Кинопоиска
             </h2>
             {/* На телефоне страницы фильма под панелью не видно. */}
             {name && (
               <p className="m-0 mt-1 truncate text-sm text-mauve-200 sm:hidden">
-                «{name}» на Кинопоиске
+                {name}
               </p>
             )}
             <p
               role="status"
               className="m-0 mt-1 min-h-5 text-sm text-mauve-400 tabular-nums"
             >
-              {page
-                ? page.total > 0 && (
-                    <>
-                      <span className="max-sm:hidden">Кинопоиск: </span>
-                      {summary(page)}
-                    </>
-                  )
-                : !trouble && 'Спрашиваем Кинопоиск…'}
+              {!page
+                ? !trouble && 'Спрашиваем Кинопоиск…'
+                : list.length === 0
+                  ? 'Об этом пока не писали'
+                  : `${plural(page.good, 'хвалит', 'хвалят', 'хвалят')}, ${plural(page.bad, 'ругает', 'ругают', 'ругают')}`}
             </p>
           </div>
           <button
@@ -252,11 +209,9 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           </button>
         </header>
         <div className="px-4 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-6">
-          <div>
-            {list.map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
+          {list.map((review) => (
+            <ReviewCard key={review.id} review={review} />
+          ))}
           {(trouble || more) && (
             <div className="flex min-h-11 items-center gap-4 py-5">
               {trouble && <TroubleText trouble={trouble} />}
@@ -278,11 +233,6 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
                 </Button>
               )}
             </div>
-          )}
-          {page && !trouble && !more && list.length === 0 && (
-            <EmptyState title="Рецензий нет">
-              На Кинопоиске об этом пока не писали.
-            </EmptyState>
           )}
         </div>
       </div>

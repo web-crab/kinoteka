@@ -151,10 +151,13 @@ test('the remote goes from the opened reviews down into them and reads one witho
   await page.getByRole('button', { name: 'Рецензии' }).focus();
   await page.keyboard.press('Enter');
   const panel = page.getByRole('dialog', { name: 'Рецензии' });
-  await expect(panel.getByRole('button', { name: 'Закрыть' })).toBeFocused();
+  const cross = panel.getByRole('button', { name: 'Закрыть' });
+  await expect(cross).toBeFocused();
   // Прокрученный к «Закрыть» лист показывал бы рывок вместо выезда.
   expect(await panel.evaluate((sheet) => sheet.scrollLeft)).toBe(0);
   await expect(panel.getByRole('article').first()).toBeVisible();
+  // Выехала целиком: пока едет, под стрелкой ничего нет.
+  await expect(cross).toBeInViewport({ ratio: 1 });
 
   await page.keyboard.press('ArrowDown');
   const first = panel.getByRole('article').first();
@@ -165,10 +168,15 @@ test('the remote goes from the opened reviews down into them and reads one witho
   const collapse = first.getByRole('button', { name: 'Свернуть' });
   await expect(collapse).toBeFocused();
   await expect(collapse).toBeInViewport({ ratio: 1 });
-  // Дочитали — дальше следующая, а не крестик.
-  for (let i = 0; i < 60; i++) {
-    if (!(await collapse.evaluate((b) => b === document.activeElement))) break;
+  // Дальше — остальные, и короткие без кнопки, до конца списка; на крестик не возвращает.
+  const more = panel.getByRole('button', { name: 'Ещё' });
+  for (
+    let i = 0;
+    i < 60 && !(await more.and(page.locator(':focus')).count());
+    i++
+  ) {
     await page.keyboard.press('ArrowDown');
+    await expect(cross).not.toBeFocused();
   }
-  await expect(panel.locator('article').nth(1)).toBeFocused();
+  await expect(more).toBeFocused();
 });

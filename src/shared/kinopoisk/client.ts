@@ -12,11 +12,9 @@ export interface RawReview {
 }
 
 export interface RawReviews {
-  total?: number;
   totalPages?: number;
   totalPositiveReviews?: number;
   totalNegativeReviews?: number;
-  totalNeutralReviews?: number;
   items?: RawReview[];
 }
 

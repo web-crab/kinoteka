@@ -16,28 +16,22 @@ const raw = {
 it('a review as the panel shows it, and where the next page is', () => {
   expect(
     mapReviews(301, 1, {
-      total: 45,
       totalPages: 3,
       totalPositiveReviews: 30,
       totalNegativeReviews: 10,
-      totalNeutralReviews: 5,
       items: [raw],
     }),
   ).toEqual({
-    total: 45,
     good: 30,
     bad: 10,
-    even: 5,
     list: [
       {
         id: 7,
         tone: 'good',
-        date: '5 сентября 2010',
+        year: '2010',
         author: 'Зритель',
         title: 'Заголовок',
         text: 'Первый абзац.\n\nВторой.',
-        useful: 122,
-        votes: 134,
       },
     ],
     next: { id: 301, page: 2 },

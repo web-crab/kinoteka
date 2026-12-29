@@ -64,7 +64,7 @@ export function SettingsPage() {
         {signedIn && (
           <Field
             label="Ключ Кинопоиска"
-            hint="Со страницы kinopoiskapiunofficial.tech: на странице фильма появятся рецензии. Пусто — их нет. Хранится вместе с кинотекой: один на всех устройствах"
+            hint="С сайта kinopoiskapiunofficial.tech, чтобы читать рецензии на странице фильма. Хранится вместе с кинотекой: один на всех устройствах"
             type="password"
             autoComplete="off"
             spellCheck={false}
