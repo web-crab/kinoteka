@@ -190,6 +190,7 @@ describe('waiting', () => {
         news: { now: season },
         fresh: true,
         lead: true,
+        out: true,
       },
     ]);
   });
@@ -210,7 +211,7 @@ describe('waiting', () => {
     expect(ids([film({ status: 'later', follow: false })], titles)).toEqual([]);
   });
 
-  it('puts the fresh first, then the dated, then the rest', () => {
+  it('puts the fresh first, then the rest that is out, the dated, the undated', () => {
     const items = [1, 2, 3, 4, 5, 6].map((n) =>
       series(n, { seen: '2026-12-10' }),
     );
@@ -225,10 +226,10 @@ describe('waiting', () => {
     expect(ids(items, titles)).toEqual([
       'tv:5',
       'tv:3',
+      'tv:6',
       'tv:4',
       'tv:2',
       'tv:1',
-      'tv:6',
     ]);
   });
 
@@ -236,7 +237,23 @@ describe('waiting', () => {
     const record = series(1);
     const news: News = { now: out('2026-12-24') };
     expect(waiting([record], { 'tv:1': news })).toEqual([
-      { item: record, news, fresh: true, lead: true },
+      { item: record, news, fresh: true, lead: true, out: true },
+    ]);
+  });
+
+  it('counts as out what is new or has nothing ahead', () => {
+    const items = [1, 2, 3, 4].map((n) => series(n, { seen: '2026-12-10' }));
+    const titles: Record<string, News> = {
+      'tv:1': { now: out('2026-12-20'), ...next('2027-03-01') },
+      'tv:2': { now: out('2026-12-01') },
+      'tv:3': { now: out('2026-12-01'), ...next('2027-01-01') },
+      'tv:4': { now: out('2026-12-01'), ...later },
+    };
+    expect(waiting(items, titles).map((w) => [w.item.id, w.out])).toEqual([
+      ['tv:1', true],
+      ['tv:2', true],
+      ['tv:3', false],
+      ['tv:4', false],
     ]);
   });
 });

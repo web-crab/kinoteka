@@ -68,24 +68,26 @@ export interface Waiting {
   fresh: boolean;
   /** Стоит среди новых: новое или было новым, когда список открыли (`held`). */
   lead: boolean;
+  /** Уже вышло: стоит среди новых, или впереди у записи ничего нет. */
+  out: boolean;
 }
 
-/** Новое — первым, за ним всё с датой, потом остальное. */
-const rank = ({ lead, news }: Waiting): number =>
-  lead ? 0 : news.next ? 1 : 2;
+/** Вышедшее — первым, новое впереди увиденного; за ним всё с датой, потом без даты. */
+const rank = ({ lead, out, news }: Waiting): number =>
+  lead ? 0 : out ? 1 : news.next ? 2 : 3;
 
-/** Внутри новых свежее выше, внутри дат ближайшее выше. */
+/** Внутри вышедшего свежее выше, внутри дат ближайшее выше. */
 function order(a: Waiting, b: Waiting): number {
   const group = rank(a) - rank(b);
   if (group) return group;
-  if (a.lead) {
+  if (a.out) {
     return (b.news.now?.day ?? '').localeCompare(a.news.now?.day ?? '');
   }
   return a.news.next?.day.localeCompare(b.news.next!.day) ?? 0;
 }
 
 /**
- * Список «Ждётся»: новое (свежее выше), с датой (ближайшее выше), без даты. `held` — что было
+ * Список «Ждётся»: вышедшее (новое, потом увиденное), с датой (ближайшее выше), без даты. `held` — что было
  * новым, когда список открыли: увиденное с тех пор остаётся на месте.
  */
 export function waiting(
@@ -99,7 +101,9 @@ export function waiting(
       const news = newsFor(item, filed);
       if (!news || !hasNews(news) || !follows(item, awaited(filed))) return [];
       const fresh = isNew(item, news);
-      return [{ item, news, fresh, lead: fresh || !!held?.has(item.id) }];
+      const lead = fresh || !!held?.has(item.id);
+      const out = lead || (!!news.now && !news.next && !news.later);
+      return [{ item, news, fresh, lead, out }];
     })
     .sort(order);
 }

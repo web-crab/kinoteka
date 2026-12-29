@@ -48,9 +48,9 @@ describe('the day of an episode', () => {
     expect(longDay('2026-12-30', '2026-01-05')).toBe('30 декабря');
   });
   it('the nearest days in a word, the rest in full', () => {
-    expect(nearDay('2026-12-21', '2026-12-22')).toBe('вчера');
-    expect(nearDay('2026-12-22', '2026-12-22')).toBe('сегодня');
-    expect(nearDay('2026-12-23', '2026-12-22')).toBe('завтра');
+    expect(nearDay('2026-12-21', '2026-12-22')).toBe('Вчера');
+    expect(nearDay('2026-12-22', '2026-12-22')).toBe('Сегодня');
+    expect(nearDay('2026-12-23', '2026-12-22')).toBe('Завтра');
     expect(nearDay('2026-12-24', '2026-12-22')).toBe('24 декабря');
     expect(nearDay('2026-12-20', '2026-12-22')).toBe('20 декабря');
   });

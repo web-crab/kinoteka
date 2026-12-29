@@ -46,7 +46,7 @@ describe('newsText', () => {
       '28 декабря',
     ],
     [next('season', '2027-01-14', { season: 4 }), '4 сезон', '14 января'],
-    [next('cinema', '2026-12-26', { moved: true }), 'В кино', 'завтра'],
+    [next('cinema', '2026-12-26', { moved: true }), 'В кино', 'Завтра'],
     [next('digital', '2027-07-08'), 'В сети', '8 июля 2027'],
   ])('a date ahead: %o', (news, line, day) => {
     expect(newsText(news, false, TODAY)).toEqual({ badge: '', line, day });
@@ -82,7 +82,7 @@ describe('newsText', () => {
     expect(newsText(news, false, TODAY)).toEqual({
       badge: '',
       line: '3 сезон, 5 серия',
-      day: 'вчера',
+      day: 'Вчера',
     });
   });
 

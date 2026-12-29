@@ -86,9 +86,9 @@ export function longDay(day: string, today: string): string {
   return far ? `${text} ${y}` : text;
 }
 
-/** «вчера», «сегодня», «завтра», остальное — `longDay`. */
+/** «Вчера», «Сегодня», «Завтра», остальное — `longDay`. */
 export function nearDay(day: string, today: string): string {
-  const near = ['вчера', 'сегодня', 'завтра'][daysTo(day, today) + 1];
+  const near = ['Вчера', 'Сегодня', 'Завтра'][daysTo(day, today) + 1];
   return near ?? longDay(day, today);
 }
 
