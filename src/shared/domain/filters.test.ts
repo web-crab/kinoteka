@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from './catalog';
-import type { Item } from './types';
 import {
   countByStatus,
-  kindCounts,
   searchCatalog,
   tagLabel,
   tagLists,
@@ -93,40 +91,5 @@ describe('searchCatalog', () => {
       'movie:550',
     ]);
     expect(searchCatalog(items, '   ', 'all')).toEqual([]);
-  });
-});
-
-describe('the types of the search', () => {
-  // Запись TMDB: в каталоге её нет.
-  const tmdb: Item[] = [{ ...items[3]!, id: 'movie:1', title: 'Другой фильм' }];
-
-  it('counts the own matches of the query and the TMDB titles', () => {
-    expect(kindCounts(c, 'друзь', tmdb)).toEqual({
-      all: 3,
-      film: 2,
-      series: 0,
-      cartoon: 1,
-      animseries: 0,
-    });
-  });
-
-  it("a title saved from TMDB's of the search counts once", () => {
-    // До следующего запроса она остаётся среди найденного в TMDB, и поиск по каталогу её тоже находит.
-    const saved = searchCatalog(items, 'друзь', 'all')[0]!;
-    const found = [...tmdb, { ...saved, status: undefined, tags: undefined }];
-    expect(kindCounts(c, 'друзь', found)).toEqual(
-      kindCounts(c, 'друзь', tmdb),
-    );
-  });
-
-  it("on the search's first page: only its recent titles", () => {
-    // «Матрица» из каталога и запись TMDB.
-    const recent = [items[0]!, ...tmdb];
-    expect(kindCounts(c, '', recent)).toMatchObject({
-      all: 2,
-      film: 2,
-      animseries: 0,
-    });
-    expect(kindCounts(c, '', []).all).toBe(0);
   });
 });

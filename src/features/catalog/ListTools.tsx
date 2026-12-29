@@ -17,7 +17,7 @@ import { CHOICE, stops } from '../../shared/lib/walk';
 import { FilterChips } from '../../shared/ui/FilterChips';
 import { Dropdown, MENU_ITEM } from './Dropdown';
 
-// Фильтры и порядок над сеткой: у списков (`ListHead`) и у похожего (`SimilarPage`).
+// Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
 
 /** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
 const orderClass = (open: boolean) =>
@@ -51,7 +51,8 @@ export function OrderMenu(
   } & ToSearch<Order>,
 ) {
   const { order } = props;
-  const orders = ORDERS.map(
+  // Топ пришёл лучшими вперёд: второго порядка с тем же именем в меню нет.
+  const orders = ORDERS.filter(([, name]) => name !== props.first).map(
     ([o, name]) => [o, (o === 'recent' && props.first) || name] as const,
   );
   return (

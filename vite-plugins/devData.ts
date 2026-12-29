@@ -31,6 +31,10 @@ export function devDataDir(root: string): string {
 export const answerFile = (path: string) =>
   `${path.slice(1).replaceAll('/', '-')}.json.gz`;
 
+/** Где в снимке страница трендов недели: в адресе TMDB её номер — параметр. */
+export const trendingPath = (media: string, page: number) =>
+  `/trending/${media}/week${page > 1 ? `/${page}` : ''}`;
+
 /** Что известно о фильме или человеке, чьего полного ответа в снимке нет. */
 export interface Stubs {
   /** «movie/603» → запись, какой она стоит в списках TMDB. */
@@ -163,6 +167,15 @@ export function devAnswers(dir: string) {
       const all = similars.get(asked) ?? similar(asked, read);
       similars.set(asked, all);
       return JSON.stringify(pageOf(all, url.searchParams));
+    }
+    const trending = /^\/trending\/(movie|tv)\/week$/.exec(asked);
+    if (trending) {
+      const media = trending[1]!;
+      const page = Number(url.searchParams.get('page') ?? 1);
+      const file = join(dir, 'tmdb', answerFile(trendingPath(media, page)));
+      if (existsSync(file)) return gunzipSync(await readFile(file));
+      // Снимок собран раньше, чем сайт стал просить эту страницу.
+      return JSON.stringify({ page, results: [] });
     }
     if (!/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked))
       return null;

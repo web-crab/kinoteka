@@ -2,7 +2,6 @@ import { memo, useState } from 'react';
 import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
-import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
@@ -79,8 +78,6 @@ export const TitleCard = memo(function TitleCard(props: {
    * ещё посмотреть. Под указателем и в фокусе светлеет.
    */
   dimSeen?: boolean;
-  /** Зовётся, когда карточка открывает запись: поиск помнит, что открывали. */
-  onOpen?(item: Item): void;
 }) {
   const { card } = props;
   // На постере вопрос «Убрать вместе с тегами?» (`CardCorner`).
@@ -106,7 +103,6 @@ export const TitleCard = memo(function TitleCard(props: {
         current={props.current}
         replace={props.replace}
         className={cx('group relative text-left outline-none', COLUMN)}
-        onOpen={() => props.onOpen?.(item)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span className={cx(CARD_NAME, faded)}>{item.title}</span>{' '}

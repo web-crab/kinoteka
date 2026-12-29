@@ -18,7 +18,7 @@ export function SearchBox() {
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   // Пока печатают, адрес на экране отстаёт от поля на букву: сверяемся с последним, он с
-  // полем вровень. Разошлись они, только когда запрос пришёл со стороны: «Назад», недавний.
+  // полем вровень. Разошлись они, только когда запрос пришёл со стороны: по «Назад».
   useEffect(() => {
     const field = inputRef.current;
     const last = readFind(router.latestLocation.search).q ?? '';

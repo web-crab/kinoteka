@@ -8,7 +8,7 @@ import { removeItem, setStatus } from './domain/catalog';
 import type { Cfg, KindFilter } from './domain/types';
 import { useSearch } from './search';
 
-// The fixture catalog holds «Матрица» (603, «Топчик»), not its sequels.
+// В каталоге фикстур есть «Матрица» (603, «Топчик»), продолжений нет.
 function setup(cfg: Partial<Cfg> = {}) {
   const { services } = createTestServices({ cfg });
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -27,7 +27,7 @@ const search = (q: string, kd: KindFilter = 'all') =>
 it("TMDB's titles and its people, once the answer comes; own titles at once", async () => {
   const { result } = search('ри');
   await waitFor(() => expect(result.current.current).toBe(true));
-  expect(result.current.items.map((i) => i.id)).toEqual([
+  expect(result.current.found.map((i) => i.id)).toEqual([
     'movie:603',
     'movie:604',
     'movie:55931',
@@ -42,7 +42,6 @@ it("an own title TMDB finds stays among TMDB's, in its place, as the catalog has
   await waitFor(() => expect(result.current.current).toBe(true));
   const own = result.current.own.find((i) => i.id === 'movie:603')!;
   expect(result.current.found.find((i) => i.id === 'movie:603')).toBe(own);
-  expect(result.current.items.find((i) => i.id === 'movie:603')).toBe(own);
 });
 
 it("a title saved from TMDB's results stays in its place among them, and joins own titles", async () => {
@@ -59,16 +58,15 @@ it("a title saved from TMDB's results stays in its place among them, and joins o
   );
   expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).toContain('movie:604');
-  // Taken out again: TMDB's alone, in the same place.
+  // Убрали: снова только у TMDB, на том же месте.
   act(() => services.catalog.change(removeItem('movie:604'), '- Перезагрузка'));
   expect(result.current.found.map((i) => i.id)).toEqual(order);
   expect(result.current.own.map((i) => i.id)).not.toContain('movie:604');
 });
 
-it('the type narrows own and found titles alike; the filters still count all of TMDB', async () => {
+it('the type narrows own and found titles alike', async () => {
   const { result } = search('ри', 'cartoon');
   await waitFor(() => expect(result.current.current).toBe(true));
-  expect(result.current.items).toHaveLength(3);
   expect(result.current.found.map((i) => i.id)).toEqual(['movie:55931']);
   expect(result.current.own.map((i) => i.id)).toEqual(['movie:129']);
 });
@@ -82,7 +80,6 @@ it('without a TMDB key and for one letter TMDB is not asked: own titles alone', 
     const { result } = renderHook(() => useSearch(q, 'all'), { wrapper });
     expect(result.current).toMatchObject({
       current: true,
-      items: [],
       found: [],
       people: [],
       error: null,
@@ -101,7 +98,7 @@ it('an empty query is no search', () => {
     query: '',
     current: true,
     own: [],
-    items: [],
+    found: [],
   });
 });
 
@@ -109,17 +106,10 @@ it('a year at the end of the query: the titles of that year first, then what the
   const { result } = search('дюна 1984');
   await waitFor(() => expect(result.current.current).toBe(true));
   expect(result.current.found.map((i) => i.id)).toEqual(['movie:841']);
-  // The year is a part of the title: nothing of 1984, the whole query finds it.
+  // Год — часть названия: за 1984-й ничего нет, находит весь запрос.
   const title = search('чудо-женщина 1984');
   await waitFor(() => expect(title.result.current.current).toBe(true));
   expect(title.result.current.found.map((i) => i.id)).toEqual(['movie:464052']);
-});
-
-it("an own title a year finds is among TMDB's and in what the filters count", async () => {
-  const { result } = search('матрица 1999');
-  await waitFor(() => expect(result.current.current).toBe(true));
-  expect(result.current.found.map((i) => i.id)).toEqual(['movie:603']);
-  expect(result.current.items.map((i) => i.id)).toEqual(['movie:603']);
 });
 
 it('«Ещё»: the next page of TMDB joins the first; none after the last', async () => {

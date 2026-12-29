@@ -68,7 +68,7 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   await expect(cards(page)).not.toHaveCount(0);
 });
 
-test('search page: history, «Назад» from a title and from a list returns to the query, a reload keeps the search', async ({
+test('search page: «Назад» from a title and from a list returns to the query, a reload keeps the search', async ({
   page,
 }) => {
   await page.goto('');
@@ -79,27 +79,14 @@ test('search page: history, «Назад» from a title and from a list returns 
     name: 'Очистить',
     exact: true,
   });
-  // Открытая из результатов карточка запоминает запрос.
   await field.fill('матрица');
-  await main
-    .getByRole('region', { name: 'Добавлено' })
-    .getByRole('link')
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/movie\//);
-  await page.goBack();
   await clearField.click();
-  const row = main
-    .getByRole('list', { name: 'Недавние запросы' })
-    .getByRole('button', { name: 'матрица', exact: true });
-  await expect(row).toBeVisible();
-  expect((await row.boundingBox())?.height).toBe(40);
   // Поиск — один шаг истории, сколько в нём ни набирали.
   await expect(page).toHaveURL(/\/kinoteka\/search$/);
   expect(await page.evaluate(() => history.state?.__TSR_index)).toBe(1);
 
   await field.fill('форрест');
-  const found = page.getByRole('region', { name: 'Все результаты' });
+  const found = page.getByRole('region', { name: 'В каталоге' });
   const forrest = found.getByRole('link', { name: /^Форрест Гамп/ });
   await forrest.click();
   const sheet = page.getByRole('main');
@@ -118,18 +105,13 @@ test('search page: history, «Назад» from a title and from a list returns 
   await expect(field).toHaveValue('форрест');
   await expect(forrest).toBeVisible();
 
-  // Перезагрузка сохраняет историю, а из адреса — поиск с его запросом.
+  // Перезагрузка сохраняет поиск с его запросом: он в адресе.
   await page.reload();
   await expect(field).toHaveValue('форрест');
   await expect(forrest).toBeVisible();
   await clearField.click();
   await expect(
     main.getByRole('heading', { level: 2, name: 'Поиск', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('region', { name: 'Недавно открытые' })
-      .getByRole('link', { name: /^Форрест Гамп/ }),
   ).toBeVisible();
 });
 
@@ -146,10 +128,10 @@ test('search shows own titles first, then people and TMDB titles; «Назад»
     .getByRole('region', { name: 'Люди' })
     .getByRole('link', { name: 'Киану Ривз Актёр' });
   await expect(keanu).toBeVisible();
-  await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-    /^Добавлено/,
+  await expect(main.getByRole('heading', { level: 3 })).toHaveText([
+    /^В коллекции/,
     /^Люди/,
-    /^Все результаты/,
+    /^В каталоге/,
   ]);
   await keanu.click();
   const sheet = page.getByRole('main');

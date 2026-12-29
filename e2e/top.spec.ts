@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, login, statusTab, test } from './fixtures';
+import { expect, kindTab, login, statusTab, test } from './fixtures';
 
 const pageScroll = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
@@ -15,7 +15,7 @@ async function scrollToCard(page: Page, card: Locator) {
   await card.scrollIntoViewIfNeeded();
 }
 
-test('the top: from the left column on a computer, the search page on a phone; its type in «Тип»; a film opens, «Назад» brings the top back', async ({
+test('the top: from the left column on a computer, the search page on a phone; its type in the tabs; a film opens, «Назад» brings the top back', async ({
   page,
 }, info) => {
   const phone = info.project.name === 'mobile';
@@ -37,14 +37,13 @@ test('the top: from the left column on a computer, the search page on a phone; i
   await expect(
     page.getByRole('heading', { level: 2, name: 'Топ-250' }),
   ).toBeVisible();
-  const types = page.getByRole('group', { name: 'Тип' });
-  const type = (name: string) =>
-    types.getByRole('link', { name: new RegExp(`^${name} \\d+$`) });
-  await expect(type('Всё')).toHaveAttribute('aria-current', 'page');
-  await expect(type('Всё')).toHaveText('Всё 250');
-  await type('Фильмы').click();
+  await expect(kindTab(page, 'Всё')).toHaveAttribute('aria-selected', 'true');
+  await kindTab(page, 'Фильмы').click();
   await expect(page).toHaveURL(/\/top\?kind=film$/);
-  await expect(type('Фильмы')).toHaveAttribute('aria-current', 'page');
+  await expect(kindTab(page, 'Фильмы')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   // Не выбран ни список, ни тег.
   await expect(statusTab(page, 'Напотом')).not.toHaveAttribute('aria-current');
   await expect(
@@ -78,7 +77,7 @@ test('the top: from the left column on a computer, the search page on a phone; i
   // Фокус снова у карточки, с которой ушли: пульт идёт дальше от неё.
   await expect(forrest).toBeFocused();
 
-  await type('Мультсериалы').click();
+  await kindTab(page, 'Мультсериалы').click();
   await expect(page).toHaveURL(/\/top\?kind=animseries$/);
   await expect(
     page.getByRole('main').getByRole('link', { name: /Аркейн 2021/ }),
@@ -140,13 +139,29 @@ test('on a computer the left column leads to the top of the type chosen; the typ
   await item.click();
   await expect(page).toHaveURL(/\/top$/);
   await expect(item).toHaveAttribute('aria-current', 'page');
-  await page
-    .getByRole('group', { name: 'Тип' })
-    .getByRole('link', { name: /^Мультфильмы \d+$/ })
-    .click();
+  await kindTab(page, 'Мультфильмы').click();
   await statusTab(page, 'Напотом').click();
   await expect(page).toHaveURL(/\/later\?kind=cartoon$/);
   await expect(item).not.toHaveAttribute('aria-current');
   await item.click();
   await expect(page).toHaveURL(/\/top\?kind=cartoon$/);
+});
+
+test('on a phone the chosen type is in sight: from the search to the top, after a reload, in a list', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', 'on a computer all types fit');
+  await page.goto('');
+  await login(page);
+  await page.goto('search');
+  await page.getByRole('tab', { name: 'Мультсериалы' }).click();
+  await page.getByRole('link', { name: 'Топ-250 IMDb' }).click();
+  await expect(page).toHaveURL(/\/top\?kind=animseries$/);
+  const type = kindTab(page, 'Мультсериалы');
+  await expect(type).toBeInViewport({ ratio: 0.95 });
+  await page.reload();
+  await expect(type).toBeInViewport({ ratio: 0.95 });
+  await statusTab(page, 'Напотом').click();
+  await expect(page).toHaveURL(/\/later\?kind=animseries$/);
+  await expect(type).toBeInViewport({ ratio: 0.95 });
 });

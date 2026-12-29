@@ -18,9 +18,9 @@ import { TitlePage } from '../features/title/TitlePage';
 import { isStatus } from '../shared/domain/labels';
 import {
   readFind,
-  readKind,
   readList,
   readSimilar,
+  readTop,
 } from '../shared/domain/place';
 import { similarOptions } from '../shared/similar';
 import { tmdbOf } from '../shared/sources';
@@ -81,7 +81,7 @@ const searchRoute = createRoute({
 const topRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'top',
-  validateSearch: readKind,
+  validateSearch: readTop,
 });
 
 const settingsRoute = createRoute({
@@ -256,7 +256,7 @@ const trailerRoute = createRoute({
 
 /**
  * Порядок фильмографии: сначала лучшие по IMDb или новые (`?sort=new`), и её вкладка —
- * профессия или «В кинотеке» (`?tab=Directing`); без параметра — первая.
+ * профессия или «В коллекции» (`?tab=Directing`); без параметра — первая.
  */
 export interface PersonSearch {
   sort?: 'new';

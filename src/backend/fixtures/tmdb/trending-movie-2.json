@@ -1,0 +1,24 @@
+{
+  "page": 2,
+  "results": [
+    {
+      "id": 603,
+      "media_type": "movie",
+      "title": "Матрица",
+      "original_title": "The Matrix",
+      "release_date": "1999-03-30",
+      "poster_path": "/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg",
+      "overview": "Хакер Нео узнаёт, что привычный мир — симуляция, созданная машинами.",
+      "genre_ids": [878, 28]
+    },
+    {
+      "id": 841,
+      "media_type": "movie",
+      "title": "Дюна",
+      "original_title": "Dune",
+      "release_date": "1984-12-14",
+      "poster_path": null,
+      "genre_ids": [28, 878, 12]
+    }
+  ]
+}

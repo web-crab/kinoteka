@@ -1,6 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCfg, useServices } from '../../app/context';
-import type { KindFilter } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { useGithub } from '../sources';
 import { idle } from '../lib/idle';
@@ -80,25 +79,11 @@ export interface MemoryState {
   settled: boolean;
 }
 
-/** Оценки IMDb, топы и премии из памяти в репозитории с данными. */
+/** Оценки IMDb, топы и награды из памяти в репозитории с данными. */
 export function useMemory(): MemoryState {
   const { memoryDisk } = useServices();
   const { repo } = useCfg();
   const github = useGithub();
   const result = useQuery(memoryOptions(github, memoryDisk, repo));
   return { memory: result.data ?? null, settled: !result.isPending };
-}
-
-/** Сколько записей в каждом топе; null — памяти нет. */
-export function useTopCounts(): Record<KindFilter, number> | null {
-  const { memory } = useMemory();
-  if (!memory) return null;
-  const { tops } = memory;
-  return {
-    all: tops.all.length,
-    film: tops.film.length,
-    series: tops.series.length,
-    cartoon: tops.cartoon.length,
-    animseries: tops.animseries.length,
-  };
 }

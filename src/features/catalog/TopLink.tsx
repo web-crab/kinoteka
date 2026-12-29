@@ -1,17 +1,17 @@
 import { Link } from '@tanstack/react-router';
 import { Hash } from 'lucide-react';
-import { readKind } from '../../shared/domain/place';
+import { readTop } from '../../shared/domain/place';
 
 /**
  * «Топ-250» под списками левой колонки, на компьютере: топ выбранного типа («Всё» — для
- * «Всё»). В нижней полосе телефона только пять списков: там вход в топ — на странице поиска.
+ * «Всё»), с теми же фильтрами и порядком, если они у топа есть. В нижней полосе телефона только пять списков: там вход в топ — на странице поиска.
  */
 export function TopLink() {
   return (
     <nav aria-label="Топы" className="hidden lg:mt-1.5 lg:flex lg:flex-col">
       <Link
         to="/top"
-        search={readKind}
+        search={readTop}
         activeOptions={{ includeSearch: false }}
         className="flex h-10 min-w-0 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-mauve-300 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform"
       >

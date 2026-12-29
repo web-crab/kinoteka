@@ -10,9 +10,14 @@ import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { readList } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
-import { FILTER_BUTTON, FilterLabel, GROUP_LABEL } from './KindTabs';
 
-const TAG_BUTTON = `${FILTER_BUTTON} rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50`;
+/** Подпись группы в левой колонке; на телефоне её нет. */
+const GROUP_LABEL =
+  'hidden px-3 pb-1 text-xs font-medium tracking-wide text-mauve-400 uppercase lg:block';
+
+/** Тег: на телефоне короткая вкладка, в левой колонке строка во всю ширину: имя и счётчик по краям. */
+const TAG_BUTTON =
+  'flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
 
 /** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
 const DRAGGED =
@@ -44,9 +49,8 @@ function shiftOf(drag: Drag, i: number): number {
  * Теги как списки: открыт один, в нём записи из всех статусов, у каждого счётчик; пустые
  * тоже на месте. На телефоне — ряд под поиском, на компьютере — строки левой колонки; их
  * порядок меняют, перетаскивая строку мышью (в ряду телефона и с пульта порядок не меняют).
- * `alone`: в ряду телефона перед ними ничего нет.
  */
-export function TagFilter(props: { alone?: boolean }) {
+export function TagFilter() {
   const services = useServices();
   const { catalog } = useCatalog();
   const tags = tagLists(catalog);
@@ -183,9 +187,6 @@ export function TagFilter(props: { alone?: boolean }) {
       onDragStart={(e) => e.preventDefault()}
       className="flex flex-none gap-1 lg:mt-5 lg:flex-col lg:gap-0.5 lg:select-none"
     >
-      {!props.alone && tags.length > 0 && (
-        <span className="mt-1.5 mr-1 h-[22px] w-px flex-none bg-mauve-800 lg:hidden" />
-      )}
       <p className={GROUP_LABEL}>Теги</p>
       {tags.map((f, i) => {
         const shift = drag
@@ -207,7 +208,10 @@ export function TagFilter(props: { alone?: boolean }) {
             )}
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
-            <FilterLabel name={tagLabel(f.tag)} count={f.count} />
+            <span className="lg:flex-1 lg:truncate">{tagLabel(f.tag)}</span>{' '}
+            <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+              {f.count}
+            </span>
           </Link>
         );
       })}

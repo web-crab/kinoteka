@@ -38,7 +38,7 @@ export type CatalogPage =
       step?: number;
     }
   | { at: 'search'; search: FindSearch }
-  | { at: 'top'; search: KindSearch };
+  | { at: 'top'; search: ListSearch };
 
 /**
  * Страница похожего на запись: порядок и фильтры. Тип у неё один — самой записи, в адресе
@@ -79,6 +79,17 @@ export function readList(raw: Raw): ListSearch {
   const kind = readKind(raw);
   return withRefine(kind, refineFor(raw, kindOf(kind)), readOrder(raw));
 }
+
+/**
+ * Топ — список как список, но без «Признан»: признаны там все (решение пользователя
+ * 29.12.2026). Порядка «Лучшие» у него тоже нет: так он уже стоит по местам.
+ */
+export const readTop = (raw: Raw): ListSearch =>
+  readList({
+    ...raw,
+    best: undefined,
+    by: raw.by === 'score' ? undefined : raw.by,
+  });
 
 /** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */
 export const readSimilar = (raw: Raw): RefineSearch =>

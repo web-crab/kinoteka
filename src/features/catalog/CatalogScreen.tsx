@@ -1,6 +1,6 @@
 import { Tag } from 'lucide-react';
-import { useId, type MouseEvent } from 'react';
-import { useCatalog, useServices } from '../../app/context';
+import { useId } from 'react';
+import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
 import {
@@ -11,6 +11,7 @@ import {
 import { statusInfo } from '../../shared/domain/labels';
 import {
   kindOf,
+  kindSearch,
   orderOf,
   refineOf,
   type CatalogPage,
@@ -18,24 +19,23 @@ import {
   type ListSearch,
 } from '../../shared/domain/place';
 import {
-  queriesOf,
-  queryMessage,
-  rememberQuery,
-} from '../../shared/domain/recent';
-import {
   chipGroups,
   countKinds,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
 import type { Status } from '../../shared/domain/types';
+import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
+import { KindPanel, KindRow, KindTabs } from './KindTabs';
 import { ListHead } from './ListHead';
+import { ListTitle } from './ListTitle';
+import { PlaceTitle } from './PlaceTitle';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
@@ -53,7 +53,6 @@ function CatalogList(props: {
   const { catalog } = useCatalog();
   const { status, tag, search } = props;
   const kind = kindOf(search);
-  // Списков в документе несколько: под открытым — спрятанные (`Kept`).
   const ids = useId();
   // Записи всех типов: шапка считает все. В списке тега записи из всех списков, и каждая
   // карточка говорит, из какого она.
@@ -69,11 +68,18 @@ function CatalogList(props: {
     <>
       <ListHead
         ids={ids}
-        tag={tag}
-        status={status}
+        title={
+          // На телефоне список уже назван нижней полосой, и название видно только при нуле:
+          // пустая страница объясняет себя сама; список тега назван только здесь.
+          <ListTitle
+            tag={tag}
+            name={status ? statusInfo(status).name : ''}
+            count={all.length}
+            className={cx(tag === null && all.length > 0 && 'hidden lg:block')}
+          />
+        }
         bare={bare}
         search={search}
-        count={all.length}
         kinds={countKinds(all, refine, kind)}
         groups={chipGroups(ofKind, refine, kind)}
       />
@@ -89,12 +95,7 @@ function CatalogList(props: {
             : 'Его удалили или переименовали'}
         </EmptyState>
       ) : (
-        // Панель вкладок типа: их `idPrefix` — `ids`.
-        <div
-          id={`${ids}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${ids}-tab-${kind}`}
-        >
+        <KindPanel ids={ids} kind={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
           ) : (
@@ -107,31 +108,39 @@ function CatalogList(props: {
               </EmptyState>
             )
           )}
-        </div>
+        </KindPanel>
       )}
     </>
   );
 }
 
-/** Поиск: до запроса — недавнее, с запросом — найденное. */
+/**
+ * Поиск: до запроса — тренды недели, с запросом — найденное. Название и типы над ними одни и те
+ * же: первая буква ничего не сдвигает. Чисел у типов нет.
+ */
 function SearchPage(props: { search: FindSearch }) {
-  const store = useServices().catalog;
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
-  if (!search.query) return <SearchHome kind={kind} />;
-  // Из результатов открыли карточку (записи, человека) — запрос был удачным: поиск помнит
-  // его в файле данных, для всех устройств. Кнопки («Ещё», уголок) не в счёт: каждая правка
-  // файла — сохранение. Тот же самый последний запрос сохранять незачем.
-  const remember = (e: MouseEvent) => {
-    if (!(e.target as Element).closest('a[href]')) return;
-    if (queriesOf(store.get().catalog)[0] === search.query) return;
-    store.change(rememberQuery(q), queryMessage.remember(q), { quiet: true });
-  };
+  const ids = useId();
   return (
-    <div onClick={remember}>
-      <SearchResults search={search} all={all} />
-    </div>
+    <>
+      <PlaceTitle name="Поиск" />
+      <KindRow ids={ids}>
+        <KindTabs
+          ids={ids}
+          now={kind}
+          search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
+        />
+      </KindRow>
+      <KindPanel ids={ids} kind={kind}>
+        {search.query ? (
+          <SearchResults search={search} all={all} />
+        ) : (
+          <SearchHome kind={kind} />
+        )}
+      </KindPanel>
+    </>
   );
 }
 
@@ -140,7 +149,7 @@ function Page({ page }: { page: CatalogPage }) {
     case 'home':
       return <Home />;
     case 'top':
-      return <TopList kind={kindOf(page.search)} />;
+      return <TopList search={page.search} />;
     case 'search':
       return <SearchPage search={page.search} />;
     case 'list':

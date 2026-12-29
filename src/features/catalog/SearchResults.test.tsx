@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const region = (name: string) => screen.getByRole('region', { name });
 
-it('a person opens one sheet deep; the query is remembered, the person is no recent title', async () => {
+it('a person opens one step deep; «Назад» returns the query', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'ривз');
   const people = await screen.findByRole('region', { name: 'Люди' });
@@ -30,14 +30,6 @@ it('a person opens one sheet deep; the query is remembered, the person is no rec
   act(() => router.history.back());
   await waitFor(() => expect(router.state.location.pathname).toBe('/search'));
   expect(searchbox()).toHaveValue('ривз');
-  await user.click(screen.getByRole('button', { name: 'Очистить' }));
-  expect(
-    within(screen.getByRole('list', { name: 'Недавние запросы' })).getByRole(
-      'button',
-      { name: 'ривз' },
-    ),
-  ).toBeVisible();
-  expect(screen.queryByRole('region', { name: 'Недавно открытые' })).toBeNull();
 });
 
 it('fast typing shows results of the last query only', async () => {
@@ -45,7 +37,7 @@ it('fast typing shows results of the last query only', async () => {
   await user.type(searchbox(), 'мат');
   await user.clear(searchbox());
   await user.type(searchbox(), 'форрест');
-  const tmdb = region('Все результаты');
+  const tmdb = region('В каталоге');
   expect(
     await within(tmdb).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,
@@ -59,7 +51,7 @@ it('replacing the query hides the results of the old one at once', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   expect(
-    await within(region('Все результаты')).findByRole('link', {
+    await within(region('В каталоге')).findByRole('link', {
       name: /^Матрица: Перезагрузка/,
     }),
   ).toBeVisible();
@@ -69,9 +61,9 @@ it('replacing the query hides the results of the old one at once', async () => {
   });
   expect(searchbox()).toHaveValue('форрест');
   expect(screen.queryByText(/Перезагрузка/)).toBeNull();
-  expect(within(region('Все результаты')).getByText('Ищу…')).toBeVisible();
+  expect(within(region('В каталоге')).getByText('Ищу…')).toBeVisible();
   expect(
-    await within(region('Все результаты')).findByRole('link', {
+    await within(region('В каталоге')).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,
     }),
   ).toBeVisible();
@@ -93,7 +85,7 @@ it('a TMDB error shows in place of the results', async () => {
   await renderAppWith(services, { path: '/' });
   await user.type(searchbox(), 'мат');
   expect(
-    await within(region('Все результаты')).findByText('TMDB не принял ключ'),
+    await within(region('В каталоге')).findByText('TMDB не принял ключ'),
   ).toBeVisible();
 });
 
@@ -101,7 +93,7 @@ it('the clear button empties the query and returns to the search page', async ()
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
-  expect(screen.queryByRole('region', { name: 'Добавлено' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'В коллекции' })).toBeNull();
   expect(
     screen.getByRole('heading', { level: 2, name: 'Поиск' }),
   ).toBeVisible();

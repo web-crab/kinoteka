@@ -6,6 +6,7 @@ import {
   readKind,
   readList,
   readSimilar,
+  readTop,
   refineOf,
   unfolds,
   withKind,
@@ -104,6 +105,21 @@ describe('unfolds', () => {
       unfolds(folded, { at: 'search', search: { q: 'мат', kind: 'film' } }),
     ).toBe(false);
     expect(unfolds({ at: 'home' }, folded)).toBe(false);
+  });
+});
+
+describe('the top in the address', () => {
+  it('is a list without «Признан», as all of it is, and without «Лучшие», as they come first anyway', () => {
+    expect(
+      readTop({
+        kind: 'film',
+        tone: 'light',
+        year: 'old',
+        best: true,
+        by: 'year',
+      }),
+    ).toStrictEqual({ kind: 'film', tone: 'light', year: 'old', by: 'year' });
+    expect(readTop({ best: true, by: 'score' })).toStrictEqual({});
   });
 });
 

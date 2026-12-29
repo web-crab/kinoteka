@@ -159,25 +159,6 @@ describe('change', () => {
     expect(store.busy()).toBe(false);
   });
 
-  it('a quiet change without a remote is kept on the device and says nothing', () => {
-    const { store, notes, kv } = setup({ saved: catalog() });
-    store.change(addTag('movie:603', 'x'), '+#x: Матрица', { quiet: true });
-    expect(notes).toEqual([]);
-    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toContain('x');
-  });
-
-  it('a quiet change that cannot be saved says nothing and is dropped: no word, no «Не сохранено»', async () => {
-    const remote = new FakeRemote(catalog(), 's1');
-    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
-    const { store, notes } = setup({ saved: catalog(), remote });
-    store.change(addTag('movie:603', 'x'), '+#x: Матрица', { quiet: true });
-    await store.idle();
-    expect(notes).toEqual([]);
-    expect(store.get().unsaved).toBe(0);
-    expect(tagsOf(store.get().catalog, 'movie:603')).toEqual(['пересмотреть']);
-    expect(store.busy()).toBe(false);
-  });
-
   it('re-applies the recipe on the fresh copy and pushes with its sha and message', async () => {
     const elsewhere = catalog();
     elsewhere.items = elsewhere.items.filter((i) => i.id !== 'tv:1399');
@@ -588,14 +569,10 @@ describe('reset', () => {
 
 describe('reopened', () => {
   /** Правку сделали и закрыли сайт раньше, чем GitHub ответил на запись. */
-  async function closedWhileSaving(
-    remote: FakeRemote,
-    recipe: Recipe,
-    opts?: { quiet?: boolean },
-  ) {
+  async function closedWhileSaving(remote: FakeRemote, recipe: Recipe) {
     const { store, kv } = setup({ saved: catalog(), savedSha: 's1', remote });
     remote.pushHolds = [never()];
-    store.change(recipe, 'm1', opts);
+    store.change(recipe, 'm1');
     await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
     remote.pushes = [];
     return { store, kv };
@@ -698,20 +675,6 @@ describe('reopened', () => {
     await store.refresh();
     expect(remote.pushes).toHaveLength(1);
     expect(tagsOf(store.get().catalog, 'movie:603')).not.toContain('мой');
-  });
-
-  it('a quiet change that fails again is dropped for good, and says nothing', async () => {
-    const remote = new FakeRemote(catalog(), 's1');
-    const { kv } = await closedWhileSaving(remote, addTag('movie:603', 'мой'), {
-      quiet: true,
-    });
-    remote.pullErrors = [offline()];
-    const { store, notes } = reopen(kv, remote);
-    await store.idle();
-    expect(store.get().unsaved).toBe(0);
-    expect(notes).toEqual([]);
-    await reopen(kv, remote).store.idle();
-    expect(remote.pushes).toEqual([]);
   });
 
   it('after a logout nothing is left to send', async () => {

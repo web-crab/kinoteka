@@ -93,7 +93,7 @@ describe('the search', () => {
   it('an address with a query opens it', async () => {
     await renderApp({ path: '/search?q=мат' });
     expect(searchbox()).toHaveValue('мат');
-    expect(screen.getByRole('region', { name: 'Добавлено' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'В коллекции' })).toBeVisible();
   });
 
   it('a click in the field of the open search loads nothing again: the page would jump to its top', async () => {

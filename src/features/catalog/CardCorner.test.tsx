@@ -15,13 +15,13 @@ const itemOf = (
 it('«Напотом» on a card: saves the title and opens nothing; pressed again, takes it away', async () => {
   const { user, router, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const button = await within(region('Все результаты')).findByRole('button', {
+  const button = await within(region('В каталоге')).findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   expect(button).toHaveAttribute('aria-pressed', 'false');
   // Запись другого списка показывает свой список: кнопки сменить его нет.
   expect(
-    within(region('Добавлено')).queryByRole('button', {
+    within(region('В коллекции')).queryByRole('button', {
       name: later('Матрица'),
     }),
   ).toBeNull();
@@ -33,7 +33,7 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   });
   expect(router.state.location.pathname).toBe('/search');
   // Карточка осталась на месте, уголок нажат.
-  const pressed = within(region('Все результаты')).getByRole('button', {
+  const pressed = within(region('В каталоге')).getByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   expect(pressed).toHaveAttribute('aria-pressed', 'true');
@@ -47,8 +47,8 @@ it('уголок записи с тегами сперва спрашивает:
   const { user, services } = await renderApp();
   const title = 'Матрица: Перезагрузка';
   await user.type(searchbox(), 'матрица');
-  // «Все результаты»: карточка из ответа TMDB, о тегах знает только каталог.
-  const corner = await within(region('Все результаты')).findByRole('button', {
+  // «В каталоге»: карточка из ответа TMDB, о тегах знает только каталог.
+  const corner = await within(region('В каталоге')).findByRole('button', {
     name: later(title),
   });
   const question = () => screen.queryByRole('group', { name: /Убрать/ });
@@ -87,7 +87,7 @@ it('уголок записи с тегами сперва спрашивает:
 it('запись убрали на другом устройстве под открытым вопросом: сохранённая снова, она не спрашивает', async () => {
   const { user, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const corner = await within(region('Все результаты')).findByRole('button', {
+  const corner = await within(region('В каталоге')).findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   const question = () => screen.queryByRole('group', { name: /Убрать/ });

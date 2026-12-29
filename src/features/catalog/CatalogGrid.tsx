@@ -1,6 +1,5 @@
 import { TitleList } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
-import type { Item } from '../../shared/domain/types';
 import { SECTION_HEAD } from '../../shared/ui/Block';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
@@ -20,7 +19,6 @@ export function CatalogGrid(props: {
   current?: string;
   /** Карточка открывает запись вместо открытой: «Назад» минует их все. */
   replace?: boolean;
-  onOpen?(item: Item): void;
   long?: boolean;
   /** Виденное приглушено (`TitleCard`). */
   dimSeen?: boolean;
@@ -32,7 +30,6 @@ export function CatalogGrid(props: {
       sizes={GRID_SIZES}
       current={c.item.id === props.current}
       replace={props.replace}
-      onOpen={props.onOpen}
       dimSeen={props.dimSeen}
     />
   );
@@ -59,7 +56,6 @@ export function CatalogGrid(props: {
           cards={props.cards}
           current={props.current}
           replace={props.replace}
-          onOpen={props.onOpen}
           dimSeen={props.dimSeen}
         />
       </section>

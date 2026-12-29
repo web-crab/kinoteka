@@ -70,14 +70,22 @@ function departmentOf(r: TmdbListItem): string {
   return DEPARTMENTS.get(dep) ?? '';
 }
 
-/** Выдача поиска надвое: фильмы и сериалы, затем люди, те и другие в порядке TMDB. */
-export function searchResults(resp: TmdbSearchResponse): {
+/** Каждый один раз, на первом своём месте. */
+const once = <T extends { id: unknown }>(list: readonly T[]): T[] => [
+  ...new Map(list.map((x) => [x.id, x])).values(),
+];
+
+/**
+ * Страницы поиска или трендов одним ответом, надвое: фильмы и сериалы, затем люди, те и
+ * другие в порядке TMDB. Кого TMDB повторяет на следующей странице — один раз.
+ */
+export function searchResults(...pages: TmdbSearchResponse[]): {
   items: Item[];
   people: PersonRef[];
 } {
   const items: Item[] = [];
   const people: PersonRef[] = [];
-  for (const r of resp.results) {
+  for (const r of pages.flatMap((p) => p.results)) {
     if (isMedia(r.media_type)) items.push(toItem(r));
     else if (r.media_type === 'person') {
       people.push({
@@ -89,7 +97,7 @@ export function searchResults(resp: TmdbSearchResponse): {
       });
     }
   }
-  return { items, people };
+  return { items: once(items), people: once(people) };
 }
 
 export interface PersonRef {

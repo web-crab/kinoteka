@@ -26,6 +26,9 @@ import season1 from './fixtures/tmdb/tv-1399-season-1.json';
 import season2 from './fixtures/tmdb/tv-1399-season-2.json';
 import searchDune from './fixtures/tmdb/search-dune.json';
 import searchFixture from './fixtures/tmdb/search.json';
+import trendingMovie from './fixtures/tmdb/trending-movie.json';
+import trendingMovie2 from './fixtures/tmdb/trending-movie-2.json';
+import trendingTv from './fixtures/tmdb/trending-tv.json';
 import tv100088 from './fixtures/tmdb/tv-100088.json';
 import tv1399 from './fixtures/tmdb/tv-1399.json';
 import season1399 from './fixtures/tmdb/tv-1399-season-8.json';
@@ -238,6 +241,10 @@ export function createFakeBackend(
         total_pages: Math.max(1, Math.ceil(found.length / SEARCH_PAGE)),
         results: found.slice((page - 1) * SEARCH_PAGE, page * SEARCH_PAGE),
       };
+    },
+    async trending(media, page = 1) {
+      const films = page === 1 ? trendingMovie : trendingMovie2;
+      return structuredClone(media === 'movie' ? films : trendingTv);
     },
     async details(media: Media, id: number) {
       const found = DETAILS[`${media}:${id}`];
