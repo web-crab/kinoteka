@@ -12,11 +12,12 @@ import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { PeopleGrid } from './PeopleGrid';
 import { cx } from '../../shared/lib/cx';
-import { NOTE, SECTION_HEAD } from '../../shared/ui/Block';
+import { NOTE } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
+import { SearchBlock } from './SearchBlock';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -55,19 +56,6 @@ function MoreButton(props: {
         </span>
       </span>
     </button>
-  );
-}
-
-/**
- * Часть выдачи. Числа у названия нет: у TMDB оно известно только для прочитанных страниц, а
- * свёрнутый ряд говорит, сколько в нём, на «Все N».
- */
-function Block(props: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={props.title} className="mt-10 first:mt-0">
-      <h3 className={SECTION_HEAD}>{props.title}</h3>
-      {props.children}
-    </section>
   );
 }
 
@@ -127,7 +115,8 @@ function OwnRow(props: {
 /**
  * Сначала свои записи, один ряд; затем люди, которых нашёл TMDB, тоже один ряд; затем вся
  * выдача TMDB, свои записи среди неё, по двадцать: «Ещё» просит следующую страницу. Тип
- * действует на записи, люди остаются при любом.
+ * действует на записи, люди остаются при любом. Чисел у названий разделов нет: у TMDB число
+ * известно только для прочитанных страниц, а свёрнутый ряд говорит своё на «Все N».
  */
 export function SearchResults(props: {
   search: Search;
@@ -154,7 +143,7 @@ export function SearchResults(props: {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <Block title="Все результаты">
+      <SearchBlock title="Все результаты">
         {found.length ? (
           <CatalogGrid cards={found} onOpen={opened} />
         ) : (
@@ -176,21 +165,21 @@ export function SearchResults(props: {
             apart={found.length > 0}
           />
         )}
-      </Block>
+      </SearchBlock>
     );
   }
 
   return (
     <>
       {own.length > 0 && (
-        <Block title="Добавлено">
+        <SearchBlock title="Добавлено">
           <OwnRow cards={own} all={props.all} onOpen={opened} />
-        </Block>
+        </SearchBlock>
       )}
       {people.length > 0 && (
-        <Block title="Люди">
+        <SearchBlock title="Люди">
           <PeopleGrid people={people} row />
-        </Block>
+        </SearchBlock>
       )}
       {tmdb}
     </>

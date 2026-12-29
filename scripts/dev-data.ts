@@ -22,6 +22,7 @@ import type {
   TmdbDetails,
   TmdbListItem,
   TmdbPerson,
+  TmdbSearchResponse,
   TmdbSeason,
 } from '../src/shared/tmdb/types';
 import { mapSeasonWindow, mapTitleWindow } from '../src/shared/tmdb/window';
@@ -223,6 +224,13 @@ await each('Фильмы и сериалы', titles, async (title) => {
     if (s.season_number > 0) seasons.push([title, s.season_number]);
   }
 });
+
+for (const media of ['movie', 'tv'] as const) {
+  const raw = await take<TmdbSearchResponse>(`/trending/${media}/week`, () =>
+    tmdb.trending(media),
+  );
+  for (const t of raw?.results ?? []) keepTitle(t, media);
+}
 
 await each('Коллекции', [...collections], async (id) => {
   const raw = await take<TmdbCollection>(`/collection/${id}`, () =>

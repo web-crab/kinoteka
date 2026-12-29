@@ -8,7 +8,6 @@ const main = () => screen.getByRole('main');
 const tab = (name: string) => screen.getByRole('link', { name });
 const heading = (name: string) =>
   screen.queryByRole('heading', { level: 2, name });
-const HINT = 'Здесь появится то, что вы открывали из поиска';
 
 const matrix: Item = {
   id: 'movie:603',
@@ -36,7 +35,6 @@ it('a click on the field opens the search page: «Поиск», no list current'
   expect(screen.getByRole('tab', { name: 'Всё' })).toBeVisible();
   // Недавних нет — и теги выбирать не из чего.
   expect(screen.queryByRole('group', { name: 'Теги' })).toBeNull();
-  expect(screen.getByText(HINT)).toBeVisible();
 });
 
 it('typing from a list opens the search page with the results, type and tags with them', async () => {
@@ -76,13 +74,20 @@ it('a title opened from a list is no recent title: only those opened from the se
   expect(stored(storage)?.titles ?? []).toEqual([]);
 });
 
-it('a type with no recent titles says so instead of an empty page', async () => {
+it('the popular titles stand under the recent ones; a type with none of the recent hides them', async () => {
   const { user } = await renderApp({
     path: '/search',
     recent: { titles: [matrix] },
   });
-  const recent = () => screen.getByRole('region', { name: 'Недавно открытые' });
-  expect(within(recent()).getByRole('link', { name: /Матрица/ })).toBeVisible();
+  const recent = () =>
+    screen.queryByRole('region', { name: 'Недавно открытые' });
+  const popular = await screen.findByRole('region', {
+    name: 'Популярное на этой неделе',
+  });
+  expect(
+    within(recent()!).getByRole('link', { name: /Матрица/ }),
+  ).toBeVisible();
   await user.click(screen.getByRole('tab', { name: 'Мультсериалы' }));
-  expect(recent()).toHaveTextContent('Среди недавно открытых таких нет');
+  expect(recent()).toBeNull();
+  expect(within(popular).getAllByRole('link')).toHaveLength(1);
 });

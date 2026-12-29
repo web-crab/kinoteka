@@ -89,6 +89,15 @@ function search(stubs: Stubs, path: string, params: URLSearchParams) {
   return pageOf(found, params);
 }
 
+/** Снимок собран раньше, чем в нём появилось популярное недели: вместо него — популярное снимка. */
+const popular = (stubs: Stubs, media: string) => ({
+  results: Object.entries(stubs.titles)
+    .filter(([key]) => key.startsWith(`${media}/`))
+    .map(([, t]) => ({ ...t, media_type: media }))
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, PAGE),
+});
+
 /**
  * Страница похожего просит не дальше пятой страницы, а в снимке только первая: дальше идут
  * советы её записей.
@@ -163,6 +172,12 @@ export function devAnswers(dir: string) {
       const all = similars.get(asked) ?? similar(asked, read);
       similars.set(asked, all);
       return JSON.stringify(pageOf(all, url.searchParams));
+    }
+    const trending = /^\/trending\/(movie|tv)\/week$/.exec(asked);
+    if (trending) {
+      const file = join(dir, 'tmdb', answerFile(asked));
+      if (existsSync(file)) return gunzipSync(await readFile(file));
+      return JSON.stringify(popular(readStubs(), trending[1]!));
     }
     if (!/^\/(movie|tv|person|collection)\/\d+(\/season\/\d+)?$/.test(asked))
       return null;
