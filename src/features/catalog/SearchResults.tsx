@@ -60,15 +60,11 @@ function MoreButton(props: {
 
 /**
  * Часть выдачи. Числа у названия нет: у TMDB оно известно только для прочитанных страниц, а
- * свёрнутый ряд говорит, сколько в нём, на «Все N». Развернули его — страница стоит, где была:
- * без `overflow-anchor` браузер держал бы на месте то, что ниже, и увозил бы свои записи.
+ * свёрнутый ряд говорит, сколько в нём, на «Все N».
  */
 function Block(props: { title: string; children: ReactNode }) {
   return (
-    <section
-      aria-label={props.title}
-      className="mt-10 [overflow-anchor:none] first:mt-0"
-    >
+    <section aria-label={props.title} className="mt-10 first:mt-0">
       <PlaceTitle name={props.title} />
       {props.children}
     </section>

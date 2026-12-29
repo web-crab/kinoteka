@@ -159,3 +159,24 @@ test('what stays on the page keeps its scroll: another order of the filmography,
   await page.evaluate(() => new Promise(requestAnimationFrame));
   expect(await pageScroll(page)).toBe(found);
 });
+
+// Над выдачей появляется «Добавлено»: карточка не должна уйти из-под пальца.
+test('a title saved from the scrolled search stays where it was', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await page.goto('search?q=дюна');
+  await login(page);
+  const found = page.getByRole('region', { name: 'Все результаты' });
+  const save = found.getByRole('button', { name: /^Напотом/ }).first();
+  await expect(save).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 250));
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  const link = found.getByRole('link').first();
+  const top = async () => (await link.boundingBox())!.y;
+  const before = await top();
+  await save.dispatchEvent('click');
+  await expect(page.getByRole('region', { name: 'Добавлено' })).toBeAttached();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(Math.abs((await top()) - before)).toBeLessThan(3);
+});
