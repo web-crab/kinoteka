@@ -1,11 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
-import {
-  addTag,
-  fix,
-  setStatus,
-  toggleTag,
-} from '../domain/catalog';
+import { addTag, fix, setStatus, toggleTag } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { GithubError, type GithubClient, type Pulled } from '../github/client';
 import { createKv, type Kv } from '../storage/kv';
@@ -116,12 +111,34 @@ describe('change', () => {
       'пересмотреть',
       'новый',
     ]);
-    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toEqual([
+    const next = createCatalogStore({ kv, notify: () => {} });
+    expect(tagsOf(next.get().catalog, 'movie:603')).toEqual([
       'пересмотреть',
       'новый',
     ]);
     expect(remote.pulls).toBe(0);
     await store.idle();
+  });
+
+  it('writes the whole catalog to the device once a change, not twice', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const { store, kv } = setup({ saved: catalog(), savedSha: 's1', remote });
+    await store.refresh();
+    const set = vi.spyOn(kv, 'set');
+    store.change(addTag('movie:603', 'новый'), 'm1');
+    await store.idle();
+    expect(set.mock.calls.filter(([key]) => key === 'data')).toHaveLength(1);
+    expect(kv.get('data', null)).toEqual(remote.catalog);
+    expect(kv.get('sha', null)).toBe(remote.sha);
+  });
+
+  it('a change on its way when the token goes stays on the device', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pushHolds = [never()];
+    const { store, kv } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'новый'), 'm1');
+    store.setRemote(null);
+    expect(tagsOf(kv.get('data', catalog()), 'movie:603')).toContain('новый');
   });
 
   it('without a remote notifies the local-only message', () => {

@@ -77,8 +77,10 @@ export function createCatalogStore(opts: {
     sha: typeof savedSha === 'string' ? savedSha : null,
     unsaved: 0,
   });
-  // Последняя копия с GitHub, на ней лежат несохранённые правки.
+  // Последняя копия с GitHub, а без него — каталог устройства. На ней лежат несохранённые правки.
   let base: Catalog = store.get().catalog;
+  // Какая `base` лежит на диске: пишут его, только когда она сменилась.
+  let kept = base;
   let baseSha = store.get().sha;
   let firstIds: ReadonlySet<string> | undefined;
   let remote: GithubClient | null = null;
@@ -98,10 +100,11 @@ export function createCatalogStore(opts: {
   const saving = () => pending.some((p) => p.client);
   const commit = (catalog: Catalog, sha: string | null) => {
     const unsaved = stalled().length;
-    // Застрявшие правки лежат на диске отдельно, копия каталога — без них: та, что там не
-    // поместилась, после перезагрузки выглядела бы сохранённой.
-    kv.set('data', unsaved ? base : catalog);
-    kv.set('sha', sha);
+    // Правки лежат на диске отдельно (`unsent`), каталог там — без них.
+    if (base !== kept && kv.set('data', base)) {
+      kept = base;
+      kv.set('sha', baseSha);
+    }
     store.set((s) => ({ ...s, catalog, sha, unsaved, firstIds }));
   };
   /** Свежая копия с GitHub: поверх неё лягут несохранённые правки. */
@@ -254,6 +257,7 @@ export function createCatalogStore(opts: {
       recipe(catalog);
       const client = remote;
       if (!client) {
+        base = catalog;
         commit(catalog, store.get().sha);
         if (!quiet) notify(LOCAL_ONLY);
         return;
@@ -285,8 +289,9 @@ export function createCatalogStore(opts: {
       remote = next;
       epoch++;
       // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда.
-      if (!next && stalled().length) {
+      if (!next && pending.length) {
         drop(stalled());
+        base = store.get().catalog;
         commit(store.get().catalog, store.get().sha);
       }
       retry();
