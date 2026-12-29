@@ -288,9 +288,10 @@ export function createCatalogStore(opts: {
     setRemote(next) {
       remote = next;
       epoch++;
-      // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда.
+      // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда. Та, что
+      // уже в пути, дойдёт, но ждать её незачем.
       if (!next && pending.length) {
-        drop(stalled());
+        drop(pending);
         base = store.get().catalog;
         commit(store.get().catalog, store.get().sha);
       }

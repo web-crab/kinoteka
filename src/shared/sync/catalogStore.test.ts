@@ -670,6 +670,23 @@ describe('reopened', () => {
     expect(tagsOf(again.get().catalog, 'movie:603')).not.toContain('мой');
   });
 
+  it('a save that fails after the token went leaves nothing to send: undone here, it does not return', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const hold = deferred();
+    remote.pushHolds = [hold.promise];
+    remote.pushErrors = [offline()];
+    const { store, kv } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'мой'), 'm1');
+    await vi.waitFor(() => expect(remote.pushes).toHaveLength(1));
+    store.setRemote(null);
+    hold.resolve();
+    await store.idle();
+    expect(store.get().unsaved).toBe(0);
+    store.change(toggleTag('movie:603', 'мой', false), 'm2');
+    const { store: next } = reopen(kv, null);
+    expect(tagsOf(next.get().catalog, 'movie:603')).not.toContain('мой');
+  });
+
   it('a browser that keeps nothing still saves', async () => {
     const storage = new MemoryStorage();
     storage.setItem = () => {
