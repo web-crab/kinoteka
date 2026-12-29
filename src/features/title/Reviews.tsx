@@ -19,12 +19,7 @@ import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
-import {
-  useAskReviews,
-  useHasReviews,
-  useReviews,
-  type Review,
-} from '../../shared/reviews';
+import { useAskReviews, useReviews, type Review } from '../../shared/reviews';
 import { Button } from '../../shared/ui/Button';
 import { CHIP } from '../../shared/ui/OutLink';
 import { PlaceTitle } from '../catalog/PlaceTitle';
@@ -34,7 +29,7 @@ import { Sheet } from './Sheet';
 export function ReviewsButton(props: { media: Media; id: number }) {
   const navigate = useNavigate();
   const ask = useAskReviews(props.media, props.id);
-  if (!useHasReviews()) return null;
+  if (!ask) return null;
   return (
     <button
       type="button"

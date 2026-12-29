@@ -21,20 +21,15 @@ export type { Review, ReviewsPage } from './kinopoisk/map';
 const NONE: readonly Review[] = [];
 const FIRST: { id: number | null; page: number } = { id: null, page: 1 };
 
-/** Есть ли ключ Кинопоиска: без него рецензий не предлагают. */
-export const useHasReviews = (): boolean => useKinopoisk() !== null;
-
 /** Нажали ещё раз, пока ответ в пути: ждать его, а не начинать новый запрос. */
 const ONCE = { cancelRefetch: false };
 
 /** Номер IMDb запрос берёт у окна фильма сам: нажать могут раньше, чем ответит TMDB. */
-const reviewsOptions = (
-  kinopoisk: KinopoiskClient | null,
-  tmdb: TmdbClient | null,
-  media: Media,
-  id: number,
-) =>
-  infiniteQueryOptions({
+function useOptions(media: Media, id: number) {
+  // Типы названы для линтера: клиентов он узнаёт по ним (eslint.config.js).
+  const kinopoisk: KinopoiskClient | null = useKinopoisk();
+  const tmdb: TmdbClient | null = useTmdb();
+  return infiniteQueryOptions({
     queryKey: ['kinopoisk', 'reviews', media, id],
     queryFn: kinopoisk
       ? async ({ client, pageParam }): Promise<ReviewsPage> => {
@@ -51,23 +46,18 @@ const reviewsOptions = (
       : skipToken,
     initialPageParam: FIRST,
     getNextPageParam: (last: ReviewsPage) => last.next,
-    staleTime: Infinity,
+    // Не `Infinity`: упавшее «Ещё» помечает устаревшим и пришедшее раньше.
+    staleTime: 'static',
     retry: false,
   });
-
-function useOptions(media: Media, id: number) {
-  return reviewsOptions(useKinopoisk(), useTmdb(), media, id);
 }
 
-/** Нажатие «Рецензии»: просит первую страницу, если её ещё нет. */
-export function useAskReviews(media: Media, id: number): () => void {
+/** Нажатие «Рецензии»: просит первую страницу, если её ещё нет. null — нет ключа Кинопоиска. */
+export function useAskReviews(media: Media, id: number): (() => void) | null {
   const client = useQueryClient();
   const options = useOptions(media, id);
-  return () => {
-    // Не полагаясь на свежесть: упавшее «Ещё» помечает и пришедшее устаревшим.
-    if (!client.getQueryData(options.queryKey))
-      void client.prefetchInfiniteQuery(options);
-  };
+  if (options.queryFn === skipToken) return null;
+  return () => void client.prefetchInfiniteQuery(options);
 }
 
 /** Рецензии фильма, готовые к показу. */
