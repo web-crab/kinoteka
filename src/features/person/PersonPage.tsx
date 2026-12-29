@@ -122,7 +122,6 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
       <PersonPhoto
         person={props.person}
         sizes={GRID_SIZES}
-        smallFirst
         imgClassName={PICTURE}
       />
       {count > 1 && (

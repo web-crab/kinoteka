@@ -14,8 +14,6 @@ export function PersonPhoto(props: {
   sizes: string;
   className?: string;
   imgClassName?: string;
-  /** Пока качается крупный файл, под ним стоит мелкий: у карточки он уже загружен. */
-  smallFirst?: boolean;
 }) {
   const { backend } = useServices();
   const { photo, sex } = props.person;
@@ -24,10 +22,6 @@ export function PersonPhoto(props: {
   );
   // Размеры людей у TMDB: 185×278, затем 421×632.
   const small = backend.imageUrl(photo, 'w185');
-  const picture = cx(
-    'absolute inset-0 size-full object-contain',
-    props.imgClassName,
-  );
   return (
     <span
       aria-hidden="true"
@@ -38,23 +32,16 @@ export function PersonPhoto(props: {
       )}
     >
       {photo ? (
-        <>
-          {props.smallFirst && (
-            <img
-              src={small}
-              alt=""
-              crossOrigin="anonymous"
-              className={picture}
-            />
+        <TmdbImage
+          src={small}
+          srcSet={`${small} 185w, ${backend.imageUrl(photo, 'h632')} 421w`}
+          sizes={props.sizes}
+          fallback={none}
+          className={cx(
+            'absolute inset-0 size-full object-contain',
+            props.imgClassName,
           )}
-          <TmdbImage
-            src={small}
-            srcSet={`${small} 185w, ${backend.imageUrl(photo, 'h632')} 421w`}
-            sizes={props.sizes}
-            fallback={none}
-            className={picture}
-          />
-        </>
+        />
       ) : (
         none
       )}
