@@ -33,7 +33,7 @@ export type CatalogPage =
   | { at: 'tag'; tag: string; search: ListSearch }
   | { at: 'search'; search: FindSearch }
   | { at: 'top'; search: KindSearch }
-  | { at: 'wait' };
+  | { at: 'wait'; search: KindSearch };
 
 /**
  * Страница похожего на запись: порядок и фильтры. Тип у неё один — самой записи, в адресе

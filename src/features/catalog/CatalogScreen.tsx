@@ -140,7 +140,7 @@ function Page({ page }: { page: CatalogPage }) {
     case 'top':
       return <TopList kind={kindOf(page.search)} />;
     case 'wait':
-      return <WaitList />;
+      return <WaitList kind={kindOf(page.search)} />;
     case 'search':
       return <SearchPage search={page.search} />;
     case 'list':

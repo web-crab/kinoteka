@@ -82,10 +82,11 @@ const topRoute = createRoute({
   validateSearch: readKind,
 });
 
-/** «Ждётся»: у него нет ни типа, ни фильтров, ни порядка. */
+/** «Ждётся»: у него только тип, ни фильтров, ни порядка. */
 const waitRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'wait',
+  validateSearch: readKind,
 });
 
 const settingsRoute = createRoute({

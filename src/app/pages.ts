@@ -79,7 +79,7 @@ function catalogPage(match: AnyRouteMatch | undefined): CatalogPage | null {
     case '/top':
       return { at: 'top', search: match.search };
     case '/wait':
-      return { at: 'wait' };
+      return { at: 'wait', search: match.search };
     default:
       return null;
   }

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type RefObject } from 'react';
 import {
   isKindFilter,
   KIND_FILTERS,
@@ -21,32 +21,42 @@ import { Tabs } from '../../shared/ui/Tabs';
 import { ListTitle } from './ListTitle';
 import { Filters, OrderMenu } from './ListTools';
 
-/** Типы вкладками, у каждой счётчик; панель рисует `CatalogScreen`. */
-function KindSwitch(props: {
+/**
+ * Типы вкладками, у каждой счётчик; на телефоне листаются вбок. Панель (`kind-panel`) рисует
+ * тот, кто их зовёт.
+ */
+export function KindSwitch(props: {
   search: ListSearch;
   counts: Record<KindFilter, number>;
+  ref: RefObject<HTMLDivElement | null>;
 }) {
-  const { search } = props;
+  const { ref, search } = props;
   const navigate = useNavigate();
   return (
-    <Tabs
-      idPrefix="kind"
-      label="Тип"
-      tabs={KIND_FILTERS.map(([key, name]) => ({
-        key,
-        name,
-        count: props.counts[key],
-      }))}
-      value={kindOf(search)}
-      onChange={(key) => {
-        if (!isKindFilter(key)) return;
-        void navigate({
-          to: '.',
-          search: withKind(search, key),
-          replace: true,
-        });
-      }}
-    />
+    // Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает.
+    <div
+      ref={ref}
+      className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
+    >
+      <Tabs
+        idPrefix="kind"
+        label="Тип"
+        tabs={KIND_FILTERS.map(([key, name]) => ({
+          key,
+          name,
+          count: props.counts[key],
+        }))}
+        value={kindOf(search)}
+        onChange={(key) => {
+          if (!isKindFilter(key)) return;
+          void navigate({
+            to: '.',
+            search: withKind(search, key),
+            replace: true,
+          });
+        }}
+      />
+    </div>
   );
 }
 
@@ -98,13 +108,7 @@ export function ListHead(props: {
       </div>
       {!bare && (
         <div className="mb-3.5 flex flex-wrap items-stretch lg:flex-nowrap">
-          {/* Поля по бокам — для рамки фокуса: ряд с прокруткой её срезает. */}
-          <div
-            ref={types}
-            className="-mx-4 w-[calc(100%+2rem)] flex-none overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:w-auto lg:min-w-0 lg:flex-1 lg:px-3"
-          >
-            <KindSwitch search={search} counts={props.kinds} />
-          </div>
+          <KindSwitch ref={types} search={search} counts={props.kinds} />
           <div
             ref={tools}
             className="ml-auto flex flex-none items-center pt-2 lg:pt-0"

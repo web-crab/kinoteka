@@ -78,6 +78,27 @@ test('«Ждётся» opens its list; a title with something new is no longer n
   await expect(waitLink(page)).not.toHaveAccessibleName(FRESH_COUNT);
 });
 
+test('the type is in the address and takes no step back; the menu opens every type', async ({
+  page,
+}) => {
+  await withAiringSeries(page);
+  await page.goto('');
+  await login(page);
+  await waitLink(page).click();
+  await page.getByRole('tab', { name: /^Фильмы/ }).click();
+  await expect(page).toHaveURL(/\/wait\?kind=film$/);
+  await expect(card(page, SERIES)).toHaveCount(0);
+  await page.getByRole('tab', { name: /^Сериалы/ }).click();
+  await expect(card(page, SERIES)).toBeVisible();
+
+  await waitLink(page).click();
+  await expect(page).toHaveURL(/\/wait$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/wait\?kind=series$/);
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Наугад' })).toBeVisible();
+});
+
 test('the home carousel starts with what is new, though follow.json came after the page', async ({
   page,
 }) => {
