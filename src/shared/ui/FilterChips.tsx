@@ -4,7 +4,7 @@ import { cx } from '../lib/cx';
 export interface FilterChip {
   key: string;
   label: string;
-  /** Сколько записей оставит чип; ноль — искать нечего, чип выключен. */
+  /** Сколько записей оставит чип: на экране числа нет, но при нуле чип выключен. */
   count: number;
   selected: boolean;
 }
@@ -59,12 +59,9 @@ export function FilterChips<G extends FilterChipGroup>({
               aria-pressed={chip.selected}
               disabled={chip.count === 0 && !chip.selected}
               onClick={() => props.onToggle(chip)}
-              className="group inline-flex h-10 flex-none items-center gap-[7px] rounded-md bg-mauve-900 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-800 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform"
+              className="inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform"
             >
-              {chip.label}{' '}
-              <i className="text-[13px] font-medium text-mauve-500 not-italic tabular-nums group-disabled:text-mauve-700 group-aria-pressed:text-mauve-600">
-                {chip.count}
-              </i>
+              {chip.label}
             </button>
           ))}
         </div>
