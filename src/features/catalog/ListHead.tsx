@@ -21,6 +21,8 @@ import { Filters, OrderMenu } from './ListTools';
 export function ListHead(props: {
   /** Начало `id` вкладок типа и их панели (`KindTabs`). */
   ids: string;
+  /** Чей это ряд типов, для роутера (`KindRow`): список, тег или топ. */
+  row: string;
   title: ReactNode;
   /** Тег без записей: только название. */
   bare?: boolean;
@@ -55,8 +57,7 @@ export function ListHead(props: {
         <div className="mb-3.5 flex flex-wrap lg:flex-nowrap">
           <div
             ref={types}
-            // Метка у каждой страницы своя (`KindRow`).
-            data-scroll-restoration-id={props.ids}
+            data-scroll-restoration-id={`kind-${props.row}`}
             className={cx(KIND_ROW, 'w-[calc(100%+2rem)] flex-none lg:flex-1')}
           >
             <KindTabs

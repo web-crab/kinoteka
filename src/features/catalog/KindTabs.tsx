@@ -93,16 +93,16 @@ export function KindPanel(props: {
  * Типы отдельным рядом под названием: у поиска нет ни порядка, ни фильтров. → с последнего
  * типа никуда не ведёт: иначе пульт уходил бы в карточку под ним.
  *
- * Метка — для роутера, у каждой страницы своя: прокрутку элемента он переносит на следующую
- * страницу по метке или по месту в разметке, и чужой ряд, в том числе спрятанный (`Kept`),
+ * Метка — для роутера, у каждой страницы своя и та же после перезагрузки (не `useId`): прокрутку
+ * элемента он переносит на следующую страницу по метке или по месту в разметке, и чужой ряд
  * вставал бы туда, где стоял этот.
  */
-export function KindRow(props: { ids: string; children: ReactNode }) {
+export function KindRow(props: { children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   return (
     <div
       ref={row}
-      data-scroll-restoration-id={props.ids}
+      data-scroll-restoration-id="kind-search"
       onKeyDown={(e) => walk(e, [stops(row.current, CHOICE)])}
       className={cx(KIND_ROW, 'mb-5')}
     >

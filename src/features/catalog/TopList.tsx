@@ -67,6 +67,7 @@ export function TopList({ search }: { search: ListSearch }) {
     <>
       <ListHead
         ids={ids}
+        row="top"
         title={<PlaceTitle name="Топ-250" />}
         search={search}
         first="Лучшие"

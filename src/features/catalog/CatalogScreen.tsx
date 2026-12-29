@@ -68,6 +68,7 @@ function CatalogList(props: {
     <>
       <ListHead
         ids={ids}
+        row={status ?? `tag/${tag}`}
         title={
           // На телефоне список уже назван нижней полосой, и название видно только при нуле:
           // пустая страница объясняет себя сама; список тега назван только здесь.
@@ -126,7 +127,7 @@ function SearchPage(props: { search: FindSearch }) {
   return (
     <>
       <PlaceTitle name="Поиск" />
-      <KindRow ids={ids}>
+      <KindRow>
         <KindTabs
           ids={ids}
           now={kind}
