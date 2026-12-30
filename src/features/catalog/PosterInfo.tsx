@@ -64,9 +64,9 @@ export function PosterInfo(props: { card: Card }) {
           aria-hidden="true"
           className={cx(
             'absolute top-1.5 left-1.5 z-[1] flex flex-wrap gap-1 @min-[1400px]:top-2 @min-[1400px]:left-2',
-            // До уголка (34 px, на широкой странице 44): на узкой карточке телефона место встаёт
-            // под оценку, а не под него. Без списка уголка нет, и они в ряд.
-            corner && 'right-[38px] @min-[1400px]:right-12',
+            // Под уголок (34 px) заходит разве что пустое поле плашки, 6 px, но не цифра: в ряду
+            // полки на экране меньше 390 px место встаёт под оценку. Нет уголка — всегда в ряд.
+            corner && 'right-7',
           )}
         >
           {rating !== undefined && (
