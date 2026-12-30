@@ -32,9 +32,12 @@ export const CARD_NAME =
 export const CARD_LINE =
   'text-[13px] leading-tight text-mauve-400 @min-[1400px]:text-base';
 
+/** Столбцы людей и сезонов на широкой странице. */
+const WIDER =
+  '@min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
+
 /** Общее у сеток людей и сезонов: зазоры как у `GRID`, до 16 px, и столбцы от 664 px. */
-const SMALL =
-  'grid gap-x-2.5 gap-y-5 @min-[444px]:gap-x-3 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[664px]:grid-cols-5 @min-[800px]:grid-cols-6 @min-[936px]:grid-cols-7';
+const SMALL = `grid gap-x-2.5 gap-y-5 @min-[444px]:gap-x-3 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 ${WIDER}`;
 
 /**
  * Сетка людей (состав, люди из поиска): карточка не уже 120 px, до семи в ряд, зазоры —
@@ -44,12 +47,18 @@ const SMALL =
 export const PEOPLE = `${SMALL} grid-cols-2 @min-[380px]:grid-cols-3 @min-[516px]:grid-cols-4`;
 
 /**
- * Люди из поиска одним рядом. Пока страница уже 904 px, ряд листается вбок, как полка
- * (`CardRow`), карточка не уже 93 px; шире — первый ряд `PEOPLE`. Столбцы названы только там:
- * без них `useColumns` отвечает 0, и показаны все.
+ * Ряд карточек, который листается вбок и уходит под края страницы (`CardRow`, `PEOPLE_ROW`).
+ * Поле и отступ против него — место для рамки фокуса: ряд с прокруткой её срезает.
  */
-export const PEOPLE_ROW =
-  'relative -mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] *:w-[26%] *:flex-none @min-[444px]:gap-3 @min-[444px]:*:w-[20%] @min-[608px]:gap-4 @min-[608px]:*:w-[15%] @min-[904px]:mx-0 @min-[904px]:my-0 @min-[904px]:grid @min-[904px]:grid-cols-6 @min-[904px]:gap-y-6 @min-[904px]:overflow-visible @min-[904px]:p-0 @min-[904px]:*:w-auto @min-[936px]:grid-cols-7 [&::-webkit-scrollbar]:hidden';
+export const SCROLL_ROW =
+  '-mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] @min-[444px]:gap-3 [&::-webkit-scrollbar]:hidden';
+
+/**
+ * Люди из поиска одним рядом. Пока страница уже 608 px, ряд листается вбок и край следующей
+ * карточки говорит, что он продолжается; шире — первый ряд `PEOPLE` с «Все N». Столбцы названы
+ * только там: без них `useColumns` отвечает 0, и показаны все.
+ */
+export const PEOPLE_ROW = `${SCROLL_ROW} relative *:w-[26%] *:flex-none @min-[444px]:*:w-[20%] @min-[608px]:m-0 @min-[608px]:grid @min-[608px]:grid-cols-4 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[608px]:overflow-visible @min-[608px]:p-0 @min-[608px]:*:w-auto ${WIDER}`;
 
 /** Сетка сезонов: мелкие постеры, на телефоне четыре в ряд, дальше — столбцы `PEOPLE`. */
 export const SEASONS = `${SMALL} grid-cols-4`;

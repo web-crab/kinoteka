@@ -2,6 +2,7 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { HEAD_TEXT } from '../../shared/ui/Block';
+import { SCROLL_ROW } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
 
 /**
@@ -50,11 +51,17 @@ export function CardRow(props: {
   cards: readonly Card[];
   /** Виденное приглушено (`TitleCard`). */
   dimSeen?: boolean;
+  /** Метка для роутера: под новым запросом ряд начинается сначала (`router.tsx`). */
+  scrollId?: string;
 }) {
-  // Поле и отступ против него — место для рамки фокуса карточки, которую срезал бы ряд с
-  // прокруткой; по бокам ряд уходит под края страницы.
   return (
-    <div className="-mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] lg:-mx-6 lg:scroll-px-6 lg:px-6 @min-[444px]:gap-3 @min-[608px]:gap-4 @min-[904px]:gap-5 @min-[1144px]:gap-6 [&::-webkit-scrollbar]:hidden">
+    <div
+      data-scroll-restoration-id={props.scrollId}
+      className={cx(
+        SCROLL_ROW,
+        'lg:-mx-6 lg:scroll-px-6 lg:px-6 @min-[608px]:gap-4 @min-[904px]:gap-5 @min-[1144px]:gap-6',
+      )}
+    >
       {props.cards.map((card) => (
         <div key={card.item.id} className={CARD}>
           <TitleCard card={card} sizes={SIZES} dimSeen={props.dimSeen} />

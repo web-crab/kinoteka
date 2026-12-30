@@ -26,7 +26,12 @@ export function PeopleGrid(props: {
   const shown = all ? cards : cards.slice(0, rows);
   return (
     <>
-      <div ref={grid} id={id} className={props.row ? PEOPLE_ROW : PEOPLE}>
+      <div
+        ref={grid}
+        id={id}
+        data-scroll-restoration-id={props.row ? 'found-people' : undefined}
+        className={props.row ? PEOPLE_ROW : PEOPLE}
+      >
         {shown.map(({ person, awards }) => (
           <PersonCard key={person.id} person={person} awards={awards} />
         ))}

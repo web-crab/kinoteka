@@ -53,7 +53,11 @@ function Own(props: { items: readonly Item[]; all: boolean }) {
         )
       }
     >
-      {all ? <CatalogGrid cards={cards} long /> : <CardRow cards={cards} />}
+      {all ? (
+        <CatalogGrid cards={cards} long />
+      ) : (
+        <CardRow cards={cards} scrollId="found-own" />
+      )}
     </SearchBlock>
   );
 }
@@ -126,7 +130,8 @@ export function SearchResults(props: {
       {own.length > 0 && <Own items={own} all={props.all} />}
       {people.length > 0 && (
         <SearchBlock title="Люди" stale={search.stale}>
-          <PeopleGrid people={people} row />
+          {/* Другой первый — другие люди: их ряд снова свёрнут. */}
+          <PeopleGrid key={people[0]?.id} people={people} row />
         </SearchBlock>
       )}
       {tmdb}

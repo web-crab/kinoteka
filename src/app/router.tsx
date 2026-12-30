@@ -332,6 +332,10 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     defaultPreloadStaleTime: 0,
     // Новая страница начинается сверху, «Назад» — на том месте, где её оставили.
     scrollRestoration: true,
+    // Так же и ряды выдачи на телефоне: иначе под новым запросом близкое осталось бы за краем.
+    scrollToTopSelectors: ['found-own', 'found-people'].map(
+      (id) => `[data-scroll-restoration-id=${id}]:not(.kept-under *)`,
+    ),
     defaultNotFoundComponent: NotFound,
     context: { services, queryClient: services.queryClient },
   });
