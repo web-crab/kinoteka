@@ -20,7 +20,7 @@ export function ToastViewport(props: { sheetId?: string }) {
       role="status"
       data-visible={visible}
       className={cx(
-        'pointer-events-none fixed left-1/2 z-[102] max-w-[90vw] -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
+        'pointer-events-none fixed left-1/2 z-[102] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
         // На телефоне — над нижней полосой каталога; лист эту полосу закрывает.
         props.sheetId
           ? 'bottom-[calc(20px+env(safe-area-inset-bottom))]'
@@ -28,7 +28,22 @@ export function ToastViewport(props: { sheetId?: string }) {
         visible ? 'opacity-100' : 'opacity-0',
       )}
     >
-      {active && toast ? <span key={toast.id}>{toast.text}</span> : null}
+      {active && toast ? (
+        <span key={toast.id} className="flex items-center gap-3">
+          <span className="min-w-0 break-words">{toast.text}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              // Гаснущую не нажать ни мышью, ни с клавиатуры.
+              inert={!visible}
+              onClick={toast.undo}
+              className="pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-xl px-4 font-semibold underline decoration-mauve-400 underline-offset-4 hover:decoration-mauve-950 active:scale-[0.98] motion-safe:transition-transform"
+            >
+              Отменить
+            </button>
+          )}
+        </span>
+      ) : null}
     </div>
   );
 }

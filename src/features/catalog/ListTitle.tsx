@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
+import type { Services } from '../../app/services';
 import { useBack } from '../../app/pages';
 import {
   cleanTag,
@@ -12,7 +13,8 @@ import {
   renameTag,
 } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
-import type { Catalog } from '../../shared/domain/types';
+import { undo } from '../../shared/domain/replay';
+import type { Catalog, Recipe } from '../../shared/domain/types';
 import { plural } from '../../shared/domain/titleMeta';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
@@ -38,6 +40,26 @@ function fate(c: Catalog, tag: string, count: number): string {
       `${plural(gone, 'запись без списка уйдёт', 'записи без списка уйдут', 'записей без списка уйдут')} вместе с ним`,
   ].filter(Boolean);
   return parts.length ? `${parts.join(', ')}.` : 'С ним нет записей.';
+}
+
+/** Правка, после которой тега `tag` нет, и сообщение о ней с «Отменить». */
+function changeWithUndo(
+  { catalog, notify }: Services,
+  recipe: Recipe,
+  message: string,
+  tag: string,
+  text: string,
+) {
+  const before = catalog.get().catalog;
+  catalog.change(recipe, message);
+  const after = catalog.get().catalog;
+  notify(text, () => {
+    catalog.change(
+      undo(before, after, new Date().toISOString()),
+      commitMessage.undo(message),
+    );
+    notify(`Тег «${tagLabel(tag)}» вернулся`);
+  });
 }
 
 /**
@@ -76,7 +98,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     }
     const same = findTag(catalog, name);
     const other = same === tag ? undefined : same;
-    // Объединение не вернуть: первое нажатие спрашивает, второе объединяет.
+    // Одним нажатием тег не исчезает: первое нажатие спрашивает, второе объединяет.
     if (other !== undefined && merge !== other) {
       setMerge(other);
       return;
@@ -86,12 +108,15 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     // был бы адрес без тега.
     const stop = router.subscribe('onBeforeRouteMount', () => {
       stop();
-      services.catalog.change(
-        renameTag(tag, to),
-        commitMessage.renameTag(tag, to),
-      );
-      if (other !== undefined) {
-        services.notify(
+      const message = commitMessage.renameTag(tag, to);
+      if (other === undefined) {
+        services.catalog.change(renameTag(tag, to), message);
+      } else {
+        changeWithUndo(
+          services,
+          renameTag(tag, to),
+          message,
+          tag,
           `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
         );
       }
@@ -136,7 +161,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
         {merge !== null &&
           `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
             tagLists(catalog).find((f) => f.tag === merge)?.count ?? 0,
-          )}. Всё из «${tagLabel(tag)}» перейдёт в него, а тега «${tagLabel(tag)}» не станет. Вернуть нельзя.`}
+          )}. Всё из «${tagLabel(tag)}» перейдёт в него, а тега «${tagLabel(tag)}» не станет.`}
       </p>
       {merge !== null && (
         <button
@@ -195,11 +220,13 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
             // Сперва уходим, потом удаляем: на миг на экране был бы список без тега.
             const stop = router.subscribe('onResolved', () => {
               stop();
-              services.catalog.change(
+              changeWithUndo(
+                services,
                 deleteTag(tag),
                 commitMessage.deleteTag(tag),
+                tag,
+                `Тег «${tagLabel(tag)}» удалён`,
               );
-              services.notify(`Тег «${tagLabel(tag)}» удалён`);
             });
             back();
           }}

@@ -86,7 +86,7 @@ export function replay({ before, after }: Changes, at: string): Recipe {
       const now = c.items.find((i) => i.id === id);
       if (!now) {
         // Там записи уже нет: статус её возвращает, как и рецепт, а тег — нет.
-        if (b && a?.updated !== b.updated) c.items.push({ ...b });
+        if (b && (!a || a.updated !== b.updated)) c.items.push({ ...b });
         continue;
       }
       // Отметка, которую здесь уже видели, не поздняя: часы устройств могут расходиться.
@@ -106,3 +106,7 @@ export function replay({ before, after }: Changes, at: string): Recipe {
     }
   };
 }
+
+/** Рецепт, который возвращает правку назад; сделанное после неё остаётся. */
+export const undo = (before: Catalog, after: Catalog, at: string): Recipe =>
+  replay(changesOf(after, before), at);

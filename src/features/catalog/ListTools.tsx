@@ -19,10 +19,13 @@ import { Dropdown, MENU_ITEM } from './Dropdown';
 
 // Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
 
-/** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
+/**
+ * Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. На телефоне
+ * нажимается и на 5 px выше и ниже себя.
+ */
 const orderClass = (open: boolean) =>
   cx(
-    '-mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
+    'relative max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-[5px] -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
     open
       ? 'bg-mauve-800 text-mauve-50'
       : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',

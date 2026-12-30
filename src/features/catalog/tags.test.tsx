@@ -174,3 +174,30 @@ it('a choice nothing in the tag fits says so and shows all of it, in the same or
   // Нажатое исчезло: фокус у типа, который теперь открыт.
   expect(screen.getByRole('tab', { name: /^Всё/ })).toHaveFocus();
 });
+
+it('a deleted tag comes back from the notice, with its titles and its place', async () => {
+  const app = await renderApp({ path: FRIENDS, beneath: ['/liked'] });
+  const { tags } = saved(app);
+  await choose(app, DELETE);
+  await press(app.user, 'Удалить');
+  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
+  await press(app.user, 'Отменить');
+  expect(saved(app).tags).toEqual(tags);
+  expect(tagsOf(app, 'movie:129')).toEqual(['с друзьями']);
+  // Второй раз отменять нечего.
+  expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
+  await waitFor(() =>
+    expect(app.backend.remote.log()).toContain('undo delete #с друзьями'),
+  );
+});
+
+it('merged tags part again from the notice', async () => {
+  const app = await renderApp({ path: FRIENDS });
+  const { tags } = saved(app);
+  await rename(app, 'Пересмотреть');
+  await press(app.user, 'Объединить');
+  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
+  await press(app.user, 'Отменить');
+  expect(saved(app).tags).toEqual(tags);
+  expect(tagsOf(app, 'movie:129')).toEqual(['с друзьями']);
+});

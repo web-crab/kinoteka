@@ -15,7 +15,7 @@ import {
   dropTag,
 } from './catalog';
 import { setKinopoiskKey } from './kinopoisk';
-import { changesOf, replay, type Changes } from './replay';
+import { changesOf, replay, undo, type Changes } from './replay';
 import { setRezka } from './rezka';
 import type { Catalog, Recipe } from './types';
 
@@ -257,5 +257,45 @@ describe('over what another device did meanwhile', () => {
     ],
   ])('the tags: %s', (_, theirs, mine, tags) => {
     expect(both([theirs], mine).tags).toEqual(tags);
+  });
+});
+
+describe('a change taken back', () => {
+  /** Без порядка записей: вернувшаяся встаёт в конец, списки сортируют сами. */
+  const sorted = (c: Catalog) => ({
+    ...c,
+    items: [...c.items].sort((a, b) => a.id.localeCompare(b.id)),
+  });
+  // Запись без списка держит только тег: с ним она и уходит. Даты у старых записей бывает нет.
+  const alone: Recipe = (c) => {
+    c.items.push({ ...dune, status: undefined, tags: ['с друзьями'] });
+    delete c.items.at(-1)!.updated;
+  };
+  it.each<[string, Recipe]>([
+    ['a tag deleted', deleteTag('с друзьями')],
+    ['two tags made one', renameTag('с друзьями', 'пересмотреть')],
+  ])(
+    '%s: the catalog is as it was, titles held by the tag too',
+    (_, recipe) => {
+      const before = after(catalog(), alone);
+      const done = after(before, recipe);
+      expect(sorted(after(done, undo(before, done, at)))).toEqual(
+        sorted(before),
+      );
+    },
+  );
+
+  it('what was done since stays', () => {
+    const done = after(catalog(), deleteTag('с друзьями'));
+    const c = after(
+      done,
+      addTag('movie:550', 'новый'),
+      setStatus(matrix, 'watched', 'film', later),
+      undo(catalog(), done, at),
+    );
+    expect(itemOf(c, 'movie:550')!.tags).toEqual(
+      expect.arrayContaining(['с друзьями', 'новый', 'пересмотреть']),
+    );
+    expect(itemOf(c, matrix.id)).toMatchObject({ status: 'watched' });
   });
 });

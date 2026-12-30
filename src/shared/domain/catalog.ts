@@ -285,6 +285,7 @@ export const commitMessage = {
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   moveTag: (tag: string) => `move #${tag}`,
   deleteTag: (tag: string) => `delete #${tag}`,
+  undo: (message: string) => `undo ${message}`,
   rezka: (host: string) => `rezka: ${host || '—'}`,
   /** Самого ключа в истории правок нет. */
   kinopoisk: (on: boolean) => `Ключ Кинопоиска: ${on ? 'новый' : '—'}`,

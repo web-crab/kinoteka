@@ -5,9 +5,9 @@ import { cx } from '../lib/cx';
 import { useFocusBack } from '../lib/useFocusBack';
 import { TagNameField } from './TagNameField';
 
-/** На телефоне — круглый «+» без слова, вровень с чипами ряда. */
+/** На телефоне — круглый «+» без слова, вровень с чипами ряда; нажимается на 5 px шире. */
 const ROUND =
-  'max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:border-0 max-lg:bg-mauve-800 max-lg:px-0 max-lg:text-mauve-100';
+  'relative max-lg:after:absolute max-lg:after:-inset-[5px] max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:border-0 max-lg:bg-mauve-800 max-lg:px-0 max-lg:text-mauve-100';
 
 /**
  * «Новый тег», один на левую колонку и меню тегов окна фильма: пунктирная строка — пустое
