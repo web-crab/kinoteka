@@ -34,7 +34,7 @@ function Slide(props: {
       <TitleLink
         title={item}
         item={item}
-        className="absolute inset-0 flex flex-col justify-end rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:p-8 lg:pb-14"
+        className="absolute inset-0 flex flex-col justify-end rounded-2xl p-4 pb-11 outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:p-8 lg:pb-14"
       >
         <FrameWords card={card} badge={news?.badge}>
           {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}

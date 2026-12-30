@@ -67,13 +67,13 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
       >
         {null}
       </TitleLink>
-      <div className="pointer-events-none relative flex w-full flex-col items-start gap-4 p-4 lg:gap-[22px] lg:p-8">
+      <div className="pointer-events-none relative flex w-full flex-col gap-4 p-4 lg:gap-[22px] lg:p-8">
         <FrameWords card={card} badge="Советуем" heading>
           {card.years && <span className="flex-none">{card.years}</span>}
           <span className="truncate">{card.more}</span>
         </FrameWords>
         {/* `relative` — поверх темноты за словами. */}
-        <div className="relative flex w-full gap-2.5">
+        <div className="relative flex gap-2.5">
           <TitleLink
             title={item}
             item={item}
