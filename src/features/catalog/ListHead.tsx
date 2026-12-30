@@ -104,7 +104,7 @@ export function ListHead(props: {
             <OrderMenu
               order={order}
               first={props.first}
-              round
+              icon
               searchOf={(o) => withRefine(search, refine, o)}
             />
           </div>

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
 import {
@@ -34,23 +35,26 @@ export function useLater(card: Card) {
     );
     services.notify(`«${item.title}» теперь в «${LATER.name}»`);
   };
-  const toggle = async () => {
+  const toggle = async (e: MouseEvent<HTMLButtonElement>) => {
     if (saving) return;
     if (status === 'later') {
+      const button = e.currentTarget;
+      const y = button.getBoundingClientRect().top;
       const was = itemOf(services.catalog.get().catalog, item.id);
-      services.catalog.change(
-        leaveList(item.id, LATER.key),
-        commitMessage.leave(LATER.name, item.title),
+      flushSync(() =>
+        services.catalog.change(
+          leaveList(item.id, LATER.key),
+          commitMessage.leave(LATER.name, item.title),
+        ),
       );
       setGone(was);
-      // Уголок лежит на ссылке, и промах по нему убирает запись сразу: вернуть можно здесь.
-      services.notify(
-        `«${item.title}» убрано из «${LATER.name}»`,
-        was && {
-          label: 'Вернуть',
-          run: () => put(returnToList(was)),
-        },
-      );
+      // Промах возвращает второе нажатие, пока кнопка под курсором. Где показывают только своё,
+      // она ушла вместе с карточкой, а в поиске могла уехать вверх, на место пропавшей «В
+      // коллекции»: там вернуть можно из тоста.
+      const moved =
+        !button.isConnected || button.getBoundingClientRect().top !== y;
+      const undo = was && moved ? () => put(returnToList(was)) : undefined;
+      services.notify(`«${item.title}» убрано из «${LATER.name}»`, undo);
       return;
     }
     if (gone && !status) {

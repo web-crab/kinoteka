@@ -9,6 +9,7 @@ import {
   markSeen,
   moveTag,
   renameTag,
+  returnTag,
   returnToList,
   setFollow,
   setStatus,
@@ -35,6 +36,7 @@ const dune = { ...matrix, id: 'movie:438631', tmdb: 438631, title: 'Дюна' };
 /** Запись прежних времён: даты у неё нет. */
 const old: Item = { ...dune };
 delete old.updated;
+delete old.status;
 
 const after = (c: Catalog, ...recipes: Recipe[]) => {
   const next = structuredClone(c);
@@ -63,7 +65,14 @@ describe('a change read back from the device', () => {
     ['a new title', setStatus(dune, 'later', 'film', at)],
     ['a title removed', removed('movie:603')],
     ['a title with tags out of its list', leaveList('movie:603', 'liked')],
-    ['an old title back in its list', returnToList(old)],
+    [
+      'an old title back in its list',
+      returnToList({ ...old, status: 'later' }),
+    ],
+    [
+      'an old title back with its tag',
+      returnTag({ items: [{ ...old, tags: ['x'] }], tags: ['x'] }, 'x'),
+    ],
     ['a new tag on a title', addTag('movie:603', 'новый')],
     ['a new title with a tag only', tagNew(dune, 'новый', at)],
     ['a tag taken off', dropTag('movie:550', 'пересмотреть')],

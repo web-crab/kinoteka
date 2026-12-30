@@ -41,22 +41,15 @@ function fate(c: Catalog, tag: string, count: number): string {
   return parts.length ? `${parts.join(', ')}.` : 'С ним нет записей.';
 }
 
-/** «Вернуть» в тосте: тег `tag` из каталога `was`; с `into` его объединили. */
-const undo = (
-  services: Services,
-  was: Catalog,
-  tag: string,
-  into?: string,
-) => ({
-  label: 'Вернуть',
-  run: () => {
+/** «Отменить» в тосте: тег `tag` из каталога `was`; с `into` его объединили. */
+const undo =
+  (services: Services, was: Catalog, tag: string, into?: string) => () => {
     services.catalog.change(
       returnTag(was, tag, into),
       commitMessage.returnTag(tag),
     );
     services.notify(`Тег «${tagLabel(tag)}» вернулся`);
-  },
-});
+  };
 
 /**
  * Поле на месте названия, «Сохранить» — кнопка в нём, «Отмена» рядом. Имя другого тега
