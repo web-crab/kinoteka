@@ -73,11 +73,11 @@ export function Header() {
       </div>
       <StatusTabs />
       <TopLink />
-      {/* Справа у ряда поле под «+»: последний тег из-под него выезжает. */}
+      {/* Справа у ряда поле под «+» с его затемнением: последний тег из-под них выезжает. */}
       <div className="relative lg:contents">
         <div
           className={cx(
-            'flex min-h-11 scroll-pr-12 items-start overflow-x-auto pr-12 pb-2.5 [scrollbar-width:none] lg:contents',
+            'flex min-h-11 scroll-pr-16 items-start overflow-x-auto pr-16 pb-2.5 [scrollbar-width:none] lg:contents',
             adding && 'max-lg:hidden',
           )}
         >

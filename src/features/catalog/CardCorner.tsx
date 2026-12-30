@@ -14,10 +14,10 @@ export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/8 ring-inset';
 /**
  * Квадрат в правом верхнем углу постера: левый нижний угол скруглён как у плашки, правый
  * верхний — как у постера (светлый край внутри идёт по его дуге). 34 px: значок стоит на
- * строке цифр оценки и так же далеко от угла.
+ * строке цифр оценки и так же далеко от угла. На широкой странице 44 px, вслед за плашками.
  */
 const CORNER = cx(
-  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-tr-xl rounded-bl-[11px]',
+  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-tr-xl rounded-bl-[11px] @min-[1400px]:size-11 @min-[1400px]:rounded-bl-[14px] @min-[1400px]:[&>svg]:size-[23px]',
   ON_POSTER_SHADOW,
 );
 
@@ -52,8 +52,8 @@ export function CardCorner(props: { card: Card }) {
           onClick={toggle}
           className={cx(
             CORNER,
-            // Пальцу — 44 px, вид прежний.
-            'pointer-events-auto pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 origin-top-right motion-safe:transition-transform active:scale-95',
+            // Палец промахнулся бы мимо 34 px и открыл страницу: касание ловит 44.
+            'pointer-events-auto origin-top-right pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 motion-safe:transition-transform active:scale-95',
             saved
               ? 'text-mauve-950'
               : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),

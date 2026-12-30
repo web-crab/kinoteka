@@ -34,11 +34,16 @@ export function WorksBlank() {
   return (
     <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
       <span className={cx(SEGMENTS, 'block h-10 w-64', JOBS_GAP)} />
-      <span className={cx('flex h-10 items-center justify-between', KINDS_GAP)}>
+      <span
+        className={cx(
+          'flex h-10 items-center justify-between @min-[1400px]:h-[46px]',
+          KINDS_GAP,
+        )}
+      >
         <span className="h-4 w-56 rounded-md bg-mauve-800" />
         <span className="h-4 w-24 rounded-md bg-mauve-800 max-lg:hidden" />
       </span>
-      <span className="mb-5 block h-10 w-80 max-w-full rounded-full bg-mauve-900" />
+      <span className="mb-5 block h-10 w-80 max-w-full rounded-full bg-mauve-900 @min-[1400px]:h-[46px]" />
       <div className={GRID}>
         {Array.from({ length: 10 }, (_, i) => (
           <TitleCardBlank key={i} />
@@ -153,6 +158,8 @@ export function Filmography(
             className={cx(
               'flex h-10 flex-none items-center',
               !bare && 'max-lg:-ml-3',
+              // Вровень с типами; без них порядок стоит у профессий, а они не растут.
+              kinds.length > 0 && '@min-[1400px]:h-[46px]',
             )}
           >
             <OrderMenu

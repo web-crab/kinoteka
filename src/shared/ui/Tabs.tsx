@@ -15,7 +15,8 @@ export interface TabItem {
  *
  * Сам ряд не листается: где он может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`. У слова нет отступов, поэтому рамка фокуса нарисована шире
- * него (`before`), но не выше ряда: прокрутка её не срежет.
+ * него (`before`), но не выше ряда: прокрутка её не срежет. На широкой странице — вровень с
+ * названием карточки (`CARD_NAME`).
  */
 export function Tabs(props: {
   idPrefix: string;
@@ -24,13 +25,18 @@ export function Tabs(props: {
   tabs: readonly TabItem[];
   value: string;
   onChange(key: string): void;
+  /** Счётчик выбранной — серый, как у остальных. */
+  quiet?: boolean;
   className?: string;
 }) {
   return (
     <div
       role="tablist"
       aria-label={props.label}
-      className={cx('inline-flex gap-[18px] sm:gap-[26px]', props.className)}
+      className={cx(
+        'inline-flex gap-[18px] sm:gap-[26px] @min-[1400px]:gap-[31px]',
+        props.className,
+      )}
     >
       {props.tabs.map((t) => (
         <button
@@ -41,13 +47,18 @@ export function Tabs(props: {
           aria-selected={t.key === props.value}
           aria-controls={`${props.idPrefix}-panel`}
           onClick={() => props.onChange(t.key)}
-          className="group relative inline-flex h-10 flex-none items-center gap-2 text-[15px] font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-[9px] not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform"
+          className="group relative inline-flex h-10 flex-none items-center gap-2 text-[15px] font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-[9px] not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:text-lg"
         >
           {t.name}
           {t.count !== undefined && (
             <>
               {' '}
-              <i className="font-medium text-mauve-600 not-italic group-aria-selected:text-accent">
+              <i
+                className={cx(
+                  'font-medium text-mauve-500 not-italic',
+                  !props.quiet && 'group-aria-selected:text-accent',
+                )}
+              >
                 {t.count}
               </i>
             </>

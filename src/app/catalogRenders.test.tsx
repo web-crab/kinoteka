@@ -58,7 +58,7 @@ it('no step beyond the list draws it again, nor does «Назад» to it', asyn
   await user.click(
     await within(person).findByRole('button', { name: 'Лучшие' }),
   );
-  await user.click(within(person).getByRole('link', { name: 'Новые' }));
+  await user.click(within(person).getByRole('link', { name: 'По году' }));
   await settle();
   expect(renders.grid).toBe(drawn);
 

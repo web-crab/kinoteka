@@ -1,5 +1,4 @@
-import { buttonClass } from './buttonClass';
-import { ArrowRight, Hash } from 'lucide-react';
+import { Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
@@ -7,6 +6,8 @@ import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
 import { isMissing, type Trouble } from '../trouble';
+import { WAY_OUT } from './buttonClass';
+import { EmptyScene, HomeLink } from './EmptyScene';
 import { NoKey } from './NoKey';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
@@ -78,9 +79,6 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
-/** Выход со страницы, которой нет: ссылка или «Повторить», 40 px. */
-const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');
-
 /**
  * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
  * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
@@ -100,39 +98,30 @@ export function WindowTrouble(props: {
     return <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>;
   }
   const missing = isMissing(trouble);
-  return (
-    <div
-      className={cx(
-        'flex flex-col',
-        props.picture
-          ? 'min-h-dvh items-center justify-center px-4 py-8 text-center'
-          : 'items-start pt-1',
-      )}
+  const title = missing ? props.missing : 'Не загрузилось';
+  const wayOut = missing ? (
+    <HomeLink />
+  ) : (
+    <button
+      ref={retry}
+      type="button"
+      className={WAY_OUT}
+      onClick={props.onRetry}
     >
-      {props.picture}
-      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">
-        {missing ? props.missing : 'Не загрузилось'}
-      </p>
-      {missing ? (
-        <Link to="/" className={WAY_OUT}>
-          На главную
-          <ArrowRight
-            size={18}
-            strokeWidth={2.2}
-            aria-hidden="true"
-            className="text-mauve-400"
-          />
-        </Link>
-      ) : (
-        <button
-          ref={retry}
-          type="button"
-          className={WAY_OUT}
-          onClick={props.onRetry}
-        >
-          Повторить
-        </button>
-      )}
+      Повторить
+    </button>
+  );
+  if (props.picture) {
+    return (
+      <EmptyScene full="min-h-dvh" picture={props.picture} title={title}>
+        {wayOut}
+      </EmptyScene>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start pt-1">
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">{title}</p>
+      {wayOut}
     </div>
   );
 }

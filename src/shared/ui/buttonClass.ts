@@ -20,6 +20,9 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
   );
 }
 
+/** Выход со страницы, где ничего нет: ссылка или кнопка, 40 px. */
+export const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');
+
 /** Плашка стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
 export const TOOL = 'glass rounded-xl';
 
@@ -47,7 +50,7 @@ export function segmentClass(on: boolean, className?: string) {
 /** Кнопка меню словом: порядок и типы у списков. Пока меню открыто, светится изнутри. */
 export const menuClass = (open: boolean) =>
   cx(
-    '-mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
+    'relative -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-[5px] @min-[1400px]:h-10 @min-[1400px]:text-lg',
     open
       ? 'bg-mauve-800 text-mauve-50'
       : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',

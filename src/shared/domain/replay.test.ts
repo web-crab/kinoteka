@@ -9,6 +9,7 @@ import {
   markSeen,
   moveTag,
   renameTag,
+  returnToList,
   setFollow,
   setStatus,
   tagNew,
@@ -17,7 +18,7 @@ import {
 import { setKinopoiskKey } from './kinopoisk';
 import { changesOf, replay, type Changes } from './replay';
 import { setRezka } from './rezka';
-import type { Catalog, Recipe } from './types';
+import type { Catalog, Item, Recipe } from './types';
 
 const earlier = '2026-12-19T12:00:00.000Z';
 const at = '2026-12-20T12:00:00.000Z';
@@ -30,6 +31,10 @@ const catalog = (): Catalog => ({
 });
 const matrix = catalog().items[0]!;
 const dune = { ...matrix, id: 'movie:438631', tmdb: 438631, title: 'Дюна' };
+
+/** Запись прежних времён: даты у неё нет. */
+const old: Item = { ...dune };
+delete old.updated;
 
 const after = (c: Catalog, ...recipes: Recipe[]) => {
   const next = structuredClone(c);
@@ -58,6 +63,7 @@ describe('a change read back from the device', () => {
     ['a new title', setStatus(dune, 'later', 'film', at)],
     ['a title removed', removed('movie:603')],
     ['a title with tags out of its list', leaveList('movie:603', 'liked')],
+    ['an old title back in its list', returnToList(old)],
     ['a new tag on a title', addTag('movie:603', 'новый')],
     ['a new title with a tag only', tagNew(dune, 'новый', at)],
     ['a tag taken off', dropTag('movie:550', 'пересмотреть')],
