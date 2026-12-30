@@ -4,10 +4,10 @@ import type { Episode } from '../../shared/tmdb/window';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 
 /**
- * «Новые серии» of a series that still airs: the episodes ahead in one column,
- * the nearest first and brighter, each with its day and how soon; the season is in
- * the heading. No names: TMDB has none in Russian for an episode ahead, so the window's
- * answer keeps none. The days are TMDB's, of the first showing where the series is made. Nothing without episodes ahead.
+ * «Новые серии» сериала, который ещё выходит: серии впереди одним столбцом, ближайшая
+ * первой и ярче, у каждой день и через сколько; сезон — в заголовке. Названий нет: по-русски
+ * у будущих серий их нет и у TMDB. Дни — от TMDB, по первому показу в стране сериала. Впереди
+ * ничего нет — нет и раздела.
  */
 export function Schedule(props: { episodes: readonly Episode[] }) {
   const first = props.episodes[0];
@@ -33,8 +33,9 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
           >
             <span className="min-w-0">
               <span className="whitespace-nowrap">
-                {oneSeason ? '' : `${e.season} сезон, `}
-                {e.episode} серия
+                {oneSeason
+                  ? `${e.episode} серия`
+                  : `Сезон ${e.season}, серия ${e.episode}`}
               </span>
               {e.finale && (
                 <>

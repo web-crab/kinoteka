@@ -16,7 +16,7 @@ describe('newsText', () => {
     [
       now('episode', { season: 3, episode: 5 }),
       'Новая серия',
-      '3 сезон, 5 серия',
+      'Сезон 3, серия 5',
     ],
     [now('season', { season: 4 }), 'Новый сезон', '4 сезон'],
     [now('finale', { season: 3 }), 'Новый сезон', '3 сезон целиком'],
@@ -34,7 +34,7 @@ describe('newsText', () => {
   it.each([
     [
       next('episode', '2026-12-28', { season: 3, episode: 6 }),
-      '3 сезон, 6 серия',
+      'Сезон 3, серия 6',
       '28 декабря',
     ],
     [next('season', '2027-01-14', { season: 4 }), '4 сезон', '14 января'],
@@ -73,7 +73,7 @@ describe('newsText', () => {
     const news = now('episode', { season: 3, episode: 5, day: '2026-12-24' });
     expect(newsText(news, false, TODAY)).toEqual({
       badge: '',
-      line: '3 сезон, 5 серия',
+      line: 'Сезон 3, серия 5',
       day: 'Вчера',
     });
   });

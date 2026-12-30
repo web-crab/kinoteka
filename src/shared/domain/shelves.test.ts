@@ -60,6 +60,19 @@ const many = (count: number, over: Parameters<typeof card>[0] = {}) =>
 const day = (d: number) =>
   `2026-01-${String(d).padStart(2, '0')}T00:00:00.000Z`;
 
+/** То же, когда карусель занята новым: полке достаются все записи её списка. */
+const below = (later: Card[], unseen: Card[] = [], now = NOW) =>
+  shelves({
+    later: listed(later),
+    unseen,
+    fresh: many(5),
+    now,
+    chance: asMade,
+    daily: asMade,
+  });
+/** Пять записей, которые займут «Недавние»: на полгода позже остальных. */
+const newer = () => many(5, { updated: '2026-06-25T00:00:00.000Z' });
+
 describe('the shelves of the home page', () => {
   it('nothing in «Напотом» and no top: nothing', () => {
     expect(build([])).toEqual({ carousel: [], shelves: [] });
@@ -130,7 +143,7 @@ describe('the shelves of the home page', () => {
       'animseries',
     ]);
     expect(
-      find(build([], many(3, { kind: 'cartoon' })), 'top')!.cards,
+      find(below([], many(3, { kind: 'cartoon' })), 'top')!.cards,
     ).toHaveLength(3);
   });
 
@@ -171,7 +184,7 @@ describe('the shelves of the home page', () => {
       card({ minutes: 0 }),
       card({ minutes: 45, kind: 'series' }),
     ];
-    const shelf = find(build([...short, ...rest]), 'short')!;
+    const shelf = find(below([...short, ...rest]), 'short')!;
     expect(new Set(ids(shelf.cards))).toEqual(
       new Set(short.map((c) => c.item.id)),
     );
@@ -181,7 +194,7 @@ describe('the shelves of the home page', () => {
       search: { len: 'short', by: 'score' },
     });
     expect(
-      find(build([...short.slice(0, 2), ...rest]), 'short'),
+      find(below([...short.slice(0, 2), ...rest]), 'short'),
     ).toBeUndefined();
   });
 
@@ -199,7 +212,8 @@ describe('the shelves of the home page', () => {
     const later = ['2026-05', '2024-03', '2026-06', '2025-03', '2026-03'].map(
       (month) => card({ updated: `${month}-10T12:00:00.000Z` }),
     );
-    const page = build(later);
+    const all = [...later, ...newer()];
+    const page = below(all);
     expect(find(page, 'waiting')!.cards.map((c) => c.ago)).toEqual([
       '2 года назад',
       'год назад',
@@ -210,13 +224,13 @@ describe('the shelves of the home page', () => {
     expect(find(page, 'latest')!.cards.every((c) => !c.ago)).toBe(true);
     // Собранные заново — те же карточки: правка каталога их не рисует.
     const [first] = find(page, 'waiting')!.cards;
-    expect(find(build(later), 'waiting')!.cards[0]).toBe(first);
+    expect(find(below(all), 'waiting')!.cards[0]).toBe(first);
   });
 
   it('waiting longest: two weeks at least, a title without the date left out; no shelf under three', () => {
     const later = [1, 2, 3, 4, 5, 6].map((d) => card({ updated: day(d) }));
     const at = (now: Date, cards = later) =>
-      dates(find(build(cards, [], now), 'waiting')?.cards);
+      dates(find(below([...cards, ...newer()], [], now), 'waiting')?.cards);
     // Третья запись лежит две недели без минуты, затем ровно две недели.
     expect(at(new Date('2026-01-16T23:59:00.000Z'))).toBeUndefined();
     expect(at(new Date('2026-01-17T00:00:00.000Z'))).toEqual(
@@ -225,23 +239,27 @@ describe('the shelves of the home page', () => {
     expect(at(NOW, [...later.slice(0, 2), card()])).toBeUndefined();
   });
 
-  it('waiting longest: a title shown above gives its place to one not shown, or stands in its order', () => {
-    // Карусель и «Недавние» заняли семь записей из восьми, свободен только третий день.
-    const later = [1, 2, 4, 5, 6, 3, 7, 8].map((d) =>
-      card({ updated: day(d) }),
+  it('waiting longest: a title shown above gives its place to the next one', () => {
+    // Карусель и «Недавние» заняли 1–5 и 8–12: свободны шестой и седьмой день и тринадцатый.
+    const later = [1, 2, 3, 4, 5, 6, 7, 13, 8, 9, 10, 11, 12].map((d) =>
+      card({ updated: d === 13 ? '2025-12-01T00:00:00.000Z' : day(d) }),
     );
-    const page = build(later);
-    expect(ids(page.carousel)).toEqual(ids(later.slice(0, 5)));
-    expect(dates(find(page, 'waiting')!.cards)).toEqual(
-      [1, 2, 3, 4, 5].map(day),
+    expect(dates(find(build(later), 'waiting')!.cards)).toEqual([
+      '2025-12-01T00:00:00.000Z',
+      day(6),
+      day(7),
+    ]);
+  });
+
+  it('a small «Напотом»: a shelf with fewer than three titles not yet on the page is not shown, and none repeats them', () => {
+    const later = [1, 2, 3, 4, 5, 6, 7].map((d) =>
+      card({ updated: day(d), minutes: 90 }),
     );
-    // Свободны шестой и седьмой день: они вместо четвёртого и пятого.
-    const others = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) =>
-      card({ updated: day(d) }),
-    );
-    expect(dates(find(build(others), 'waiting')!.cards)).toEqual(
-      [1, 2, 3, 6, 7].map(day),
-    );
+    const page = build(later, many(8));
+    expect(page.shelves.map((s) => s.key)).toEqual(['latest', 'top']);
+    // Для ряда свободны четыре: пятой, показанной выше, в нём нет.
+    const [, top] = build(later, many(4)).shelves;
+    expect(top!.cards).toHaveLength(4);
   });
 
   it('tags are no shelves: they stand in the left column', () => {
@@ -252,7 +270,7 @@ describe('the shelves of the home page', () => {
 
   it('the top 250 not in the catalog; it leads to the top without the seen', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
-    const shelf = find(build([], unseen), 'top')!;
+    const shelf = find(below([], unseen), 'top')!;
     expect(ids(shelf.cards)).toEqual(ids(unseen));
     expect(shelf.to).toEqual({ to: '/top', search: { unseen: true } });
   });

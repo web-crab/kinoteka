@@ -6,7 +6,7 @@ import type { Later, News, Next, Now, NowKind } from './news';
 export interface CardNews {
   /** Плашка на слайде карусели; '' — новость увидели или ничего ещё не вышло. */
   badge: string;
-  /** Что вышло или выйдет: «4 сезон, 3 серия», «В кино». */
+  /** Что вышло или выйдет: «Сезон 4, серия 3», «В кино». */
   line: string;
   /** Когда: «Вчера», «29 марта»; '' — дня нет. */
   day: string;
@@ -21,11 +21,14 @@ const BADGES: Record<NowKind, string> = {
   trailer: 'Трейлер',
 };
 
-/** Вышло или только выйдет — слова одни: это видно по дню и цвету. */
+/**
+ * Вышло или только выйдет — слова одни: это видно по дню и цвету. Сезон с серией — словом
+ * вперёд: «1 сезон, 60 серия» читалось как счёт с ошибкой, рядом бывает «1 сезон, 60 серий».
+ */
 function what({ kind, season, episode }: Now | Next): string {
   switch (kind) {
     case 'episode':
-      return `${season} сезон, ${episode} серия`;
+      return `Сезон ${season}, серия ${episode}`;
     case 'season':
       return `${season} сезон`;
     case 'finale':

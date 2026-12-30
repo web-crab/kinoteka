@@ -76,8 +76,9 @@ const UNSEEN_TOP: ListTo = { to: '/top', search: { unseen: true } };
  * порядке), дальше случайные записи «Напотом» (чего нет по типу — из топ-250), затем готовые
  * ответы на «что посмотреть» из «Напотом» (`later`, карточки в порядке списка) и общего топ-250
  * без записей каталога (`unseen`, в порядке топа).
- * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка; запись
- * стоит на странице один раз, пока в её списке есть другие. Без подбора по типам — две
+ * Карусель и каждый ряд — `ROW` по типам, первые каждого типа в порядке списка. Полка берёт
+ * только то, чего на странице ещё нет, и без трёх таких записей её нет; повторить слайды
+ * карусели могут одни «Недавние»: они — список как есть. Без подбора по типам — две
  * полки по дате: «Недавние» — список как есть, пять положенных в «Напотом» последними;
  * «Давно ждут» — до пяти самых старых из тех, что лежат там две недели и дольше, старые
  * первыми. Тегов среди полок нет: они в колонке.
@@ -104,12 +105,13 @@ export function shelves(from: {
   /** Записи, которых на странице ещё нет. */
   const unshown = (all: readonly Card[]) =>
     all.filter((c) => !shown.has(c.item.id));
-  /** Ряд из списка: сперва записи, которых на странице ещё нет, кончились — остальные. */
+  /** Ряд из записей списка, которых на странице ещё нет. */
   const row = (all: readonly Card[]): Card[] => {
     const taken = new Set<Card>();
-    const take = (pool: readonly Card[], kinds: readonly Kind[]) => {
+    const fresh = unshown(all);
+    const take = (kinds: readonly Kind[]) => {
       for (const kind of kinds) {
-        const card = pool.find((c) => c.item.kind === kind && !taken.has(c));
+        const card = fresh.find((c) => c.item.kind === kind && !taken.has(c));
         if (card) {
           taken.add(card);
           return card;
@@ -117,25 +119,21 @@ export function shelves(from: {
       }
       return undefined;
     };
-    const fresh = unshown(all);
-    const cards = ROW.map((kind) => take(fresh, [kind])).map(
-      (card) => card ?? take(fresh, INSTEAD) ?? take(all, INSTEAD),
+    const cards = ROW.map((kind) => take([kind])).map(
+      (card) => card ?? take(INSTEAD),
     );
     return cards.filter((c) => c !== undefined);
   };
   /**
-   * «Давно ждут»: самые старые, сперва записи, которых на странице ещё нет; стоят по
-   * давности, у каждой её срок.
+   * «Давно ждут»: самые старые из записей, которых на странице ещё нет; стоят по давности, у
+   * каждой её срок.
    */
-  const waiting = (): Card[] => {
-    const long = listed
+  const waiting = (): Card[] =>
+    unshown(listed)
       .filter((c) => now.getTime() - Date.parse(listedAt(c.item)) >= LONG)
-      .reverse();
-    const picked = [...new Set([...unshown(long), ...long])].slice(0, LONGEST);
-    return long
-      .filter((c) => picked.includes(c))
+      .reverse()
+      .slice(0, LONGEST)
       .map((c) => cardWith(c, { ago: agoText(listedAt(c.item), now) }));
-  };
   /** Полка из готового ряда. */
   const shelf = (
     key: string,
