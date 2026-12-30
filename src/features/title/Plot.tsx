@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 
@@ -21,7 +20,11 @@ const words = (text: string, plate?: string) =>
     ),
   );
 
-const TEXT = 'max-w-[65ch] text-base leading-relaxed text-mauve-100';
+/** Кнопка исчезает вместе с фокусом: его берёт открытый текст, и пульт идёт оттуда. */
+const takeFocus = (el: HTMLElement | null) =>
+  el?.focus({ preventScroll: true });
+
+const TEXT = 'max-w-[65ch] text-base leading-relaxed';
 /** Под указателем и под пальцем меняется цвет, а не `scale`: слова съехали бы с плашек. */
 const PLATE =
   'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-[0.25em] before:bg-mauve-800 group-hover:before:bg-mauve-700 group-active:before:bg-mauve-700';
@@ -39,26 +42,25 @@ export function Plot(props: {
   status: Status | undefined;
 }) {
   const [open, setOpen] = useState(false);
-  const text = useRef<HTMLParagraphElement>(null);
   const shown = open || props.status === 'liked' || props.status === 'watched';
-  // Кнопка исчезает вместе с фокусом: он переходит на открытый текст, и пульт идёт оттуда.
-  const show = () => {
-    flushSync(() => setOpen(true));
-    text.current?.focus({ preventScroll: true });
-  };
   return shown ? (
-    <p ref={text} tabIndex={-1} className={cx('m-0 outline-none', TEXT)}>
+    // Сюжет, видный сразу, фокуса не берёт: пульт начинает с названия.
+    <p
+      ref={open ? takeFocus : undefined}
+      tabIndex={-1}
+      className={cx('m-0 outline-none', TEXT)}
+    >
       {words(props.text)}
     </p>
   ) : (
     <button
       type="button"
       aria-label="Показать описание"
-      onClick={show}
+      onClick={() => setOpen(true)}
       className="group -m-2 block rounded-lg p-2 text-left select-none"
     >
       {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. */}
-      <span className={cx('block text-transparent!', TEXT)}>
+      <span className={cx('block text-transparent', TEXT)}>
         {words(props.text, PLATE)}
       </span>
     </button>
