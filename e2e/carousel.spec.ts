@@ -21,15 +21,21 @@ test('the carousel waits under another page: «Назад» finds the same title
         .find((a) => a instanceof CSSAnimation)!;
       if (time !== undefined) bar.currentTime = time;
       const shown = carousel.querySelector('div:not([inert]) > a')!;
-      return { title: shown.textContent, time: Number(bar.currentTime) };
+      return {
+        title: shown.textContent,
+        time: Number(bar.currentTime),
+        state: bar.playState,
+      };
     }, time);
   // Полоска почти полна: ждать шесть секунд незачем.
   const { title } = await look(5000);
-  await page.evaluate(() =>
-    document
-      .querySelector<HTMLElement>('[aria-label="Наугад"] div:not([inert]) > a')!
-      .click(),
+  // Настоящее нажатие оставляет на записи фокус, и «Назад» его вернёт: стоять из-за него
+  // карусель не должна. Указатель уходит с неё.
+  const { x, y } = await page.evaluate(() =>
+    document.querySelector('[aria-label="Наугад"]')!.getBoundingClientRect(),
   );
+  await page.mouse.click(x + 100, y + 40);
+  await page.mouse.move(0, 0);
   await page.waitForURL(/\/(movie|tv)\//);
   await page.waitForTimeout(1500);
   await page.goBack();
@@ -37,6 +43,7 @@ test('the carousel waits under another page: «Назад» finds the same title
   const back = await look();
   expect(back.title).toBe(title);
   expect(back.time).toBeLessThan(2000);
+  expect(back.state).toBe('running');
 });
 
 test('the bar stands still under the pointer', async ({ page }) => {

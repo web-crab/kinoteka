@@ -213,27 +213,6 @@
   .sheet::backdrop {
     background: rgb(0 0 0 / 0.45);
   }
-  /* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
-     следующую. Не у тех, кто просил меньше движения: у них карусель стоит. В слое:
-     вне его эти стили перебивали класс паузы, и под указателем полоска бежала. */
-  @keyframes carousel-bar {
-    from {
-      transform: scaleX(0);
-    }
-  }
-  .carousel-bar {
-    transform: scaleX(0);
-  }
-  /* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
-  html[data-loading] .carousel-bar {
-    animation-play-state: paused;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .carousel-bar {
-      transform: none;
-      animation: carousel-bar 6s linear both;
-    }
-  }
 }
 
 /* Вне слоёв, как и стиль html в index.html: слой он перебил бы. Диалог ложится и на место
@@ -297,6 +276,37 @@ html[data-modal] {
 /* Нажат сам баннер, а не кнопка: слова чуть подаются. */
 .lead-link:active ~ * > .frame-words {
   scale: 0.985;
+}
+
+/* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
+   следующую. Не у тех, кто просил меньше движения: у них карусель стоит. */
+@keyframes carousel-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.carousel-bar {
+  transform: scaleX(0);
+}
+/* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
+html[data-loading] .carousel-bar {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carousel-bar {
+    transform: none;
+    animation: carousel-bar 6s linear both;
+  }
+}
+/* Под указателем и пока пульт на записи карусель ждёт. У пальца :hover после касания
+   прилипает, поэтому только там, где указатель настоящий. */
+.carousel:has(:focus-visible) .carousel-bar {
+  animation-play-state: paused;
+}
+@media (hover: hover) {
+  .carousel:hover .carousel-bar {
+    animation-play-state: paused;
+  }
 }
 
 /* Поле входа проступает вслед за логотипом: ждёт, пока тот собран и приподнимается. */
