@@ -157,6 +157,30 @@ test('a direct link to a title of the top shows it, after a reload too; «Наз
   await expect(card).not.toBeInViewport();
 });
 
+test('a film marked as watched leaves «Не видел»: «Назад» gives the focus to the card in its place', async ({
+  page,
+}) => {
+  await page.goto('top?kind=film&unseen=true');
+  await login(page);
+  const links = page.getByRole('main').locator('[id^="tmdb-"] a');
+  const [gone, next] = [links.nth(1), links.nth(2)];
+  const [film, after] = [
+    await gone.getAttribute('href'),
+    await next.getAttribute('href'),
+  ];
+  await gone.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${film}$`));
+  await page
+    .getByRole('button', { name: 'Смотрено' })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.goBack();
+  await expect(links.nth(1)).toHaveAttribute('href', after!);
+  await expect(links.nth(1)).toBeFocused();
+});
+
 test('on a computer the left column leads to the top of the type chosen; the type stays in the list', async ({
   page,
 }, info) => {

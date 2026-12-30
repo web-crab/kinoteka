@@ -41,21 +41,42 @@ function settle(page: HTMLElement | null) {
   }
 }
 
-/** Берёт фокус обратно, когда страницу показывают снова: пульт продолжает с той же карточки. */
+/** Ссылки карточек ряда длинной сетки (`VirtualGrid`). */
+const linksOf = (row: Element | null) => [
+  ...(row?.querySelectorAll('a') ?? []),
+];
+
+/**
+ * Берёт фокус обратно, когда страницу показывают снова: пульт продолжает с той же карточки. Её
+ * больше нет (отметили в «Не видел», убрали из списка) — с той, что встала на её место: ряд
+ * сетки остаётся, меняются карточки в нём.
+ */
 function Focus(props: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const last = useRef<HTMLElement>(null);
+  const last = useRef<{ at: HTMLElement; row: Element | null; col: number }>(
+    null,
+  );
   useLayoutEffect(() => {
     // Наведение кончилось, пока страница была спрятана: постер не сжимается на виду.
     settle(root.current);
-    if (focusLost()) last.current?.focus({ preventScroll: true });
+    if (!last.current || !focusLost()) return;
+    const { at, row, col } = last.current;
+    const next = at.isConnected
+      ? at
+      : linksOf(row)
+          .slice(0, col + 1)
+          .at(-1);
+    next?.focus({ preventScroll: true });
   }, []);
   return (
     <div
       ref={root}
       className="contents"
       onFocus={(e) => {
-        last.current = e.target;
+        const at: HTMLElement = e.target;
+        const row = at.closest('[data-row]');
+        const col = linksOf(row).findIndex((link) => link === at);
+        last.current = { at, row, col };
       }}
     >
       {props.children}
