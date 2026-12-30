@@ -9,6 +9,7 @@ import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
 import { PeopleGrid } from './PeopleGrid';
 import { NOTE } from '../../shared/ui/Block';
+import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { NoKey } from '../../shared/ui/NoKey';
 import { SearchBlock } from './SearchBlock';
@@ -88,14 +89,20 @@ export function SearchResults(props: {
   const { query, current, own, people } = search;
   const found = useCards(search.found, { status: true }).cards;
 
+  // TMDB ответил, и записей у него нет.
+  const none = current && !found.length && !search.more;
+
   let tmdb: ReactNode = null;
-  if (current && !found.length && !search.more && people.length) {
+  if (none && people.length) {
     // TMDB нашёл только людей: блока записей с «Пока ничего» под ними нет.
     tmdb = null;
   } else if (!hasKey) {
     tmdb = (
       <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
     );
+  } else if (query.length >= 2 && none && !own.length) {
+    // Нет нигде — как в пустом списке. Есть своё — под ним хватает строки.
+    tmdb = <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось" />;
   } else if (query.length >= 2) {
     tmdb = (
       <SearchBlock title="В каталоге" stale={search.stale}>
