@@ -127,7 +127,7 @@ function minorOf(raw: TmdbPerson, tabs: readonly PersonTab[]): string[] {
   );
   const documentary = new Set<string>();
   // Разные роли в одном сериале TMDB пишет порознь: серии складываются. Не сказал,
-  // сколько их, — роль.
+  // сколько их (поля нет или в нём ноль), — роль.
   const episodes = new Map<string, number>();
   for (const x of raw.combined_credits?.cast ?? []) {
     if (!isMedia(x.media_type) || !isActing(x)) continue;
@@ -135,7 +135,7 @@ function minorOf(raw: TmdbPerson, tabs: readonly PersonTab[]): string[] {
     if (made.has(id)) continue;
     if (x.genre_ids?.includes(DOCUMENTARY)) documentary.add(id);
     else if (x.media_type === 'tv') {
-      const count = x.episode_count ?? Infinity;
+      const count = x.episode_count || Infinity;
       episodes.set(id, (episodes.get(id) ?? 0) + count);
     }
   }

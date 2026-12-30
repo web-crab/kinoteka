@@ -122,6 +122,7 @@ describe('mapPersonWindow', () => {
         { ...series, id: 6, character: 'Hal', episode_count: 2 },
         // Сколько серий, TMDB не сказал.
         { ...series, id: 7, character: 'Somebody' },
+        { ...series, id: 9, character: 'Morgause', episode_count: 0 },
         // Снял и мелькнул сам: работа своя.
         { ...series, id: 8, character: 'Passer-by', episode_count: 1 },
       ],
