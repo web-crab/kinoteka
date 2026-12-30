@@ -24,7 +24,7 @@ import {
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
-import type { Status } from '../../shared/domain/types';
+import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -32,7 +32,7 @@ import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
-import { KindPanel, KindRow, KindTabs } from './KindTabs';
+import { KindMenu, KindPanel, KindRow, KindTabs } from './KindTabs';
 import { ListHead } from './ListHead';
 import { ListTitle } from './ListTitle';
 import { PlaceTitle } from './PlaceTitle';
@@ -118,22 +118,25 @@ function CatalogList(props: {
 
 /**
  * Поиск: до запроса — тренды недели, с запросом — найденное. Название и типы над ними одни и те
- * же: первая буква ничего не сдвигает. Чисел у типов нет.
+ * же: первая буква ничего не сдвигает. Чисел у типов нет; на телефоне они меню справа от
+ * названия.
  */
 function SearchPage(props: { search: FindSearch }) {
   const { q = '', all = false } = props.search;
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
   const ids = useId();
+  const ofKind = (kd: KindFilter) => ({ ...kindSearch(kd), ...(q && { q }) });
   return (
     <>
-      <PlaceTitle name="Поиск" />
-      <KindRow id="kind-search">
-        <KindTabs
-          ids={ids}
-          now={kind}
-          search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
-        />
+      <div className="flex items-start justify-between">
+        <PlaceTitle name="Поиск" />
+        <div className="-mt-[5px] lg:hidden">
+          <KindMenu now={kind} search={ofKind} />
+        </div>
+      </div>
+      <KindRow id="kind-search" className="max-lg:hidden">
+        <KindTabs ids={ids} now={kind} search={ofKind} />
       </KindRow>
       <KindPanel ids={ids} kind={kind}>
         {search.query ? (

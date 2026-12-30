@@ -43,3 +43,12 @@ export function segmentClass(on: boolean, className?: string) {
     className,
   );
 }
+
+/** Кнопка меню словом: порядок и типы у списков. Пока меню открыто, светится изнутри. */
+export const menuClass = (open: boolean) =>
+  cx(
+    '-mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
+    open
+      ? 'bg-mauve-800 text-mauve-50'
+      : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
+  );

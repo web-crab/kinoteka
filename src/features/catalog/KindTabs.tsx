@@ -1,11 +1,14 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Check, ChevronDown } from 'lucide-react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
+import { menuClass } from '../../shared/ui/buttonClass';
 import { Tabs } from '../../shared/ui/Tabs';
+import { Dropdown, MENU_ITEM } from './Dropdown';
 
 /**
  * Ряд типов: на телефоне листается вбок до края экрана. Поля по бокам — для рамки фокуса:
@@ -71,6 +74,46 @@ export function KindTabs(props: {
   );
 }
 
+/** Те же типы меню справа от названия: поиск на телефоне, где ряд вкладок отнимал бы 60 px. */
+export function KindMenu(
+  props: Pick<Parameters<typeof KindTabs>[0], 'now' | 'search'>,
+) {
+  const { now } = props;
+  return (
+    <Dropdown
+      name="Тип"
+      label={
+        <>
+          {KIND_FILTERS.find(([key]) => key === now)?.[1]}
+          <ChevronDown
+            size={16}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="flex-none text-mauve-400"
+          />
+        </>
+      }
+      className={menuClass}
+    >
+      {KIND_FILTERS.map(([key, name]) => (
+        <Link
+          key={key}
+          to="."
+          search={props.search(key)}
+          replace
+          activeOptions={{ exact: true }}
+          className={cx(MENU_ITEM, 'text-mauve-200 current:text-accent')}
+        >
+          <span className="flex-1">{name}</span>
+          {key === now && (
+            <Check size={16} strokeWidth={2.2} aria-hidden="true" />
+          )}
+        </Link>
+      ))}
+    </Dropdown>
+  );
+}
+
 /** То, что под вкладками типов. */
 export function KindPanel(props: {
   /** Как у `KindTabs`. */
@@ -97,14 +140,18 @@ export function KindPanel(props: {
  * прокрутку элемента он переносит на следующую страницу по метке или по месту в разметке, и чужой
  * ряд вставал бы туда, где стоял этот.
  */
-export function KindRow(props: { id: string; children: ReactNode }) {
+export function KindRow(props: {
+  id: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const row = useRef<HTMLDivElement>(null);
   return (
     <div
       ref={row}
       data-scroll-restoration-id={props.id}
       onKeyDown={(e) => walk(e, [stops(row.current, CHOICE)])}
-      className={cx(KIND_ROW, 'mb-5')}
+      className={cx(KIND_ROW, 'mb-5', props.className)}
     >
       {props.children}
     </div>

@@ -14,19 +14,11 @@ import {
 import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { CHOICE, stops } from '../../shared/lib/walk';
+import { menuClass } from '../../shared/ui/buttonClass';
 import { FilterChips } from '../../shared/ui/FilterChips';
 import { Dropdown, MENU_ITEM } from './Dropdown';
 
 // Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
-
-/** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
-const orderClass = (open: boolean) =>
-  cx(
-    '-mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
-    open
-      ? 'bg-mauve-800 text-mauve-50'
-      : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
-  );
 
 /**
  * Тихое слово после чипов: «Сбросить». На широком экране его отступ выходит за край
@@ -69,7 +61,7 @@ export function OrderMenu(
           {orders.find(([o]) => o === order)?.[1]}
         </>
       }
-      className={orderClass}
+      className={menuClass}
     >
       {orders.map(([o, name]) => (
         <Link
