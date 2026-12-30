@@ -4,7 +4,6 @@ import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { readFind } from '../../shared/domain/place';
 import type { Card } from '../../shared/domain/card';
-import { useColumns } from '../../shared/lib/useColumns';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
@@ -12,51 +11,50 @@ import { PeopleGrid } from './PeopleGrid';
 import { NOTE } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { NoKey } from '../../shared/ui/NoKey';
-import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { SearchBlock } from './SearchBlock';
-import { TitleCard } from './TitleCard';
+import { CardRow } from './Shelf';
 
-/** Больше всего колонок у сетки записей. */
-const WIDEST = 5;
+/** Своих в свёрнутом ряду — как на полке главной. */
+const ROW = 5;
 
 /**
- * Свои записи по запросу: один ряд, как и люди под ними; «Все N» показывает остальные (их
- * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает. Раскрыт ли ряд, держит
- * адрес: после «Назад» страница той же высоты, и прокрутка попадает на место.
+ * Свои записи по запросу: ряд полки, на телефоне он листается вбок. Их больше — «Все N» в строке
+ * названия показывает все сеткой (их бывают сотни: рисуются только строки у экрана), «Свернуть»
+ * на том же месте убирает. Раскрыты ли они, держит адрес: после «Назад» страница той же высоты,
+ * и прокрутка попадает на место.
  */
-function OwnRow(props: { cards: readonly Card[]; all: boolean }) {
-  const { cards, all } = props;
+function Own(props: { cards: readonly Card[]; all: boolean }) {
+  const { cards } = props;
   const navigate = useNavigate();
-  const [columns, grid] = useColumns();
-  // Пока сетка не измерена (до первой отрисовки) — не больше самого широкого ряда: своих
-  // записей на одну букву сотни.
-  const row = columns || Math.min(cards.length, WIDEST);
+  const more = cards.length > ROW;
+  const all = more && props.all;
   return (
-    <>
+    <SearchBlock
+      title="В коллекции"
+      aside={
+        more && (
+          <FoldButton
+            beside
+            open={all}
+            count={cards.length}
+            onClick={() =>
+              void navigate({
+                to: '/search',
+                search: (s) => ({ ...readFind(s), all: !all || undefined }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+          />
+        )
+      }
+    >
       {all ? (
         <CatalogGrid cards={cards} long />
       ) : (
-        <div ref={grid} className={GRID}>
-          {cards.slice(0, row).map((c) => (
-            <TitleCard key={c.item.id} card={c} sizes={GRID_SIZES} />
-          ))}
-        </div>
+        <CardRow cards={cards.slice(0, ROW)} />
       )}
-      {cards.length > row && (
-        <FoldButton
-          open={all}
-          count={cards.length}
-          onClick={() =>
-            void navigate({
-              to: '/search',
-              search: (s) => ({ ...readFind(s), all: !all || undefined }),
-              replace: true,
-              resetScroll: false,
-            })
-          }
-        />
-      )}
-    </>
+    </SearchBlock>
   );
 }
 
@@ -127,11 +125,7 @@ export function SearchResults(props: {
 
   return (
     <>
-      {own.length > 0 && (
-        <SearchBlock title="В коллекции">
-          <OwnRow cards={own} all={props.all} />
-        </SearchBlock>
-      )}
+      {own.length > 0 && <Own cards={own} all={props.all} />}
       {people.length > 0 && (
         <SearchBlock title="Люди" stale={search.stale}>
           <PeopleGrid people={people} row />

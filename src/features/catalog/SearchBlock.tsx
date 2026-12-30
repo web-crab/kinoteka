@@ -7,6 +7,8 @@ export function SearchBlock(props: {
   title: string;
   /** В нём ещё найденное по прежнему запросу: приглушён. */
   stale?: boolean;
+  /** Справа в строке названия. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -18,7 +20,10 @@ export function SearchBlock(props: {
         props.stale && 'opacity-50',
       )}
     >
-      <h3 className={SECTION_HEAD}>{props.title}</h3>
+      <div className="flex items-start justify-between">
+        <h3 className={SECTION_HEAD}>{props.title}</h3>
+        {props.aside}
+      </div>
       {props.children}
     </section>
   );

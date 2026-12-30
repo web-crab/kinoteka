@@ -3,13 +3,13 @@ import { useColumns } from '../../shared/lib/useColumns';
 import { usePersonCards } from '../../shared/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { PEOPLE } from '../../shared/ui/grid';
+import { PEOPLE, PEOPLE_ROW } from '../../shared/ui/grid';
 import { PersonCard } from './PersonCard';
 
 /**
  * Люди карточками в своей сетке: два ряда, на телефоне три по двое (состав фильма), или один
- * (люди, найденные поиском). «Все N» под ними показывает остальных, если кто-то не поместился,
- * «Свернуть» убирает их обратно.
+ * (люди, найденные поиском), который на узкой странице листается вбок со всеми. «Все N» под ними
+ * показывает остальных, если кто-то не поместился, «Свернуть» убирает их обратно.
  */
 export function PeopleGrid(props: {
   people: readonly PersonRef[];
@@ -20,13 +20,13 @@ export function PeopleGrid(props: {
   const [columns, grid] = useColumns();
   const [all, setAll] = useState(false);
   const id = useId();
-  // Все, пока сетка не измерена.
+  // Все, пока сетка не измерена, и в ряду, который листается: столбцов у него нет.
   let rows = cards.length;
   if (columns) rows = props.row ? columns : Math.max(2 * columns, 6);
   const shown = all ? cards : cards.slice(0, rows);
   return (
     <>
-      <div ref={grid} id={id} className={PEOPLE}>
+      <div ref={grid} id={id} className={props.row ? PEOPLE_ROW : PEOPLE}>
         {shown.map(({ person, awards }) => (
           <PersonCard key={person.id} person={person} awards={awards} />
         ))}

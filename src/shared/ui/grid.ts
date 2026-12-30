@@ -43,6 +43,14 @@ const SMALL =
  */
 export const PEOPLE = `${SMALL} grid-cols-2 @min-[380px]:grid-cols-3 @min-[516px]:grid-cols-4`;
 
+/**
+ * Люди из поиска одним рядом. Пока страница уже 904 px, ряд листается вбок, как полка
+ * (`CardRow`), карточка не уже 93 px; шире — первый ряд `PEOPLE`. Столбцы названы только там:
+ * без них `useColumns` отвечает 0, и показаны все.
+ */
+export const PEOPLE_ROW =
+  'relative -mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] *:w-[26%] *:flex-none @min-[444px]:gap-3 @min-[444px]:*:w-[20%] @min-[608px]:gap-4 @min-[608px]:*:w-[15%] @min-[904px]:mx-0 @min-[904px]:my-0 @min-[904px]:grid @min-[904px]:grid-cols-6 @min-[904px]:gap-y-6 @min-[904px]:overflow-visible @min-[904px]:p-0 @min-[904px]:*:w-auto @min-[936px]:grid-cols-7 [&::-webkit-scrollbar]:hidden';
+
 /** Сетка сезонов: мелкие постеры, на телефоне четыре в ряд, дальше — столбцы `PEOPLE`. */
 export const SEASONS = `${SMALL} grid-cols-4`;
 

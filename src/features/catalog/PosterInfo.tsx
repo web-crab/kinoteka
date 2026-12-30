@@ -8,9 +8,12 @@ import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 /** С этой оценки звезда коралловая; ниже — серая. */
 export const GOOD = 7;
 
-/** Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. */
+/**
+ * Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. На телефоне
+ * поля уже: иначе в ряду полки место из трёх цифр уходило под уголок.
+ */
 const CHIP = cx(
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-medium text-mauve-50 tabular-nums',
+  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-1.5 py-[3px] @min-[444px]:px-2 text-xs font-medium text-mauve-50 tabular-nums',
   ON_POSTER_SHADOW,
   ON_POSTER_EDGE,
 );
