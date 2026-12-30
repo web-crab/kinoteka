@@ -83,6 +83,7 @@ export function OrderMenu(
               icon && 'max-lg:size-[18px] max-lg:text-inherit',
             )}
           />
+          <span className="sr-only">Порядок:</span>{' '}
           <span className={cx(icon && 'max-lg:sr-only')}>
             {orders.find(([o]) => o === order)?.[1]}
           </span>

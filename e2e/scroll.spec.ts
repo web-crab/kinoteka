@@ -136,7 +136,7 @@ test('what stays on the page keeps its scroll: another order of the filmography,
   await page.setViewportSize({ width, height: 400 });
   await page.goto('person/6384');
   await login(page);
-  const order = page.getByRole('button', { name: 'Лучшие' });
+  const order = page.getByRole('button', { name: 'Порядок: Лучшие' });
   await order.scrollIntoViewIfNeeded();
   await page.evaluate(() => scrollBy(0, 120));
   const person = await pageScroll(page);

@@ -56,7 +56,7 @@ it('no step beyond the list draws it again, nor does «Назад» to it', asyn
   );
   const person = await page('Лоренс Фишбёрн');
   await user.click(
-    await within(person).findByRole('button', { name: 'Лучшие' }),
+    await within(person).findByRole('button', { name: 'Порядок: Лучшие' }),
   );
   await user.click(within(person).getByRole('link', { name: 'По году' }));
   await settle();

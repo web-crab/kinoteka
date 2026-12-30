@@ -19,14 +19,14 @@ function expectCards(names: string[]) {
 
 it('the order is in the address: the best first, then back to the last changed first', async () => {
   const { user, router } = await renderApp({ path: '/liked' });
-  await user.click(screen.getByRole('button', { name: 'Недавние' }));
+  await user.click(screen.getByRole('button', { name: 'Порядок: Недавние' }));
   await user.click(tab('Лучшие'));
   expectCards(['Аркейн 2021–2024', 'Бойцовский клуб 1999', 'Матрица 1999']);
   expect(router.state.location.search).toEqual({ by: 'score' });
   // Выбор сделан: меню нет, фокус вернулся на его кнопку.
   expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Лучшие' })).toHaveFocus();
-  await user.click(screen.getByRole('button', { name: 'Лучшие' }));
+  expect(screen.getByRole('button', { name: 'Порядок: Лучшие' })).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Порядок: Лучшие' }));
   await user.click(tab('Недавние'));
   expectCards(['Матрица 1999', 'Бойцовский клуб 1999', 'Аркейн 2021–2024']);
   expect(router.state.location.search).toEqual({});
@@ -36,7 +36,7 @@ it('the order is in the address: the best first, then back to the last changed f
 // открытым меню ближе следующего пункта меню: ↓ уводила из меню.
 it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its choices", async () => {
   const { user } = await renderApp({ path: '/liked' });
-  const button = screen.getByRole('button', { name: 'Недавние' });
+  const button = screen.getByRole('button', { name: 'Порядок: Недавние' });
   await user.click(button);
   const [first, second] = within(
     screen.getByRole('group', { name: 'Порядок' }),

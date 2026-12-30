@@ -195,7 +195,9 @@ describe('the pages of a film and of a person', () => {
   it('a person keeps the order and the tab in the address, without a step of history', async () => {
     const { user, router } = await renderApp({ path: '/person/6384' });
     await page('Киану Ривз');
-    await user.click(await screen.findByRole('button', { name: 'Лучшие' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Порядок: Лучшие' }),
+    );
     await user.click(screen.getByRole('link', { name: 'По году' }));
     await user.click(await screen.findByRole('tab', { name: /^Режиссёр/ }));
     expect(at(router)).toEqual({
