@@ -2,18 +2,27 @@ import { cx } from '../lib/cx';
 
 // Общий вид всего, что нажимают. Правила и числа — `DESIGN.md`.
 
-/** Текст всего, что нажимают. */
-export const ACTION = 'text-[15px] font-semibold tv:text-lg';
+/** Текст всего, что нажимают: светлые буквы на тёмном. */
+export const ACTION = 'text-[15px] font-medium tv:text-lg';
+
+/**
+ * Тёмные буквы на светлом или цветном: на вид они тоньше светлых, поэтому жирнее. Стоит поверх
+ * `ACTION`. Слово от этого шире меньше чем на пиксель: выбранный чип соседей не сдвигает.
+ */
+export const INK = 'font-semibold text-mauve-950';
+
+/** Счётчик рядом со словом. На плашке 800 — на ступень светлее, иначе в ней тонет. */
+export const COUNT = 'font-medium text-mauve-500 tabular-nums';
 
 const VARIANTS = {
-  primary: 'bg-accent text-mauve-950',
+  primary: cx('bg-accent', INK),
   ghost: 'bg-mauve-800 text-mauve-200 hover:bg-mauve-700',
   /** Две кнопки на кадре (баннер похожего): светлая и тихая. */
-  light: 'bg-mauve-100 text-mauve-950 hover:bg-mauve-200',
+  light: cx('bg-mauve-100 hover:bg-mauve-200', INK),
   veil: 'bg-mauve-50/14 text-mauve-50 hover:bg-mauve-50/22',
   /** Ведёт к удалению, а `remove` удаляет: стоит в самом вопросе. */
   danger: 'bg-mauve-800 text-red-400 hover:bg-mauve-700',
-  remove: 'on-fill bg-red-400 text-mauve-950',
+  remove: cx('on-fill bg-red-400', INK),
 };
 
 export type ButtonVariant = keyof typeof VARIANTS;

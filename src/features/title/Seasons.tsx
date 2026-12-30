@@ -100,15 +100,12 @@ export function Seasons(props: {
               <span
                 className={cx(
                   CARD_NAME,
-                  // Плашка, а не рамка: рамка на сайте — только фокус. Поля стоят у всех, и от
-                  // выбора подпись не сдвигается.
-                  '-my-0.5 max-w-full self-center rounded-full px-2 py-0.5',
-                  on && 'bg-mauve-100 text-mauve-950!',
+                  chosen !== null && !on && 'text-mauve-400',
                 )}
               >
                 {s.n} сезон
               </span>{' '}
-              <span className={cx('-mt-1 truncate text-center', CARD_LINE)}>
+              <span className={cx('-mt-1 truncate', CARD_LINE)}>
                 {s.year !== null && (
                   <span className="hidden @min-[664px]:inline">{s.year}, </span>
                 )}

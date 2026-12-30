@@ -11,7 +11,7 @@ import {
 import { cx } from '../../shared/lib/cx';
 import { IN_CATALOG, type PersonTabView } from '../../shared/person';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import { SEGMENTS } from '../../shared/ui/buttonClass';
+import { COUNT, SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID } from '../../shared/ui/grid';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
@@ -123,8 +123,7 @@ export function Filmography(
             />
           ) : (
             <h2 className={cx('m-0', HEAD_TEXT)}>
-              Фильмография{' '}
-              <span className="text-mauve-400">{current.count}</span>
+              Фильмография <span className={COUNT}>{current.count}</span>
             </h2>
           )}
         </div>

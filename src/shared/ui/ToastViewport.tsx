@@ -1,6 +1,6 @@
 import { useServices } from '../../app/context';
 import { cx } from '../lib/cx';
-import { ACTION } from './buttonClass';
+import { ACTION, INK } from './buttonClass';
 import { useStore } from '../store/store';
 import { sheetStack } from './layers';
 
@@ -45,6 +45,7 @@ export function ToastViewport(props: { sheetId?: string }) {
           onClick={toast.undo}
           className={cx(
             ACTION,
+            INK,
             'pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-r-xl px-4 underline underline-offset-4 hover:bg-mauve-200 active:opacity-70 motion-safe:transition-opacity tv:-mr-5 tv:h-12 tv:px-5',
           )}
         >

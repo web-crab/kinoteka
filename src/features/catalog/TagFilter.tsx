@@ -10,6 +10,7 @@ import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { readList } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
+import { SIDE_COUNT } from './navRows';
 import { RAISED } from '../../shared/ui/plate';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
@@ -21,7 +22,7 @@ const GROUP_LABEL =
  * краям. На телефоне касание ловит и поле ряда под ней: 44 px вместо 36.
  */
 const TAG_BUTTON =
-  'relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:top-0 max-lg:before:h-11 flex h-9 flex-none items-center gap-1 px-3 text-[15px] font-semibold text-mauve-200 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg tv:h-11 tv:text-lg lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
+  'group relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:top-0 max-lg:before:h-11 flex h-9 flex-none items-center gap-1 px-3 text-[15px] font-medium text-mauve-200 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg tv:h-11 tv:text-lg lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 max-lg:current:font-semibold lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
 
 /** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
 const DRAGGED = cx(
@@ -220,7 +221,12 @@ export function TagFilter() {
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
             <span className="lg:flex-1 lg:truncate">{tagLabel(f.tag)}</span>{' '}
-            <span className="font-medium tabular-nums opacity-80 lg:text-sm lg:text-mauve-400 lg:opacity-100 tv:text-base">
+            <span
+              className={cx(
+                SIDE_COUNT,
+                'max-lg:text-[15px] max-lg:group-current:text-mauve-600',
+              )}
+            >
               {f.count}
             </span>
           </Link>

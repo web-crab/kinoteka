@@ -139,6 +139,8 @@ function design() {
       .forEach((line, i) => {
         // Только строки с классами: в словах комментария и в коде те же буквы — не класс.
         if (/^\s*(?:\*|\/[/*])/.test(line) || !/['"`]/.test(line)) return;
+        // Серый 500 — только у счётчика (`COUNT`).
+        if (line.includes('COUNT =')) return;
         for (const [name] of OFF_SYSTEM.flatMap((r) => [...line.matchAll(r)]))
           found.push(`${file}:${i + 1}: ${name}`);
       });

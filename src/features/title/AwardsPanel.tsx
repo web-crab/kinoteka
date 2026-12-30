@@ -8,6 +8,7 @@ import {
 import { plural } from '../../shared/domain/titleMeta';
 import { cx } from '../../shared/lib/cx';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { COUNT } from '../../shared/ui/buttonClass';
 import { FoldRow } from '../../shared/ui/FoldButton';
 import { Laurels } from '../../shared/ui/Laurels';
 
@@ -29,9 +30,7 @@ function Lines({ names }: { names: readonly string[] }) {
         {(long && !open ? lines.slice(0, FIRST) : lines).map((line) => (
           <li key={line.name}>
             {line.name}
-            {line.count > 1 && (
-              <span className="text-mauve-400"> {line.count}</span>
-            )}
+            {line.count > 1 && <span className={COUNT}> {line.count}</span>}
           </li>
         ))}
       </ul>

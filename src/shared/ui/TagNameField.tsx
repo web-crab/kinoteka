@@ -44,7 +44,7 @@ export function TagNameField({
         value={value}
         onChange={(e) => onChange(tagInput(e.target.value))}
         // Свой слой — в пару кнопке «Новый тег» (`NewTag`).
-        className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-950/50 pr-11 pl-[11px] text-base font-semibold text-mauve-50 caret-accent will-change-transform placeholder:text-mauve-400 lg:text-[15px] tv:h-11 tv:text-lg"
+        className="block h-10 w-full rounded-lg border border-mauve-700 bg-mauve-950/50 pr-11 pl-[11px] text-base font-medium text-mauve-50 caret-accent will-change-transform placeholder:text-mauve-400 lg:text-[15px] tv:h-11 tv:text-lg"
       />
       {save !== null && (
         <button

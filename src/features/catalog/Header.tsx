@@ -92,7 +92,7 @@ export function Header() {
         {DEV && (
           <button
             type="button"
-            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-mauve-400 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
+            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-mauve-400 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
             onClick={() => window.dispatchEvent(new Event(START))}
           >
             <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />

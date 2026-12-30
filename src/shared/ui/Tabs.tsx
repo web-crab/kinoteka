@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
-import { ACTION } from './buttonClass';
+import { ACTION, COUNT } from './buttonClass';
 
 export interface TabItem {
   key: string;
@@ -16,8 +16,8 @@ export interface TabItem {
  *
  * Сам ряд не листается: где он может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`. У слова нет отступов, поэтому рамка фокуса нарисована шире
- * него (`before`), но не выше ряда: прокрутка её не срежет. На широкой странице — вровень с
- * названием карточки (`CARD_NAME`).
+ * него (`before`), но не выше ряда: прокрутка её не срежет. Слова жирнее, чем на кнопках: они
+ * стоят без плашки и держат весь ряд (решение пользователя 30.12.2026).
  */
 export function Tabs(props: {
   idPrefix: string;
@@ -47,7 +47,7 @@ export function Tabs(props: {
           onClick={() => props.onChange(t.key)}
           className={cx(
             ACTION,
-            'group relative inline-flex h-10 flex-none items-center gap-2 whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-lg not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform tv:h-12',
+            'group relative inline-flex h-10 flex-none items-center gap-2 font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-lg not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform tv:h-12',
           )}
         >
           {t.name}
@@ -56,7 +56,8 @@ export function Tabs(props: {
               {' '}
               <i
                 className={cx(
-                  'font-medium text-mauve-400 not-italic',
+                  COUNT,
+                  'not-italic',
                   !props.quiet && 'group-aria-selected:text-accent',
                 )}
               >

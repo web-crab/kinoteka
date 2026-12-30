@@ -14,7 +14,7 @@ import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
-import { ACTION, TAP } from '../../shared/ui/buttonClass';
+import { ACTION, INK, TAP } from '../../shared/ui/buttonClass';
 import { NewTag } from '../../shared/ui/NewTag';
 import { RAISED } from '../../shared/ui/plate';
 import { LISTS_WIDTH } from './StatusRow';
@@ -222,7 +222,7 @@ export function TagMenu(props: {
                     className={cx(
                       CHIP,
                       on
-                        ? 'bg-mauve-100 text-mauve-950'
+                        ? cx('bg-mauve-100', INK)
                         : 'bg-mauve-800 text-mauve-200 hover:bg-mauve-700 hover:text-mauve-50',
                     )}
                   >

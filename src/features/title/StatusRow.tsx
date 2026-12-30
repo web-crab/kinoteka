@@ -1,7 +1,7 @@
 import { STATUSES, type StatusInfo } from '../../shared/domain/labels';
 import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
+import { INK, SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /** Ширина ряда списков на компьютере и телевизоре; по ней же «Следить» и меню тегов под ним. */
@@ -59,10 +59,10 @@ export function StatusRow(props: {
               on,
               cx(
                 'group justify-center',
-                on && 'on-fill text-mauve-950',
+                on && cx('on-fill', INK),
                 props.compact
-                  ? 'w-9 max-lg:size-11'
-                  : 'max-lg:h-14 max-lg:flex-col max-lg:gap-0.5 max-lg:px-0! lg:flex-auto lg:gap-1.5',
+                  ? 'max-lg:size-11 lg:size-10 tv:size-12'
+                  : 'max-lg:h-14 max-lg:flex-col max-lg:gap-0.5 max-lg:px-0! lg:h-10 lg:flex-auto lg:gap-1.5',
               ),
             )}
           >

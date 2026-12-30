@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cx } from '../lib/cx';
-import { SEGMENTS, segmentClass } from './buttonClass';
+import { COUNT, INK, SEGMENTS, segmentClass } from './buttonClass';
 import type { Tabs } from './Tabs';
 
 /**
@@ -21,7 +21,7 @@ const LOOKS = {
   },
   pill: {
     row: SEGMENTS,
-    on: 'bg-mauve-100 text-mauve-950',
+    on: cx('bg-mauve-100', INK),
     count: 'text-mauve-600',
   },
 };
@@ -53,10 +53,10 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
                 {' '}
                 <i
                   className={cx(
-                    'font-medium not-italic',
+                    'not-italic',
                     on
-                      ? look.count
-                      : 'text-mauve-400 group-hover:text-mauve-200',
+                      ? cx('font-medium', look.count)
+                      : cx(COUNT, 'group-hover:text-mauve-400'),
                   )}
                 >
                   {t.count}

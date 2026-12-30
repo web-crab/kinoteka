@@ -6,7 +6,7 @@ import { STATUSES } from '../../shared/domain/labels';
 import { readList } from '../../shared/domain/place';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { cx } from '../../shared/lib/cx';
-import { BAR_TAB } from './navRows';
+import { BAR_TAB, SIDE_COUNT } from './navRows';
 import { WaitTab } from './WaitLink';
 
 /**
@@ -42,7 +42,7 @@ export function StatusTabs() {
           <span className="max-w-full truncate lg:flex-1 lg:text-left">
             {s.name}
           </span>{' '}
-          <span className="hidden text-sm font-medium text-mauve-400 lg:inline tv:text-base">
+          <span className={cx(SIDE_COUNT, 'hidden lg:inline')}>
             {counts[s.key]}
           </span>
         </Link>

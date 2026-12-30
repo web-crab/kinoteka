@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { Hourglass } from 'lucide-react';
 import { useFollowing } from '../../shared/following';
 import { cx } from '../../shared/lib/cx';
-import { BAR_TAB, SIDE_ROW } from './navRows';
+import { BAR_TAB, SIDE_COUNT, SIDE_ROW } from './navRows';
 
 /**
  * «Ждётся» над «Топ-250» в левой колонке, на компьютере: сколько нового — коралловым, затем
@@ -28,9 +28,7 @@ export function WaitRow() {
           {fresh}
         </span>
       )}{' '}
-      <span className="text-sm font-medium text-mauve-400 tv:text-base">
-        {list.length}
-      </span>
+      <span className={SIDE_COUNT}>{list.length}</span>
     </Link>
   );
 }

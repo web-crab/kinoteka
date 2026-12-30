@@ -63,7 +63,7 @@ export function FollowSwitch(props: {
     >
       {icon}
       <span className="flex-1">
-        <span className="block text-[15px] leading-snug font-semibold text-mauve-50 tv:text-lg">
+        <span className="block text-[15px] leading-snug font-medium text-mauve-50 tv:text-lg">
           Следить
         </span>
         {words}

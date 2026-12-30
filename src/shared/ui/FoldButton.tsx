@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cx } from '../lib/cx';
-import { ACTION, buttonClass } from './buttonClass';
+import { ACTION, buttonClass, COUNT } from './buttonClass';
 
 /**
  * Кнопка словом справа от названия раздела (`SECTION_HEAD`), на одной линии с ним: 44 px под
@@ -38,7 +38,10 @@ export function FoldButton(props: {
         'Свернуть'
       ) : (
         <span>
-          Все <span className="text-mauve-400">{props.count}</span>
+          Все{' '}
+          <span className={props.beside ? COUNT : 'text-mauve-400'}>
+            {props.count}
+          </span>
         </span>
       )}
       <Icon size={16} strokeWidth={2.2} aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { cx } from '../../shared/lib/cx';
-import { ACTION } from '../../shared/ui/buttonClass';
+import { ACTION, COUNT } from '../../shared/ui/buttonClass';
 
 /**
  * Строка левой колонки под списками: «Ждётся» и «Топ-250». На телевизоре вся колонка по 44 px, а
@@ -7,7 +7,13 @@ import { ACTION } from '../../shared/ui/buttonClass';
  */
 export const SIDE_ROW = cx(
   ACTION,
-  'flex h-10 items-center gap-3 rounded-lg px-3 text-mauve-200 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform tv:h-11 tv:[&>svg]:size-5',
+  'group flex h-10 items-center gap-3 rounded-lg px-3 text-mauve-200 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform tv:h-11 tv:[&>svg]:size-5',
+);
+
+/** Счётчик справа в строке левой колонки. */
+export const SIDE_COUNT = cx(
+  COUNT,
+  'text-sm lg:group-current:text-mauve-400 tv:text-base',
 );
 
 /**
@@ -15,4 +21,4 @@ export const SIDE_ROW = cx(
  * пять в ряд.
  */
 export const BAR_TAB =
-  'group flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform';
+  'group flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform';

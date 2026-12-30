@@ -59,7 +59,7 @@ export function Neighbours(props: {
       className={cx(TOOL, 'flex flex-none items-center p-0.5')}
     >
       <Arrow to={neighbours.prev} list={list} />
-      <span className="hidden min-w-14 px-1 text-center text-sm font-semibold tabular-nums lg:inline tv:text-lg">
+      <span className="hidden min-w-14 px-1 text-center text-sm font-medium tabular-nums lg:inline tv:text-lg">
         {neighbours.at} из {neighbours.of}
       </span>
       <Arrow to={neighbours.next} next list={list} />

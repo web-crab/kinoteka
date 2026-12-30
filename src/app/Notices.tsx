@@ -3,12 +3,13 @@ import type { ReactNode } from 'react';
 import { useCatalog, useServices } from './context';
 import { useUpdateReady } from './updates';
 import { cx } from '../shared/lib/cx';
-import { ACTION } from '../shared/ui/buttonClass';
+import { ACTION, INK } from '../shared/ui/buttonClass';
 import { RAISED } from '../shared/ui/plate';
 
 const BUTTON = cx(
   ACTION,
-  'h-9 flex-none rounded-lg px-3 text-mauve-950 active:scale-[0.97] motion-safe:transition-transform tv:h-12',
+  INK,
+  'h-9 flex-none rounded-lg px-3 active:scale-[0.97] motion-safe:transition-transform tv:h-12',
 );
 const LIGHT = 'bg-mauve-100 hover:bg-mauve-200';
 
