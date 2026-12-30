@@ -1,13 +1,13 @@
 import { Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { EmptyClapper } from '../../shared/ui/EmptyStage';
+import { BlankClapper } from '../../shared/ui/EmptyScene';
 import { useHanded } from '../../app/pages';
 import {
   commitMessage,
   leaveList,
   markSeen,
-  putBack,
+  returnToList,
   setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
@@ -236,7 +236,7 @@ export function TitlePage(props: {
         services.catalog.change(
           // Нажали тот же список снова: снятие было лишним.
           !mine?.status && was?.status === s.key
-            ? putBack(was)
+            ? returnToList(was)
             : setStatus(base, s.key, mine?.kind ?? base.kind, now()),
           commitMessage.status(s.name, base.title),
         );
@@ -296,7 +296,7 @@ export function TitlePage(props: {
           <WindowTrouble
             trouble={trouble}
             missing={none}
-            picture={<EmptyClapper />}
+            picture={<BlankClapper />}
             onRetry={retry}
           />
         </div>

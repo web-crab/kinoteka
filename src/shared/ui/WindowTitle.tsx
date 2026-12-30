@@ -6,8 +6,8 @@ import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { focusLost, usePageFocus } from '../lib/useFocusBack';
 import { isMissing, needsKey, type Trouble } from '../trouble';
+import { EmptyScene, HomeLink } from './EmptyScene';
 import { EmptyState } from './EmptyState';
-import { HomeLink, Nothing } from './Nothing';
 import { GRID } from './grid';
 import { CHIP, WAY_OUT } from './buttonClass';
 import { titleSize } from './titleSize';
@@ -90,7 +90,7 @@ export function WindowTrouble(props: {
   picture?: ReactNode;
   onRetry(): void;
 }) {
-  const { trouble, picture } = props;
+  const { trouble } = props;
   // Снова не вышло: кнопка новая, и пульт остаётся на ней.
   const retry = usePageFocus<HTMLButtonElement>();
   if (needsKey(trouble)) {
@@ -103,21 +103,32 @@ export function WindowTrouble(props: {
       </EmptyState>
     );
   }
-  return isMissing(trouble) ? (
-    <Nothing text={props.missing} picture={picture}>
-      <HomeLink />
-    </Nothing>
+  const missing = isMissing(trouble);
+  const title = missing ? props.missing : 'Не загрузилось';
+  const wayOut = missing ? (
+    <HomeLink />
   ) : (
-    <Nothing text="Не загрузилось" picture={picture}>
-      <button
-        ref={retry}
-        type="button"
-        className={WAY_OUT}
-        onClick={props.onRetry}
-      >
-        Повторить
-      </button>
-    </Nothing>
+    <button
+      ref={retry}
+      type="button"
+      className={WAY_OUT}
+      onClick={props.onRetry}
+    >
+      Повторить
+    </button>
+  );
+  if (props.picture) {
+    return (
+      <EmptyScene full="min-h-dvh" picture={props.picture} title={title}>
+        {wayOut}
+      </EmptyScene>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start pt-1">
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">{title}</p>
+      {wayOut}
+    </div>
   );
 }
 

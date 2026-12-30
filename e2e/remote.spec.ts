@@ -98,6 +98,9 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   await press('Enter');
   // Вопрос начинается с «Отмена»: лишнее нажатие ничего не удалит.
   await expect(button('Отмена')).toBeFocused();
+  // Пока вопрос открыт, стрелки из него не уводят.
+  await press('ArrowDown');
+  await expect(button('Отмена')).toBeFocused();
   await press('ArrowLeft');
   await expect(button('Удалить')).toBeFocused();
   await press('ArrowRight');

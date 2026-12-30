@@ -5,7 +5,7 @@ import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { showTab } from '../../shared/lib/showTab';
+import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { Tabs } from '../../shared/ui/Tabs';
 
@@ -29,6 +29,8 @@ export function KindTabs(props: {
   now: KindFilter;
   /** Счётчики; без них — одни названия. */
   counts?: Record<KindFilter, number>;
+  /** Счётчик выбранного — серый, как у остальных. */
+  quiet?: boolean;
   /** Какие типы показать; без них — все. */
   kinds?: readonly KindFilter[];
   /** Параметры этой же страницы с другим типом. */
@@ -38,7 +40,11 @@ export function KindTabs(props: {
 }) {
   const { ids, now } = props;
   const navigate = useNavigate();
-  useLayoutEffect(() => showTab(`${ids}-tab-${now}`), [ids, now]);
+  // Новая страница и перезагрузка начинают ряд сначала: выбранный тип мог остаться за краем.
+  useLayoutEffect(() => {
+    const tab = document.getElementById(`${ids}-tab-${now}`);
+    if (tab) showInRow([tab]);
+  }, [ids, now]);
   return (
     <Tabs
       idPrefix={ids}
@@ -51,6 +57,7 @@ export function KindTabs(props: {
         count: props.counts?.[key],
       }))}
       value={now}
+      quiet={props.quiet}
       onChange={(key) => {
         if (!isKindFilter(key)) return;
         void navigate({

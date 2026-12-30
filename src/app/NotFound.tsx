@@ -1,6 +1,5 @@
-import { EmptyReel } from '../shared/ui/EmptyStage';
+import { EmptyReel, EmptyScene, HomeLink } from '../shared/ui/EmptyScene';
 import { PAGE } from '../shared/ui/grid';
-import { HomeLink, Nothing } from '../shared/ui/Nothing';
 import { TabTitle } from '../shared/ui/TabTitle';
 
 const NO_PAGE = 'Такой страницы нет';
@@ -10,9 +9,14 @@ export function NotFound() {
   return (
     <main className={PAGE}>
       <TabTitle name={NO_PAGE} />
-      <Nothing text={NO_PAGE} picture={<EmptyReel />} underHeader>
+      <EmptyScene
+        // На телефоне сверху шапка, снизу полоса списков: высота экрана без них.
+        full="min-h-[65dvh] lg:min-h-dvh"
+        picture={<EmptyReel />}
+        title={NO_PAGE}
+      >
         <HomeLink />
-      </Nothing>
+      </EmptyScene>
     </main>
   );
 }

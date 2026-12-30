@@ -82,7 +82,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const { data, refetch } = details;
   const mine = itemOf(catalog, itemId);
   // Последняя запись каталога, пока она была в списке: по ней третье нажатие возвращает всё как
-  // было (`putBack`). Не было ни в одном — просто последняя.
+  // было (`returnToList`). Не было ни в одном — просто последняя.
   const [kept, setKept] = useState(mine);
   if (mine && mine !== kept && (mine.status || !kept?.status)) setKept(mine);
   const fromCard = passed?.id === itemId ? passed : undefined;

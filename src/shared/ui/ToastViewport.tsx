@@ -20,7 +20,7 @@ export function ToastViewport(props: { sheetId?: string }) {
       role="status"
       data-visible={visible}
       className={cx(
-        'pointer-events-none fixed left-1/2 z-[102] max-w-[90vw] -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
+        'pointer-events-none fixed left-1/2 z-[102] flex w-max max-w-[90vw] items-center gap-4 -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
         // На телефоне — над нижней полосой каталога; лист эту полосу закрывает.
         props.sheetId
           ? 'bottom-[calc(20px+env(safe-area-inset-bottom))]'
@@ -28,7 +28,26 @@ export function ToastViewport(props: { sheetId?: string }) {
         visible ? 'opacity-100' : 'opacity-0',
       )}
     >
-      {active && toast ? <span key={toast.id}>{toast.text}</span> : null}
+      {active && toast ? (
+        <span key={toast.id} className="min-w-0 break-words">
+          {toast.text}
+        </span>
+      ) : null}
+      {active && toast?.action && (
+        <button
+          type="button"
+          // Кнопка пропадает сама, и фокус пропал бы с ней: пульт и Tab её обходят, как уголок
+          // карточки. На баннере похожего её заменяет второе нажатие «Напотом», а перед удалением и
+          // объединением тегов стоит вопрос.
+          tabIndex={-1}
+          // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
+          inert={!visible}
+          onClick={toast.action.run}
+          className="pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-r-xl px-4 font-semibold underline underline-offset-4 hover:bg-mauve-200 active:opacity-70 motion-safe:transition-opacity"
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   );
 }

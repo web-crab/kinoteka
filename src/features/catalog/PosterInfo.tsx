@@ -8,9 +8,13 @@ import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 /** С этой оценки звезда коралловая; ниже — серая. */
 export const GOOD = 7;
 
-/** Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. */
+/**
+ * Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. На широкой
+ * странице, с того же шага, что подпись карточки (`CARD_NAME`), — 28 и 22 px: с дивана оценка
+ * была самым мелким на экране.
+ */
 const CHIP = cx(
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-medium text-mauve-50 tabular-nums',
+  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-medium text-mauve-50 tabular-nums @min-[1400px]:gap-[5px] @min-[1400px]:px-2.5 @min-[1400px]:py-1 @min-[1400px]:text-[15px] @min-[1400px]:leading-5',
   ON_POSTER_SHADOW,
   ON_POSTER_EDGE,
 );
@@ -24,7 +28,10 @@ export function AwardsChip(props: { awards: Awards }) {
   return (
     <span
       aria-hidden="true"
-      className={cx('absolute bottom-1.5 left-1.5 z-[1]', CHIP)}
+      className={cx(
+        'absolute bottom-1.5 left-1.5 z-[1] @min-[1400px]:bottom-2 @min-[1400px]:left-2',
+        CHIP,
+      )}
     >
       <Laurels nomination={!won}>{count}</Laurels>
     </span>
@@ -52,8 +59,9 @@ export function PosterInfo(props: { card: Card }) {
       {(rating !== undefined || top) && (
         <span
           aria-hidden="true"
-          // До уголка (34 px): на узкой карточке телефона место встаёт под оценку, а не под него.
-          className="absolute top-1.5 right-[38px] left-1.5 z-[1] flex flex-wrap gap-1"
+          // До уголка (34 px, на широкой странице 44): на узкой карточке телефона место встаёт под
+          // оценку, а не под него.
+          className="absolute top-1.5 right-[38px] left-1.5 z-[1] flex flex-wrap gap-1 @min-[1400px]:top-2 @min-[1400px]:right-12 @min-[1400px]:left-2"
         >
           {rating !== undefined && (
             <span className={CHIP}>

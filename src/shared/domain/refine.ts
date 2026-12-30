@@ -12,7 +12,7 @@ export type Order = 'recent' | 'score' | 'year' | 'length';
 export const ORDERS: readonly (readonly [Order, string])[] = [
   ['recent', 'Недавние'],
   ['score', 'Лучшие'],
-  ['year', 'Новые'],
+  ['year', 'По году'],
   ['length', 'Короткие'],
 ];
 
@@ -107,8 +107,12 @@ interface Filter {
   key: FilterKey;
   /** Что он выбирает, для чтения с экрана. */
   label: string;
-  /** Варианты по порядку ряда: значение в адресе и слова чипа. */
-  choices: readonly (readonly [value: string | true, label: string])[];
+  /** Варианты по порядку ряда: значение в адресе, слова чипа и подсказка, если их мало. */
+  choices: readonly (readonly [
+    value: string | true,
+    label: string,
+    hint?: string,
+  ])[];
   /** Какой вариант у карточки; null — никакой. */
   which: (card: Card) => string | true | null;
   /**
@@ -141,7 +145,7 @@ const TONE: Filter = {
 const BEST: Filter = {
   key: 'best',
   label: 'Признан',
-  choices: [[true, 'Признан']],
+  choices: [[true, 'Признан', 'Место в топе или премия']],
   which: (card) => acclaimed(card) || null,
   // Место в топе и премии знает память: без неё неизвестно ничего.
   known: ({ rating }) => rating !== undefined,
@@ -203,7 +207,7 @@ const CARTOON_YEARS: Filter = {
 const MINI: Filter = {
   key: 'vol',
   label: 'Объём',
-  choices: [['mini', 'Мини']],
+  choices: [['mini', 'Мини', 'Один сезон']],
   which: ({ facts }) => (facts.seasons === 1 ? 'mini' : null),
   known: ({ facts }) => facts.seasons > 0,
 };
@@ -339,6 +343,7 @@ export interface Chip {
   /** Его значение в адресе. */
   key: string;
   label: string;
+  hint?: string;
   /** Сколько карточек покажет список с ним на месте выбора его фильтра. */
   count: number;
   selected: boolean;
@@ -374,11 +379,12 @@ export function chipGroups(
       return {
         key: f.key,
         label: f.label,
-        chips: f.choices.map(([value, label]) => {
+        chips: f.choices.map(([value, label, hint]) => {
           const selected = r[f.key] === value;
           return {
             key: String(value),
             label,
+            ...(hint && { hint }),
             selected,
             count: left.filter((c) => f.which(c) === value).length,
             next: selected ? others : { ...others, [f.key]: value },

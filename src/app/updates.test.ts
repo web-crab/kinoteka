@@ -44,7 +44,5 @@ it('asks for a new version when the page comes back in sight, and stops when tol
 });
 
 it('without service workers does nothing', () => {
-  expect(() =>
-    watchUpdates(() => {}, null, new EventTarget() as Document)(),
-  ).not.toThrow();
+  expect(() => watchUpdates(() => {}, null, new EventTarget() as Document)()).not.toThrow();
 });

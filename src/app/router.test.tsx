@@ -196,7 +196,7 @@ describe('the pages of a film and of a person', () => {
     const { user, router } = await renderApp({ path: '/person/6384' });
     await page('Киану Ривз');
     await user.click(await screen.findByRole('button', { name: 'Лучшие' }));
-    await user.click(screen.getByRole('link', { name: 'Новые' }));
+    await user.click(screen.getByRole('link', { name: 'По году' }));
     await user.click(await screen.findByRole('tab', { name: /^Режиссёр/ }));
     expect(at(router)).toEqual({
       path: '/person/6384',

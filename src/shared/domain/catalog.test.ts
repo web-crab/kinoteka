@@ -10,7 +10,8 @@ import {
   fix,
   kindOf,
   leaveList,
-  putBack,
+  returnTag,
+  returnToList,
   markSeen,
   moveTag,
   renameTag,
@@ -162,31 +163,6 @@ describe('recipes', () => {
     const refused: Catalog = { items: [], tags: [] };
     setStatus({ ...gone, follow: false }, 'dropped', 'film', now)(refused);
     expect(refused.items).toEqual([{ ...back, follow: false }]);
-  });
-
-  it('putBack returns a title to its list as it was: dates and following, without the tags taken off', () => {
-    const was: Item = {
-      ...matrix,
-      status: 'later',
-      tags: ['old'],
-      follow: true,
-      added: 'A',
-      updated: 'U',
-    };
-    const gone: Catalog = { items: [], tags: [] };
-    putBack(was)(gone);
-    const { tags, ...bare } = was;
-    expect(gone.items).toEqual([bare]);
-    // С тегами запись из каталога не уходила: теги у неё нынешние.
-    const tagged: Catalog = { items: [was], tags: [] };
-    leaveList(was.id, 'later')(tagged);
-    addTag(was.id, 'new')(tagged);
-    putBack(was)(tagged);
-    expect(tagged.items).toEqual([{ ...was, tags: [...tags!, 'new'] }]);
-    // Тем временем её положили в другой список: там и остаётся.
-    const moved: Catalog = { items: [{ ...was, status: 'liked' }], tags: [] };
-    putBack(was)(moved);
-    expect(moved.items[0]!.status).toBe('liked');
   });
 
   it('setStatus changes status, kind and updated of a saved title and keeps added', () => {
@@ -380,6 +356,83 @@ describe('recipes', () => {
     expect(c.items).toEqual([{ ...matrix, tags: ['a'], updated: 'U' }]);
     expect(c.items[0]).not.toHaveProperty('status');
     expect(c.items[0]).not.toHaveProperty('follow');
+  });
+
+  it('returnToList undoes leaveList: the title is as it was, tags put on since stay', () => {
+    const was: Item = {
+      ...matrix,
+      status: 'later',
+      tags: ['a'],
+      follow: true,
+      updated: 'U',
+    };
+    const gone: Item = { ...arcane, status: 'later', updated: 'U' };
+    const c: Catalog = { items: [{ ...was }, { ...gone }], tags: ['a'] };
+    leaveList(was.id, 'later')(c);
+    leaveList(gone.id, 'later')(c);
+    c.items[0]!.tags = ['a', 'b'];
+    returnToList(was)(c);
+    returnToList(gone)(c);
+    expect(c.items).toEqual([{ ...was, tags: ['a', 'b'] }, gone]);
+  });
+
+  it('returnToList does not bring back the tags taken off since: without them the title was gone', () => {
+    const was: Item = { ...matrix, status: 'later', tags: ['a'] };
+    const c: Catalog = { items: [], tags: ['a'] };
+    returnToList(was)(c);
+    expect(c.items[0]).toMatchObject({ id: was.id, status: 'later' });
+    expect(c.items[0]).not.toHaveProperty('tags');
+  });
+
+  it('returnToList leaves alone a title that is in another list by now', () => {
+    const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
+    returnToList({ ...matrix, status: 'later' })(c);
+    expect(c.items).toEqual([{ ...matrix, status: 'watched' }]);
+  });
+
+  it('returnTag undoes deleteTag: the place, the titles and those it alone held', () => {
+    const was: Catalog = {
+      items: [
+        { ...matrix, status: 'liked', tags: ['a', 'b', 'c'] },
+        { ...arcane, status: undefined, tags: ['b'] },
+      ],
+      tags: ['a', 'b', 'c'],
+    };
+    const c = structuredClone(was);
+    deleteTag('b')(c);
+    expect(c.items).toHaveLength(1);
+    returnTag(was, 'b')(c);
+    expect(c).toEqual(was);
+  });
+
+  it('returnTag undoes a merge; what was done since stays', () => {
+    const was: Catalog = {
+      items: [
+        { ...matrix, status: 'liked', tags: ['a'] },
+        { ...arcane, status: 'liked', tags: ['c', 'a'] },
+      ],
+      tags: ['a', 'b', 'c'],
+    };
+    const c = structuredClone(was);
+    renameTag('a', 'c')(c);
+    c.items[0]!.tags!.push('new');
+    c.tags.push('new');
+    returnTag(was, 'a', 'c')(c);
+    expect(c.tags).toEqual(['a', 'b', 'c', 'new']);
+    expect(c.items.map((i) => i.tags)).toEqual([
+      ['a', 'new'],
+      ['c', 'a'],
+    ]);
+  });
+
+  it('returnTag does not bring back a title removed since', () => {
+    const was: Catalog = {
+      items: [{ ...matrix, status: 'liked', tags: ['a'] }],
+      tags: ['a'],
+    };
+    const c: Catalog = { items: [], tags: [] };
+    returnTag(was, 'a')(c);
+    expect(c).toEqual({ items: [], tags: ['a'] });
   });
 
   it('leaveList leaves alone a title another device has put in another list', () => {

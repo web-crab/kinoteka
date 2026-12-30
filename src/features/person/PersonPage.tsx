@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { STAY, useHanded, type PersonOnPage } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
-import { showTab } from '../../shared/lib/showTab';
+import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import type { Born } from '../../shared/domain/person';
 import { plural } from '../../shared/domain/titleMeta';
@@ -37,7 +37,7 @@ import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
 import { HeadPicture } from '../title/HeadPicture';
 import { AwardCard } from './AwardCard';
-import { EmptyChair } from '../../shared/ui/EmptyStage';
+import { EmptyChair } from '../../shared/ui/EmptyScene';
 import { Filmography, WorksBlank } from './Filmography';
 
 const NO_PERSON = 'Здесь никого нет';
@@ -198,7 +198,8 @@ export function PersonPage(props: PersonOnPage) {
   const current = tabs.find((t) => t.key === search.tab) ?? tabs[0];
   const shown = current?.key;
   useLayoutEffect(() => {
-    if (shown) showTab(`${ids}-tab-${shown}`);
+    const tab = document.getElementById(`${ids}-tab-${shown}`);
+    if (tab) showInRow([tab]);
   }, [ids, shown]);
 
   const side = useRef<HTMLDivElement>(null);

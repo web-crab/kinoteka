@@ -20,6 +20,9 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
   );
 }
 
+/** Выход со страницы, где ничего нет: ссылка или кнопка, 40 px. */
+export const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');
+
 /** Плашка стрелок к соседям и крестиков: размытое стекло (`.glass` в index.css). */
 export const TOOL = 'glass rounded-xl';
 
@@ -56,6 +59,3 @@ export function segmentClass(on: boolean, className?: string) {
     className,
   );
 }
-
-/** Выход со страницы, которой нет: ссылка на главную или «Повторить», 40 px. */
-export const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');

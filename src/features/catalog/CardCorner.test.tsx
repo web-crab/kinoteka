@@ -47,6 +47,13 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   // Нажали снова: запись вернулась с прежней датой, а не сохранилась заново.
   await user.click(pressed);
   expect(itemOf(services, 'movie:604')).toEqual(was);
+
+  // Промах по уголку возвращает и тост.
+  await user.click(pressed);
+  await user.click(screen.getByRole('button', { name: 'Вернуть' }));
+  expect(itemOf(services, 'movie:604')).toEqual(was);
+  expect(pressed).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: 'Вернуть' })).toBeNull();
 });
 
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */
