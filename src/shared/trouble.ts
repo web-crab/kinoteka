@@ -9,6 +9,11 @@ export type Trouble = 'noKey' | Error;
 export const isMissing = (trouble: Trouble): boolean =>
   trouble instanceof TmdbError && trouble.status === 404;
 
+/** TMDB нужен ключ: его нет или он не подошёл. */
+export const needsKey = (trouble: Trouble): boolean =>
+  trouble === 'noKey' ||
+  (trouble instanceof TmdbError && trouble.status === 401);
+
 /** Что с ответом TMDB не так; null — он есть или ещё в пути. */
 export function useTrouble(answer: UseQueryResult): Trouble | null {
   const noKey = !useCfg().tmdb;

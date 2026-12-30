@@ -22,18 +22,17 @@ import { Dropdown, MENU_ITEM } from './Dropdown';
 // Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
 
 /**
- * На телефоне у списка кнопка порядка — круг со значком, как «+» у тегов: слово закрывало бы
- * треть ряда типов. Порядок не тот, в котором список пришёл, — круг светлый, как выбранный чип.
+ * На телефоне у списка кнопка порядка — квадрат со значком, как «⋯» тега: слово закрывало бы
+ * треть ряда типов. Порядок не тот, в котором список пришёл, — он светлый, как выбранный чип.
  */
-const roundClass = (open: boolean, chosen: boolean) =>
+const iconClass = (open: boolean, chosen: boolean) =>
   cx(
-    'max-lg:mr-0 max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:px-0 max-lg:before:-inset-x-[5px]!',
+    'max-lg:mr-0 max-lg:size-10 max-lg:justify-center max-lg:rounded-xl max-lg:px-0 max-lg:before:-inset-0.5!',
     chosen
       ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950'
-      : cx(
-          'max-lg:text-mauve-100',
-          open ? 'max-lg:bg-mauve-700' : 'max-lg:bg-mauve-800',
-        ),
+      : open
+        ? 'max-lg:bg-mauve-700'
+        : 'max-lg:bg-mauve-900 max-lg:hover:bg-mauve-800',
   );
 
 /**
@@ -61,11 +60,11 @@ export function OrderMenu(
     order: Order;
     /** Как зовётся порядок, в котором список пришёл, если не «Недавние». */
     first?: string;
-    /** На телефоне — круг со значком. */
-    round?: boolean;
+    /** На телефоне — квадрат со значком. */
+    icon?: boolean;
   } & ToSearch<Order>,
 ) {
-  const { order, round } = props;
+  const { order, icon } = props;
   // Топ пришёл лучшими вперёд: второго порядка с тем же именем в меню нет.
   const orders = ORDERS.filter(([, name]) => name !== props.first).map(
     ([o, name]) => [o, (o === 'recent' && props.first) || name] as const,
@@ -81,16 +80,17 @@ export function OrderMenu(
             aria-hidden="true"
             className={cx(
               'flex-none text-mauve-400 @min-[1400px]:size-[19px]',
-              round && 'max-lg:size-[18px] max-lg:text-inherit',
+              icon && 'max-lg:size-[18px] max-lg:text-inherit',
             )}
           />
-          <span className={cx(round && 'max-lg:sr-only')}>
+          <span className="sr-only">Порядок:</span>{' '}
+          <span className={cx(icon && 'max-lg:sr-only')}>
             {orders.find(([o]) => o === order)?.[1]}
           </span>
         </>
       }
       className={(open) =>
-        cx(menuClass(open), round && roundClass(open, order !== 'recent'))
+        cx(menuClass(open), icon && iconClass(open, order !== 'recent'))
       }
     >
       {orders.map(([o, name]) => (

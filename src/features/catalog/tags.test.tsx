@@ -129,7 +129,7 @@ it('a deletion and a merge can be taken back', async () => {
   const before = saved(app);
   await choose(app, DELETE);
   await press(app.user, 'Удалить');
-  await app.user.click(await screen.findByRole('button', { name: 'Вернуть' }));
+  await app.user.click(await screen.findByRole('button', { name: 'Отменить' }));
   expect(saved(app)).toEqual(before);
 
   await act(() =>
@@ -138,7 +138,7 @@ it('a deletion and a merge can be taken back', async () => {
   await rename(app, 'пересмотреть');
   await press(app.user, 'Объединить');
   await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
-  await app.user.click(await screen.findByRole('button', { name: 'Вернуть' }));
+  await app.user.click(await screen.findByRole('button', { name: 'Отменить' }));
   expect(saved(app)).toEqual(before);
 });
 

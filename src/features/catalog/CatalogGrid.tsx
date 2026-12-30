@@ -51,7 +51,7 @@ export function CatalogGrid(props: {
     if (!props.cards.length) return null;
     return (
       <section aria-label={props.name} className="relative mt-8">
-        <h3 className={SECTION_HEAD}>{props.name}</h3>
+        <h2 className={SECTION_HEAD}>{props.name}</h2>
         <CatalogGrid
           cards={props.cards}
           current={props.current}

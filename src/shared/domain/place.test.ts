@@ -122,6 +122,24 @@ describe('the top in the address', () => {
     ).toStrictEqual({ kind: 'film', tone: 'light', year: 'old', by: 'year' });
     expect(readTop({ best: true, by: 'score' })).toStrictEqual({});
   });
+
+  it('«Не видел» stays with another type, filter and order, and a list knows nothing of it', () => {
+    const unseen = readTop({ kind: 'film', year: 'old', unseen: true });
+    expect(unseen).toStrictEqual({ kind: 'film', year: 'old', unseen: true });
+    expect(readTop({ unseen: 'yes' })).toStrictEqual({});
+    expect(readList({ kind: 'film', unseen: true })).toStrictEqual({
+      kind: 'film',
+    });
+    expect(withKind(unseen, 'series')).toStrictEqual({
+      kind: 'series',
+      unseen: true,
+    });
+    expect(withRefine(unseen, {}, 'year')).toStrictEqual({
+      kind: 'film',
+      by: 'year',
+      unseen: true,
+    });
+  });
 });
 
 describe('the page of similar titles in the address', () => {

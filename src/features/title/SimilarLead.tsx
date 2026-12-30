@@ -35,7 +35,7 @@ function Later({ card }: { card: Card }) {
     <Button
       variant="veil"
       aria-pressed={saved}
-      onClick={() => void toggle()}
+      onClick={toggle}
       className={cx('pointer-events-auto', BUTTON)}
     >
       <StatusIcon status="later" size={18} solid={saved} />

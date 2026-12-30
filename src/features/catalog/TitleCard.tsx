@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { TitleLink } from '../../app/PageLinks';
-import type { Card } from '../../shared/domain/card';
+import { isSeen, type Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
 import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
@@ -84,16 +84,9 @@ export const TitleCard = memo(function TitleCard(props: {
 }) {
   const { card } = props;
   const { item, status } = card;
-  const dimmed =
-    props.dimSeen &&
-    !props.current &&
-    !card.news &&
-    status != null &&
-    status !== 'later'
-      ? DIMMED
-      : '';
+  const dimmed = props.dimSeen && !props.current && isSeen(card) ? DIMMED : '';
   // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — слабее постера.
-  const faded = props.current ? 'opacity-60' : dimmed && DIMMED_TEXT;
+  const faded = props.current ? 'opacity-75' : dimmed && DIMMED_TEXT;
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.

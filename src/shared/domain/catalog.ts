@@ -240,8 +240,12 @@ export function leaveList(id: string, status: Status): Recipe {
 export function returnToList(was: Item): Recipe {
   return (c) => {
     const x = find(c, was.id);
-    if (!x) c.items.push({ ...was });
-    else if (!x.status && was.status) {
+    if (!x) {
+      // Ушла — значит, и тегов не осталось: снятые с тех пор не возвращаются.
+      const item = { ...was };
+      delete item.tags;
+      c.items.push(item);
+    } else if (!x.status && was.status) {
       x.status = was.status;
       if (was.follow !== undefined) x.follow = was.follow;
     }

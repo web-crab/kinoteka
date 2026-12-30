@@ -19,6 +19,8 @@ export interface TmdbClient {
   /** Тренды этой недели: фильмы или сериалы, страница в двадцать. */
   trending(media: Media, page?: number): Promise<TmdbSearchResponse>;
   details(media: Media, id: number): Promise<TmdbDetails>;
+  /** Описание по-английски: спрашивают, только когда русского нет. */
+  english(media: Media, id: number): Promise<Pick<TmdbDetails, 'overview'>>;
   person(id: number): Promise<TmdbPerson>;
   /**
    * Похожее на фильм или сериал, страница в двадцать, самое близкое первым. Советует TMDB
@@ -125,6 +127,7 @@ export function createTmdbClient(opts: {
         include_image_language: 'null',
         include_video_language: 'ru,en',
       }),
+    english: (media, id) => get(`/${media}/${id}`, { language: 'en-US' }),
     person: (id) =>
       get(`/person/${id}`, {
         append_to_response: 'combined_credits,external_ids,images,translations',

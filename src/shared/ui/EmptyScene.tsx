@@ -153,3 +153,23 @@ export function BlankTag() {
     </Spotlight>
   );
 }
+
+/** Пустая бобина: страницы с таким адресом нет. */
+export function EmptyReel() {
+  return (
+    <Spotlight>
+      <circle cx="100" cy="111" r="35" className="fill-mauve-700" />
+      {[0, 72, 144, 216, 288].map((turn) => (
+        <circle
+          key={turn}
+          cx="100"
+          cy="91"
+          r="8.5"
+          transform={`rotate(${turn} 100 111)`}
+          className="fill-mauve-900"
+        />
+      ))}
+      <circle cx="100" cy="111" r="4" className="fill-mauve-900" />
+    </Spotlight>
+  );
+}

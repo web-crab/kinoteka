@@ -545,7 +545,6 @@ describe('a chosen season', () => {
   it("what a season lacks stays the series': no season, an empty one", () => {
     const series = mapTitleWindow(tv(), 'tv', season8);
     const own = {
-      overview: series.overview,
       cast: series.cast,
       crew: series.crew,
     };
@@ -553,10 +552,9 @@ describe('a chosen season', () => {
     expect(withSeason(series, mapSeasonWindow({}))).toEqual(own);
   });
 
-  it("a season's plot and cast stand in for the series' own", () => {
+  it("a season's cast stands in for the series' own", () => {
     const season = mapSeasonWindow(season1);
     const shown = withSeason(mapTitleWindow(tv(), 'tv', season8), season);
-    expect(shown.overview).toBe(season.overview);
     expect(shown.cast).toBe(season.cast);
   });
 });

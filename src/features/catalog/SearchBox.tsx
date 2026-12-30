@@ -37,12 +37,12 @@ export function SearchBox() {
     if (field && field.value !== last) field.value = last;
   }, [q, router]);
   return (
-    // На компьютере это первая строка колонки, всегда на плашке; у поиска и у топа, куда
-    // ведёт страница поиска, она нажата.
+    // На компьютере это первая строка колонки, всегда на плашке; у поиска она нажата. У топа —
+    // нет: в колонке у него своя строка.
     <search
       className={cx(
         'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
-        at === 'search' || at === 'top'
+        at === 'search'
           ? 'lg:bg-mauve-800'
           : 'lg:bg-mauve-800/60 lg:hover:bg-mauve-800',
       )}

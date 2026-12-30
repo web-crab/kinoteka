@@ -15,13 +15,13 @@ import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import type { Born } from '../../shared/domain/person';
 import { plural } from '../../shared/domain/titleMeta';
 import { usePerson, usePersonAwards } from '../../shared/person';
-import { isMissing } from '../../shared/trouble';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { TroublePage } from '../../shared/ui/TroublePage';
 import {
   FactsBlank,
   WINDOW_FACTS,
@@ -31,6 +31,7 @@ import {
   WindowTitle,
   WindowTrouble,
 } from '../../shared/ui/WindowTitle';
+import { HomeButton } from '../../shared/ui/HomeButton';
 import { Laurels } from '../../shared/ui/Laurels';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
@@ -74,7 +75,7 @@ function Awards(props: {
       aria-label={title}
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h3 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
+      <h2 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
         <Laurels nomination={!won}>{won || nominated}</Laurels>
         {/* Одной строкой текста: мелкие слова стоят на той же линии, что и крупные. */}
         <span>
@@ -85,7 +86,7 @@ function Awards(props: {
             </span>
           )}
         </span>
-      </h3>
+      </h2>
       <ul
         ref={ref}
         onFocus={toFullSight}
@@ -239,15 +240,12 @@ export function PersonPage(props: PersonOnPage) {
   if (trouble && !base) {
     return (
       <main className="page">
-        <TabTitle name={isMissing(trouble) ? NO_PERSON : 'Человек'} />
-        <div className={PAGE}>
-          <WindowTrouble
-            trouble={trouble}
-            missing={NO_PERSON}
-            picture={<EmptyChair />}
-            onRetry={retry}
-          />
-        </div>
+        <TroublePage
+          trouble={trouble}
+          missing={NO_PERSON}
+          picture={<EmptyChair />}
+          onRetry={retry}
+        />
       </main>
     );
   }
@@ -256,6 +254,7 @@ export function PersonPage(props: PersonOnPage) {
     <main aria-labelledby="person-name" className="page">
       <TabTitle name={base?.name} />
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
+        <HomeButton />
         <div className={WINDOW_HEADER}>
           {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
           {base ? (
@@ -268,7 +267,8 @@ export function PersonPage(props: PersonOnPage) {
               именем, чтобы имя не переносилось. */}
             <WindowTitle
               id="person-name"
-              title={base?.name ?? 'Человек'}
+              title={base?.name}
+              stage={Boolean(p)}
               end={
                 p && (
                   <Links links={p.links} className="hidden @min-[904px]:flex" />

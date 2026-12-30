@@ -1,12 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import {
-  ChevronDown,
-  ChevronUp,
-  MessageSquareText,
-  ThumbsDown,
-  ThumbsUp,
-  X,
-} from 'lucide-react';
+import { MessageSquareText, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import {
   memo,
   useId,
@@ -22,7 +15,8 @@ import { cx } from '../../shared/lib/cx';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useAskReviews, useReviews, type Review } from '../../shared/reviews';
 import { Button } from '../../shared/ui/Button';
-import { CHIP } from '../../shared/ui/OutLink';
+import { CHIP } from '../../shared/ui/buttonClass';
+import { FoldRow } from '../../shared/ui/FoldButton';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
 
@@ -46,7 +40,7 @@ export function ReviewsButton(props: { media: Media; id: number }) {
       className={CHIP}
     >
       <MessageSquareText
-        size={14}
+        size="1em"
         strokeWidth={2.2}
         aria-hidden="true"
         className="flex-none text-mauve-400"
@@ -118,7 +112,6 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
   const ref = usePageFocus<HTMLElement>();
   const name = useId();
   const long = text.length > LONG;
-  const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <article
       ref={ref}
@@ -164,8 +157,7 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
           {text}
         </p>
         {/* Пока рецензию читают, «Свернуть» стоит у нижнего края: уехав за экран, она уводила бы
-          пульт на крестик. Во всю ширину, как и всё, на чём пульт останавливается: он берёт то,
-          что ровно под ним, и узкая кнопка слева проигрывала рецензии ниже. */}
+          пульт на крестик. */}
         {long && (
           <div
             className={cx(
@@ -173,20 +165,15 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
                 'sticky bottom-0 mt-3 border-t border-mauve-700 bg-inherit pb-[env(safe-area-inset-bottom)]',
             )}
           >
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-describedby={name}
+            <FoldRow
+              open={open}
+              describedBy={name}
               onClick={() => {
                 flushSync(() => setOpen(!open));
                 // Сжалась — и возвращается на экран: читали её конец, начало осталось выше.
                 if (open) ref.current?.scrollIntoView({ block: 'nearest' });
               }}
-              className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 font-semibold text-mauve-300 hover:text-mauve-50"
-            >
-              {open ? 'Свернуть' : 'Дальше'}
-              <Chevron size={18} strokeWidth={2.2} aria-hidden="true" />
-            </button>
+            />
           </div>
         )}
       </div>

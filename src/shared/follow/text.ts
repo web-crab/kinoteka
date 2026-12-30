@@ -72,7 +72,9 @@ const AHEAD: Record<Next['kind'], (next: Next) => string> = {
 
 /** Первый сезон не «объявлен»: ждут сам сериал. */
 const laterLine = ({ kind, season = 0 }: Later): string =>
-  kind === 'season' && season > 1 ? `Объявлен ${season} сезон` : 'Даты нет';
+  kind === 'season' && season > 1
+    ? `Объявлен ${season} сезон`
+    : 'Дата выхода неизвестна';
 
 /**
  * Новость карточки. `fresh` — событие ещё не видели: оно первое, с плашкой; иначе ближайшее

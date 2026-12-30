@@ -114,7 +114,7 @@ describe('aheadText', () => {
     [next('cinema', '2026-12-26'), 'В кино — 26 декабря · завтра'],
     [next('digital', '2026-12-25'), 'В сети — 25 декабря · сегодня'],
     [{ later: { kind: 'season' as const, season: 4 } }, 'Объявлен 4 сезон'],
-    [{ later: { kind: 'film' as const } }, 'Даты нет'],
+    [{ later: { kind: 'film' as const } }, 'Дата выхода неизвестна'],
   ])('%o', (news, line) => {
     expect(aheadText(news, TODAY)).toBe(line);
   });

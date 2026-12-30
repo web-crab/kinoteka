@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import {
   kindOf,
@@ -7,12 +8,34 @@ import {
   withRefine,
   type ListSearch,
 } from '../../shared/domain/place';
-import { isRefined, type ChipGroup } from '../../shared/domain/refine';
+import {
+  isRefined,
+  NO_REFINE,
+  type ChipGroup,
+} from '../../shared/domain/refine';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
+import { WAY_OUT } from '../../shared/ui/buttonClass';
+import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { KIND_ROW, KindTabs } from './KindTabs';
 import { CHIPS_ROW, Filters, OrderMenu } from './ListTools';
+
+/** Под фильтры ничего не подошло: рисунок и выход к списку без них. */
+export function NothingFound(props: { search: ListSearch }) {
+  return (
+    <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось">
+      <Link
+        to="."
+        search={withRefine(props.search, NO_REFINE)}
+        replace
+        className={WAY_OUT}
+      >
+        Сбросить фильтры
+      </Link>
+    </EmptyScene>
+  );
+}
 
 /**
  * Шапка над сеткой списка и топа: название, под ним вкладки типов и справа порядок, ниже
@@ -34,6 +57,8 @@ export function ListHead(props: {
   first?: string;
   /** Чипы типа по порядку ряда. */
   groups: readonly ChipGroup[];
+  /** Сколько карточек под шапкой; неизвестно, пока их нет вовсе. */
+  shown?: number;
 }) {
   const { groups, search, bare } = props;
   const refine = refineOf(search);
@@ -79,7 +104,7 @@ export function ListHead(props: {
             <OrderMenu
               order={order}
               first={props.first}
-              round
+              icon
               searchOf={(o) => withRefine(search, refine, o)}
             />
           </div>
@@ -95,6 +120,10 @@ export function ListHead(props: {
           className={cx(CHIPS_ROW, 'mb-4 max-lg:flex-nowrap lg:mb-5')}
         />
       )}
+      {/* Фильтр меняет сетку молча: программе чтения с экрана — сколько в ней осталось. */}
+      <p aria-live="polite" className="sr-only">
+        {props.shown !== undefined && `Показано: ${props.shown}`}
+      </p>
     </div>
   );
 }

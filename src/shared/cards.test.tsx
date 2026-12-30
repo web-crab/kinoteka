@@ -82,7 +82,7 @@ it('useCards without a memory: ready, no score at all', async () => {
 it('useTop: the top by places, its cards numbered in it, own titles with their lists; nobody asked', async () => {
   const { wrapper, tmdbAsked } = setup();
   const { result } = renderHook(() => useTop('cartoon'), { wrapper });
-  // Память ещё читается: не «Топы ещё не собраны».
+  // Память ещё читается: не «Топ ещё не собран».
   expect(result.current).toMatchObject({ items: [], missing: false });
   await waitFor(() => expect(result.current.items).toHaveLength(250));
   const { items, cardOf } = result.current;

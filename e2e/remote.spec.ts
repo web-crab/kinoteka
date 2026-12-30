@@ -34,7 +34,9 @@ test("the remote walks a list's head by rows: along the types to the order, down
   // Типы кончаются далеко от порядка справа, третья карточка ближе.
   await lastType.focus();
   await press('ArrowRight');
-  await expect(page.getByRole('button', { name: 'Недавние' })).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Порядок: Недавние' }),
+  ).toBeFocused();
   await press('ArrowLeft');
   await expect(lastType).toBeFocused();
   // С типа ↓ — ряд фильтров, а не карточка под типом.
@@ -80,7 +82,7 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true });
   const menu = button('Изменить тег');
-  const order = button('Недавние');
+  const order = button('Порядок: Недавние');
 
   // «⋯» стоит справа над порядком: с любого места ряда типов ↑ ведёт к нему, ↓ — назад в ряд.
   await page.getByRole('tab', { name: /^Всё/ }).focus();
@@ -104,6 +106,11 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   await press('ArrowLeft');
   await expect(button('Удалить')).toBeFocused();
   await press('ArrowRight');
+  // Пока вопрос открыт, стрелки из него не выводят: под ним кнопка порядка и карточки.
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowRight']) {
+    await press(key);
+    await expect(button('Отмена')).toBeFocused();
+  }
   await press('Enter');
   await expect(menu).toBeFocused();
 });
@@ -215,7 +222,9 @@ test("the remote walks a person's awards card by card, each in full sight, and g
   await expect(open).toBeFocused();
   await page.getByRole('tab').last().focus();
   await press('ArrowRight');
-  await expect(page.getByRole('button', { name: 'Лучшие' })).toBeFocused();
+  await expect(
+    page.getByRole('button', { name: 'Порядок: Лучшие' }),
+  ).toBeFocused();
   await press('ArrowLeft');
   await expect(page.getByRole('tab').last()).toBeFocused();
   await press('ArrowUp');
@@ -234,7 +243,7 @@ test('the remote walks the rows over a filmography: the profession, the types wi
   await login(page);
   const press = (key: string) => page.keyboard.press(key);
   const job = page.getByRole('tab', { name: /^Актёр/ });
-  const order = page.getByRole('button', { name: 'Лучшие' });
+  const order = page.getByRole('button', { name: 'Порядок: Лучшие' });
   const filters = page.getByRole('group', { name: 'Фильтры' });
   const inFilters = filters.locator('button:focus');
   await job.focus();

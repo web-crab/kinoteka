@@ -8,6 +8,7 @@ import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
 import type { Dates } from '../follow/news';
+import { createTestServices, TEST_CFG } from '../../test/renderApp';
 import { titleOptions, usePersonWindow, useTitleWindow } from './windowQueries';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -240,5 +241,56 @@ describe('TMDB queries', () => {
     const { result } = renderHook(() => useTitleWindow('tv', 5), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe('TMDB: ошибка 404');
+  });
+});
+
+describe('the overview', () => {
+  const ask = async (overview: string, english: () => Promise<string>) => {
+    const { backend, services } = createTestServices();
+    const tmdb = backend.tmdb(TEST_CFG)!;
+    const raw = await tmdb.details('movie', 603);
+    vi.spyOn(tmdb, 'details').mockResolvedValue({ ...raw, overview });
+    const asked = vi
+      .spyOn(tmdb, 'english')
+      .mockImplementation(async () => ({ overview: await english() }));
+    const window = await services.queryClient.fetchQuery(
+      titleOptions(tmdb, 'movie', 603),
+    );
+    return { window, asked };
+  };
+
+  it('is the English one when TMDB has no Russian', async () => {
+    const { window } = await ask('', async () => 'A hacker learns the truth.');
+    expect(window.overview).toBe('A hacker learns the truth.');
+    expect(window.incomplete).toBeUndefined();
+    expect(window.parts.length).toBeGreaterThan(0);
+  });
+
+  it('in Russian asks for no other', async () => {
+    const { window, asked } = await ask('Хакер узнаёт правду.', async () => '');
+    expect(window.overview).toBe('Хакер узнаёт правду.');
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('in English is asked for along with the seasons, not after them', async () => {
+    const { backend, services } = createTestServices();
+    const tmdb = backend.tmdb(TEST_CFG)!;
+    const raw = await tmdb.details('tv', 1399);
+    vi.spyOn(tmdb, 'details').mockResolvedValue({ ...raw, overview: '' });
+    const english = vi.spyOn(tmdb, 'english');
+    // Сезон так и не отвечает.
+    const season = vi
+      .spyOn(tmdb, 'season')
+      .mockReturnValue(new Promise(() => {}));
+    void services.queryClient.fetchQuery(titleOptions(tmdb, 'tv', 1399));
+    await waitFor(() => expect(season).toHaveBeenCalled());
+    expect(english).toHaveBeenCalled();
+  });
+
+  it('that did not come is asked for again on the next opening', async () => {
+    const { window } = await ask('', () =>
+      Promise.reject(new Error('offline')),
+    );
+    expect(window).toMatchObject({ overview: '', incomplete: true });
   });
 });

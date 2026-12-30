@@ -192,7 +192,7 @@ test("a type's filters and the order of a list live in the address and survive a
   await kindTab(page, 'Фильмы').click();
   await choice(page, '1990–2014').click();
   await expect(cards(page)).toHaveCount(2);
-  await page.getByRole('button', { name: 'Недавние' }).click();
+  await page.getByRole('button', { name: 'Порядок: Недавние' }).click();
   await page.getByRole('link', { name: 'Лучшие' }).click();
   await expect(cards(page).first()).toHaveAccessibleName(/^Бойцовский клуб/);
   await page.reload();

@@ -1,11 +1,13 @@
 import { Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
+import { BlankClapper } from '../../shared/ui/EmptyScene';
 import { useHanded } from '../../app/pages';
 import {
   commitMessage,
   leaveList,
   markSeen,
+  returnToList,
   setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
@@ -23,9 +25,11 @@ import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { HomeButton } from '../../shared/ui/HomeButton';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { TroublePage } from '../../shared/ui/TroublePage';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import {
   FactsBlank,
@@ -162,9 +166,12 @@ function Facts(props: {
   );
 }
 
+/** Раздел под шапкой. `relative` — выше кадра, который заходит под него. */
+const PART = 'relative mt-8';
+
 /**
  * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
- * описание с наградами рядом, создатели, части коллекции, актёры, похожее и кадры приходят
+ * описание с наградами, кадры, создатели, части коллекции, актёры и похожее приходят
  * вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
  * остаются: фильм всё равно можно сохранить или убрать и вернуть.
  */
@@ -182,6 +189,7 @@ export function TitlePage(props: {
   const {
     mine,
     base,
+    was,
     card,
     data,
     trouble,
@@ -195,11 +203,13 @@ export function TitlePage(props: {
     fresh,
     newsDay,
   } = useTitle(media, id, item);
-  // Сезон из адреса, если он у сериала есть: когда придёт, его описание, состав и
-  // сценаристы встают на место сериальных.
+  // Сезон из адреса, если он у сериала есть: когда придёт, его состав и сценаристы встают на
+  // место сериальных, а описание — отдельно, под сезонами.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
+  // Чей состав на экране: у сезона своего может не быть, тогда стоит сериальный.
+  const castOf = season?.cast.length ? season.n : undefined;
   const [passed, sentinel] = usePassed();
   const backdrop =
     data?.backdrop && services.backend.imageUrl(data.backdrop, 'w1280');
@@ -224,13 +234,16 @@ export function TitlePage(props: {
         );
       } else {
         services.catalog.change(
-          setStatus(base, s.key, mine?.kind ?? base.kind, now()),
+          // Нажали тот же список снова: снятие было лишним.
+          !mine?.status && was?.status === s.key
+            ? returnToList(was)
+            : setStatus(base, s.key, base.kind, now()),
           commitMessage.status(s.name, base.title),
         );
       }
       const quiet = (off || s.key === 'dropped') && switchable && followed;
       services.notify(
-        `«${base.title}» ${off ? `убрано из «${s.name}»` : `→ ${s.name}`}${quiet ? ', больше не следим' : ''}`,
+        `«${base.title}» ${off ? `убрано из «${s.name}»` : `теперь в «${s.name}»`}${quiet ? ', больше не следим' : ''}`,
       );
     });
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
@@ -251,27 +264,28 @@ export function TitlePage(props: {
       ),
     );
   }, [fresh, mine, newsDay, services]);
-  // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
-  // фокус: пульту некуда идти. Тогда он переходит на название.
-  const pressed = useRef(false);
-  useEffect(() => {
-    if (switchable || !pressed.current) return;
-    pressed.current = false;
-    if (document.activeElement === document.body) {
-      document.getElementById('title-name')?.focus({ preventScroll: true });
-    }
-  }, [switchable]);
   // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
   // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
   const follow = () => {
     if (!base) return;
     const on = !followed;
-    pressed.current = true;
     services.catalog.change(
-      setFollow(base, on, mine?.kind ?? base.kind, now()),
+      setFollow(base, on, base.kind, now()),
       commitMessage.follow(on, base.title),
     );
   };
+  if (trouble && !base) {
+    return (
+      <main className="page">
+        <TroublePage
+          trouble={trouble}
+          missing={media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет'}
+          picture={<BlankClapper />}
+          onRetry={retry}
+        />
+      </main>
+    );
+  }
   // Открыли по ссылке — до ответа не известно ничего.
   const facts = base && card && <Facts base={base} data={data} card={card} />;
   const lists = base && pick && (
@@ -315,15 +329,23 @@ export function TitlePage(props: {
             framed && 'max-sm:pt-(--frame-room)',
           )}
         >
+          <HomeButton
+            className={cx(
+              framed &&
+                'max-sm:absolute max-sm:top-3 max-sm:left-4 max-sm:mb-0',
+            )}
+          />
           <div className={WINDOW_HEADER}>
             {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
             {base ? <HeadPoster item={base} /> : <WindowBlank />}
-            {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
+            {/* Рядом с постером: название и сведения у верха, списки и теги у низа, а на
+                телевизоре, где постер выше слов, — сразу за оценкой. */}
             <div className={WINDOW_SIDE}>
               <WindowTitle
                 id="title-name"
-                title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
+                title={base?.title}
                 end={<Neighbours id={itemId} list={list} />}
+                stage={`${Boolean(data)} ${switchable}`}
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
                   быть фокус пульта или палец. */}
@@ -355,7 +377,7 @@ export function TitlePage(props: {
                 </div>
               </div>
               {lists && (data || trouble) && (
-                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 @min-[1400px]:mt-0 @min-[1400px]:pt-6">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}
                   <span
@@ -370,25 +392,52 @@ export function TitlePage(props: {
         </div>
       </div>
 
-      {data && shown && (
+      {data && shown && base && card && (
         <div className={PAGE}>
-          {/* Под шапкой: сезоны сериала; описание, справа от него награды; затем создатели,
-              карточками, как актёры. */}
-          <Seasons
-            seasons={data.seasons}
-            kind={mine?.kind ?? base?.kind ?? data.item.kind}
-            chosen={chosen}
-            onChoose={(n) => props.onSeason?.(n)}
-          />
-          {base && card && (
-            <div className="relative z-[3] mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14">
-              <About text={shown.overview} status={mine?.status} />
+          {/* Фильм: описание, справа награды. Сериал: описание коротко, сезоны, описание
+              выбранного, награды рядом колонок. Описание сериала стоит и с выбранным сезоном:
+              исчезнув, оно сдвинуло бы сезоны под курсором. */}
+          {data.seasons.length > 0 ? (
+            <>
+              <div className={PART}>
+                <About text={data.overview} status={mine?.status} brief />
+              </div>
+              <Seasons
+                seasons={data.seasons}
+                kind={base.kind}
+                chosen={chosen}
+                onChoose={(n) => props.onSeason?.(n)}
+              />
+              {season?.overview && (
+                <div className={PART}>
+                  <About
+                    text={season.overview}
+                    status={mine?.status}
+                    season={season.n}
+                  />
+                </div>
+              )}
+              {card.awards && (
+                <div className={PART}>
+                  <AwardsPanel awards={card.awards} wide />
+                </div>
+              )}
+            </>
+          ) : (
+            <div
+              className={cx(
+                PART,
+                'flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14',
+              )}
+            >
+              <About text={data.overview} status={mine?.status} />
               <AwardsPanel awards={card.awards} />
             </div>
           )}
+          <Stills media={media} id={id} stills={data.stills} />
           {shown.crew.length > 0 && (
             <section aria-label="Создатели" className="relative mt-8">
-              <h3 className={HEAD}>Создатели</h3>
+              <h2 className={HEAD}>Создатели</h2>
               <PeopleGrid people={shown.crew} />
             </section>
           )}
@@ -400,13 +449,20 @@ export function TitlePage(props: {
             replace
           />
           {shown.cast.length > 0 && (
-            <section aria-label="В ролях" className="relative mt-8">
-              <h3 className={HEAD}>В ролях</h3>
+            <section
+              aria-label={castOf ? `В ролях ${castOf} сезон` : 'В ролях'}
+              className="relative mt-8"
+            >
+              <h2 className={HEAD}>
+                В ролях
+                {castOf && (
+                  <span className="text-mauve-400">{castOf} сезон</span>
+                )}
+              </h2>
               <PeopleGrid people={shown.cast} />
             </section>
           )}
           {ready && <Similar key={itemId} data={data} />}
-          <Stills media={media} id={id} stills={data.stills} />
         </div>
       )}
     </main>

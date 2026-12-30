@@ -46,6 +46,8 @@ export function AwardsChip(props: { awards: Awards }) {
  */
 export function PosterInfo(props: { card: Card }) {
   const { rating, top, awards } = props.card;
+  // Да или нет, а не сам список: другой список плашек не рисует.
+  const corner = props.card.status !== undefined;
   const heard = [
     typeof rating === 'number' && `рейтинг ${rating.toFixed(1)}`,
     rating === null && 'без оценки',
@@ -60,7 +62,12 @@ export function PosterInfo(props: { card: Card }) {
       {(rating !== undefined || top) && (
         <span
           aria-hidden="true"
-          className="absolute top-1.5 left-1.5 z-[1] flex gap-1 @min-[1400px]:top-2 @min-[1400px]:left-2"
+          className={cx(
+            'absolute top-1.5 left-1.5 z-[1] flex flex-wrap gap-1 @min-[1400px]:top-2 @min-[1400px]:left-2',
+            // Под уголок (34 px) заходит разве что пустое поле плашки, 6 px, но не цифра: в ряду
+            // полки на экране меньше 390 px место встаёт под оценку. Нет уголка — всегда в ряд.
+            corner && 'right-7',
+          )}
         >
           {rating !== undefined && (
             <span className={CHIP}>

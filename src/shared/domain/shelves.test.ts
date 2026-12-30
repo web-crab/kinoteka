@@ -249,11 +249,11 @@ describe('the shelves of the home page', () => {
     ).toEqual([]);
   });
 
-  it('the top 250 not in the catalog: in the order of the top; no link', () => {
+  it('the top 250 not in the catalog: in the order of the top; it leads to the top without the seen', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
     const shelf = find(build([], unseen), 'top')!;
     expect(ids(shelf.cards)).toEqual(ids(unseen));
-    expect(shelf.to).toBeUndefined();
+    expect(shelf.to).toEqual({ to: '/top', search: { unseen: true } });
   });
 
   it('no title twice on the page while the lists have others', () => {
