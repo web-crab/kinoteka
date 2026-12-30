@@ -5,6 +5,7 @@ import { useTrending } from '../../shared/trending';
 import { NOTE } from '../../shared/ui/Block';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { CatalogGrid } from './CatalogGrid';
+import { MoreButton } from './MoreButton';
 import { SearchBlock } from './SearchBlock';
 import { TopTiles } from './TopTiles';
 
@@ -15,7 +16,7 @@ import { TopTiles } from './TopTiles';
  */
 export function SearchHome(props: { kind: KindFilter }) {
   const hasKey = useCfg().tmdb !== '';
-  const { items, pending, error } = useTrending(props.kind);
+  const { items, pending, failed, busy, retry } = useTrending(props.kind);
   const { cards } = useCards(items, { status: true });
   let trending = null;
   if (!hasKey) {
@@ -29,8 +30,15 @@ export function SearchHome(props: { kind: KindFilter }) {
       <SearchBlock title="Сейчас ищут">
         {cards.length ? (
           <CatalogGrid cards={cards} long />
+        ) : failed || busy ? (
+          <MoreButton
+            busy={busy}
+            failed={failed && 'Список не загрузился'}
+            onClick={retry}
+            apart={false}
+          />
         ) : (
-          <p className={NOTE}>{error?.message ?? 'На этой неделе таких нет'}</p>
+          <p className={NOTE}>На этой неделе таких нет</p>
         )}
       </SearchBlock>
     );

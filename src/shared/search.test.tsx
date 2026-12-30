@@ -1,16 +1,28 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { leaveList, setStatus } from './domain/catalog';
 import type { Cfg, KindFilter } from './domain/types';
 import { useSearch } from './search';
+import type { TmdbClient } from './tmdb/client';
+import type { TmdbListItem, TmdbSearchResponse } from './tmdb/types';
+
+afterEach(() => vi.restoreAllMocks());
 
 // В каталоге фикстур есть «Матрица» (603, «Топчик»), продолжений нет.
-function setup(cfg: Partial<Cfg> = {}) {
-  const { services } = createTestServices({ cfg });
+function setup(cfg: Partial<Cfg> = {}, ask?: TmdbClient['search']) {
+  const { services, backend } = createTestServices({ cfg });
+  if (ask) {
+    const real = backend.tmdb.bind(backend);
+    vi.spyOn(backend, 'tmdb').mockImplementation((c) => {
+      const client = real(c);
+      return client && { ...client, search: ask };
+    });
+    services.queryClient.setDefaultOptions({ queries: { retry: false } });
+  }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
@@ -33,7 +45,7 @@ it("TMDB's titles and its people, once the answer comes; own titles at once", as
     'movie:55931',
   ]);
   expect(result.current.people.map((p) => p.name)).toEqual(['Киану Ривз']);
-  expect(result.current.error).toBeNull();
+  expect(result.current.failed).toBe(false);
   expect(result.current.own.map((i) => i.id)).toContain('movie:603');
 });
 
@@ -84,7 +96,7 @@ it('without a TMDB key and for one letter TMDB is not asked: own titles alone', 
       current: true,
       found: [],
       people: [],
-      error: null,
+      failed: false,
     });
     expect(result.current.own.map((i) => i.id)).toContain('movie:603');
     const asked = services.queryClient
@@ -124,4 +136,97 @@ it('«Ещё»: the next page of TMDB joins the first; none after the last', asy
   expect(result.current.current).toBe(true);
   expect(result.current.more).toBeNull();
   expect(result.current.loadingMore).toBe(false);
+});
+
+/** Страница TMDB: столько фильмов, сериалов и людей. */
+const answer = (
+  page: number,
+  total: number,
+  films: number,
+  series = 0,
+  people = 0,
+) => {
+  const some = (media_type: TmdbListItem['media_type'], count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: page * 1000 + i,
+      media_type,
+      title: `Т ${page}-${i}`,
+      name: `Т ${page}-${i}`,
+    }));
+  return {
+    page,
+    total_pages: total,
+    results: [
+      ...some('person', people),
+      ...some('tv', series),
+      ...some('movie', films),
+    ],
+  };
+};
+
+const asking = (ask: TmdbClient['search'], kd: KindFilter) =>
+  renderHook(() => useSearch('том', kd), { wrapper: setup({}, ask).wrapper });
+
+it('a type with less than a row on the first page: the next pages are asked for until there is one', async () => {
+  const ask = vi.fn<TmdbClient['search']>((_q, { page = 1 } = {}) =>
+    Promise.resolve(answer(page, 9, page === 1 ? 0 : 3, 5, 1)),
+  );
+  const { result } = asking(ask, 'film');
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  await waitFor(() => expect(result.current.loadingMore).toBe(false));
+  expect(result.current.current).toBe(true);
+  expect(result.current.more).not.toBeNull();
+  expect(ask).toHaveBeenCalledTimes(3);
+});
+
+it('nothing of the type: five pages, then it says so and leaves «Ещё»; until then it is still searching', async () => {
+  let go!: () => void;
+  const second = new Promise<void>((done) => (go = done));
+  const ask = vi.fn<TmdbClient['search']>(async (_q, { page = 1 } = {}) => {
+    if (page === 2) await second;
+    return answer(page, 9, 0, 5, 1);
+  });
+  const { result } = asking(ask, 'film');
+  await waitFor(() => expect(result.current.people).toHaveLength(1));
+  expect(result.current).toMatchObject({ current: false, more: null });
+  go();
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(ask).toHaveBeenCalledTimes(5);
+  expect(result.current.found).toEqual([]);
+  expect(result.current.more).not.toBeNull();
+});
+
+it('a failed first page: asked again on demand, busy meanwhile', async () => {
+  let arrive!: (answer: TmdbSearchResponse) => void;
+  const second = new Promise<TmdbSearchResponse>((done) => (arrive = done));
+  const ask = vi
+    .fn<TmdbClient['search']>()
+    .mockRejectedValueOnce(new Error('500'))
+    .mockReturnValueOnce(second);
+  const { result } = asking(ask, 'all');
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.loadingMore).toBe(true));
+  expect(result.current.failed).toBe(false);
+  expect(result.current.more).not.toBeNull();
+  arrive(answer(1, 1, 6));
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  expect(result.current).toMatchObject({ failed: false, more: null });
+});
+
+it('a failed next page says so, keeps what has come and is asked again, not by itself', async () => {
+  let down = true;
+  const ask = vi.fn<TmdbClient['search']>((_q, { page = 1 } = {}) =>
+    page === 2 && down
+      ? Promise.reject(new Error('500'))
+      : Promise.resolve(answer(page, 2, 3)),
+  );
+  const { result } = asking(ask, 'film');
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current.found).toHaveLength(3);
+  expect(ask).toHaveBeenCalledTimes(2);
+  down = false;
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  expect(result.current).toMatchObject({ failed: false, more: null });
 });

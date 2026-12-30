@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -8,54 +7,14 @@ import type { Card } from '../../shared/domain/card';
 import { useColumns } from '../../shared/lib/useColumns';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
+import { MoreButton } from './MoreButton';
 import { PeopleGrid } from './PeopleGrid';
-import { cx } from '../../shared/lib/cx';
 import { NOTE } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { SearchBlock } from './SearchBlock';
 import { TitleCard } from './TitleCard';
-
-/**
- * «Ещё»: следующая порция списка TMDB. Пока она в пути, кнопка занята, а не выключена:
- * выключенная гаснет и теряет фокус пульта. Ширина не меняется.
- */
-function MoreButton(props: {
-  busy: boolean;
-  onClick(): void;
-  /** Над ней есть карточки: отступ от них. */
-  apart: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-busy={props.busy}
-      onClick={() => {
-        if (!props.busy) props.onClick();
-      }}
-      className={buttonClass('ghost', cx('text-sm', props.apart && 'mt-4'))}
-    >
-      <span className="grid place-items-center">
-        <span
-          className={cx(
-            'col-start-1 row-start-1 inline-flex items-center gap-2',
-            props.busy && 'invisible',
-          )}
-        >
-          Ещё
-          <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
-        </span>
-        <span
-          className={cx('col-start-1 row-start-1', !props.busy && 'invisible')}
-        >
-          Загружаю…
-        </span>
-      </span>
-    </button>
-  );
-}
 
 /** Больше всего колонок у сетки записей. */
 const WIDEST = 5;
@@ -119,7 +78,7 @@ export function SearchResults(props: {
   const found = useCards(search.found, { status: true }).cards;
 
   let tmdb: ReactNode = null;
-  if (!found.length && people.length) {
+  if (current && !found.length && !search.more && people.length) {
     // TMDB нашёл только людей: блока записей с «Пока ничего» под ними нет.
     tmdb = null;
   } else if (!hasKey) {
@@ -134,13 +93,14 @@ export function SearchResults(props: {
         {found.length ? (
           <CatalogGrid cards={found} />
         ) : (
-          // Первая страница из одних своих записей молчит: под ней «Ещё».
-          !search.more && (
+          // Не пришло или спрашивают ещё раз — всё говорит кнопка.
+          !search.failed &&
+          (current || !search.more) && (
             <p className={NOTE}>
               {!current
                 ? 'Ищу…'
-                : search.error
-                  ? search.error.message
+                : search.more
+                  ? 'Пока ничего'
                   : 'Пока ничего — продолжайте печатать.'}
             </p>
           )
@@ -148,8 +108,9 @@ export function SearchResults(props: {
         {search.more && (
           <MoreButton
             busy={search.loadingMore}
+            failed={search.failed && 'Каталог не загрузился'}
             onClick={search.more}
-            apart={found.length > 0}
+            apart={!search.failed || found.length > 0}
           />
         )}
       </SearchBlock>

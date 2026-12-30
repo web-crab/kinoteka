@@ -5,6 +5,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useCatalog } from '../app/context';
 import { itemOf } from './domain/catalog';
 import { kindMatches, searchCatalog } from './domain/filters';
@@ -17,10 +18,20 @@ import { searchResults, type PersonRef } from './tmdb/map';
 import type { TmdbSearchResponse } from './tmdb/types';
 
 const HOUR = 60 * 60 * 1000;
+/** Ряд самой широкой сетки: меньше найденного — следующую страницу поиск просит сам… */
+const ROW = 5;
+/** …но сам прочитает не больше страниц: дальше — «Ещё». */
+const PAGES = 5;
+/** Страница уже в пути: ждать её, а не начинать новый запрос. */
+const ONCE = { cancelRefetch: false };
 
 /** Одна на все отрисовки: Query не разбирает тот же ответ заново. */
-const found = (data: InfiniteData<TmdbSearchResponse>) =>
-  searchResults(...data.pages);
+const readPages = (data: InfiniteData<TmdbSearchResponse>) => ({
+  ...searchResults(...data.pages),
+  pages: data.pages.length,
+});
+
+const NOBODY: readonly PersonRef[] = [];
 
 function searchOptions(tmdb: TmdbClient | null, q: string) {
   return infiniteQueryOptions({
@@ -47,7 +58,7 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
     staleTime: HOUR,
     // Старый поиск уходит из памяти через час; на диск он не пишется.
     gcTime: HOUR,
-    select: found,
+    select: readPages,
   });
 }
 
@@ -58,8 +69,8 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
 export interface Search {
   query: string;
   /**
-   * false, пока идёт пауза набора или ответ TMDB: `found` и `people` были бы от другого
-   * запроса, поэтому до тех пор пусты.
+   * false, пока о найденном сказать нечего: идёт пауза набора, ответ TMDB в пути или в
+   * прочитанном нет ничего этого типа, и поиск читает дальше.
    */
   current: boolean;
   /** Свои записи по запросу и типу. */
@@ -70,17 +81,21 @@ export interface Search {
    */
   found: readonly Item[];
   people: readonly PersonRef[];
-  /** Спрашивает у TMDB следующую страницу; null — больше нет. */
+  /** Просит у TMDB следующую страницу, а после ошибки — ту, что не пришла; null — нечего. */
   more: (() => void) | null;
-  /** Следующая страница в пути. */
+  /** Следующая страница в пути, или повторяется упавший запрос. */
   loadingMore: boolean;
-  error: Error | null;
+  /** Не пришло то, что просили последним; пришедшее раньше на месте. */
+  failed: boolean;
 }
 
 /**
  * Поиск по запросу: своё — сразу, TMDB — с двух букв и после паузы набора (уже спрошенное,
  * при возврате из списка, — тоже сразу). Год в конце («дюна 1984») уходит в TMDB ещё и
  * отдельно от текста: вышедшее в тот год стоит первым.
+ *
+ * Тип TMDB не знает, и сужается уже прочитанное: ряда не набралось — поиск читает дальше сам,
+ * до `PAGES` страниц.
  */
 export function useSearch(q: string, kd: KindFilter): Search {
   const { catalog } = useCatalog();
@@ -93,21 +108,47 @@ export function useSearch(q: string, kd: KindFilter): Search {
   const asked = known ? query : waited;
   const enabled = tmdb !== null && asked.length >= 2;
   const answer = useInfiniteQuery(searchOptions(enabled ? tmdb : null, asked));
-  const current = asked === query && !(enabled && answer.isPending);
-  const data = current && enabled ? answer.data : undefined;
+  const settled = asked === query;
+  const data = settled && enabled ? answer.data : undefined;
+  const found = (data?.items ?? [])
+    .map((i) => itemOf(catalog, i.id) ?? i)
+    .filter((i) => kindMatches(i, kd));
+  const {
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = answer;
+  const pages = data?.pages ?? 0;
+  const filling =
+    data !== undefined &&
+    answer.hasNextPage &&
+    !isFetchNextPageError &&
+    found.length < ROW &&
+    pages < PAGES;
+  useEffect(() => {
+    if (filling && !isFetching) void fetchNextPage(ONCE);
+    // `pages`: ответ бывает так быстр, что экран не видел, как запрос шёл.
+  }, [filling, isFetching, fetchNextPage, pages]);
+  const failed =
+    settled &&
+    enabled &&
+    !isFetching &&
+    (isFetchNextPageError || answer.isLoadingError);
+  // Упавший первый запрос Query начинает с чистого листа; что он уже падал, помнит счёт ошибок.
+  const again = settled && answer.isLoading && answer.errorUpdateCount > 0;
+  const waiting = filling && !found.length;
   return {
     query,
-    current,
+    current: settled && !(enabled && answer.isPending) && !waiting,
     own: searchCatalog(catalog.items, query, kd),
-    found: (data?.items ?? [])
-      .map((i) => itemOf(catalog, i.id) ?? i)
-      .filter((i) => kindMatches(i, kd)),
-    people: data?.people ?? [],
+    found,
+    people: data?.people ?? NOBODY,
     more:
-      current && enabled && answer.hasNextPage
-        ? () => void answer.fetchNextPage()
+      failed || again || (data && answer.hasNextPage && !waiting)
+        ? () => void (data ? fetchNextPage(ONCE) : answer.refetch(ONCE))
         : null,
-    loadingMore: answer.isFetchingNextPage,
-    error: enabled ? answer.error : null,
+    loadingMore: isFetchingNextPage || filling || again,
+    failed,
   };
 }

@@ -37,17 +37,27 @@ const trendingOptions = (tmdb: TmdbClient | null) =>
  */
 export function useTrending(kind: KindFilter): {
   items: readonly Item[];
+  /** Первый ответ в пути. */
   pending: boolean;
-  error: Error | null;
+  /** Не пришли. */
+  failed: boolean;
+  /** Упавшие спрашивают ещё раз. */
+  busy: boolean;
+  retry: () => void;
 } {
   const { catalog } = useCatalog();
   const tmdb = useTmdb();
-  const { data, isLoading, error } = useQuery(trendingOptions(tmdb));
+  const { data, isLoading, isLoadingError, errorUpdateCount, refetch } =
+    useQuery(trendingOptions(tmdb));
+  // Упавший запрос Query начинает с чистого листа; что он уже падал, помнит счёт ошибок.
+  const busy = isLoading && errorUpdateCount > 0;
   return {
     items: (data ?? [])
       .map((i) => itemOf(catalog, i.id) ?? i)
       .filter((i) => kindMatches(i, kind)),
-    pending: isLoading,
-    error: data ? null : error,
+    pending: isLoading && !busy,
+    failed: isLoadingError,
+    busy,
+    retry: () => void refetch({ cancelRefetch: false }),
   };
 }

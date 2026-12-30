@@ -69,7 +69,7 @@ it('replacing the query hides the results of the old one at once', async () => {
   ).toBeVisible();
 });
 
-it('a TMDB error shows in place of the results', async () => {
+it('TMDB does not answer: «Повторить» in place of the results', async () => {
   const { services, backend } = createTestServices();
   const real = backend.tmdb.bind(backend);
   vi.spyOn(backend, 'tmdb').mockImplementation((cfg) => {
@@ -85,7 +85,9 @@ it('a TMDB error shows in place of the results', async () => {
   await renderAppWith(services, { path: '/' });
   await user.type(searchbox(), 'мат');
   expect(
-    await within(region('В каталоге')).findByText('TMDB не принял ключ'),
+    await within(region('В каталоге')).findByRole('button', {
+      name: /^Повторить/,
+    }),
   ).toBeVisible();
 });
 
