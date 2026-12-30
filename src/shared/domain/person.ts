@@ -1,8 +1,23 @@
 import type { Card } from './card';
+import { kindMatches } from './filters';
+import { KIND_FILTERS } from './labels';
+import { kindOf, orderOf, type ListSearch } from './place';
+import {
+  chipGroups,
+  countKinds,
+  NO_REFINE,
+  refineCards,
+  refineFor,
+  sortCards,
+  type ChipGroup,
+  type Order,
+  type Refine,
+} from './refine';
 import { dayOf } from './schedule';
 import { plural } from './titleMeta';
+import type { KindFilter } from './types';
 
-// Окно человека: строка рождения и порядок работ.
+// Окно человека: строка рождения, отбор и порядок работ.
 
 /** «1961-07-30» → «30.07.1961». UTC: день без времени, иначе западнее Гринвича он на день раньше. */
 const text = (iso: string) =>
@@ -42,19 +57,75 @@ export function bornText(
 }
 
 /**
- * Карточки работ (`useCards`), копия в выбранном порядке. «Лучшие»: сначала лучшая оценка
- * IMDb (карточки, из памяти); чего в памяти нет — после них, новые первыми. «Новые»: новые
- * первыми, работы одного года в порядке TMDB. Сортировка устойчивая.
+ * Карточки работ (`useCards`), копия в выбранном порядке. Как пришли (`recent`), они лучшие
+ * вперёд: сначала лучшая оценка IMDb (карточки, из памяти); чего в памяти нет — после них, новые
+ * первыми; `minor` (id работ, где человек мелькнул) — после всех, в том же порядке. «По году»: новые
+ * первыми, работы без года ещё не вышли и стоят впереди, работы одного года — в порядке TMDB.
+ * «Короткие» — как у списков. Сортировка устойчивая.
  */
 export function sortWorks(
   works: readonly Card[],
-  order: 'best' | 'new',
-): Card[] {
+  order: Order,
+  minor: readonly string[],
+): readonly Card[] {
   const byYear = (a: Card, b: Card) =>
-    (b.item.year || '0').localeCompare(a.item.year || '0');
+    (b.item.year || '9999').localeCompare(a.item.year || '9999');
+  if (order === 'year') return [...works].sort(byYear);
+  if (order !== 'recent') return sortCards(works, order);
+  const last = new Set(minor);
   return [...works].sort(
-    order === 'best'
-      ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byYear(a, b)
-      : byYear,
+    (a, b) =>
+      Number(last.has(a.item.id)) - Number(last.has(b.item.id)) ||
+      (b.rating ?? -1) - (a.rating ?? -1) ||
+      byYear(a, b),
   );
+}
+
+/** С этого числа работ у профессии есть типы и фильтры: меньше видно и так. */
+const MANY = 10;
+
+/** Работы профессии и то, чем их отбирают. */
+export interface Filmography {
+  /** Типы вкладками: «Всё» и те, что у человека есть; пусто — выбирать не из чего. */
+  kinds: readonly KindFilter[];
+  /** Открытый тип: из адреса, если такие работы есть. */
+  kind: KindFilter;
+  counts: Record<KindFilter, number>;
+  refine: Refine;
+  groups: readonly ChipGroup[];
+  /** Что оставил выбор, по порядку. */
+  cards: readonly Card[];
+}
+
+/**
+ * Фильмография под выбор из адреса. Адрес держит выбор и там, где он не к месту (другая
+ * профессия, мало работ): тогда он ничего не меняет. Все работы одного типа — фильтры его.
+ */
+export function filmography(
+  works: readonly Card[],
+  search: ListSearch,
+  minor: readonly string[],
+): Filmography {
+  const many = works.length >= MANY;
+  const own = KIND_FILTERS.map(([kind]) => kind).filter(
+    (kind) => kind !== 'all' && works.some((c) => c.item.kind === kind),
+  );
+  const kinds: KindFilter[] = many && own.length > 1 ? ['all', ...own] : [];
+  const asked = kindOf(search);
+  const kind = kinds.includes(asked) ? asked : 'all';
+  const filtersOf = own.length === 1 ? own[0]! : kind;
+  const refine = many ? refineFor(search, filtersOf) : NO_REFINE;
+  const cards = works.filter((c) => kindMatches(c.item, kind));
+  return {
+    kinds,
+    kind,
+    counts: countKinds(works, refine, kind),
+    refine,
+    groups: many ? chipGroups(cards, refine, filtersOf) : [],
+    cards: sortWorks(
+      refineCards(cards, refine, filtersOf),
+      orderOf(search),
+      minor,
+    ),
+  };
 }

@@ -29,7 +29,7 @@ export function Dice(props: { className?: string }) {
       aria-label="Случайно"
       title="Случайно из «Напотом»"
       className={cx(
-        'group/dice grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-accent active:scale-[0.92] motion-safe:transition-transform',
+        'group/dice relative max-lg:before:absolute max-lg:before:-inset-x-1 max-lg:before:-inset-y-0.5 grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-accent active:scale-[0.92] motion-safe:transition-transform',
         props.className,
       )}
       onClick={() => {

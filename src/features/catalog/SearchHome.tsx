@@ -3,8 +3,9 @@ import { useCards } from '../../shared/cards';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTrending } from '../../shared/trending';
 import { NOTE } from '../../shared/ui/Block';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { NoKey } from '../../shared/ui/NoKey';
 import { CatalogGrid } from './CatalogGrid';
+import { MoreButton } from './MoreButton';
 import { SearchBlock } from './SearchBlock';
 import { TopTiles } from './TopTiles';
 
@@ -15,22 +16,27 @@ import { TopTiles } from './TopTiles';
  */
 export function SearchHome(props: { kind: KindFilter }) {
   const hasKey = useCfg().tmdb !== '';
-  const { items, pending, error } = useTrending(props.kind);
+  const { items, pending, failed, busy, retry } = useTrending(props.kind);
   const { cards } = useCards(items, { status: true });
   let trending = null;
   if (!hasKey) {
     trending = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы искать по базе фильмов, добавьте ключ в настройках.
-      </EmptyState>
+      <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
     );
   } else if (!pending) {
     trending = (
       <SearchBlock title="Сейчас ищут">
         {cards.length ? (
           <CatalogGrid cards={cards} long />
+        ) : failed ? (
+          <MoreButton
+            busy={busy}
+            failed="Список не загрузился"
+            onClick={retry}
+            apart={false}
+          />
         ) : (
-          <p className={NOTE}>{error?.message ?? 'На этой неделе таких нет'}</p>
+          <p className={NOTE}>На этой неделе таких нет</p>
         )}
       </SearchBlock>
     );

@@ -185,6 +185,7 @@ export function TitlePage(props: {
     card,
     data,
     trouble,
+    retry,
     parts,
     ready,
     coming,
@@ -335,7 +336,11 @@ export function TitlePage(props: {
                 {data ? (
                   facts
                 ) : trouble ? (
-                  <WindowTrouble trouble={trouble} />
+                  <WindowTrouble
+                    trouble={trouble}
+                    missing="Сведений нет"
+                    onRetry={retry}
+                  />
                 ) : (
                   <FactsBlank className={FACTS_GAP}>{facts}</FactsBlank>
                 )}

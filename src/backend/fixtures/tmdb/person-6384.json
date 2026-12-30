@@ -75,6 +75,97 @@
         "poster_path": null,
         "genre_ids": [99],
         "character": "Himself"
+      },
+      {
+        "id": 1637,
+        "media_type": "movie",
+        "title": "Скорость",
+        "original_title": "Speed",
+        "release_date": "1994-06-09",
+        "poster_path": null,
+        "genre_ids": [28, 53],
+        "character": "Джек Трэвен"
+      },
+      {
+        "id": 1089,
+        "media_type": "movie",
+        "title": "На гребне волны",
+        "original_title": "Point Break",
+        "release_date": "1991-07-12",
+        "poster_path": null,
+        "genre_ids": [28, 80],
+        "character": "Джонни Юта"
+      },
+      {
+        "id": 245891,
+        "media_type": "movie",
+        "title": "Джон Уик",
+        "original_title": "John Wick",
+        "release_date": "2014-10-22",
+        "poster_path": null,
+        "genre_ids": [28, 53],
+        "character": "Джон Уик"
+      },
+      {
+        "id": 561,
+        "media_type": "movie",
+        "title": "Константин: Повелитель тьмы",
+        "original_title": "Constantine",
+        "release_date": "2005-02-08",
+        "poster_path": null,
+        "genre_ids": [14, 28],
+        "character": "Джон Константин"
+      },
+      {
+        "id": 2044,
+        "media_type": "movie",
+        "title": "Дом у озера",
+        "original_title": "The Lake House",
+        "release_date": "2006-06-16",
+        "poster_path": null,
+        "genre_ids": [10749, 18],
+        "character": "Алекс Уайлер"
+      },
+      {
+        "id": 1813,
+        "media_type": "movie",
+        "title": "Адвокат дьявола",
+        "original_title": "The Devil's Advocate",
+        "release_date": "1997-10-17",
+        "poster_path": null,
+        "genre_ids": [18, 9648],
+        "character": "Кевин Ломакс"
+      },
+      {
+        "id": 9366,
+        "media_type": "movie",
+        "title": "Прогулка в облаках",
+        "original_title": "A Walk in the Clouds",
+        "release_date": "1995-05-27",
+        "poster_path": null,
+        "genre_ids": [18, 10749],
+        "character": "Пол Саттон"
+      },
+      {
+        "id": 605,
+        "media_type": "movie",
+        "title": "Матрица: Революция",
+        "original_title": "The Matrix Revolutions",
+        "release_date": "2003-11-05",
+        "poster_path": null,
+        "genre_ids": [28, 878],
+        "character": "Нео"
+      },
+      {
+        "id": 81999,
+        "media_type": "tv",
+        "name": "Шведский стол",
+        "original_name": "Swedish Dicks",
+        "first_air_date": "2016-09-02",
+        "poster_path": null,
+        "genre_ids": [35],
+        "character": "Текс",
+        "episode_count": 9
       }
     ],
     "crew": [
@@ -96,7 +187,16 @@
   },
   "known_for_department": "Acting",
   "gender": 2,
-  "also_known_as": ["Кіану Рівз", "Keanu Reeves", "キアヌ・リーブス"],
+  "translations": {
+    "translations": [
+      {
+        "iso_639_1": "en",
+        "data": {
+          "name": "Keanu Reeves"
+        }
+      }
+    ]
+  },
   "external_ids": {
     "imdb_id": "nm0000206"
   },
