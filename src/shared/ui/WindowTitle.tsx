@@ -140,8 +140,9 @@ interface TopRef {
  */
 export function TopPlate(props: { top: TopRef }) {
   const { place, kind, id } = props.top;
-  // Чей топ: во «Всё» у той же записи место другое, и без слова числа спорили бы.
-  const where = ['в топе', TOP_OF[kind]].filter(Boolean).join(' ');
+  // Чей топ: во «Всё» у той же записи место другое, и без слова числа спорили бы. На телефоне
+  // слово не помещается: «в топе мультсериалов» шире колонки и ушло бы за край экрана.
+  const where = `в топе ${TOP_OF[kind]}`;
   return (
     <Link
       to="/top"
@@ -153,7 +154,10 @@ export function TopPlate(props: { top: TopRef }) {
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
         {place}{' '}
-        <small className="text-sm font-medium text-mauve-300">{where}</small>
+        <small className="text-sm font-medium text-mauve-300">
+          <span className="sm:hidden">в топ-250</span>
+          <span className="max-sm:hidden">{where}</span>
+        </small>
       </span>
       <span className="sr-only">
         {place}-е место {where} IMDb

@@ -35,7 +35,7 @@ export function isKindFilter(value: unknown): value is KindFilter {
   return KIND_FILTERS.some(([key]) => key === value);
 }
 
-/** Чей это топ: «73 в топе сериалов»; у общего слова нет. */
+/** Чей это топ: «73 в топе сериалов»; плашка ведёт только в топ типа, во «Всё» — нет. */
 export const TOP_OF: Record<KindFilter, string> = {
   all: '',
   film: 'фильмов',
