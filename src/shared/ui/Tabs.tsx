@@ -23,6 +23,8 @@ export function Tabs(props: {
   tabs: readonly TabItem[];
   value: string;
   onChange(key: string): void;
+  /** Счётчик выбранной — серый, как у остальных. */
+  quiet?: boolean;
   className?: string;
 }) {
   return (
@@ -46,7 +48,12 @@ export function Tabs(props: {
           {t.count !== undefined && (
             <>
               {' '}
-              <i className="font-medium text-mauve-400 not-italic group-aria-selected:text-accent">
+              <i
+                className={cx(
+                  'font-medium text-mauve-400 not-italic',
+                  !props.quiet && 'group-aria-selected:text-accent',
+                )}
+              >
                 {t.count}
               </i>
             </>

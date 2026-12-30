@@ -10,6 +10,7 @@ import {
   fix,
   kindOf,
   leaveList,
+  returnToList,
   markSeen,
   moveTag,
   renameTag,
@@ -354,6 +355,30 @@ describe('recipes', () => {
     expect(c.items).toEqual([{ ...matrix, tags: ['a'], updated: 'U' }]);
     expect(c.items[0]).not.toHaveProperty('status');
     expect(c.items[0]).not.toHaveProperty('follow');
+  });
+
+  it('returnToList undoes leaveList: the title is as it was, tags put on since stay', () => {
+    const was: Item = {
+      ...matrix,
+      status: 'later',
+      tags: ['a'],
+      follow: true,
+      updated: 'U',
+    };
+    const gone: Item = { ...arcane, status: 'later', updated: 'U' };
+    const c: Catalog = { items: [{ ...was }, { ...gone }], tags: ['a'] };
+    leaveList(was.id, 'later')(c);
+    leaveList(gone.id, 'later')(c);
+    c.items[0]!.tags = ['a', 'b'];
+    returnToList(was)(c);
+    returnToList(gone)(c);
+    expect(c.items).toEqual([{ ...was, tags: ['a', 'b'] }, gone]);
+  });
+
+  it('returnToList leaves alone a title that is in another list by now', () => {
+    const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
+    returnToList({ ...matrix, status: 'later' })(c);
+    expect(c.items).toEqual([{ ...matrix, status: 'watched' }]);
   });
 
   it('leaveList leaves alone a title another device has put in another list', () => {

@@ -28,6 +28,8 @@ export function KindTabs(props: {
   now: KindFilter;
   /** Счётчики; без них — одни названия. */
   counts?: Record<KindFilter, number>;
+  /** Счётчик выбранного — серый, как у остальных. */
+  quiet?: boolean;
   /** Параметры этой же страницы с другим типом. */
   search(kind: KindFilter): KindSearch;
 }) {
@@ -48,6 +50,7 @@ export function KindTabs(props: {
         count: props.counts?.[key],
       }))}
       value={now}
+      quiet={props.quiet}
       onChange={(key) => {
         if (!isKindFilter(key)) return;
         void navigate({ to: '.', search: props.search(key), replace: true });

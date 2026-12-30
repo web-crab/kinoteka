@@ -7,7 +7,7 @@ import { TagNameField } from './TagNameField';
 
 /** На телефоне — круглый «+» без слова, вровень с чипами ряда. */
 const ROUND =
-  'max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:border-0 max-lg:bg-mauve-800 max-lg:px-0 max-lg:text-mauve-100';
+  'relative max-lg:before:absolute max-lg:before:top-0 max-lg:before:right-0 max-lg:before:size-11 max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:border-0 max-lg:bg-mauve-800 max-lg:px-0 max-lg:text-mauve-100';
 
 /**
  * «Новый тег», один на левую колонку и меню тегов окна фильма: пунктирная строка — пустое

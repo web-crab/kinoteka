@@ -134,12 +134,13 @@ function CatalogList(props: {
         row={status ?? `tag/${tag}`}
         title={
           // На телефоне список уже назван нижней полосой, и название видно только при нуле:
-          // пустая страница объясняет себя сама; список тега назван только здесь.
+          // пустая страница объясняет себя сама; список тега назван только здесь. Программа
+          // чтения с экрана слышит его всегда.
           <ListTitle
             tag={tag}
             name={status ? statusInfo(status).name : ''}
             count={all.length}
-            className={cx(tag === null && all.length > 0 && 'hidden lg:block')}
+            className={cx(tag === null && all.length > 0 && 'max-lg:sr-only')}
           />
         }
         bare={bare}
@@ -147,12 +148,27 @@ function CatalogList(props: {
         kinds={countKinds(all, refine, kind)}
         groups={chipGroups(ofKind, refine, kind)}
       />
+      {/* Фильтр меняет сетку молча: программе чтения с экрана — сколько в ней осталось. */}
+      <p aria-live="polite" className="sr-only">
+        {!bare && `Показано: ${cards.length}`}
+      </p>
       {bare ? (
         // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
         // отметить. Вкладок типа у него нет — нет и их панели.
         <EmptyState
           icon={<Tag size={44} strokeWidth={2.2} aria-hidden="true" />}
           title={hasTag(catalog, tag) ? 'Пусто' : 'Такого тега нет'}
+          action={
+            hasTag(catalog, tag) ? (
+              <Link to="/search" className={buttonClass('ghost')}>
+                Найти фильм
+              </Link>
+            ) : (
+              <Link to="/" className={buttonClass('ghost')}>
+                На главную
+              </Link>
+            )
+          }
         >
           {hasTag(catalog, tag)
             ? 'Добавить тег можно на странице любого тайтла'

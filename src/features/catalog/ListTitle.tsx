@@ -261,7 +261,11 @@ export function ListTitle(props: {
       ref={ref}
       className="relative mb-5 flex items-start justify-between gap-3"
     >
-      <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
+      <PlaceTitle
+        name={tagLabel(tag)}
+        count={hasTag(catalog, tag) ? props.count : undefined}
+        className="mb-0!"
+      />
       {/* Тега в каталоге нет (старая ссылка) — менять нечего. */}
       {hasTag(catalog, tag) && (
         <div className="-my-2 flex-none">

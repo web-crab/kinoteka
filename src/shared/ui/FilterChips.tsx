@@ -7,6 +7,8 @@ export interface FilterChip {
   /** Сколько записей оставит чип: на экране числа нет, но при нуле чип выключен. */
   count: number;
   selected: boolean;
+  /** Подсказка: что значит слово. */
+  hint?: string;
 }
 
 export interface FilterChipGroup {
@@ -35,6 +37,8 @@ export function FilterChips<G extends FilterChipGroup>({
   groups: readonly G[];
   onToggle(chip: G['chips'][number]): void;
   className?: string;
+  /** `data-scroll-restoration-id` ряда. */
+  scrollId?: string;
   /** Что стоит в ряду после чипов: «Сбросить». */
   children?: ReactNode;
 }) {
@@ -43,6 +47,7 @@ export function FilterChips<G extends FilterChipGroup>({
       ref={ref}
       role="group"
       aria-label={props.label}
+      data-scroll-restoration-id={props.scrollId}
       className={cx('flex flex-wrap items-center gap-2', props.className)}
     >
       {props.groups.map((group) => (
@@ -57,6 +62,7 @@ export function FilterChips<G extends FilterChipGroup>({
               key={chip.key}
               type="button"
               aria-pressed={chip.selected}
+              title={chip.hint}
               disabled={chip.count === 0 && !chip.selected}
               onClick={() => props.onToggle(chip)}
               className="inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform"

@@ -4,6 +4,7 @@ import type { Card } from '../../shared/domain/card';
 import {
   commitMessage,
   leaveList,
+  returnToList,
   setStatus,
 } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
@@ -24,11 +25,27 @@ export function useLater(card: Card) {
   const toggle = async () => {
     if (saving) return;
     if (status === 'later') {
+      const was = services.catalog
+        .get()
+        .catalog.items.find((i) => i.id === item.id);
       services.catalog.change(
         leaveList(item.id, LATER.key),
         commitMessage.leave(LATER.name, item.title),
       );
-      services.notify(`«${item.title}» убрано из «${LATER.name}»`);
+      // Уголок лежит на ссылке, и промах по нему убирает запись сразу: вернуть можно здесь.
+      services.notify(
+        `«${item.title}» убрано из «${LATER.name}»`,
+        was && {
+          label: 'Вернуть',
+          run: () => {
+            services.catalog.change(
+              returnToList(was),
+              commitMessage.status(LATER.name, item.title),
+            );
+            services.notify(`«${item.title}» → ${LATER.name}`);
+          },
+        },
+      );
       return;
     }
     setSaving(true);

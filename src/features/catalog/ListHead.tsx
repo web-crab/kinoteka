@@ -7,7 +7,7 @@ import {
   withRefine,
   type ListSearch,
 } from '../../shared/domain/place';
-import type { ChipGroup } from '../../shared/domain/refine';
+import { isRefined, type ChipGroup } from '../../shared/domain/refine';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
@@ -37,6 +37,8 @@ export function ListHead(props: {
   const { groups, search, bare } = props;
   const refine = refineOf(search);
   const order = orderOf(search);
+  // Всё без фильтров — то же число, что у названия: второму кораллового не надо.
+  const quiet = kindOf(search) === 'all' && !isRefined(refine);
   const title = useRef<HTMLDivElement>(null);
   const types = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
@@ -64,6 +66,7 @@ export function ListHead(props: {
               ids={props.ids}
               now={kindOf(search)}
               counts={props.kinds}
+              quiet={quiet}
               search={(kd) => withKind(search, kd)}
             />
           </div>
@@ -84,6 +87,7 @@ export function ListHead(props: {
           ref={filters}
           groups={groups}
           refine={refine}
+          scrollId={`filters-${props.row}`}
           searchOf={(next) => withRefine(search, next)}
           className="-mx-4 -mt-1 mb-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] max-lg:flex-nowrap lg:mx-0 lg:mt-0 lg:mb-5 lg:overflow-visible lg:p-0"
         />

@@ -182,3 +182,24 @@ test('a title saved from the scrolled search stays where it was', async ({
   await page.evaluate(() => new Promise(requestAnimationFrame));
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
 });
+
+test("«Назад» to a tag shows it in the phone's row, though the row was scrolled to another one", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', "the row is the phone's");
+  // Узкий экран: три тега в ряд не помещаются.
+  await page.setViewportSize({ width: 260, height: 700 });
+  await page.goto('');
+  await login(page);
+  const row = page.getByRole('navigation', { name: 'Теги' });
+  const first = row.getByRole('link').first();
+  const last = row.getByRole('link').last();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  await last.click();
+  await expect(last).toHaveAttribute('aria-current', 'page');
+  await expect(first).not.toBeInViewport({ ratio: 0.5 });
+  await page.goBack();
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  await expect(first).toBeInViewport({ ratio: 0.9 });
+});

@@ -23,7 +23,7 @@ import { Dropdown, MENU_ITEM } from './Dropdown';
 /** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
 const orderClass = (open: boolean) =>
   cx(
-    '-mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
+    'relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-[5px] -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
     open
       ? 'bg-mauve-800 text-mauve-50'
       : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
@@ -104,6 +104,8 @@ export function Filters(
     groups: readonly ChipGroup[];
     refine: Refine;
     className: string;
+    /** Метка ряда для роутера, как у `KindRow`: чужой ряд не встаёт туда, где стоял этот. */
+    scrollId?: string;
   } & ToSearch<Refine>,
 ) {
   const { ref, refine } = props;
@@ -145,6 +147,7 @@ export function Filters(
         })
       }
       className={props.className}
+      scrollId={props.scrollId}
     >
       {isRefined(refine) && (
         <Link
