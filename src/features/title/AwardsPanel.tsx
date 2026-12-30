@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import {
   AWARD_NAMES,
@@ -9,6 +8,7 @@ import {
 import { plural } from '../../shared/domain/titleMeta';
 import { cx } from '../../shared/lib/cx';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { FoldRow } from '../../shared/ui/FoldButton';
 import { Laurels } from '../../shared/ui/Laurels';
 
 /** Столько самых важных категорий видно сразу. */
@@ -23,7 +23,6 @@ function Lines({ names }: { names: readonly string[] }) {
   const lines = categoryLines(names);
   // Ради одной строки кнопки нет: она заняла бы больше места, чем сама строка.
   const long = lines.length > FIRST + 1;
-  const Chevron = open ? ChevronUp : ChevronDown;
   return (
     <div className="text-sm @min-[1400px]:text-base">
       <ul className="m-0 mt-0.5 list-none p-0 leading-snug text-mauve-200">
@@ -36,19 +35,12 @@ function Lines({ names }: { names: readonly string[] }) {
           </li>
         ))}
       </ul>
-      {/* Во всю ширину, как «Дальше» у описания: узкую пульт проскакивал бы. */}
       {long && (
-        <button
-          type="button"
-          aria-expanded={open}
+        <FoldRow
+          open={open}
+          more={`Ещё ${plural(lines.length - FIRST, 'категория', 'категории', 'категорий')}`}
           onClick={() => setOpen(!open)}
-          className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 font-semibold text-mauve-300 hover:text-mauve-50"
-        >
-          {open
-            ? 'Свернуть'
-            : `Ещё ${plural(lines.length - FIRST, 'категория', 'категории', 'категорий')}`}
-          <Chevron size={18} strokeWidth={2.2} aria-hidden="true" />
-        </button>
+        />
       )}
     </div>
   );
@@ -73,8 +65,9 @@ function Prize({ award }: { award: Award }) {
 }
 
 /**
- * Награды рядом с описанием (на телевизоре — сразу за ним, а не у края), таким же разделом, а под сезонами сериала (`wide`) — во всю ширину,
- * премии в ряд: только победы, а когда их нет ни в одной премии — «Номинации», с серыми ветвями. Всё — из памяти.
+ * Награды рядом с описанием, таким же разделом (на телевизоре — сразу за ним, а не у края), а
+ * под сезонами сериала (`wide`) — во всю ширину, премии в ряд: только победы, а когда их нет ни
+ * в одной премии — «Номинации», с серыми ветвями. Всё — из памяти.
  */
 export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
   const { awards, wide } = props;

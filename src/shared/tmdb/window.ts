@@ -270,7 +270,8 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
 export type ChosenSeason = SeasonWindow & { n: number };
 
 /**
- * Что показывает окно с выбранным сезоном: его состав и сценаристов вместо сериальных. Чего у сезона нет (или он весь ещё не пришёл), остаётся от сериала.
+ * Что показывает окно с выбранным сезоном: его состав и сценаристов вместо сериальных. Чего у
+ * сезона нет (или он весь ещё не пришёл), остаётся от сериала.
  */
 export function withSeason(
   window: TitleWindow,
