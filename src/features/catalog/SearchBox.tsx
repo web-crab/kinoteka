@@ -71,7 +71,7 @@ export function SearchBox() {
           e.preventDefault();
           first.focus();
         }}
-        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base max-lg:placeholder-shown:pr-2 placeholder:text-mauve-400 lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-semibold lg:placeholder:text-mauve-200 tv:h-11 tv:pl-11 tv:text-lg [&::-webkit-search-cancel-button]:appearance-none"
+        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base max-lg:placeholder-shown:pr-2 placeholder:text-mauve-400 lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-medium lg:placeholder:text-mauve-200 tv:h-11 tv:pl-11 tv:text-lg [&::-webkit-search-cancel-button]:appearance-none"
       />
       {/* Видна, пока в поле есть текст: это знает браузер, поле неуправляемое. */}
       <button
