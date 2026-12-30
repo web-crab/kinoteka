@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
-import { NotFound } from '../../app/NotFound';
+import { EmptyClapper } from '../../shared/ui/EmptyStage';
 import { useHanded } from '../../app/pages';
 import {
   commitMessage,
@@ -194,7 +194,6 @@ export function TitlePage(props: {
     data,
     trouble,
     retry,
-    busy,
     parts,
     ready,
     coming,
@@ -286,11 +285,22 @@ export function TitlePage(props: {
       commitMessage.follow(on, base.title),
     );
   };
-  if (!base && isMissing(trouble)) {
+  if (trouble && !base) {
+    const missing = isMissing(trouble);
+    const none = media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет';
     return (
-      <NotFound
-        name={media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет'}
-      />
+      <main className="page">
+        <TabTitle name={missing ? none : media === 'tv' ? 'Сериал' : 'Фильм'} />
+        <div className={PAGE}>
+          {!missing && <HomeButton className="absolute top-3" />}
+          <WindowTrouble
+            trouble={trouble}
+            missing={none}
+            picture={<EmptyClapper />}
+            onRetry={retry}
+          />
+        </div>
+      </main>
     );
   }
   // Открыли по ссылке — до ответа не известно ничего.
@@ -352,7 +362,7 @@ export function TitlePage(props: {
                 id="title-name"
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
                 end={<Neighbours id={itemId} list={list} />}
-                trouble={Boolean(trouble)}
+                loaded={Boolean(data)}
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
                   быть фокус пульта или палец. */}
@@ -367,7 +377,7 @@ export function TitlePage(props: {
                 ) : trouble ? (
                   <WindowTrouble
                     trouble={trouble}
-                    busy={busy}
+                    missing="Сведений нет"
                     onRetry={retry}
                   />
                 ) : (

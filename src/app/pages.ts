@@ -5,10 +5,15 @@ import {
   type AnyRouteMatch,
 } from '@tanstack/react-router';
 import { createContext, use, useState } from 'react';
-import type { CatalogPage, SimilarPage } from '../shared/domain/place';
+import {
+  readPerson,
+  type CatalogPage,
+  type PersonSearch,
+  type SimilarPage,
+} from '../shared/domain/place';
 import type { Item, Media } from '../shared/domain/types';
 import type { PersonRef } from '../shared/tmdb/map';
-import type { AppRouter, PersonSearch } from './router';
+import type { AppRouter } from './router';
 
 declare module '@tanstack/history' {
   interface HistoryState {
@@ -120,16 +125,21 @@ export const useSimilarOnPage = (): SimilarPage | null =>
     structuralSharing: true,
   }) ?? null;
 
+/** Человек и то, что выбрано на его странице. */
+export interface PersonOnPage {
+  id: number;
+  search: PersonSearch;
+}
+
 /** Человек, которого показывает адрес, под его фото тоже; null — там другая страница. */
-export const usePersonOnPage = (): ({ id: number } & PersonSearch) | null =>
+export const usePersonOnPage = (): PersonOnPage | null =>
   useMatch({
     from: '/person/$id',
     shouldThrow: false,
     // Номер фото (`n`) в адресе — не для самой страницы.
-    select: ({ params: { id }, search: { sort, tab } }) => ({
+    select: ({ params: { id }, search }) => ({
       id,
-      ...(sort && { sort }),
-      ...(tab && { tab }),
+      search: readPerson(search),
     }),
     structuralSharing: true,
   }) ?? null;

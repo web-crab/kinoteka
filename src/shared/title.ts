@@ -47,10 +47,8 @@ export interface Title {
   data: TitleWindow | undefined;
   /** Почему его нет и не будет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
-  /** Спросить TMDB снова: ответа нет из-за ошибки. */
-  retry: () => void;
-  /** Ответ TMDB в пути. */
-  busy: boolean;
+  /** Спросить TMDB ещё раз. */
+  retry(): void;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
@@ -81,7 +79,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const { catalog } = useCatalog();
   const details = useTitleWindow(media, id);
   const trouble = useTrouble(details);
-  const data = details.data;
+  const { data, refetch } = details;
   const mine = itemOf(catalog, itemId);
   // Последняя запись каталога, пока она была в списке: по ней третье нажатие возвращает всё как
   // было (`putBack`). Не было ни в одном — просто последняя.
@@ -132,8 +130,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     card,
     data,
     trouble,
-    retry: () => void details.refetch({ cancelRefetch: false }),
-    busy: details.isFetching,
+    retry: () => void refetch({ cancelRefetch: false }),
     parts,
     ready,
     coming: data?.episodes.length

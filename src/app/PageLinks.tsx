@@ -33,6 +33,8 @@ export function TitleLink(props: {
   replace?: boolean;
   /** Вторая ссылка туда же (весь баннер под кнопкой): пульт, Tab и чтение с экрана её обходят. */
   twin?: boolean;
+  /** −1 — Tab её обходит: в длинной ленте остановка одна. */
+  tabIndex?: number;
   children: ReactNode;
 }) {
   const { item, replace, className, children } = props;
@@ -52,6 +54,7 @@ export function TitleLink(props: {
       replace={replace}
       preload="intent"
       className={className}
+      tabIndex={props.tabIndex}
       {...(props.twin && { tabIndex: -1, 'aria-hidden': true })}
     >
       {children}

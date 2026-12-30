@@ -56,3 +56,6 @@ export function segmentClass(on: boolean, className?: string) {
     className,
   );
 }
+
+/** Выход со страницы, которой нет: ссылка на главную или «Повторить», 40 px. */
+export const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');

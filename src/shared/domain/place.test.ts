@@ -5,6 +5,7 @@ import {
   readFind,
   readKind,
   readList,
+  readPerson,
   readSimilar,
   readTop,
   refineOf,
@@ -134,5 +135,15 @@ describe('the page of similar titles in the address', () => {
     expect(readSimilar({ by: 'recent', vol: 'mini' })).toStrictEqual({
       vol: 'mini',
     });
+  });
+});
+
+describe('a person in the address', () => {
+  it('keeps the profession, the type, the order and the filters', () => {
+    const raw = { tab: 'Directing', kind: 'film', by: 'year', year: 'old' };
+    expect(readPerson({ ...raw, len: 'nope', q: 'мат' })).toStrictEqual(raw);
+  });
+  it('the best first is the order it comes in', () => {
+    expect(readPerson({ by: 'score', tab: '' })).toStrictEqual({});
   });
 });

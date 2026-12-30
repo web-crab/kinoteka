@@ -30,9 +30,10 @@ import { useSearch } from '../../shared/search';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
-import { KindPanel, KindRow, KindTabs } from './KindTabs';
+import { KindRow, KindTabs } from './KindTabs';
 import { ListHead } from './ListHead';
 import { ListTitle } from './ListTitle';
 import { PlaceTitle } from './PlaceTitle';
@@ -97,7 +98,7 @@ function CatalogList(props: {
             : 'Его удалили или переименовали'}
         </EmptyState>
       ) : (
-        <KindPanel ids={ids} kind={kind}>
+        <TabPanel idPrefix={ids} tab={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
           ) : (
@@ -110,7 +111,7 @@ function CatalogList(props: {
               </EmptyState>
             )
           )}
-        </KindPanel>
+        </TabPanel>
       )}
     </>
   );
@@ -135,13 +136,13 @@ function SearchPage(props: { search: FindSearch }) {
           search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
         />
       </KindRow>
-      <KindPanel ids={ids} kind={kind}>
+      <TabPanel idPrefix={ids} tab={kind}>
         {search.query ? (
           <SearchResults search={search} all={all} />
         ) : (
           <SearchHome kind={kind} />
         )}
-      </KindPanel>
+      </TabPanel>
     </>
   );
 }

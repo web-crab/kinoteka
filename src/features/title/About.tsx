@@ -7,7 +7,7 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 const LONG = 240;
 
 /**
- * «О чём»: описание под шапкой. Нет его на русском — так и сказано: у редкого фильма нет и
+ * «О чём»: описание под шапкой. Нет никакого, ни русского, ни английского, — так и сказано: у редкого фильма нет и
  * остального, и пустая страница казалась бы недогруженной.
  */
 export function About(props: {
@@ -34,9 +34,7 @@ export function About(props: {
         <p
           className={cx('m-0 text-mauve-100', long && !open && 'line-clamp-3')}
         >
-          {text || (
-            <span className="text-mauve-400">Описания на русском нет</span>
-          )}
+          {text || <span className="text-mauve-400">Описания нет</span>}
         </p>
         {/* Во всю ширину текста, как в рецензиях: узкую пульт проскакивал бы. */}
         {long && (

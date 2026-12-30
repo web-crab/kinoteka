@@ -1,25 +1,20 @@
-import { Link } from '@tanstack/react-router';
-import { buttonClass } from '../shared/ui/buttonClass';
-import { EmptyState } from '../shared/ui/EmptyState';
+import { EmptyReel } from '../shared/ui/EmptyStage';
 import { PAGE } from '../shared/ui/grid';
+import { HomeLink, Nothing } from '../shared/ui/Nothing';
 import { TabTitle } from '../shared/ui/TabTitle';
 
-/** Адрес, которого у сайта нет, или фильм и человек (`name`), которых нет у TMDB. */
-export function NotFound(props: { name?: string }) {
-  const name = props.name ?? 'Такой страницы нет';
+const NO_PAGE = 'Такой страницы нет';
+
+/** Адрес, которого у сайта нет. */
+export function NotFound() {
   return (
-    <main className={PAGE}>
-      <TabTitle name={name} />
-      <EmptyState
-        title={name}
-        action={
-          <Link to="/" className={buttonClass('ghost')}>
-            На главную
-          </Link>
-        }
-      >
-        Проверьте адрес или начните с главной
-      </EmptyState>
+    <main className="page">
+      <TabTitle name={NO_PAGE} />
+      <div className={PAGE}>
+        <Nothing text={NO_PAGE} picture={<EmptyReel />} underHeader>
+          <HomeLink />
+        </Nothing>
+      </div>
     </main>
   );
 }

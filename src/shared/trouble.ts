@@ -5,8 +5,8 @@ import { TmdbError } from './tmdb/client';
 /** Почему ответа TMDB нет и не будет: нет ключа или ошибка с её текстом. */
 export type Trouble = 'noKey' | Error;
 
-/** У TMDB такого нет: повторять незачем. */
-export const isMissing = (trouble: Trouble | null): boolean =>
+/** Такого номера у TMDB нет: повторять незачем. */
+export const isMissing = (trouble: Trouble): boolean =>
   trouble instanceof TmdbError && trouble.status === 404;
 
 /** TMDB нужен ключ: его нет или он не подошёл. */

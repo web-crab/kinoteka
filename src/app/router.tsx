@@ -21,6 +21,7 @@ import {
   readFind,
   readKind,
   readList,
+  readPerson,
   readSimilar,
   readTop,
 } from '../shared/domain/place';
@@ -266,15 +267,6 @@ const reviewsRoute = createRoute({
   },
 });
 
-/**
- * Порядок фильмографии: сначала лучшие по IMDb или новые (`?sort=new`), и её вкладка —
- * профессия или «В коллекции» (`?tab=Directing`); без параметра — первая.
- */
-export interface PersonSearch {
-  sort?: 'new';
-  tab?: string;
-}
-
 // Человека, как и каталог, рисует оболочка: под фильмом он спрятан, а не удалён.
 const personRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -286,10 +278,7 @@ const personRoute = createRoute({
     },
   },
   staticData: { fullScreen: true },
-  validateSearch: (raw: Record<string, unknown>): PersonSearch => ({
-    ...(raw.sort === 'new' ? { sort: 'new' as const } : {}),
-    ...(typeof raw.tab === 'string' && raw.tab ? { tab: raw.tab } : {}),
-  }),
+  validateSearch: readPerson,
   loader: ({ context: { services }, params }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
@@ -343,7 +332,7 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     defaultPreloadStaleTime: 0,
     // Новая страница начинается сверху, «Назад» — на том месте, где её оставили.
     scrollRestoration: true,
-    defaultNotFoundComponent: () => <NotFound />,
+    defaultNotFoundComponent: NotFound,
     context: { services, queryClient: services.queryClient },
   });
 }

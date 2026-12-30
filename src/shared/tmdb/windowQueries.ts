@@ -65,7 +65,8 @@ async function windowOf(
 
 /**
  * Окно фильма или сериала одним запросом: разобранный ответ TMDB, фильмы его серии по датам и
- * то, что дают сезоны (`windowOf`). Серия не пришла — нет только «Всех частей», и только до
+ * то, что дают сезоны (`windowOf`). Нет описания по-русски — берётся английское (решение
+ * пользователя 30.12.2026). Серия не пришла — нет только «Всех частей», и только до
  * следующего открытия. Сериал, у которого серии впереди, спрашивают снова через день: их дни
  * сдвигаются.
  */
@@ -79,11 +80,25 @@ export function titleOptions(
     queryFn: tmdb
       ? async (): Promise<TitleWindow> => {
           const window = await windowOf(tmdb, media, id);
-          if (!window.collection) return window;
-          const parts = await tmdb
-            .collection(window.collection.id)
-            .then(mapCollection, () => null);
-          return parts ? { ...window, parts } : { ...window, incomplete: true };
+          const { collection } = window;
+          const [parts, overview] = await Promise.all([
+            collection
+              ? tmdb.collection(collection.id).then(mapCollection, () => null)
+              : window.parts,
+            window.overview ||
+              tmdb.english(media, id).then(
+                (raw) => (raw.overview ?? '').trim(),
+                () => null,
+              ),
+          ]);
+          return {
+            ...window,
+            parts: parts ?? window.parts,
+            overview: overview ?? '',
+            ...(parts && overview !== null
+              ? {}
+              : { incomplete: true as const }),
+          };
         }
       : skipToken,
     staleTime: (query) =>

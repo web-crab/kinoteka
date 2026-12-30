@@ -1,15 +1,15 @@
 import { Hash } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { focusLost, usePageFocus } from '../lib/useFocusBack';
 import { isMissing, needsKey, type Trouble } from '../trouble';
-import { Button } from './Button';
 import { EmptyState } from './EmptyState';
+import { HomeLink, Nothing } from './Nothing';
 import { GRID } from './grid';
-import { CHIP } from './buttonClass';
+import { CHIP, WAY_OUT } from './buttonClass';
 import { titleSize } from './titleSize';
 
 /**
@@ -79,38 +79,45 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
 }
 
 /**
- * На месте сведений — почему их нет: нужен ключ TMDB или ответ не пришёл. Причину не называет:
- * служебное (решение пользователя 29.12.2026).
+ * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
+ * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
  */
 export function WindowTrouble(props: {
   trouble: Trouble;
-  busy: boolean;
-  onRetry: () => void;
+  /** Заголовок, когда такого номера нет. */
+  missing: string;
+  /** Рисунок над словами, когда они вместо всей страницы. */
+  picture?: ReactNode;
+  onRetry(): void;
 }) {
-  const { trouble, busy } = props;
-  return (
-    <div className="w-full lg:mt-2">
-      {needsKey(trouble) ? (
-        <EmptyState title="Нужен ключ TMDB">
-          Чтобы увидеть сведения, укажите ключ{' '}
-          <Link to="/settings" className="text-mauve-100 underline">
-            в настройках
-          </Link>
-        </EmptyState>
-      ) : (
-        <div className="flex flex-col items-start gap-3">
-          <p role="alert" className="m-0 text-base text-mauve-200">
-            Сведения не загрузились
-          </p>
-          {/* Чего у TMDB нет, со второй попытки не появится. */}
-          {!isMissing(trouble) && (
-            <Button variant="ghost" aria-busy={busy} onClick={props.onRetry}>
-              {busy ? 'Загружаем…' : 'Повторить'}
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
+  const { trouble, picture } = props;
+  // Снова не вышло: кнопка новая, и пульт остаётся на ней.
+  const retry = usePageFocus<HTMLButtonElement>();
+  if (needsKey(trouble)) {
+    return (
+      <EmptyState title="Нужен ключ TMDB">
+        Чтобы увидеть сведения, укажите ключ{' '}
+        <Link to="/settings" className="text-mauve-100 underline">
+          в настройках
+        </Link>
+      </EmptyState>
+    );
+  }
+  return isMissing(trouble) ? (
+    <Nothing text={props.missing} picture={picture}>
+      <HomeLink />
+    </Nothing>
+  ) : (
+    <Nothing text="Не загрузилось" picture={picture}>
+      <button
+        ref={retry}
+        type="button"
+        className={WAY_OUT}
+        onClick={props.onRetry}
+      >
+        Повторить
+      </button>
+    </Nothing>
   );
 }
 
@@ -157,18 +164,14 @@ export function WindowTitle(props: {
   id: string;
   title: string;
   end?: ReactNode;
-  /** Сведений нет: когда придут, «Повторить» исчезнет, и её фокус возьмёт название. */
-  trouble?: boolean;
+  /** Сведения есть: пришли после «Повторить» — кнопки больше нет, и её фокус берёт название. */
+  loaded: boolean;
 }) {
   const ref = usePageFocus<HTMLHeadingElement>();
-  const { trouble = false } = props;
-  const was = useRef(trouble);
+  const { loaded } = props;
   useEffect(() => {
-    if (was.current && !trouble && focusLost()) {
-      ref.current?.focus({ preventScroll: true });
-    }
-    was.current = trouble;
-  }, [trouble, ref]);
+    if (loaded && focusLost()) ref.current?.focus({ preventScroll: true });
+  }, [loaded, ref]);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
       <h1

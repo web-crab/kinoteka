@@ -1,9 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import type { STAY } from '../../app/pages';
 import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { showTab } from '../../shared/lib/showTab';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { Tabs } from '../../shared/ui/Tabs';
 
@@ -14,28 +16,8 @@ import { Tabs } from '../../shared/ui/Tabs';
 export const KIND_ROW =
   '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
 
-/** Поле ряда с краю, px: ближе к краю выбранный тип не стоит. */
-const EDGE = 16;
-
 /**
- * Прокручивает ряд типов, если выбранный за его краем: новая страница и перезагрузка
- * начинают ряд сначала. Не `scrollIntoView`: он сдвинул бы и страницу, которую «Назад» вернул
- * на место.
- */
-function showKind(ids: string, kind: KindFilter) {
-  const tab = document.getElementById(`${ids}-tab-${kind}`);
-  const row = tab?.closest('[role=tablist]')?.parentElement;
-  if (!tab || !row) return;
-  const at = tab.getBoundingClientRect();
-  const box = row.getBoundingClientRect();
-  const left = at.left - box.left - EDGE;
-  const right = at.right - box.right + EDGE;
-  if (left < 0) row.scrollLeft += left;
-  else if (right > 0) row.scrollLeft += right;
-}
-
-/**
- * Типы вкладками, одни у списков, топа и поиска; под ними стоит `KindPanel`, а вокруг —
+ * Типы вкладками, одни у списков, топа, поиска и человека; под ними стоит `TabPanel`, а вокруг —
  * ряд, который листается (`KIND_ROW`).
  */
 export function KindTabs(props: {
@@ -47,17 +29,23 @@ export function KindTabs(props: {
   now: KindFilter;
   /** Счётчики; без них — одни названия. */
   counts?: Record<KindFilter, number>;
+  /** Какие типы показать; без них — все. */
+  kinds?: readonly KindFilter[];
   /** Параметры этой же страницы с другим типом. */
   search(kind: KindFilter): KindSearch;
+  /** Как переходить: страница человека остаётся на месте (`STAY`). */
+  nav?: typeof STAY;
 }) {
   const { ids, now } = props;
   const navigate = useNavigate();
-  useLayoutEffect(() => showKind(ids, now), [ids, now]);
+  useLayoutEffect(() => showTab(`${ids}-tab-${now}`), [ids, now]);
   return (
     <Tabs
       idPrefix={ids}
       label="Тип"
-      tabs={KIND_FILTERS.map(([key, name]) => ({
+      tabs={KIND_FILTERS.filter(
+        ([key]) => props.kinds?.includes(key) ?? true,
+      ).map(([key, name]) => ({
         key,
         name,
         count: props.counts?.[key],
@@ -65,27 +53,14 @@ export function KindTabs(props: {
       value={now}
       onChange={(key) => {
         if (!isKindFilter(key)) return;
-        void navigate({ to: '.', search: props.search(key), replace: true });
+        void navigate({
+          to: '.',
+          search: props.search(key),
+          replace: true,
+          ...props.nav,
+        });
       }}
     />
-  );
-}
-
-/** То, что под вкладками типов. */
-export function KindPanel(props: {
-  /** Как у `KindTabs`. */
-  ids: string;
-  kind: KindFilter;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      id={`${props.ids}-panel`}
-      role="tabpanel"
-      aria-labelledby={`${props.ids}-tab-${props.kind}`}
-    >
-      {props.children}
-    </div>
   );
 }
 

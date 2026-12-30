@@ -337,6 +337,8 @@ export function createFakeBackend(
         next_episode_to_air: season[AIRING.aired],
       };
     },
+    // Английских описаний в фикстурах нет.
+    english: async () => ({ overview: '' }),
     // Советы из ответа окна, одной страницей.
     async recommendations(media, id, page) {
       const found = DETAILS[`${media}:${id}`];
