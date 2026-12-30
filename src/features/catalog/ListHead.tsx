@@ -73,7 +73,8 @@ export function ListHead(props: {
           </div>
           <div
             ref={tools}
-            className="flex flex-none items-center max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:h-10 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pr-4 max-lg:pl-7"
+            // Затемнение касаний не ловит: сквозь него виден тип, и нажимают на него.
+            className="flex flex-none items-center max-lg:pointer-events-none max-lg:*:pointer-events-auto max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:h-10 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pr-4 max-lg:pl-7"
           >
             <OrderMenu
               order={order}
