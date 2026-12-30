@@ -12,7 +12,7 @@ import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { KIND_ROW, KindTabs } from './KindTabs';
-import { Filters, OrderMenu } from './ListTools';
+import { CHIPS_ROW, Filters, OrderMenu } from './ListTools';
 
 /**
  * Шапка над сеткой списка и топа: название, под ним вкладки типов и справа порядок, ниже
@@ -91,7 +91,7 @@ export function ListHead(props: {
           refine={refine}
           scrollId={`filters-${props.row}`}
           searchOf={(next) => withRefine(search, next)}
-          className="-mx-4 -mt-1 mb-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] max-lg:flex-nowrap lg:mx-0 lg:mt-0 lg:mb-5 lg:overflow-visible lg:p-0"
+          className={cx(CHIPS_ROW, 'mb-4 max-lg:flex-nowrap lg:mb-5')}
         />
       )}
     </div>

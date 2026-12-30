@@ -127,7 +127,7 @@ export function createTmdbClient(opts: {
       }),
     person: (id) =>
       get(`/person/${id}`, {
-        append_to_response: 'combined_credits,external_ids,images',
+        append_to_response: 'combined_credits,external_ids,images,translations',
       }),
     recommendations: (media, id, page) =>
       get(`/${media}/${id}/recommendations`, { page: String(page) }),

@@ -8,7 +8,6 @@ import {
   commitMessage,
   deleteTag,
   findTag,
-  hasTag,
   renameTag,
 } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
@@ -225,7 +224,6 @@ export function ListTitle(props: {
   className?: string;
 }) {
   const { tag } = props;
-  const { catalog } = useCatalog();
   // Начатое относится к своему тегу: открыли другой — его нет.
   const [doing, setDoing] = useState<{
     tag: string;
@@ -261,50 +259,43 @@ export function ListTitle(props: {
       ref={ref}
       className="relative mb-5 flex items-start justify-between gap-3"
     >
-      <PlaceTitle
-        name={tagLabel(tag)}
-        count={hasTag(catalog, tag) ? props.count : undefined}
-        className="mb-0!"
-      />
-      {/* Тега в каталоге нет (старая ссылка) — менять нечего. */}
-      {hasTag(catalog, tag) && (
-        <div className="-my-2 flex-none">
-          <Dropdown
-            name="Тег"
-            label={
-              <>
-                <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
-                <span className="sr-only">Изменить тег</span>
-              </>
-            }
-            className={(open) =>
-              cx(
-                'grid size-10 place-items-center rounded-xl active:scale-[0.97] motion-safe:transition-transform',
-                open
-                  ? 'bg-mauve-700 text-mauve-50'
-                  : 'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
-              )
-            }
+      <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
+      <div className="-my-2 flex-none">
+        <Dropdown
+          name="Тег"
+          label={
+            <>
+              <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
+              <span className="sr-only">Изменить тег</span>
+            </>
+          }
+          className={(open) =>
+            cx(
+              'grid size-10 place-items-center rounded-xl active:scale-[0.97] motion-safe:transition-transform',
+              open
+                ? 'bg-mauve-700 text-mauve-50'
+                : 'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
+            )
+          }
+        >
+          <button
+            type="button"
+            className={cx(MENU_ITEM, 'text-mauve-200')}
+            onClick={() => setDoing({ tag, what: 'rename' })}
           >
-            <button
-              type="button"
-              className={cx(MENU_ITEM, 'text-mauve-200')}
-              onClick={() => setDoing({ tag, what: 'rename' })}
-            >
-              <Pencil size={17} strokeWidth={2.2} aria-hidden="true" />
-              Переименовать
-            </button>
-            <button
-              type="button"
-              className={cx(MENU_ITEM, 'text-red-400')}
-              onClick={() => setDoing({ tag, what: 'delete' })}
-            >
-              <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
-              Удалить тег
-            </button>
-          </Dropdown>
-        </div>
-      )}
+            <Pencil size={17} strokeWidth={2.2} aria-hidden="true" />
+            Переименовать
+          </button>
+          <button
+            type="button"
+            className={cx(MENU_ITEM, 'text-red-400')}
+            onClick={() => setDoing({ tag, what: 'delete' })}
+          >
+            <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
+            Удалить тег
+          </button>
+        </Dropdown>
+      </div>
       {what === 'delete' && (
         <DeletePanel tag={tag} count={props.count} onDone={stop} />
       )}

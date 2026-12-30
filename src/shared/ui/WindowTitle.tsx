@@ -5,7 +5,9 @@ import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
-import type { Trouble } from '../trouble';
+import { isMissing, type Trouble } from '../trouble';
+import { WAY_OUT } from './buttonClass';
+import { EmptyScene, HomeLink } from './EmptyScene';
 import { EmptyState } from './EmptyState';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
@@ -77,18 +79,53 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
-/** На месте сведений — почему их нет и не будет: нужен ключ TMDB или его ошибка. */
-export function WindowTrouble(props: { trouble: Trouble }) {
+/**
+ * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
+ * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
+ */
+export function WindowTrouble(props: {
+  trouble: Trouble;
+  /** Заголовок, когда такого номера нет. */
+  missing: string;
+  /** Рисунок над словами, когда они вместо всей страницы. */
+  picture?: ReactNode;
+  onRetry(): void;
+}) {
   const { trouble } = props;
+  // Снова не вышло: кнопка новая, и пульт остаётся на ней.
+  const retry = usePageFocus<HTMLButtonElement>();
+  if (trouble === 'noKey') {
+    return (
+      <EmptyState title="Нужен ключ TMDB">
+        Чтобы увидеть сведения, добавьте ключ в настройках.
+      </EmptyState>
+    );
+  }
+  const missing = isMissing(trouble);
+  const title = missing ? props.missing : 'Не загрузилось';
+  const wayOut = missing ? (
+    <HomeLink />
+  ) : (
+    <button
+      ref={retry}
+      type="button"
+      className={WAY_OUT}
+      onClick={props.onRetry}
+    >
+      Повторить
+    </button>
+  );
+  if (props.picture) {
+    return (
+      <EmptyScene full="min-h-dvh" picture={props.picture} title={title}>
+        {wayOut}
+      </EmptyScene>
+    );
+  }
   return (
-    <div className="w-full lg:mt-2">
-      {trouble === 'noKey' ? (
-        <EmptyState title="Нужен ключ TMDB">
-          Чтобы увидеть сведения, добавьте ключ в настройках.
-        </EmptyState>
-      ) : (
-        <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
-      )}
+    <div className="flex flex-col items-start pt-1">
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">{title}</p>
+      {wayOut}
     </div>
   );
 }

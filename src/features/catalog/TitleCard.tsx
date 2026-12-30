@@ -21,6 +21,9 @@ const GENRES = cx('-mt-1.5', LINE);
  */
 const DIMMED =
   'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]';
+/** Подпись виденного гаснет слабее постера: наполовину год и жанр не прочесть (контраст 2,7). */
+const DIMMED_TEXT =
+  'opacity-75 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity';
 
 /**
  * Заготовка карточки: тихий постер, а место подписи пустое, но той же высоты, поэтому карточка
@@ -89,8 +92,8 @@ export const TitleCard = memo(function TitleCard(props: {
     status !== 'later'
       ? DIMMED
       : '';
-  // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — как постер.
-  const faded = props.current ? 'opacity-60' : dimmed;
+  // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — слабее постера.
+  const faded = props.current ? 'opacity-60' : dimmed && DIMMED_TEXT;
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.

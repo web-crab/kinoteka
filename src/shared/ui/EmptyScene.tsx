@@ -1,0 +1,155 @@
+import { Link } from '@tanstack/react-router';
+import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { cx } from '../lib/cx';
+import { WAY_OUT } from './buttonClass';
+
+/** Стрелка у выхода, который ведёт на другую страницу. */
+export function WayArrow() {
+  return (
+    <ArrowRight
+      size={18}
+      strokeWidth={2.2}
+      aria-hidden="true"
+      className="text-mauve-400"
+    />
+  );
+}
+
+export function HomeLink() {
+  return (
+    <Link to="/" className={WAY_OUT}>
+      На главную
+      <WayArrow />
+    </Link>
+  );
+}
+
+/**
+ * Пустое место: рисунок под прожектором, под ним тихие слова и один выход. Слова не Unbounded:
+ * крупный заголовок был для пользователя слишком жёстким (30.12.2026). `full` — вместо всей
+ * страницы, по центру: класс её высоты; иначе — под шапкой списка.
+ */
+export function EmptyScene(props: {
+  picture: ReactNode;
+  title: string;
+  full?: string;
+  /** Выход: ссылка или кнопка (`WAY_OUT`). */
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={cx(
+        'flex flex-col items-center px-4 text-center',
+        props.full
+          ? cx('justify-center py-8', props.full)
+          : 'pt-6 pb-12 lg:pt-10',
+      )}
+    >
+      {props.picture}
+      <p className="m-0 mb-4 text-lg font-medium text-balance text-mauve-200">
+        {props.title}
+      </p>
+      {props.children}
+    </div>
+  );
+}
+
+/** Луч и пятно света, общие у всех рисунков; предмет стоит на полу, y=147. */
+function Spotlight(props: { children: ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 200 160"
+      className="mb-6 h-40 w-50 flex-none fill-none stroke-mauve-400 lg:h-48 lg:w-60"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M91 0H109L166 148H34Z"
+        stroke="none"
+        className="fill-mauve-900"
+      />
+      <ellipse
+        cx="100"
+        cy="148"
+        rx="66"
+        ry="8"
+        stroke="none"
+        className="fill-mauve-800"
+      />
+      {props.children}
+    </svg>
+  );
+}
+
+/** Режиссёрское кресло: нет человека. */
+export function EmptyChair() {
+  return (
+    <Spotlight>
+      <path d="M74 62V108M126 62V108M66 92H80M120 92H134" />
+      <path d="M75 113L125 146M125 113L75 146M68 146H82M118 146H132" />
+      <rect
+        x="71"
+        y="60"
+        width="58"
+        height="17"
+        rx="2"
+        className="fill-mauve-700"
+      />
+      <rect
+        x="71"
+        y="106"
+        width="58"
+        height="7"
+        rx="2"
+        className="fill-mauve-700"
+      />
+    </Spotlight>
+  );
+}
+
+/** Чистая хлопушка: нет фильмов. */
+export function BlankClapper() {
+  return (
+    <Spotlight>
+      <rect
+        x="66"
+        y="96"
+        width="68"
+        height="51"
+        rx="3"
+        className="fill-mauve-700"
+      />
+      <path d="M66 110H134M80 96L74 110M98 96L92 110M116 96L110 110" />
+      <g transform="rotate(-20 68 94)">
+        <rect
+          x="66"
+          y="81"
+          width="68"
+          height="13"
+          rx="2"
+          className="fill-mauve-700"
+        />
+        <path d="M80 81L86 94M98 81L104 94M116 81L122 94" />
+      </g>
+    </Spotlight>
+  );
+}
+
+/** Бирка без надписи на шнурке: нет тега или записей с ним. */
+export function BlankTag() {
+  return (
+    <Spotlight>
+      <path d="M100 0V66" />
+      <g transform="rotate(8 100 66)">
+        <path
+          d="M90 56H110L124 72V122A4 4 0 0 1 120 126H80A4 4 0 0 1 76 122V72Z"
+          className="fill-mauve-700"
+        />
+        <circle cx="100" cy="69" r="4.5" className="fill-mauve-900" />
+      </g>
+    </Spotlight>
+  );
+}

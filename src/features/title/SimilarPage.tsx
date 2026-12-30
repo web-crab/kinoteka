@@ -25,7 +25,8 @@ import { NOTE } from '../../shared/ui/Block';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { Filters, OrderMenu } from '../catalog/ListTools';
+import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
+import { cx } from '../../shared/lib/cx';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { SimilarLead } from './SimilarLead';
 
@@ -74,7 +75,10 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
       {lead && <SimilarLead {...lead} />}
       <div
         onKeyDown={onKeyDown}
-        className="-mx-4 -mt-1 mb-4 flex items-start gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:justify-between lg:overflow-visible lg:p-0"
+        className={cx(
+          CHIPS_ROW,
+          'mb-4 flex items-start gap-3 lg:mb-5 lg:justify-between',
+        )}
       >
         <div
           ref={tools}

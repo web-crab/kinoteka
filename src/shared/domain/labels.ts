@@ -42,12 +42,4 @@ export const KIND_NAMES: Record<Kind, string> = {
   animseries: 'Мультсериал',
 };
 
-/** «Фильмов здесь нет»: тип, которого нет в списке. */
-export const NONE_OF_KIND: Record<Kind, string> = {
-  film: 'Фильмов',
-  series: 'Сериалов',
-  cartoon: 'Мультфильмов',
-  animseries: 'Мультсериалов',
-};
-
 export const DEFAULT_REPO = 'web-crab/kinoteka-data';
