@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Tag } from 'lucide-react';
 import { useId } from 'react';
 import { useCatalog } from '../../app/context';
@@ -8,12 +9,14 @@ import {
   tagLabel,
   visibleItems,
 } from '../../shared/domain/filters';
-import { statusInfo } from '../../shared/domain/labels';
+import { NONE_OF_KIND, statusInfo } from '../../shared/domain/labels';
 import {
   kindOf,
   kindSearch,
   orderOf,
   refineOf,
+  withKind,
+  withRefine,
   type CatalogPage,
   type FindSearch,
   type ListSearch,
@@ -21,12 +24,14 @@ import {
 import {
   chipGroups,
   countKinds,
+  NO_REFINE,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
 import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
+import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
@@ -40,6 +45,63 @@ import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
 import { WaitList } from './WaitList';
+
+/**
+ * Почему под шапкой нет карточек, и одно действие, которое их вернёт: сбросить фильтры или, если
+ * в списке нет самого типа, показать все. Фильтры приходят с другого списка, и без слов
+ * страница выглядела сломанной.
+ */
+function Nothing(props: {
+  ids: string;
+  search: ListSearch;
+  /** Сколько в списке записей всех типов и открытого, без фильтров. */
+  all: number;
+  ofKind: number;
+}) {
+  const { ids, search } = props;
+  const kind = kindOf(search);
+  if (props.ofKind) {
+    return (
+      <EmptyState
+        title="Ничего не подходит"
+        action={
+          <Link
+            to="."
+            search={withRefine(search, NO_REFINE)}
+            replace
+            className={buttonClass('ghost')}
+          >
+            Сбросить фильтры
+          </Link>
+        }
+      />
+    );
+  }
+  if (props.all && kind !== 'all') {
+    return (
+      <EmptyState
+        title={`${NONE_OF_KIND[kind]} здесь нет`}
+        action={
+          <Link
+            to="."
+            search={withKind(search, 'all')}
+            replace
+            className={buttonClass('ghost')}
+            // Ссылка исчезнет под фокусом: он переходит на вкладку, которую она открывает.
+            onClick={() => document.getElementById(`${ids}-tab-all`)?.focus()}
+          >
+            Показать всё
+          </Link>
+        }
+      />
+    );
+  }
+  return (
+    <EmptyState title="Пусто">
+      Добавить в список можно на странице любого тайтла
+    </EmptyState>
+  );
+}
 
 /**
  * Список по статусу или тегу: шапка (название, тип, фильтры, порядок) и карточки. Название
@@ -100,15 +162,18 @@ function CatalogList(props: {
         <KindPanel ids={ids} kind={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
+          ) : catalog.items.length ? (
+            <Nothing
+              ids={ids}
+              search={search}
+              all={all.length}
+              ofKind={ofKind.length}
+            />
           ) : (
-            // Пустой список и выбор без совпадений молчат: всё говорят счётчики. Слова
-            // есть у пустого каталога.
-            !catalog.items.length && (
-              <EmptyState title="Кинотека пуста">
-                Начните печатать название в поиске сверху, выберите фильм и
-                список, в который его положить.
-              </EmptyState>
-            )
+            <EmptyState title="Кинотека пуста">
+              Начните печатать название в поиске сверху, выберите фильм и
+              список, в который его положить.
+            </EmptyState>
           )}
         </KindPanel>
       )}

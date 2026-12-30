@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowDownUp, Check } from 'lucide-react';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { STAY } from '../../app/pages';
 import {
   isRefined,
@@ -13,6 +13,7 @@ import {
 } from '../../shared/domain/refine';
 import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
+import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, stops } from '../../shared/lib/walk';
 import { FilterChips } from '../../shared/ui/FilterChips';
 import { Dropdown, MENU_ITEM } from './Dropdown';
@@ -30,10 +31,11 @@ const orderClass = (open: boolean) =>
 
 /**
  * Тихое слово после чипов: «Сбросить». На широком экране его отступ выходит за край
- * страницы, как у кнопки порядка.
+ * страницы, как у кнопки порядка. На телефоне оно закреплено у правого края ряда, как «+» у
+ * тегов: в конце ряда его не было видно, а с ним и того, что список сужен.
  */
 const RESET =
-  'inline-flex h-10 flex-none items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:bg-mauve-900 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:-mr-3';
+  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-30% max-lg:pr-4 max-lg:pl-9 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform';
 
 /** Что в адресе после выбора: ссылка на то же место, без шага истории. */
 interface ToSearch<T> {
@@ -116,6 +118,19 @@ export function Filters(
     }
     was.current = chosen;
   }, [chosen, ref]);
+  // Список открылся уже суженным (фильтры пришли с другого), а выбранное за краем ряда. Ряд
+  // дополняется, когда пришла память: о чём карточки не знали, того в нём не было. Нажатие
+  // чипа ряд не двигает.
+  const size = props.groups.length;
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const reset = row.querySelector<HTMLElement>(':scope > a');
+    showInRow(
+      [...row.querySelectorAll('[aria-pressed=true]')],
+      reset?.offsetWidth,
+    );
+  }, [ref, size]);
   return (
     <FilterChips
       ref={ref}
