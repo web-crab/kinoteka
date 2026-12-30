@@ -272,6 +272,21 @@ describe('the overview', () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
+  it('in English is asked for along with the seasons, not after them', async () => {
+    const { backend, services } = createTestServices();
+    const tmdb = backend.tmdb(TEST_CFG)!;
+    const raw = await tmdb.details('tv', 1399);
+    vi.spyOn(tmdb, 'details').mockResolvedValue({ ...raw, overview: '' });
+    const english = vi.spyOn(tmdb, 'english');
+    // Сезон так и не отвечает.
+    const season = vi
+      .spyOn(tmdb, 'season')
+      .mockReturnValue(new Promise(() => {}));
+    void services.queryClient.fetchQuery(titleOptions(tmdb, 'tv', 1399));
+    await waitFor(() => expect(season).toHaveBeenCalled());
+    expect(english).toHaveBeenCalled();
+  });
+
   it('that did not come is asked for again on the next opening', async () => {
     const { window } = await ask('', () =>
       Promise.reject(new Error('offline')),
