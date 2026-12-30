@@ -3,12 +3,11 @@ import { STAY } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { filmography } from '../../shared/domain/person';
 import {
-  kindSearch,
   orderOf,
   refineSearch,
+  withKind,
   type PersonSearch,
 } from '../../shared/domain/place';
-import { NO_REFINE } from '../../shared/domain/refine';
 import { cx } from '../../shared/lib/cx';
 import { IN_CATALOG, type PersonTabView } from '../../shared/person';
 import { HEAD_TEXT } from '../../shared/ui/Block';
@@ -141,8 +140,7 @@ export function Filmography(
               counts={counts}
               search={(k) => ({
                 ...job,
-                ...kindSearch(k),
-                ...refineSearch(NO_REFINE, order),
+                ...withKind(search, k),
               })}
               nav={STAY}
             />
@@ -169,7 +167,10 @@ export function Filmography(
             <OrderMenu
               order={order}
               first="Лучшие"
-              searchOf={(o) => ({ ...place, ...refineSearch(refine, o) })}
+              searchOf={(o) => ({
+                ...search,
+                by: o === 'recent' ? undefined : o,
+              })}
               nav={STAY}
             />
           </div>
