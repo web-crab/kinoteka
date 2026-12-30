@@ -88,7 +88,7 @@ export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
           'lg:ml-auto lg:w-[320px] lg:flex-none @min-[1400px]:ml-0 @min-[1400px]:w-[400px]',
       )}
     >
-      <h3 className={HEAD}>{title}</h3>
+      <h2 className={HEAD}>{title}</h2>
       <div
         className={cx(
           'flex flex-col gap-5',

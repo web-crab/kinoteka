@@ -58,7 +58,7 @@ export function ShelfRow(props: {
   const { name, to } = props;
   return (
     <section aria-label={name} className={props.className}>
-      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
+      <h2 className={cx('m-0 mb-3', HEAD_TEXT)}>
         {to ? (
           <Link
             {...to}
@@ -70,7 +70,7 @@ export function ShelfRow(props: {
         ) : (
           <span className="block truncate">{name}</span>
         )}
-      </h3>
+      </h2>
       {/* Поле и отступ против него — место для рамки фокуса карточки, которую срезал бы ряд с
           прокруткой; по бокам ряд уходит под края страницы. */}
       <div className="-mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] lg:-mx-6 lg:scroll-px-6 lg:px-6 @min-[444px]:gap-3 @min-[608px]:gap-4 @min-[904px]:gap-5 @min-[1144px]:gap-6 [&::-webkit-scrollbar]:hidden">

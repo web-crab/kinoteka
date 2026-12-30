@@ -26,10 +26,10 @@ export function About(props: {
       aria-label={season ? `О чём ${season} сезон` : 'О чём'}
       className="min-w-0 flex-1 @min-[1400px]:flex-initial"
     >
-      <h3 className={HEAD}>
+      <h2 className={HEAD}>
         О чём
         {season && <span className="text-mauve-400">{season} сезон</span>}
-      </h3>
+      </h2>
       <div className="w-[65ch] max-w-full text-base leading-relaxed @min-[1400px]:text-xl @min-[1400px]:leading-relaxed">
         <p
           className={cx('m-0 text-mauve-100', long && !open && 'line-clamp-3')}

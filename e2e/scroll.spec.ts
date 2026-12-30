@@ -23,7 +23,7 @@ test('the catalog stays where it was scrolled: a film opens at its top and «Н�
   await cards(page).last().dispatchEvent('click');
   const win = page.getByRole('main');
   await expect(page).toHaveURL(/\/(movie|tv)\//);
-  await expect(win.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  await expect(win.getByRole('heading', { level: 1 })).toBeVisible();
   await expect.poll(() => pageScroll(page)).toBe(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/liked$/);

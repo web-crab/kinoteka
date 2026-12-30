@@ -39,9 +39,14 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   });
   expect(pressed).toHaveAttribute('aria-pressed', 'true');
 
+  const was = itemOf(services, 'movie:604');
   await user.click(pressed);
   expect(itemOf(services, 'movie:604')).toBeUndefined();
   expect(pressed).toHaveAttribute('aria-pressed', 'false');
+
+  // Нажали снова: запись вернулась с прежней датой, а не сохранилась заново.
+  await user.click(pressed);
+  expect(itemOf(services, 'movie:604')).toEqual(was);
 });
 
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */

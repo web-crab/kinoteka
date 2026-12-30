@@ -64,7 +64,7 @@ export function Stills(props: {
     });
   return (
     <section aria-label="Кадры" className="relative mt-8">
-      <h3 className={HEAD}>Кадры</h3>
+      <h2 className={HEAD}>Кадры</h2>
       <div ref={grid} className={GRID}>
         {stills.slice(0, row).map((path, i) => (
           <button

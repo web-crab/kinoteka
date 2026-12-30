@@ -209,6 +209,8 @@ export function TitlePage(props: {
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
+  // Чей состав на экране: у сезона своего может не быть, тогда стоит сериальный.
+  const castOf = season?.cast.length ? season.n : undefined;
   const [passed, sentinel] = usePassed();
   const backdrop =
     data?.backdrop && services.backend.imageUrl(data.backdrop, 'w1280');
@@ -440,7 +442,7 @@ export function TitlePage(props: {
           <Stills media={media} id={id} stills={data.stills} />
           {shown.crew.length > 0 && (
             <section aria-label="Создатели" className="relative mt-8">
-              <h3 className={HEAD}>Создатели</h3>
+              <h2 className={HEAD}>Создатели</h2>
               <PeopleGrid people={shown.crew} />
             </section>
           )}
@@ -452,8 +454,16 @@ export function TitlePage(props: {
             replace
           />
           {shown.cast.length > 0 && (
-            <section aria-label="В ролях" className="relative mt-8">
-              <h3 className={HEAD}>В ролях</h3>
+            <section
+              aria-label={castOf ? `В ролях ${castOf} сезон` : 'В ролях'}
+              className="relative mt-8"
+            >
+              <h2 className={HEAD}>
+                В ролях
+                {castOf && (
+                  <span className="text-mauve-400">{castOf} сезон</span>
+                )}
+              </h2>
               <PeopleGrid people={shown.cast} />
             </section>
           )}
