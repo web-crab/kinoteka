@@ -116,7 +116,7 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
 function Facts(props: { person: PersonWindow; born: Born }) {
   const { person: p, born } = props;
   return (
-    <div className={cx('items-start', WINDOW_FACTS)}>
+    <div className={cx('items-start *:max-w-full break-words', WINDOW_FACTS)}>
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
         <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">

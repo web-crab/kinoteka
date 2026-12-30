@@ -4,7 +4,7 @@ import { isActing, isMedia, sexOf, toItem, type Sex } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
-  /** «Acting» или ключ из `CREW_TABS`. */
+  /** «Acting», ключ из `CREW_TABS` или, когда ни одной из них нет, «All». */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
@@ -87,6 +87,12 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
     for (const x of raw.combined_credits?.crew ?? []) {
       if (jobs.includes(x.job ?? '')) add(key, name, x);
     }
+  }
+  // Композитор, оператор, ведущий: своей вкладки нет, и страница была бы пустой. Тогда одна
+  // на всё, что он делал, а не делал ничего — на его появления.
+  if (!tabs.size) {
+    const { cast = [], crew = [] } = raw.combined_credits ?? {};
+    for (const x of crew.length ? crew : cast) add('All', 'Все работы', x);
   }
   const list = [...tabs.values()]
     .map((tab): PersonTab => ({

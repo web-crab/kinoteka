@@ -198,9 +198,10 @@ describe('mapPersonWindow', () => {
     ]);
   });
 
-  it('no other crew work', () => {
+  it('no other crew work beside a profession', () => {
     expect(
       tabsOf(
+        'Director',
         'Assistant Director',
         'Original Music Composer',
         'Director of Photography',
@@ -208,7 +209,32 @@ describe('mapPersonWindow', () => {
         'Storyboard',
         'Lyricist',
       ),
-    ).toEqual([]);
+    ).toEqual([['Режиссёр', 1]]);
+  });
+
+  it('a composer, whose work has no tab of its own: all the works in one, each once', () => {
+    const r = raw();
+    const [film, series] = r.combined_credits!.cast!;
+    const score = { job: 'Original Music Composer', character: undefined };
+    const credits = {
+      cast: [{ ...film!, character: 'Self' }],
+      crew: [
+        { ...film!, ...score },
+        { ...series!, ...score },
+        { ...film!, ...score, job: 'Conductor' },
+      ],
+    };
+    r.combined_credits = credits;
+    const p = mapPersonWindow(r);
+    expect(p.tabs.map((t) => t.works.map((w) => w.tmdb))).toEqual([
+      [film!.id, series!.id],
+    ]);
+    expect(p.minor).toEqual([]);
+    // Работ за кадром нет, только появления — показывают их.
+    r.combined_credits = { ...credits, crew: [] };
+    expect(mapPersonWindow(r).tabs[0]!.works).toHaveLength(1);
+    r.combined_credits = {};
+    expect(mapPersonWindow(r).tabs).toEqual([]);
   });
 
   it('the name in Latin letters: the English one, unless it says nothing new', () => {
