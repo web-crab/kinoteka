@@ -40,7 +40,7 @@ const GLIDE =
   'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-200 motion-safe:ease-[ease]';
 
 /**
- * Кадры записи внизу её страницы: один ряд в сетке карточек, сколько в ней колонок, остальные
+ * Кадры записи на её странице: один ряд в сетке карточек, сколько в ней колонок, остальные
  * сосчитаны на последнем. Кадр открывает все поверх страницы, во весь экран, на себе.
  */
 export function Stills(props: {
@@ -79,7 +79,8 @@ export function Stills(props: {
               <span className="relative isolate grid aspect-video place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400">
                 <TmdbImage
                   src={backend.imageUrl(path, 'w300')}
-                  srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w780')} 780w`}
+                  // w500 — телефону, с запасом в подписи, как у постеров (`Poster`): нужно 522 точки.
+                  srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w500')} 540w, ${backend.imageUrl(path, 'w780')} 780w`}
                   sizes={GRID_SIZES}
                   fallback={noPicture}
                   className={cx(
