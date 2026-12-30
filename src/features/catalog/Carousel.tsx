@@ -66,7 +66,7 @@ function Slide(props: {
  * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
  * виду. Полоска стоит под указателем и с фокусом пульта внутри (`index.css`), не бежит у
  * тех, кто просил меньше движения. Пульт и Tab попадают на запись, не на стрелки; ← и → на
- * записи листают.
+ * записи листают. На компьютере высота — доля высоты экрана: место под каруселью нужно полкам.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
@@ -100,7 +100,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   return (
     <section
       aria-label="Наугад"
-      className="carousel relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-[clamp(344px,26cqi,460px)]"
+      className="carousel relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:mb-6 lg:h-[clamp(288px,36svh,344px)] @min-[1400px]:h-[clamp(344px,42svh,560px)]"
     >
       <div
         ref={row}

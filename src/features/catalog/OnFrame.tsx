@@ -36,7 +36,7 @@ export function FramePicture(props: {
         eager
         fetchPriority={props.first ? 'high' : undefined}
         fallback={null}
-        className="absolute inset-0 size-full object-cover object-[center_25%] motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/frame:scale-104 motion-safe:group-has-focus-visible/frame:scale-104"
+        className="absolute inset-0 size-full object-cover object-[center_15%] motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/frame:scale-104 motion-safe:group-has-focus-visible/frame:scale-104"
       />
       <span className="frame-dark absolute -inset-px" />
     </>
