@@ -298,7 +298,7 @@ html[data-loading] .carousel-bar {
 }
 @media (prefers-reduced-motion: no-preference) {
   .carousel-bar {
-    animation: carousel-bar 6s linear both;
+    animation: carousel-bar 6s linear;
   }
 }
 /* Под указателем и пока пульт на записи карусель ждёт, а полоска полна: остановленная на

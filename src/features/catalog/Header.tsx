@@ -41,7 +41,7 @@ export function Header() {
     // встала бы внутрь неё.
     <header
       className={cx(
-        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/95 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden',
+        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/95 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-[color-mix(in_srgb,var(--color-mauve-900)_50%,var(--color-mauve-950))] lg:px-3 lg:py-5 lg:before:hidden',
         full && 'max-lg:hidden',
       )}
     >

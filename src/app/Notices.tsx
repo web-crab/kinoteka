@@ -31,13 +31,13 @@ const reload = () => location.reload();
 
 /**
  * Новая версия сайта, на компьютере и телевизоре: карточка у самого низа левой колонки, она
- * остаётся там, пока колонка листается: фон под ней — цвет колонки, но непрозрачный. Закрыть её
+ * остаётся там, пока колонка листается: фон под ней — цвет колонки. Закрыть её
  * нельзя, только послушаться.
  */
 export function UpdateCard() {
   if (!useUpdateReady()) return null;
   return (
-    <div className="hidden lg:sticky lg:-bottom-5 lg:-mb-5 lg:block lg:bg-[color-mix(in_srgb,var(--color-mauve-900)_50%,var(--color-mauve-950))] lg:pt-3 lg:pb-5">
+    <div className="hidden lg:sticky lg:-bottom-5 lg:-mb-5 lg:block lg:bg-inherit lg:pt-3 lg:pb-5">
       <div className="rounded-xl bg-mauve-900 p-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-mauve-50 tv:text-lg">
           <Sparkles

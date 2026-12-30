@@ -71,7 +71,7 @@ export function FrameWords(props: {
           {props.badge}
         </span>
       )}
-      <div className="frame-shade relative flex flex-col gap-2.5 lg:gap-3">
+      <div className="frame-shade relative flex flex-col gap-2.5 text-sm lg:gap-3 lg:text-base tv:text-xl">
         <Name
           className={cx(
             'max-w-[18em] pb-[0.06em] break-words',
@@ -81,7 +81,7 @@ export function FrameWords(props: {
         >
           {item.title}
         </Name>
-        <span className="flex items-center gap-2.5 text-sm text-mauve-50 lg:text-base tv:text-xl">
+        <span className="flex items-center gap-2.5 text-mauve-50">
           {typeof rating === 'number' && (
             <span className="inline-flex flex-none items-center gap-1 font-semibold tabular-nums">
               <Star
@@ -99,11 +99,7 @@ export function FrameWords(props: {
           )}
           {props.children}
         </span>
-        {why && (
-          <span className="text-sm text-mauve-200 lg:text-base tv:text-xl">
-            {why}
-          </span>
-        )}
+        {why && <span>{why}</span>}
       </div>
     </div>
   );
