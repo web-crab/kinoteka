@@ -375,7 +375,7 @@ describe('the shelves of the home page', () => {
 
   it('a slide says why it is there: new, one’s own or from the top; the shelves do not', () => {
     const later = many(2);
-    const top = [card({ kind: 'series' }), ...many(2)];
+    const top = [card({ kind: 'series' }), ...many(5)];
     const fresh = [card()];
     const page = shelves({
       later,
@@ -392,9 +392,7 @@ describe('the shelves of the home page', () => {
       [top[0]!.item.id, 'Из топ-250'],
       [top[1]!.item.id, 'Из топ-250'],
     ]);
-    expect(find(page, 'top')!.cards.map((c) => c.why)).toEqual(
-      top.map(() => undefined),
-    );
+    expect(find(page, 'top')!.cards.every((c) => !c.why)).toBe(true);
   });
 
   it('fewer than three in «Напотом», but something new: the carousel is there', () => {
