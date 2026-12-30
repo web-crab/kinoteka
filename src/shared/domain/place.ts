@@ -26,6 +26,14 @@ export interface FindSearch extends KindSearch {
   all?: true;
 }
 
+/**
+ * Параметры страницы человека: профессия или «В коллекции» (`?tab=Directing`; без него — первая),
+ * а над её работами то же, что у списка.
+ */
+export interface PersonSearch extends ListSearch {
+  tab?: string;
+}
+
 /** Страница каталога, как её называет адрес. */
 export type CatalogPage =
   | { at: 'home' }
@@ -54,7 +62,9 @@ export interface SimilarPage {
 }
 
 /** Разобранный адрес, любой страницы: чужие и незнакомые параметры отбрасываются. */
-type Raw = Partial<Record<'kind' | 'q' | 'all' | 'by' | FilterKey, unknown>>;
+type Raw = Partial<
+  Record<'kind' | 'q' | 'all' | 'by' | 'tab' | FilterKey, unknown>
+>;
 
 export const kindOf = (s: KindSearch): KindFilter => s.kind ?? 'all';
 export const orderOf = (s: ListSearch): Order => s.by ?? 'recent';
@@ -95,6 +105,16 @@ export const readTop = (raw: Raw): ListSearch =>
 /** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */
 export const readSimilar = (raw: Raw): RefineSearch =>
   refineSearch(refineAny(raw), readOrder(raw));
+
+/**
+ * Человек: порядка «Лучшие» в адресе нет, так работы уже стоят. Какие фильтры к месту, знает
+ * страница: у человека с одними фильмами они фильмов, хотя типа в адресе нет.
+ */
+export const readPerson = (raw: Raw): PersonSearch => ({
+  ...(typeof raw.tab === 'string' && raw.tab ? { tab: raw.tab } : {}),
+  ...readKind(raw),
+  ...readSimilar({ ...raw, by: raw.by === 'score' ? undefined : raw.by }),
+});
 
 export function readFind(raw: Raw): FindSearch {
   const s: FindSearch = readKind(raw);

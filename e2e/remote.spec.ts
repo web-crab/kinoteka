@@ -210,7 +210,7 @@ test("the remote walks a person's awards card by card, each in full sight, and g
   await expect(open).toBeFocused();
   await page.getByRole('tab').last().focus();
   await press('ArrowRight');
-  await expect(page.getByLabel('Порядок')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Лучшие' })).toBeFocused();
   await press('ArrowLeft');
   await expect(page.getByRole('tab').last()).toBeFocused();
   await press('ArrowUp');
@@ -219,4 +219,28 @@ test("the remote walks a person's awards card by card, each in full sight, and g
   await cards.first().focus();
   await press('Tab');
   await expect(page.getByRole('tab').first()).toBeFocused();
+});
+
+test('the remote walks the rows over a filmography: the profession, the types with the order, the filters', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('person/6384');
+  await login(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const job = page.getByRole('tab', { name: /^Актёр/ });
+  const order = page.getByRole('button', { name: 'Лучшие' });
+  const filters = page.getByRole('group', { name: 'Фильтры' });
+  const inFilters = filters.locator('button:focus');
+  await job.focus();
+  await press('ArrowDown');
+  await expect(page.getByRole('tab', { name: /^Всё/ })).toBeFocused();
+  await page.getByRole('tab', { name: /^Сериалы/ }).focus();
+  await press('ArrowRight');
+  await expect(order).toBeFocused();
+  await press('ArrowDown');
+  await expect(inFilters).toHaveCount(1);
+  await press('ArrowUp');
+  await press('ArrowUp');
+  await expect(job).toBeFocused();
 });

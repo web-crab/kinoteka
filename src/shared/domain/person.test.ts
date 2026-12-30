@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
 import { mapPersonWindow } from '../tmdb/person';
 import type { TmdbPerson } from '../tmdb/types';
-import { toCard } from './card';
-import { bornText, sortWorks } from './person';
+import { toCard, type Card, type Facts } from './card';
+import { bornText, filmography, sortWorks } from './person';
+import type { Item, Kind } from './types';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
 const today = new Date('2026-12-18T12:00:00');
@@ -56,14 +57,14 @@ describe('sortWorks', () => {
     rating: scores[w.tmdb] ?? null,
   }));
   it("best: by IMDb's score, the best first; what the memory lacks after, the newest first", () => {
-    const sorted = sortWorks(cards, 'best', []).map((c) => c.item);
+    const sorted = sortWorks(cards, 'recent', []).map((c) => c.item);
     expect(sorted.slice(0, 3).map((w) => w.tmdb)).toEqual([603, 28, 604]);
     const rest = sorted.slice(3).map((w) => w.year);
     expect(rest).toEqual([...rest].sort().reverse());
     expect(rest[0]).toBe('2020');
   });
   it('new: by year, the newest first', () => {
-    expect(sortWorks(cards, 'new', []).map((c) => c.item.year)).toEqual([
+    expect(sortWorks(cards, 'year', []).map((c) => c.item.year)).toEqual([
       '2020',
       '2003',
       '1999',
@@ -74,22 +75,74 @@ describe('sortWorks', () => {
   });
   it('new: a work with no year yet is still ahead: it goes first', () => {
     const ahead = { ...cards[0]!, item: { ...cards[0]!.item, year: '' } };
-    const years = sortWorks([...cards.slice(1), ahead], 'new', []);
+    const years = sortWorks([...cards.slice(1), ahead], 'year', []);
     expect(years[0]).toBe(ahead);
   });
   it('best: minor works go after all the others, by score too; new: where their year is', () => {
     const minor = ['movie:603', 'movie:28'];
-    const ids = sortWorks(cards, 'best', minor).map((c) => c.item.id);
+    const ids = sortWorks(cards, 'recent', minor).map((c) => c.item.id);
     expect(ids[0]).toBe('movie:604');
     expect(ids.slice(-2)).toEqual(minor);
-    expect(sortWorks(cards, 'new', minor)).toEqual(sortWorks(cards, 'new', []));
+    expect(sortWorks(cards, 'year', minor)).toEqual(
+      sortWorks(cards, 'year', []),
+    );
   });
   it('leaves the list it was given alone', () => {
     const before = cards.map((c) => c.item.id);
-    sortWorks(cards, 'best', []);
+    sortWorks(cards, 'recent', []);
     expect(cards.map((c) => c.item.id)).toEqual(before);
   });
   it('a work carries no TMDB popularity', () => {
     expect(works[0]).not.toHaveProperty('popularity');
+  });
+});
+
+describe('filmography', () => {
+  const work = (n: number, kind: Kind, more: Partial<Facts> = {}): Card => {
+    const media = kind === 'series' ? 'tv' : 'movie';
+    const item = {
+      ...{ id: `${media}:${n}`, tmdb: n, media, kind, title: `${n}` },
+      ...{ orig: '', year: '2000', poster: '' },
+    } as Item;
+    const card = toCard(item, null);
+    return { ...card, rating: 7, facts: { ...card.facts, ...more } };
+  };
+  const films = Array.from({ length: 9 }, (_, i) =>
+    work(i + 1, 'film', { genres: [i < 2 ? 'Comedy' : 'Drama'] }),
+  );
+  const mixed = [...films, work(10, 'series', { genres: ['Drama'] })];
+
+  it('offers only the types the person has, «Всё» first, with their numbers', () => {
+    const { kinds, counts } = filmography(mixed, {}, []);
+    expect(kinds).toEqual(['all', 'film', 'series']);
+    expect(counts).toMatchObject({ all: 10, film: 9, series: 1 });
+  });
+  it('a type and its filters narrow the works', () => {
+    const { cards, counts } = filmography(
+      mixed,
+      { kind: 'film', tone: 'light' },
+      [],
+    );
+    expect(cards.map((c) => c.item.tmdb)).toEqual([1, 2]);
+    expect(counts).toMatchObject({ all: 10, film: 2 });
+  });
+  it("one type only: no types to choose from, and the filters are that type's", () => {
+    const list = [...films, work(11, 'film', { year: 1980 })];
+    const { kinds, groups, cards } = filmography(list, { year: 'old' }, []);
+    expect(kinds).toEqual([]);
+    expect(groups.map((g) => g.key)).toContain('year');
+    expect(cards.map((c) => c.item.tmdb)).toEqual([11]);
+  });
+  it('a type the person has no works of: everything is shown', () => {
+    const shown = filmography(mixed, { kind: 'cartoon' }, []);
+    expect(shown.kind).toBe('all');
+    expect(shown.cards).toHaveLength(10);
+  });
+  it('fewer than ten works: neither types nor filters, whatever the address says', () => {
+    const few = mixed.slice(1);
+    const search = { kind: 'film', tone: 'light' } as const;
+    const { kinds, groups, cards } = filmography(few, search, []);
+    expect([kinds, groups]).toEqual([[], []]);
+    expect(cards).toHaveLength(9);
   });
 });

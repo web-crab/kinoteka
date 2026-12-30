@@ -130,13 +130,14 @@ test('what stays on the page keeps its scroll: another order of the filmography,
   await page.setViewportSize({ width, height: 400 });
   await page.goto('person/6384');
   await login(page);
-  const order = page.getByRole('combobox', { name: 'Порядок' });
+  const order = page.getByRole('button', { name: 'Лучшие' });
   await order.scrollIntoViewIfNeeded();
   await page.evaluate(() => scrollBy(0, 120));
   const person = await pageScroll(page);
   expect(person).toBeGreaterThan(100);
-  await order.selectOption({ label: 'Сначала новые' });
-  await expect(page).toHaveURL(/sort=new/);
+  await order.dispatchEvent('click');
+  await page.getByRole('link', { name: 'Новые' }).dispatchEvent('click');
+  await expect(page).toHaveURL(/by=year/);
   await page.evaluate(() => new Promise(requestAnimationFrame));
   expect(await pageScroll(page)).toBe(person);
   await page.getByRole('tab', { name: /^Режиссёр/ }).dispatchEvent('click');

@@ -4,11 +4,16 @@ import type { Item } from '../../shared/domain/types';
 import { Wreath } from '../../shared/ui/Laurels';
 import { Poster } from '../../shared/ui/Poster';
 
+/** Категория внутри фразы: «Женская роль» → «женская роль», а «ТВ-фильм» как есть. */
+const inside = (category: string) =>
+  category.replace(/^[А-ЯЁ](?=[а-яё])/, (letter) => letter.toLowerCase());
+
 /**
  * «Оскар», «Эмми» или «Глобус» человека: постер работы (из его же титров, иначе заглушка), награда и
- * год, категория до двух строк; название работы — только для программы чтения с экрана.
+ * год, категория до двух строк («Номинация: женская роль»), под ней название работы в одну: на
+ * телефоне постер мал, и название на нём не прочесть.
  * Ссылка на работу, если у неё есть номер TMDB, иначе просто текст. На компьютере
- * карточка высотой с ленту: постер растёт вместе с ней, категория — до четырёх строк.
+ * карточка высотой с ленту: постер растёт вместе с ней, категория — до трёх строк.
  */
 export function AwardCard(props: {
   award: PersonAward;
@@ -29,14 +34,21 @@ export function AwardCard(props: {
           {AWARD_NAMES[award.name]}{' '}
           <span className="font-medium text-mauve-400">{award.year}</span>
         </span>{' '}
-        <span className="line-clamp-2 text-sm leading-snug text-mauve-100 lg:line-clamp-4">
-          {award.category}
+        <span className="line-clamp-2 text-sm leading-snug text-mauve-100 lg:line-clamp-3">
+          {award.won ? (
+            award.category
+          ) : (
+            <>
+              <span className="text-mauve-400">Номинация:</span>{' '}
+              {inside(award.category)}
+            </>
+          )}
         </span>{' '}
-        {!award.won && (
-          <span className="text-mauve-400 text-xs">Номинация</span>
+        {item && (
+          <span className="truncate text-[13px] leading-snug font-medium text-mauve-300">
+            {item.title}
+          </span>
         )}
-        {/* Работу показывает постер; программа чтения с экрана слышит название. */}
-        {item && <span className="sr-only">«{item.title}»</span>}
       </span>
       {/* На экране первый, для программы чтения с экрана и в тексте — последний. */}
       <Poster

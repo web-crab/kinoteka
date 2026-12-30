@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import type { STAY } from '../../app/pages';
 import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
@@ -16,7 +17,7 @@ export const KIND_ROW =
   '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
 
 /**
- * Типы вкладками, одни у списков, топа и поиска; под ними стоит `KindPanel`, а вокруг —
+ * Типы вкладками, одни у списков, топа, поиска и человека; под ними стоит `KindPanel`, а вокруг —
  * ряд, который листается (`KIND_ROW`).
  */
 export function KindTabs(props: {
@@ -28,8 +29,12 @@ export function KindTabs(props: {
   now: KindFilter;
   /** Счётчики; без них — одни названия. */
   counts?: Record<KindFilter, number>;
+  /** Какие типы показать; без них — все. */
+  kinds?: readonly KindFilter[];
   /** Параметры этой же страницы с другим типом. */
   search(kind: KindFilter): KindSearch;
+  /** Как переходить: страница человека остаётся на месте (`STAY`). */
+  nav?: typeof STAY;
 }) {
   const { ids, now } = props;
   const navigate = useNavigate();
@@ -38,7 +43,9 @@ export function KindTabs(props: {
     <Tabs
       idPrefix={ids}
       label="Тип"
-      tabs={KIND_FILTERS.map(([key, name]) => ({
+      tabs={KIND_FILTERS.filter(
+        ([key]) => props.kinds?.includes(key) ?? true,
+      ).map(([key, name]) => ({
         key,
         name,
         count: props.counts?.[key],
@@ -46,7 +53,12 @@ export function KindTabs(props: {
       value={now}
       onChange={(key) => {
         if (!isKindFilter(key)) return;
-        void navigate({ to: '.', search: props.search(key), replace: true });
+        void navigate({
+          to: '.',
+          search: props.search(key),
+          replace: true,
+          ...props.nav,
+        });
       }}
     />
   );
