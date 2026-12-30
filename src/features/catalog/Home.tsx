@@ -1,6 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { useCatalog } from '../../app/context';
-import { visibleItems } from '../../shared/domain/filters';
 import { useHome } from '../../shared/home';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { stops, walk } from '../../shared/lib/walk';
@@ -51,8 +50,7 @@ export function Home() {
           который его положить.
         </EmptyState>
       ) : (
-        home.ready &&
-        !visibleItems(catalog, { status: 'later' }).length && (
+        home.empty && (
           <p className="m-0 mb-8 text-mauve-400">
             В «Напотом» пусто: полки собираются из него. Положите туда то, что
             хотите посмотреть.

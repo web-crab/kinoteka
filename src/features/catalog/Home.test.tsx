@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import fixture from '../../backend/fixtures/catalog.json';
 import { fix } from '../../shared/domain/catalog';
@@ -13,6 +14,9 @@ it('says «Напотом» is empty when it is, though the top has its shelf', 
   expect(
     await screen.findByRole('region', { name: 'Из топ-250' }),
   ).toBeVisible();
+  expect(hint()).toBeVisible();
+  // Положили с полки: страница под пальцем не сдвигается.
+  await userEvent.click(screen.getAllByRole('button', { name: /Напотом/ })[0]!);
   expect(hint()).toBeVisible();
 });
 

@@ -50,7 +50,7 @@ it('useHome: «Напотом» with the memory’s scores and the top without o
   const { wrapper, tmdbAsked } = setup();
   const { result } = renderHook(() => useHome(), { wrapper });
   expect(result.current.shelves).toEqual([]);
-  await waitFor(() => expect(result.current.ready).toBe(true));
+  await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   const latest = shelf(result.current, 'latest')!.cards;
   expect(latest.map((c) => c.item.status)).toEqual(['later', 'later', 'later']);
   // The carousel: «Напотом», the top where it lacks a type.
@@ -67,7 +67,7 @@ it('useHome: «Напотом» with the memory’s scores and the top without o
 it('useHome: a title saved from the top’s shelf stays on it, with its list, and the page as it was', async () => {
   const { wrapper, services } = setup();
   const { result } = renderHook(() => useHome(), { wrapper });
-  await waitFor(() => expect(result.current.ready).toBe(true));
+  await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   const page = () =>
     result.current.shelves.map((s) => s.cards.map((c) => c.item.id));
   const before = page();
@@ -86,7 +86,7 @@ it('useHome: a title saved from the top’s shelf stays on it, with its list, an
 it('useHome: opened again, it holds what was added meanwhile', async () => {
   const { wrapper, services, openAgain } = setup();
   const { result } = renderHook(() => useHome(), { wrapper });
-  await waitFor(() => expect(result.current.ready).toBe(true));
+  await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   const added = shelf(result.current, 'top')!.cards[0]!.item;
   /** «Напотом» на странице: карусель и все полки, кроме топа. */
   const later = () => {
@@ -114,8 +114,31 @@ it('useHome: without the memory, a catalog that came after the page still fills 
   const { result } = renderHook(() => useHome(), { wrapper });
   expect(services.catalog.get().catalog.items).toEqual([]);
   await act(() => services.catalog.refresh());
-  await waitFor(() => expect(result.current.ready).toBe(true));
+  await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   expect(shelf(result.current, 'latest')?.cards).toHaveLength(3);
+});
+
+it('useHome: a title saved from the top’s shelf before the first answer of GitHub stays on it', async () => {
+  const { wrapper, services } = setup();
+  const onGithub = services.catalog.get().catalog.items.map((i) => i.id);
+  await services.catalog.idle();
+  // Новое устройство: своей копии каталога нет.
+  services.catalog.reset();
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() => expect(result.current.shelves).not.toEqual([]));
+  expect(services.catalog.get().firstIds).toBeUndefined();
+  const top = () => shelf(result.current, 'top')!.cards.map((c) => c.item);
+  const saved = top().find((i) => !onGithub.includes(i.id))!;
+  await act(async () => {
+    services.catalog.change((c) => {
+      c.items.push({ ...saved, status: 'later' });
+    }, 'test');
+    await services.catalog.idle();
+  });
+  expect(services.catalog.get().firstIds).toBeDefined();
+  const ids = top().map((i) => i.id);
+  expect(ids).toContain(saved.id);
+  expect(ids.some((id) => onGithub.includes(id))).toBe(false);
 });
 
 it('useHome: the shelf of the top is another tomorrow, but not while the page is open', async () => {
@@ -123,7 +146,7 @@ it('useHome: the shelf of the top is another tomorrow, but not while the page is
   try {
     const { wrapper, services, openAgain } = setup();
     const { result } = renderHook(() => useHome(), { wrapper });
-    await waitFor(() => expect(result.current.ready).toBe(true));
+    await waitFor(() => expect(result.current.shelves).not.toEqual([]));
     const top = () => shelf(result.current, 'top')!.cards.map((c) => c.item.id);
     const today = top();
     vi.setSystemTime(new Date(2026, 11, 31, 12));
@@ -176,8 +199,7 @@ it('useHome: no carousel until «Ждётся» has answered: its slides would b
     new Promise((done) => (answer = done)),
   );
   const { result } = renderHook(() => useHome(), { wrapper });
-  await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(result.current.shelves).not.toEqual([]);
+  await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   expect(result.current.carousel).toEqual([]);
   answer(null);
   await waitFor(() => expect(result.current.carousel).toHaveLength(5));
@@ -201,7 +223,7 @@ it('useHome: a new season of a watched series is not in the carousel', async () 
     { wrapper },
   );
   await waitFor(() => expect(result.current.following.fresh).toBe(1));
-  await waitFor(() => expect(result.current.home.ready).toBe(true));
+  await waitFor(() => expect(result.current.home.shelves).not.toEqual([]));
   expect(result.current.home.carousel.map((c) => c.item.id)).not.toContain(
     'tv:94605',
   );

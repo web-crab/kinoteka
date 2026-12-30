@@ -25,17 +25,18 @@ export interface Home {
   carousel: readonly Card[];
   /** Полки по порядку страницы; пусто, пока не прочитана память. */
   shelves: Shelf[];
-  /** Память прочитана, или её нет: страница уже такая, какой будет. */
-  ready: boolean;
+  /** «Напотом» было пусто, когда страницу открыли; пока память читается — нет. */
+  empty: boolean;
 }
 
 /**
  * Главная: «Напотом» каруселью и полками (`shelves`) и общий топ-250 без записей каталога.
  * Всё из каталога и памяти, не спрашивая TMDB. Новое из «Ждётся» (любой список) ведёт
  * карусель, невышедшего нет ни на полках, ни среди случайных слайдов. Файла «Ждётся» ждёт
- * только карусель: случайные слайды новое тут же сменило бы. Случайный порядок один до перезагрузки
- * сайта (`SEED`). Запись, добавленная с полки топа, остаётся на месте со своим списком на
- * карточке, а на полки «Напотом» попадает, когда страницу откроют снова.
+ * только карусель: случайные слайды новое тут же сменило бы. Порядок карусели один до
+ * перезагрузки сайта (`SEED`), двух полок — весь день. Запись, добавленная с полки топа, остаётся
+ * на месте со своим списком на карточке, а на полки «Напотом» попадает, когда страницу откроют
+ * снова.
  */
 export function useHome(): Home {
   const { catalog } = useCatalog();
@@ -53,18 +54,21 @@ export function useHome(): Home {
   const today = useHeldAt(null, () =>
     Number(dayOf(new Date()).replaceAll('-', '')),
   );
-  if (!settled) return { carousel: [], shelves: [], ready: false };
+  if (!settled) return { carousel: [], shelves: [], empty: false };
+  const later = cards.filter((c) => owned.has(c.item.id));
   const home = shelves({
-    later: cards.filter(
-      (c) => owned.has(c.item.id) && !unreleased.has(c.item.id),
-    ),
+    later: later.filter((c) => !unreleased.has(c.item.id)),
     unseen: top.items.filter((i) => !owned.has(i.id)).map(top.cardOf),
     fresh: fresh.cards,
     now: new Date(),
     chance: (id) => chance(SEED, id),
     daily: (id) => chance(today, id),
   });
-  return { ...home, carousel: told ? home.carousel : [], ready: true };
+  return {
+    ...home,
+    carousel: told ? home.carousel : [],
+    empty: !later.length,
+  };
 }
 
 /**

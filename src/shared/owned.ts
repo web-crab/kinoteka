@@ -19,10 +19,15 @@ export function useHeldAt<T>(answer: unknown, take: () => T): T {
 /**
  * Номера записей каталога, какими они были (`useHeldAt`). Список, который прячет свои записи, по
  * ним и строится: добавили с карточки — на ней меняется только статус, а место то же, карточка не
- * уходит из-под пальца и фокуса пульта. Заново — когда каталог первый раз пришёл с GitHub: на новом
- * устройстве страница нарисована раньше, и номеров у неё ещё нет.
+ * уходит из-под пальца и фокуса пульта. На новом устройстве страница нарисована раньше, чем каталог
+ * пришёл с GitHub: тогда свои — и те, что пришли, но не добавленные отсюда за это время.
  */
 export function useOwnedAt(): ReadonlySet<string> {
   const { catalog, firstIds } = useCatalog();
-  return useHeldAt(firstIds, () => new Set(catalog.items.map((i) => i.id)));
+  const opened = useHeldAt(null, () => ({
+    ids: catalog.items.map((i) => i.id),
+    pulled: !!firstIds,
+  }));
+  const came = opened.pulled ? [] : (firstIds ?? []);
+  return new Set([...opened.ids, ...came]);
 }
