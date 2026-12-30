@@ -76,12 +76,15 @@ function Awards(props: {
     >
       <h3 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
         <Laurels nomination={!won}>{won || nominated}</Laurels>
-        {title}
-        {won > 0 && nominated > 0 && (
-          <span className="ml-1 text-sm font-medium text-mauve-400">
-            {plural(nominated, 'номинация', 'номинации', 'номинаций')}
-          </span>
-        )}
+        {/* Одной строкой текста: мелкие слова стоят на той же линии, что и крупные. */}
+        <span>
+          {title}
+          {won > 0 && nominated > 0 && (
+            <span className="ml-3 text-sm font-medium text-mauve-400">
+              {plural(nominated, 'номинация', 'номинации', 'номинаций')}
+            </span>
+          )}
+        </span>
       </h3>
       <ul
         ref={ref}

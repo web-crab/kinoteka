@@ -1,4 +1,4 @@
-import { Hash } from 'lucide-react';
+import { ArrowRight, Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
@@ -77,6 +77,10 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
+/** Выход со страницы, которой нет: ссылка или «Повторить», 40 px. */
+const WAY_OUT =
+  'inline-flex h-10 items-center gap-2 rounded-xl bg-mauve-800/90 px-4 font-semibold text-mauve-100 no-underline hover:bg-mauve-700 active:scale-[0.98] motion-safe:transition-transform';
+
 /**
  * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
  * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
@@ -105,7 +109,7 @@ export function WindowTrouble(props: {
       className={cx(
         'flex flex-col',
         props.picture
-          ? 'items-center px-4 py-16 text-center lg:pt-[16vh]'
+          ? 'min-h-dvh items-center justify-center px-4 py-8 text-center'
           : 'items-start pt-1',
       )}
     >
@@ -114,14 +118,20 @@ export function WindowTrouble(props: {
         {missing ? props.missing : 'Не загрузилось'}
       </p>
       {missing ? (
-        <Link to="/" className={CHIP}>
+        <Link to="/" className={WAY_OUT}>
           На главную
+          <ArrowRight
+            size={18}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="text-mauve-400"
+          />
         </Link>
       ) : (
         <button
           ref={retry}
           type="button"
-          className={CHIP}
+          className={WAY_OUT}
           onClick={props.onRetry}
         >
           Повторить
