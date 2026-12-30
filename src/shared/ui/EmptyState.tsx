@@ -15,10 +15,10 @@ export function EmptyState(props: {
           {props.icon}
         </div>
       )}
-      <strong className="mb-2 block font-display text-xl leading-tight text-mauve-100">
+      <strong className="mb-2 block font-display text-xl leading-tight text-balance text-mauve-100">
         {props.title}
       </strong>
-      {props.children && <p className="m-0">{props.children}</p>}
+      {props.children && <p className="m-0 text-balance">{props.children}</p>}
       {props.action && (
         // Без полей текста: на телефоне две кнопки встают в ряд.
         <div className="-mx-4 mt-6 flex flex-wrap justify-center gap-2">

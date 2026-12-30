@@ -35,7 +35,7 @@ const orderClass = (open: boolean) =>
  * тегов: в конце ряда его не было видно, а с ним и того, что список сужен.
  */
 const RESET =
-  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-30% max-lg:pr-4 max-lg:pl-9 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-25% max-lg:pr-4 max-lg:pl-12 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform';
 
 /** Что в адресе после выбора: ссылка на то же место, без шага истории. */
 interface ToSearch<T> {

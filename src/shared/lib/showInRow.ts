@@ -9,7 +9,7 @@ function beyond(el: Element, row: Element, cover: number): number {
   const at = el.getBoundingClientRect();
   const box = row.getBoundingClientRect();
   const left = at.left - box.left - EDGE;
-  const right = at.right - box.right + EDGE + cover;
+  const right = at.right - box.right + Math.max(EDGE, cover);
   return left < 0 ? left : Math.max(right, 0);
 }
 
