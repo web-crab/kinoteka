@@ -86,7 +86,7 @@ export const TitleCard = memo(function TitleCard(props: {
   const { item, status } = card;
   const dimmed = props.dimSeen && !props.current && isSeen(card) ? DIMMED : '';
   // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — слабее постера.
-  const faded = props.current ? 'opacity-60' : dimmed && DIMMED_TEXT;
+  const faded = props.current ? 'opacity-75' : dimmed && DIMMED_TEXT;
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.

@@ -1,9 +1,12 @@
 import { Hourglass } from 'lucide-react';
 import { useId } from 'react';
 import { cx } from '../../shared/lib/cx';
+import { LISTS_WIDTH } from './StatusRow';
 
-const ROW =
-  'flex min-h-12 w-full items-center gap-3 rounded-xl bg-mauve-900 px-3.5 py-2 text-left lg:w-[440px]';
+const ROW = cx(
+  'flex min-h-12 w-full items-center gap-3 rounded-xl bg-mauve-900 px-3.5 py-2 text-left',
+  LISTS_WIDTH,
+);
 
 /**
  * Выключатель «Следить», что вышло (`out`) и что дальше (`line`) у записи, между списками и
@@ -21,7 +24,10 @@ export function FollowSwitch(props: {
   const wordsId = useId();
   if (!line && on === undefined) return null;
   const words = (out || line) && (
-    <span id={wordsId} className="block text-[13px] leading-tight">
+    <span
+      id={wordsId}
+      className="block text-[13px] leading-tight @min-[1400px]:text-base"
+    >
       {out && <span className="mt-0.5 block text-mauve-100">{out}</span>}
       {line && <span className="mt-0.5 block text-mauve-300">{line}</span>}
     </span>
@@ -60,7 +66,7 @@ export function FollowSwitch(props: {
     >
       {icon}
       <span className="flex-1">
-        <span className="block text-sm font-semibold text-mauve-50">
+        <span className="block text-sm font-semibold text-mauve-50 @min-[1400px]:text-lg">
           Следить
         </span>
         {words}

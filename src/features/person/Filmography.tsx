@@ -97,7 +97,7 @@ export function Filmography(
   const bare = !kinds.length && !groups.length;
   return (
     <section className={WORKS}>
-      {tabs.length > 1 && <h3 className="sr-only">Фильмография</h3>}
+      {tabs.length > 1 && <h2 className="sr-only">Фильмография</h2>}
       <div
         onKeyDown={props.onKeyDown}
         className={cx(
@@ -122,10 +122,10 @@ export function Filmography(
               onChange={props.onTab}
             />
           ) : (
-            <h3 className={cx('m-0', HEAD_TEXT)}>
+            <h2 className={cx('m-0', HEAD_TEXT)}>
               Фильмография{' '}
               <span className="text-mauve-500">{current.count}</span>
-            </h3>
+            </h2>
           )}
         </div>
         {kinds.length > 0 && (

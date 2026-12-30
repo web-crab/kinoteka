@@ -111,14 +111,14 @@ test('a film, a list of the left column, then «Назад» twice: the top is b
   const scrolled = await pageScroll(page);
   await deep.click();
   const win = page.getByRole('main');
-  await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(win.getByRole('heading', { level: 1 })).toBeVisible();
   await page
     .getByRole('link', { name: /^Напотом \d+$/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/later$/);
   await page.goBack();
-  await expect(win.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(win.getByRole('heading', { level: 1 })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/top\?kind=film$/);
   await expect.poll(() => pageScroll(page)).toBe(scrolled);

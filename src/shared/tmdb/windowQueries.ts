@@ -12,12 +12,13 @@ import { closed, hasNews } from '../follow/rule';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
+import type { TmdbDetails } from './types';
 import {
   mapCollection,
   mapSeason,
   mapSeasonWindow,
   mapTitleWindow,
-  type SeasonWindow,
+  type ChosenSeason,
   type TitleWindow,
 } from './window';
 
@@ -36,25 +37,35 @@ function calm(media: Media, { dates }: TitleWindow): boolean {
   return !hasNews(news) && !news.unreleased;
 }
 
-/**
- * Окно вместе с тем, что дают сезоны сериала: сценаристы последнего вышедшего (пока не вышел
- * ни один — первого) и серии с датами того, который идёт; обычно это один сезон и один ответ.
- * Сезон не пришёл — остаются создатели и две серии из ответа окна, и только до следующего
- * открытия.
- */
-async function windowOf(
+/** Окно фильма с фильмами его серии по датам. Серия не пришла — нет только «Всех частей». */
+async function filmWindow(
   tmdb: TmdbClient,
-  media: Media,
-  id: number,
+  raw: TmdbDetails,
 ): Promise<TitleWindow> {
-  const raw = await tmdb.details(media, id);
-  if (media === 'movie') return mapTitleWindow(raw, media);
+  const window = mapTitleWindow(raw, 'movie');
+  if (!window.collection) return window;
+  const parts = await tmdb
+    .collection(window.collection.id)
+    .then(mapCollection, () => null);
+  return parts ? { ...window, parts } : { ...window, incomplete: true };
+}
+
+/**
+ * Окно сериала с тем, что дают его сезоны: сценаристы последнего вышедшего (пока не вышел
+ * ни один — первого) и серии с датами того, который идёт; обычно это один сезон и один ответ.
+ * Сезон не пришёл — остаются создатели и две серии из ответа окна.
+ */
+async function seriesWindow(
+  tmdb: TmdbClient,
+  id: number,
+  raw: TmdbDetails,
+): Promise<TitleWindow> {
   const ask = (n: number) => tmdb.season(id, n).catch(() => undefined);
   const last =
     raw.last_episode_to_air?.season_number ||
     raw.next_episode_to_air?.season_number;
   const made = last ? await ask(last) : undefined;
-  const window = mapTitleWindow(raw, media, made);
+  const window = mapTitleWindow(raw, 'tv', made);
   const failed = last && !made ? { incomplete: true as const } : {};
   if (window.season === null) return { ...window, ...failed };
   const airs = window.season === last ? made : await ask(window.season);
@@ -64,10 +75,10 @@ async function windowOf(
 }
 
 /**
- * Окно фильма или сериала одним запросом: разобранный ответ TMDB, фильмы его серии по датам и
- * то, что дают сезоны (`windowOf`). Серия не пришла — нет только «Всех частей», и только до
- * следующего открытия. Сериал, у которого серии впереди, спрашивают снова через день: их дни
- * сдвигаются.
+ * Окно фильма или сериала одним запросом: разобранный ответ TMDB и то, что спрашивают после
+ * него, — серию фильма, сезоны сериала и английское описание, когда русского нет (решение
+ * пользователя 30.12.2026). Что не пришло, спросят при следующем открытии. Сериал, у которого
+ * серии впереди, спрашивают снова через день: их дни сдвигаются.
  */
 export function titleOptions(
   tmdb: TmdbClient | null,
@@ -78,12 +89,19 @@ export function titleOptions(
     queryKey: ['tmdb', 'title', media, id],
     queryFn: tmdb
       ? async (): Promise<TitleWindow> => {
-          const window = await windowOf(tmdb, media, id);
-          if (!window.collection) return window;
-          const parts = await tmdb
-            .collection(window.collection.id)
-            .then(mapCollection, () => null);
-          return parts ? { ...window, parts } : { ...window, incomplete: true };
+          const raw = await tmdb.details(media, id);
+          const [window, english] = await Promise.all([
+            media === 'movie'
+              ? filmWindow(tmdb, raw)
+              : seriesWindow(tmdb, id, raw),
+            raw.overview?.trim()
+              ? undefined
+              : tmdb.english(media, id).catch(() => null),
+          ]);
+          if (english === undefined) return window;
+          return english
+            ? { ...window, overview: (english.overview ?? '').trim() }
+            : { ...window, incomplete: true };
         }
       : skipToken,
     staleTime: (query) =>
@@ -106,12 +124,14 @@ export function seasonOptions(
   id: number,
   season: number | null,
 ) {
-  return queryOptions<SeasonWindow | null>({
+  return queryOptions<ChosenSeason | null>({
     queryKey: ['tmdb', 'season-window', id, season],
     queryFn:
       tmdb && season !== null
-        ? async (): Promise<SeasonWindow> =>
-            mapSeasonWindow(await tmdb.seasonWindow(id, season))
+        ? async (): Promise<ChosenSeason> => ({
+            ...mapSeasonWindow(await tmdb.seasonWindow(id, season)),
+            n: season,
+          })
         : skipToken,
     initialData: season === null ? null : undefined,
     placeholderData: keepPreviousData,
@@ -144,6 +164,6 @@ export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
 export function useSeasonWindow(
   id: number,
   season: number | null,
-): UseQueryResult<SeasonWindow | null> {
+): UseQueryResult<ChosenSeason | null> {
   return useQuery(seasonOptions(useTmdb(), id, season));
 }

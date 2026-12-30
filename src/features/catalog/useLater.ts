@@ -10,27 +10,30 @@ import {
   setStatus,
 } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
-import type { Recipe } from '../../shared/domain/types';
+import type { Item, Recipe } from '../../shared/domain/types';
 import { useSavedKind } from '../../shared/title';
 
 const LATER = statusInfo('later');
 
 /**
  * Кнопка «Напотом» карточки: кладёт запись в список, нажатая — убирает из него. Теги остаются,
- * и с ними запись стоит в каталоге без списка (`leaveList`).
+ * и с ними запись стоит в каталоге без списка (`leaveList`). Убрали и нажали снова — запись
+ * возвращается как была (`returnToList`), как и на её странице.
  */
 export function useLater(card: Card) {
   const services = useServices();
   const kindToSave = useSavedKind();
   // Нажата сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
   const [saving, setSaving] = useState(false);
+  // Запись, которую этой кнопкой убрали из списка.
+  const [gone, setGone] = useState<Item>();
   const { item, status } = card;
   const put = (recipe: Recipe) => {
     services.catalog.change(
       recipe,
       commitMessage.status(LATER.name, item.title),
     );
-    services.notify(`«${item.title}» → ${LATER.name}`);
+    services.notify(`«${item.title}» теперь в «${LATER.name}»`);
   };
   const toggle = async (e: MouseEvent<HTMLButtonElement>) => {
     if (saving) return;
@@ -44,13 +47,18 @@ export function useLater(card: Card) {
           commitMessage.leave(LATER.name, item.title),
         ),
       );
+      setGone(was);
       // Промах возвращает второе нажатие, пока кнопка под курсором. Где показывают только своё,
       // она ушла вместе с карточкой, а в поиске могла уехать вверх, на место пропавшей «В
       // коллекции»: там вернуть можно из тоста.
-      const gone =
+      const moved =
         !button.isConnected || button.getBoundingClientRect().top !== y;
-      const undo = was && gone ? () => put(returnToList(was)) : undefined;
+      const undo = was && moved ? () => put(returnToList(was)) : undefined;
       services.notify(`«${item.title}» убрано из «${LATER.name}»`, undo);
+      return;
+    }
+    if (gone && !status) {
+      put(returnToList(gone));
       return;
     }
     setSaving(true);

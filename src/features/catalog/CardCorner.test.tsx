@@ -39,16 +39,16 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   });
   expect(pressed).toHaveAttribute('aria-pressed', 'true');
 
+  const was = itemOf(services, 'movie:604');
   await user.click(pressed);
   expect(itemOf(services, 'movie:604')).toBeUndefined();
   expect(pressed).toHaveAttribute('aria-pressed', 'false');
 
-  // Промах по уголку возвращает он же: карточка на месте, и отменять в тосте нечего.
+  // Нажали снова: запись вернулась с прежней датой, а не сохранилась заново. Карточка на месте,
+  // и отменять в тосте нечего.
   expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
   await user.click(pressed);
-  await waitFor(() =>
-    expect(itemOf(services, 'movie:604')?.status).toBe('later'),
-  );
+  expect(itemOf(services, 'movie:604')).toEqual(was);
 });
 
 it('a card that leaves the page with its button can be taken back from the notice', async () => {
@@ -96,7 +96,8 @@ it(
     // Здесь TMDB считает «Форрест Гамп» мультфильмом, а жанры IMDb — фильмом.
     const tmdb = backend.tmdb(TEST_CFG)!;
     const real = tmdb.details.bind(tmdb);
-    vi.spyOn(tmdb, 'details').mockImplementation(async (media, id) => {
+    const details = vi.spyOn(tmdb, 'details');
+    details.mockImplementation(async (media, id) => {
       const answer = await real(media, id);
       return {
         ...answer,
@@ -113,6 +114,18 @@ it(
         kind: 'cartoon',
       }),
     );
+    // Убрали и вернули: запись прежняя, и TMDB о ней не спрашивают.
+    const was = itemOf(services, 'movie:13');
+    const corner = within(top).getByRole('button', {
+      name: later('Форрест Гамп'),
+    });
+    await user.click(corner);
+    expect(itemOf(services, 'movie:13')).toBeUndefined();
+    services.queryClient.removeQueries({ queryKey: ['tmdb', 'title'] });
+    details.mockClear();
+    await user.click(corner);
+    await waitFor(() => expect(itemOf(services, 'movie:13')).toEqual(was));
+    expect(details).not.toHaveBeenCalled();
     // О «Фильме № 1» TMDB не знает: он всё равно сохраняется, с типом своего топа.
     await user.click(
       within(top).getByRole('button', { name: later('Фильм № 1') }),

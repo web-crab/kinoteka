@@ -376,6 +376,14 @@ describe('recipes', () => {
     expect(c.items).toEqual([{ ...was, tags: ['a', 'b'] }, gone]);
   });
 
+  it('returnToList does not bring back the tags taken off since: without them the title was gone', () => {
+    const was: Item = { ...matrix, status: 'later', tags: ['a'] };
+    const c: Catalog = { items: [], tags: ['a'] };
+    returnToList(was)(c);
+    expect(c.items[0]).toMatchObject({ id: was.id, status: 'later' });
+    expect(c.items[0]).not.toHaveProperty('tags');
+  });
+
   it('returnToList leaves alone a title that is in another list by now', () => {
     const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
     returnToList({ ...matrix, status: 'later' })(c);

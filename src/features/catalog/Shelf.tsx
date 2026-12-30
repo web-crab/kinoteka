@@ -86,7 +86,7 @@ export function ShelfRow(props: {
   const { name, to } = props;
   return (
     <section aria-label={name} className={props.className}>
-      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
+      <h2 className={cx('m-0 mb-3', HEAD_TEXT)}>
         {to ? (
           <Link
             {...to}
@@ -98,7 +98,7 @@ export function ShelfRow(props: {
         ) : (
           <span className="block truncate">{name}</span>
         )}
-      </h3>
+      </h2>
       <CardRow cards={props.cards} dimSeen={props.dimSeen} />
     </section>
   );

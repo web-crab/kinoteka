@@ -55,7 +55,9 @@ test("a film's page: a list, a tag, a person with awards, «Назад» twice",
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('status')).toHaveText('«Матрица» → Смотрено');
+  await expect(page.getByRole('status')).toHaveText(
+    '«Матрица» теперь в «Смотрено»',
+  );
 
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Теги фильма' });
@@ -271,7 +273,7 @@ test('the header scrolled away leaves a thin bar at the top: the title and the l
   const win = await openMatrix(page);
   const bar = win.getByRole('toolbar', { name: 'Шапка фильма' });
   await expect(bar).toHaveCount(0);
-  await win.getByRole('region', { name: 'Кадры' }).scrollIntoViewIfNeeded();
+  await win.getByRole('region', { name: 'Похожие' }).scrollIntoViewIfNeeded();
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Матрица');
   const panel = (await win.boundingBox())!;
@@ -346,9 +348,9 @@ test('the seasons of a series: one row of posters under the header, «Все» f
     all.map((b) => Math.round(b.getBoundingClientRect().top)),
   );
   expect(new Set(boxes).size).toBe(1);
-  const about = win.getByRole('region', { name: 'О чём' });
-  expect((await seasons.boundingBox())!.y).toBeLessThan(
-    (await about.boundingBox())!.y,
+  const about = win.getByRole('region', { name: 'О чём', exact: true });
+  expect((await about.boundingBox())!.y).toBeLessThan(
+    (await seasons.boundingBox())!.y,
   );
   await seasons.getByRole('button', { name: /^Все 8/ }).click();
   await expect(posters).toHaveCount(8);

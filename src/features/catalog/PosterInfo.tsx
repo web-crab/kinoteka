@@ -46,6 +46,8 @@ export function AwardsChip(props: { awards: Awards }) {
  */
 export function PosterInfo(props: { card: Card }) {
   const { rating, top, awards } = props.card;
+  // Да или нет, а не сам список: другой список плашек не рисует.
+  const corner = props.card.status !== undefined;
   const heard = [
     typeof rating === 'number' && `рейтинг ${rating.toFixed(1)}`,
     rating === null && 'без оценки',
@@ -60,7 +62,12 @@ export function PosterInfo(props: { card: Card }) {
       {(rating !== undefined || top) && (
         <span
           aria-hidden="true"
-          className="absolute top-1.5 left-1.5 z-[1] flex gap-1 @min-[1400px]:top-2 @min-[1400px]:left-2"
+          className={cx(
+            'absolute top-1.5 left-1.5 z-[1] flex flex-wrap gap-1 @min-[1400px]:top-2 @min-[1400px]:left-2',
+            // До уголка (34 px, на широкой странице 44): на узкой карточке телефона место встаёт
+            // под оценку, а не под него. Без списка уголка нет, и они в ряд.
+            corner && 'right-[38px] @min-[1400px]:right-12',
+          )}
         >
           {rating !== undefined && (
             <span className={CHIP}>

@@ -17,7 +17,7 @@ const season = async (n: number) =>
   within(await seasons()).getByRole('button', {
     name: new RegExp(`^${n} сезон`),
   });
-const cast = () => within(win()).getByRole('region', { name: 'В ролях' });
+const cast = () => within(win()).getByRole('region', { name: /^В ролях/ });
 /** В составе первого сезона, но не среди людей сериала. */
 const ONLY_SEASON = 'Шон Бин';
 const ONLY_SERIES = 'Дейенерис Таргариен';
