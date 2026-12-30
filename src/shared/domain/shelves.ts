@@ -41,6 +41,8 @@ const ROW: readonly Kind[] = [
 const INSTEAD: readonly Kind[] = ['film', 'series', 'cartoon', 'animseries'];
 /** Сколько слайдов в карусели. */
 const SLIDES = ROW.length;
+/** Из скольких лучших каждого типа полка берёт сегодняшние. */
+const BEST = 20;
 /** Сколько записей в «Недавних». */
 const LATEST = 5;
 /** Список короче не показывается: ни полкой, ни каруселью. */
@@ -79,7 +81,9 @@ const SHORT_LATER: ListTo = {
  * «Давно ждут» — до пяти самых старых из тех, что лежат там две недели и дольше, старые
  * первыми. Тегов среди полок нет: они в колонке.
  * С новым карусель есть, даже когда остального меньше трёх.
- * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта.
+ * «До двух часов» и топ-250 — каждый день другие: случайные из `BEST` лучших каждого типа.
+ * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта;
+ * `daily` — такое же, но одно на весь день.
  */
 export function shelves(from: {
   /** В порядке списка (`visibleItems`): по `listedAt`, новые первыми. */
@@ -89,8 +93,9 @@ export function shelves(from: {
   /** Сейчас: от него считаются две недели «Давно ждут». */
   now: Date;
   chance(id: string): number;
+  daily(id: string): number;
 }): HomePage {
-  const { chance, now } = from;
+  const { chance, daily, now } = from;
   const shown = new Set<string>();
   // Записи без даты полкам по дате не нужны.
   const listed = from.later.filter((c) => listedAt(c.item));
@@ -143,8 +148,18 @@ export function shelves(from: {
   };
 
   const best = byScore(from.later);
-  const byChance = (cards: readonly Card[]) =>
-    [...cards].sort((a, b) => chance(a.item.id) - chance(b.item.id));
+  const byChance = (cards: readonly Card[], place = chance) =>
+    [...cards].sort((a, b) => place(a.item.id) - place(b.item.id));
+  /** Сегодняшний ряд из списка, где лучшие первыми. */
+  const ofDay = (cards: readonly Card[]) =>
+    row(
+      byChance(
+        INSTEAD.flatMap((kind) =>
+          cards.filter((c) => c.item.kind === kind).slice(0, BEST),
+        ),
+        daily,
+      ),
+    );
   // В порядке страницы: каждый берёт записи раньше тех, кто ниже.
   const pool = [...byChance(from.later), ...byChance(from.unseen)];
   const fresh = (from.fresh ?? []).slice(0, SLIDES);
@@ -160,11 +175,11 @@ export function shelves(from: {
     ...shelf(
       'short',
       'До двух часов',
-      row(refineCards(best, SHORT, 'all')),
+      ofDay(refineCards(best, SHORT, 'all')),
       SHORT_LATER,
     ),
     ...shelf('waiting', 'Давно ждут', waiting()),
-    ...shelf('top', 'Из топ-250', row(from.unseen)),
+    ...shelf('top', 'Из топ-250', ofDay(from.unseen)),
   ];
   return { carousel, shelves: list };
 }

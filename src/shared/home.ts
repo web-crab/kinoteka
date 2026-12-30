@@ -4,12 +4,13 @@ import { useCards, useTop } from './cards';
 import type { Card } from './domain/card';
 import { chance } from './domain/dice';
 import { visibleItems } from './domain/filters';
+import { dayOf } from './domain/schedule';
 import { shelves, type Shelf } from './domain/shelves';
 import type { Item } from './domain/types';
 import { seasonsOnly } from './follow/rule';
 import { useFollowing } from './following';
 import { useMemory } from './memory/queries';
-import { useOwnedAt } from './owned';
+import { useHeldAt, useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import { titleOptions } from './tmdb/windowQueries';
 
@@ -48,6 +49,10 @@ export function useHome(): Home {
   );
   const top = useTop('all');
   const owned = useOwnedAt();
+  // День, когда страницу открыли: в полночь полки под рукой не меняются.
+  const today = useHeldAt(null, () =>
+    Number(dayOf(new Date()).replaceAll('-', '')),
+  );
   if (!settled) return { carousel: [], shelves: [], ready: false };
   const home = shelves({
     later: cards.filter(
@@ -57,6 +62,7 @@ export function useHome(): Home {
     fresh: fresh.cards,
     now: new Date(),
     chance: (id) => chance(SEED, id),
+    daily: (id) => chance(today, id),
   });
   return { ...home, carousel: told ? home.carousel : [], ready: true };
 }

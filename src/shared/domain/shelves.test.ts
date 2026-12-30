@@ -46,7 +46,7 @@ const listed = (cards: Card[]) =>
 /** Полгода спустя: всё с датой из января лежит в «Напотом» дольше двух недель. */
 const NOW = new Date('2026-07-01T12:00:00.000Z');
 const build = (later: Card[], unseen: Card[] = [], now = NOW) =>
-  shelves({ later: listed(later), unseen, now, chance: asMade });
+  shelves({ later: listed(later), unseen, now, chance: asMade, daily: asMade });
 const find = (page: { shelves: Shelf[] }, key: string) =>
   page.shelves.find((s) => s.key === key);
 const ids = (cards: readonly Card[] | undefined) =>
@@ -151,6 +151,7 @@ describe('the shelves of the home page', () => {
       unseen: [],
       now: NOW,
       chance: (id) => -Number(id.split(':')[1]),
+      daily: asMade,
     });
     expect(ids(reversed.carousel)).toEqual(
       [...later].reverse().map((c) => c.item.id),
@@ -158,7 +159,7 @@ describe('the shelves of the home page', () => {
     expect(build(many(2)).carousel).toEqual([]);
   });
 
-  it('short films and cartoons: up to 2 h, no series, the best first; the link opens just them, in that order', () => {
+  it('short films and cartoons: up to 2 h, no series; the link opens just them, in that order', () => {
     const short = [
       card({ minutes: 120, rating: 6 }),
       card({ minutes: 80, rating: 8 }),
@@ -249,11 +250,42 @@ describe('the shelves of the home page', () => {
     ).toEqual([]);
   });
 
-  it('the top 250 not in the catalog: in the order of the top; no link', () => {
+  it('the top 250 not in the catalog; no link', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
     const shelf = find(build([], unseen), 'top')!;
     expect(ids(shelf.cards)).toEqual(ids(unseen));
     expect(shelf.to).toBeUndefined();
+  });
+
+  it('short and the top are picked by the day among the twenty best of each type; the page’s other rows stay', () => {
+    const later = Array.from({ length: 30 }, (_, i) =>
+      card({ minutes: 90, rating: 9 - i / 10, updated: day(i + 1) }),
+    );
+    const unseen = [...many(30), ...many(3, { kind: 'series' })];
+    const on = (daily: (id: string) => number) =>
+      shelves({
+        later: listed(later),
+        unseen,
+        now: NOW,
+        chance: asMade,
+        daily,
+      });
+    const one = on(asMade);
+    const other = on((id) => -asMade(id));
+    for (const key of ['short', 'top']) {
+      expect(ids(find(one, key)!.cards)).not.toEqual(
+        ids(find(other, key)!.cards),
+      );
+    }
+    // Последние по дню — двадцатые по списку, а не тридцатые; тип на своём месте.
+    const [first, , series] = find(other, 'top')!.cards;
+    expect(first!.item.id).toBe(unseen[19]!.item.id);
+    expect(series!.item.id).toBe(unseen[32]!.item.id);
+    expect(find(other, 'short')!.cards[0]!.item.id).toBe(later[19]!.item.id);
+    expect(ids(other.carousel)).toEqual(ids(one.carousel));
+    expect(ids(find(other, 'latest')!.cards)).toEqual(
+      ids(find(one, 'latest')!.cards),
+    );
   });
 
   it('no title twice on the page while the lists have others', () => {
@@ -286,6 +318,7 @@ describe('the shelves of the home page', () => {
       fresh,
       now: NOW,
       chance: asMade,
+      daily: asMade,
     });
     expect(ids(page.carousel)).toEqual(
       ids([...fresh, later[0]!, later[1]!, later[3]!]),
@@ -300,6 +333,7 @@ describe('the shelves of the home page', () => {
       fresh,
       now: NOW,
       chance: asMade,
+      daily: asMade,
     });
     expect(ids(page.carousel)).toEqual(ids(fresh.slice(0, 5)));
   });
@@ -313,6 +347,7 @@ describe('the shelves of the home page', () => {
       fresh,
       now: NOW,
       chance: asMade,
+      daily: asMade,
     });
     const all = [...page.carousel, ...page.shelves.flatMap((s) => s.cards)];
     for (const id of ids(fresh)!) {
@@ -328,6 +363,7 @@ describe('the shelves of the home page', () => {
       fresh,
       now: NOW,
       chance: asMade,
+      daily: asMade,
     });
     expect(ids(page.carousel)).toEqual(ids(fresh));
   });

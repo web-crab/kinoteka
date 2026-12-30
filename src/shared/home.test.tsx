@@ -118,6 +118,26 @@ it('useHome: without the memory, a catalog that came after the page still fills 
   expect(shelf(result.current, 'latest')?.cards).toHaveLength(3);
 });
 
+it('useHome: the shelf of the top is another tomorrow, but not while the page is open', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 30, 12) });
+  try {
+    const { wrapper, services, openAgain } = setup();
+    const { result } = renderHook(() => useHome(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const top = () => shelf(result.current, 'top')!.cards.map((c) => c.item.id);
+    const today = top();
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    act(() =>
+      services.catalog.change((c) => void (c.items[0]!.tags = ['t']), 't'),
+    );
+    expect(top()).toEqual(today);
+    act(openAgain);
+    expect(top()).not.toEqual(today);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('useHome: the new first in the carousel, whatever its list; the unreleased on no shelf', async () => {
   const { wrapper, backend, services } = setup();
   // Аркейн («Топчик») с новым сезоном, Интерстеллар («Напотом») ещё не вышел.
