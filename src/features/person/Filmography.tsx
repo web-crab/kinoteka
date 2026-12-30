@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { KeyboardEventHandler, RefObject } from 'react';
 import { STAY } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { filmography } from '../../shared/domain/person';
@@ -60,6 +60,7 @@ export interface WorksRows {
   kindsRef: RefObject<HTMLDivElement | null>;
   orderRef: RefObject<HTMLDivElement | null>;
   chipsRef: RefObject<HTMLDivElement | null>;
+  onKeyDown: KeyboardEventHandler;
 }
 
 /**
@@ -99,6 +100,7 @@ export function Filmography(
     <section className={WORKS}>
       {tabs.length > 1 && <h3 className="sr-only">Фильмография</h3>}
       <div
+        onKeyDown={props.onKeyDown}
         className={cx(
           'lg:grid lg:grid-cols-[minmax(0,1fr)_auto]',
           bare && 'max-lg:flex max-lg:items-center max-lg:gap-3',

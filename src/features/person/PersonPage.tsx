@@ -207,7 +207,8 @@ export function PersonPage(props: PersonOnPage) {
   const order = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLDivElement>(null);
   // Ряды для пульта: ссылки, награды, профессии, типы с порядком, чипы. Сам браузер ленту наград
-  // двигал по 40 px, а с неё и с последней профессии уходил в карточки.
+  // двигал по 40 px, а с неё и с последней профессии уходил в карточки. Обработчик — на шапке и на
+  // рядах, не на странице: иначе каждое нажатие в карточках обмеряло бы все награды.
   const onKeyDown = (e: KeyboardEvent) => {
     const at = e.target;
     if (!(at instanceof HTMLElement)) return;
@@ -253,7 +254,7 @@ export function PersonPage(props: PersonOnPage) {
   return (
     <main aria-labelledby="person-name" className="page">
       <TabTitle name={base?.name} />
-      <div onKeyDown={onKeyDown} className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
+      <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
         <div className={WINDOW_HEADER}>
           {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
           {base ? (
@@ -261,7 +262,7 @@ export function PersonPage(props: PersonOnPage) {
           ) : (
             <WindowBlank />
           )}
-          <div ref={side} className={WINDOW_SIDE}>
+          <div ref={side} onKeyDown={onKeyDown} className={WINDOW_SIDE}>
             {/* На широком экране ссылки в углу: награды достают до низа фото. На узком они под
               именем, чтобы имя не переносилось. */}
             <WindowTitle
@@ -314,6 +315,7 @@ export function PersonPage(props: PersonOnPage) {
             kindsRef={kinds}
             orderRef={order}
             chipsRef={chips}
+            onKeyDown={onKeyDown}
           />
         )}
       </div>
