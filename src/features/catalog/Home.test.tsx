@@ -15,9 +15,10 @@ it('says «Напотом» is empty when it is, though the top has its shelf', 
     await screen.findByRole('region', { name: 'Из топ-250' }),
   ).toBeVisible();
   expect(hint()).toBeVisible();
-  // Положили с полки: страница под пальцем не сдвигается.
+  // Положили с полки: слов больше нет, а место их стоит, и страница под пальцем не сдвигается.
   await userEvent.click(screen.getAllByRole('button', { name: /Напотом/ })[0]!);
-  expect(hint()).toBeVisible();
+  expect(hint()).toBeInTheDocument();
+  expect(hint()).not.toBeVisible();
 });
 
 it('does not say so while «Напотом» holds a title, even too few for a shelf', async () => {

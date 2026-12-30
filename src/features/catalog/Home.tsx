@@ -37,6 +37,7 @@ function rows(e: KeyboardEvent, page: HTMLElement | null) {
 export function Home() {
   const { catalog } = useCatalog();
   const home = useHome();
+  const later = catalog.items.some((i) => i.status === 'later');
   const title = usePageFocus<HTMLHeadingElement>();
   const page = useRef<HTMLDivElement>(null);
   return (
@@ -51,7 +52,12 @@ export function Home() {
         </EmptyState>
       ) : (
         home.empty && (
-          <p className="m-0 mb-8 text-mauve-400">
+          <p
+            className="m-0 mb-8 text-mauve-400"
+            // Уже не пусто, а страница открыта прежняя: слова уходят, место их стоит — полки
+            // под пальцем не сдвигаются.
+            style={{ visibility: later ? 'hidden' : undefined }}
+          >
             В «Напотом» пусто: полки собираются из него. Положите туда то, что
             хотите посмотреть.
           </p>
