@@ -44,7 +44,7 @@ function Slide(props: {
       <TitleLink
         title={item}
         item={item}
-        className="absolute inset-0 flex scroll-mt-5 flex-col justify-end rounded-2xl p-4 pb-11 outline-none focus-visible:ring-3 focus-visible:ring-accent focus-visible:ring-inset lg:p-8 lg:pb-14"
+        className="absolute inset-0 flex scroll-mt-5 flex-col justify-end p-4 pb-11 outline-none lg:p-8 lg:pb-14"
       >
         <FrameWords card={card} badge={news?.badge}>
           {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}
@@ -147,8 +147,9 @@ export function Carousel(props: { cards: readonly Card[] }) {
           />
         ))}
       </div>
-      {/* Волосная линия, как у карточки (`CardFrame`): тёмный кадр не сливается со страницей. */}
-      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset" />
+      {/* Волосная линия, как у карточки (`CardFrame`): тёмный кадр не сливается со страницей. Она же
+          рамка фокуса: на самой ссылке её закрывала бы темнота под словами. */}
+      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset group-has-focus-visible/carousel:ring-2 group-has-focus-visible/carousel:ring-accent" />
       {count > 1 && (
         <>
           <span
