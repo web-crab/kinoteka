@@ -249,26 +249,26 @@ html[data-modal] {
    пятном, а длинная тень во весь кадр делала белое серым. Края всех слоёв — за кадром или уже
    прозрачны: на краю маски видеокарта при плотности экрана 1,25 (телевизор) оставляет черту. */
 .frame-dark,
-.frame-shade {
+.frame-shade::before {
   --dark: var(--color-mauve-950);
 }
 /* Телефон: слова во всю ширину, темнота снизу, выше них её почти нет. */
 .frame-shade::before {
+  /* Кривая без нуля в начале; ступени стоят поровну сами. Силу тени задаёт `opacity`. */
+  --curve:
+    color-mix(in srgb, var(--dark) 2%, transparent),
+    color-mix(in srgb, var(--dark) 10%, transparent),
+    color-mix(in srgb, var(--dark) 28%, transparent),
+    color-mix(in srgb, var(--dark) 50%, transparent),
+    color-mix(in srgb, var(--dark) 72%, transparent),
+    color-mix(in srgb, var(--dark) 90%, transparent),
+    color-mix(in srgb, var(--dark) 98%, transparent), var(--dark);
   content: '';
   position: absolute;
   z-index: -1;
   inset: calc(-150% - 80px) -100vw -90px -40px;
-  background: linear-gradient(
-    transparent,
-    color-mix(in srgb, var(--dark) 1%, transparent),
-    color-mix(in srgb, var(--dark) 9%, transparent),
-    color-mix(in srgb, var(--dark) 24%, transparent),
-    color-mix(in srgb, var(--dark) 44%, transparent),
-    color-mix(in srgb, var(--dark) 64%, transparent),
-    color-mix(in srgb, var(--dark) 79%, transparent),
-    color-mix(in srgb, var(--dark) 87%, transparent),
-    color-mix(in srgb, var(--dark) 88%, transparent)
-  );
+  background: linear-gradient(transparent, var(--curve));
+  opacity: 0.88;
 }
 @media (min-width: 1024px) {
   /* Глубина от угла: без неё за словами лежала бы ровная серая полка. */
@@ -289,29 +289,9 @@ html[data-modal] {
   /* Сама тень — шириной в слова: у короткого названия кадр чище, длинное читается всё. */
   .frame-shade::before {
     inset: -540px -37cqi -130px -60px;
-    background: linear-gradient(
-      to left,
-      transparent,
-      color-mix(in srgb, var(--dark) 1%, transparent) 6.75cqi,
-      color-mix(in srgb, var(--dark) 6%, transparent) 13.5cqi,
-      color-mix(in srgb, var(--dark) 16%, transparent) 20.25cqi,
-      color-mix(in srgb, var(--dark) 29%, transparent) 27cqi,
-      color-mix(in srgb, var(--dark) 42%, transparent) 33.75cqi,
-      color-mix(in srgb, var(--dark) 52%, transparent) 40.5cqi,
-      color-mix(in srgb, var(--dark) 57%, transparent) 47.25cqi,
-      color-mix(in srgb, var(--dark) 58%, transparent) 54cqi
-    );
-    mask-image: linear-gradient(
-      transparent 280px,
-      rgb(0 0 0 / 0.02) 322px,
-      rgb(0 0 0 / 0.1) 365px,
-      rgb(0 0 0 / 0.28) 408px,
-      rgb(0 0 0 / 0.5) 450px,
-      rgb(0 0 0 / 0.72) 492px,
-      rgb(0 0 0 / 0.9) 535px,
-      rgb(0 0 0 / 0.98) 578px,
-      #000 620px
-    );
+    background: linear-gradient(to left, transparent, var(--curve) 54cqi);
+    mask-image: linear-gradient(transparent 280px, var(--curve) 620px);
+    opacity: 0.58;
   }
 }
 /* Нажат сам баннер, а не кнопка: слова чуть подаются. */
