@@ -77,7 +77,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const { catalog } = useCatalog();
   const details = useTitleWindow(media, id);
   const trouble = useTrouble(details);
-  const data = details.data;
+  const { data, refetch } = details;
   const mine = itemOf(catalog, itemId);
   const [kept, setKept] = useState(mine);
   if (mine && mine !== kept) setKept(mine);
@@ -125,7 +125,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     card,
     data,
     trouble,
-    retry: () => void details.refetch(),
+    retry: () => void refetch(),
     parts,
     ready,
     coming: data?.episodes.length

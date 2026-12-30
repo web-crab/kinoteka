@@ -49,9 +49,9 @@ export const IN_CATALOG = 'catalog';
 export function usePerson(id: number, passed?: PersonRef): Person {
   const answer = usePersonWindow(id);
   const trouble = useTrouble(answer);
-  const retry = () => void answer.refetch();
+  const { data: p, refetch } = answer;
+  const retry = () => void refetch();
   const { catalog } = useCatalog();
-  const p = answer.data;
   if (!p) {
     return {
       person: undefined,
