@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useCatalog, useServices } from '../../app/context';
+import type { Services } from '../../app/services';
 import { useBack } from '../../app/pages';
 import {
   cleanTag,
@@ -9,6 +10,7 @@ import {
   deleteTag,
   findTag,
   renameTag,
+  returnTag,
 } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import type { Catalog } from '../../shared/domain/types';
@@ -16,6 +18,7 @@ import { plural } from '../../shared/domain/titleMeta';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
 import { cx } from '../../shared/lib/cx';
+import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { TagNameField } from '../../shared/ui/TagNameField';
 import { Dropdown, MENU_ITEM } from './Dropdown';
@@ -37,6 +40,23 @@ function fate(c: Catalog, tag: string, count: number): string {
   ].filter(Boolean);
   return parts.length ? `${parts.join(', ')}.` : 'С ним нет записей.';
 }
+
+/** «Вернуть» в тосте: тег `tag` из каталога `was`; с `into` его объединили. */
+const undo = (
+  services: Services,
+  was: Catalog,
+  tag: string,
+  into?: string,
+) => ({
+  label: 'Вернуть',
+  run: () => {
+    services.catalog.change(
+      returnTag(was, tag, into),
+      commitMessage.returnTag(tag),
+    );
+    services.notify(`Тег «${tagLabel(tag)}» вернулся`);
+  },
+});
 
 /**
  * Поле на месте названия, «Сохранить» — кнопка в нём, «Отмена» рядом. Имя другого тега
@@ -74,7 +94,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     }
     const same = findTag(catalog, name);
     const other = same === tag ? undefined : same;
-    // Объединение не вернуть: первое нажатие спрашивает, второе объединяет.
+    // Первое нажатие спрашивает, второе объединяет.
     if (other !== undefined && merge !== other) {
       setMerge(other);
       return;
@@ -84,6 +104,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
     // был бы адрес без тега.
     const stop = router.subscribe('onBeforeRouteMount', () => {
       stop();
+      const was = services.catalog.get().catalog;
       services.catalog.change(
         renameTag(tag, to),
         commitMessage.renameTag(tag, to),
@@ -91,6 +112,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       if (other !== undefined) {
         services.notify(
           `Тег «${tagLabel(tag)}» объединён с «${tagLabel(other)}»`,
+          undo(services, was, tag, other),
         );
       }
     });
@@ -130,11 +152,14 @@ function RenameForm(props: { tag: string; onDone(): void }) {
         save={merge === null ? 'Сохранить' : null}
         ready={Boolean(cleanTag(draft))}
       />
-      <p role="alert" className="w-full text-sm text-mauve-300 empty:hidden">
+      <p
+        role="alert"
+        className="w-full min-w-0 text-sm break-words text-mauve-300 empty:hidden"
+      >
         {merge !== null &&
           `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
             tagLists(catalog).find((f) => f.tag === merge)?.count ?? 0,
-          )}. Объединить их в один?`}
+          )}. Объединить? Имя «${tagLabel(tag)}» исчезнет.`}
       </p>
       {merge !== null && (
         <button
@@ -170,6 +195,11 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
       ref={ref}
       role="group"
       aria-label="Удалить тег"
+      // Стрелки пульта ходят только внутри вопроса: ↓ уводила бы под панель, на порядок.
+      onKeyDown={(e) => {
+        walk(e, [stops(ref.current, CHOICE)]);
+        if (e.key.startsWith('Arrow')) e.preventDefault();
+      }}
       className="fixed inset-x-0 bottom-0 z-30 rounded-t-[14px] bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:right-0 lg:mt-2 lg:w-[340px] lg:rounded-[14px] lg:pb-4"
     >
       <p className="font-semibold break-words">
@@ -187,11 +217,15 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
             // Сперва уходим, потом удаляем: на миг на экране был бы список без тега.
             const stop = router.subscribe('onResolved', () => {
               stop();
+              const was = services.catalog.get().catalog;
               services.catalog.change(
                 deleteTag(tag),
                 commitMessage.deleteTag(tag),
               );
-              services.notify(`Тег «${tagLabel(tag)}» удалён`);
+              services.notify(
+                `Тег «${tagLabel(tag)}» удалён`,
+                undo(services, was, tag),
+              );
             });
             back();
           }}

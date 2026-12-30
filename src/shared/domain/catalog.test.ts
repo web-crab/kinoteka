@@ -10,6 +10,7 @@ import {
   fix,
   kindOf,
   leaveList,
+  returnTag,
   returnToList,
   markSeen,
   moveTag,
@@ -379,6 +380,51 @@ describe('recipes', () => {
     const c: Catalog = { items: [{ ...matrix, status: 'watched' }], tags: [] };
     returnToList({ ...matrix, status: 'later' })(c);
     expect(c.items).toEqual([{ ...matrix, status: 'watched' }]);
+  });
+
+  it('returnTag undoes deleteTag: the place, the titles and those it alone held', () => {
+    const was: Catalog = {
+      items: [
+        { ...matrix, status: 'liked', tags: ['a', 'b', 'c'] },
+        { ...arcane, status: undefined, tags: ['b'] },
+      ],
+      tags: ['a', 'b', 'c'],
+    };
+    const c = structuredClone(was);
+    deleteTag('b')(c);
+    expect(c.items).toHaveLength(1);
+    returnTag(was, 'b')(c);
+    expect(c).toEqual(was);
+  });
+
+  it('returnTag undoes a merge; what was done since stays', () => {
+    const was: Catalog = {
+      items: [
+        { ...matrix, status: 'liked', tags: ['a'] },
+        { ...arcane, status: 'liked', tags: ['c', 'a'] },
+      ],
+      tags: ['a', 'b', 'c'],
+    };
+    const c = structuredClone(was);
+    renameTag('a', 'c')(c);
+    c.items[0]!.tags!.push('new');
+    c.tags.push('new');
+    returnTag(was, 'a', 'c')(c);
+    expect(c.tags).toEqual(['a', 'b', 'c', 'new']);
+    expect(c.items.map((i) => i.tags)).toEqual([
+      ['a', 'new'],
+      ['c', 'a'],
+    ]);
+  });
+
+  it('returnTag does not bring back a title removed since', () => {
+    const was: Catalog = {
+      items: [{ ...matrix, status: 'liked', tags: ['a'] }],
+      tags: ['a'],
+    };
+    const c: Catalog = { items: [], tags: [] };
+    returnTag(was, 'a')(c);
+    expect(c).toEqual({ items: [], tags: ['a'] });
   });
 
   it('leaveList leaves alone a title another device has put in another list', () => {

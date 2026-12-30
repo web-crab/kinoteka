@@ -28,12 +28,17 @@ export function ToastViewport(props: { sheetId?: string }) {
         visible ? 'opacity-100' : 'opacity-0',
       )}
     >
-      {active && toast ? <span key={toast.id}>{toast.text}</span> : null}
+      {active && toast ? (
+        <span key={toast.id} className="min-w-0 break-words">
+          {toast.text}
+        </span>
+      ) : null}
       {active && toast?.action && (
         <button
           type="button"
           // Кнопка пропадает сама, и фокус пропал бы с ней: пульт и Tab её обходят, как уголок
-          // карточки. На баннере похожего её заменяет второе нажатие «Напотом».
+          // карточки. На баннере похожего её заменяет второе нажатие «Напотом», а перед удалением и
+          // объединением тегов стоит вопрос.
           tabIndex={-1}
           // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
           inert={!visible}
