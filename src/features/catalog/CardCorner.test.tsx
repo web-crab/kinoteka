@@ -68,7 +68,8 @@ it(
     // Здесь TMDB считает «Форрест Гамп» мультфильмом, а жанры IMDb — фильмом.
     const tmdb = backend.tmdb(TEST_CFG)!;
     const real = tmdb.details.bind(tmdb);
-    vi.spyOn(tmdb, 'details').mockImplementation(async (media, id) => {
+    const details = vi.spyOn(tmdb, 'details');
+    details.mockImplementation(async (media, id) => {
       const answer = await real(media, id);
       return {
         ...answer,
@@ -85,6 +86,18 @@ it(
         kind: 'cartoon',
       }),
     );
+    // Убрали и вернули: запись прежняя, и TMDB о ней не спрашивают.
+    const was = itemOf(services, 'movie:13');
+    const corner = within(top).getByRole('button', {
+      name: later('Форрест Гамп'),
+    });
+    await user.click(corner);
+    expect(itemOf(services, 'movie:13')).toBeUndefined();
+    services.queryClient.removeQueries({ queryKey: ['tmdb', 'title'] });
+    details.mockClear();
+    await user.click(corner);
+    await waitFor(() => expect(itemOf(services, 'movie:13')).toEqual(was));
+    expect(details).not.toHaveBeenCalled();
     // О «Фильме № 1» TMDB не знает: он всё равно сохраняется, с типом своего топа.
     await user.click(
       within(top).getByRole('button', { name: later('Фильм № 1') }),

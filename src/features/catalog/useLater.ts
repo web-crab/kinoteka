@@ -53,13 +53,13 @@ export function useLater(card: Card) {
       );
       return;
     }
+    if (gone && !status) {
+      put(returnToList(gone));
+      return;
+    }
     setSaving(true);
     const kind = await kindToSave(card);
-    put(
-      gone && !status
-        ? returnToList(gone)
-        : setStatus(item, LATER.key, kind, new Date().toISOString()),
-    );
+    put(setStatus(item, LATER.key, kind, new Date().toISOString()));
     setSaving(false);
   };
   return { saved: status === 'later' || saving, toggle };
