@@ -76,10 +76,9 @@ export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
   return (
     <section
       aria-label={title}
-      className={cx(
-        !wide &&
-          'lg:ml-auto lg:w-[320px] lg:flex-none @min-[1400px]:ml-0 @min-[1400px]:w-[400px]',
-      )}
+      className={
+        wide ? undefined : 'lg:w-[320px] lg:flex-none @min-[1400px]:w-[400px]'
+      }
     >
       <h2 className={HEAD}>{title}</h2>
       <div

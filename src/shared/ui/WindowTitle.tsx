@@ -155,10 +155,7 @@ export function TopPlate(props: { top: TopRef }) {
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
-        {place}{' '}
-        <small className="text-[1em] font-medium text-mauve-300">
-          в топ-250
-        </small>
+        {place} <span className="font-medium text-mauve-300">в топ-250</span>
       </span>
       <span className="sr-only">{place}-е место в топ-250 IMDb</span>
     </Link>

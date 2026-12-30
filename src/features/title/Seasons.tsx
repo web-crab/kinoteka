@@ -54,7 +54,7 @@ export function Seasons(props: {
   };
   const shown = open ? seasons : seasons.slice(0, row);
   return (
-    <section aria-label="Сезоны" className="relative z-[3] mt-8">
+    <section aria-label="Сезоны" className="relative mt-8">
       <h2 className={SECTION_HEAD}>Сезоны</h2>
       <div ref={grid} id={id} className={SEASONS}>
         {shown.map((s) => {

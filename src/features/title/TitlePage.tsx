@@ -166,8 +166,8 @@ function Facts(props: {
   );
 }
 
-/** Раздел под шапкой; выше карточек: см. `WINDOW_HEADER`. */
-const PART = 'relative z-[3] mt-8';
+/** Раздел под шапкой. `relative` — выше кадра, который заходит под него. */
+const PART = 'relative mt-8';
 
 /**
  * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
@@ -237,7 +237,7 @@ export function TitlePage(props: {
           // Нажали тот же список снова: снятие было лишним.
           !mine?.status && was?.status === s.key
             ? returnToList(was)
-            : setStatus(base, s.key, mine?.kind ?? base.kind, now()),
+            : setStatus(base, s.key, base.kind, now()),
           commitMessage.status(s.name, base.title),
         );
       }
@@ -270,7 +270,7 @@ export function TitlePage(props: {
     if (!base) return;
     const on = !followed;
     services.catalog.change(
-      setFollow(base, on, mine?.kind ?? base.kind, now()),
+      setFollow(base, on, base.kind, now()),
       commitMessage.follow(on, base.title),
     );
   };
@@ -394,7 +394,7 @@ export function TitlePage(props: {
         </div>
       </div>
 
-      {data && shown && (
+      {data && shown && base && card && (
         <div className={PAGE}>
           {/* Фильм: описание, справа награды. Сериал: описание коротко, сезоны, описание
               выбранного, награды рядом колонок. Описание сериала стоит и с выбранным сезоном:
@@ -406,7 +406,7 @@ export function TitlePage(props: {
               </div>
               <Seasons
                 seasons={data.seasons}
-                kind={mine?.kind ?? base?.kind ?? data.item.kind}
+                kind={base.kind}
                 chosen={chosen}
                 onChoose={(n) => props.onSeason?.(n)}
               />
@@ -415,24 +415,22 @@ export function TitlePage(props: {
                   <About text={season.overview} season={season.n} />
                 </div>
               )}
-              {card?.awards && (
+              {card.awards && (
                 <div className={PART}>
                   <AwardsPanel awards={card.awards} wide />
                 </div>
               )}
             </>
           ) : (
-            card && (
-              <div
-                className={cx(
-                  PART,
-                  'flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14',
-                )}
-              >
-                <About text={data.overview} />
-                <AwardsPanel awards={card.awards} />
-              </div>
-            )
+            <div
+              className={cx(
+                PART,
+                'flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14',
+              )}
+            >
+              <About text={data.overview} />
+              <AwardsPanel awards={card.awards} />
+            </div>
           )}
           <Stills media={media} id={id} stills={data.stills} />
           {shown.crew.length > 0 && (
