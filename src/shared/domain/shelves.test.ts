@@ -45,8 +45,18 @@ const listed = (cards: Card[]) =>
   [...cards].sort((a, b) => listedAt(b.item).localeCompare(listedAt(a.item)));
 /** Полгода спустя: всё с датой из января лежит в «Напотом» дольше двух недель. */
 const NOW = new Date('2026-07-01T12:00:00.000Z');
-const build = (later: Card[], unseen: Card[] = [], now = NOW) =>
-  shelves({ later: listed(later), unseen, now, chance: asMade, daily: asMade });
+/** Главная из названного; остальное — как обычно в этих тестах. */
+const made = (over: Partial<Parameters<typeof shelves>[0]>) =>
+  shelves({
+    later: [],
+    unseen: [],
+    now: NOW,
+    chance: asMade,
+    daily: asMade,
+    ...over,
+  });
+const build = (later: Card[], unseen: Card[] = []) =>
+  made({ later: listed(later), unseen });
 const find = (page: { shelves: Shelf[] }, key: string) =>
   page.shelves.find((s) => s.key === key);
 const ids = (cards: readonly Card[] | undefined) =>
@@ -62,14 +72,7 @@ const day = (d: number) =>
 
 /** То же, когда карусель занята новым: полке достаются все записи её списка. */
 const below = (later: Card[], unseen: Card[] = [], now = NOW) =>
-  shelves({
-    later: listed(later),
-    unseen,
-    fresh: many(5),
-    now,
-    chance: asMade,
-    daily: asMade,
-  });
+  made({ later: listed(later), unseen, fresh: many(5), now });
 /** Пять записей, которые займут «Недавно добавили»: на полгода позже остальных. */
 const newer = () => many(5, { updated: '2026-06-25T00:00:00.000Z' });
 
@@ -159,13 +162,7 @@ describe('the shelves of the home page', () => {
         (c) => c.item.id,
       ),
     );
-    const reversed = shelves({
-      later,
-      unseen: [],
-      now: NOW,
-      chance: (id) => -Number(id.split(':')[1]),
-      daily: asMade,
-    });
+    const reversed = made({ later, chance: (id) => -asMade(id) });
     expect(ids(reversed.carousel)).toEqual(
       [...later].reverse().map((c) => c.item.id),
     );
@@ -281,13 +278,7 @@ describe('the shelves of the home page', () => {
     );
     const unseen = [...many(30), ...many(3, { kind: 'series' })];
     const on = (daily: (id: string) => number) =>
-      shelves({
-        later: listed(later),
-        unseen,
-        now: NOW,
-        chance: asMade,
-        daily,
-      });
+      made({ later: listed(later), unseen, daily });
     const one = on(asMade);
     const other = on((id) => -asMade(id));
     for (const key of ['short', 'top']) {
@@ -330,14 +321,7 @@ describe('the shelves of the home page', () => {
       card({ kind: 'cartoon' }),
     ];
     const fresh = [card({ kind: 'series' }), card()];
-    const page = shelves({
-      later,
-      unseen: [],
-      fresh,
-      now: NOW,
-      chance: asMade,
-      daily: asMade,
-    });
+    const page = made({ later, fresh });
     expect(ids(page.carousel)).toEqual(
       ids([...fresh, later[0]!, later[1]!, later[3]!]),
     );
@@ -345,28 +329,14 @@ describe('the shelves of the home page', () => {
 
   it('seven new: the first five', () => {
     const fresh = many(7);
-    const page = shelves({
-      later: many(3),
-      unseen: [],
-      fresh,
-      now: NOW,
-      chance: asMade,
-      daily: asMade,
-    });
+    const page = made({ later: many(3), fresh });
     expect(ids(page.carousel)).toEqual(ids(fresh.slice(0, 5)));
   });
 
   it('a new title stands once: not in the random part, not on a shelf while the list has others', () => {
     const later = many(20, { minutes: 90 });
     const fresh = [later[0]!, later[1]!];
-    const page = shelves({
-      later,
-      unseen: [],
-      fresh,
-      now: NOW,
-      chance: asMade,
-      daily: asMade,
-    });
+    const page = made({ later, fresh });
     const all = [...page.carousel, ...page.shelves.flatMap((s) => s.cards)];
     for (const id of ids(fresh)!) {
       expect(ids(all)!.filter((i) => i === id)).toHaveLength(1);
@@ -377,14 +347,7 @@ describe('the shelves of the home page', () => {
     const later = many(2);
     const top = [card({ kind: 'series' }), ...many(5)];
     const fresh = [card()];
-    const page = shelves({
-      later,
-      unseen: top,
-      fresh,
-      now: NOW,
-      chance: asMade,
-      daily: asMade,
-    });
+    const page = made({ later, unseen: top, fresh });
     expect(page.carousel.map((c) => [c.item.id, c.why])).toEqual([
       [fresh[0]!.item.id, 'Вы ждали'],
       [later[0]!.item.id, 'Вы хотели посмотреть'],
@@ -397,14 +360,7 @@ describe('the shelves of the home page', () => {
 
   it('fewer than three in «Напотом», but something new: the carousel is there', () => {
     const fresh = [card({ kind: 'series' })];
-    const page = shelves({
-      later: [],
-      unseen: [],
-      fresh,
-      now: NOW,
-      chance: asMade,
-      daily: asMade,
-    });
+    const page = made({ fresh });
     expect(ids(page.carousel)).toEqual(ids(fresh));
   });
 });
