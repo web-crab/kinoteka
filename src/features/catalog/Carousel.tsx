@@ -31,13 +31,10 @@ function Slide(props: {
       {/* Не ленивый: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
           когда он выезжает. */}
       {frame && <FramePicture path={frame} first={props.first} />}
-      {/* Темно только там, где слова: слева внизу. Остальной кадр как есть. */}
-      <span className="absolute inset-0 bg-linear-to-t from-mauve-950/90 to-mauve-950/0 to-55%" />
-      <span className="absolute inset-0 bg-linear-to-r from-mauve-950/50 to-mauve-950/0 to-45%" />
       <TitleLink
         title={item}
         item={item}
-        className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
+        className="absolute inset-0 flex flex-col justify-end rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:p-8 lg:pb-14"
       >
         <FrameWords card={card} badge={news?.badge}>
           {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}

@@ -243,20 +243,21 @@ html[data-modal] {
   scrollbar-gutter: auto;
 }
 
-/* Темнота под словами баннера похожего (`SimilarLead`). Глаз замечает не её, а место, где она
-   кончается, поэтому гаснет она долго, по кривой без излома (smootherstep), и не темнее, чем
-   нужно словам на белом кадре. Короткий переход был виден пятном, а длинная тень во весь
-   кадр делала белое серым. Края всех слоёв — за баннером или уже прозрачны: на краю маски
-   видеокарта при плотности экрана 1,25 (телевизор) оставляет черту. */
-.lead {
+/* Темнота под словами на кадре: слайд карусели и баннер похожего (`OnFrame.tsx`). Глаз замечает
+   не её, а место, где она кончается, поэтому гаснет она долго, по кривой без излома
+   (smootherstep), и не темнее, чем нужно словам на белом кадре. Короткий переход был виден
+   пятном, а длинная тень во весь кадр делала белое серым. Края всех слоёв — за кадром или уже
+   прозрачны: на краю маски видеокарта при плотности экрана 1,25 (телевизор) оставляет черту. */
+.frame-dark,
+.frame-shade {
   --dark: var(--color-mauve-950);
 }
 /* Телефон: слова во всю ширину, темнота снизу, выше них её почти нет. */
-.lead-words::before {
+.frame-shade::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -150% -100vw -90px -40px;
+  inset: calc(-150% - 80px) -100vw -90px -40px;
   background: linear-gradient(
     transparent,
     color-mix(in srgb, var(--dark) 1%, transparent),
@@ -271,7 +272,7 @@ html[data-modal] {
 }
 @media (min-width: 1024px) {
   /* Глубина от угла: без неё за словами лежала бы ровная серая полка. */
-  .lead-dark {
+  .frame-dark {
     background: radial-gradient(
       ellipse 85% 180% at 0% 100%,
       color-mix(in srgb, var(--dark) 48%, transparent),
@@ -286,8 +287,8 @@ html[data-modal] {
     );
   }
   /* Сама тень — шириной в слова: у короткого названия кадр чище, длинное читается всё. */
-  .lead-words::before {
-    inset: -500px -37cqi -130px -60px;
+  .frame-shade::before {
+    inset: -540px -37cqi -130px -60px;
     background: linear-gradient(
       to left,
       transparent,
@@ -314,7 +315,7 @@ html[data-modal] {
   }
 }
 /* Нажат сам баннер, а не кнопка: слова чуть подаются. */
-.lead-link:active ~ * > .lead-words {
+.lead-link:active ~ * > .frame-words {
   scale: 0.985;
 }
 

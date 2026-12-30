@@ -46,8 +46,7 @@ function Later({ card }: { card: Card }) {
 
 /**
  * Лучшее из похожего баннером над списком, от фильтров не зависит. Вид — слайд карусели главной
- * с двумя кнопками (выбор пользователя 30.12.2026). Темнота своя (`lead-dark`, `lead-words` в
- * index.css): от полосы слайда во всю ширину белые кадры серели.
+ * с двумя кнопками (выбор пользователя 30.12.2026).
  */
 export function SimilarLead(props: { card: Card; backdrop: string }) {
   const { card, backdrop } = props;
@@ -58,7 +57,6 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
       className="lead group/frame relative mb-6 flex min-h-[340px] items-end overflow-hidden rounded-2xl bg-mauve-900 lg:mb-7 lg:min-h-[clamp(344px,26cqi,460px)]"
     >
       <FramePicture path={backdrop} first />
-      <span className="lead-dark absolute -inset-px" />
       {/* Ссылка — весь баннер. Она лежит под содержимым, а не вокруг него: кнопку внутрь ссылки
           класть нельзя. Содержимое нажатия пропускает, кнопки ловят свои. */}
       <TitleLink
@@ -70,12 +68,10 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
         {null}
       </TitleLink>
       <div className="pointer-events-none relative flex w-full flex-col items-start gap-4 p-4 lg:gap-[22px] lg:p-8">
-        <div className="lead-words relative isolate flex max-w-full origin-bottom-left flex-col gap-2.5 motion-safe:transition-[scale] lg:gap-3">
-          <FrameWords card={card} badge="Советуем" heading>
-            {card.years && <span className="flex-none">{card.years}</span>}
-            <span className="truncate">{card.more}</span>
-          </FrameWords>
-        </div>
+        <FrameWords card={card} badge="Советуем" heading>
+          {card.years && <span className="flex-none">{card.years}</span>}
+          <span className="truncate">{card.more}</span>
+        </FrameWords>
         {/* `relative` — поверх темноты за словами. */}
         <div className="relative flex w-full gap-2.5">
           <TitleLink
