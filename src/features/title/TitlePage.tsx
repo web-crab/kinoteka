@@ -343,7 +343,8 @@ export function TitlePage(props: {
           <div className={WINDOW_HEADER}>
             {/* Постер карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
             {base ? <HeadPoster item={base} /> : <WindowBlank />}
-            {/* Рядом с постером: название и сведения у верха, списки и теги у низа. */}
+            {/* Рядом с постером: название и сведения у верха, списки и теги у низа, а на
+                телевизоре, где постер выше слов, — сразу за оценкой. */}
             <div className={WINDOW_SIDE}>
               <WindowTitle
                 id="title-name"
@@ -381,7 +382,7 @@ export function TitlePage(props: {
                 </div>
               </div>
               {lists && (data || trouble) && (
-                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4">
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 @min-[1400px]:mt-0 @min-[1400px]:pt-6">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}
                   <span

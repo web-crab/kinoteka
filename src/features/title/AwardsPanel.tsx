@@ -1,28 +1,56 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useState } from 'react';
 import {
   AWARD_NAMES,
+  categoryLines,
   type Award,
   type Awards,
 } from '../../shared/domain/awards';
+import { plural } from '../../shared/domain/titleMeta';
 import { cx } from '../../shared/lib/cx';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { Laurels } from '../../shared/ui/Laurels';
 
+/** Столько самых важных категорий видно сразу. */
+const FIRST = 5;
+
 /**
- * Категории столбцом, каждая с новой строки. Взятая не раз (два актёра фильма) стоит один
- * раз, с тихим числом после имени, как счётчики на сайте.
+ * Категории столбцом, каждая с новой строки, важные первыми; взятая не раз — с тихим числом
+ * после имени, как счётчики на сайте. Длинный столбец свёрнут до первых пяти.
  */
 function Lines({ names }: { names: readonly string[] }) {
-  const times = new Map<string, number>();
-  for (const name of names) times.set(name, (times.get(name) ?? 0) + 1);
+  const [open, setOpen] = useState(false);
+  const lines = categoryLines(names);
+  // Ради одной строки кнопки нет: она заняла бы больше места, чем сама строка.
+  const long = lines.length > FIRST + 1;
+  const Chevron = open ? ChevronUp : ChevronDown;
   return (
-    <ul className="m-0 mt-0.5 list-none p-0 text-sm leading-snug text-mauve-200 @min-[1400px]:text-base @min-[1400px]:leading-snug">
-      {[...times].map(([name, n]) => (
-        <li key={name}>
-          {name}
-          {n > 1 && <span className="text-mauve-400"> {n}</span>}
-        </li>
-      ))}
-    </ul>
+    <div className="text-sm @min-[1400px]:text-base">
+      <ul className="m-0 mt-0.5 list-none p-0 leading-snug text-mauve-200">
+        {(long && !open ? lines.slice(0, FIRST) : lines).map((line) => (
+          <li key={line.name}>
+            {line.name}
+            {line.count > 1 && (
+              <span className="text-mauve-400"> {line.count}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {/* Во всю ширину, как «Дальше» у описания: узкую пульт проскакивал бы. */}
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 font-semibold text-mauve-300 hover:text-mauve-50"
+        >
+          {open
+            ? 'Свернуть'
+            : `Ещё ${plural(lines.length - FIRST, 'категория', 'категории', 'категорий')}`}
+          <Chevron size={18} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -45,7 +73,7 @@ function Prize({ award }: { award: Award }) {
 }
 
 /**
- * Награды рядом с описанием, таким же разделом, а под сезонами сериала (`wide`) — во всю ширину,
+ * Награды рядом с описанием (на телевизоре — сразу за ним, а не у края), таким же разделом, а под сезонами сериала (`wide`) — во всю ширину,
  * премии в ряд: только победы, а когда их нет ни в одной премии — «Номинации», с серыми ветвями. Всё — из памяти.
  */
 export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
@@ -56,7 +84,8 @@ export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
     <section
       aria-label={title}
       className={cx(
-        !wide && 'lg:ml-auto lg:w-[320px] lg:flex-none @min-[1400px]:w-[400px]',
+        !wide &&
+          'lg:ml-auto lg:w-[320px] lg:flex-none @min-[1400px]:ml-0 @min-[1400px]:w-[400px]',
       )}
     >
       <h3 className={HEAD}>{title}</h3>
