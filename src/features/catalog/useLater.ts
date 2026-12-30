@@ -7,7 +7,6 @@ import {
   setStatus,
 } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
-import type { Recipe } from '../../shared/domain/types';
 import { useSavedKind } from '../../shared/title';
 
 const LATER = statusInfo('later');
@@ -22,13 +21,6 @@ export function useLater(card: Card) {
   // Нажата сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
   const [saving, setSaving] = useState(false);
   const { item, status } = card;
-  const put = (recipe: Recipe) => {
-    services.catalog.change(
-      recipe,
-      commitMessage.status(LATER.name, item.title),
-    );
-    services.notify(`«${item.title}» → ${LATER.name}`);
-  };
   const toggle = async () => {
     if (saving) return;
     if (status === 'later') {
@@ -41,7 +33,11 @@ export function useLater(card: Card) {
     }
     setSaving(true);
     const kind = await kindToSave(card);
-    put(setStatus(item, LATER.key, kind, new Date().toISOString()));
+    services.catalog.change(
+      setStatus(item, LATER.key, kind, new Date().toISOString()),
+      commitMessage.status(LATER.name, item.title),
+    );
+    services.notify(`«${item.title}» → ${LATER.name}`);
     setSaving(false);
   };
   return { saved: status === 'later' || saving, toggle };
