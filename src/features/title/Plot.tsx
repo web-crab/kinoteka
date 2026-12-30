@@ -32,7 +32,7 @@ const takeFocus = (el: HTMLElement | null) => {
 
 /** Под указателем и под пальцем меняется цвет, а не `scale`: слова съехали бы с плашек. */
 const PLATE =
-  'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-[0.25em] before:bg-mauve-800 group-hover:before:bg-mauve-700 group-active:before:bg-mauve-700';
+  'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-sm before:bg-mauve-800 group-hover:before:bg-mauve-700 group-active:before:bg-mauve-700';
 
 /**
  * Сюжет закрашен, чтобы не выдать лишнего; нажатие его открывает. Вид «Маркер» — выбор

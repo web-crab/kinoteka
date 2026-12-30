@@ -251,7 +251,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             type="button"
             aria-label="Закрыть"
             onClick={close}
-            className="-mr-2.5 grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
+            className="-mr-2.5 grid size-10 flex-none place-items-center rounded-xl text-mauve-200 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform"
           >
             <X size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>

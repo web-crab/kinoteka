@@ -1,11 +1,24 @@
-/** Строка левой колонки под списками: «Ждётся» и «Топ-250». */
-export const SIDE_ROW =
-  'group flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-mauve-300 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform wide:h-[46px] wide:text-lg wide:current:bg-mauve-700';
+import { cx } from '../../shared/lib/cx';
+import { ACTION, COUNT } from '../../shared/ui/buttonClass';
 
-/** Счётчик строки левой колонки. На светлой открытой строке телевизора и он светлее. */
-export const SIDE_COUNT =
-  'text-sm text-mauve-400 wide:text-base wide:tabular-nums wide:group-current:text-mauve-300';
+/**
+ * Строка левой колонки под списками: «Ждётся» и «Топ-250». На телевизоре вся колонка по 44 px, а
+ * не 48, как кнопки страницы: с восемью тегами «Настройки» уходили бы под её край.
+ */
+export const SIDE_ROW = cx(
+  ACTION,
+  'group flex h-10 items-center gap-3 rounded-lg px-3 text-mauve-200 active:scale-[0.97] current:bg-mauve-800 current:text-mauve-50 not-current:hover:bg-mauve-800/60 motion-safe:transition-transform tv:h-11 tv:[&>svg]:size-5',
+);
 
-/** Ячейка нижней полосы телефона: списки и «Ждётся». */
+/** Счётчик справа в строке левой колонки. */
+export const SIDE_COUNT = cx(
+  COUNT,
+  'text-sm lg:group-current:text-mauve-400 tv:text-base',
+);
+
+/**
+ * Ячейка нижней полосы телефона: списки и «Ждётся». Слово мельче, чем на других кнопках: ячеек
+ * пять в ряд.
+ */
 export const BAR_TAB =
-  'group flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform';
+  'group flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium text-mauve-400 active:scale-[0.97] current:text-mauve-50 motion-safe:transition-transform';

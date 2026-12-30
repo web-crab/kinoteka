@@ -15,9 +15,9 @@ import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, stops } from '../../shared/lib/walk';
-import { menuClass } from '../../shared/ui/buttonClass';
+import { ACTION, MENU_ITEM, menuClass } from '../../shared/ui/buttonClass';
 import { FilterChips } from '../../shared/ui/FilterChips';
-import { Dropdown, MENU_ITEM } from './Dropdown';
+import { Dropdown } from './Dropdown';
 
 // Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
 
@@ -31,7 +31,7 @@ const iconClass = (open: boolean, chosen: boolean) =>
     chosen
       ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950'
       : open
-        ? 'max-lg:bg-mauve-700'
+        ? 'max-lg:bg-mauve-800'
         : 'max-lg:bg-mauve-900 max-lg:hover:bg-mauve-800',
   );
 
@@ -41,8 +41,10 @@ const iconClass = (open: boolean, chosen: boolean) =>
  * тегов: в конце ряда его не было видно, а с ним и того, что список сужен. Затемнение перед
  * словом (`RESET_SHADE`) касаний не ловит: сквозь него виден чип, и нажимают на него.
  */
-const RESET =
-  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:pointer-events-auto max-lg:pr-4 max-lg:pl-3.5 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:text-lg';
+const RESET = cx(
+  ACTION,
+  'inline-flex h-10 flex-none items-center whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:pointer-events-auto max-lg:pr-4 max-lg:pl-3.5 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-800/60 lg:active:scale-[0.97] motion-safe:transition-transform tv:h-12',
+);
 
 const RESET_SHADE =
   'flex-none max-lg:pointer-events-none max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-25% max-lg:pl-8.5 lg:contents';
@@ -79,7 +81,7 @@ export function OrderMenu(
             strokeWidth={2.2}
             aria-hidden="true"
             className={cx(
-              'flex-none text-mauve-400 @min-[1400px]:size-[19px]',
+              'flex-none text-mauve-400 tv:size-5',
               icon && 'max-lg:size-[18px] max-lg:text-inherit',
             )}
           />

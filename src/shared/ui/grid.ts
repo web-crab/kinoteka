@@ -26,11 +26,11 @@ export const GRID =
 
 /** Подпись карточки: название или имя. Растёт вместе с карточкой, на телевизоре тоже. */
 export const CARD_NAME =
-  'truncate text-sm leading-tight font-semibold @min-[1144px]:text-[15px] @min-[1400px]:text-lg';
+  'truncate text-sm leading-tight font-semibold text-mauve-50 @min-[1144px]:text-[15px] tv:text-lg';
 
 /** Строка под подписью карточки. */
 export const CARD_LINE =
-  'text-[13px] leading-tight text-mauve-400 @min-[1400px]:text-base';
+  'text-[13px] leading-tight text-mauve-400 tv:text-base';
 
 /** Столбцы людей и сезонов на широкой странице. */
 const WIDER =

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
+import { ACTION, COUNT } from './buttonClass';
 
 export interface TabItem {
   key: string;
@@ -15,8 +16,8 @@ export interface TabItem {
  *
  * Сам ряд не листается: где он может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`. У слова нет отступов, поэтому рамка фокуса нарисована шире
- * него (`before`), но не выше ряда: прокрутка её не срежет. На широкой странице — вровень с
- * названием карточки (`CARD_NAME`).
+ * него (`before`), но не выше ряда: прокрутка её не срежет. Слова жирнее, чем на кнопках: они
+ * стоят без плашки и держат весь ряд (решение пользователя 30.12.2026).
  */
 export function Tabs(props: {
   idPrefix: string;
@@ -33,10 +34,7 @@ export function Tabs(props: {
     <div
       role="tablist"
       aria-label={props.label}
-      className={cx(
-        'inline-flex gap-[18px] sm:gap-[26px] @min-[1400px]:gap-[31px]',
-        props.className,
-      )}
+      className={cx('inline-flex gap-5 sm:gap-6 tv:gap-8', props.className)}
     >
       {props.tabs.map((t) => (
         <button
@@ -47,7 +45,10 @@ export function Tabs(props: {
           aria-selected={t.key === props.value}
           aria-controls={`${props.idPrefix}-panel`}
           onClick={() => props.onChange(t.key)}
-          className="group relative inline-flex h-10 flex-none items-center gap-2 text-[15px] font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-[9px] not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:text-lg"
+          className={cx(
+            ACTION,
+            'group relative inline-flex h-10 flex-none items-center gap-2 font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-lg not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform tv:h-12',
+          )}
         >
           {t.name}
           {t.count !== undefined && (
@@ -55,7 +56,8 @@ export function Tabs(props: {
               {' '}
               <i
                 className={cx(
-                  'font-medium text-mauve-500 not-italic',
+                  COUNT,
+                  'not-italic',
                   !props.quiet && 'group-aria-selected:text-accent',
                 )}
               >

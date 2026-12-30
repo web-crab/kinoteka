@@ -4,6 +4,7 @@ import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
+import { ON_PICTURE_SHADOW } from '../../shared/ui/plate';
 import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { GOOD } from './PosterInfo';
@@ -61,8 +62,12 @@ export function FrameWords(props: {
   return (
     <div className="frame-words isolate flex max-w-full origin-bottom-left flex-col gap-2.5 self-start motion-safe:transition-[scale] lg:gap-3">
       {props.badge && (
-        // Тень легче, чем у плашек на постере: от той на светлом кадре вокруг метки было грязно.
-        <span className="self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 shadow-[0_1px_3px_rgb(0_0_0/0.22)] lg:px-3 lg:py-1 lg:text-sm @min-[1400px]:px-3.5 @min-[1400px]:text-base">
+        <span
+          className={cx(
+            ON_PICTURE_SHADOW,
+            'self-start rounded-full bg-accent px-2 py-1 text-xs font-semibold text-mauve-950 lg:px-3 lg:text-sm tv:text-lg',
+          )}
+        >
           {props.badge}
         </span>
       )}
@@ -76,7 +81,7 @@ export function FrameWords(props: {
         >
           {item.title}
         </Name>
-        <span className="flex items-center gap-2.5 text-sm text-mauve-100 lg:text-base @min-[1400px]:text-lg">
+        <span className="flex items-center gap-2.5 text-sm text-mauve-50 lg:text-base tv:text-xl">
           {typeof rating === 'number' && (
             <span className="inline-flex flex-none items-center gap-1 font-semibold tabular-nums">
               <Star
@@ -95,7 +100,7 @@ export function FrameWords(props: {
           {props.children}
         </span>
         {why && (
-          <span className="text-sm text-mauve-200 lg:text-base @min-[1400px]:text-lg">
+          <span className="text-sm text-mauve-200 lg:text-base tv:text-xl">
             {why}
           </span>
         )}

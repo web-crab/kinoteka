@@ -17,13 +17,13 @@ export function WaitRow() {
         size={18}
         strokeWidth={2.2}
         className={cx(
-          'flex-none wide:size-[22px]',
+          'flex-none',
           fresh > 0 ? 'text-accent' : 'text-mauve-400',
         )}
       />
       <span className="flex-1 truncate text-left">Ждётся</span>{' '}
       {fresh > 0 && (
-        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-mauve-950 tabular-nums wide:h-6 wide:min-w-6 wide:text-sm">
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-mauve-950 tabular-nums tv:h-6 tv:min-w-6 tv:text-sm">
           <span className="sr-only">новых: </span>
           {fresh}
         </span>

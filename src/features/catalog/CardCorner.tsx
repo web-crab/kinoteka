@@ -2,23 +2,18 @@ import { Bookmark } from 'lucide-react';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
+import { ON_PICTURE_EDGE, ON_PICTURE_SHADOW } from '../../shared/ui/plate';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { useLater } from './useLater';
 
-/** Тень того, что лежит на постере: плашек и уголка. */
-export const ON_POSTER_SHADOW = 'shadow-[0_2px_8px_rgb(0_0_0/0.45)]';
-
-/** Светлый, едва заметный край внутри тёмной плашки: так её видно на тёмном постере. */
-export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/8 ring-inset';
-
 /**
- * Квадрат в правом верхнем углу постера: левый нижний угол скруглён как у плашки, правый
- * верхний — как у постера (светлый край внутри идёт по его дуге). 34 px: значок стоит на
+ * Квадрат в правом верхнем углу постера: левый нижний угол скруглён как у постера, правый
+ * верхний — тоже (светлый край внутри идёт по его дуге). 36 px: значок стоит на
  * строке цифр оценки и так же далеко от угла. На широкой странице 44 px, вслед за плашками.
  */
 const CORNER = cx(
-  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-tr-xl rounded-bl-[11px] @min-[1400px]:size-11 @min-[1400px]:rounded-bl-[14px] @min-[1400px]:[&>svg]:size-[23px]',
-  ON_POSTER_SHADOW,
+  'absolute top-0 right-0 grid size-9 place-items-center rounded-tr-xl rounded-bl-xl tv:size-11 tv:[&>svg]:size-6',
+  ON_PICTURE_SHADOW,
 );
 
 const LATER = statusInfo('later');
@@ -52,11 +47,11 @@ export function CardCorner(props: { card: Card }) {
           onClick={toggle}
           className={cx(
             CORNER,
-            // Палец промахнулся бы мимо 34 px и открыл страницу: касание ловит 44.
-            'pointer-events-auto origin-top-right pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 motion-safe:transition-transform active:scale-95',
+            // Палец промахнулся бы мимо 36 px и открыл страницу: касание ловит 44.
+            'pointer-events-auto origin-top-right pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 motion-safe:transition-transform active:scale-[0.94]',
             saved
               ? 'text-mauve-950'
-              : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
+              : cx('bg-mauve-950/85 text-mauve-50', ON_PICTURE_EDGE),
           )}
           style={saved ? { background: LATER.color } : undefined}
         >

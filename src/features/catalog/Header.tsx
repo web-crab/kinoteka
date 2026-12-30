@@ -41,7 +41,7 @@ export function Header() {
     // встала бы внутрь неё.
     <header
       className={cx(
-        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/92 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden',
+        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/95 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-mauve-900/50 lg:px-3 lg:py-5 lg:before:hidden',
         full && 'max-lg:hidden',
       )}
     >
@@ -58,14 +58,14 @@ export function Header() {
               to="/"
               activeOptions={{ exact: true, includeSearch: false }}
               // Поля — под кольцо фокуса: оно внутри края и без них легло бы на буквы.
-              className="-mx-2 -my-1 inline-flex rounded-md px-2 py-1 text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
+              className="-mx-2 -my-1 inline-flex rounded-lg px-2 py-1 text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
             >
               <Logo />
             </Link>
             <Dice className="-my-2 max-lg:w-9 lg:ml-auto" />
           </div>
           {backend.mode === 'fake' && (
-            <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-mauve-300 lg:inline">
+            <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-mauve-200 lg:inline">
               Тестовые данные
             </span>
           )}
@@ -93,7 +93,7 @@ export function Header() {
         {DEV && (
           <button
             type="button"
-            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-mauve-400 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
+            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-mauve-400 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
             onClick={() => window.dispatchEvent(new Event(START))}
           >
             <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
@@ -105,7 +105,7 @@ export function Header() {
           aria-label="Настройки"
           className={cx(
             TAP,
-            'grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto wide:size-[46px] wide:[&>svg]:size-[22px]',
+            'grid size-10 flex-none place-items-center rounded-xl text-mauve-200 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto tv:size-11',
           )}
         >
           <Settings aria-hidden="true" size={20} />

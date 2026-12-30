@@ -19,9 +19,10 @@ import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
 import { cx } from '../../shared/lib/cx';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
-import { buttonClass } from '../../shared/ui/buttonClass';
+import { buttonClass, LOW, MENU_ITEM } from '../../shared/ui/buttonClass';
+import { RAISED } from '../../shared/ui/plate';
 import { TagNameField } from '../../shared/ui/TagNameField';
-import { Dropdown, MENU_ITEM } from './Dropdown';
+import { Dropdown } from './Dropdown';
 import { PlaceTitle } from './PlaceTitle';
 
 const records = (n: number) => plural(n, 'запись', 'записи', 'записей');
@@ -122,7 +123,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       aria-label="Переименовать тег"
       // На компьютере поле выше названия и выступает из его строки, как «⋯»: страница
       // под ним не сдвигается.
-      className="mb-5 flex flex-wrap items-start gap-2 lg:-mt-2 lg:mb-[13px]"
+      className="mb-5 flex flex-wrap items-start gap-2 lg:-mt-2 lg:mb-[13px] tv:mb-[9px]"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -147,7 +148,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       />
       <p
         role="alert"
-        className="w-full text-sm break-words text-mauve-300 empty:hidden"
+        className="w-full text-sm break-words text-mauve-200 tv:text-lg empty:hidden"
       >
         {merge !== null &&
           `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
@@ -155,17 +156,13 @@ function RenameForm(props: { tag: string; onDone(): void }) {
           )}. Объединить? Имя «${tagLabel(tag)}» исчезнет.`}
       </p>
       {merge !== null && (
-        <button
-          ref={yes}
-          type="submit"
-          className={buttonClass('primary', 'h-10!')}
-        >
+        <button ref={yes} type="submit" className={buttonClass('primary', LOW)}>
           Объединить
         </button>
       )}
       <button
         type="button"
-        className={buttonClass('ghost', 'h-10!')}
+        className={buttonClass('ghost', LOW)}
         onClick={onDone}
       >
         Отмена
@@ -193,16 +190,21 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
         walk(e, [stops(ref.current, CHOICE)]);
         if (e.key.startsWith('Arrow')) e.preventDefault();
       }}
-      className="fixed inset-x-0 bottom-0 z-30 rounded-t-[14px] bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:right-0 lg:mt-2 lg:w-[340px] lg:rounded-[14px] lg:pb-4"
+      className={cx(
+        RAISED,
+        'fixed inset-x-0 bottom-0 z-30 rounded-t-xl bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:mt-2 lg:w-[340px] lg:rounded-xl lg:pb-4 tv:w-[400px] tv:text-xl',
+      )}
     >
-      <p className="font-semibold break-words">
+      <p className="font-semibold break-words text-mauve-50">
         Удалить тег «{tagLabel(tag)}»?
       </p>
-      <p className="mt-1 text-sm text-mauve-400">{fate(catalog, tag, count)}</p>
+      <p className="mt-1 text-sm text-mauve-400 tv:text-lg">
+        {fate(catalog, tag, count)}
+      </p>
       <div className="mt-3.5 flex gap-2">
         <button
           type="button"
-          className={buttonClass('primary', 'bg-red-400!')}
+          className={buttonClass('remove')}
           onClick={() => {
             // Вопрос закрыт сразу: второе нажатие увело бы ещё на шаг, а на «Вперёд» он стоял
             // бы снова.
@@ -287,7 +289,7 @@ export function ListTitle(props: {
       className="relative mb-5 flex items-start justify-between gap-3"
     >
       <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
-      <div className="-my-2 flex-none">
+      <div className="-my-2 flex-none tv:-my-3">
         <Dropdown
           name="Тег"
           label={
@@ -298,10 +300,10 @@ export function ListTitle(props: {
           }
           className={(open) =>
             cx(
-              'grid size-10 place-items-center rounded-xl active:scale-[0.97] motion-safe:transition-transform',
+              'grid size-10 place-items-center rounded-xl active:scale-[0.94] motion-safe:transition-transform tv:size-12',
               open
-                ? 'bg-mauve-700 text-mauve-50'
-                : 'bg-mauve-900 text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100',
+                ? 'bg-mauve-800 text-mauve-50'
+                : 'bg-mauve-900 text-mauve-200 hover:bg-mauve-800 hover:text-mauve-50',
             )
           }
         >
@@ -310,7 +312,7 @@ export function ListTitle(props: {
             className={cx(MENU_ITEM, 'text-mauve-200')}
             onClick={() => setDoing({ tag, what: 'rename' })}
           >
-            <Pencil size={17} strokeWidth={2.2} aria-hidden="true" />
+            <Pencil size={18} strokeWidth={2.2} aria-hidden="true" />
             Переименовать
           </button>
           <button
@@ -318,7 +320,7 @@ export function ListTitle(props: {
             className={cx(MENU_ITEM, 'text-red-400')}
             onClick={() => setDoing({ tag, what: 'delete' })}
           >
-            <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
+            <Trash2 size={18} strokeWidth={2.2} aria-hidden="true" />
             Удалить тег
           </button>
         </Dropdown>

@@ -34,7 +34,7 @@ export function MoreButton(props: {
         onClick={() => {
           if (!busy) props.onClick();
         }}
-        className={buttonClass('ghost', 'text-sm')}
+        className={buttonClass('ghost')}
       >
         <span className="grid place-items-center">
           <span

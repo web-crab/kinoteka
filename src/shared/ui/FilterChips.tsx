@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { cx } from '../lib/cx';
+import { ACTION } from './buttonClass';
 
 export interface FilterChip {
   key: string;
@@ -32,13 +33,16 @@ export function Chip(props: {
       title={chip.hint}
       disabled={chip.count === 0 && !chip.selected}
       onClick={props.onToggle}
-      className="group/chip inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[23px] first:pl-[18px] last:rounded-r-[23px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:px-[18px] @min-[1400px]:text-lg @min-[1400px]:first:pl-[21px] @min-[1400px]:last:pr-[21px]"
+      className={cx(
+        ACTION,
+        'group/chip inline-flex h-10 flex-none items-center rounded-sm bg-mauve-800 px-3.5 whitespace-nowrap text-mauve-200 first:rounded-l-3xl first:pl-4.5 last:rounded-r-3xl last:pr-4.5 enabled:not-aria-pressed:hover:bg-mauve-700 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:opacity-50 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform tv:h-12 tv:px-4.5 tv:first:pl-5.5 tv:last:pr-5.5',
+      )}
     >
       {chip.label}
       {props.counted && (
         <>
           {' '}
-          <span className="ml-[7px] font-medium text-mauve-400 tabular-nums group-disabled/chip:text-inherit group-aria-pressed/chip:text-mauve-600">
+          <span className="ml-2 font-medium text-mauve-400 tabular-nums group-aria-pressed/chip:text-mauve-600">
             {chip.count}
           </span>
         </>
@@ -52,11 +56,11 @@ export function Chip(props: {
  * и вместе закруглены; фильтр из одного варианта — отдельная пилюля. Выбранный чип
  * светлый, с тёмным текстом (`aria-pressed`).
  *
- * Чип, который ничего не найдёт (`count` 0), темнее остальных и не нажимается: ни наведения,
+ * Чип, который ничего не найдёт (`count` 0), бледнее остальных и не нажимается: ни наведения,
  * ни нажатия, пульт и Tab его обходят. Выбранный нажимается с любым числом, иначе его было
  * бы не снять.
  *
- * Круглые концы 23 px — под чип широкой страницы (46 px): у обычного, 40 px, браузер ужимает их сам.
+ * Круглые концы 24 px — под чип телевизора (48 px): у обычного, 40 px, браузер ужимает их сам.
  */
 export function FilterChips<G extends FilterChipGroup>({
   ref,

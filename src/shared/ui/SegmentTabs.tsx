@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cx } from '../lib/cx';
-import { SEGMENTS, segmentClass } from './buttonClass';
+import { COUNT, INK, SEGMENTS, segmentClass } from './buttonClass';
 import type { Tabs } from './Tabs';
 
 /**
@@ -14,13 +14,14 @@ type Props = ComponentProps<typeof Tabs>;
 
 const LOOKS = {
   frame: {
-    row: 'gap-0.5 rounded-xl border border-mauve-800 bg-mauve-950 p-0.5',
+    // Линия и поле вместе 4 px: ряд той же высоты, что у плашки.
+    row: 'gap-1 rounded-xl border border-mauve-800 bg-mauve-950 p-[3px]',
     on: 'bg-mauve-800 text-mauve-50',
-    count: 'text-mauve-300',
+    count: 'text-mauve-400',
   },
   pill: {
     row: SEGMENTS,
-    on: 'bg-mauve-100 text-mauve-950',
+    on: cx('bg-mauve-100', INK),
     count: 'text-mauve-600',
   },
 };
@@ -44,10 +45,7 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
             aria-selected={on}
             aria-controls={`${props.idPrefix}-panel`}
             onClick={() => props.onChange(t.key)}
-            className={segmentClass(
-              on,
-              cx('group gap-2 max-[480px]:text-[13px]', on && look.on),
-            )}
+            className={segmentClass(on, cx('group gap-2', on && look.on))}
           >
             {t.name}
             {t.count !== undefined && (
@@ -55,10 +53,10 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
                 {' '}
                 <i
                   className={cx(
-                    'font-medium not-italic',
+                    'not-italic',
                     on
-                      ? look.count
-                      : 'text-mauve-400 group-hover:text-mauve-300',
+                      ? cx('font-medium', look.count)
+                      : cx(COUNT, 'group-hover:text-mauve-400'),
                   )}
                 >
                   {t.count}

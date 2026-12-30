@@ -16,7 +16,7 @@ export function SkipToPage() {
     <button
       type="button"
       onClick={toPage}
-      className="sr-only rounded-xl bg-mauve-100 font-semibold text-mauve-950 focus:not-sr-only focus:px-4 focus:py-2.5 focus:fixed focus:top-3 focus:left-3 focus:z-20"
+      className="sr-only rounded-xl bg-mauve-100 text-[15px] font-semibold text-mauve-950 focus:not-sr-only focus:px-4 focus:py-2.5 focus:fixed focus:top-3 focus:left-3 focus:z-20"
     >
       К содержанию
     </button>

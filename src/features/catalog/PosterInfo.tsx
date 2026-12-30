@@ -3,22 +3,10 @@ import type { Awards } from '../../shared/domain/awards';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { Laurels } from '../../shared/ui/Laurels';
-import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
+import { PLATE } from '../../shared/ui/plate';
 
 /** С этой оценки звезда коралловая; ниже — серая. */
 export const GOOD = 7;
-
-/**
- * Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. На телефоне
- * поля уже: иначе в ряду полки место из трёх цифр уходило под уголок. На широкой странице, с
- * того же шага, что подпись карточки (`CARD_NAME`), — 28 и 22 px: с дивана оценка была самым
- * мелким на экране.
- */
-const CHIP = cx(
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-1.5 py-[3px] text-xs font-medium text-mauve-50 tabular-nums @min-[444px]:px-2 @min-[1400px]:gap-[5px] @min-[1400px]:px-2.5 @min-[1400px]:py-1 @min-[1400px]:text-[15px] @min-[1400px]:leading-5',
-  ON_POSTER_SHADOW,
-  ON_POSTER_EDGE,
-);
 
 /**
  * Награды в левом нижнем углу постера или фото: победы всех премий между лаврами или серым
@@ -30,8 +18,8 @@ export function AwardsChip(props: { awards: Awards }) {
     <span
       aria-hidden="true"
       className={cx(
-        'absolute bottom-1.5 left-1.5 z-[1] @min-[1400px]:bottom-2 @min-[1400px]:left-2',
-        CHIP,
+        'absolute bottom-1.5 left-1.5 z-[1] tv:bottom-2 tv:left-2',
+        PLATE,
       )}
     >
       <Laurels nomination={!won}>{count}</Laurels>
@@ -40,7 +28,7 @@ export function AwardsChip(props: { awards: Awards }) {
 }
 
 /**
- * Что лежит на постере карточки: слева вверху оценка (приглушённое «—», если записи нет в
+ * Что лежит на постере карточки (плашки — `PLATE`, их середина на линии значка уголка): слева вверху оценка (приглушённое «—», если записи нет в
  * памяти) и место среди 250 лучших своего типа (IMDb), справа вверху — уголок (`CardCorner`);
  * слева внизу награды (`AwardsChip`). Чтение с экрана слышит оценку, место и награды.
  */
@@ -63,14 +51,14 @@ export function PosterInfo(props: { card: Card }) {
         <span
           aria-hidden="true"
           className={cx(
-            'absolute top-1.5 left-1.5 z-[1] flex flex-wrap gap-1 @min-[1400px]:top-2 @min-[1400px]:left-2',
-            // Под уголок (34 px) заходит разве что пустое поле плашки, 6 px, но не цифра: в ряду
+            'absolute top-1.5 left-1.5 z-[1] flex flex-wrap gap-1 tv:top-2 tv:left-2',
+            // Под уголок (36 px) заходит разве что пустое поле плашки, 8 px, но не цифра: в ряду
             // полки на экране меньше 390 px место встаёт под оценку. Нет уголка — всегда в ряд.
             corner && 'right-7',
           )}
         >
           {rating !== undefined && (
-            <span className={CHIP}>
+            <span className={PLATE}>
               <Star
                 size="0.9em"
                 strokeWidth={1}
@@ -89,7 +77,7 @@ export function PosterInfo(props: { card: Card }) {
             </span>
           )}
           {top && (
-            <span className={CHIP}>
+            <span className={PLATE}>
               <Hash
                 size="0.9em"
                 strokeWidth={3}

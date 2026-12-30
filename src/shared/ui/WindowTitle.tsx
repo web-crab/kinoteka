@@ -32,7 +32,7 @@ export const WINDOW_SIDE =
  * тёмной части кадра: на светлом снегу слов не прочесть.
  */
 export const WINDOW_FACTS =
-  'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:flex-row lg:flex-wrap lg:max-w-[38rem] lg:items-baseline lg:gap-x-5 lg:gap-y-1 lg:text-base @min-[1400px]:max-w-[52rem] @min-[1400px]:text-lg';
+  'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:flex-row lg:flex-wrap lg:max-w-[38rem] lg:items-baseline lg:gap-x-5 lg:gap-y-1 lg:text-base tv:max-w-[52rem] tv:text-lg';
 
 /** Место постера или фото, пока их нет. */
 export function WindowBlank() {
@@ -72,8 +72,8 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
           Boolean(children) && 'absolute inset-0 overflow-hidden',
         )}
       >
-        <span className="my-0.5 h-5 w-[300px] max-w-full flex-none rounded-md bg-mauve-800" />
-        <span className="my-0.5 h-[15px] w-[240px] max-w-4/5 flex-none rounded-md bg-mauve-800 lg:h-[18px] @min-[1400px]:h-5" />
+        <span className="my-0.5 h-5 w-[300px] max-w-full flex-none rounded-sm bg-mauve-800" />
+        <span className="my-0.5 h-[15px] w-[240px] max-w-4/5 flex-none rounded-sm bg-mauve-800 lg:h-[18px] tv:h-5" />
       </div>
     </div>
   );
@@ -120,7 +120,9 @@ export function WindowTrouble(props: {
   }
   return (
     <div className="flex flex-col items-start pt-1">
-      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">{title}</p>
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200 tv:text-[22px]">
+        {title}
+      </p>
       {wayOut}
     </div>
   );
@@ -148,12 +150,12 @@ export function TopPlate(props: { top: TopRef }) {
       search={kindSearch(kind)}
       hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
-      className={cx(CHIP, 'whitespace-nowrap tabular-nums')}
+      className={cx(CHIP, 'text-mauve-50! whitespace-nowrap tabular-nums')}
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
         {place}{' '}
-        <span className="font-medium text-mauve-300">
+        <span className="text-mauve-200">
           <span className="sm:hidden">в топ-250</span>
           <span className="max-sm:hidden">{where}</span>
         </span>
@@ -198,7 +200,7 @@ export function WindowTitle(props: {
             <span className="sr-only">Загружается</span>
             <span
               aria-hidden="true"
-              className="my-[0.14em] block h-[0.8em] w-[7em] max-w-full rounded-md bg-mauve-800 motion-safe:animate-pulse"
+              className="my-[0.14em] block h-[0.8em] w-[7em] max-w-full rounded-sm bg-mauve-800 motion-safe:animate-pulse"
             />
           </>
         )}

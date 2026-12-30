@@ -1,5 +1,6 @@
 import { useServices } from '../../app/context';
 import { cx } from '../lib/cx';
+import { ACTION, INK } from './buttonClass';
 import { useStore } from '../store/store';
 import { sheetStack } from './layers';
 
@@ -20,11 +21,11 @@ export function ToastViewport(props: { sheetId?: string }) {
       role="status"
       data-visible={visible}
       className={cx(
-        'pointer-events-none fixed left-1/2 z-[102] flex w-max max-w-[90vw] items-center gap-4 -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 transition-opacity duration-200 motion-reduce:transition-none',
+        'pointer-events-none fixed left-1/2 z-[102] flex w-max max-w-[90vw] items-center gap-4 -translate-x-1/2 rounded-xl bg-mauve-100 px-4 py-2.5 text-sm font-medium text-mauve-950 tv:px-5 tv:text-lg transition-opacity duration-200 motion-reduce:transition-none',
         // На телефоне — над нижней полосой каталога; лист эту полосу закрывает.
         props.sheetId
           ? 'bottom-[calc(20px+env(safe-area-inset-bottom))]'
-          : 'bottom-[calc(70px+env(safe-area-inset-bottom))] lg:bottom-[calc(20px+env(safe-area-inset-bottom))]',
+          : 'bottom-[calc(68px+env(safe-area-inset-bottom))] lg:bottom-[calc(20px+env(safe-area-inset-bottom))]',
         visible ? 'opacity-100' : 'opacity-0',
       )}
     >
@@ -42,7 +43,11 @@ export function ToastViewport(props: { sheetId?: string }) {
           // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
           inert={!visible}
           onClick={toast.undo}
-          className="pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-r-xl px-4 font-semibold underline underline-offset-4 hover:bg-mauve-200 active:opacity-70 motion-safe:transition-opacity"
+          className={cx(
+            ACTION,
+            INK,
+            'pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-r-xl px-4 underline underline-offset-4 hover:bg-mauve-200 active:opacity-70 motion-safe:transition-opacity tv:-mr-5 tv:h-12 tv:px-5',
+          )}
         >
           Отменить
         </button>

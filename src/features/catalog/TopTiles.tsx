@@ -12,7 +12,7 @@ export function TopTiles() {
       <Link
         to="/top"
         search={readKind}
-        className="flex h-[54px] min-w-0 items-center gap-3 rounded-xl bg-mauve-900 px-3 text-left hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform sm:max-w-[300px]"
+        className="flex h-14 min-w-0 items-center gap-3 rounded-xl bg-mauve-900 px-3 text-left hover:bg-mauve-800 active:scale-[0.99] motion-safe:transition-transform sm:max-w-[300px] tv:h-16 tv:max-w-[360px]"
       >
         <Hash
           aria-hidden="true"
@@ -21,10 +21,10 @@ export function TopTiles() {
           className="flex-none text-accent"
         />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-[15px] leading-tight font-medium text-mauve-100">
+          <span className="truncate text-[15px] leading-tight font-medium text-mauve-50 tv:text-lg">
             Топ-250
           </span>{' '}
-          <span className="truncate text-[13px] leading-tight text-mauve-400">
+          <span className="truncate text-[13px] leading-tight text-mauve-400 tv:text-base">
             IMDb
           </span>
         </span>

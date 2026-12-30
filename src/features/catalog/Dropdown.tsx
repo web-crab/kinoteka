@@ -5,11 +5,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { cx } from '../../shared/lib/cx';
 import { useFocusBack } from '../../shared/lib/useFocusBack';
-
-/** Пункт меню: строка 40 px со значком или галочкой; цвет текста — у самого пункта. */
-export const MENU_ITEM =
-  'flex h-10 flex-none items-center gap-3 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap hover:bg-mauve-800 active:scale-[0.98] motion-safe:transition-transform';
+import { RAISED } from '../../shared/ui/plate';
 
 /**
  * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под правым краем
@@ -110,7 +108,10 @@ export function Dropdown(props: {
               setOpen(false);
             }
           }}
-          className="fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-[14px] bg-mauve-900 p-1.5 pb-[max(6px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:mt-1.5 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-[14px] lg:pb-1.5"
+          className={cx(
+            RAISED,
+            'fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto rounded-t-xl bg-mauve-900 p-1 pb-[max(4px,env(safe-area-inset-bottom))] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:mt-2 lg:max-h-[420px] lg:min-w-[220px] lg:rounded-xl lg:pb-1',
+          )}
         >
           <p className="m-0 px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
             {props.name}

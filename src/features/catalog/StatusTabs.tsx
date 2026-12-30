@@ -19,7 +19,7 @@ export function StatusTabs() {
   return (
     <nav
       aria-label="Статусы"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mauve-800 bg-mauve-950/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mauve-800 bg-mauve-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:static lg:flex lg:flex-col lg:gap-0.5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
     >
       {STATUSES.map((s) => (
         <Link
@@ -31,18 +31,18 @@ export function StatusTabs() {
           style={{ '--status': s.color } as CSSProperties}
           className={cx(
             BAR_TAB,
-            'lg:h-10 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-[15px] lg:text-mauve-300 lg:current:bg-mauve-800 lg:not-current:hover:bg-mauve-800/60 wide:h-[46px] wide:text-lg wide:current:bg-mauve-700',
+            'lg:h-10 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-[15px] lg:text-mauve-200 lg:current:bg-mauve-800 lg:not-current:hover:bg-mauve-800/60 tv:h-11 tv:text-lg',
           )}
         >
           <StatusIcon
             status={s.key}
             size={22}
-            className="flex-none group-current:text-(--status) lg:size-[18px] lg:text-(--status) wide:size-[22px]"
+            className="flex-none group-current:text-(--status) lg:size-[18px] lg:text-(--status) tv:size-5"
           />
           <span className="max-w-full truncate lg:flex-1 lg:text-left">
             {s.name}
           </span>{' '}
-          <span className={cx('hidden lg:inline', SIDE_COUNT)}>
+          <span className={cx(SIDE_COUNT, 'hidden lg:inline')}>
             {counts[s.key]}
           </span>
         </Link>

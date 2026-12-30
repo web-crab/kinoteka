@@ -11,7 +11,7 @@ import {
 import { cx } from '../../shared/lib/cx';
 import { IN_CATALOG, type PersonTabView } from '../../shared/person';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import { SEGMENTS } from '../../shared/ui/buttonClass';
+import { COUNT, SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID } from '../../shared/ui/grid';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
@@ -33,17 +33,17 @@ const KINDS_GAP = 'mb-3 lg:mb-3.5';
 export function WorksBlank() {
   return (
     <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
-      <span className={cx(SEGMENTS, 'block h-10 w-64', JOBS_GAP)} />
+      <span className={cx(SEGMENTS, 'block h-11 w-64 tv:h-14', JOBS_GAP)} />
       <span
         className={cx(
-          'flex h-10 items-center justify-between @min-[1400px]:h-[46px]',
+          'flex h-10 items-center justify-between tv:h-12',
           KINDS_GAP,
         )}
       >
-        <span className="h-4 w-56 rounded-md bg-mauve-800" />
-        <span className="h-4 w-24 rounded-md bg-mauve-800 max-lg:hidden" />
+        <span className="h-4 w-56 rounded-sm bg-mauve-800" />
+        <span className="h-4 w-24 rounded-sm bg-mauve-800 max-lg:hidden" />
       </span>
-      <span className="mb-5 block h-10 w-80 max-w-full rounded-full bg-mauve-900 @min-[1400px]:h-[46px]" />
+      <span className="mb-5 block h-10 w-80 max-w-full rounded-full bg-mauve-900 tv:h-12" />
       <div className={GRID}>
         {Array.from({ length: 10 }, (_, i) => (
           <TitleCardBlank key={i} />
@@ -108,7 +108,7 @@ export function Filmography(
         <div
           ref={jobsRef}
           className={cx(
-            'flex min-h-10 max-w-full items-center overflow-x-auto [scrollbar-width:none]',
+            'flex min-h-11 max-w-full items-center overflow-x-auto [scrollbar-width:none]',
             bare ? 'max-lg:flex-1' : JOBS_GAP,
             kinds.length > 0 && 'lg:col-span-2',
           )}
@@ -123,8 +123,7 @@ export function Filmography(
             />
           ) : (
             <h2 className={cx('m-0', HEAD_TEXT)}>
-              Фильмография{' '}
-              <span className="text-mauve-500">{current.count}</span>
+              Фильмография <span className={COUNT}>{current.count}</span>
             </h2>
           )}
         </div>
@@ -158,8 +157,8 @@ export function Filmography(
             className={cx(
               'flex h-10 flex-none items-center',
               !bare && 'max-lg:-ml-3',
-              // Вровень с типами; без них порядок стоит у профессий, а они не растут.
-              kinds.length > 0 && '@min-[1400px]:h-[46px]',
+              // Вровень с типами или, без них, с профессиями.
+              kinds.length > 0 ? 'tv:h-12' : 'h-11 tv:h-14',
             )}
           >
             <OrderMenu

@@ -8,8 +8,8 @@ export function EmptyState(props: {
   action?: ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-[460px] px-4 py-12 text-center text-mauve-400">
-      <strong className="mb-2 block font-display text-xl leading-tight text-balance text-mauve-100">
+    <div className="mx-auto max-w-[460px] px-4 py-12 text-center text-mauve-400 tv:text-xl">
+      <strong className="mb-2 block font-display text-xl leading-tight text-balance text-mauve-50 tv:text-2xl">
         {props.title}
       </strong>
       <p className="m-0 text-balance">{props.children}</p>
