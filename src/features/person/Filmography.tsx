@@ -17,7 +17,7 @@ import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { KIND_ROW, KindTabs } from '../catalog/KindTabs';
-import { Filters, OrderMenu } from '../catalog/ListTools';
+import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
 import { TitleCardBlank } from '../catalog/TitleCard';
 
 /** Место фильмографии под шапкой: у заготовки то же. */
@@ -25,7 +25,6 @@ const WORKS = 'mt-8 lg:mt-10';
 /** Просветы под рядами над карточками, тоже общие с заготовкой. */
 const JOBS_GAP = 'mb-2';
 const KINDS_GAP = 'mb-3 lg:mb-3.5';
-const CHIPS_GAP = 'mb-4 lg:mb-5';
 
 /**
  * Место фильмографии, пока ответа TMDB нет: профессии, типы с порядком и чипы, под ними карточки,
@@ -39,12 +38,7 @@ export function WorksBlank() {
         <span className="h-4 w-56 rounded-md bg-mauve-800" />
         <span className="h-4 w-24 rounded-md bg-mauve-800 max-lg:hidden" />
       </span>
-      <span
-        className={cx(
-          'block h-10 w-80 max-w-full rounded-full bg-mauve-900',
-          CHIPS_GAP,
-        )}
-      />
+      <span className="mb-5 block h-10 w-80 max-w-full rounded-full bg-mauve-900" />
       <div className={GRID}>
         {Array.from({ length: 10 }, (_, i) => (
           <TitleCardBlank key={i} />
@@ -103,14 +97,14 @@ export function Filmography(
         onKeyDown={props.onKeyDown}
         className={cx(
           'lg:grid lg:grid-cols-[minmax(0,1fr)_auto]',
-          bare && 'max-lg:flex max-lg:items-center max-lg:gap-3',
+          bare && 'mb-3 max-lg:flex max-lg:items-center max-lg:gap-3',
         )}
       >
         <div
           ref={jobsRef}
           className={cx(
             'flex min-h-10 max-w-full items-center overflow-x-auto [scrollbar-width:none]',
-            bare ? 'mb-3 max-lg:flex-1' : JOBS_GAP,
+            bare ? 'max-lg:flex-1' : JOBS_GAP,
             kinds.length > 0 && 'lg:col-span-2',
           )}
         >
@@ -151,12 +145,7 @@ export function Filmography(
         <div
           className={cx(
             'lg:contents',
-            bare
-              ? 'mb-3'
-              : cx(
-                  '-mx-4 -mt-1 flex items-center gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none]',
-                  CHIPS_GAP,
-                ),
+            !bare && cx(CHIPS_ROW, 'mb-4 flex items-center gap-3'),
           )}
         >
           <div

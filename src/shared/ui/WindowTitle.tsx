@@ -1,3 +1,4 @@
+import { buttonClass } from './buttonClass';
 import { ArrowRight, Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -78,8 +79,7 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
 }
 
 /** Выход со страницы, которой нет: ссылка или «Повторить», 40 px. */
-const WAY_OUT =
-  'inline-flex h-10 items-center gap-2 rounded-xl bg-mauve-800/90 px-4 font-semibold text-mauve-100 no-underline hover:bg-mauve-700 active:scale-[0.98] motion-safe:transition-transform';
+const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');
 
 /**
  * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
