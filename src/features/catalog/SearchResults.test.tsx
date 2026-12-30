@@ -78,3 +78,12 @@ it('Enter moves the focus to the first card found', async () => {
   await user.keyboard('{Enter}');
   expect(first).toHaveFocus();
 });
+
+it('the type menu marks the chosen type with all own titles unfolded too', async () => {
+  const { user } = await renderApp({ path: '/search?q=а&kind=film&all=true' });
+  await user.click(await screen.findByRole('button', { name: 'Фильмы' }));
+  const menu = screen.getByRole('group', { name: 'Тип' });
+  expect(within(menu).getByRole('link', { current: 'page' })).toHaveTextContent(
+    'Фильмы',
+  );
+});

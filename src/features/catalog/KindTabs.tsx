@@ -95,6 +95,8 @@ export function KindMenu(
           search={props.search(key)}
           replace
           activeOptions={{ exact: true }}
+          // Роутер сверяет адрес целиком, а в нём бывает ещё «Все N» (`all`).
+          aria-current={key === now ? 'page' : undefined}
           className={cx(MENU_ITEM, 'text-mauve-200 current:text-accent')}
         >
           <span className="flex-1">{name}</span>
