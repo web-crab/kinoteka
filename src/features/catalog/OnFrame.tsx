@@ -19,8 +19,6 @@ export function FramePicture(props: {
   path: string;
   /** Самая большая картинка страницы. */
   first: boolean;
-  /** Поле баннера на телефоне почти квадратное: кадр 16:9 закрывает его, выходя за края. */
-  tall?: boolean;
 }) {
   const { backend } = useServices();
   const url = (size: ImageSize) => backend.imageUrl(props.path, size);
@@ -32,7 +30,7 @@ export function FramePicture(props: {
         // мылит. Кадр как он есть у TMDB (часто 3840 px, 20 МБ в памяти против 8) — только
         // экрану, где карусель шире 1920 точек: телевизору он ничего не добавляет.
         srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w, ${url('original')} 3840w`}
-        sizes={`(max-width: 1023px) ${props.tall ? 'max(100vw - 32px, 605px)' : 'calc(100vw - 32px)'}, calc(100vw - 300px)`}
+        sizes="(max-width: 1023px) calc(100vw - 32px), calc(100vw - 300px)"
         eager
         fetchPriority={props.first ? 'high' : undefined}
         fallback={null}
