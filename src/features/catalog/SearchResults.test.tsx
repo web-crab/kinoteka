@@ -100,3 +100,11 @@ it('the clear button empties the query and returns to the search page', async ()
     screen.getByRole('heading', { level: 2, name: 'Поиск' }),
   ).toBeVisible();
 });
+
+it('Enter moves the focus to the first card found', async () => {
+  const { user } = await renderApp();
+  await user.type(searchbox(), 'матрица');
+  const [first] = within(region('В коллекции')).getAllByRole('link');
+  await user.keyboard('{Enter}');
+  expect(first).toHaveFocus();
+});

@@ -11,7 +11,7 @@ import { MoreButton } from './MoreButton';
 import { PeopleGrid } from './PeopleGrid';
 import { NOTE } from '../../shared/ui/Block';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { NoKey } from '../../shared/ui/NoKey';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { SearchBlock } from './SearchBlock';
 import { TitleCard } from './TitleCard';
@@ -60,6 +60,16 @@ function OwnRow(props: { cards: readonly Card[]; all: boolean }) {
   );
 }
 
+/** Что нашлось, одной строкой для чтения с экрана: сама выдача меняется молча. */
+function heard(own: number, people: number, found: number) {
+  const parts = [
+    own && `в коллекции ${own}`,
+    people && `люди ${people}`,
+    found && `в каталоге ${found}`,
+  ].filter(Boolean);
+  return parts.length ? `Показано: ${parts.join(', ')}` : 'Ничего не нашлось';
+}
+
 /**
  * Сначала свои записи, один ряд; затем люди, которых нашёл TMDB, тоже один ряд; затем вся
  * выдача TMDB, свои записи среди неё, по двадцать: «Ещё» просит следующую страницу. Тип
@@ -83,13 +93,11 @@ export function SearchResults(props: {
     tmdb = null;
   } else if (!hasKey) {
     tmdb = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы искать по базе фильмов, добавьте ключ в настройках.
-      </EmptyState>
+      <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <SearchBlock title="В каталоге">
+      <SearchBlock title="В каталоге" stale={search.stale}>
         {found.length ? (
           <CatalogGrid cards={found} />
         ) : (
@@ -101,7 +109,7 @@ export function SearchResults(props: {
                 ? 'Ищу…'
                 : search.more
                   ? 'Пока ничего'
-                  : 'Пока ничего — продолжайте печатать.'}
+                  : 'Ничего не нашлось'}
             </p>
           )
         )}
@@ -125,11 +133,16 @@ export function SearchResults(props: {
         </SearchBlock>
       )}
       {people.length > 0 && (
-        <SearchBlock title="Люди">
+        <SearchBlock title="Люди" stale={search.stale}>
           <PeopleGrid people={people} row />
         </SearchBlock>
       )}
       {tmdb}
+      <p role="status" className="sr-only">
+        {current &&
+          !search.failed &&
+          heard(own.length, people.length, found.length)}
+      </p>
     </>
   );
 }

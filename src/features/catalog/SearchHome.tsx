@@ -3,7 +3,7 @@ import { useCards } from '../../shared/cards';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTrending } from '../../shared/trending';
 import { NOTE } from '../../shared/ui/Block';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { NoKey } from '../../shared/ui/NoKey';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
 import { SearchBlock } from './SearchBlock';
@@ -21,9 +21,7 @@ export function SearchHome(props: { kind: KindFilter }) {
   let trending = null;
   if (!hasKey) {
     trending = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы искать по базе фильмов, добавьте ключ в настройках.
-      </EmptyState>
+      <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
     );
   } else if (!pending) {
     trending = (

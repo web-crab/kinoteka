@@ -209,7 +209,7 @@ export function TagFilter() {
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
             <span className="lg:flex-1 lg:truncate">{tagLabel(f.tag)}</span>{' '}
-            <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+            <span className="tabular-nums opacity-80 lg:text-sm lg:text-mauve-400 lg:opacity-100">
               {f.count}
             </span>
           </Link>

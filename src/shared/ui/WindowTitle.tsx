@@ -6,7 +6,7 @@ import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
 import type { Trouble } from '../trouble';
-import { EmptyState } from './EmptyState';
+import { NoKey } from './NoKey';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
 import { titleSize } from './titleSize';
@@ -83,9 +83,7 @@ export function WindowTrouble(props: { trouble: Trouble }) {
   return (
     <div className="w-full lg:mt-2">
       {trouble === 'noKey' ? (
-        <EmptyState title="Нужен ключ TMDB">
-          Чтобы увидеть сведения, добавьте ключ в настройках.
-        </EmptyState>
+        <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>
       ) : (
         <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
       )}

@@ -230,3 +230,72 @@ it('a failed next page says so, keeps what has come and is asked again, not by i
   await waitFor(() => expect(result.current.found).toHaveLength(6));
   expect(result.current).toMatchObject({ failed: false, more: null });
 });
+
+it('typing on: what the shorter query found stays, stale, until the answer comes', async () => {
+  let arrive!: (answer: TmdbSearchResponse) => void;
+  const second = new Promise<TmdbSearchResponse>((done) => (arrive = done));
+  const ask = vi.fn<TmdbClient['search']>((q) =>
+    q === 'том' ? Promise.resolve(answer(1, 3, 6, 0, 1)) : second,
+  );
+  const { result, rerender } = renderHook(
+    ({ q }: { q: string }) => useSearch(q, 'all'),
+    { wrapper: setup({}, ask).wrapper, initialProps: { q: 'том' } },
+  );
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.stale).toBe(false);
+  const old = result.current.found;
+  rerender({ q: 'томм' });
+  const kept = {
+    current: false,
+    stale: true,
+    more: null,
+    loadingMore: false,
+    failed: false,
+  };
+  // И в паузу набора, и пока ответ в пути.
+  expect(result.current).toMatchObject(kept);
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  expect(result.current).toMatchObject(kept);
+  expect(result.current.found).toEqual(old);
+  expect(result.current.people).toHaveLength(1);
+  arrive(answer(2, 1, 5));
+  await waitFor(() => expect(result.current.current).toBe(true));
+  expect(result.current.stale).toBe(false);
+  expect(result.current.found.map((i) => i.id)).toContain('movie:2000');
+  expect(result.current.people).toEqual([]);
+});
+
+it('another query, not a longer or shorter one: nothing of the old answer stays', async () => {
+  const ask = vi.fn<TmdbClient['search']>((q) =>
+    q === 'том' ? Promise.resolve(answer(1, 1, 6)) : new Promise(() => {}),
+  );
+  const { result, rerender } = renderHook(
+    ({ q }: { q: string }) => useSearch(q, 'all'),
+    { wrapper: setup({}, ask).wrapper, initialProps: { q: 'том' } },
+  );
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  rerender({ q: 'джерри' });
+  expect(result.current).toMatchObject({ found: [], stale: false });
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  expect(result.current).toMatchObject({ found: [], stale: false });
+});
+
+it('a longer query that failed is asked again without the old results coming back', async () => {
+  const ask = vi
+    .fn<TmdbClient['search']>()
+    .mockResolvedValueOnce(answer(1, 1, 6))
+    .mockRejectedValueOnce(new Error('500'))
+    .mockReturnValue(new Promise(() => {}));
+  const { result, rerender } = renderHook(
+    ({ q }: { q: string }) => useSearch(q, 'all'),
+    { wrapper: setup({}, ask).wrapper, initialProps: { q: 'том' } },
+  );
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  rerender({ q: 'томм' });
+  await waitFor(() => expect(result.current.failed).toBe(true));
+  expect(result.current.found).toEqual([]);
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.loadingMore).toBe(true));
+  expect(result.current).toMatchObject({ found: [], stale: false });
+  expect(result.current.more).not.toBeNull();
+});

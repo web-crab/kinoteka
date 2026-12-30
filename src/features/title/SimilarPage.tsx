@@ -20,7 +20,7 @@ import { useSimilarList, type SimilarList } from '../../shared/similar';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useTitle } from '../../shared/title';
 import type { TitleWindow } from '../../shared/tmdb/window';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { NoKey } from '../../shared/ui/NoKey';
 import { NOTE } from '../../shared/ui/Block';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
@@ -127,11 +127,7 @@ export function SimilarPage(props: Page) {
   // страницы фильма они уже здесь (решение пользователя 28.12.2026).
   let body: ReactNode = null;
   if (trouble === 'noKey') {
-    body = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы увидеть похожие, добавьте ключ в настройках.
-      </EmptyState>
-    );
+    body = <NoKey>Чтобы увидеть похожие, добавьте ключ в настройках.</NoKey>;
   } else if (trouble) {
     body = <p className={NOTE}>{trouble.message}</p>;
   } else if (base && data) {

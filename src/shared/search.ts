@@ -31,6 +31,9 @@ const readPages = (data: InfiniteData<TmdbSearchResponse>) => ({
   pages: data.pages.length,
 });
 
+/** Запрос продолжают или стирают с конца: найденное по одному похоже на найденное по другому. */
+const continues = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
+
 const NOBODY: readonly PersonRef[] = [];
 
 function searchOptions(tmdb: TmdbClient | null, q: string) {
@@ -69,10 +72,12 @@ function searchOptions(tmdb: TmdbClient | null, q: string) {
 export interface Search {
   query: string;
   /**
-   * false, пока о найденном сказать нечего: идёт пауза набора, ответ TMDB в пути или в
+   * false, пока о самом запросе сказать нечего: идёт пауза набора, ответ TMDB в пути или в
    * прочитанном нет ничего этого типа, и поиск читает дальше.
    */
   current: boolean;
+  /** `found` и `people` — ещё от прежнего запроса, который продолжают: ответ на этот в пути. */
+  stale: boolean;
   /** Свои записи по запросу и типу. */
   own: readonly Item[];
   /**
@@ -107,10 +112,26 @@ export function useSearch(q: string, kd: KindFilter): Search {
   const waited = useDebounced(query, 350);
   const asked = known ? query : waited;
   const enabled = tmdb !== null && asked.length >= 2;
-  const answer = useInfiniteQuery(searchOptions(enabled ? tmdb : null, asked));
+  const answer = useInfiniteQuery({
+    ...searchOptions(enabled ? tmdb : null, asked),
+    // Пока ответа нет — прежняя выдача: иначе каждая буква стирала бы страницу.
+    placeholderData: (before, last) =>
+      continues(asked, last?.queryKey[2] ?? '') ? before : undefined,
+  });
   const settled = asked === query;
-  const data = settled && enabled ? answer.data : undefined;
-  const found = (data?.items ?? [])
+  const fresh = settled && !answer.isPlaceholderData;
+  const data = fresh && enabled ? answer.data : undefined;
+  // Упавший первый запрос Query начинает с чистого листа; что он уже падал, помнит счёт ошибок.
+  const again =
+    settled &&
+    (answer.isLoading || answer.isPlaceholderData) &&
+    answer.errorUpdateCount > 0;
+  const kept =
+    !fresh && enabled && !again && query.length >= 2 && continues(query, asked)
+      ? answer.data
+      : undefined;
+  const shown = data ?? kept;
+  const found = (shown?.items ?? [])
     .map((i) => itemOf(catalog, i.id) ?? i)
     .filter((i) => kindMatches(i, kd));
   const {
@@ -135,15 +156,14 @@ export function useSearch(q: string, kd: KindFilter): Search {
     enabled &&
     !isFetching &&
     (isFetchNextPageError || answer.isLoadingError);
-  // Упавший первый запрос Query начинает с чистого листа; что он уже падал, помнит счёт ошибок.
-  const again = settled && answer.isLoading && answer.errorUpdateCount > 0;
   const waiting = filling && !found.length;
   return {
     query,
-    current: settled && !(enabled && answer.isPending) && !waiting,
+    current: fresh && !(enabled && answer.isPending) && !waiting,
+    stale: kept !== undefined,
     own: searchCatalog(catalog.items, query, kd),
     found,
-    people: data?.people ?? NOBODY,
+    people: shown?.people ?? NOBODY,
     more:
       failed || again || (data && answer.hasNextPage && !waiting)
         ? () => void (data ? fetchNextPage(ONCE) : answer.refetch(ONCE))
