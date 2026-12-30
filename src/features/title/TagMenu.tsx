@@ -202,7 +202,8 @@ export function TagMenu(props: {
         >
           {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}
           {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 overflow-y-auto overscroll-y-contain">
+            // Телефон: поле нажатия последнего ряда (`TAP`) иначе прокручивало бы и короткий список.
+            <div className="flex flex-wrap gap-1.5 overflow-y-auto overscroll-y-contain max-lg:-mb-1 max-lg:pb-1">
               {tags.map((tag) => {
                 const on = mine.includes(tag);
                 return (
