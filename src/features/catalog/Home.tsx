@@ -1,20 +1,48 @@
+import { useRef, type KeyboardEvent } from 'react';
 import { useCatalog } from '../../app/context';
 import { visibleItems } from '../../shared/domain/filters';
 import { useHome } from '../../shared/home';
+import { usePageFocus } from '../../shared/lib/useFocusBack';
+import { stops, walk } from '../../shared/lib/walk';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { Carousel } from './Carousel';
+import { Carousel, SHOWN } from './Carousel';
 import { ShelfRow } from './Shelf';
+
+/**
+ * Ряды главной для пульта: слайд и карточки полок. Браузер вёл с карточки ↓ к названию
+ * следующей полки, далеко влево: оно ближе карточки под ней. Название — свой ряд только для
+ * ↑ с первой карточки, под которой оно и стоит.
+ */
+function rows(e: KeyboardEvent, page: HTMLElement | null) {
+  const at = document.activeElement;
+  const shelves = [...(page?.querySelectorAll('section:has(h3)') ?? [])];
+  return [
+    stops(page, SHOWN),
+    ...shelves.flatMap((shelf) => {
+      const name = stops(shelf, 'h3 a');
+      const cards = stops(shelf, 'h3 ~ div a');
+      const named = name[0] === at || (e.key === 'ArrowUp' && cards[0] === at);
+      return named ? [name, cards] : [cards];
+    }),
+  ].filter((row) => row.length);
+}
 
 /**
  * Главная, куда ведёт логотип: случайные записи каруселью, под ней «Напотом» полками,
  * готовые ответы на «что посмотреть», и топ-250 без своих записей. Типа у неё нет, тегов
- * среди полок тоже: они в колонке.
+ * среди полок тоже: они в колонке. Название есть только для чтения с экрана и пульта: с него он
+ * начинает, и первое ↓ приводит на слайд. На сам слайд фокус не ставим: карусель стояла бы.
  */
 export function Home() {
   const { catalog } = useCatalog();
   const home = useHome();
+  const title = usePageFocus<HTMLHeadingElement>();
+  const page = useRef<HTMLDivElement>(null);
   return (
-    <>
+    <div ref={page} onKeyDown={(e) => walk(e, rows(e, page.current))}>
+      <h2 ref={title} tabIndex={-1} className="sr-only outline-none">
+        Главная
+      </h2>
       {!catalog.items.length ? (
         <EmptyState title="Кинотека пуста">
           Начните печатать название в поиске сверху, выберите фильм и список, в
@@ -40,6 +68,6 @@ export function Home() {
           />
         ))}
       </div>
-    </>
+    </div>
   );
 }

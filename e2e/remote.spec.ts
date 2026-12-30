@@ -185,3 +185,70 @@ test('the remote goes from the opened reviews down into them and reads one witho
   }
   await expect(more).toBeFocused();
 });
+
+test('the remote starts the home page at the carousel and turns its titles with ← and →', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('');
+  await login(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const carousel = page.getByRole('region', { name: 'Наугад' });
+  const shown = carousel.locator('div:not([inert]) > a');
+  await expect(shown).toHaveCount(1);
+  const names = await carousel.locator('div > a').allTextContents();
+
+  await press('ArrowDown');
+  await expect(shown).toBeFocused();
+  // Фокус едет вместе со слайдом и не пропадает с ушедшим.
+  await press('ArrowRight');
+  await expect(shown).toHaveText(names[1]!);
+  await expect(shown).toBeFocused();
+  await press('ArrowRight');
+  await expect(shown).toHaveText(names[2]!);
+  await expect(shown).toBeFocused();
+  await press('ArrowLeft');
+  await expect(shown).toHaveText(names[1]!);
+  await press('ArrowLeft');
+  await expect(shown).toHaveText(names[0]!);
+  await expect(shown).toBeFocused();
+  // С первого ← уводит в левую колонку, а не к последнему.
+  await press('ArrowLeft');
+  await expect(page.getByRole('main').locator(':focus')).toHaveCount(0);
+  await expect(page.locator('a:focus, button:focus')).toHaveCount(1);
+  await expect(shown).toHaveText(names[0]!);
+});
+
+test('the remote walks the shelves of the home page card to card; a shelf’s name is above its first card', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('');
+  await login(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const shelves = page.getByRole('main').locator('section:has(h3)');
+  const card = (shelf: number, at: number) =>
+    shelves.nth(shelf).locator('h3 ~ div a').nth(at);
+  const slide = page
+    .getByRole('region', { name: 'Наугад' })
+    .locator('div:not([inert]) > a');
+  await expect(card(1, 2)).toBeVisible();
+  const name = shelves.nth(0).locator('h3 a');
+
+  await card(0, 2).focus();
+  await press('ArrowDown');
+  await expect(card(1, 2)).toBeFocused();
+  await press('ArrowUp');
+  await expect(card(0, 2)).toBeFocused();
+  await press('ArrowUp');
+  await expect(slide).toBeFocused();
+  await press('ArrowDown');
+  await expect(card(0, 0)).toBeFocused();
+  await press('ArrowUp');
+  await expect(name).toBeFocused();
+  await press('ArrowDown');
+  await expect(card(0, 0)).toBeFocused();
+  await press('ArrowUp');
+  await press('ArrowUp');
+  await expect(slide).toBeFocused();
+});

@@ -5,6 +5,12 @@ import { HEAD_TEXT } from '../../shared/ui/Block';
 import { TitleCard } from './TitleCard';
 
 /**
+ * Пульт, придя на карточку снизу, видит и название её полки, а сверху — подпись с отступом:
+ * столько браузер оставляет у края экрана, прокручивая к фокусу.
+ */
+const ROOM = '[&_a]:scroll-mt-15 [&_a]:scroll-mb-6';
+
+/**
  * Карточка ряда по ширине страницы (`PAGE`, контейнер): на телефоне две с половиной, край
  * следующей говорит, что ряд продолжается; с ширины, где у сетки каталога пять столбцов
  * (`GRID`), пять карточек стоят её строкой, и листать нечего.
@@ -75,7 +81,7 @@ export function ShelfRow(props: {
           прокруткой; по бокам ряд уходит под края страницы. */}
       <div className="-mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] lg:-mx-6 lg:scroll-px-6 lg:px-6 @min-[444px]:gap-3 @min-[608px]:gap-4 @min-[904px]:gap-5 @min-[1144px]:gap-6 [&::-webkit-scrollbar]:hidden">
         {props.cards.map((card) => (
-          <div key={card.item.id} className={CARD}>
+          <div key={card.item.id} className={cx(CARD, ROOM)}>
             <TitleCard card={card} sizes={SIZES} dimSeen={props.dimSeen} />
           </div>
         ))}

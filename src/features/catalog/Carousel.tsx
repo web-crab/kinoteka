@@ -14,6 +14,9 @@ import { GOOD } from './PosterInfo';
 const ARROW =
   'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
+/** Ссылка записи, которая на виду: соседние слайды выключены. */
+export const SHOWN = '.carousel div:not([inert]) > a';
+
 /**
  * Слайд: кадр во всё поле, поверх него слева внизу название, оценка, главный жанр и длина. У
  * записи с новостью над названием плашка, а на месте жанра и длины — строка новости: высота
@@ -57,7 +60,7 @@ function Slide(props: {
       <TitleLink
         title={item}
         item={item}
-        className="absolute inset-0 flex flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
+        className="absolute inset-0 flex scroll-mt-5 flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
         {news?.badge && (
           <span
@@ -116,7 +119,8 @@ function Slide(props: {
  * вместе — ссылка на страницу записи. Слайды — ряд,
  * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
  * виду. Полоска стоит под указателем и с фокусом пульта внутри (`index.css`), не бежит у
- * тех, кто просил меньше движения. Пульт и Tab попадают на запись, не на стрелки.
+ * тех, кто просил меньше движения. Пульт и Tab попадают на запись, не на стрелки; ← и → на
+ * записи листают.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
@@ -127,6 +131,14 @@ export function Carousel(props: { cards: readonly Card[] }) {
   // Уходя, ставим новую: она побежит с начала, когда страницу покажут.
   const [bar, renew] = useState(0);
   useLayoutEffect(() => () => renew((n) => n + 1), []);
+  // Ушедший слайд выключен (`inert`), и фокус пульта пропал бы вместе с ним: он переходит на
+  // запись, которая теперь на виду.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (el?.contains(document.activeElement)) {
+      el.querySelector<HTMLElement>(SHOWN)?.focus({ preventScroll: true });
+    }
+  }, [now]);
   // TMDB спрашивают о записи на виду и следующей, а не о всех пяти сразу.
   const frames = useFrames(props.cards.slice(0, now + 2).map((c) => c.item));
   if (!count) return null;
@@ -146,6 +158,14 @@ export function Carousel(props: { cards: readonly Card[] }) {
     >
       <div
         ref={row}
+        // Пульт листает с самой записи; ← с первой решает браузер: там левая колонка.
+        onKeyDown={(e) => {
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          if (e.key === 'ArrowRight') go(now + 1);
+          else if (e.key === 'ArrowLeft' && now > 0) go(now - 1);
+          else return;
+          e.preventDefault();
+        }}
         className="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={(e) => {
           // Запись на виду меняется, когда ряд доехал, а не на полпути: пока слайды едут,
