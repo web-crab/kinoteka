@@ -50,7 +50,7 @@ export function usePerson(id: number, passed?: PersonRef): Person {
   const answer = usePersonWindow(id);
   const trouble = useTrouble(answer);
   const { data: p, refetch } = answer;
-  const retry = () => void refetch({ cancelRefetch: false });
+  const retry = () => void refetch();
   const { catalog } = useCatalog();
   if (!p) {
     return {

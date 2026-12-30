@@ -130,7 +130,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     card,
     data,
     trouble,
-    retry: () => void refetch({ cancelRefetch: false }),
+    retry: () => void refetch(),
     parts,
     ready,
     coming: data?.episodes.length
