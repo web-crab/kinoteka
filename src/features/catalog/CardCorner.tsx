@@ -14,10 +14,10 @@ export const ON_POSTER_EDGE = 'ring-1 ring-mauve-50/8 ring-inset';
 /**
  * Квадрат в правом верхнем углу постера: левый нижний угол скруглён как у плашки, правый
  * верхний — как у постера (светлый край внутри идёт по его дуге). 34 px: значок стоит на
- * строке цифр оценки и так же далеко от угла.
+ * строке цифр оценки и так же далеко от угла. На широкой странице 44 px, вслед за плашками.
  */
 const CORNER = cx(
-  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-tr-xl rounded-bl-[11px]',
+  'absolute top-0 right-0 grid size-[34px] place-items-center rounded-tr-xl rounded-bl-[11px] @min-[1400px]:size-11 @min-[1400px]:rounded-bl-[14px] @min-[1400px]:[&>svg]:size-[23px]',
   ON_POSTER_SHADOW,
 );
 

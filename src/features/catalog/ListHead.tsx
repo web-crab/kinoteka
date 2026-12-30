@@ -16,7 +16,8 @@ import { Filters, OrderMenu } from './ListTools';
 
 /**
  * Шапка над сеткой списка и топа: название, под ним вкладки типов и справа порядок, ниже
- * фильтры типа одним рядом, всегда на странице. У тега без записей — только название.
+ * фильтры типа одним рядом, всегда на странице. На телефоне порядок закреплён у правого края
+ * ряда типов, и поле ряда под него шире. У тега без записей — только название.
  */
 export function ListHead(props: {
   /** Начало `id` вкладок типа и их панели (`KindTabs`). */
@@ -56,11 +57,11 @@ export function ListHead(props: {
     <div onKeyDown={onKeyDown}>
       <div ref={title}>{props.title}</div>
       {!bare && (
-        <div className="mb-3.5 flex flex-wrap lg:flex-nowrap">
+        <div className="relative mb-2 lg:mb-3.5 lg:flex">
           <div
             ref={types}
             data-scroll-restoration-id={`kind-${props.row}`}
-            className={cx(KIND_ROW, 'w-[calc(100%+2rem)] flex-none lg:flex-1')}
+            className={cx(KIND_ROW, 'max-lg:pr-20 lg:flex-1')}
           >
             <KindTabs
               ids={props.ids}
@@ -72,11 +73,12 @@ export function ListHead(props: {
           </div>
           <div
             ref={tools}
-            className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
+            className="flex flex-none items-center max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:h-10 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pr-4 max-lg:pl-7"
           >
             <OrderMenu
               order={order}
               first={props.first}
+              round
               searchOf={(o) => withRefine(search, refine, o)}
             />
           </div>

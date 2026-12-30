@@ -26,6 +26,8 @@ export interface FilterChipGroup {
  * Чип, который ничего не найдёт (`count` 0), темнее остальных и не нажимается: ни наведения,
  * ни нажатия, пульт и Tab его обходят. Выбранный нажимается с любым числом, иначе его было
  * бы не снять.
+ *
+ * Круглые концы 23 px — под чип широкой страницы (46 px): у обычного, 40 px, браузер ужимает их сам.
  */
 export function FilterChips<G extends FilterChipGroup>({
   ref,
@@ -65,7 +67,7 @@ export function FilterChips<G extends FilterChipGroup>({
               title={chip.hint}
               disabled={chip.count === 0 && !chip.selected}
               onClick={() => props.onToggle(chip)}
-              className="inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform"
+              className="inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[23px] first:pl-[18px] last:rounded-r-[23px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:px-[18px] @min-[1400px]:text-lg @min-[1400px]:first:pl-[21px] @min-[1400px]:last:pr-[21px]"
             >
               {chip.label}
             </button>

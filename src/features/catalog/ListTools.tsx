@@ -23,10 +23,25 @@ import { Dropdown, MENU_ITEM } from './Dropdown';
 /** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
 const orderClass = (open: boolean) =>
   cx(
-    'relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-[5px] -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform',
+    'relative -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-[5px] @min-[1400px]:h-10 @min-[1400px]:text-lg',
     open
       ? 'bg-mauve-800 text-mauve-50'
       : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
+  );
+
+/**
+ * На телефоне у списка кнопка порядка — круг со значком, как «+» у тегов: слово закрывало бы
+ * треть ряда типов. Порядок не тот, в котором список пришёл, — круг светлый, как выбранный чип.
+ */
+const roundClass = (open: boolean, chosen: boolean) =>
+  cx(
+    'max-lg:mr-0 max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:px-0 max-lg:before:-inset-x-[5px]!',
+    chosen
+      ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950'
+      : cx(
+          'max-lg:text-mauve-100',
+          open ? 'max-lg:bg-mauve-700' : 'max-lg:bg-mauve-800',
+        ),
   );
 
 /**
@@ -35,7 +50,7 @@ const orderClass = (open: boolean) =>
  * тегов: в конце ряда его не было видно, а с ним и того, что список сужен.
  */
 const RESET =
-  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-25% max-lg:pr-4 max-lg:pl-12 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform';
+  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-25% max-lg:pr-4 max-lg:pl-12 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:text-lg';
 
 /** Что в адресе после выбора: ссылка на то же место, без шага истории. */
 interface ToSearch<T> {
@@ -50,9 +65,11 @@ export function OrderMenu(
     order: Order;
     /** Как зовётся порядок, в котором список пришёл, если не «Недавние». */
     first?: string;
+    /** На телефоне — круг со значком. */
+    round?: boolean;
   } & ToSearch<Order>,
 ) {
-  const { order } = props;
+  const { order, round } = props;
   // Топ пришёл лучшими вперёд: второго порядка с тем же именем в меню нет.
   const orders = ORDERS.filter(([, name]) => name !== props.first).map(
     ([o, name]) => [o, (o === 'recent' && props.first) || name] as const,
@@ -66,12 +83,19 @@ export function OrderMenu(
             size={16}
             strokeWidth={2.2}
             aria-hidden="true"
-            className="flex-none text-mauve-400"
+            className={cx(
+              'flex-none text-mauve-400 @min-[1400px]:size-[19px]',
+              round && 'max-lg:size-[18px] max-lg:text-inherit',
+            )}
           />
-          {orders.find(([o]) => o === order)?.[1]}
+          <span className={cx(round && 'max-lg:sr-only')}>
+            {orders.find(([o]) => o === order)?.[1]}
+          </span>
         </>
       }
-      className={orderClass}
+      className={(open) =>
+        cx(orderClass(open), round && roundClass(open, order !== 'recent'))
+      }
     >
       {orders.map(([o, name]) => (
         <Link

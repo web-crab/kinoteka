@@ -1,4 +1,4 @@
-/** Поле ряда с краю, px: ближе к краю показанное не стоит. */
+/** Поле ряда с краю, px: ближе к краю показанное не стоит. Справа — своё поле ряда: там бывает кнопка. */
 const EDGE = 16;
 
 /** Ряд, который листается вбок (`overflow-x-auto`), вокруг элемента. */
@@ -9,7 +9,8 @@ function beyond(el: Element, row: Element, cover: number): number {
   const at = el.getBoundingClientRect();
   const box = row.getBoundingClientRect();
   const left = at.left - box.left - EDGE;
-  const right = at.right - box.right + Math.max(EDGE, cover);
+  const pad = parseFloat(getComputedStyle(row).paddingRight) || EDGE;
+  const right = at.right - box.right + Math.max(pad, cover);
   return left < 0 ? left : Math.max(right, 0);
 }
 

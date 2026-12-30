@@ -78,7 +78,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
       >
         <div
           ref={tools}
-          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1"
+          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1 @min-[1400px]:h-[46px]"
         >
           <OrderMenu
             order={order}
