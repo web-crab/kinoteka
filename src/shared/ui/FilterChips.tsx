@@ -18,6 +18,35 @@ export interface FilterChipGroup {
   chips: readonly FilterChip[];
 }
 
+/** Один чип; последним и первым в своём ряду он скруглён. `number` — число тихо после слова. */
+export function Chip(props: {
+  chip: FilterChip;
+  number?: number;
+  onToggle(): void;
+}) {
+  const { chip, number } = props;
+  return (
+    <button
+      type="button"
+      aria-pressed={chip.selected}
+      title={chip.hint}
+      disabled={chip.count === 0 && !chip.selected}
+      onClick={props.onToggle}
+      className="group/chip inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[23px] first:pl-[18px] last:rounded-r-[23px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:px-[18px] @min-[1400px]:text-lg @min-[1400px]:first:pl-[21px] @min-[1400px]:last:pr-[21px]"
+    >
+      {chip.label}
+      {number !== undefined && (
+        <>
+          {' '}
+          <span className="ml-[7px] font-medium text-mauve-400 tabular-nums group-disabled/chip:text-inherit group-aria-pressed/chip:text-mauve-600">
+            {number}
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
 /**
  * Чипы фильтров. Группа — один фильтр («Тон», «Эпоха»): её чипы стоят в 2 px друг от друга
  * и вместе закруглены; фильтр из одного варианта — отдельная пилюля. Выбранный чип
@@ -60,17 +89,11 @@ export function FilterChips<G extends FilterChipGroup>({
           className="inline-flex flex-none gap-0.5"
         >
           {group.chips.map((chip) => (
-            <button
+            <Chip
               key={chip.key}
-              type="button"
-              aria-pressed={chip.selected}
-              title={chip.hint}
-              disabled={chip.count === 0 && !chip.selected}
-              onClick={() => props.onToggle(chip)}
-              className="inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[23px] first:pl-[18px] last:rounded-r-[23px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:px-[18px] @min-[1400px]:text-lg @min-[1400px]:first:pl-[21px] @min-[1400px]:last:pr-[21px]"
-            >
-              {chip.label}
-            </button>
+              chip={chip}
+              onToggle={() => props.onToggle(chip)}
+            />
           ))}
         </div>
       ))}

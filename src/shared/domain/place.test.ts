@@ -12,6 +12,7 @@ import {
   unfolds,
   withKind,
   withRefine,
+  withUnseen,
 } from './place';
 
 describe('a list in the address', () => {
@@ -121,6 +122,32 @@ describe('the top in the address', () => {
       }),
     ).toStrictEqual({ kind: 'film', tone: 'light', year: 'old', by: 'year' });
     expect(readTop({ best: true, by: 'score' })).toStrictEqual({});
+  });
+
+  it('«Не видел» stays with another type, filter and order, and a list knows nothing of it', () => {
+    const unseen = readTop({ kind: 'film', year: 'old', unseen: true });
+    expect(unseen).toStrictEqual({ kind: 'film', year: 'old', unseen: true });
+    expect(readTop({ unseen: 'yes' })).toStrictEqual({});
+    expect(readList({ kind: 'film', unseen: true })).toStrictEqual({
+      kind: 'film',
+    });
+    expect(withKind(unseen, 'series')).toStrictEqual({
+      kind: 'series',
+      unseen: true,
+    });
+    expect(withRefine(unseen, {}, 'year')).toStrictEqual({
+      kind: 'film',
+      by: 'year',
+      unseen: true,
+    });
+    expect(withUnseen(unseen, false)).toStrictEqual({
+      kind: 'film',
+      year: 'old',
+    });
+    expect(withUnseen({ by: 'year' }, true)).toStrictEqual({
+      by: 'year',
+      unseen: true,
+    });
   });
 });
 
