@@ -36,6 +36,7 @@ export function useLater(card: Card) {
     if (saving) return;
     if (status === 'later') {
       const button = e.currentTarget;
+      const y = button.getBoundingClientRect().top;
       const was = itemOf(services.catalog.get().catalog, item.id);
       flushSync(() =>
         services.catalog.change(
@@ -43,10 +44,12 @@ export function useLater(card: Card) {
           commitMessage.leave(LATER.name, item.title),
         ),
       );
-      // Промах возвращает второе нажатие. Но где показывают только своё, карточка ушла вместе с
-      // кнопкой, и под курсором уже соседняя: там вернуть можно из тоста.
-      const undo =
-        was && !button.isConnected ? () => put(returnToList(was)) : undefined;
+      // Промах возвращает второе нажатие, пока кнопка под курсором. Где показывают только своё,
+      // она ушла вместе с карточкой, а в поиске могла уехать вверх, на место пропавшей «В
+      // коллекции»: там вернуть можно из тоста.
+      const gone =
+        !button.isConnected || button.getBoundingClientRect().top !== y;
+      const undo = was && gone ? () => put(returnToList(was)) : undefined;
       services.notify(`«${item.title}» убрано из «${LATER.name}»`, undo);
       return;
     }
