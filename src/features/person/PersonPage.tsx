@@ -4,6 +4,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  type FocusEvent,
   type KeyboardEvent,
   type RefObject,
 } from 'react';
@@ -30,13 +31,24 @@ import {
   WindowTitle,
   WindowTrouble,
 } from '../../shared/ui/WindowTitle';
+import { Laurels } from '../../shared/ui/Laurels';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
 import { HeadPicture } from '../title/HeadPicture';
 import { AwardCard } from './AwardCard';
+import { EmptyChair } from './EmptyChair';
 import { Filmography, WorksBlank } from './Filmography';
 
-const NO_PERSON = 'Такого человека нет';
+const NO_PERSON = 'Здесь никого нет';
+
+/**
+ * Подводит ленту к карточке целиком: видную наполовину браузер при фокусе не двигает. Не для
+ * мыши: карточка уехала бы из-под нажатия.
+ */
+function toFullSight(e: FocusEvent) {
+  if (e.target.matches(':focus-visible'))
+    e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 
 /**
  * «Оскары», «Эмми» и «Глобусы» человека карточками в ленте; без них — ничего. На компьютере лента
@@ -57,22 +69,23 @@ function Awards(props: {
   const nominated = list.length - won;
   // Как у фильма: наград нет — раздел зовётся «Номинации».
   const title = won ? 'Награды' : 'Номинации';
-  const first = list.findIndex(({ award }) => award.work);
   return (
     <section
       aria-label={title}
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
-        {title} <span className="text-mauve-500">{won || nominated}</span>
+      <h3 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
+        <Laurels nomination={!won}>{won || nominated}</Laurels>
+        {title}
         {won > 0 && nominated > 0 && (
-          <span className="ml-3 text-sm font-medium text-mauve-400">
+          <span className="ml-1 text-sm font-medium text-mauve-400">
             {plural(nominated, 'номинация', 'номинации', 'номинаций')}
           </span>
         )}
       </h3>
       <ul
         ref={ref}
+        onFocus={toFullSight}
         className="-mr-4 flex list-none scroll-pr-14 gap-3 overflow-x-auto p-0 pr-14 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0"
       >
         {list.map(({ award: a, item }, i) => (
@@ -80,7 +93,7 @@ function Awards(props: {
             key={`${a.name}-${a.won}-${a.year}-${a.category}-${a.work?.media}-${a.work?.tmdb}`}
             award={a}
             item={item}
-            stop={i === first}
+            stop={i === 0}
           />
         ))}
       </ul>
@@ -195,7 +208,7 @@ export function PersonPage(props: PersonOnPage) {
   const onKeyDown = (e: KeyboardEvent) => {
     const at = e.target;
     if (!(at instanceof HTMLElement)) return;
-    const cards = stops(awards.current, 'a');
+    const cards = stops(awards.current, 'li > *');
     const links = stops(side.current, 'a').filter((a) => !cards.includes(a));
     const types = stops(kinds.current, CHOICE);
     // От порядка — только кнопка: ссылки его открытого меню висят под ней.
@@ -226,6 +239,7 @@ export function PersonPage(props: PersonOnPage) {
           <WindowTrouble
             trouble={trouble}
             missing={NO_PERSON}
+            picture={<EmptyChair />}
             onRetry={retry}
           />
         </div>

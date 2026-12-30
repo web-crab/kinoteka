@@ -6,8 +6,6 @@ import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
 import { isMissing, type Trouble } from '../trouble';
-import { Button } from './Button';
-import { buttonClass } from './buttonClass';
 import { EmptyState } from './EmptyState';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
@@ -87,6 +85,8 @@ export function WindowTrouble(props: {
   trouble: Trouble;
   /** Заголовок, когда такого номера нет. */
   missing: string;
+  /** Рисунок над словами, когда они вместо всей страницы. */
+  picture?: ReactNode;
   onRetry(): void;
 }) {
   const { trouble } = props;
@@ -99,27 +99,35 @@ export function WindowTrouble(props: {
       </EmptyState>
     );
   }
-  if (isMissing(trouble)) {
-    return (
-      <EmptyState
-        title={props.missing}
-        action={
-          <Link to="/" className={buttonClass('ghost')}>
-            На главную
-          </Link>
-        }
-      />
-    );
-  }
+  const missing = isMissing(trouble);
   return (
-    <EmptyState
-      title="Не загрузилось"
-      action={
-        <Button ref={retry} variant="ghost" onClick={props.onRetry}>
+    <div
+      className={cx(
+        'flex flex-col',
+        props.picture
+          ? 'items-center px-4 py-16 text-center lg:pt-[16vh]'
+          : 'items-start pt-1',
+      )}
+    >
+      {props.picture}
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">
+        {missing ? props.missing : 'Не загрузилось'}
+      </p>
+      {missing ? (
+        <Link to="/" className={CHIP}>
+          На главную
+        </Link>
+      ) : (
+        <button
+          ref={retry}
+          type="button"
+          className={CHIP}
+          onClick={props.onRetry}
+        >
           Повторить
-        </Button>
-      }
-    />
+        </button>
+      )}
+    </div>
   );
 }
 

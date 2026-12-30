@@ -28,7 +28,7 @@ it('a person opened from a card has their name before TMDB answers, and leaving 
 
 it('an address of nobody: says so and leads home', async () => {
   const { user, router } = await renderApp({ path: '/person/5' });
-  expect(await within(win()).findByText('Такого человека нет')).toBeVisible();
+  expect(await within(win()).findByText('Здесь никого нет')).toBeVisible();
   await user.click(within(win()).getByRole('link', { name: 'На главную' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });

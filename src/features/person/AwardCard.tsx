@@ -12,7 +12,8 @@ const inside = (category: string) =>
  * «Оскар», «Эмми» или «Глобус» человека: постер работы (из его же титров, иначе заглушка), награда и
  * год, категория до двух строк («Номинация: женская роль»), под ней название работы в одну: на
  * телефоне постер мал, и название на нём не прочесть.
- * Ссылка на работу, если у неё есть номер TMDB, иначе просто текст. На компьютере
+ * Ссылка на работу, если у неё есть номер TMDB, иначе просто текст, но стрелки останавливаются и
+ * на нём: иначе пульт не довёл бы ленту до такой карточки. На компьютере
  * карточка высотой с ленту: постер растёт вместе с ней, категория — до трёх строк.
  */
 export function AwardCard(props: {
@@ -67,6 +68,7 @@ export function AwardCard(props: {
       />
     </>
   );
+  const tabIndex = props.stop ? 0 : -1;
   const box =
     'flex w-[280px] flex-none gap-3 rounded-xl bg-mauve-900 p-2.5 text-left lg:w-auto';
   return (
@@ -75,13 +77,15 @@ export function AwardCard(props: {
         <TitleLink
           title={work}
           item={item}
-          tabIndex={props.stop ? undefined : -1}
+          tabIndex={tabIndex}
           className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
         >
           {body}
         </TitleLink>
       ) : (
-        <div className={box}>{body}</div>
+        <div tabIndex={tabIndex} className={box}>
+          {body}
+        </div>
       )}
     </li>
   );

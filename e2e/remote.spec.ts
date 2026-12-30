@@ -196,7 +196,9 @@ test("the remote walks a person's awards card by card, each in full sight, and g
   await login(page);
   const press = (key: string) => page.keyboard.press(key);
   const awards = page.getByRole('region', { name: 'Награды' });
-  const cards = awards.getByRole('link');
+  // У последней ссылки нет: TMDB её работы не знает. Стрелка доходит и до неё.
+  const cards = awards.locator('li > *');
+  await expect(cards.last()).not.toHaveAttribute('href');
   const count = await cards.count();
   expect(count).toBeGreaterThan(2);
   await cards.first().focus();
