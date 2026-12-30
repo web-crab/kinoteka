@@ -264,22 +264,11 @@ export function TitlePage(props: {
       ),
     );
   }, [fresh, mine, newsDay, services]);
-  // Нажатый выключатель может исчезнуть (выбор снят, следить не за чем) и унести с собой
-  // фокус: пульту некуда идти. Тогда он переходит на название.
-  const pressed = useRef(false);
-  useEffect(() => {
-    if (switchable || !pressed.current) return;
-    pressed.current = false;
-    if (document.activeElement === document.body) {
-      document.getElementById('title-name')?.focus({ preventScroll: true });
-    }
-  }, [switchable]);
   // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
   // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
   const follow = () => {
     if (!base) return;
     const on = !followed;
-    pressed.current = true;
     services.catalog.change(
       setFollow(base, on, mine?.kind ?? base.kind, now()),
       commitMessage.follow(on, base.title),
@@ -362,7 +351,7 @@ export function TitlePage(props: {
                 id="title-name"
                 title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
                 end={<Neighbours id={itemId} list={list} />}
-                loaded={Boolean(data)}
+                stage={`${Boolean(data)} ${switchable}`}
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
                   быть фокус пульта или палец. */}

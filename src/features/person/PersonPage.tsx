@@ -272,7 +272,7 @@ export function PersonPage(props: PersonOnPage) {
             <WindowTitle
               id="person-name"
               title={base?.name ?? 'Человек'}
-              loaded={Boolean(p)}
+              stage={Boolean(p)}
               end={
                 p && (
                   <Links links={p.links} className="hidden @min-[904px]:flex" />

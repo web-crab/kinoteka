@@ -6,13 +6,16 @@ export const focusLost = (): boolean =>
 
 /**
  * С чего пульт начинает открытую страницу: карточки, которой её открыли, на экране больше нет, и
- * потерянный фокус берёт её название (ему нужен `tabIndex={-1}`), а у упавшей — кнопка.
+ * потерянный фокус берёт её название (ему нужен `tabIndex={-1}`), а у упавшей — кнопка. И снова,
+ * когда меняется `stage`: с прежним могла исчезнуть кнопка под фокусом.
  */
-export function usePageFocus<T extends HTMLElement>(): RefObject<T | null> {
+export function usePageFocus<T extends HTMLElement>(
+  stage?: string | boolean,
+): RefObject<T | null> {
   const start = useRef<T>(null);
   useEffect(() => {
     if (focusLost()) start.current?.focus({ preventScroll: true });
-  }, []);
+  }, [stage]);
   return start;
 }
 

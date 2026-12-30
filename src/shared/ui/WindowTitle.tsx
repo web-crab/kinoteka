@@ -1,10 +1,10 @@
 import { Hash } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
-import { focusLost, usePageFocus } from '../lib/useFocusBack';
+import { usePageFocus } from '../lib/useFocusBack';
 import { isMissing, needsKey, type Trouble } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
 import { EmptyState } from './EmptyState';
@@ -175,14 +175,10 @@ export function WindowTitle(props: {
   id: string;
   title: string;
   end?: ReactNode;
-  /** Сведения есть: пришли после «Повторить» — кнопки больше нет, и её фокус берёт название. */
-  loaded: boolean;
+  /** Меняется, когда со страницы уходит кнопка («Повторить», «Следить»): её фокус берёт название. */
+  stage: string | boolean;
 }) {
-  const ref = usePageFocus<HTMLHeadingElement>();
-  const { loaded } = props;
-  useEffect(() => {
-    if (loaded && focusLost()) ref.current?.focus({ preventScroll: true });
-  }, [loaded, ref]);
+  const ref = usePageFocus<HTMLHeadingElement>(props.stage);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
       <h1
