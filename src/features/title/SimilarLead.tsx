@@ -56,7 +56,7 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
       aria-label={item.title}
       className="lead group/frame relative mb-6 flex min-h-[340px] items-end overflow-hidden rounded-2xl bg-mauve-900 lg:mb-7 lg:min-h-[clamp(344px,26cqi,460px)]"
     >
-      <FramePicture path={backdrop} first />
+      <FramePicture path={backdrop} first tall />
       {/* Ссылка — весь баннер. Она лежит под содержимым, а не вокруг него: кнопку внутрь ссылки
           класть нельзя. Содержимое нажатия пропускает, кнопки ловят свои. */}
       <TitleLink
