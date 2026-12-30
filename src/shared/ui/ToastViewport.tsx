@@ -32,6 +32,9 @@ export function ToastViewport(props: { sheetId?: string }) {
       {active && toast?.action && (
         <button
           type="button"
+          // Кнопка пропадает сама, и фокус пропал бы с ней: пульт и Tab её обходят, как уголок
+          // карточки. На баннере похожего её заменяет второе нажатие «Напотом».
+          tabIndex={-1}
           // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
           inert={!visible}
           onClick={toast.action.run}
