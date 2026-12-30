@@ -16,12 +16,12 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
   const oneSeason = props.episodes.every((e) => e.season === first.season);
   return (
     <section aria-label="Новые серии" className="relative mt-8">
-      <h3 className={HEAD}>
+      <h2 className={HEAD}>
         Новые серии
         {oneSeason && (
           <span className="text-mauve-400"> · {first.season} сезон</span>
         )}
-      </h3>
+      </h2>
       <ul className="m-0 max-w-[420px] list-none p-0">
         {props.episodes.map((e, i) => (
           <li

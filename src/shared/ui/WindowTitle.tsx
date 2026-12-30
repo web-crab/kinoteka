@@ -151,7 +151,7 @@ export function TopPlate(props: { top: TopRef }) {
  * Название в шапке фильма или имя человека: самое крупное на экране (`titleSize`), справа от него `end`. На
  * телефоне — строкой над постером, на компьютере — первым в колонке рядом с ним. Страницу
  * открыли карточкой — карточки на экране больше нет, и фокус берёт название: пульт начинает
- * отсюда.
+ * отсюда. Это `h1`, разделы под ним — `h2`: на телефоне логотипа с его `h1` на странице нет.
  */
 export function WindowTitle(props: {
   id: string;
@@ -171,7 +171,7 @@ export function WindowTitle(props: {
   }, [trouble, ref]);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
-      <h2
+      <h1
         ref={ref}
         id={props.id}
         tabIndex={-1}
@@ -182,7 +182,7 @@ export function WindowTitle(props: {
         )}
       >
         {props.title}
-      </h2>
+      </h1>
       {props.end && <div className="flex-none">{props.end}</div>}
     </div>
   );

@@ -439,7 +439,7 @@ export function TitlePage(props: {
           <Stills media={media} id={id} stills={data.stills} />
           {shown.crew.length > 0 && (
             <section aria-label="Создатели" className="relative mt-8">
-              <h3 className={HEAD}>Создатели</h3>
+              <h2 className={HEAD}>Создатели</h2>
               <PeopleGrid people={shown.crew} />
             </section>
           )}
@@ -452,7 +452,7 @@ export function TitlePage(props: {
           />
           {shown.cast.length > 0 && (
             <section aria-label="В ролях" className="relative mt-8">
-              <h3 className={HEAD}>В ролях</h3>
+              <h2 className={HEAD}>В ролях</h2>
               <PeopleGrid people={shown.cast} />
             </section>
           )}

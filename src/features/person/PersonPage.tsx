@@ -53,9 +53,9 @@ function Awards(props: { person: PersonWindow }) {
       aria-label="Награды"
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
+      <h2 className={cx('m-0 mb-3', HEAD_TEXT)}>
         Награды <span className="text-mauve-500">{list.length}</span>
-      </h3>
+      </h2>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0">
         {list.map(({ award: a, item }) => (
           <AwardCard
@@ -290,10 +290,10 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                   />
                 </div>
               ) : (
-                <h3 className={cx('m-0', HEAD_TEXT)}>
+                <h2 className={cx('m-0', HEAD_TEXT)}>
                   Фильмография{' '}
                   <span className="text-mauve-500">{current.count}</span>
-                </h3>
+                </h2>
               )}
               <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-mauve-400">
                 <ArrowDownUp size={16} strokeWidth={2.2} aria-hidden="true" />
