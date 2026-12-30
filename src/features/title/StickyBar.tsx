@@ -19,10 +19,15 @@ export function StickyBar(props: {
           aria-label="Шапка фильма"
           className="page-bar absolute inset-x-0 top-0 border-b border-mauve-800 bg-mauve-950/95 pt-[env(safe-area-inset-top)]"
         >
-          <div className={cx(PAGE, 'flex h-14 items-center gap-2.5 lg:gap-3')}>
+          <div
+            className={cx(
+              PAGE,
+              'flex h-14 items-center gap-2.5 lg:gap-3 tv:h-16',
+            )}
+          >
             <span
               aria-hidden="true"
-              className="min-w-0 flex-1 truncate font-display text-base font-bold tracking-[-0.01em] lg:text-lg"
+              className="min-w-0 flex-1 truncate font-display text-base font-bold tracking-[-0.01em] text-mauve-50 lg:text-lg tv:text-[22px]"
             >
               {props.title}
             </span>

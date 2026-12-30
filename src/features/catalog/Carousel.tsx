@@ -4,10 +4,8 @@ import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
+import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { FramePicture, FrameWords } from './OnFrame';
-
-const ARROW =
-  'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
 
 /**
  * Слайд: кадр во всё поле, поверх него слева внизу название, оценка, главный жанр и длина. У
@@ -144,7 +142,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
               type="button"
               tabIndex={-1}
               aria-label="Предыдущий"
-              className={ARROW}
+              className={ICON_BUTTON}
               onClick={() => go(now - 1)}
             >
               <ChevronLeft aria-hidden="true" size={20} strokeWidth={2.2} />
@@ -153,7 +151,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
               type="button"
               tabIndex={-1}
               aria-label="Следующий"
-              className={ARROW}
+              className={ICON_BUTTON}
               onClick={() => go(now + 1)}
             >
               <ChevronRight aria-hidden="true" size={20} strokeWidth={2.2} />

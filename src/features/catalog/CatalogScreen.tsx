@@ -111,7 +111,7 @@ function CatalogList(props: {
     return (
       <EmptyScene
         // Экран без шапки, нижней полосы и полей страницы: прокручивать тут нечего.
-        full="min-h-[calc(100dvh-237px)] lg:min-h-[calc(100dvh-100px)]"
+        full="min-h-[calc(100dvh-235px)] lg:min-h-[calc(100dvh-100px)]"
         picture={<BlankTag />}
         title="Такого тега нет"
       >

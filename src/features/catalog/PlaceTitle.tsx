@@ -20,7 +20,7 @@ export function PlaceTitle(props: {
       tabIndex={ref ? -1 : undefined}
       id={props.id}
       className={cx(
-        'm-0 mb-5 min-w-0 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] break-words outline-none',
+        'm-0 mb-5 min-w-0 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] break-words text-mauve-50 outline-none',
         props.className,
       )}
     >

@@ -24,7 +24,7 @@ function Lines({ names }: { names: readonly string[] }) {
   // Ради одной строки кнопки нет: она заняла бы больше места, чем сама строка.
   const long = lines.length > FIRST + 1;
   return (
-    <div className="text-sm @min-[1400px]:text-base">
+    <div className="text-sm tv:text-lg">
       <ul className="m-0 mt-0.5 list-none p-0 leading-snug text-mauve-200">
         {(long && !open ? lines.slice(0, FIRST) : lines).map((line) => (
           <li key={line.name}>
@@ -52,12 +52,12 @@ function Prize({ award }: { award: Award }) {
   return (
     <div className="grid grid-cols-[3rem_1fr] gap-x-2.5">
       <div className="col-start-2 row-start-1 min-w-0">
-        <div className="text-base leading-6 font-semibold text-mauve-50 @min-[1400px]:text-xl @min-[1400px]:leading-7">
+        <div className="text-base leading-6 font-semibold text-mauve-50 tv:text-xl tv:leading-7">
           {AWARD_NAMES[award.name]}
         </div>
         {categories.length > 0 && <Lines names={categories} />}
       </div>{' '}
-      <div className="col-start-1 row-start-1 flex h-6 items-center text-[15px] font-semibold tabular-nums @min-[1400px]:h-7 @min-[1400px]:text-lg">
+      <div className="col-start-1 row-start-1 flex h-6 items-center text-[15px] font-semibold tabular-nums tv:h-7 tv:text-lg">
         <Laurels nomination={!won}>{count}</Laurels>
       </div>
     </div>
@@ -76,9 +76,7 @@ export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
   return (
     <section
       aria-label={title}
-      className={
-        wide ? undefined : 'lg:w-[320px] lg:flex-none @min-[1400px]:w-[400px]'
-      }
+      className={wide ? undefined : 'lg:w-[320px] lg:flex-none tv:w-[400px]'}
     >
       <h2 className={HEAD}>{title}</h2>
       <div

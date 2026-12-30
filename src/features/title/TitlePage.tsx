@@ -67,7 +67,7 @@ function Score(props: { value: number | null | undefined }) {
   const { value } = props;
   if (value === undefined) return null;
   return (
-    <span className="mr-2 inline-flex h-9 flex-none items-center gap-2 text-2xl leading-none font-semibold text-mauve-50 tabular-nums lg:text-[28px] @min-[1400px]:text-4xl">
+    <span className="mr-2 inline-flex h-9 flex-none items-center gap-2 text-2xl leading-none font-semibold text-mauve-50 tabular-nums lg:text-[28px] tv:text-4xl">
       <Star
         size="0.8em"
         strokeWidth={1}
@@ -87,7 +87,7 @@ function Score(props: { value: number | null | undefined }) {
       ) : (
         <span>{value.toFixed(1)}</span>
       )}{' '}
-      <small className="self-end pb-[5px] text-sm leading-none font-medium text-mauve-400">
+      <small className="self-end pb-[5px] text-sm leading-none font-medium text-mauve-400 tv:text-lg tv:leading-none">
         IMDb
       </small>
     </span>
@@ -137,7 +137,7 @@ function Facts(props: {
   const genres = capital(card.genres);
   const hasOrig = Boolean(orig) && orig !== base.title;
   const age = told.age && (
-    <span className="inline-flex flex-none rounded-sm bg-mauve-300 px-1 text-xs leading-[18px] font-semibold text-mauve-950 @min-[1400px]:text-sm @min-[1400px]:leading-[22px]">
+    <span className="inline-flex flex-none rounded-sm bg-mauve-200 px-1 text-xs leading-[18px] font-semibold text-mauve-950 tv:text-[15px] tv:leading-[22px]">
       {told.age}
     </span>
   );
@@ -146,7 +146,7 @@ function Facts(props: {
       {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
       {hasOrig && (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg @min-[1400px]:text-xl">
+          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg tv:text-xl">
             {orig}
           </span>
           {age}
@@ -377,7 +377,7 @@ export function TitlePage(props: {
                 </div>
               </div>
               {lists && (data || trouble) && (
-                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 @min-[1400px]:mt-0 @min-[1400px]:pt-6">
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 tv:mt-0 tv:pt-6">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}
                   <span

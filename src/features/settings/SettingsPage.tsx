@@ -38,7 +38,7 @@ export function SettingsPage() {
     <main className={PLACE}>
       <TabTitle name="Настройки" />
       <PlaceTitle name="Настройки" />
-      <div className="max-w-[560px]">
+      <div className="max-w-[560px] tv:max-w-[700px]">
         <Field
           label="Ключ TMDB"
           hint="API Key или API Read Access Token со страницы themoviedb.org/settings/api"
@@ -128,7 +128,7 @@ export function SettingsPage() {
         </div>
         {signedIn && <PasswordFileForm />}
         {anyKey && (
-          <div className="mt-7 border-t border-mauve-800 pt-[18px]">
+          <div className="mt-7 border-t border-mauve-800 pt-5">
             <ConfirmButton
               label="Выйти на этом устройстве"
               confirmLabel="Точно выйти?"

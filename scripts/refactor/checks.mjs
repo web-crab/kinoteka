@@ -114,6 +114,38 @@ function names() {
   return found.join('\n');
 }
 
+/**
+ * Классы мимо `DESIGN.md`: чужой кегль, серый текст не из трёх ступеней, скругление и высота не
+ * кратные 4, своя тень, своё нажатие, телевизор по ширине страницы. Числа в `clamp`, `calc` и `vw`
+ * сюда не попадают.
+ */
+const OFF_SYSTEM = [
+  /(?<![\w-])text-\[(?!(?:11|13|15|22|28)px\])\d+px\]/g,
+  /(?<![\w-])text-mauve-(?:100|300|500)\b/g,
+  /(?<![\w-])rounded(?:-(?:[trbl]|[tb][lr]))?(?:-md|-\[\d+px\])?(?=[\s'"`!])/g,
+  /(?<![\w-])(?:h|size)-\[(?:3[0-9]|4[0-9]|5[0-9])px\]/g,
+  /(?<![\w-])shadow-(?:\[|sm|lg|2xl)/g,
+  /active:scale-(?!\[0\.9(?:4|7|9)\])\S+/g,
+  /@min-\[1400px\]:/g,
+];
+function design() {
+  const found = [];
+  for (const file of git('ls-files', '-co', '--exclude-standard', 'src').split(
+    '\n',
+  )) {
+    if (!/(?<!\.test)\.tsx?$/.test(file)) continue;
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        // Только строки с классами: в словах комментария и в коде те же буквы — не класс.
+        if (/^\s*(?:\*|\/[/*])/.test(line) || !/['"`]/.test(line)) return;
+        for (const [name] of OFF_SYSTEM.flatMap((r) => [...line.matchAll(r)]))
+          found.push(`${file}:${i + 1}: ${name}`);
+      });
+  }
+  return found.join('\n');
+}
+
 const git = (...args) =>
   execFileSync('git', args, {
     encoding: 'utf8',
@@ -189,6 +221,7 @@ const CHECKS = {
   'Лишний код': () => tool('knip/bin/knip.js', '--no-progress'),
   'Стили не для телевизора или Safari': styles,
   'Устаревшие имена в описаниях': async () => names(),
+  'Вид мимо DESIGN.md': async () => design(),
 };
 await Promise.all(
   Object.entries(CHECKS).map(async ([title, check]) => {

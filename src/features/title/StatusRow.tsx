@@ -5,7 +5,7 @@ import { SEGMENTS, segmentClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 
 /** Ширина ряда списков на компьютере и телевизоре; по ней же «Следить» и меню тегов под ним. */
-export const LISTS_WIDTH = 'lg:w-[440px] @min-[1400px]:w-[540px]';
+export const LISTS_WIDTH = 'lg:w-[440px] tv:w-[540px]';
 
 /**
  * Четыре списка одной плашкой, у каждого значок и имя; нажатый — список записи, залит своим
@@ -61,8 +61,8 @@ export function StatusRow(props: {
                 'group justify-center',
                 on && 'on-fill text-mauve-950',
                 props.compact
-                  ? 'w-[34px] max-lg:size-11'
-                  : 'h-[54px] flex-col gap-0.5 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px] @min-[1400px]:h-12 @min-[1400px]:text-lg',
+                  ? 'w-9 max-lg:size-11'
+                  : 'max-lg:h-14 max-lg:flex-col max-lg:gap-0.5 max-lg:px-0! lg:flex-auto lg:gap-1.5',
               ),
             )}
           >

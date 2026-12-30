@@ -27,15 +27,15 @@ export function AwardCard(props: {
   const work = award.work;
   const body = (
     <>
-      <span className="flex min-w-0 flex-col gap-1 lg:w-48 lg:flex-none">
+      <span className="flex min-w-0 flex-col gap-1 lg:w-48 lg:flex-none tv:w-60">
         <span
-          className={`flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-300'}`}
+          className={`flex items-center gap-1.5 text-[13px] font-semibold tv:text-base whitespace-nowrap ${award.won ? 'text-mauve-50' : 'text-mauve-200'}`}
         >
           <Wreath nomination={!award.won} />
           {AWARD_NAMES[award.name]}{' '}
           <span className="font-medium text-mauve-400">{award.year}</span>
         </span>{' '}
-        <span className="line-clamp-2 text-sm leading-snug text-mauve-100 lg:line-clamp-3">
+        <span className="line-clamp-2 text-sm leading-snug lg:line-clamp-3 tv:text-lg tv:leading-snug">
           {award.won ? (
             award.category
           ) : (
@@ -46,7 +46,7 @@ export function AwardCard(props: {
           )}
         </span>{' '}
         {item && (
-          <span className="truncate text-[13px] leading-snug font-medium text-mauve-300">
+          <span className="truncate text-[13px] leading-snug font-medium text-mauve-400 tv:text-base tv:leading-snug">
             {item.title}
           </span>
         )}
@@ -78,7 +78,7 @@ export function AwardCard(props: {
           title={work}
           item={item}
           tabIndex={tabIndex}
-          className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
+          className={`${box} active:scale-[0.99] motion-safe:transition-transform`}
         >
           {body}
         </TitleLink>

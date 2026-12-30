@@ -28,7 +28,9 @@ export function WaitRow() {
           {fresh}
         </span>
       )}{' '}
-      <span className="text-sm text-mauve-400">{list.length}</span>
+      <span className="text-sm font-medium text-mauve-400 tv:text-base">
+        {list.length}
+      </span>
     </Link>
   );
 }

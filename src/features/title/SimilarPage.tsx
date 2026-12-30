@@ -42,12 +42,12 @@ function Heading({ base }: { base: Item | undefined }) {
         ref={ref}
       />
       {base && (
-        <p className="m-0 max-w-full text-[17px] leading-snug font-medium text-mauve-400">
+        <p className="m-0 max-w-full text-base leading-snug font-medium text-mauve-400 tv:text-xl">
           на {KIND_NAMES[base.kind].toLowerCase()}{' '}
           <TitleLink
             title={base}
             item={base}
-            className="-mx-1 rounded-md box-decoration-clone px-1 text-mauve-200 no-underline hover:text-mauve-50"
+            className="-mx-1 rounded-sm box-decoration-clone px-1 text-mauve-200 no-underline hover:text-mauve-50"
           >
             «{base.title}»
           </TitleLink>
@@ -82,7 +82,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
       >
         <div
           ref={tools}
-          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1 @min-[1400px]:h-[46px]"
+          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1 tv:h-12"
         >
           <OrderMenu
             order={order}

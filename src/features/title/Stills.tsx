@@ -15,6 +15,7 @@ import { useColumns } from '../../shared/lib/useColumns';
 import { useStills } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { ICON_BUTTON } from '../../shared/ui/buttonClass';
+import { PLATE } from '../../shared/ui/plate';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
@@ -284,7 +285,7 @@ export function Viewer(props: {
           {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
           <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
             {of > 0 && (
-              <span className="rounded-full bg-mauve-950/70 px-3 py-1 text-sm font-semibold text-mauve-100 tabular-nums">
+              <span className={PLATE}>
                 {at + 1} / {of}
               </span>
             )}
@@ -325,7 +326,7 @@ export function Viewer(props: {
                 // Линза: соседи отступают на половину прироста открытого (14 %) и ещё на 2 px.
                 // Рамки фокуса нет: он всегда на открытом, а его видно и так.
                 className={cx(
-                  'group relative grid flex-none place-items-center overflow-hidden rounded-md text-mauve-400 outline-none',
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-lg text-mauve-400 outline-none',
                   GLIDE,
                   kind.thumb,
                   i < at && '-translate-x-[calc(14%+2px)]',
@@ -344,7 +345,7 @@ export function Viewer(props: {
                 />
                 {/* Волосная линия, вдвое ярче, чем у карточки: тёмный кадр не сливается с фоном. */}
                 {i === at && (
-                  <span className="pointer-events-none absolute inset-0 rounded-md ring-1 ring-mauve-50/16 ring-inset" />
+                  <span className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-mauve-50/16 ring-inset" />
                 )}
               </button>
             ))}

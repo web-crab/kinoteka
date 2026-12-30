@@ -8,9 +8,9 @@ import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
-import { menuClass } from '../../shared/ui/buttonClass';
+import { MENU_ITEM, menuClass } from '../../shared/ui/buttonClass';
 import { Tabs } from '../../shared/ui/Tabs';
-import { Dropdown, MENU_ITEM } from './Dropdown';
+import { Dropdown } from './Dropdown';
 
 /**
  * Ряд типов: на телефоне листается вбок до края экрана. Поля по бокам — для рамки фокуса:

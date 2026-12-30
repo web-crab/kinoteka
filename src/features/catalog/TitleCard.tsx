@@ -121,7 +121,7 @@ export const TitleCard = memo(function TitleCard(props: {
           ) : card.when === undefined ? (
             card.genreLine
           ) : (
-            <span className="text-mauve-300">{card.when}</span>
+            <span className="text-mauve-200">{card.when}</span>
           )}
         </span>{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}

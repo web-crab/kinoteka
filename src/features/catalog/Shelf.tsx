@@ -90,7 +90,7 @@ export function ShelfRow(props: {
         {to ? (
           <Link
             {...to}
-            className="group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-md px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
+            className="group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-lg px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
           >
             <span className="truncate">{name}</span>
             <Arrow />

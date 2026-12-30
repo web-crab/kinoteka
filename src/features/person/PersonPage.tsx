@@ -19,6 +19,7 @@ import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { PLATE } from '../../shared/ui/plate';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { TroublePage } from '../../shared/ui/TroublePage';
@@ -81,7 +82,7 @@ function Awards(props: {
         <span>
           {title}
           {won > 0 && nominated > 0 && (
-            <span className="ml-3 text-sm font-medium text-mauve-400">
+            <span className="ml-3 text-sm font-medium text-mauve-400 tv:text-lg">
               {plural(nominated, 'номинация', 'номинации', 'номинаций')}
             </span>
           )}
@@ -126,7 +127,7 @@ function Facts(props: { person: PersonWindow; born: Born }) {
     <div className={cx('items-start *:max-w-full break-words', WINDOW_FACTS)}>
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
-        <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
+        <div className="text-base font-medium text-mauve-200 lg:text-lg lg:leading-snug tv:text-xl tv:leading-snug">
           {p.orig}
         </div>
       )}
@@ -166,9 +167,12 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
       {count > 1 && (
         <span
           aria-hidden="true"
-          className="absolute right-2 bottom-2 inline-flex h-7 items-center gap-1.5 rounded-full bg-mauve-950/85 px-2.5 text-xs font-medium text-mauve-50 tabular-nums"
+          className={cx(
+            'absolute right-1.5 bottom-1.5 tv:right-2 tv:bottom-2',
+            PLATE,
+          )}
         >
-          <Images size={14} strokeWidth={2.2} />
+          <Images size="1em" strokeWidth={2.2} />
           {count}
         </span>
       )}

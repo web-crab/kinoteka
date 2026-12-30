@@ -3,7 +3,7 @@ import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
 import { Button } from '../../shared/ui/Button';
-import { buttonClass } from '../../shared/ui/buttonClass';
+import { ACTION, buttonClass } from '../../shared/ui/buttonClass';
 import { StatusIcon } from '../../shared/ui/StatusIcon';
 import { FramePicture, FrameWords } from '../catalog/OnFrame';
 import { useLater } from '../catalog/useLater';
@@ -22,7 +22,8 @@ function Later({ card }: { card: Card }) {
     return (
       <span
         className={cx(
-          'inline-flex h-11 items-center justify-center gap-2 px-2 font-semibold text-mauve-50',
+          ACTION,
+          'inline-flex h-11 items-center justify-center gap-2 px-2 text-mauve-50 tv:h-14',
           BUTTON,
         )}
       >

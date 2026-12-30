@@ -7,7 +7,7 @@ import { TagNameField } from './TagNameField';
 
 /** На телефоне — круглый «+» без слова, вровень с чипами ряда. */
 const ROUND =
-  'relative max-lg:before:absolute max-lg:before:top-0 max-lg:before:right-0 max-lg:before:size-11 max-lg:size-[34px] max-lg:justify-center max-lg:rounded-full max-lg:border-0 max-lg:bg-mauve-800 max-lg:px-0 max-lg:text-mauve-100';
+  'relative max-lg:before:absolute max-lg:before:top-0 max-lg:before:right-0 max-lg:before:size-11 max-lg:size-9 max-lg:justify-center max-lg:rounded-full max-lg:border-0 max-lg:bg-mauve-800 max-lg:px-0 max-lg:text-mauve-200';
 
 /**
  * «Новый тег», один на левую колонку и меню тегов окна фильма: пунктирная строка — пустое
@@ -52,7 +52,7 @@ export function NewTag(props: {
       // приближает страницу), и у обоих свой слой (`will-change`): меню стоит на дробном
       // пикселе, и без слоя кнопка и поле округляли строку по-разному.
       className={cx(
-        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-800 px-2.5 text-base font-medium text-mauve-400 lg:text-[15px] hover:border-mauve-700 hover:text-mauve-100 will-change-transform active:opacity-70 motion-safe:transition-opacity',
+        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-800 px-2.5 text-base font-semibold text-mauve-400 lg:text-[15px] tv:h-11 tv:text-lg hover:border-mauve-700 hover:text-mauve-50 will-change-transform active:opacity-70 motion-safe:transition-opacity',
         props.round && ROUND,
       )}
     >

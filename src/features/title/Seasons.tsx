@@ -71,8 +71,7 @@ export function Seasons(props: {
               // растягивает, и постер выходил 0×0.
               className="group flex min-w-0 flex-col items-stretch gap-2 text-left outline-none"
             >
-              {/* Выбор светлый: коралловое кольцо — фокус, и на выбранном его должно быть видно. */}
-              <CardFrame className={cx(on && 'ring-3 ring-mauve-50')}>
+              <CardFrame>
                 <span
                   aria-hidden="true"
                   className={cx(
@@ -101,12 +100,15 @@ export function Seasons(props: {
               <span
                 className={cx(
                   CARD_NAME,
-                  chosen !== null && !on && 'text-mauve-300',
+                  // Плашка, а не рамка: рамка на сайте — только фокус. Поля стоят у всех, и от
+                  // выбора подпись не сдвигается.
+                  '-my-0.5 max-w-full self-center rounded-full px-2 py-0.5',
+                  on && 'bg-mauve-100 text-mauve-950!',
                 )}
               >
                 {s.n} сезон
               </span>{' '}
-              <span className={cx('-mt-1 truncate', CARD_LINE)}>
+              <span className={cx('-mt-1 truncate text-center', CARD_LINE)}>
                 {s.year !== null && (
                   <span className="hidden @min-[664px]:inline">{s.year}, </span>
                 )}

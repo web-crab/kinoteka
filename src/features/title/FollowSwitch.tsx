@@ -4,7 +4,7 @@ import { cx } from '../../shared/lib/cx';
 import { LISTS_WIDTH } from './StatusRow';
 
 const ROW = cx(
-  'flex min-h-12 w-full items-center gap-3 rounded-xl bg-mauve-900 px-3.5 py-2 text-left',
+  'flex min-h-12 w-full items-center gap-3 rounded-xl bg-mauve-900 px-4 py-2 text-left',
   LISTS_WIDTH,
 );
 
@@ -24,12 +24,9 @@ export function FollowSwitch(props: {
   const wordsId = useId();
   if (!line && on === undefined) return null;
   const words = (out || line) && (
-    <span
-      id={wordsId}
-      className="block text-[13px] leading-tight @min-[1400px]:text-base"
-    >
-      {out && <span className="mt-0.5 block text-mauve-100">{out}</span>}
-      {line && <span className="mt-0.5 block text-mauve-300">{line}</span>}
+    <span id={wordsId} className="block text-[13px] leading-tight tv:text-base">
+      {out && <span className="mt-0.5 block text-mauve-200">{out}</span>}
+      {line && <span className="mt-0.5 block text-mauve-400">{line}</span>}
     </span>
   );
   const icon = (
@@ -66,7 +63,7 @@ export function FollowSwitch(props: {
     >
       {icon}
       <span className="flex-1">
-        <span className="block text-sm font-semibold text-mauve-50 @min-[1400px]:text-lg">
+        <span className="block text-[15px] leading-snug font-semibold text-mauve-50 tv:text-lg">
           Следить
         </span>
         {words}
@@ -82,7 +79,7 @@ export function FollowSwitch(props: {
         <span
           className={cx(
             'size-4 rounded-full motion-safe:transition-transform',
-            on ? 'translate-x-4 bg-mauve-950' : 'bg-mauve-300',
+            on ? 'translate-x-4 bg-mauve-950' : 'bg-mauve-200',
           )}
         />
       </span>

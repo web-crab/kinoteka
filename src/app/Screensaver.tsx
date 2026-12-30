@@ -138,7 +138,7 @@ function Layer(props: {
         <span className={cx('relative block', titleSize(item.title))}>
           {item.title}
         </span>
-        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(16px,1.5vw,28px)] font-medium text-mauve-100 tabular-nums">
+        <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(16px,1.5vw,28px)] font-medium text-mauve-50 tabular-nums">
           {typeof card.rating === 'number' && (
             <span className="flex items-center gap-[0.35em]">
               <Star

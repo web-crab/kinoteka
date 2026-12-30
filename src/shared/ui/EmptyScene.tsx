@@ -47,7 +47,7 @@ export function EmptyScene(props: {
       )}
     >
       {props.picture}
-      <p className="m-0 mb-4 text-lg font-medium text-balance text-mauve-200">
+      <p className="m-0 mb-4 text-lg font-medium text-balance text-mauve-200 tv:text-[22px]">
         {props.title}
       </p>
       {props.children}

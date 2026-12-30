@@ -19,13 +19,13 @@ export function About(props: {
   return (
     <section
       aria-label={season ? `О чём ${season} сезон` : 'О чём'}
-      className="min-w-0 flex-1 @min-[1400px]:flex-initial"
+      className="min-w-0 flex-1 tv:flex-initial"
     >
       <h2 className={HEAD}>
         О чём
         {season && <span className="text-mauve-400">{season} сезон</span>}
       </h2>
-      <div className="w-[65ch] max-w-full text-base leading-relaxed @min-[1400px]:text-xl">
+      <div className="w-[65ch] max-w-full text-base leading-relaxed tv:text-xl">
         {text ? (
           <Plot key={text} text={text} status={status} brief={brief} />
         ) : (
