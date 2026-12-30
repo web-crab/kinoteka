@@ -33,7 +33,7 @@ import { SimilarLead } from './SimilarLead';
 function Heading({ base }: { base: Item | undefined }) {
   const ref = usePageFocus<HTMLHeadingElement>();
   return (
-    <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+    <div className="mb-5 flex flex-wrap items-baseline gap-1.5">
       <PlaceTitle
         id="similar-name"
         name="Похожие"

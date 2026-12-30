@@ -6,7 +6,6 @@ import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { ON_POSTER_SHADOW } from './CardCorner';
 import { GOOD } from './PosterInfo';
 
 /**
@@ -51,12 +50,8 @@ export function FrameWords(props: {
   return (
     <>
       {props.badge && (
-        <span
-          className={cx(
-            'self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 lg:px-3 lg:py-1 lg:text-sm',
-            ON_POSTER_SHADOW,
-          )}
-        >
+        // Тень легче, чем у плашек на постере: от той на светлом кадре вокруг метки было грязно.
+        <span className="self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 shadow-[0_1px_3px_rgb(0_0_0/0.22)] lg:px-3 lg:py-1 lg:text-sm">
           {props.badge}
         </span>
       )}
