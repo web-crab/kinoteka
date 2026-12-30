@@ -1,15 +1,10 @@
 /** Первая карточка открытой страницы, а где вкладок типа нет — первая ссылка или кнопка. */
 function toPage() {
-  const main = [...document.querySelectorAll('main')].find(
-    (el) => !el.closest('.kept-under'),
-  );
-  main
-    ?.querySelector<HTMLElement>(
-      main.querySelector('[role=tabpanel] a')
-        ? '[role=tabpanel] a'
-        : 'a, button:enabled',
-    )
-    ?.focus();
+  const main = document.querySelector('main:not(.kept-under *)');
+  const first =
+    main?.querySelector<HTMLElement>('[role=tabpanel] a') ??
+    main?.querySelector<HTMLElement>('a, button:enabled');
+  first?.focus();
 }
 
 /**
@@ -21,7 +16,7 @@ export function SkipToPage() {
     <button
       type="button"
       onClick={toPage}
-      className="sr-only rounded-xl bg-mauve-100 font-semibold text-mauve-950 focus:not-sr-only focus:px-4! focus:py-2.5! focus:fixed focus:top-3 focus:left-3 focus:z-20"
+      className="sr-only rounded-xl bg-mauve-100 font-semibold text-mauve-950 focus:not-sr-only focus:px-4 focus:py-2.5 focus:fixed focus:top-3 focus:left-3 focus:z-20"
     >
       К содержанию
     </button>

@@ -53,7 +53,7 @@ export function CardCorner(props: { card: Card }) {
           className={cx(
             CORNER,
             // Палец промахнулся бы мимо 34 px и открыл страницу: касание ловит 44.
-            'pointer-events-auto origin-top-right pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 pointer-coarse:before:content-[""] motion-safe:transition-transform active:scale-95',
+            'pointer-events-auto origin-top-right pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 motion-safe:transition-transform active:scale-95',
             saved
               ? 'text-mauve-950'
               : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),
