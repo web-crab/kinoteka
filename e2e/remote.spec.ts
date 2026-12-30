@@ -185,3 +185,38 @@ test('the remote goes from the opened reviews down into them and reads one witho
   }
   await expect(more).toBeFocused();
 });
+
+test("the remote walks a person's awards card by card, each in full sight, and goes down to the open profession and along to the order", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  // Узкий экран: лента наград длиннее его.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto('person/2975?tab=Directing');
+  await login(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const awards = page.getByRole('region', { name: 'Награды' });
+  const cards = awards.getByRole('link');
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(2);
+  await cards.first().focus();
+  for (let i = 1; i < count; i++) {
+    await press('ArrowRight');
+    await expect(cards.nth(i)).toBeFocused();
+    await expect(cards.nth(i)).toBeInViewport({ ratio: 1 });
+  }
+  await press('ArrowDown');
+  const open = page.getByRole('tab', { name: /^Режиссёр/ });
+  await expect(open).toBeFocused();
+  await page.getByRole('tab').last().focus();
+  await press('ArrowRight');
+  await expect(page.getByLabel('Порядок')).toBeFocused();
+  await press('ArrowLeft');
+  await expect(page.getByRole('tab').last()).toBeFocused();
+  await press('ArrowUp');
+  await expect(cards.and(page.locator(':focus'))).toHaveCount(1);
+  // Для Tab лента — одна остановка.
+  await cards.first().focus();
+  await press('Tab');
+  await expect(page.getByRole('tab').first()).toBeFocused();
+});

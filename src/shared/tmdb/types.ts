@@ -169,8 +169,10 @@ export interface TmdbPerson {
   biography?: string;
   combined_credits?: { cast?: TmdbCredit[]; crew?: TmdbCredit[] };
   deathday?: string | null;
-  /** Другие написания имени, среди них — латиницей. */
-  also_known_as?: string[];
+  /** С append_to_response=translations: имя на других языках, пустое — не переведено. */
+  translations?: {
+    translations?: { iso_639_1?: string; data?: { name?: string } }[];
+  };
   /** 1 — женщина, 2 — мужчина, 0 — не указан. */
   gender?: number;
   known_for_department?: string;

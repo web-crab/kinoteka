@@ -45,7 +45,8 @@ export function bornText(
  * Карточки работ (`useCards`), копия в выбранном порядке. «Лучшие»: сначала лучшая оценка
  * IMDb (карточки, из памяти); чего в памяти нет — после них, новые первыми; `minor` (id
  * работ, где человек мелькнул) — после всех, в том же порядке. «Новые»: новые первыми,
- * работы одного года в порядке TMDB. Сортировка устойчивая.
+ * работы одного года в порядке TMDB. Без года — ещё не вышедшее: оно новее всех. Сортировка
+ * устойчивая.
  */
 export function sortWorks(
   works: readonly Card[],
@@ -54,7 +55,7 @@ export function sortWorks(
 ): Card[] {
   const last = new Set(minor);
   const byYear = (a: Card, b: Card) =>
-    (b.item.year || '0').localeCompare(a.item.year || '0');
+    (b.item.year || '9999').localeCompare(a.item.year || '9999');
   return [...works].sort(
     order === 'best'
       ? (a, b) =>

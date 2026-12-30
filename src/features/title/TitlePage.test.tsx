@@ -108,7 +108,7 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
   expect(
     within(win()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  expect(await within(win()).findByText('Сведений нет')).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Напотом' }));
   expect(itemOf(services, 'movie:1')).toMatchObject({
@@ -125,7 +125,7 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
 it("out of the catalog without TMDB's answer, a title keeps its name and lists and can go back, without the tags taken off", async () => {
   // Прямая ссылка: записи в history.state нет, TMDB отвечает 404.
   const { user, services } = await renderApp({ path: '/movie/550' });
-  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  expect(await within(win()).findByText('Сведений нет')).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   act(() => {

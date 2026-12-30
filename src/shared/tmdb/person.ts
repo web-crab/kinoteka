@@ -22,7 +22,7 @@ export interface PersonLink {
 export interface PersonWindow {
   id: number;
   name: string;
-  /** Имя латиницей из also_known_as; '' — нет. */
+  /** Имя, под которым человека знают в мире, латиницей; '' — нет или то же, что `name`. */
   orig: string;
   photo: string;
   birthday: string;
@@ -51,13 +51,16 @@ const CREW_TABS = [
 ];
 
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
-const words = (s: string) => s.trim().split(/\s+/).length;
 
+/**
+ * Имя из английского перевода. Не из `also_known_as`: известного имени там обычно нет, зато
+ * есть паспортное — «Mary Louise Streep».
+ */
 function latinName(raw: TmdbPerson): string {
-  const latin = (raw.also_known_as ?? []).filter(
-    (n) => LATIN.test(n) && n !== raw.name,
-  );
-  return latin.find((n) => words(n) === words(raw.name)) ?? latin[0] ?? '';
+  const name = raw.translations?.translations?.find(
+    (t) => t.iso_639_1 === 'en' && t.data?.name,
+  )?.data?.name;
+  return name && name !== raw.name && LATIN.test(name) ? name : '';
 }
 
 // Во вкладке — работы из `known`, а не копии: окно, в памяти и на диске, держит каждую

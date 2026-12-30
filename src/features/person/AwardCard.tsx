@@ -14,6 +14,8 @@ export function AwardCard(props: {
   award: PersonAward;
   /** Запись работы из титров человека (`usePersonAwards`). */
   item: Item | undefined;
+  /** Остановка Tab: одна на ленту, дальше по ней ходят стрелки. */
+  stop: boolean;
 }) {
   const { award, item } = props;
   const work = award.work;
@@ -61,6 +63,7 @@ export function AwardCard(props: {
         <TitleLink
           title={work}
           item={item}
+          tabIndex={props.stop ? undefined : -1}
           className={`${box} active:scale-[0.98] motion-safe:transition-transform`}
         >
           {body}

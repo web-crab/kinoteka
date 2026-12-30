@@ -4,6 +4,7 @@ import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { showTab } from '../../shared/lib/showTab';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { Tabs } from '../../shared/ui/Tabs';
 
@@ -13,26 +14,6 @@ import { Tabs } from '../../shared/ui/Tabs';
  */
 export const KIND_ROW =
   '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
-
-/** Поле ряда с краю, px: ближе к краю выбранный тип не стоит. */
-const EDGE = 16;
-
-/**
- * Прокручивает ряд типов, если выбранный за его краем: новая страница и перезагрузка
- * начинают ряд сначала. Не `scrollIntoView`: он сдвинул бы и страницу, которую «Назад» вернул
- * на место.
- */
-function showKind(ids: string, kind: KindFilter) {
-  const tab = document.getElementById(`${ids}-tab-${kind}`);
-  const row = tab?.closest('[role=tablist]')?.parentElement;
-  if (!tab || !row) return;
-  const at = tab.getBoundingClientRect();
-  const box = row.getBoundingClientRect();
-  const left = at.left - box.left - EDGE;
-  const right = at.right - box.right + EDGE;
-  if (left < 0) row.scrollLeft += left;
-  else if (right > 0) row.scrollLeft += right;
-}
 
 /**
  * Типы вкладками, одни у списков, топа и поиска; под ними стоит `KindPanel`, а вокруг —
@@ -52,7 +33,7 @@ export function KindTabs(props: {
 }) {
   const { ids, now } = props;
   const navigate = useNavigate();
-  useLayoutEffect(() => showKind(ids, now), [ids, now]);
+  useLayoutEffect(() => showTab(`${ids}-tab-${now}`), [ids, now]);
   return (
     <Tabs
       idPrefix={ids}

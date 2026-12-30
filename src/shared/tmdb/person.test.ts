@@ -65,7 +65,7 @@ describe('mapPersonWindow', () => {
     const r = raw();
     delete r.birthday;
     r.place_of_birth = null;
-    delete r.also_known_as;
+    delete r.translations;
     delete r.external_ids;
     expect(mapPersonWindow(r)).toMatchObject({
       birthday: '',
@@ -211,11 +211,16 @@ describe('mapPersonWindow', () => {
     ).toEqual([]);
   });
 
-  it('the Latin name that matches the name, not the longest', () => {
+  it('the name in Latin letters: the English one, unless it says nothing new', () => {
     const r = raw();
-    r.also_known_as = ['Ларри Фишбёрн', 'Laurence John Fishburne III'];
-    expect(mapPersonWindow(r).orig).toBe('Laurence John Fishburne III');
-    r.also_known_as = ['Ларри Фишбёрн'];
-    expect(mapPersonWindow(r).orig).toBe('');
+    const named = (name: string) => {
+      r.translations = { translations: [{ iso_639_1: 'en', data: { name } }] };
+      return mapPersonWindow(r).orig;
+    };
+    expect(named('Larry Fishburne')).toBe('Larry Fishburne');
+    // Того же имени и нелатинского второй строкой нет.
+    expect(named(r.name)).toBe('');
+    expect(named('中田譲治')).toBe('');
+    expect(named('')).toBe('');
   });
 });

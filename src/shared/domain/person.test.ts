@@ -72,6 +72,11 @@ describe('sortWorks', () => {
       '1979',
     ]);
   });
+  it('new: a work with no year yet is still ahead: it goes first', () => {
+    const ahead = { ...cards[0]!, item: { ...cards[0]!.item, year: '' } };
+    const years = sortWorks([...cards.slice(1), ahead], 'new', []);
+    expect(years[0]).toBe(ahead);
+  });
   it('best: minor works go after all the others, by score too; new: where their year is', () => {
     const minor = ['movie:603', 'movie:28'];
     const ids = sortWorks(cards, 'best', minor).map((c) => c.item.id);

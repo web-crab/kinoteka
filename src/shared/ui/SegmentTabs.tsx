@@ -58,7 +58,7 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
                     'font-medium not-italic',
                     on
                       ? look.count
-                      : 'text-mauve-500 group-hover:text-mauve-400',
+                      : 'text-mauve-400 group-hover:text-mauve-300',
                   )}
                 >
                   {t.count}

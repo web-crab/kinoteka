@@ -26,6 +26,31 @@ it('a person opened from a card has their name before TMDB answers, and leaving 
   expect(name).toHaveTextContent('Лоренс Фишбёрн');
 });
 
+it('an address of nobody: says so and leads home', async () => {
+  const { user, router } = await renderApp({ path: '/person/5' });
+  expect(await within(win()).findByText('Такого человека нет')).toBeVisible();
+  await user.click(within(win()).getByRole('link', { name: 'На главную' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+});
+
+it('no answer: «Повторить» asks again and the person appears', async () => {
+  const { user, backend, router } = await renderApp({ path: '/' });
+  const asked = vi
+    .spyOn(backend.tmdb(TEST_CFG)!, 'person')
+    .mockRejectedValue(new Error('offline'));
+  await act(() => router.navigate({ to: '/person/$id', params: { id: 2975 } }));
+  const retry = await within(win()).findByRole(
+    'button',
+    { name: 'Повторить' },
+    { timeout: 5000 },
+  );
+  asked.mockRestore();
+  await user.click(retry);
+  expect(
+    await within(win()).findByRole('heading', { name: 'Лоренс Фишбёрн' }),
+  ).toBeVisible();
+});
+
 it('an award card opens its work', async () => {
   const { user, router } = await renderApp({ path: '/person/2975' });
   const region = await awards();

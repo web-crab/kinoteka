@@ -28,6 +28,8 @@ export interface Person {
   base: Omit<PersonRef, 'sub'> | undefined;
   /** Почему ответа нет и не будет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
+  /** Спросить TMDB ещё раз. */
+  retry(): void;
   /** Профессии по числу работ, затем «В коллекции», если в каталоге что-то есть. */
   tabs: readonly PersonTabView[];
   /** Даты и возраст; пустые — даты нет. */
@@ -47,6 +49,7 @@ export const IN_CATALOG = 'catalog';
 export function usePerson(id: number, passed?: PersonRef): Person {
   const answer = usePersonWindow(id);
   const trouble = useTrouble(answer);
+  const retry = () => void answer.refetch();
   const { catalog } = useCatalog();
   const p = answer.data;
   if (!p) {
@@ -54,6 +57,7 @@ export function usePerson(id: number, passed?: PersonRef): Person {
       person: undefined,
       base: passed?.id === id ? passed : undefined,
       trouble,
+      retry,
       tabs: NO_TABS,
       born: NO_BORN,
     };
@@ -81,6 +85,7 @@ export function usePerson(id: number, passed?: PersonRef): Person {
     person: p,
     base: p,
     trouble,
+    retry,
     tabs,
     born: bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman'),
   };

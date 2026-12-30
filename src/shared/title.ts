@@ -45,6 +45,8 @@ export interface Title {
   data: TitleWindow | undefined;
   /** Почему его нет и не будет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
+  /** Спросить TMDB ещё раз. */
+  retry(): void;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
@@ -123,6 +125,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     card,
     data,
     trouble,
+    retry: () => void details.refetch(),
     parts,
     ready,
     coming: data?.episodes.length

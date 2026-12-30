@@ -96,7 +96,9 @@
   },
   "known_for_department": "Acting",
   "gender": 2,
-  "also_known_as": ["Кіану Рівз", "Keanu Reeves", "キアヌ・リーブス"],
+  "translations": {
+    "translations": [{ "iso_639_1": "en", "data": { "name": "Keanu Reeves" } }]
+  },
   "external_ids": {
     "imdb_id": "nm0000206"
   },
