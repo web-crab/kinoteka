@@ -155,7 +155,7 @@ test('the site opens on the home page: shelves in rows; a card’s page and «Н
     'page',
   );
   // Карусель: случайные записи, показана первая.
-  const carousel = page.getByRole('region', { name: 'Наугад' });
+  const carousel = page.getByRole('region', { name: 'Что посмотреть' });
   await expect(carousel.getByRole('link').first()).toBeVisible();
   // «Недавние»: три записи «Напотом» из фикстуры, новые первыми.
   const latest = page.getByRole('region', { name: 'Недавние' });

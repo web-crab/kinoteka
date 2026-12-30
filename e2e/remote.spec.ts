@@ -203,7 +203,7 @@ test('the remote starts the home page at the carousel and turns its titles with 
   await page.goto('');
   await login(page);
   const press = (key: string) => page.keyboard.press(key);
-  const carousel = page.getByRole('region', { name: 'Наугад' });
+  const carousel = page.getByRole('region', { name: 'Что посмотреть' });
   const shown = carousel.locator('div:not([inert]) > a');
   await expect(shown).toHaveCount(1);
   const names = await carousel.locator('div > a').allTextContents();
@@ -240,7 +240,7 @@ test('the remote walks the shelves of the home page card to card; a shelf’s na
   const card = (shelf: number, at: number) =>
     shelves.nth(shelf).locator('h2 ~ div a').nth(at);
   const slide = page
-    .getByRole('region', { name: 'Наугад' })
+    .getByRole('region', { name: 'Что посмотреть' })
     .locator('div:not([inert]) > a');
   await expect(card(1, 2)).toBeVisible();
   const name = shelves.nth(0).locator('h2 a');
