@@ -89,7 +89,6 @@ async function setupList(total_pages: number, catalog?: Catalog) {
       id: 1000 + (page - 1) * 19 + i,
       title: 'Фильм',
       backdrop_path: '/frame.jpg',
-      overview: 'О чём он',
     })),
   });
   const asked = vi
