@@ -106,7 +106,3 @@ export function replay({ before, after }: Changes, at: string): Recipe {
     }
   };
 }
-
-/** Рецепт, который возвращает правку назад; сделанное после неё остаётся. */
-export const undo = (before: Catalog, after: Catalog, at: string): Recipe =>
-  replay(changesOf(after, before), at);

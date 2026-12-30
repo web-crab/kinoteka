@@ -124,6 +124,24 @@ it('a deletion asks first, leaves the titles in the catalog and goes one step ba
   );
 });
 
+it('a deletion and a merge can be taken back', async () => {
+  const app = await renderApp({ path: FRIENDS, beneath: ['/liked'] });
+  const before = saved(app);
+  await choose(app, DELETE);
+  await press(app.user, 'Удалить');
+  await app.user.click(await screen.findByRole('button', { name: 'Вернуть' }));
+  expect(saved(app)).toEqual(before);
+
+  await act(() =>
+    app.router.navigate({ to: '/tag/$tag', params: { tag: 'с друзьями' } }),
+  );
+  await rename(app, 'пересмотреть');
+  await press(app.user, 'Объединить');
+  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
+  await app.user.click(await screen.findByRole('button', { name: 'Вернуть' }));
+  expect(saved(app)).toEqual(before);
+});
+
 it('a deletion on a direct link leads home', async () => {
   const app = await renderApp({ path: FRIENDS });
   await choose(app, DELETE);
@@ -161,43 +179,4 @@ it('a renamed tag is never shown as a missing one on the way', async () => {
   await waitFor(() => expect(saved(app).tags).toContain('Компания'));
   watch.disconnect();
   expect(missing).toBe(0);
-});
-
-it('a choice nothing in the tag fits says so and shows all of it, in the same order, at one press', async () => {
-  // Тип и порядок пришли с прошлого списка, а сериалов в этом теге нет.
-  const app = await renderApp({ path: `${FRIENDS}?kind=series&by=year` });
-  expect(cards()).toHaveLength(0);
-  await app.user.click(screen.getByRole('link', { name: 'Показать все 2' }));
-  await waitFor(() => expect(cards()).toHaveLength(2));
-  expect(place(app)).toEqual({ path: FRIENDS, search: { by: 'year' } });
-  expect(app.router.state.location.state.__TSR_index).toBe(0);
-  // Нажатое исчезло: фокус у типа, который теперь открыт.
-  expect(screen.getByRole('tab', { name: /^Всё/ })).toHaveFocus();
-});
-
-it('a deleted tag comes back from the notice, with its titles and its place', async () => {
-  const app = await renderApp({ path: FRIENDS, beneath: ['/liked'] });
-  const { tags } = saved(app);
-  await choose(app, DELETE);
-  await press(app.user, 'Удалить');
-  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
-  await press(app.user, 'Отменить');
-  expect(saved(app).tags).toEqual(tags);
-  expect(tagsOf(app, 'movie:129')).toEqual(['с друзьями']);
-  // Второй раз отменять нечего.
-  expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
-  await waitFor(() =>
-    expect(app.backend.remote.log()).toContain('undo delete #с друзьями'),
-  );
-});
-
-it('merged tags part again from the notice', async () => {
-  const app = await renderApp({ path: FRIENDS });
-  const { tags } = saved(app);
-  await rename(app, 'Пересмотреть');
-  await press(app.user, 'Объединить');
-  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
-  await press(app.user, 'Отменить');
-  expect(saved(app).tags).toEqual(tags);
-  expect(tagsOf(app, 'movie:129')).toEqual(['с друзьями']);
 });

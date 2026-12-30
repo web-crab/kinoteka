@@ -76,16 +76,20 @@ it('asked again by itself once the network is back', async () => {
     return { results: [{ id: 1, media_type: 'tv', name: 'Сериал' }] };
   });
   act(() => onlineManager.setOnline(false));
-  await waitFor(() => expect(result.current.error).toBe(offline), {
+  await waitFor(() => expect(result.current.failed).toBe(true), {
     timeout: 5000,
   });
   online = true;
   act(() => onlineManager.setOnline(true));
   await waitFor(() => expect(result.current.items).not.toHaveLength(0));
-  expect(result.current.error).toBeNull();
+  expect(result.current.failed).toBe(false);
 });
 
 it('without a TMDB key nothing is asked', () => {
   const { result } = trending('all', { tmdb: '' });
-  expect(result.current).toEqual({ items: [], pending: false, error: null });
+  expect(result.current).toMatchObject({
+    items: [],
+    pending: false,
+    failed: false,
+  });
 });

@@ -1,4 +1,4 @@
-import { Link, useMatches, useParams } from '@tanstack/react-router';
+import { Link, useMatch, useMatches } from '@tanstack/react-router';
 import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useServices } from '../../app/context';
@@ -26,7 +26,13 @@ export function Header() {
   const full = useMatches({
     select: (matches) => matches.some((m) => m.staticData.fullScreen),
   });
-  const tag = useParams({ strict: false, select: (p) => p.tag });
+  // На странице поиска поле телефона занимает и место логотипа: рядом с ним в поле видно
+  // четыре буквы запроса.
+  const searching = useMatch({
+    from: '/search',
+    shouldThrow: false,
+    select: () => true,
+  });
   // Поле нового тега: на телефоне оно стоит на месте ряда.
   const [adding, setAdding] = useState(false);
   return (
@@ -39,7 +45,12 @@ export function Header() {
       )}
     >
       <div className="flex h-16 items-center gap-2 max-lg:pr-12 lg:contents">
-        <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
+        <div
+          className={cx(
+            'flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3',
+            searching && 'max-sm:hidden',
+          )}
+        >
           <div className="flex items-center lg:w-full lg:gap-1">
             {/* Логотип ведёт на главную. */}
             <Link
@@ -62,12 +73,9 @@ export function Header() {
       </div>
       <StatusTabs />
       <TopLink />
-      {/* Справа у ряда поле под «+»: последний тег из-под него выезжает. */}
+      {/* Справа у ряда поле под «+» с его затемнением: последний тег из-под них выезжает. */}
       <div className="relative lg:contents">
         <div
-          // Метка для роутера, у каждого тега своя: по общей он вернул бы ряду прокрутку
-          // прошлой страницы, и открытый тег ушёл бы за край.
-          data-scroll-restoration-id={`tags-${tag ?? ''}`}
           className={cx(
             'flex min-h-11 scroll-pr-16 items-start overflow-x-auto pr-16 pb-2.5 [scrollbar-width:none] lg:contents',
             adding && 'max-lg:hidden',

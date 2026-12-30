@@ -6,7 +6,7 @@ import type { Tabs } from './Tabs';
 /**
  * Видов вкладок три, пропы у всех одни: `Tabs` — словами, `SegmentTabs` — в рамке,
  * `PillTabs` — плашкой (решение пользователя 25.12.2026). Для программы чтения с экрана это
- * настоящие вкладки: панель `${idPrefix}-panel` рисует тот, кто их зовёт; своих стрелок нет,
+ * настоящие вкладки: панель — `TabPanel`; своих стрелок нет,
  * между ними ходит пульт. Где ряд может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`.
  */
@@ -58,7 +58,7 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
                     'font-medium not-italic',
                     on
                       ? look.count
-                      : 'text-mauve-500 group-hover:text-mauve-400',
+                      : 'text-mauve-400 group-hover:text-mauve-300',
                   )}
                 >
                   {t.count}

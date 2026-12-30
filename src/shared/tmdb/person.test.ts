@@ -65,7 +65,7 @@ describe('mapPersonWindow', () => {
     const r = raw();
     delete r.birthday;
     r.place_of_birth = null;
-    delete r.also_known_as;
+    delete r.translations;
     delete r.external_ids;
     expect(mapPersonWindow(r)).toMatchObject({
       birthday: '',
@@ -91,6 +91,44 @@ describe('mapPersonWindow', () => {
       { ...cast[5]!, id: 2, character: 'Гость', genre_ids: [10767] },
     );
     expect(mapPersonWindow(r).tabs[0]!.works).toHaveLength(6);
+  });
+
+  it('archive footage is not a role', () => {
+    const r = raw();
+    const cast = r.combined_credits!.cast!;
+    cast.push(
+      { ...cast[5]!, id: 1, character: '(archive footage)' },
+      { ...cast[5]!, id: 2, character: 'Neo (Archival Photo) (uncredited)' },
+      { ...cast[5]!, id: 3, character: 'Archive Keeper' },
+    );
+    const works = mapPersonWindow(r).tabs[0]!.works.map((w) => w.tmdb);
+    expect(works).toHaveLength(7);
+    expect(works).toContain(3);
+  });
+
+  it('minor: a documentary, and one or two episodes of a series', () => {
+    const r = raw();
+    const film = { id: 0, title: 'x', media_type: 'movie', genre_ids: [18] };
+    const series = { ...film, media_type: 'tv' };
+    r.combined_credits = {
+      cast: [
+        { ...film, id: 1, character: 'Linda' },
+        { ...film, id: 2, character: 'Narrator (voice)', genre_ids: [99] },
+        { ...film, id: 3, character: 'Woody (voice)', genre_ids: [16] },
+        { ...series, id: 4, character: 'Guest', episode_count: 2 },
+        { ...series, id: 5, character: 'Lead', episode_count: 6 },
+        // Разные роли в одном сериале TMDB пишет порознь: серии складываются.
+        { ...series, id: 6, character: 'Bert', episode_count: 1 },
+        { ...series, id: 6, character: 'Hal', episode_count: 2 },
+        // Сколько серий, TMDB не сказал.
+        { ...series, id: 7, character: 'Somebody' },
+        { ...series, id: 9, character: 'Morgause', episode_count: 0 },
+        // Снял и мелькнул сам: работа своя.
+        { ...series, id: 8, character: 'Passer-by', episode_count: 1 },
+      ],
+      crew: [{ ...series, id: 8, job: 'Director' }],
+    };
+    expect(mapPersonWindow(r).minor).toEqual(['movie:2', 'tv:4']);
   });
 
   it('a work repeats once in a tab; the known profession comes first', () => {
@@ -161,9 +199,11 @@ describe('mapPersonWindow', () => {
     ]);
   });
 
-  it('no other crew work', () => {
+  it('no other crew work beside a profession', () => {
     expect(
       tabsOf(
+        'Writer',
+        'Director',
         'Assistant Director',
         'Original Music Composer',
         'Director of Photography',
@@ -171,14 +211,80 @@ describe('mapPersonWindow', () => {
         'Storyboard',
         'Lyricist',
       ),
-    ).toEqual([]);
+    ).toEqual([
+      ['Сценарист', 1],
+      ['Режиссёр', 1],
+    ]);
   });
 
-  it('the Latin name that matches the name, not the longest', () => {
+  it('a composer, whose work has no tab of its own: all the works in one, each once', () => {
     const r = raw();
-    r.also_known_as = ['Ларри Фишбёрн', 'Laurence John Fishburne III'];
-    expect(mapPersonWindow(r).orig).toBe('Laurence John Fishburne III');
-    r.also_known_as = ['Ларри Фишбёрн'];
-    expect(mapPersonWindow(r).orig).toBe('');
+    const [film, series] = r.combined_credits!.cast!;
+    const score = { job: 'Original Music Composer', character: undefined };
+    const credits = {
+      cast: [{ ...film!, character: 'Self' }],
+      crew: [
+        { ...film!, ...score },
+        { ...series!, ...score },
+        { ...film!, ...score, job: 'Conductor' },
+      ],
+    };
+    r.combined_credits = credits;
+    const p = mapPersonWindow(r);
+    expect(p.tabs.map((t) => t.works.map((w) => w.tmdb))).toEqual([
+      [film!.id, series!.id],
+    ]);
+    expect(p.minor).toEqual([]);
+    // Работ за кадром нет, только появления — показывают их.
+    r.combined_credits = { ...credits, crew: [] };
+    expect(mapPersonWindow(r).tabs[0]!.works).toHaveLength(1);
+    r.combined_credits = {};
+    expect(mapPersonWindow(r).tabs).toEqual([]);
+  });
+
+  it('no tab for the main profession: all the works go first, the roles stay beside', () => {
+    const r = raw();
+    const credit = r.combined_credits!.crew![1]!;
+    const names = (department: string, ...jobs: string[]) => {
+      r.known_for_department = department;
+      r.combined_credits!.crew = jobs.map((job, i) => ({
+        ...credit,
+        id: i + 1,
+        job,
+      }));
+      return mapPersonWindow(r).tabs.map((t) => [t.name, t.works.length]);
+    };
+    const roles = ['Актёр', 6];
+    expect(names('Sound', 'Original Music Composer', 'Director')).toEqual([
+      ['Все работы', 2],
+      roles,
+      ['Режиссёр', 1],
+    ]);
+    // Работ за кадром нет — нет и вкладки.
+    expect(names('Sound')).toEqual([roles]);
+    // Автор и создатель — тоже сценаристы: своя вкладка у них есть.
+    expect(names('Writing', 'Novel', 'Producer')).toEqual([
+      ['Автор книг', 1],
+      roles,
+    ]);
+    expect(names('Writing', 'Creator', 'Producer')).toEqual([
+      roles,
+      ['Создатель', 1],
+    ]);
+    expect(names('Acting', 'Producer')).toEqual([roles]);
+    expect(names('Production', 'Producer')).toEqual([roles]);
+  });
+
+  it('the name in Latin letters: the English one, unless it says nothing new', () => {
+    const r = raw();
+    const named = (name: string) => {
+      r.translations = { translations: [{ iso_639_1: 'en', data: { name } }] };
+      return mapPersonWindow(r).orig;
+    };
+    expect(named('Larry Fishburne')).toBe('Larry Fishburne');
+    // Того же имени и нелатинского второй строкой нет.
+    expect(named(r.name)).toBe('');
+    expect(named('中田譲治')).toBe('');
+    expect(named('')).toBe('');
   });
 });

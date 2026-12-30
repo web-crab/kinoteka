@@ -98,6 +98,9 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   await press('Enter');
   // Вопрос начинается с «Отмена»: лишнее нажатие ничего не удалит.
   await expect(button('Отмена')).toBeFocused();
+  // Пока вопрос открыт, стрелки из него не уводят.
+  await press('ArrowDown');
+  await expect(button('Отмена')).toBeFocused();
   await press('ArrowLeft');
   await expect(button('Удалить')).toBeFocused();
   await press('ArrowRight');
@@ -189,4 +192,65 @@ test('the remote goes from the opened reviews down into them and reads one witho
     await expect(cross).not.toBeFocused();
   }
   await expect(more).toBeFocused();
+});
+
+test("the remote walks a person's awards card by card, each in full sight, and goes down to the open profession and along to the order", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  // Узкий экран: лента наград длиннее его.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto('person/2975?tab=Directing');
+  await login(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const awards = page.getByRole('region', { name: 'Награды' });
+  // У последней ссылки нет: TMDB её работы не знает. Стрелка доходит и до неё.
+  const cards = awards.locator('li > *');
+  await expect(cards.last()).not.toHaveAttribute('href');
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(2);
+  await cards.first().focus();
+  for (let i = 1; i < count; i++) {
+    await press('ArrowRight');
+    await expect(cards.nth(i)).toBeFocused();
+    await expect(cards.nth(i)).toBeInViewport({ ratio: 1 });
+  }
+  await press('ArrowDown');
+  const open = page.getByRole('tab', { name: /^Режиссёр/ });
+  await expect(open).toBeFocused();
+  await page.getByRole('tab').last().focus();
+  await press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Лучшие' })).toBeFocused();
+  await press('ArrowLeft');
+  await expect(page.getByRole('tab').last()).toBeFocused();
+  await press('ArrowUp');
+  await expect(cards.and(page.locator(':focus'))).toHaveCount(1);
+  // Для Tab лента — одна остановка.
+  await cards.first().focus();
+  await press('Tab');
+  await expect(page.getByRole('tab').first()).toBeFocused();
+});
+
+test('the remote walks the rows over a filmography: the profession, the types with the order, the filters', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', 'a TV is a big screen');
+  await page.goto('person/6384');
+  await login(page);
+  const press = (key: string) => page.keyboard.press(key);
+  const job = page.getByRole('tab', { name: /^Актёр/ });
+  const order = page.getByRole('button', { name: 'Лучшие' });
+  const filters = page.getByRole('group', { name: 'Фильтры' });
+  const inFilters = filters.locator('button:focus');
+  await job.focus();
+  await press('ArrowDown');
+  await expect(page.getByRole('tab', { name: /^Всё/ })).toBeFocused();
+  await page.getByRole('tab', { name: /^Сериалы/ }).focus();
+  await press('ArrowRight');
+  await expect(order).toBeFocused();
+  await press('ArrowDown');
+  await expect(inFilters).toHaveCount(1);
+  await press('ArrowUp');
+  await press('ArrowUp');
+  await expect(job).toBeFocused();
 });

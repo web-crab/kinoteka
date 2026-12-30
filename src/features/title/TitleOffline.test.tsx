@@ -13,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('offline, a title that is not cached says «Нет связи с TMDB» instead of a skeleton', async () => {
+it('offline, a title that is not cached says it did not load instead of a skeleton', async () => {
   const { services, backend } = createTestServices();
   vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockRejectedValue(
     new TmdbError(0, 'Нет связи с TMDB'),
@@ -21,7 +21,7 @@ it('offline, a title that is not cached says «Нет связи с TMDB» inste
   onlineManager.setOnline(false);
   await renderAppWith(services, { path: '/movie/999' });
   expect(
-    await within(screen.getByRole('main')).findByText('Нет связи с TMDB'),
+    await within(screen.getByRole('main')).findByText('Не загрузилось'),
   ).toBeVisible();
   expect(screen.queryByTestId('facts-skeleton')).toBeNull();
 });

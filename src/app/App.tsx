@@ -15,6 +15,7 @@ import { ServicesProvider } from './context';
 import { Kept } from './Kept';
 import { Notices } from './Notices';
 import { Screensaver } from './Screensaver';
+import { SkipToPage } from './SkipToPage';
 import { useCatalogPage, usePersonOnPage, useSimilarOnPage } from './pages';
 import type { AppRouter } from './router';
 import type { Services } from './services';
@@ -35,6 +36,7 @@ export function Shell() {
   return (
     <>
       <AuthGate>
+        <SkipToPage />
         <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
           <Header />
           <Kept

@@ -1,4 +1,4 @@
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import {
   useEffect,
   useRef,
@@ -10,7 +10,6 @@ import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { readList } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
-import { showInRow } from '../../shared/lib/showInRow';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
 const GROUP_LABEL =
@@ -18,10 +17,10 @@ const GROUP_LABEL =
 
 /**
  * Тег: на телефоне короткая вкладка, в левой колонке строка во всю ширину: имя и счётчик по
- * краям. Вкладка 34 px, а нажимается и поле ряда под ней (`after`), вместе 44.
+ * краям. На телефоне касание ловит и поле ряда под ней: 44 px вместо 34.
  */
 const TAG_BUTTON =
-  'relative max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-0 max-lg:after:-bottom-2.5 flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
+  'relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-top-px max-lg:before:h-11 flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
 
 /** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
 const DRAGGED =
@@ -29,10 +28,6 @@ const DRAGGED =
 
 /** Сколько мышь проходит с нажатой кнопкой, прежде чем щелчок станет перетаскиванием. */
 const SLOP = 5;
-
-/** Поля ряда телефона, px: у края экрана и под «+» справа, как `scroll-pr` у ряда (`Header`). */
-const EDGE = 16;
-const UNDER_PLUS = 64;
 
 /** Строка, которую тащат: откуда, куда встанет и где она сейчас. */
 interface Drag {
@@ -62,23 +57,24 @@ export function TagFilter() {
   const services = useServices();
   const { catalog } = useCatalog();
   const tags = tagLists(catalog);
-  const current = useParams({ strict: false, select: (p) => p.tag });
   const ref = useRef<HTMLElement>(null);
   // Новый тег встаёт в конец: ряд телефона и длинная колонка сами долистывают до него.
-  const shown = useRef(current);
-  // Сразу после входа тегов ещё нет: ряд ждёт каталога.
-  const listed = tags.some((f) => f.tag === current);
-  useEffect(() => {
-    const open = ref.current?.querySelector('[aria-current]');
-    if (current !== shown.current) {
-      // В jsdom прокрутки нет.
-      open?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    } else {
-      // Сайт открыли сразу на теге: к нему едет только ряд, страница стоит.
-      showInRow(ref.current?.parentElement, open, EDGE, UNDER_PLUS);
-    }
-    shown.current = current;
-  }, [current, listed]);
+  // После роутера (`onRendered`), а не в эффекте: на «Назад» он ставит ряд туда, где тот стоял,
+  // когда со страницы ушли, а ряд к тому времени отлистали к другому тегу.
+  const router = useRouter();
+  const shown = useRef<Element>(null);
+  useEffect(
+    () =>
+      router.subscribe('onRendered', () => {
+        const now = ref.current?.querySelector('[aria-current]') ?? null;
+        // В jsdom прокрутки нет.
+        if (now !== shown.current) {
+          now?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        }
+        shown.current = now;
+      }),
+    [router],
+  );
 
   const [drag, setDrag] = useState<Drag | null>(null);
   // Строка, которую отпустили на новом месте: порядок уже новый, а она ещё там, где её
@@ -221,7 +217,7 @@ export function TagFilter() {
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
             <span className="lg:flex-1 lg:truncate">{tagLabel(f.tag)}</span>{' '}
-            <span className="tabular-nums lg:text-sm lg:text-mauve-400">
+            <span className="tabular-nums opacity-80 lg:text-sm lg:text-mauve-400 lg:opacity-100">
               {f.count}
             </span>
           </Link>

@@ -154,7 +154,11 @@ test('on a phone the chosen type is in sight: from the search to the top, after 
   await page.goto('');
   await login(page);
   await page.goto('search');
-  await page.getByRole('tab', { name: 'Мультсериалы' }).click();
+  await page.getByRole('button', { name: 'Всё', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Тип' })
+    .getByRole('link', { name: 'Мультсериалы' })
+    .click();
   await page.getByRole('link', { name: 'Топ-250 IMDb' }).click();
   await expect(page).toHaveURL(/\/top\?kind=animseries$/);
   const type = kindTab(page, 'Мультсериалы');

@@ -20,19 +20,25 @@ import {
 import { TmdbError } from '../shared/tmdb/client';
 import { diskCache } from './queryCache';
 
+export interface ToastAction {
+  label: string;
+  run(): void;
+}
+
 export interface ToastMsg {
   id: number;
   text: string;
+  /** Кнопка в тосте: «Вернуть». */
+  action?: ToastAction;
   /** Своё время на экране тост уже отстоял: текст остаётся, чтобы погаснуть плавно. */
   done?: boolean;
-  /** Вернуть то, о чём тост сообщает: в нём стоит «Отменить». */
-  undo?: () => void;
 }
 
 /** Сколько тост виден. */
 export const TOAST_MS = 2600;
-/** С «Отменить» — дольше: надо успеть передумать и попасть. */
-export const UNDO_MS = 6000;
+
+/** Тост с кнопкой: его надо успеть прочесть и нажать. */
+export const ACTION_TOAST_MS = 6000;
 
 export interface Services {
   backend: Backend;
@@ -40,7 +46,7 @@ export interface Services {
   config: Store<Cfg>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
-  notify(text: string, undo?: () => void): void;
+  notify(text: string, action?: ToastAction): void;
   queryClient: QueryClient;
   /** Память IMDb на устройстве: IndexedDB, в dev и тестах — память страницы. */
   memoryDisk: FileDisk<SavedMemory>;
@@ -93,15 +99,15 @@ export function createServices(
   // Срок тоста — один на всё приложение: у каждого листа своя область тоста, и та,
   // что появилась позже, показала бы давно погасший текст заново.
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  const notify = (text: string, undo?: () => void) => {
+  const notify = (text: string, action?: ToastAction) => {
     const id = ++toastId;
-    toasts.set({ id, text, undo });
+    toasts.set({ id, text, action });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(
       () => {
         toasts.set((t) => (t?.id === id ? { ...t, done: true } : t));
       },
-      undo ? UNDO_MS : TOAST_MS,
+      action ? ACTION_TOAST_MS : TOAST_MS,
     );
   };
 

@@ -9,15 +9,16 @@ import {
   markSeen,
   moveTag,
   renameTag,
+  returnToList,
   setFollow,
   setStatus,
   tagNew,
   dropTag,
 } from './catalog';
 import { setKinopoiskKey } from './kinopoisk';
-import { changesOf, replay, undo, type Changes } from './replay';
+import { changesOf, replay, type Changes } from './replay';
 import { setRezka } from './rezka';
-import type { Catalog, Recipe } from './types';
+import type { Catalog, Item, Recipe } from './types';
 
 const earlier = '2026-12-19T12:00:00.000Z';
 const at = '2026-12-20T12:00:00.000Z';
@@ -30,6 +31,10 @@ const catalog = (): Catalog => ({
 });
 const matrix = catalog().items[0]!;
 const dune = { ...matrix, id: 'movie:438631', tmdb: 438631, title: 'Дюна' };
+
+/** Запись прежних времён: даты у неё нет. */
+const old: Item = { ...dune };
+delete old.updated;
 
 const after = (c: Catalog, ...recipes: Recipe[]) => {
   const next = structuredClone(c);
@@ -58,6 +63,7 @@ describe('a change read back from the device', () => {
     ['a new title', setStatus(dune, 'later', 'film', at)],
     ['a title removed', removed('movie:603')],
     ['a title with tags out of its list', leaveList('movie:603', 'liked')],
+    ['an old title back in its list', returnToList(old)],
     ['a new tag on a title', addTag('movie:603', 'новый')],
     ['a new title with a tag only', tagNew(dune, 'новый', at)],
     ['a tag taken off', dropTag('movie:550', 'пересмотреть')],
@@ -257,45 +263,5 @@ describe('over what another device did meanwhile', () => {
     ],
   ])('the tags: %s', (_, theirs, mine, tags) => {
     expect(both([theirs], mine).tags).toEqual(tags);
-  });
-});
-
-describe('a change taken back', () => {
-  /** Без порядка записей: вернувшаяся встаёт в конец, списки сортируют сами. */
-  const sorted = (c: Catalog) => ({
-    ...c,
-    items: [...c.items].sort((a, b) => a.id.localeCompare(b.id)),
-  });
-  // Запись без списка держит только тег: с ним она и уходит. Даты у старых записей бывает нет.
-  const alone: Recipe = (c) => {
-    c.items.push({ ...dune, status: undefined, tags: ['с друзьями'] });
-    delete c.items.at(-1)!.updated;
-  };
-  it.each<[string, Recipe]>([
-    ['a tag deleted', deleteTag('с друзьями')],
-    ['two tags made one', renameTag('с друзьями', 'пересмотреть')],
-  ])(
-    '%s: the catalog is as it was, titles held by the tag too',
-    (_, recipe) => {
-      const before = after(catalog(), alone);
-      const done = after(before, recipe);
-      expect(sorted(after(done, undo(before, done, at)))).toEqual(
-        sorted(before),
-      );
-    },
-  );
-
-  it('what was done since stays', () => {
-    const done = after(catalog(), deleteTag('с друзьями'));
-    const c = after(
-      done,
-      addTag('movie:550', 'новый'),
-      setStatus(matrix, 'watched', 'film', later),
-      undo(catalog(), done, at),
-    );
-    expect(itemOf(c, 'movie:550')!.tags).toEqual(
-      expect.arrayContaining(['с друзьями', 'новый', 'пересмотреть']),
-    );
-    expect(itemOf(c, matrix.id)).toMatchObject({ status: 'watched' });
   });
 });
