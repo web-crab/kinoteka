@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowDownUp, Check } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { STAY } from '../../app/pages';
@@ -125,6 +125,15 @@ export function OrderMenu(
 export const CHIPS_ROW =
   '-mx-4 -mt-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:overflow-visible lg:p-0';
 
+/** Прокручивает ряд к выбранному чипу, если его не видно; «Сбросить» (`reset`) закрывает правый край. */
+function showChosen(row: HTMLElement | null, reset: HTMLElement | null) {
+  if (!row) return;
+  showInRow(
+    [...row.querySelectorAll('[aria-pressed=true]')],
+    reset?.offsetWidth,
+  );
+}
+
 /**
  * Фильтры: ряд чипов прямо на странице, после них «Сбросить», пока что-то выбрано: список
  * без фильтров, тип и порядок те же. На широком экране ряд переносится, на телефоне
@@ -153,19 +162,26 @@ export function Filters(
     was.current = chosen;
   }, [chosen, ref]);
   // Список открылся уже суженным (фильтры пришли с другого), а выбранное за краем ряда. Ряд
-  // дополняется, когда пришла память: о чём карточки не знали, того в нём не было. С первым
-  // выбранным чипом встаёт «Сбросить» и может его закрыть; следующие ряд не двигают.
+  // дополняется, когда пришла память: о чём карточки не знали, того в нём не было.
   const size = props.groups.length;
   const refined = isRefined(refine);
   const reset = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const row = ref.current;
-    if (!row) return;
-    showInRow(
-      [...row.querySelectorAll('[aria-pressed=true]')],
-      reset.current?.offsetWidth,
-    );
-  }, [ref, size, refined]);
+    showChosen(ref.current, reset.current);
+  }, [ref, size]);
+  // С первым выбранным чипом встаёт «Сбросить» и может его закрыть; следующие ряд не двигают.
+  // После роутера (`onRendered`), как у ряда тегов: он ставит ряд туда, куда его долистали.
+  const router = useRouter();
+  const narrowed = useRef(refined);
+  useEffect(
+    () =>
+      router.subscribe('onRendered', () => {
+        const now = reset.current !== null;
+        if (now && !narrowed.current) showChosen(ref.current, reset.current);
+        narrowed.current = now;
+      }),
+    [router, ref],
+  );
   return (
     <FilterChips
       ref={ref}
