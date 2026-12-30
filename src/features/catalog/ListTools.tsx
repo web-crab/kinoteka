@@ -47,10 +47,14 @@ const roundClass = (open: boolean, chosen: boolean) =>
 /**
  * Тихое слово после чипов: «Сбросить». На широком экране его отступ выходит за край
  * страницы, как у кнопки порядка. На телефоне оно закреплено у правого края ряда, как «+» у
- * тегов: в конце ряда его не было видно, а с ним и того, что список сужен.
+ * тегов: в конце ряда его не было видно, а с ним и того, что список сужен. Затемнение перед
+ * словом (`RESET_SHADE`) касаний не ловит: сквозь него виден чип, и нажимают на него.
  */
 const RESET =
-  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-25% max-lg:pr-4 max-lg:pl-12 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:text-lg';
+  'inline-flex h-10 flex-none items-center text-[15px] font-semibold whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:pointer-events-auto max-lg:pr-4 max-lg:pl-3.5 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-900 lg:active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:text-lg';
+
+const RESET_SHADE =
+  'flex-none max-lg:pointer-events-none max-lg:sticky max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-25% max-lg:pl-8.5 lg:contents';
 
 /** Что в адресе после выбора: ссылка на то же место, без шага истории. */
 interface ToSearch<T> {
@@ -149,18 +153,19 @@ export function Filters(
     was.current = chosen;
   }, [chosen, ref]);
   // Список открылся уже суженным (фильтры пришли с другого), а выбранное за краем ряда. Ряд
-  // дополняется, когда пришла память: о чём карточки не знали, того в нём не было. Нажатие
-  // чипа ряд не двигает.
+  // дополняется, когда пришла память: о чём карточки не знали, того в нём не было. С первым
+  // выбранным чипом встаёт «Сбросить» и может его закрыть; следующие ряд не двигают.
   const size = props.groups.length;
+  const refined = isRefined(refine);
+  const reset = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const row = ref.current;
     if (!row) return;
-    const reset = row.querySelector<HTMLElement>(':scope > a');
     showInRow(
       [...row.querySelectorAll('[aria-pressed=true]')],
-      reset?.offsetWidth,
+      reset.current?.offsetWidth,
     );
-  }, [ref, size]);
+  }, [ref, size, refined]);
   return (
     <FilterChips
       ref={ref}
@@ -177,16 +182,18 @@ export function Filters(
       className={props.className}
       scrollId={props.scrollId}
     >
-      {isRefined(refine) && (
-        <Link
-          to="."
-          search={props.searchOf(NO_REFINE)}
-          replace
-          {...props.nav}
-          className={RESET}
-        >
-          Сбросить
-        </Link>
+      {refined && (
+        <span ref={reset} className={RESET_SHADE}>
+          <Link
+            to="."
+            search={props.searchOf(NO_REFINE)}
+            replace
+            {...props.nav}
+            className={RESET}
+          >
+            Сбросить
+          </Link>
+        </span>
       )}
     </FilterChips>
   );
