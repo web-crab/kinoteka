@@ -64,6 +64,29 @@ it('an award card opens its work', async () => {
   });
 });
 
+it('the first work saved adds «В коллекции», and the cards stay the same', async () => {
+  const { user, backend, router } = await renderApp({ path: '/' });
+  const tmdb = backend.tmdb(TEST_CFG)!;
+  const whole = await tmdb.person(2975);
+  // Одна профессия и ни одной работы в каталоге: вкладок нет.
+  const cast = whole.combined_credits!.cast!.filter((x) => x.id === 15765);
+  vi.spyOn(tmdb, 'person').mockResolvedValue({
+    ...whole,
+    combined_credits: { cast },
+  });
+  await act(() => router.navigate({ to: '/person/$id', params: { id: 2975 } }));
+  const list = await within(win()).findByRole('heading', {
+    name: /^Фильмография/,
+  });
+  const section = list.closest('section')!;
+  const card = await within(section).findByRole('link');
+  await user.click(within(section).getByRole('button', { name: /Напотом/ }));
+  expect(
+    await within(win()).findByRole('tab', { name: /^В коллекции/ }),
+  ).toBeVisible();
+  expect(card).toBeInTheDocument();
+});
+
 it('a card opens its title one step deeper', async () => {
   const user = userEvent.setup();
   const { router } = await renderApp({ path: '/person/2975' });

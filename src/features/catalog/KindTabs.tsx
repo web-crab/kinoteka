@@ -17,7 +17,7 @@ export const KIND_ROW =
   '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
 
 /**
- * Типы вкладками, одни у списков, топа, поиска и человека; под ними стоит `KindPanel`, а вокруг —
+ * Типы вкладками, одни у списков, топа, поиска и человека; под ними стоит `TabPanel`, а вокруг —
  * ряд, который листается (`KIND_ROW`).
  */
 export function KindTabs(props: {
@@ -61,24 +61,6 @@ export function KindTabs(props: {
         });
       }}
     />
-  );
-}
-
-/** То, что под вкладками типов. */
-export function KindPanel(props: {
-  /** Как у `KindTabs`. */
-  ids: string;
-  kind: KindFilter;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      id={`${props.ids}-panel`}
-      role="tabpanel"
-      aria-labelledby={`${props.ids}-tab-${props.kind}`}
-    >
-      {props.children}
-    </div>
   );
 }
 

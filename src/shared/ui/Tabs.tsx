@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
 
 export interface TabItem {
@@ -10,7 +11,7 @@ export interface TabItem {
 /**
  * Вкладки словами: у выбранной текст светлый, а счётчик коралловый. Для программы чтения с
  * экрана это настоящие вкладки (`tablist`, `tab`, `aria-controls` → `${idPrefix}-panel`:
- * панель рисует тот, кто их зовёт); своих стрелок нет — между ними ходит пульт.
+ * панель — `TabPanel`); своих стрелок нет — между ними ходит пульт.
  *
  * Сам ряд не листается: где он может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`. У слова нет отступов, поэтому рамка фокуса нарисована шире
@@ -53,6 +54,30 @@ export function Tabs(props: {
           )}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * То, что под вкладками любого вида. Вкладок нет (`tab` — null) — простая обёртка, а не пустое
+ * место: иначе с первой вкладкой всё под ней рисовалось бы заново.
+ */
+export function TabPanel(props: {
+  /** Как у вкладок. */
+  idPrefix: string;
+  tab: string | null;
+  children: ReactNode;
+}) {
+  const { idPrefix, tab } = props;
+  return (
+    <div
+      {...(tab !== null && {
+        id: `${idPrefix}-panel`,
+        role: 'tabpanel',
+        'aria-labelledby': `${idPrefix}-tab-${tab}`,
+      })}
+    >
+      {props.children}
     </div>
   );
 }

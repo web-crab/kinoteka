@@ -15,8 +15,9 @@ import { HEAD_TEXT } from '../../shared/ui/Block';
 import { SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID } from '../../shared/ui/grid';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
+import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { KIND_ROW, KindPanel, KindTabs } from '../catalog/KindTabs';
+import { KIND_ROW, KindTabs } from '../catalog/KindTabs';
 import { Filters, OrderMenu } from '../catalog/ListTools';
 import { TitleCardBlank } from '../catalog/TitleCard';
 
@@ -95,21 +96,6 @@ export function Filmography(
   // Тип из адреса, даже если у этой профессии его нет: вернутся к прежней — он на месте.
   const place = { ...job, ...(search.kind && { kind: search.kind }) };
   const bare = !kinds.length && !groups.length;
-  const list = ready && (
-    <CatalogGrid
-      cards={cards}
-      long
-      // Не во вкладке своих записей, где виденного большинство.
-      dimSeen={current.key !== IN_CATALOG}
-    />
-  );
-  const typed = kinds.length ? (
-    <KindPanel ids={`${ids}-kind`} kind={kind}>
-      {list}
-    </KindPanel>
-  ) : (
-    list
-  );
   return (
     <section className={WORKS}>
       {tabs.length > 1 && <h3 className="sr-only">Фильмография</h3>}
@@ -199,17 +185,18 @@ export function Filmography(
           )}
         </div>
       </div>
-      {tabs.length > 1 ? (
-        <div
-          id={`${ids}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${ids}-tab-${current.key}`}
-        >
-          {typed}
-        </div>
-      ) : (
-        typed
-      )}
+      <TabPanel idPrefix={ids} tab={tabs.length > 1 ? current.key : null}>
+        <TabPanel idPrefix={`${ids}-kind`} tab={kinds.length ? kind : null}>
+          {ready && (
+            <CatalogGrid
+              cards={cards}
+              long
+              // Не во вкладке своих записей, где виденного большинство.
+              dimSeen={current.key !== IN_CATALOG}
+            />
+          )}
+        </TabPanel>
+      </TabPanel>
     </section>
   );
 }

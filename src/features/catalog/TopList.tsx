@@ -12,7 +12,7 @@ import {
 import { chipGroups, refineCards, sortCards } from '../../shared/domain/refine';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { KindPanel } from './KindTabs';
+import { TabPanel } from '../../shared/ui/Tabs';
 import { ListHead } from './ListHead';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
@@ -74,9 +74,9 @@ export function TopList({ search }: { search: ListSearch }) {
         // Признаны здесь все: этого выбора у топа нет (`readTop`).
         groups={chipGroups(all, refine, kind).filter((g) => g.key !== 'best')}
       />
-      <KindPanel ids={ids} kind={kind}>
+      <TabPanel idPrefix={ids} tab={kind}>
         {body}
-      </KindPanel>
+      </TabPanel>
     </>
   );
 }
