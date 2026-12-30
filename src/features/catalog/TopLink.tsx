@@ -26,7 +26,7 @@ export function TopLink() {
           aria-hidden="true"
           size={18}
           strokeWidth={2.2}
-          className="flex-none text-accent"
+          className="flex-none text-accent wide:size-[22px]"
         />
         <span className="min-w-0 flex-1 truncate text-left">Топ-250</span>
       </Link>

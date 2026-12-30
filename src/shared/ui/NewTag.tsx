@@ -52,7 +52,7 @@ export function NewTag(props: {
       // приближает страницу), и у обоих свой слой (`will-change`): меню стоит на дробном
       // пикселе, и без слоя кнопка и поле округляли строку по-разному.
       className={cx(
-        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-800 px-2.5 text-base font-medium text-mauve-400 lg:text-[15px] hover:border-mauve-700 hover:text-mauve-100 will-change-transform active:opacity-70 motion-safe:transition-opacity',
+        'flex h-10 w-full flex-none items-center justify-between rounded-lg border-2 border-dashed border-mauve-800 px-2.5 text-base font-medium text-mauve-400 lg:text-[15px] wide:h-[46px] wide:text-lg hover:border-mauve-700 hover:text-mauve-100 will-change-transform active:opacity-70 motion-safe:transition-opacity',
         props.round && ROUND,
       )}
     >
@@ -61,7 +61,7 @@ export function NewTag(props: {
         size={18}
         strokeWidth={2.2}
         aria-hidden="true"
-        className="flex-none"
+        className="flex-none wide:size-5"
       />
     </button>
   );
@@ -96,6 +96,8 @@ function NewTagForm(props: {
       }}
     >
       <TagNameField
+        // Той же высоты и кегля, что кнопка, на месте которой оно встало.
+        className="wide:[&>input]:h-[46px] wide:[&>input]:text-lg wide:[&>button]:top-[7px]"
         value={draft}
         onChange={setDraft}
         save={props.save}

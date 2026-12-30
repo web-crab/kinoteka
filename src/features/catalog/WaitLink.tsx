@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { Hourglass } from 'lucide-react';
 import { useFollowing } from '../../shared/following';
 import { cx } from '../../shared/lib/cx';
-import { BAR_TAB, SIDE_ROW } from './navRows';
+import { BAR_TAB, SIDE_COUNT, SIDE_ROW } from './navRows';
 
 /**
  * «Ждётся» над «Топ-250» в левой колонке, на компьютере: сколько нового — коралловым, затем
@@ -17,18 +17,18 @@ export function WaitRow() {
         size={18}
         strokeWidth={2.2}
         className={cx(
-          'flex-none',
+          'flex-none wide:size-[22px]',
           fresh > 0 ? 'text-accent' : 'text-mauve-400',
         )}
       />
       <span className="flex-1 truncate text-left">Ждётся</span>{' '}
       {fresh > 0 && (
-        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-mauve-950 tabular-nums">
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-mauve-950 tabular-nums wide:h-6 wide:min-w-6 wide:text-sm">
           <span className="sr-only">новых: </span>
           {fresh}
         </span>
       )}{' '}
-      <span className="text-sm text-mauve-400">{list.length}</span>
+      <span className={SIDE_COUNT}>{list.length}</span>
     </Link>
   );
 }
