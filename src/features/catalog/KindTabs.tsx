@@ -19,9 +19,9 @@ export const KIND_ROW =
 const EDGE = 16;
 
 /** Прокручивает ряд типов к выбранному. */
-function showKind(ids: string, kind: KindFilter) {
+function showKind(ids: string, kind: KindFilter, end = EDGE) {
   const tab = document.getElementById(`${ids}-tab-${kind}`);
-  showInRow(tab?.closest('[role=tablist]')?.parentElement, tab, EDGE);
+  showInRow(tab?.closest('[role=tablist]')?.parentElement, tab, EDGE, end);
 }
 
 /**
@@ -39,10 +39,12 @@ export function KindTabs(props: {
   counts?: Record<KindFilter, number>;
   /** Параметры этой же страницы с другим типом. */
   search(kind: KindFilter): KindSearch;
+  /** Поле справа, px, когда над краем ряда что-то закреплено. */
+  end?: number;
 }) {
-  const { ids, now } = props;
+  const { ids, now, end } = props;
   const navigate = useNavigate();
-  useLayoutEffect(() => showKind(ids, now), [ids, now]);
+  useLayoutEffect(() => showKind(ids, now, end), [ids, now, end]);
   return (
     <Tabs
       idPrefix={ids}

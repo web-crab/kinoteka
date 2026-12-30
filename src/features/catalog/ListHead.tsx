@@ -14,6 +14,9 @@ import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { KIND_ROW, KindTabs } from './KindTabs';
 import { Filters, OrderMenu } from './ListTools';
 
+/** Место под порядком справа у ряда типов, px: ближе к краю выбранный тип не стоит. */
+const UNDER_ORDER = 72;
+
 /**
  * Шапка над сеткой списка и топа: название, под ним вкладки типов и справа порядок, ниже
  * фильтры типа одним рядом, всегда на странице. У тега без записей — только название.
@@ -54,26 +57,29 @@ export function ListHead(props: {
     <div onKeyDown={onKeyDown}>
       <div ref={title}>{props.title}</div>
       {!bare && (
-        <div className="mb-3.5 flex flex-wrap lg:flex-nowrap">
+        <div className="relative mb-3.5 flex">
           <div
             ref={types}
             data-scroll-restoration-id={`kind-${props.row}`}
-            className={cx(KIND_ROW, 'w-[calc(100%+2rem)] flex-none lg:flex-1')}
+            className={cx(KIND_ROW, 'flex-1 max-lg:pr-20')}
           >
             <KindTabs
               ids={props.ids}
               now={kindOf(search)}
               counts={props.kinds}
               search={(kd) => withKind(search, kd)}
+              end={UNDER_ORDER}
             />
           </div>
           <div
             ref={tools}
-            className="ml-auto flex flex-none items-center pt-2 lg:pt-0"
+            // На телефоне закреплён у края экрана: типы уезжают под него, как теги под «+».
+            className="flex flex-none items-center max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-45% max-lg:pr-4 max-lg:pl-8"
           >
             <OrderMenu
               order={order}
               first={props.first}
+              pinned
               searchOf={(o) => withRefine(search, refine, o)}
             />
           </div>

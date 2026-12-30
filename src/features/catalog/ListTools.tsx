@@ -32,6 +32,21 @@ const orderClass = (open: boolean) =>
   );
 
 /**
+ * Она же, закреплённая у края ряда типов: на телефоне квадрат со значком, как «⋯» тега.
+ * Слова на нём нет, поэтому не свой порядок списка виден цветом, как выбранный чип.
+ */
+const pinnedClass = (open: boolean, chosen: boolean) =>
+  cx(
+    orderClass(open),
+    'max-lg:mr-0 max-lg:size-10 max-lg:justify-center max-lg:rounded-xl max-lg:px-0 max-lg:after:-inset-0.5',
+    open
+      ? 'max-lg:bg-mauve-700'
+      : chosen
+        ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950'
+        : 'max-lg:bg-mauve-900',
+  );
+
+/**
  * Тихое слово после чипов: «Сбросить». На широком экране его отступ выходит за край
  * страницы, как у кнопки порядка.
  */
@@ -51,9 +66,11 @@ export function OrderMenu(
     order: Order;
     /** Как зовётся порядок, в котором список пришёл, если не «Недавние». */
     first?: string;
+    /** Стоит у края ряда типов: на телефоне значок без слова. */
+    pinned?: boolean;
   } & ToSearch<Order>,
 ) {
-  const { order } = props;
+  const { order, pinned } = props;
   // Топ пришёл лучшими вперёд: второго порядка с тем же именем в меню нет.
   const orders = ORDERS.filter(([, name]) => name !== props.first).map(
     ([o, name]) => [o, (o === 'recent' && props.first) || name] as const,
@@ -67,12 +84,21 @@ export function OrderMenu(
             size={16}
             strokeWidth={2.2}
             aria-hidden="true"
-            className="flex-none text-mauve-400"
+            className={cx(
+              'flex-none',
+              pinned
+                ? 'max-lg:size-[18px] lg:text-mauve-400'
+                : 'text-mauve-400',
+            )}
           />
-          {orders.find(([o]) => o === order)?.[1]}
+          <span className={cx(pinned && 'max-lg:sr-only')}>
+            {orders.find(([o]) => o === order)?.[1]}
+          </span>
         </>
       }
-      className={orderClass}
+      className={(open) =>
+        pinned ? pinnedClass(open, order !== 'recent') : orderClass(open)
+      }
     >
       {orders.map(([o, name]) => (
         <Link
