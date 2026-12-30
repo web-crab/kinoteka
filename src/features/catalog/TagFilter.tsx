@@ -20,7 +20,7 @@ const GROUP_LABEL =
  * краям. На телефоне касание ловит и поле ряда под ней: 44 px вместо 34.
  */
 const TAG_BUTTON =
-  'relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:top-0 max-lg:before:h-11 flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
+  'relative max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-top-px max-lg:before:h-11 flex h-[34px] flex-none items-center gap-1 px-3 text-sm font-medium text-mauve-400 active:scale-[0.97] motion-safe:transition-transform lg:h-10 lg:w-full lg:gap-3 lg:rounded-lg lg:text-[15px] lg:text-mauve-300 lg:not-current:hover:bg-mauve-800/60 rounded-full border border-mauve-800 current:border-mauve-100 current:bg-mauve-100 current:text-mauve-950 lg:border-0 lg:current:bg-mauve-800 lg:current:text-mauve-50';
 
 /** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
 const DRAGGED =
