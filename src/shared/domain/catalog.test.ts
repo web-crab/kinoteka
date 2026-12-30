@@ -10,6 +10,7 @@ import {
   fix,
   kindOf,
   leaveList,
+  putBack,
   markSeen,
   moveTag,
   renameTag,
@@ -161,6 +162,31 @@ describe('recipes', () => {
     const refused: Catalog = { items: [], tags: [] };
     setStatus({ ...gone, follow: false }, 'dropped', 'film', now)(refused);
     expect(refused.items).toEqual([{ ...back, follow: false }]);
+  });
+
+  it('putBack returns a title to its list as it was: dates and following, without the tags taken off', () => {
+    const was: Item = {
+      ...matrix,
+      status: 'later',
+      tags: ['old'],
+      follow: true,
+      added: 'A',
+      updated: 'U',
+    };
+    const gone: Catalog = { items: [], tags: [] };
+    putBack(was)(gone);
+    const { tags, ...bare } = was;
+    expect(gone.items).toEqual([bare]);
+    // С тегами запись из каталога не уходила: теги у неё нынешние.
+    const tagged: Catalog = { items: [was], tags: [] };
+    leaveList(was.id, 'later')(tagged);
+    addTag(was.id, 'new')(tagged);
+    putBack(was)(tagged);
+    expect(tagged.items).toEqual([{ ...was, tags: [...tags!, 'new'] }]);
+    // Тем временем её положили в другой список: там и остаётся.
+    const moved: Catalog = { items: [{ ...was, status: 'liked' }], tags: [] };
+    putBack(was)(moved);
+    expect(moved.items[0]!.status).toBe('liked');
   });
 
   it('setStatus changes status, kind and updated of a saved title and keeps added', () => {

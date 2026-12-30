@@ -22,7 +22,7 @@ import { cx } from '../../shared/lib/cx';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useAskReviews, useReviews, type Review } from '../../shared/reviews';
 import { Button } from '../../shared/ui/Button';
-import { CHIP } from '../../shared/ui/OutLink';
+import { CHIP } from '../../shared/ui/buttonClass';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
 

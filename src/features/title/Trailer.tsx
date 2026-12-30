@@ -3,9 +3,8 @@ import { Play, X } from 'lucide-react';
 import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
-import { CHIP } from '../../shared/ui/OutLink';
 import { cx } from '../../shared/lib/cx';
-import { ICON_BUTTON } from '../../shared/ui/buttonClass';
+import { CHIP, ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { Sheet } from './Sheet';
 
 /** Плеер YouTube без его cookie; начинает сразу и умолкает, когда его убирают. */

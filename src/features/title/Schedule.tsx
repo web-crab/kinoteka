@@ -19,7 +19,7 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
       <h3 className={HEAD}>
         Новые серии
         {oneSeason && (
-          <span className="text-mauve-500"> · {first.season} сезон</span>
+          <span className="text-mauve-400"> · {first.season} сезон</span>
         )}
       </h3>
       <ul className="m-0 max-w-[420px] list-none p-0">

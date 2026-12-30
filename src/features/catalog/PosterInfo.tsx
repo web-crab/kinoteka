@@ -52,7 +52,8 @@ export function PosterInfo(props: { card: Card }) {
       {(rating !== undefined || top) && (
         <span
           aria-hidden="true"
-          className="absolute top-1.5 left-1.5 z-[1] flex gap-1"
+          // До уголка (34 px): на узкой карточке телефона место встаёт под оценку, а не под него.
+          className="absolute top-1.5 right-[38px] left-1.5 z-[1] flex flex-wrap gap-1"
         >
           {rating !== undefined && (
             <span className={CHIP}>

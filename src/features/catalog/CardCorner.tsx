@@ -52,7 +52,8 @@ export function CardCorner(props: { card: Card }) {
           onClick={toggle}
           className={cx(
             CORNER,
-            'pointer-events-auto origin-top-right motion-safe:transition-transform active:scale-95',
+            // На телефоне нажимается 44 px: поле в сторону от угла.
+            'pointer-events-auto max-lg:after:absolute max-lg:after:top-0 max-lg:after:right-0 max-lg:after:size-11 origin-top-right motion-safe:transition-transform active:scale-95',
             saved
               ? 'text-mauve-950'
               : cx('bg-mauve-950/85 text-mauve-50', ON_POSTER_EDGE),

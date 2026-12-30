@@ -7,6 +7,7 @@ import {
   commitMessage,
   leaveList,
   markSeen,
+  putBack,
   setFollow,
   setStatus,
 } from '../../shared/domain/catalog';
@@ -188,6 +189,7 @@ export function TitlePage(props: {
   const {
     mine,
     base,
+    was,
     card,
     data,
     trouble,
@@ -231,13 +233,16 @@ export function TitlePage(props: {
         );
       } else {
         services.catalog.change(
-          setStatus(base, s.key, mine?.kind ?? base.kind, now()),
+          // Нажали тот же список снова: снятие было лишним.
+          !mine?.status && was?.status === s.key
+            ? putBack(was)
+            : setStatus(base, s.key, mine?.kind ?? base.kind, now()),
           commitMessage.status(s.name, base.title),
         );
       }
       const quiet = (off || s.key === 'dropped') && switchable && followed;
       services.notify(
-        `«${base.title}» ${off ? `убрано из «${s.name}»` : `→ ${s.name}`}${quiet ? ', больше не следим' : ''}`,
+        `«${base.title}» ${off ? `убрано из «${s.name}»` : `теперь в «${s.name}»`}${quiet ? ', больше не следим' : ''}`,
       );
     });
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот

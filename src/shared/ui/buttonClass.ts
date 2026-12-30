@@ -29,6 +29,19 @@ export const ICON_BUTTON = cx(
   'flex size-10 flex-none items-center justify-center active:scale-[0.97] motion-safe:transition-transform',
 );
 
+/**
+ * Телефон: плашка 36 px, а нажимается 44 px — невидимое поле сверху и снизу. Ряд плашек с
+ * просветом 8 px оно заполняет, не заходя на соседний.
+ */
+export const TAP =
+  'relative max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-1';
+
+/** Кнопка в шапке окна: «Трейлер», ссылка наружу. Плашка без рамки, как «# 21 в топ-250». */
+export const CHIP = cx(
+  TAP,
+  'inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-mauve-800/80 px-3.5 text-sm font-semibold text-mauve-50 no-underline hover:bg-mauve-700 active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-11 @min-[1400px]:gap-2 @min-[1400px]:px-4.5 @min-[1400px]:text-lg',
+);
+
 /** Подложка переключателя, несколько кнопок рядом: одна плашка без рамки ({@link segmentClass}). */
 export const SEGMENTS = 'gap-0.5 rounded-xl bg-mauve-900 p-[3px]';
 

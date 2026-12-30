@@ -227,3 +227,14 @@ it('the way home is there only for a page opened by a link', async () => {
   await within(win()).findByRole('heading', { name: /^Терминатор 2/ });
   expect(home()).toBeNull();
 });
+
+it('the third press returns the title as it was: its dates and place in the list', async () => {
+  const { user, services } = await renderApp({ path: '/movie/603' });
+  const lists = await within(win()).findByRole('group', { name: 'Список' });
+  const liked = within(lists).getByRole('button', { name: 'Топчик' });
+  const was = itemOf(services, 'movie:603');
+  expect(was?.status).toBe('liked');
+  await user.click(liked);
+  await user.click(liked);
+  expect(itemOf(services, 'movie:603')).toEqual(was);
+});

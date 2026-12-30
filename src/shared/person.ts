@@ -55,7 +55,7 @@ export function usePerson(id: number, passed?: PersonRef): Person {
   const p = answer.data;
   const asking = {
     trouble,
-    retry: () => void answer.refetch(),
+    retry: () => void answer.refetch({ cancelRefetch: false }),
     busy: answer.isFetching,
   };
   if (!p) {

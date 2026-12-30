@@ -50,3 +50,18 @@ it('«Повторить» asks TMDB again, and the focus goes to the name when 
   expect(details.mock.calls.length).toBe(asked + 1);
   expect(main.getByRole('heading', { name: 'Матрица' })).toHaveFocus();
 });
+
+it('a key TMDB does not take leads to the settings', async () => {
+  const { services, backend } = createTestServices();
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockRejectedValue(
+    new TmdbError(401, 'TMDB не принял ключ'),
+  );
+  await renderAppWith(services, { path: '/movie/603' });
+  const main = within(screen.getByRole('main'));
+  expect(await main.findByText('Нужен ключ TMDB')).toBeVisible();
+  expect(main.getByRole('link', { name: 'в настройках' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/settings$/),
+  );
+  expect(main.queryByRole('button', { name: 'Повторить' })).toBeNull();
+});

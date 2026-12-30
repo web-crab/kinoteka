@@ -61,7 +61,7 @@ export function StatusRow(props: {
                 'group justify-center',
                 on && 'on-fill text-mauve-950',
                 props.compact
-                  ? 'w-[34px]'
+                  ? 'w-[34px] max-lg:size-11'
                   : 'h-[54px] flex-col gap-0.5 text-xs lg:h-10 lg:flex-auto lg:flex-row lg:gap-1.5 lg:text-[15px] @min-[1400px]:h-12 @min-[1400px]:text-lg',
               ),
             )}

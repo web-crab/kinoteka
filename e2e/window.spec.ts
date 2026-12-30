@@ -55,7 +55,9 @@ test("a film's page: a list, a tag, a person with awards, «Назад» twice",
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('status')).toHaveText('«Матрица» → Смотрено');
+  await expect(page.getByRole('status')).toHaveText(
+    '«Матрица» теперь в «Смотрено»',
+  );
 
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Теги фильма' });

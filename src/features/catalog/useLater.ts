@@ -37,7 +37,7 @@ export function useLater(card: Card) {
       setStatus(item, LATER.key, kind, new Date().toISOString()),
       commitMessage.status(LATER.name, item.title),
     );
-    services.notify(`«${item.title}» → ${LATER.name}`);
+    services.notify(`«${item.title}» теперь в «${LATER.name}»`);
     setSaving(false);
   };
   return { saved: status === 'later' || saving, toggle };

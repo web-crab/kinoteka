@@ -9,7 +9,7 @@ import { isMissing, needsKey, type Trouble } from '../trouble';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { GRID } from './grid';
-import { CHIP } from './OutLink';
+import { CHIP } from './buttonClass';
 import { titleSize } from './titleSize';
 
 /**

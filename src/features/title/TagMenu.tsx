@@ -14,12 +14,15 @@ import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
+import { TAP } from '../../shared/ui/buttonClass';
 import { NewTag } from '../../shared/ui/NewTag';
 import { LISTS_WIDTH } from './StatusRow';
 
 /** Чип тега: у записи под статусами и в меню, одного размера. */
-const CHIP =
-  'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-11 @min-[1400px]:px-4 @min-[1400px]:text-lg';
+const CHIP = cx(
+  TAP,
+  'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-11 @min-[1400px]:px-4 @min-[1400px]:text-lg',
+);
 
 /**
  * Ряд чипов под открытым меню компьютера не рисуется: длинный торчал бы из-под панели справа,
