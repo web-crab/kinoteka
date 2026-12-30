@@ -29,9 +29,11 @@ export function ToastViewport(props: { sheetId?: string }) {
       )}
     >
       {active && toast ? <span key={toast.id}>{toast.text}</span> : null}
-      {visible && toast.action && (
+      {active && toast?.action && (
         <button
           type="button"
+          // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
+          inert={!visible}
           onClick={toast.action.run}
           className="pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-r-xl px-4 font-semibold underline underline-offset-4 hover:bg-mauve-200 active:opacity-70 motion-safe:transition-opacity"
         >
