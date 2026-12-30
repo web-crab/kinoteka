@@ -101,6 +101,11 @@ test("the remote reaches «⋯» of a tag's list from the order and walks its me
   await press('ArrowLeft');
   await expect(button('Удалить')).toBeFocused();
   await press('ArrowRight');
+  // Пока вопрос открыт, стрелки из него не выводят: под ним кнопка порядка и карточки.
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowRight']) {
+    await press(key);
+    await expect(button('Отмена')).toBeFocused();
+  }
   await press('Enter');
   await expect(menu).toBeFocused();
 });

@@ -1,4 +1,4 @@
-import { Link, useMatches } from '@tanstack/react-router';
+import { Link, useMatches, useParams } from '@tanstack/react-router';
 import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useServices } from '../../app/context';
@@ -26,6 +26,7 @@ export function Header() {
   const full = useMatches({
     select: (matches) => matches.some((m) => m.staticData.fullScreen),
   });
+  const tag = useParams({ strict: false, select: (p) => p.tag });
   // Поле нового тега: на телефоне оно стоит на месте ряда.
   const [adding, setAdding] = useState(false);
   return (
@@ -64,8 +65,11 @@ export function Header() {
       {/* Справа у ряда поле под «+»: последний тег из-под него выезжает. */}
       <div className="relative lg:contents">
         <div
+          // Метка для роутера, у каждого тега своя: по общей он вернул бы ряду прокрутку
+          // прошлой страницы, и открытый тег ушёл бы за край.
+          data-scroll-restoration-id={`tags-${tag ?? ''}`}
           className={cx(
-            'flex min-h-11 scroll-pr-12 items-start overflow-x-auto pr-12 pb-2.5 [scrollbar-width:none] lg:contents',
+            'flex min-h-11 scroll-pr-16 items-start overflow-x-auto pr-16 pb-2.5 [scrollbar-width:none] lg:contents',
             adding && 'max-lg:hidden',
           )}
         >

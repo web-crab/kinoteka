@@ -17,6 +17,7 @@ import { plural } from '../../shared/domain/titleMeta';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { useDismiss } from '../../shared/lib/useDismiss';
 import { cx } from '../../shared/lib/cx';
+import { stops, walk } from '../../shared/lib/walk';
 import { buttonClass } from '../../shared/ui/buttonClass';
 import { TagNameField } from '../../shared/ui/TagNameField';
 import { Dropdown, MENU_ITEM } from './Dropdown';
@@ -135,7 +136,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
         {merge !== null &&
           `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
             tagLists(catalog).find((f) => f.tag === merge)?.count ?? 0,
-          )}. Объединить их в один?`}
+          )}. Всё из «${tagLabel(tag)}» перейдёт в него, а тега «${tagLabel(tag)}» не станет. Вернуть нельзя.`}
       </p>
       {merge !== null && (
         <button
@@ -171,6 +172,12 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
       ref={ref}
       role="group"
       aria-label="Удалить тег"
+      // Стрелки пульта ходят между кнопками и наружу не ведут: панель лежит поверх порядка и
+      // карточек, и фокус ушёл бы под неё, а вопрос остался бы открытым.
+      onKeyDown={(e) => {
+        walk(e, [stops(ref.current, 'button')]);
+        if (e.key.startsWith('Arrow')) e.preventDefault();
+      }}
       className="fixed inset-x-0 bottom-0 z-30 rounded-t-[14px] bg-mauve-900 p-4 pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_16px_40px_rgb(0_0_0/0.6)] lg:absolute lg:inset-x-auto lg:top-full lg:bottom-auto lg:right-0 lg:mt-2 lg:w-[340px] lg:rounded-[14px] lg:pb-4"
     >
       <p className="font-semibold break-words">
@@ -180,7 +187,7 @@ function DeletePanel(props: { tag: string; count: number; onDone(): void }) {
       <div className="mt-3.5 flex gap-2">
         <button
           type="button"
-          className={buttonClass('primary', 'bg-red-400!')}
+          className={buttonClass('danger')}
           onClick={() => {
             // Вопрос закрыт сразу: второе нажатие увело бы ещё на шаг, а на «Вперёд» он стоял
             // бы снова.
@@ -255,15 +262,20 @@ export function ListTitle(props: {
       />
     );
   }
+  // Тега в каталоге нет (старая ссылка): ни считать, ни менять нечего.
+  const known = hasTag(catalog, tag);
   if (what === 'rename') return <RenameForm tag={tag} onDone={stop} />;
   return (
     <div
       ref={ref}
       className="relative mb-5 flex items-start justify-between gap-3"
     >
-      <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
-      {/* Тега в каталоге нет (старая ссылка) — менять нечего. */}
-      {hasTag(catalog, tag) && (
+      <PlaceTitle
+        name={tagLabel(tag)}
+        count={known ? props.count : undefined}
+        className="mb-0!"
+      />
+      {known && (
         <div className="-my-2 flex-none">
           <Dropdown
             name="Тег"

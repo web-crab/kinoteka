@@ -4,6 +4,7 @@ import { cx } from '../../shared/lib/cx';
 /**
  * Крупное название страницы: список, поиск, топ, и сколько в нём записей. Размер и шрифт —
  * логотипа; на компьютере стоит на строке логотипа (pt-5 у main — это py-5 левой колонки).
+ * Слово длиннее экрана телефона переносится: имя тега бывает и в 30 букв без пробелов.
  */
 export function PlaceTitle(props: {
   name: string;
@@ -20,7 +21,7 @@ export function PlaceTitle(props: {
       tabIndex={ref ? -1 : undefined}
       id={props.id}
       className={cx(
-        'm-0 mb-5 font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] outline-none',
+        'm-0 mb-5 min-w-0 break-words font-display text-2xl leading-[1.05] font-bold tracking-[-0.01em] outline-none',
         props.className,
       )}
     >

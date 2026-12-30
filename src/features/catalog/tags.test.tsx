@@ -162,3 +162,15 @@ it('a renamed tag is never shown as a missing one on the way', async () => {
   watch.disconnect();
   expect(missing).toBe(0);
 });
+
+it('a choice nothing in the tag fits says so and shows all of it, in the same order, at one press', async () => {
+  // Тип и порядок пришли с прошлого списка, а сериалов в этом теге нет.
+  const app = await renderApp({ path: `${FRIENDS}?kind=series&by=year` });
+  expect(cards()).toHaveLength(0);
+  await app.user.click(screen.getByRole('link', { name: 'Показать все 2' }));
+  await waitFor(() => expect(cards()).toHaveLength(2));
+  expect(place(app)).toEqual({ path: FRIENDS, search: { by: 'year' } });
+  expect(app.router.state.location.state.__TSR_index).toBe(0);
+  // Нажатое исчезло: фокус у типа, который теперь открыт.
+  expect(screen.getByRole('tab', { name: /^Всё/ })).toHaveFocus();
+});

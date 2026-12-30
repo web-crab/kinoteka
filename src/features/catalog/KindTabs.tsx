@@ -4,6 +4,7 @@ import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
+import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { Tabs } from '../../shared/ui/Tabs';
 
@@ -17,21 +18,10 @@ export const KIND_ROW =
 /** Поле ряда с краю, px: ближе к краю выбранный тип не стоит. */
 const EDGE = 16;
 
-/**
- * Прокручивает ряд типов, если выбранный за его краем: новая страница и перезагрузка
- * начинают ряд сначала. Не `scrollIntoView`: он сдвинул бы и страницу, которую «Назад» вернул
- * на место.
- */
+/** Прокручивает ряд типов к выбранному. */
 function showKind(ids: string, kind: KindFilter) {
   const tab = document.getElementById(`${ids}-tab-${kind}`);
-  const row = tab?.closest('[role=tablist]')?.parentElement;
-  if (!tab || !row) return;
-  const at = tab.getBoundingClientRect();
-  const box = row.getBoundingClientRect();
-  const left = at.left - box.left - EDGE;
-  const right = at.right - box.right + EDGE;
-  if (left < 0) row.scrollLeft += left;
-  else if (right > 0) row.scrollLeft += right;
+  showInRow(tab?.closest('[role=tablist]')?.parentElement, tab, EDGE);
 }
 
 /**

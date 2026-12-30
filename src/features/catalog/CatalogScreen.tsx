@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Tag } from 'lucide-react';
 import { useId } from 'react';
 import { useCatalog } from '../../app/context';
@@ -8,12 +9,13 @@ import {
   tagLabel,
   visibleItems,
 } from '../../shared/domain/filters';
-import { statusInfo } from '../../shared/domain/labels';
+import { KIND_AMONG, statusInfo } from '../../shared/domain/labels';
 import {
   kindOf,
   kindSearch,
   orderOf,
   refineOf,
+  refineSearch,
   type CatalogPage,
   type FindSearch,
   type ListSearch,
@@ -21,12 +23,15 @@ import {
 import {
   chipGroups,
   countKinds,
+  NO_REFINE,
   refineCards,
   sortCards,
+  type Order,
 } from '../../shared/domain/refine';
-import type { Status } from '../../shared/domain/types';
+import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
+import { buttonClass } from '../../shared/ui/buttonClass';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
@@ -86,23 +91,21 @@ function CatalogList(props: {
         groups={chipGroups(ofKind, refine, kind)}
       />
       {bare ? (
-        // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
-        // отметить. Вкладок типа у него нет — нет и их панели.
-        <EmptyState
-          icon={<Tag size={44} strokeWidth={2.2} aria-hidden="true" />}
-          title={hasTag(catalog, tag) ? 'Пусто' : 'Такого тега нет'}
-        >
-          {hasTag(catalog, tag)
-            ? 'Добавить тег можно на странице любого тайтла'
-            : 'Его удалили или переименовали'}
-        </EmptyState>
+        // Вкладок типа у тега без записей нет — нет и их панели.
+        <BareTag known={hasTag(catalog, tag)} />
       ) : (
         <KindPanel ids={ids} kind={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
+          ) : all.length ? (
+            <NothingFits
+              ids={ids}
+              kind={kind}
+              count={all.length}
+              order={orderOf(search)}
+            />
           ) : (
-            // Пустой список и выбор без совпадений молчат: всё говорят счётчики. Слова
-            // есть у пустого каталога.
+            // Пустой список молчит: всё говорит счётчик. Слова есть у пустого каталога.
             !catalog.items.length && (
               <EmptyState title="Кинотека пуста">
                 Начните печатать название в поиске сверху, выберите фильм и
@@ -113,6 +116,66 @@ function CatalogList(props: {
         </KindPanel>
       )}
     </>
+  );
+}
+
+/** Тег без записей: новый открывается таким, и отсюда не видно, как им что-то отметить. */
+function BareTag({ known }: { known: boolean }) {
+  return (
+    <EmptyState
+      icon={<Tag size={44} strokeWidth={2.2} aria-hidden="true" />}
+      title={known ? 'Пусто' : 'Такого тега нет'}
+      action={
+        known ? (
+          <Link to="/search" className={buttonClass('primary')}>
+            Найти фильм
+          </Link>
+        ) : (
+          <Link to="/" className={buttonClass('ghost')}>
+            На главную
+          </Link>
+        )
+      }
+    >
+      {known
+        ? 'Откройте фильм или сериал и отметьте его этим тегом'
+        : 'Его удалили или переименовали'}
+    </EmptyState>
+  );
+}
+
+/**
+ * Записи есть, но выбор их все отсеял. Тип и фильтры приходят и с прошлого списка, а у типа
+ * без записей нет и чипов со «Сбросить», поэтому кнопка снимает и то и другое; порядок
+ * остаётся.
+ */
+function NothingFits(props: {
+  ids: string;
+  kind: KindFilter;
+  count: number;
+  order: Order;
+}) {
+  const { ids, kind, count, order } = props;
+  return (
+    <EmptyState
+      title={
+        kind === 'all'
+          ? 'Ничего не нашлось'
+          : `Среди ${KIND_AMONG[kind]} ничего не нашлось`
+      }
+      action={
+        <Link
+          to="."
+          search={refineSearch(NO_REFINE, order)}
+          replace
+          className={buttonClass('ghost')}
+          // Нажатая исчезнет вместе с фокусом: его берёт тип, который откроется.
+          onClick={() => document.getElementById(`${ids}-tab-all`)?.focus()}
+        >
+          {count === 1 ? 'Показать одну запись' : `Показать все ${count}`}
+        </Link>
+      }
+    />
   );
 }
 

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function EmptyState(props: {
   icon?: ReactNode;
   title: string;
-  children: ReactNode;
+  children?: ReactNode;
   /** Кнопки под текстом. */
   action?: ReactNode;
 }) {
@@ -18,7 +18,7 @@ export function EmptyState(props: {
       <strong className="mb-2 block font-display text-xl leading-tight text-mauve-100">
         {props.title}
       </strong>
-      <p className="m-0">{props.children}</p>
+      {props.children && <p className="m-0">{props.children}</p>}
       {props.action && (
         // Без полей текста: на телефоне две кнопки встают в ряд.
         <div className="-mx-4 mt-6 flex flex-wrap justify-center gap-2">

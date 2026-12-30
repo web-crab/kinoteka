@@ -10,6 +10,7 @@ import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { readList } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
+import { showInRow } from '../../shared/lib/showInRow';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
 const GROUP_LABEL =
@@ -25,6 +26,10 @@ const DRAGGED =
 
 /** Сколько мышь проходит с нажатой кнопкой, прежде чем щелчок станет перетаскиванием. */
 const SLOP = 5;
+
+/** Поля ряда телефона, px: у края экрана и под «+» справа, как `scroll-pr` у ряда (`Header`). */
+const EDGE = 16;
+const UNDER_PLUS = 64;
 
 /** Строка, которую тащат: откуда, куда встанет и где она сейчас. */
 interface Drag {
@@ -58,15 +63,19 @@ export function TagFilter() {
   const ref = useRef<HTMLElement>(null);
   // Новый тег встаёт в конец: ряд телефона и длинная колонка сами долистывают до него.
   const shown = useRef(current);
+  // Сразу после входа тегов ещё нет: ряд ждёт каталога.
+  const listed = tags.some((f) => f.tag === current);
   useEffect(() => {
-    if (current !== undefined && current !== shown.current) {
-      ref.current
-        ?.querySelector('[aria-current]')
-        // В jsdom прокрутки нет.
-        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const open = ref.current?.querySelector('[aria-current]');
+    if (current !== shown.current) {
+      // В jsdom прокрутки нет.
+      open?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    } else {
+      // Сайт открыли сразу на теге: к нему едет только ряд, страница стоит.
+      showInRow(ref.current?.parentElement, open, EDGE, UNDER_PLUS);
     }
     shown.current = current;
-  }, [current]);
+  }, [current, listed]);
 
   const [drag, setDrag] = useState<Drag | null>(null);
   // Строка, которую отпустили на новом месте: порядок уже новый, а она ещё там, где её
@@ -209,7 +218,7 @@ export function TagFilter() {
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
             <span className="lg:flex-1 lg:truncate">{tagLabel(f.tag)}</span>{' '}
-            <span className="tabular-nums opacity-60 lg:text-sm lg:text-mauve-400 lg:opacity-100">
+            <span className="tabular-nums lg:text-sm lg:text-mauve-400">
               {f.count}
             </span>
           </Link>

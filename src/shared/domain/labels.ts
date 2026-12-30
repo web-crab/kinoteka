@@ -42,4 +42,12 @@ export const KIND_NAMES: Record<Kind, string> = {
   animseries: 'Мультсериал',
 };
 
+/** «Среди …»: выборка, где у типа ничего не нашлось. */
+export const KIND_AMONG: Record<Kind, string> = {
+  film: 'фильмов',
+  series: 'сериалов',
+  cartoon: 'мультфильмов',
+  animseries: 'мультсериалов',
+};
+
 export const DEFAULT_REPO = 'web-crab/kinoteka-data';
