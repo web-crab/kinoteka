@@ -50,7 +50,7 @@ test('the carousel waits under another page: «Назад» finds the same title
   expect(back.state).toBe('running');
 });
 
-test('the carousel stops under the pointer and while the remote is on its title', async ({
+test('the carousel stops, its bar full, under the pointer and while the remote is on its title', async ({
   page,
 }) => {
   await page.goto('');
@@ -58,22 +58,31 @@ test('the carousel stops under the pointer and while the remote is on its title'
   const carousel = page.getByRole('region', { name: 'Что посмотреть' });
   await expect(carousel).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-loading');
-  const state = () =>
-    carousel.evaluate(
-      (el) =>
-        el
-          .getAnimations({ subtree: true })
-          .find((a) => a instanceof CSSAnimation)!.playState,
-    );
+  // Полная полоска говорит, какой слайд открыт: пустая выглядела бы прошлым.
+  const look = () =>
+    carousel.locator('.carousel-bar').evaluate((bar) => ({
+      runs: bar.getAnimations().some((a) => a.playState === 'running'),
+      full:
+        bar.getBoundingClientRect().width ===
+        bar.parentElement!.getBoundingClientRect().width,
+    }));
+  const running = { runs: true, full: false };
+  const stopped = { runs: false, full: true };
   await page.mouse.move(0, 0);
-  await expect.poll(state).toBe('running');
+  await expect.poll(look).toEqual(running);
   await carousel.hover();
-  await expect.poll(state).toBe('paused');
+  await expect.poll(look).toEqual(stopped);
   await page.mouse.move(0, 0);
-  await expect.poll(state).toBe('running');
+  await expect.poll(look).toEqual(running);
   // Фокус с клавиш, как у пульта: Shift+Tab с первой полки приводит на слайд.
   await page.getByRole('link', { name: 'Недавние' }).focus();
   await page.keyboard.press('Shift+Tab');
-  await expect(carousel.locator('div:not([inert]) > a')).toBeFocused();
-  await expect.poll(state).toBe('paused');
+  const shown = carousel.locator('div:not([inert]) > a');
+  await expect(shown).toBeFocused();
+  await expect.poll(look).toEqual(stopped);
+  // И на слайде, до которого долистали: его полоска только началась бы.
+  const first = await shown.textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(shown).not.toHaveText(first!);
+  await expect.poll(look).toEqual(stopped);
 });

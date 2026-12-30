@@ -11,12 +11,13 @@ import { ShelfRow } from './Shelf';
 /**
  * Ряды главной для пульта: слайд и карточки полок. Браузер вёл с карточки ↓ к названию
  * следующей полки, далеко влево: оно ближе карточки под ней. Название — свой ряд только для
- * ↑ с первой карточки, под которой оно и стоит.
+ * ↑ с первой карточки, под которой оно и стоит. Последний ряд — сосед и самому себе: ниже
+ * ничего нет, а браузер ↓ увёл бы вбок, к «Настройкам» внизу колонки.
  */
 function rows(e: KeyboardEvent, page: HTMLElement | null) {
   const at = document.activeElement;
   const shelves = [...(page?.querySelectorAll('section:has(> h2)') ?? [])];
-  return [
+  const all = [
     stops(page, SHOWN),
     ...shelves.flatMap((shelf) => {
       const name = stops(shelf, ':scope > h2 a');
@@ -25,6 +26,7 @@ function rows(e: KeyboardEvent, page: HTMLElement | null) {
       return named ? [name, cards] : [cards];
     }),
   ].filter((row) => row.length);
+  return [...all, ...all.slice(-1)];
 }
 
 /**

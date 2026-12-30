@@ -261,6 +261,11 @@ test('the remote walks the shelves of the home page card to card; a shelf’s na
   await press('ArrowUp');
   await press('ArrowUp');
   await expect(slide).toBeFocused();
+  // Под последней полкой ничего нет: браузер увёл бы вбок, к «Настройкам» внизу колонки.
+  const last = shelves.last().locator('h2 ~ div a').nth(1);
+  await last.focus();
+  await press('ArrowDown');
+  await expect(last).toBeFocused();
 });
 
 test("the remote walks a person's awards card by card, each in full sight, and goes down to the open profession and along to the order", async ({

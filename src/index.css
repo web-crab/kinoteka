@@ -302,14 +302,16 @@ html[data-loading] .carousel-bar {
     animation: carousel-bar 6s linear both;
   }
 }
-/* Под указателем и пока пульт на записи карусель ждёт. У пальца :hover после касания
-   прилипает, поэтому только там, где указатель настоящий. */
+/* Под указателем и пока пульт на записи карусель ждёт, а полоска полна: остановленная на
+   начале, после ручного листания, она была пуста, будто открыт прошлый слайд. Потом время
+   идёт сначала. У пальца :hover после касания прилипает, поэтому только там, где указатель
+   настоящий. */
 .carousel:has(:focus-visible) .carousel-bar {
-  animation-play-state: paused;
+  animation: none;
 }
 @media (hover: hover) {
   .carousel:hover .carousel-bar {
-    animation-play-state: paused;
+    animation: none;
   }
 }
 
