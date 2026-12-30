@@ -18,7 +18,7 @@ import {
 } from './follow/rule';
 import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
-import type { Episode, SeasonWindow, TitleWindow } from './tmdb/window';
+import type { ChosenSeason, Episode, TitleWindow } from './tmdb/window';
 import {
   titleOptions,
   useSeasonWindow,
@@ -39,12 +39,16 @@ export interface Title {
    * карточки, с которой окно открыли, — с типом TMDB, когда он ответит; от самого TMDB.
    */
   base: Item | undefined;
+  /** Какой запись была в своём последнем списке, пока открыта страница. */
+  was: Item | undefined;
   /** То же, что на карточке: оценка, награда, место в топе, годы, длина, жанры. */
   card: Card | null;
   /** Ответ TMDB: нет, пока он не пришёл, без ключа и после ошибки. */
   data: TitleWindow | undefined;
   /** Почему его нет и не будет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
+  /** Спросить TMDB ещё раз. */
+  retry(): void;
   /** «Все части»; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
@@ -75,10 +79,12 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const { catalog } = useCatalog();
   const details = useTitleWindow(media, id);
   const trouble = useTrouble(details);
-  const data = details.data;
+  const { data, refetch } = details;
   const mine = itemOf(catalog, itemId);
+  // Последняя запись каталога, пока она была в списке: по ней третье нажатие возвращает всё как
+  // было (`returnToList`). Не было ни в одном — просто последняя.
   const [kept, setKept] = useState(mine);
-  if (mine && mine !== kept) setKept(mine);
+  if (mine && mine !== kept && (mine.status || !kept?.status)) setKept(mine);
   const fromCard = passed?.id === itemId ? passed : undefined;
   // Новая запись берёт тип TMDB, откуда бы её ни открыли: карточка топа даёт тип своего
   // топа, по жанрам IMDb (21.12). Пока TMDB не ответил или без него — тип карточки.
@@ -120,9 +126,11 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   return {
     mine,
     base,
+    was: kept,
     card,
     data,
     trouble,
+    retry: () => void refetch(),
     parts,
     ready,
     coming: data?.episodes.length
@@ -149,7 +157,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 export function useSeason(
   id: number,
   season: number | null,
-): SeasonWindow | null {
+): ChosenSeason | null {
   return useSeasonWindow(id, season).data ?? null;
 }
 

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
 import { readMemory } from '../memory/memory';
 import { toAwards } from './awards';
-import { toCard } from './card';
-import type { Item } from './types';
+import { isSeen, toCard } from './card';
+import type { Item, Status } from './types';
+import type { CardNews } from '../follow/text';
 
 // Память фейкового бэкенда, как её видят тесты приложения.
 const memory = readMemory(fakeMemoryFile())!;
@@ -153,4 +154,19 @@ describe('the same card', () => {
       toCard(MATRIX, null, { status: 'later' }),
     );
   });
+});
+
+it('seen is a title of any list but «Напотом», until there is news of it', () => {
+  const seen = (status?: Status | null) =>
+    isSeen(toCard(MATRIX, memory, { status }));
+  expect(seen('watched')).toBe(true);
+  expect(seen('liked')).toBe(true);
+  expect(seen('dropped')).toBe(true);
+  expect(seen('later')).toBe(false);
+  expect(seen(null)).toBe(false);
+  expect(seen()).toBe(false);
+  const news: CardNews = { badge: 'Новая серия', line: '', day: '' };
+  expect(isSeen({ ...toCard(MATRIX, memory, { status: 'liked' }), news })).toBe(
+    false,
+  );
 });

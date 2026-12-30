@@ -15,12 +15,12 @@ import { ShelfRow } from './Shelf';
  */
 function rows(e: KeyboardEvent, page: HTMLElement | null) {
   const at = document.activeElement;
-  const shelves = [...(page?.querySelectorAll('section:has(h3)') ?? [])];
+  const shelves = [...(page?.querySelectorAll('section:has(> h2)') ?? [])];
   return [
     stops(page, SHOWN),
     ...shelves.flatMap((shelf) => {
-      const name = stops(shelf, 'h3 a');
-      const cards = stops(shelf, 'h3 ~ div a');
+      const name = stops(shelf, ':scope > h2 a');
+      const cards = stops(shelf, ':scope > div a');
       const named = name[0] === at || (e.key === 'ArrowUp' && cards[0] === at);
       return named ? [name, cards] : [cards];
     }),

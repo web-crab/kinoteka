@@ -5,6 +5,7 @@ import {
   readFind,
   readKind,
   readList,
+  readPerson,
   readSimilar,
   readTop,
   refineOf,
@@ -121,6 +122,24 @@ describe('the top in the address', () => {
     ).toStrictEqual({ kind: 'film', tone: 'light', year: 'old', by: 'year' });
     expect(readTop({ best: true, by: 'score' })).toStrictEqual({});
   });
+
+  it('«Не видел» stays with another type, filter and order, and a list knows nothing of it', () => {
+    const unseen = readTop({ kind: 'film', year: 'old', unseen: true });
+    expect(unseen).toStrictEqual({ kind: 'film', year: 'old', unseen: true });
+    expect(readTop({ unseen: 'yes' })).toStrictEqual({});
+    expect(readList({ kind: 'film', unseen: true })).toStrictEqual({
+      kind: 'film',
+    });
+    expect(withKind(unseen, 'series')).toStrictEqual({
+      kind: 'series',
+      unseen: true,
+    });
+    expect(withRefine(unseen, {}, 'year')).toStrictEqual({
+      kind: 'film',
+      by: 'year',
+      unseen: true,
+    });
+  });
 });
 
 describe('the page of similar titles in the address', () => {
@@ -134,5 +153,15 @@ describe('the page of similar titles in the address', () => {
     expect(readSimilar({ by: 'recent', vol: 'mini' })).toStrictEqual({
       vol: 'mini',
     });
+  });
+});
+
+describe('a person in the address', () => {
+  it('keeps the profession, the type, the order and the filters', () => {
+    const raw = { tab: 'Directing', kind: 'film', by: 'year', year: 'old' };
+    expect(readPerson({ ...raw, len: 'nope', q: 'мат' })).toStrictEqual(raw);
+  });
+  it('the best first is the order it comes in', () => {
+    expect(readPerson({ by: 'score', tab: '' })).toStrictEqual({});
   });
 });

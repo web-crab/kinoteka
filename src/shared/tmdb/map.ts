@@ -26,13 +26,11 @@ export interface Suggestion {
   item: Item;
   /** Главный кадр: у TMDB это тот, за который больше голосов. */
   backdrop: string;
-  about: string;
 }
 
 export const toSuggestion = (raw: TmdbListItem, media: Media): Suggestion => ({
   item: toItem(raw, media),
   backdrop: raw.backdrop_path || '',
-  about: (raw.overview ?? '').trim(),
 });
 
 export type Sex = 'man' | 'woman';
@@ -102,7 +100,12 @@ const SHOW_GENRES = [10763, 10767];
 // «Self», «Himself (voice)», «Сам себя»…, но не «Саманта» и не «Selfridge».
 const SELF = /^(himself|herself|self|себя|сама?)(?![\p{L}])/iu;
 
-/** Роль, а не появление: не ток-шоу, не новости, не «Self». */
+// «(archive footage)», «(archive sound)», «(Archival Photo)»: сам человек там не снимался.
+const ARCHIVE =
+  /\barchiv(e|al) (footage|sound|audio|photo|material|recording)/i;
+
+/** Роль, а не появление: не ток-шоу, не новости, не «Self», не архивные кадры. */
 export const isActing = (x: TmdbCredit): boolean =>
   !(x.genre_ids ?? []).some((g) => SHOW_GENRES.includes(g)) &&
-  !SELF.test(x.character || '');
+  !SELF.test(x.character || '') &&
+  !ARCHIVE.test(x.character || '');

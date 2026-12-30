@@ -30,7 +30,7 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
     cfg.tmdb === 'new-tmdb-key' ? fresh : tmdbOf(cfg),
   );
   await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'мат');
-  expect(await screen.findByText('TMDB не принял ключ')).toBeVisible();
+  expect(await screen.findByText('Каталог не загрузился')).toBeVisible();
   await user.click(screen.getByRole('link', { name: 'Настройки' }));
   const main = await page();
   const key = within(main).getByLabelText('Ключ TMDB');
@@ -40,7 +40,7 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
   expect(
     await screen.findByRole('link', { name: /^Матрица: Перезагрузка/ }),
   ).toBeVisible();
-  expect(screen.queryByText('TMDB не принял ключ')).toBeNull();
+  expect(screen.queryByText('Каталог не загрузился')).toBeNull();
 });
 
 it('save trims the values and falls back to the default repo', async () => {

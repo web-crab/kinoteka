@@ -1,4 +1,4 @@
-import { Tag } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -13,6 +13,7 @@ import {
   kindOf,
   kindSearch,
   orderOf,
+  readFind,
   refineOf,
   type CatalogPage,
   type FindSearch,
@@ -24,22 +25,62 @@ import {
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
-import type { Status } from '../../shared/domain/types';
+import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
+import { WAY_OUT } from '../../shared/ui/buttonClass';
+import {
+  BlankClapper,
+  BlankTag,
+  EmptyScene,
+  HomeLink,
+  WayArrow,
+} from '../../shared/ui/EmptyScene';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
-import { KindPanel, KindRow, KindTabs } from './KindTabs';
-import { ListHead } from './ListHead';
+import { KindMenu, KindRow, KindTabs } from './KindTabs';
+import { ListHead, NothingFound } from './ListHead';
 import { ListTitle } from './ListTitle';
 import { PlaceTitle } from './PlaceTitle';
 import { SearchHome } from './SearchHome';
 import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
 import { WaitList } from './WaitList';
+
+/**
+ * Почему под шапкой нет карточек. Фильтры приходят с другого списка, и без слов страница
+ * выглядела сломанной. Нет самого типа — пусто и без слов: у его вкладки стоит 0 (решение
+ * пользователя 30.12.2026).
+ */
+function Nothing(props: {
+  search: ListSearch;
+  /** Сколько в списке записей всех типов и открытого, без фильтров. */
+  all: number;
+  ofKind: number;
+}) {
+  if (props.ofKind) {
+    return <NothingFound search={props.search} />;
+  }
+  if (props.all) return null;
+  return (
+    <EmptyScene picture={<BlankClapper />} title="Здесь пока пусто">
+      <FindLink />
+    </EmptyScene>
+  );
+}
+
+function FindLink() {
+  return (
+    <Link to="/search" className={WAY_OUT}>
+      Найти фильм
+      <WayArrow />
+    </Link>
+  );
+}
 
 /**
  * Список по статусу или тегу: шапка (название, тип, фильтры, порядок) и карточки. Название
@@ -65,6 +106,19 @@ function CatalogList(props: {
   const cards = sortCards(refineCards(ofKind, refine, kind), orderOf(search));
   // Выбирать и упорядочивать нечего, страница говорит сама.
   const bare = tag !== null && !all.length;
+  // Удалили, переименовали или ошиблись адресом: вместо всей страницы, без шапки.
+  if (tag !== null && !hasTag(catalog, tag)) {
+    return (
+      <EmptyScene
+        // Экран без шапки, нижней полосы и полей страницы: прокручивать тут нечего.
+        full="min-h-[calc(100dvh-237px)] lg:min-h-[calc(100dvh-100px)]"
+        picture={<BlankTag />}
+        title="Такого тега нет"
+      >
+        <HomeLink />
+      </EmptyScene>
+    );
+  }
   return (
     <>
       <ListHead
@@ -72,53 +126,55 @@ function CatalogList(props: {
         row={status ?? `tag/${tag}`}
         title={
           // На телефоне список уже назван нижней полосой, и название видно только при нуле:
-          // пустая страница объясняет себя сама; список тега назван только здесь.
+          // пустая страница объясняет себя сама; список тега назван только здесь. Программа
+          // чтения с экрана слышит его всегда.
           <ListTitle
             tag={tag}
             name={status ? statusInfo(status).name : ''}
             count={all.length}
-            className={cx(tag === null && all.length > 0 && 'hidden lg:block')}
+            className={cx(tag === null && all.length > 0 && 'max-lg:sr-only')}
           />
         }
         bare={bare}
         search={search}
         kinds={countKinds(all, refine, kind)}
         groups={chipGroups(ofKind, refine, kind)}
+        shown={bare ? undefined : cards.length}
       />
       {bare ? (
         // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
         // отметить. Вкладок типа у него нет — нет и их панели.
-        <EmptyState
-          icon={<Tag size={44} strokeWidth={2.2} aria-hidden="true" />}
-          title={hasTag(catalog, tag) ? 'Пусто' : 'Такого тега нет'}
-        >
-          {hasTag(catalog, tag)
-            ? 'Добавить тег можно на странице любого тайтла'
-            : 'Его удалили или переименовали'}
-        </EmptyState>
+        <EmptyScene picture={<BlankTag />} title="С этим тегом пока ничего нет">
+          <FindLink />
+        </EmptyScene>
       ) : (
-        <KindPanel ids={ids} kind={kind}>
+        <TabPanel idPrefix={ids} tab={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
+          ) : catalog.items.length ? (
+            <Nothing search={search} all={all.length} ofKind={ofKind.length} />
           ) : (
-            // Пустой список и выбор без совпадений молчат: всё говорят счётчики. Слова
-            // есть у пустого каталога.
-            !catalog.items.length && (
-              <EmptyState title="Кинотека пуста">
-                Начните печатать название в поиске сверху, выберите фильм и
-                список, в который его положить.
-              </EmptyState>
-            )
+            <EmptyState title="Кинотека пуста">
+              Начните печатать название в поиске сверху, выберите фильм и
+              список, в который его положить.
+            </EmptyState>
           )}
-        </KindPanel>
+        </TabPanel>
       )}
     </>
   );
 }
 
+/** Тот же запрос с другим типом. Берёт его из адреса: буква не рисует типы заново. */
+const ofKind = (kind: KindFilter) => (now: object) => ({
+  ...kindSearch(kind),
+  q: readFind(now).q,
+});
+
 /**
  * Поиск: до запроса — тренды недели, с запросом — найденное. Название и типы над ними одни и те
- * же: первая буква ничего не сдвигает. Чисел у типов нет.
+ * же: первая буква ничего не сдвигает. Чисел у типов нет; на телефоне они меню справа от
+ * названия.
  */
 function SearchPage(props: { search: FindSearch }) {
   const { q = '', all = false } = props.search;
@@ -127,21 +183,22 @@ function SearchPage(props: { search: FindSearch }) {
   const ids = useId();
   return (
     <>
-      <PlaceTitle name="Поиск" />
-      <KindRow id="kind-search">
-        <KindTabs
-          ids={ids}
-          now={kind}
-          search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
-        />
+      <div className="flex items-start justify-between">
+        <PlaceTitle name="Поиск" />
+        <div className="-mt-[5px] lg:hidden">
+          <KindMenu now={kind} search={ofKind} />
+        </div>
+      </div>
+      <KindRow id="kind-search" className="max-lg:hidden">
+        <KindTabs ids={ids} now={kind} search={ofKind} />
       </KindRow>
-      <KindPanel ids={ids} kind={kind}>
+      <TabPanel idPrefix={ids} tab={kind}>
         {search.query ? (
           <SearchResults search={search} all={all} />
         ) : (
           <SearchHome kind={kind} />
         )}
-      </KindPanel>
+      </TabPanel>
     </>
   );
 }

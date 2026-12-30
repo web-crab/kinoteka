@@ -108,7 +108,7 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
   expect(
     within(win()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  expect(await within(win()).findByText('Сведений нет')).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Напотом' }));
   expect(itemOf(services, 'movie:1')).toMatchObject({
@@ -125,7 +125,7 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
 it("out of the catalog without TMDB's answer, a title keeps its name and lists and can go back, without the tags taken off", async () => {
   // Прямая ссылка: записи в history.state нет, TMDB отвечает 404.
   const { user, services } = await renderApp({ path: '/movie/550' });
-  expect(await within(win()).findByText('TMDB: ошибка 404')).toBeVisible();
+  expect(await within(win()).findByText('Сведений нет')).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   act(() => {
@@ -203,4 +203,35 @@ it('a person opens one step deeper', async () => {
     expect(router.state.location.pathname).toMatch(/^\/person\/\d+$/),
   );
   expect(router.state.location.state.__TSR_index).toBe(2);
+});
+
+it('an address TMDB does not know says so and leads home', async () => {
+  const { user, router } = await renderApp({ path: '/movie/999999' });
+  expect(await screen.findByText('Такого фильма нет')).toBeVisible();
+  await user.click(within(win()).getByRole('link', { name: 'На главную' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+});
+
+it('the way home is there only for a page opened by a link', async () => {
+  // Кнопка со значком, а не ссылка словами под «Сведений нет».
+  const home = () => win().querySelector('a[aria-label="На главную"]');
+  const { user } = await renderApp({ path: '/movie/603' });
+  const similar = await within(win()).findByRole('region', { name: 'Похожие' });
+  expect(home()).not.toBeNull();
+  await user.click(
+    within(similar).getByRole('link', { name: /^Терминатор 2/ }),
+  );
+  await within(win()).findByRole('heading', { name: /^Терминатор 2/ });
+  expect(home()).toBeNull();
+});
+
+it('the third press returns the title as it was: its dates and place in the list', async () => {
+  const { user, services } = await renderApp({ path: '/movie/603' });
+  const lists = await within(win()).findByRole('group', { name: 'Список' });
+  const liked = within(lists).getByRole('button', { name: 'Топчик' });
+  const was = itemOf(services, 'movie:603');
+  expect(was?.status).toBe('liked');
+  await user.click(liked);
+  await user.click(liked);
+  expect(itemOf(services, 'movie:603')).toEqual(was);
 });

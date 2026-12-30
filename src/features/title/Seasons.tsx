@@ -54,8 +54,8 @@ export function Seasons(props: {
   };
   const shown = open ? seasons : seasons.slice(0, row);
   return (
-    <section aria-label="Сезоны" className="relative z-[3] mt-8">
-      <h3 className={SECTION_HEAD}>Сезоны</h3>
+    <section aria-label="Сезоны" className="relative mt-8">
+      <h2 className={SECTION_HEAD}>Сезоны</h2>
       <div ref={grid} id={id} className={SEASONS}>
         {shown.map((s) => {
           const on = s.n === chosen;
@@ -71,7 +71,8 @@ export function Seasons(props: {
               // растягивает, и постер выходил 0×0.
               className="group flex min-w-0 flex-col items-stretch gap-2 text-left outline-none"
             >
-              <CardFrame className={cx(on && 'ring-3 ring-accent')}>
+              {/* Выбор светлый: коралловое кольцо — фокус, и на выбранном его должно быть видно. */}
+              <CardFrame className={cx(on && 'ring-3 ring-mauve-50')}>
                 <span
                   aria-hidden="true"
                   className={cx(

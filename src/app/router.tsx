@@ -21,6 +21,7 @@ import {
   readFind,
   readKind,
   readList,
+  readPerson,
   readSimilar,
   readTop,
 } from '../shared/domain/place';
@@ -112,11 +113,14 @@ const remountDeps = ({ params }: { params: unknown }) => params;
 /** О неудаче говорит сама страница (его запрос), загрузчик молчит. */
 const ignore = () => {};
 
-/** Начинает загрузку картинки: `<img>` с тем же адресом и CORS (`TmdbImage`) подхватит её. */
+/**
+ * Начинает загрузку картинки: `<img>` с тем же адресом и CORS (`TmdbImage`) подхватит её.
+ * `fetchPriority` не ставить: без него она уступает остальным, пока её не видно, а на странице
+ * браузер поднимает её сам. С `low` она остаётся последней и там.
+ */
 function preloadImage(src: string) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
-  img.fetchPriority = 'high';
   img.src = src;
 }
 
@@ -147,15 +151,15 @@ const titleRoute = createRoute({
   validateSearch: readSeason,
   remountDeps,
   staticData: { fullScreen: true },
-  loader: ({ context: { services }, params: { media, id }, preload }) => {
+  loader: ({ context: { services }, params: { media, id } }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
     afterDisk(services, () => {
       services.queryClient
         .query(titleOptions(tmdb, media, id))
         .then(({ backdrop }) => {
-          // Страницу уже открывают: кадр шапки грузится, пока React её рисует, а не после.
-          if (backdrop && !preload)
+          // Кадр шапки — вслед за данными, а не после того, как React нарисует страницу.
+          if (backdrop)
             preloadImage(services.backend.imageUrl(backdrop, 'w1280'));
         })
         .catch(ignore);
@@ -266,15 +270,6 @@ const reviewsRoute = createRoute({
   },
 });
 
-/**
- * Порядок фильмографии: сначала лучшие по IMDb или новые (`?sort=new`), и её вкладка —
- * профессия или «В коллекции» (`?tab=Directing`); без параметра — первая.
- */
-export interface PersonSearch {
-  sort?: 'new';
-  tab?: string;
-}
-
 // Человека, как и каталог, рисует оболочка: под фильмом он спрятан, а не удалён.
 const personRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -286,10 +281,7 @@ const personRoute = createRoute({
     },
   },
   staticData: { fullScreen: true },
-  validateSearch: (raw: Record<string, unknown>): PersonSearch => ({
-    ...(raw.sort === 'new' ? { sort: 'new' as const } : {}),
-    ...(typeof raw.tab === 'string' && raw.tab ? { tab: raw.tab } : {}),
-  }),
+  validateSearch: readPerson,
   loader: ({ context: { services }, params }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
@@ -343,6 +335,10 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     defaultPreloadStaleTime: 0,
     // Новая страница начинается сверху, «Назад» — на том месте, где её оставили.
     scrollRestoration: true,
+    // Так же и ряды выдачи на телефоне: иначе под новым запросом близкое осталось бы за краем.
+    scrollToTopSelectors: ['found-own', 'found-people'].map(
+      (id) => `[data-scroll-restoration-id=${id}]:not(.kept-under *)`,
+    ),
     defaultNotFoundComponent: NotFound,
     context: { services, queryClient: services.queryClient },
   });

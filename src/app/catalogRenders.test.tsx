@@ -12,8 +12,9 @@ vi.mock('../features/catalog/CatalogGrid', async (load) => {
   return {
     ...m,
     CatalogGrid(props: Parameters<typeof m.CatalogGrid>[0]) {
-      // Сетка самого списка — длинная; на странице фильма они короткие.
-      if (props.long) renders.grid++;
+      // Сетка самого списка — длинная; на странице фильма они короткие, а у человека в длинной
+      // виденное приглушено.
+      if (props.long && !props.dimSeen) renders.grid++;
       return m.CatalogGrid(props);
     },
   };
@@ -53,11 +54,11 @@ it('no step beyond the list draws it again, nor does «Назад» to it', asyn
   await user.click(
     await screen.findByRole('link', { name: /^Лоренс Фишбёрн/ }),
   );
-  await page('Лоренс Фишбёрн');
-  await user.selectOptions(
-    await screen.findByRole('combobox', { name: 'Порядок' }),
-    'Сначала новые',
+  const person = await page('Лоренс Фишбёрн');
+  await user.click(
+    await within(person).findByRole('button', { name: 'Порядок: Лучшие' }),
   );
+  await user.click(within(person).getByRole('link', { name: 'По году' }));
   await settle();
   expect(renders.grid).toBe(drawn);
 

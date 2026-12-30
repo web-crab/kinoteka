@@ -23,7 +23,7 @@ test('the catalog stays where it was scrolled: a film opens at its top and «Н�
   await cards(page).last().dispatchEvent('click');
   const win = page.getByRole('main');
   await expect(page).toHaveURL(/\/(movie|tv)\//);
-  await expect(win.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  await expect(win.getByRole('heading', { level: 1 })).toBeVisible();
   await expect.poll(() => pageScroll(page)).toBe(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/liked$/);
@@ -78,7 +78,13 @@ test('a page keeps its own scroll: a film from the filmography, «Назад», 
     .getByRole('link', { name: /^Киану Ривз/ })
     .click();
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
-  const film = win.getByRole('tabpanel').getByRole('link').last();
+  // По адресу, а не «последняя»: сетка дорисовывает ряды, и последней стала бы карточка ниже.
+  const href = await win
+    .getByRole('tabpanel')
+    .getByRole('link')
+    .last()
+    .getAttribute('href');
+  const film = win.getByRole('tabpanel').locator(`a[href="${href}"]`);
   await film.scrollIntoViewIfNeeded();
   const scrolled = await pageScroll(page);
   expect(scrolled).toBeGreaterThan(100);
@@ -130,13 +136,14 @@ test('what stays on the page keeps its scroll: another order of the filmography,
   await page.setViewportSize({ width, height: 400 });
   await page.goto('person/6384');
   await login(page);
-  const order = page.getByRole('combobox', { name: 'Порядок' });
+  const order = page.getByRole('button', { name: 'Порядок: Лучшие' });
   await order.scrollIntoViewIfNeeded();
   await page.evaluate(() => scrollBy(0, 120));
   const person = await pageScroll(page);
   expect(person).toBeGreaterThan(100);
-  await order.selectOption({ label: 'Сначала новые' });
-  await expect(page).toHaveURL(/sort=new/);
+  await order.dispatchEvent('click');
+  await page.getByRole('link', { name: 'По году' }).dispatchEvent('click');
+  await expect(page).toHaveURL(/by=year/);
   await page.evaluate(() => new Promise(requestAnimationFrame));
   expect(await pageScroll(page)).toBe(person);
   await page.getByRole('tab', { name: /^Режиссёр/ }).dispatchEvent('click');
@@ -181,4 +188,55 @@ test('a title saved from the scrolled search stays where it was', async ({
   ).toBeAttached();
   await page.evaluate(() => new Promise(requestAnimationFrame));
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
+});
+
+test('a row of the search results scrolled sideways: at its start under another query, where it was after «Назад»', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', 'the row scrolls on a phone only');
+  await page.goto('');
+  await login(page);
+  const field = page.getByRole('searchbox', { name: 'Поиск' });
+  const row = page
+    .getByRole('region', { name: 'В коллекции' })
+    .locator('[data-scroll-restoration-id]');
+  const shift = () => row.evaluate((el) => Math.round(el.scrollLeft));
+  const toEnd = async () => {
+    await row.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+    await expect.poll(shift).toBeGreaterThan(100);
+    return shift();
+  };
+  await field.fill('и');
+  await expect(row.getByRole('link')).toHaveCount(5);
+  await toEnd();
+  await field.fill('а');
+  await expect(row.getByRole('link').first()).toHaveAccessibleName(/Аркейн/);
+  await expect.poll(shift).toBe(0);
+  const end = await toEnd();
+  await row.getByRole('link').last().click();
+  await expect(page).toHaveURL(/\/(movie|tv)\//);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/search\?/);
+  await expect.poll(shift).toBe(end);
+});
+
+test("«Назад» to a tag shows it in the phone's row, though the row was scrolled to another one", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', "the row is the phone's");
+  // Узкий экран: три тега в ряд не помещаются.
+  await page.setViewportSize({ width: 260, height: 700 });
+  await page.goto('');
+  await login(page);
+  const row = page.getByRole('navigation', { name: 'Теги' });
+  const first = row.getByRole('link').first();
+  const last = row.getByRole('link').last();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  await last.click();
+  await expect(last).toHaveAttribute('aria-current', 'page');
+  await expect(first).not.toBeInViewport({ ratio: 0.5 });
+  await page.goBack();
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  await expect(first).toBeInViewport({ ratio: 0.9 });
 });

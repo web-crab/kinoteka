@@ -7,6 +7,8 @@ export interface FilterChip {
   /** Сколько записей оставит чип: на экране числа нет, но при нуле чип выключен. */
   count: number;
   selected: boolean;
+  /** Подсказка: что значит слово. */
+  hint?: string;
 }
 
 export interface FilterChipGroup {
@@ -14,6 +16,35 @@ export interface FilterChipGroup {
   /** Что выбирает группа, для программы чтения с экрана: «Тон». */
   label: string;
   chips: readonly FilterChip[];
+}
+
+/** Один чип; последним и первым в своём ряду он скруглён. `counted` — с числом, тихо после слова. */
+export function Chip(props: {
+  chip: FilterChip;
+  counted?: boolean;
+  onToggle(): void;
+}) {
+  const { chip } = props;
+  return (
+    <button
+      type="button"
+      aria-pressed={chip.selected}
+      title={chip.hint}
+      disabled={chip.count === 0 && !chip.selected}
+      onClick={props.onToggle}
+      className="group/chip inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[23px] first:pl-[18px] last:rounded-r-[23px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform @min-[1400px]:h-[46px] @min-[1400px]:px-[18px] @min-[1400px]:text-lg @min-[1400px]:first:pl-[21px] @min-[1400px]:last:pr-[21px]"
+    >
+      {chip.label}
+      {props.counted && (
+        <>
+          {' '}
+          <span className="ml-[7px] font-medium text-mauve-400 tabular-nums group-disabled/chip:text-inherit group-aria-pressed/chip:text-mauve-600">
+            {chip.count}
+          </span>
+        </>
+      )}
+    </button>
+  );
 }
 
 /**
@@ -24,6 +55,8 @@ export interface FilterChipGroup {
  * Чип, который ничего не найдёт (`count` 0), темнее остальных и не нажимается: ни наведения,
  * ни нажатия, пульт и Tab его обходят. Выбранный нажимается с любым числом, иначе его было
  * бы не снять.
+ *
+ * Круглые концы 23 px — под чип широкой страницы (46 px): у обычного, 40 px, браузер ужимает их сам.
  */
 export function FilterChips<G extends FilterChipGroup>({
   ref,
@@ -35,6 +68,8 @@ export function FilterChips<G extends FilterChipGroup>({
   groups: readonly G[];
   onToggle(chip: G['chips'][number]): void;
   className?: string;
+  /** `data-scroll-restoration-id` ряда. */
+  scrollId?: string;
   /** Что стоит в ряду после чипов: «Сбросить». */
   children?: ReactNode;
 }) {
@@ -43,6 +78,7 @@ export function FilterChips<G extends FilterChipGroup>({
       ref={ref}
       role="group"
       aria-label={props.label}
+      data-scroll-restoration-id={props.scrollId}
       className={cx('flex flex-wrap items-center gap-2', props.className)}
     >
       {props.groups.map((group) => (
@@ -53,16 +89,11 @@ export function FilterChips<G extends FilterChipGroup>({
           className="inline-flex flex-none gap-0.5"
         >
           {group.chips.map((chip) => (
-            <button
+            <Chip
               key={chip.key}
-              type="button"
-              aria-pressed={chip.selected}
-              disabled={chip.count === 0 && !chip.selected}
-              onClick={() => props.onToggle(chip)}
-              className="inline-flex h-10 flex-none items-center rounded-md bg-mauve-800/80 px-[15px] text-[15px] font-medium whitespace-nowrap text-mauve-300 first:rounded-l-[20px] first:pl-[18px] last:rounded-r-[20px] last:pr-[18px] enabled:not-aria-pressed:hover:bg-mauve-700/70 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:bg-mauve-900/50 disabled:text-mauve-600 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform"
-            >
-              {chip.label}
-            </button>
+              chip={chip}
+              onToggle={() => props.onToggle(chip)}
+            />
           ))}
         </div>
       ))}

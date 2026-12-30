@@ -5,7 +5,8 @@
 
 @theme {
   /* Единственный свой цвет: коралловый старого сайта. Его мало: логотип и счётчик названия
-     списка, звезда оценки, «#» топа, лавры, «Топчик», фокус. Обычные счётчики и выбор — серые. */
+     списка, звезда оценки, «#» топа, лавры, «Топчик», метки новостей и «Советуем», фокус.
+     Обычные счётчики и выбор — серые. */
   --color-accent: #ff5a4e;
   --font-display: Unbounded, sans-serif;
   --font-sans: 'Golos Text', system-ui, sans-serif;
@@ -166,6 +167,9 @@
         ),
         var(--down);
       mask-composite: intersect;
+      /* Картинка отступает от края: 30 % — дробь, и при масштабе экрана 150 % крайний пиксель
+         маска не гасит — на светлом кадре стояла тонкая черта. */
+      padding-left: 2px;
     }
   }
   @media (min-width: 1024px) {
@@ -221,37 +225,60 @@ html[data-modal] {
   scrollbar-gutter: auto;
 }
 
-/* Баннер похожего (`SimilarLead`): навели на него или встали внутри с пульта — кадр ближе, а
-   его свет на фоне ярче. На телефоне наведения нет: прилипшее после касания осталось бы
-   гореть. */
-.lead-shade {
-  opacity: 0.42;
-  transition: opacity 300ms ease-out;
-  will-change: opacity;
+/* Темнота под словами на кадре: слайд карусели и баннер похожего (`OnFrame.tsx`). Глаз замечает
+   не её, а место, где она кончается, поэтому гаснет она долго, по кривой без излома
+   (smootherstep), и не темнее, чем нужно словам на белом кадре. Короткий переход был виден
+   пятном, а длинная тень во весь кадр делала белое серым. Края всех слоёв — за кадром или уже
+   прозрачны: на краю маски видеокарта при плотности экрана 1,25 (телевизор) оставляет черту. */
+.frame-dark,
+.frame-shade::before {
+  --dark: var(--color-mauve-950);
 }
-.lead:has(:focus-visible) .lead-shade {
-  opacity: 0;
+/* Телефон: слова во всю ширину, темнота снизу, выше них её почти нет. */
+.frame-shade::before {
+  /* Кривая без нуля в начале; ступени стоят поровну сами. Силу тени задаёт `opacity`. */
+  --curve:
+    color-mix(in srgb, var(--dark) 2%, transparent),
+    color-mix(in srgb, var(--dark) 10%, transparent),
+    color-mix(in srgb, var(--dark) 28%, transparent),
+    color-mix(in srgb, var(--dark) 50%, transparent),
+    color-mix(in srgb, var(--dark) 72%, transparent),
+    color-mix(in srgb, var(--dark) 90%, transparent),
+    color-mix(in srgb, var(--dark) 98%, transparent), var(--dark);
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-150% - 80px) -100vw -90px -40px;
+  background: linear-gradient(transparent, var(--curve));
+  opacity: 0.88;
 }
-@media (hover: hover) {
-  .lead:hover .lead-shade {
-    opacity: 0;
+@media (min-width: 1024px) {
+  /* Глубина от угла: без неё за словами лежала бы ровная серая полка. */
+  .frame-dark {
+    background: radial-gradient(
+      ellipse 85% 180% at 0% 100%,
+      color-mix(in srgb, var(--dark) 48%, transparent),
+      color-mix(in srgb, var(--dark) 47%, transparent),
+      color-mix(in srgb, var(--dark) 43%, transparent),
+      color-mix(in srgb, var(--dark) 35%, transparent),
+      color-mix(in srgb, var(--dark) 24%, transparent),
+      color-mix(in srgb, var(--dark) 13%, transparent),
+      color-mix(in srgb, var(--dark) 5%, transparent),
+      color-mix(in srgb, var(--dark) 1%, transparent),
+      transparent
+    );
+  }
+  /* Сама тень — шириной в слова: у короткого названия кадр чище, длинное читается всё. */
+  .frame-shade::before {
+    inset: -540px -37cqi -130px -60px;
+    background: linear-gradient(to left, transparent, var(--curve) 54cqi);
+    mask-image: linear-gradient(transparent 280px, var(--curve) 620px);
+    opacity: 0.58;
   }
 }
-.lead-link:active ~ * .lead-box {
-  scale: 0.99;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lead-frame {
-    transition: scale 300ms ease-out;
-  }
-  .lead:has(:focus-visible) .lead-frame {
-    scale: 1.04;
-  }
-  @media (hover: hover) {
-    .lead:hover .lead-frame {
-      scale: 1.04;
-    }
-  }
+/* Нажат сам баннер, а не кнопка: слова чуть подаются. */
+.lead-link:active ~ * > .frame-words {
+  scale: 0.985;
 }
 
 /* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт

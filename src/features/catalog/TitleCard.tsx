@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { TitleLink } from '../../app/PageLinks';
-import type { Card } from '../../shared/domain/card';
+import { isSeen, type Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
 import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
@@ -21,6 +21,9 @@ const GENRES = cx('-mt-1.5', LINE);
  */
 const DIMMED =
   'opacity-50 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0 motion-safe:transition-[opacity,filter]';
+/** Подпись виденного гаснет слабее постера: наполовину год и жанр не прочесть (контраст 2,7). */
+const DIMMED_TEXT =
+  'opacity-75 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity';
 
 /**
  * Заготовка карточки: тихий постер, а место подписи пустое, но той же высоты, поэтому карточка
@@ -81,16 +84,9 @@ export const TitleCard = memo(function TitleCard(props: {
 }) {
   const { card } = props;
   const { item, status } = card;
-  const dimmed =
-    props.dimSeen &&
-    !props.current &&
-    !card.news &&
-    status != null &&
-    status !== 'later'
-      ? DIMMED
-      : '';
-  // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — как постер.
-  const faded = props.current ? 'opacity-60' : dimmed;
+  const dimmed = props.dimSeen && !props.current && isSeen(card) ? DIMMED : '';
+  // Подпись: у открытой записи приглушена (на постере вуаль), у виденной — слабее постера.
+  const faded = props.current ? 'opacity-75' : dimmed && DIMMED_TEXT;
   return (
     // Указатель на уголке оставляет карточку под собой: оба в `group`. У открытой записи
     // наведения нет.

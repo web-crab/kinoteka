@@ -250,11 +250,11 @@ describe('the shelves of the home page', () => {
     ).toEqual([]);
   });
 
-  it('the top 250 not in the catalog; no link', () => {
+  it('the top 250 not in the catalog; it leads to the top without the seen', () => {
     const unseen = many(3).map((c, i) => ({ ...c, top: i + 1 }));
     const shelf = find(build([], unseen), 'top')!;
     expect(ids(shelf.cards)).toEqual(ids(unseen));
-    expect(shelf.to).toBeUndefined();
+    expect(shelf.to).toEqual({ to: '/top', search: { unseen: true } });
   });
 
   it('short and the top are picked by the day among the twenty best of each type; the page’s other rows stay', () => {

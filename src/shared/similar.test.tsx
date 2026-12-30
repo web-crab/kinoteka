@@ -89,7 +89,6 @@ async function setupList(total_pages: number, catalog?: Catalog) {
       id: 1000 + (page - 1) * 19 + i,
       title: 'Фильм',
       backdrop_path: '/frame.jpg',
-      overview: 'О чём он',
     })),
   });
   const asked = vi
@@ -176,7 +175,6 @@ it('the lead is a title not in the catalog; saved from here, it stays the lead',
   expect(similar.current.lead).toMatchObject({
     card: { item: { id: 'movie:1000' }, status: null },
     backdrop: '/frame.jpg',
-    about: 'О чём он',
   });
   save('movie:1000');
   expect(similar.current.lead).toMatchObject({

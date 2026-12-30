@@ -1,14 +1,16 @@
 import { Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { TOP_OF } from '../domain/labels';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
-import type { Trouble } from '../trouble';
-import { EmptyState } from './EmptyState';
+import { isMissing, needsKey, type Trouble } from '../trouble';
+import { EmptyScene, HomeLink } from './EmptyScene';
+import { NoKey } from './NoKey';
 import { GRID } from './grid';
-import { CHIP } from './OutLink';
+import { CHIP, WAY_OUT } from './buttonClass';
 import { titleSize } from './titleSize';
 
 /**
@@ -77,18 +79,49 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
-/** На месте сведений — почему их нет и не будет: нужен ключ TMDB или его ошибка. */
-export function WindowTrouble(props: { trouble: Trouble }) {
+/**
+ * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
+ * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
+ */
+export function WindowTrouble(props: {
+  trouble: Trouble;
+  /** Заголовок, когда такого номера нет. */
+  missing: string;
+  /** Рисунок над словами, когда они вместо всей страницы. */
+  picture?: ReactNode;
+  onRetry(): void;
+}) {
   const { trouble } = props;
+  // Снова не вышло: кнопка новая, и пульт остаётся на ней.
+  const retry = usePageFocus<HTMLButtonElement>();
+  if (needsKey(trouble)) {
+    return <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>;
+  }
+  const missing = isMissing(trouble);
+  const title = missing ? props.missing : 'Не загрузилось';
+  const wayOut = missing ? (
+    <HomeLink />
+  ) : (
+    <button
+      ref={retry}
+      type="button"
+      className={WAY_OUT}
+      onClick={props.onRetry}
+    >
+      Повторить
+    </button>
+  );
+  if (props.picture) {
+    return (
+      <EmptyScene full="min-h-dvh" picture={props.picture} title={title}>
+        {wayOut}
+      </EmptyScene>
+    );
+  }
   return (
-    <div className="w-full lg:mt-2">
-      {trouble === 'noKey' ? (
-        <EmptyState title="Нужен ключ TMDB">
-          Чтобы увидеть сведения, добавьте ключ в настройках.
-        </EmptyState>
-      ) : (
-        <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
-      )}
+    <div className="flex flex-col items-start pt-1">
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">{title}</p>
+      {wayOut}
     </div>
   );
 }
@@ -101,11 +134,14 @@ interface TopRef {
 }
 
 /**
- * «# 21 в топ-250», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
+ * «# 21 в топе фильмов», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
  * прокрученный к записи.
  */
 export function TopPlate(props: { top: TopRef }) {
   const { place, kind, id } = props.top;
+  // Чей топ: во «Всё» у той же записи место другое, и без слова числа спорили бы. На телефоне
+  // слово не помещается: «в топе мультсериалов» шире колонки и ушло бы за край экрана.
+  const where = `в топе ${TOP_OF[kind]}`;
   return (
     <Link
       to="/top"
@@ -117,9 +153,14 @@ export function TopPlate(props: { top: TopRef }) {
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
         {place}{' '}
-        <small className="text-sm font-medium text-mauve-300">в топ-250</small>
+        <span className="font-medium text-mauve-300">
+          <span className="sm:hidden">в топ-250</span>
+          <span className="max-sm:hidden">{where}</span>
+        </span>
       </span>
-      <span className="sr-only">{place}-е место в топ-250 IMDb</span>
+      <span className="sr-only">
+        {place}-е место {where} IMDb
+      </span>
     </Link>
   );
 }
@@ -128,28 +169,40 @@ export function TopPlate(props: { top: TopRef }) {
  * Название в шапке фильма или имя человека: самое крупное на экране (`titleSize`), справа от него `end`. На
  * телефоне — строкой над постером, на компьютере — первым в колонке рядом с ним. Страницу
  * открыли карточкой — карточки на экране больше нет, и фокус берёт название: пульт начинает
- * отсюда.
+ * отсюда. Это `h1`, разделы под ним — `h2`: на телефоне логотипа с его `h1` на странице нет.
+ * Открыли по ссылке, и название ещё не пришло — на его месте полоска в высоту строки.
  */
 export function WindowTitle(props: {
   id: string;
-  title: string;
+  title: string | undefined;
   end?: ReactNode;
+  /** Меняется, когда со страницы уходит кнопка («Повторить», «Следить»): её фокус берёт название. */
+  stage: string | boolean;
 }) {
-  const ref = usePageFocus<HTMLHeadingElement>();
+  const { title } = props;
+  const ref = usePageFocus<HTMLHeadingElement>(props.stage);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
-      <h2
+      <h1
         ref={ref}
         id={props.id}
         tabIndex={-1}
         className={cx(
           // Длинное название заходит на чистый кадр: тень держит белые буквы на светлом небе.
           'm-0 min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(0_0_0/0.6),0_1px_4px_rgb(0_0_0/0.45)]',
-          titleSize(props.title),
+          titleSize(title ?? ''),
         )}
       >
-        {props.title}
-      </h2>
+        {title ?? (
+          <>
+            <span className="sr-only">Загружается</span>
+            <span
+              aria-hidden="true"
+              className="my-[0.14em] block h-[0.8em] w-[7em] max-w-full rounded-md bg-mauve-800 motion-safe:animate-pulse"
+            />
+          </>
+        )}
+      </h1>
       {props.end && <div className="flex-none">{props.end}</div>}
     </div>
   );

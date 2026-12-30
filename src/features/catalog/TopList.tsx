@@ -1,19 +1,31 @@
-import { useLocation } from '@tanstack/react-router';
-import { useId } from 'react';
+import {
+  Link,
+  useElementScrollRestoration,
+  useLocation,
+  useNavigate,
+} from '@tanstack/react-router';
+import { useDeferredValue, useEffect, useId, useRef } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
-import type { Card } from '../../shared/domain/card';
+import { isSeen, type Card } from '../../shared/domain/card';
 import {
   kindOf,
   orderOf,
   refineOf,
   type ListSearch,
 } from '../../shared/domain/place';
-import { chipGroups, refineCards, sortCards } from '../../shared/domain/refine';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import {
+  chipGroups,
+  isRefined,
+  refineCards,
+  sortCards,
+} from '../../shared/domain/refine';
+import { WAY_OUT } from '../../shared/ui/buttonClass';
+import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
+import { Chip } from '../../shared/ui/FilterChips';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { KindPanel } from './KindTabs';
-import { ListHead } from './ListHead';
+import { TabPanel } from '../../shared/ui/Tabs';
+import { ListHead, NothingFound } from './ListHead';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
@@ -22,13 +34,74 @@ const cardKey = (card: Card) => card.item.id;
 const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
 
 /**
+ * «Топ-250» и чип «Не видел» с числом: сколько невиденных оставили фильтры. Он у названия, а не
+ * в ряду фильтров: он о человеке, а не о фильме, и «Сбросить» его не снимает. Чип выше названия и
+ * выступает из его строки, как «⋯» тега: страница под ним не сдвигается.
+ */
+function TopTitle(props: { search: ListSearch; left: number }) {
+  const { search, left } = props;
+  const navigate = useNavigate();
+  return (
+    <div className="mb-5 flex items-center gap-3.5">
+      <PlaceTitle name="Топ-250" className="mb-0!" />
+      <div className="flex h-0 flex-none items-center">
+        <Chip
+          chip={{
+            key: 'unseen',
+            label: 'Не видел',
+            count: left,
+            selected: search.unseen === true,
+          }}
+          counted
+          onToggle={() =>
+            void navigate({
+              to: '.',
+              search: { ...search, unseen: search.unseen ? undefined : true },
+              replace: true,
+            })
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Ведёт к карточке, которую назвал адрес (`#tmdb-603`), и отдаёт ей фокус: пульт идёт от неё.
+ * Роутер прокручивает сам, только если карточка уже нарисована, а по прямой ссылке и после
+ * обновления топ приходит позже перехода. Один раз на шаг истории; «Назад» возвращает туда,
+ * откуда ушли.
+ */
+function useNamed(target: string | undefined) {
+  // Отрисовкой позже: в первой сетка ещё не измерила ряды, и карточка уехала бы из-под прокрутки.
+  const id = useDeferredValue(target ?? null, null);
+  // Без `#` в адресе вести некуда: топ не рисуется заново на каждый переход.
+  const step = useLocation({
+    select: (l) => (l.hash ? l.state.__TSR_key : undefined),
+  });
+  const saved = useElementScrollRestoration({ getElement: () => window });
+  const back = Boolean(saved?.scrollY);
+  const named = useRef<HTMLDivElement>(null);
+  const done = useRef<string>(undefined);
+  useEffect(() => {
+    const card = named.current;
+    if (!id || !card || done.current === step) return;
+    done.current = step;
+    if (back && window.scrollY) return;
+    card.scrollIntoView({ block: 'center' });
+    card.querySelector('a')?.focus({ preventScroll: true });
+  }, [id, step, back]);
+  return named;
+}
+
+/**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
  * выбирают вкладками под названием, без чисел: в каждом по 250. Фильтры и порядок — как у
- * списка, но места они не меняют. Номер карточки — её место здесь: во «Всё» фильм бывает 12-м,
- * а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того,
- * кого назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда: роутер
- * прокручивает к нему. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её первой
- * сборки их нет.
+ * списка, но места они не меняют, «Не видел» — тоже. Номер карточки — её место здесь: во «Всё»
+ * фильм бывает 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id
+ * записи, и ряд того, кого назвал адрес («# 118 в топе фильмов» со страницы фильма), нарисован
+ * всегда: к нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её
+ * первой сборки (раз в месяц, задача в репозитории с данными) их нет.
  */
 export function TopList({ search }: { search: ListSearch }) {
   const kind = kindOf(search);
@@ -37,8 +110,13 @@ export function TopList({ search }: { search: ListSearch }) {
   const top = useTop(kind);
   // Все 250, а не те, что на экране: чипы считают каждую.
   const all = top.items.map(top.cardOf);
-  const cards = sortCards(refineCards(all, refine, kind), orderOf(search));
+  const fresh = all.filter((card) => !isSeen(card));
+  // Чипы считают то, что останется на странице: с «Не видел» — только невиденное.
+  const pool = search.unseen ? fresh : all;
+  const cards = sortCards(refineCards(pool, refine, kind), orderOf(search));
   const hash = useLocation({ select: (l) => l.hash });
+  const target = cards.find((card) => anchor(card) === hash)?.item.id;
+  const named = useNamed(target);
   let body;
   if (cards.length) {
     body = (
@@ -46,37 +124,58 @@ export function TopList({ search }: { search: ListSearch }) {
         <VirtualGrid
           items={cards}
           keyOf={cardKey}
-          keep={cards.find((card) => anchor(card) === hash)?.item.id}
+          keep={target}
           className={GRID}
           render={(card) => (
-            <div id={anchor(card)}>
+            <div
+              id={anchor(card)}
+              ref={cardKey(card) === target ? named : undefined}
+            >
               <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
             </div>
           )}
         />
       </TitleList>
     );
-  } else if (top.missing) {
-    body = (
-      <EmptyState title="Топы ещё не собраны">
-        Их раз в месяц собирает задача в репозитории с данными.
-      </EmptyState>
+  } else if (all.length) {
+    // Ничего не осталось: снимает всё сразу, «Не видел» тоже.
+    const whole = { ...search, unseen: undefined };
+    body = isRefined(refine) ? (
+      <NothingFound search={whole} />
+    ) : (
+      <EmptyScene picture={<BlankClapper />} title="Здесь всё просмотрено">
+        <Link to="." search={whole} replace className={WAY_OUT}>
+          Показать все
+        </Link>
+      </EmptyScene>
     );
+  } else if (top.missing) {
+    body = <EmptyScene picture={<BlankClapper />} title="Топ ещё не собран" />;
   }
   return (
     <>
       <ListHead
         ids={ids}
         row="top"
-        title={<PlaceTitle name="Топ-250" />}
+        title={
+          all.length ? (
+            <TopTitle
+              search={search}
+              left={refineCards(fresh, refine, kind).length}
+            />
+          ) : (
+            <PlaceTitle name="Топ-250" />
+          )
+        }
         search={search}
         first="Лучшие"
         // Признаны здесь все: этого выбора у топа нет (`readTop`).
-        groups={chipGroups(all, refine, kind).filter((g) => g.key !== 'best')}
+        groups={chipGroups(pool, refine, kind).filter((g) => g.key !== 'best')}
+        shown={all.length ? cards.length : undefined}
       />
-      <KindPanel ids={ids} kind={kind}>
+      <TabPanel idPrefix={ids} tab={kind}>
         {body}
-      </KindPanel>
+      </TabPanel>
     </>
   );
 }

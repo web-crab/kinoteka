@@ -78,7 +78,7 @@ export function similarOptions(
 
 export interface SimilarList {
   /** Баннер над списком; null — всё похожее уже в каталоге. */
-  lead: { card: Card; backdrop: string; about: string } | null;
+  lead: { card: Card; backdrop: string } | null;
   /** Остальное, до `SHOWN`, в порядке TMDB. */
   cards: readonly Card[];
   /**
@@ -113,10 +113,10 @@ export function useSimilarList(data: TitleWindow): SimilarList {
   const owned = new Set([...opened.ids, ...came]);
   const later = answer.data ?? [];
   // Каждая запись один раз: на соседних страницах TMDB повторяется.
-  const about = new Map([...near, ...later].map((s) => [s.item.id, s]));
+  const suggested = new Map([...near, ...later].map((s) => [s.item.id, s]));
   const { cards, ready } = useCards(
     similarPool(
-      [...about.values()].map((s) => s.item),
+      [...suggested.values()].map((s) => s.item),
       data.parts,
     ),
     { status: true },
@@ -125,18 +125,15 @@ export function useSimilarList(data: TitleWindow): SimilarList {
     const ids = new Set(from.map((s) => s.item.id));
     return leadOf(
       cards.filter((c) => ids.has(c.item.id)),
-      (c) => !owned.has(c.item.id) && !!about.get(c.item.id)?.backdrop,
+      (c) => !owned.has(c.item.id) && !!suggested.get(c.item.id)?.backdrop,
     );
   };
   // Сначала среди пришедших с фильмом, потом среди остальных: второй ответ баннер не меняет.
   const lead = leadAmong(near) ?? leadAmong(later);
-  const of = lead && about.get(lead.item.id);
+  const of = lead && suggested.get(lead.item.id);
   const rest = cards.filter((c) => c !== lead).slice(0, SHOWN);
   return {
-    lead:
-      lead && of
-        ? { card: lead, backdrop: of.backdrop, about: of.about }
-        : null,
+    lead: lead && of ? { card: lead, backdrop: of.backdrop } : null,
     cards: rest,
     pending: !ready || (!lead && answer.isLoading),
     error: answer.error,
