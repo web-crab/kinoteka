@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { readFind } from '../../shared/domain/place';
-import type { Card } from '../../shared/domain/card';
+import type { Item } from '../../shared/domain/types';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
@@ -23,11 +23,15 @@ const ROW = 5;
  * на том же месте убирает. Раскрыты ли они, держит адрес: после «Назад» страница той же высоты,
  * и прокрутка попадает на место.
  */
-function Own(props: { cards: readonly Card[]; all: boolean }) {
-  const { cards } = props;
+function Own(props: { items: readonly Item[]; all: boolean }) {
+  const { items } = props;
   const navigate = useNavigate();
-  const more = cards.length > ROW;
+  const more = items.length > ROW;
   const all = more && props.all;
+  // Карточки собирают только тем, кого покажут: на одну букву своих записей сотни.
+  const { cards } = useCards(all ? items : items.slice(0, ROW), {
+    status: true,
+  });
   return (
     <SearchBlock
       title="В коллекции"
@@ -36,7 +40,7 @@ function Own(props: { cards: readonly Card[]; all: boolean }) {
           <FoldButton
             beside
             open={all}
-            count={cards.length}
+            count={items.length}
             onClick={() =>
               void navigate({
                 to: '/search',
@@ -49,11 +53,7 @@ function Own(props: { cards: readonly Card[]; all: boolean }) {
         )
       }
     >
-      {all ? (
-        <CatalogGrid cards={cards} long />
-      ) : (
-        <CardRow cards={cards.slice(0, ROW)} />
-      )}
+      {all ? <CatalogGrid cards={cards} long /> : <CardRow cards={cards} />}
     </SearchBlock>
   );
 }
@@ -81,8 +81,7 @@ export function SearchResults(props: {
 }) {
   const hasKey = useCfg().tmdb !== '';
   const { search } = props;
-  const { query, current, people } = search;
-  const own = useCards(search.own, { status: true }).cards;
+  const { query, current, own, people } = search;
   const found = useCards(search.found, { status: true }).cards;
 
   let tmdb: ReactNode = null;
@@ -124,7 +123,7 @@ export function SearchResults(props: {
 
   return (
     <>
-      {own.length > 0 && <Own cards={own} all={props.all} />}
+      {own.length > 0 && <Own items={own} all={props.all} />}
       {people.length > 0 && (
         <SearchBlock title="Люди" stale={search.stale}>
           <PeopleGrid people={people} row />
