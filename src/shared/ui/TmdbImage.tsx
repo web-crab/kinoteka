@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { appear } from './appear';
 
 /** Значок на месте картинки: посередине, четверть ширины, от 14 до 48 px. */
 export const NO_PICTURE = 'h-auto w-1/4 min-w-3.5 max-w-12';
@@ -30,8 +29,6 @@ export function TmdbImage(props: {
   eager?: boolean;
   /** Самая большая картинка экрана — раньше остальных. */
   fetchPriority?: 'high';
-  /** Не готова к первому кадру — проявляется, а не выскакивает. */
-  fade?: boolean;
 }) {
   // Неудачи считаются для одного адреса: другая картинка начинает заново.
   const [failed, setFailed] = useState(NONE);
@@ -48,7 +45,6 @@ export function TmdbImage(props: {
     <img
       // Каждой попытке новый элемент: свежий запрос, а не тот, что не удался.
       key={times}
-      ref={props.fade ? appear : undefined}
       src={props.src}
       srcSet={times < 2 ? props.srcSet : undefined}
       sizes={props.sizes}
