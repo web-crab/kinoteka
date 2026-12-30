@@ -39,13 +39,10 @@ export function useLater(card: Card) {
         leaveList(item.id, LATER.key),
         commitMessage.leave(LATER.name, item.title),
       );
-      // Уголок лежит на ссылке, и промах по нему убирает запись сразу: вернуть можно здесь.
+      // Уголок лежит на ссылке, и промах по нему убирает запись сразу: отменить можно здесь.
       services.notify(
         `«${item.title}» убрано из «${LATER.name}»`,
-        was && {
-          label: 'Вернуть',
-          run: () => put(returnToList(was)),
-        },
+        was && (() => put(returnToList(was))),
       );
       return;
     }

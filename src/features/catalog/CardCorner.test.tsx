@@ -44,10 +44,10 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   expect(pressed).toHaveAttribute('aria-pressed', 'false');
 
   // Промах по уголку возвращает тост.
-  await user.click(screen.getByRole('button', { name: 'Вернуть' }));
+  await user.click(screen.getByRole('button', { name: 'Отменить' }));
   expect(itemOf(services, 'movie:604')?.status).toBe('later');
   expect(pressed).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.queryByRole('button', { name: 'Вернуть' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
 });
 
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */

@@ -33,7 +33,7 @@ export function ToastViewport(props: { sheetId?: string }) {
           {toast.text}
         </span>
       ) : null}
-      {active && toast?.action && (
+      {active && toast?.undo && (
         <button
           type="button"
           // Кнопка пропадает сама, и фокус пропал бы с ней: пульт и Tab её обходят, как уголок
@@ -42,10 +42,10 @@ export function ToastViewport(props: { sheetId?: string }) {
           tabIndex={-1}
           // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
           inert={!visible}
-          onClick={toast.action.run}
+          onClick={toast.undo}
           className="pointer-events-auto -my-2.5 -mr-4 h-11 flex-none rounded-r-xl px-4 font-semibold underline underline-offset-4 hover:bg-mauve-200 active:opacity-70 motion-safe:transition-opacity"
         >
-          {toast.action.label}
+          Отменить
         </button>
       )}
     </div>
