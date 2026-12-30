@@ -8,13 +8,11 @@ const NO_PAGE = 'Такой страницы нет';
 /** Адрес, которого у сайта нет. */
 export function NotFound() {
   return (
-    <main className="page">
+    <main className={PAGE}>
       <TabTitle name={NO_PAGE} />
-      <div className={PAGE}>
-        <Nothing text={NO_PAGE} picture={<EmptyReel />} underHeader>
-          <HomeLink />
-        </Nothing>
-      </div>
+      <Nothing text={NO_PAGE} picture={<EmptyReel />} underHeader>
+        <HomeLink />
+      </Nothing>
     </main>
   );
 }
