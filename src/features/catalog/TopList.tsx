@@ -25,7 +25,6 @@ import {
 } from '../../shared/domain/refine';
 import { WAY_OUT } from '../../shared/ui/buttonClass';
 import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
-import { EmptyState } from '../../shared/ui/EmptyState';
 import { Chip } from '../../shared/ui/FilterChips';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TabPanel } from '../../shared/ui/Tabs';
@@ -102,11 +101,11 @@ function useNamed(target: string | undefined) {
 /**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
  * выбирают вкладками под названием, без чисел: в каждом по 250. Фильтры и порядок — как у
- * списка, но места они не меняют, «Не видел» — тоже. Номер карточки — её место здесь: во «Всё» фильм бывает 12-м,
- * а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того,
- * кого назвал адрес («# 118 в топе фильмов» со страницы фильма), нарисован всегда: к
- * нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её первой
- * сборки их нет.
+ * списка, но места они не меняют, «Не видел» — тоже. Номер карточки — её место здесь: во «Всё»
+ * фильм бывает 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id
+ * записи, и ряд того, кого назвал адрес («# 118 в топе фильмов» со страницы фильма), нарисован
+ * всегда: к нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её
+ * первой сборки (раз в месяц, задача в репозитории с данными) их нет.
  */
 export function TopList({ search }: { search: ListSearch }) {
   const kind = kindOf(search);
@@ -161,11 +160,7 @@ export function TopList({ search }: { search: ListSearch }) {
       </EmptyScene>
     );
   } else if (top.missing) {
-    body = (
-      <EmptyState title="Топы ещё не собраны">
-        Их раз в месяц собирает задача в репозитории с данными.
-      </EmptyState>
-    );
+    body = <EmptyScene picture={<BlankClapper />} title="Топ ещё не собран" />;
   }
   return (
     <>
