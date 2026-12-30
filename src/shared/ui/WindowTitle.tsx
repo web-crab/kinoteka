@@ -1,11 +1,12 @@
-import { Hash } from 'lucide-react';
+import { buttonClass } from './buttonClass';
+import { ArrowRight, Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
-import type { Trouble } from '../trouble';
+import { isMissing, type Trouble } from '../trouble';
 import { NoKey } from './NoKey';
 import { GRID } from './grid';
 import { CHIP } from './OutLink';
@@ -77,15 +78,60 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
   );
 }
 
-/** На месте сведений — почему их нет и не будет: нужен ключ TMDB или его ошибка. */
-export function WindowTrouble(props: { trouble: Trouble }) {
+/** Выход со страницы, которой нет: ссылка или «Повторить», 40 px. */
+const WAY_OUT = buttonClass('ghost', 'h-10! px-4!');
+
+/**
+ * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
+ * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
+ */
+export function WindowTrouble(props: {
+  trouble: Trouble;
+  /** Заголовок, когда такого номера нет. */
+  missing: string;
+  /** Рисунок над словами, когда они вместо всей страницы. */
+  picture?: ReactNode;
+  onRetry(): void;
+}) {
   const { trouble } = props;
+  // Снова не вышло: кнопка новая, и пульт остаётся на ней.
+  const retry = usePageFocus<HTMLButtonElement>();
+  if (trouble === 'noKey') {
+    return <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>;
+  }
+  const missing = isMissing(trouble);
   return (
-    <div className="w-full lg:mt-2">
-      {trouble === 'noKey' ? (
-        <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>
+    <div
+      className={cx(
+        'flex flex-col',
+        props.picture
+          ? 'min-h-dvh items-center justify-center px-4 py-8 text-center'
+          : 'items-start pt-1',
+      )}
+    >
+      {props.picture}
+      <p className="m-0 mb-4 text-lg font-medium text-mauve-200">
+        {missing ? props.missing : 'Не загрузилось'}
+      </p>
+      {missing ? (
+        <Link to="/" className={WAY_OUT}>
+          На главную
+          <ArrowRight
+            size={18}
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="text-mauve-400"
+          />
+        </Link>
       ) : (
-        <p className="m-0 text-sm text-mauve-400">{trouble.message}</p>
+        <button
+          ref={retry}
+          type="button"
+          className={WAY_OUT}
+          onClick={props.onRetry}
+        >
+          Повторить
+        </button>
       )}
     </div>
   );

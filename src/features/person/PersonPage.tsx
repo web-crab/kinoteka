@@ -1,20 +1,25 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowDownUp, Images } from 'lucide-react';
-import { useId } from 'react';
-import { TitleList } from '../../app/PageLinks';
-import { STAY, useHanded } from '../../app/pages';
-import type { PersonSearch } from '../../app/router';
-import { useCards } from '../../shared/cards';
+import { Images } from 'lucide-react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
+import { STAY, useHanded, type PersonOnPage } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
-import type { Card } from '../../shared/domain/card';
-import { sortWorks, type Born } from '../../shared/domain/person';
-import type { Item } from '../../shared/domain/types';
-import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
+import { showTab } from '../../shared/lib/showTab';
+import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
+import type { Born } from '../../shared/domain/person';
+import { plural } from '../../shared/domain/titleMeta';
+import { usePerson, usePersonAwards } from '../../shared/person';
+import { isMissing } from '../../shared/trouble';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
-import { SEGMENTS } from '../../shared/ui/buttonClass';
-import { GRID, GRID_SIZES, PAGE } from '../../shared/ui/grid';
+import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import {
@@ -26,39 +31,72 @@ import {
   WindowTitle,
   WindowTrouble,
 } from '../../shared/ui/WindowTitle';
+import { Laurels } from '../../shared/ui/Laurels';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PICTURE } from '../catalog/CardFrame';
-import { TitleCard, TitleCardBlank } from '../catalog/TitleCard';
-import { VirtualGrid } from '../catalog/VirtualGrid';
 import { HeadPicture } from '../title/HeadPicture';
 import { AwardCard } from './AwardCard';
-import { PillTabs } from '../../shared/ui/SegmentTabs';
+import { EmptyChair } from './EmptyChair';
+import { Filmography, WorksBlank } from './Filmography';
 
-const cardKey = (card: Card) => card.item.id;
+const NO_PERSON = 'Здесь никого нет';
+
+/**
+ * Подводит ленту к карточке целиком: видную наполовину браузер при фокусе не двигает. Не для
+ * мыши: карточка уехала бы из-под нажатия.
+ */
+function toFullSight(e: FocusEvent) {
+  if (e.target.matches(':focus-visible'))
+    e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 
 /**
  * «Оскары», «Эмми» и «Глобусы» человека карточками в ленте; без них — ничего. На компьютере лента
  * занимает высоту, оставшуюся рядом с фото, низ карточек — на низу фото: основа нулевая,
- * поэтому карточки не делают ряд выше; не меньше четырёх строк категории. Поле для полосы
- * прокрутки и рамки фокуса свисает вниз.
+ * поэтому карточки не делают ряд выше; не меньше трёх строк категории и названия работы. Поле для полосы
+ * прокрутки и рамки фокуса свисает вниз. Поле справа — шириной с маску: последнюю карточку и
+ * карточку в фокусе она не гасит.
  */
-function Awards(props: { person: PersonWindow }) {
-  const list = usePersonAwards(props.person);
+function Awards(props: {
+  person: PersonWindow;
+  /** Лента: по ней ходит пульт. */
+  ref: RefObject<HTMLUListElement | null>;
+}) {
+  const { person, ref } = props;
+  const list = usePersonAwards(person);
   if (!list.length) return null;
+  const won = list.filter((a) => a.award.won).length;
+  const nominated = list.length - won;
+  // Как у фильма: наград нет — раздел зовётся «Номинации».
+  const title = won ? 'Награды' : 'Номинации';
   return (
     <section
-      aria-label="Награды"
+      aria-label={title}
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
-        Награды <span className="text-mauve-500">{list.length}</span>
+      <h3 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
+        <Laurels nomination={!won}>{won || nominated}</Laurels>
+        {/* Одной строкой текста: мелкие слова стоят на той же линии, что и крупные. */}
+        <span>
+          {title}
+          {won > 0 && nominated > 0 && (
+            <span className="ml-3 text-sm font-medium text-mauve-400">
+              {plural(nominated, 'номинация', 'номинации', 'номинаций')}
+            </span>
+          )}
+        </span>
       </h3>
-      <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0">
-        {list.map(({ award: a, item }) => (
+      <ul
+        ref={ref}
+        onFocus={toFullSight}
+        className="-mr-4 flex list-none scroll-pr-14 gap-3 overflow-x-auto p-0 pr-14 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0"
+      >
+        {list.map(({ award: a, item }, i) => (
           <AwardCard
             key={`${a.name}-${a.won}-${a.year}-${a.category}-${a.work?.media}-${a.work?.tmdb}`}
             award={a}
             item={item}
+            stop={i === 0}
           />
         ))}
       </ul>
@@ -84,7 +122,7 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
 function Facts(props: { person: PersonWindow; born: Born }) {
   const { person: p, born } = props;
   return (
-    <div className={cx('items-start', WINDOW_FACTS)}>
+    <div className={cx('items-start *:max-w-full break-words', WINDOW_FACTS)}>
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
         <div className="text-base font-medium text-mauve-300 lg:text-lg lg:leading-snug">
@@ -137,93 +175,81 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
   );
 }
 
-/** Место фильмографии под шапкой и ряд над её карточками: у заготовки те же. */
-const WORKS = 'mt-8 lg:mt-10';
-const WORKS_HEAD = 'flex flex-wrap items-center gap-3';
-
-/**
- * Место фильмографии, пока ответа TMDB нет: ряд с профессиями и порядком, под ним карточки,
- * сколько видно под шапкой на любом экране. Мигает одним слоем, а не каждая карточка своим.
- */
-function WorksBlank() {
-  return (
-    <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
-      <div className={WORKS_HEAD}>
-        <span className={cx(SEGMENTS, 'h-10 w-64')} />
-        <span className="ml-auto flex h-[19px] items-center">
-          <span className="h-4 w-36 rounded-md bg-mauve-800" />
-        </span>
-      </div>
-      <div className={cx(GRID, 'mt-3')}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <TitleCardBlank key={i} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Работы карточками списка, в выбранном порядке. «Сначала лучшие» — по оценкам IMDb из
- * памяти: пока она не прочитана, карточек нет, чтобы они не прыгали. Заготовка тут не нужна:
- * память ждёт экран с логотипом (`firstScreen`).
- */
-function Filmography(props: {
-  works: readonly Item[];
-  order: 'best' | 'new';
-  /** Виденное приглушено; не во вкладке своих записей, где виденного большинство. */
-  dimSeen: boolean;
-}) {
-  const { works, order } = props;
-  const { cards, ready } = useCards(works, { status: true });
-  if (order === 'best' && !ready) return null;
-  const sorted = sortWorks(cards, order);
-  // Только ряды у экрана: у известного актёра работ сотня и больше.
-  return (
-    <div className="mt-3">
-      <TitleList ids={sorted.map(cardKey)}>
-        <VirtualGrid
-          items={sorted}
-          keyOf={cardKey}
-          className={GRID}
-          render={(card) => (
-            <TitleCard card={card} sizes={GRID_SIZES} dimSeen={props.dimSeen} />
-          )}
-        />
-      </TitleList>
-    </div>
-  );
-}
-
 /**
  * Страница человека: фото (кнопка ко всем фото), рядом имя, строка рождения с местом, ссылки
  * наружу и награды; профессии вкладками (и «В коллекции» — работы из каталога), фильмография
- * карточками списка, сначала лучшие по IMDb или новые (порядок и вкладку держит адрес). Имя и
+ * карточками с типами, фильтрами и порядком списка (весь выбор держит адрес). Имя и
  * фото от карточки есть сразу, остальное — заготовками, пока не ответит TMDB.
  */
-export function PersonPage(props: { id: number } & PersonSearch) {
-  const { id, sort, tab } = props;
-  const order = sort ?? 'best';
+export function PersonPage(props: PersonOnPage) {
+  const { id, search } = props;
   const navigate = useNavigate();
-  // Порядок и вкладка — не шаг истории: «Назад» уводит со страницы.
-  const show = (search: PersonSearch) =>
-    void navigate({
-      to: '/person/$id',
-      params: { id },
-      search,
-      replace: true,
-      ...STAY,
-    });
   const {
     person: p,
     base,
     trouble,
+    retry,
     tabs,
     born,
   } = usePerson(id, useHanded().person);
   const ids = useId();
   // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
-  const current = tabs.find((t) => t.key === tab) ?? tabs[0];
+  const current = tabs.find((t) => t.key === search.tab) ?? tabs[0];
+  const shown = current?.key;
+  useLayoutEffect(() => {
+    if (shown) showTab(`${ids}-tab-${shown}`);
+  }, [ids, shown]);
+
+  const side = useRef<HTMLDivElement>(null);
+  const awards = useRef<HTMLUListElement>(null);
+  const jobs = useRef<HTMLDivElement>(null);
+  const kinds = useRef<HTMLDivElement>(null);
+  const order = useRef<HTMLDivElement>(null);
+  const chips = useRef<HTMLDivElement>(null);
+  // Ряды для пульта: ссылки, награды, профессии, типы с порядком, чипы. Сам браузер ленту наград
+  // двигал по 40 px, а с неё и с последней профессии уходил в карточки. Обработчик — на шапке и на
+  // рядах, не на странице: иначе каждое нажатие в карточках обмеряло бы все награды.
+  const onKeyDown = (e: KeyboardEvent) => {
+    const at = e.target;
+    if (!(at instanceof HTMLElement)) return;
+    const cards = stops(awards.current, 'li > *');
+    const links = stops(side.current, 'a').filter((a) => !cards.includes(a));
+    const types = stops(kinds.current, CHOICE);
+    // От порядка — только кнопка: ссылки его открытого меню висят под ней.
+    const sorting = stops(order.current, 'button');
+    const works = stops(jobs.current, CHOICE);
+    // Без типов порядок стоит в ряду профессий.
+    const first = types.length ? works : [...works, ...sorting];
+    // Из соседнего ряда — на открытую профессию, а не на ближайшую.
+    const open = works.find((el) => el.ariaSelected === 'true');
+    const entry = open && !first.includes(at) ? [open] : first;
+    walk(
+      e,
+      [
+        ...lines(links),
+        cards,
+        entry,
+        types.length ? [...types, ...sorting] : [],
+        ...lines(stops(chips.current, CHOICE)),
+      ].filter((row) => row.length),
+    );
+  };
+
+  if (trouble && !base) {
+    return (
+      <main className="page">
+        <TabTitle name={isMissing(trouble) ? NO_PERSON : 'Человек'} />
+        <div className={PAGE}>
+          <WindowTrouble
+            trouble={trouble}
+            missing={NO_PERSON}
+            picture={<EmptyChair />}
+            onRetry={retry}
+          />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main aria-labelledby="person-name" className="page">
@@ -236,7 +262,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
           ) : (
             <WindowBlank />
           )}
-          <div className={WINDOW_SIDE}>
+          <div ref={side} onKeyDown={onKeyDown} className={WINDOW_SIDE}>
             {/* На широком экране ссылки в углу: награды достают до низа фото. На узком они под
               именем, чтобы имя не переносилось. */}
             <WindowTitle
@@ -252,77 +278,45 @@ export function PersonPage(props: { id: number } & PersonSearch) {
               {p ? (
                 <Facts person={p} born={born} />
               ) : trouble ? (
-                <WindowTrouble trouble={trouble} />
+                <WindowTrouble
+                  trouble={trouble}
+                  missing="Сведений нет"
+                  onRetry={retry}
+                />
               ) : (
                 <FactsBlank className="gap-1.5 lg:gap-1" />
               )}
             </div>
-            {p && <Awards person={p} />}
+            {p && <Awards person={p} ref={awards} />}
           </div>
         </div>
         {!p && !trouble && <WorksBlank />}
-        {current && (
-          <section className={WORKS}>
-            <div className={WORKS_HEAD}>
-              {tabs.length > 1 ? (
-                <div className="max-w-full overflow-x-auto">
-                  <PillTabs
-                    label="Профессии"
-                    idPrefix={ids}
-                    tabs={tabs}
-                    value={current.key}
-                    onChange={(key) =>
-                      show({
-                        sort,
-                        tab: key === tabs[0]?.key ? undefined : key,
-                      })
-                    }
-                  />
-                </div>
-              ) : (
-                <h3 className={cx('m-0', HEAD_TEXT)}>
-                  Фильмография{' '}
-                  <span className="text-mauve-500">{current.count}</span>
-                </h3>
-              )}
-              <label className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-mauve-400">
-                <ArrowDownUp size={16} strokeWidth={2.2} aria-hidden="true" />
-                <select
-                  aria-label="Порядок"
-                  value={order}
-                  onChange={(e) =>
-                    show({
-                      tab,
-                      sort: e.target.value === 'new' ? 'new' : undefined,
-                    })
-                  }
-                  className="cursor-pointer bg-transparent text-sm font-medium text-mauve-300"
-                >
-                  <option value="best">Сначала лучшие</option>
-                  <option value="new">Сначала новые</option>
-                </select>
-              </label>
-            </div>
-            {tabs.length > 1 ? (
-              <div
-                id={`${ids}-panel`}
-                role="tabpanel"
-                aria-labelledby={`${ids}-tab-${current.key}`}
-              >
-                <Filmography
-                  works={current.works}
-                  order={order}
-                  dimSeen={current.key !== IN_CATALOG}
-                />
-              </div>
-            ) : (
-              <Filmography
-                works={current.works}
-                order={order}
-                dimSeen={current.key !== IN_CATALOG}
-              />
-            )}
-          </section>
+        {p && current && (
+          <Filmography
+            ids={ids}
+            tabs={tabs}
+            current={current}
+            minor={p.minor}
+            search={search}
+            // Вкладка — не шаг истории: «Назад» уводит со страницы.
+            onTab={(key) =>
+              void navigate({
+                to: '/person/$id',
+                params: { id },
+                search: {
+                  ...search,
+                  tab: key === tabs[0]?.key ? undefined : key,
+                },
+                replace: true,
+                ...STAY,
+              })
+            }
+            jobsRef={jobs}
+            kindsRef={kinds}
+            orderRef={order}
+            chipsRef={chips}
+            onKeyDown={onKeyDown}
+          />
         )}
       </div>
     </main>

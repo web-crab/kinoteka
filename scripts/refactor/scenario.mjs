@@ -405,16 +405,21 @@ const tabAt = ({ page }, n) =>
   page
     .locator('main [role="tablist"][aria-label="Профессии"] [role="tab"]')
     .nth(n);
-const order = ({ page }) =>
-  page.locator('main select[aria-label="Порядок"]:visible');
+const reorder = async ({ page }, name) => {
+  await page.locator('main button[aria-haspopup]:visible').click();
+  await page
+    .locator('main [role="group"][aria-label="Порядок"] a')
+    .filter({ hasText: name })
+    .click();
+};
 
 /** Страница человека: свой путь в своей вкладке. */
 const PERSON_STEPS = [
   ['человек: открыть сайт на нём', (t) => open(t, 'person/6384')],
   ['человек: другая профессия', (t) => tabAt(t, 1).click()],
   ['человек: своя профессия', (t) => tabAt(t, 0).click()],
-  ['человек: сначала новые', (t) => order(t).selectOption('new')],
-  ['человек: сначала лучшие', (t) => order(t).selectOption('best')],
+  ['человек: сначала новые', (t) => reorder(t, 'Новые')],
+  ['человек: сначала лучшие', (t) => reorder(t, 'Лучшие')],
   // До прокрутки: потом первая карточка лежит за краем, и к ней пришлось бы прокручивать.
   [
     'человек: «Напотом» с карточки',
