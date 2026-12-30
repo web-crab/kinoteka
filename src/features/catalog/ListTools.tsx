@@ -15,19 +15,11 @@ import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { showInRow } from '../../shared/lib/showInRow';
 import { CHOICE, stops } from '../../shared/lib/walk';
+import { menuClass } from '../../shared/ui/buttonClass';
 import { FilterChips } from '../../shared/ui/FilterChips';
 import { Dropdown, MENU_ITEM } from './Dropdown';
 
 // Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
-
-/** Кнопка порядка — слово в ряду типов; пока её меню открыто, светится изнутри. */
-const orderClass = (open: boolean) =>
-  cx(
-    'relative -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-[5px] @min-[1400px]:h-10 @min-[1400px]:text-lg',
-    open
-      ? 'bg-mauve-800 text-mauve-50'
-      : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
-  );
 
 /**
  * На телефоне у списка кнопка порядка — круг со значком, как «+» у тегов: слово закрывало бы
@@ -92,13 +84,14 @@ export function OrderMenu(
               round && 'max-lg:size-[18px] max-lg:text-inherit',
             )}
           />
+          <span className="sr-only">Порядок:</span>{' '}
           <span className={cx(round && 'max-lg:sr-only')}>
             {orders.find(([o]) => o === order)?.[1]}
           </span>
         </>
       }
       className={(open) =>
-        cx(orderClass(open), round && roundClass(open, order !== 'recent'))
+        cx(menuClass(open), round && roundClass(open, order !== 'recent'))
       }
     >
       {orders.map(([o, name]) => (

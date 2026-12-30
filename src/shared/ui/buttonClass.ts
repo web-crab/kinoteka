@@ -39,7 +39,7 @@ export const ICON_BUTTON = cx(
 export const TAP =
   'relative max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-1';
 
-/** Кнопка в шапке окна: «Трейлер», ссылка наружу. Плашка без рамки, как «# 21 в топ-250». */
+/** Кнопка в шапке окна: «Трейлер», ссылка наружу. Плашка без рамки, как «# 21 в топе фильмов». */
 export const CHIP = cx(
   TAP,
   'inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-mauve-800/80 px-3.5 text-sm font-semibold text-mauve-50 no-underline hover:bg-mauve-700 active:scale-[0.97] motion-safe:transition-transform @min-[1400px]:h-11 @min-[1400px]:gap-2 @min-[1400px]:px-4.5 @min-[1400px]:text-lg',
@@ -59,3 +59,12 @@ export function segmentClass(on: boolean, className?: string) {
     className,
   );
 }
+
+/** Кнопка меню словом: порядок и типы у списков. Пока меню открыто, светится изнутри. */
+export const menuClass = (open: boolean) =>
+  cx(
+    'relative -mr-3 inline-flex h-[34px] items-center gap-2 rounded-[9px] px-3 text-[15px] font-semibold whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-[5px] @min-[1400px]:h-10 @min-[1400px]:text-lg',
+    open
+      ? 'bg-mauve-800 text-mauve-50'
+      : 'text-mauve-300 hover:bg-mauve-900 hover:text-mauve-100',
+  );

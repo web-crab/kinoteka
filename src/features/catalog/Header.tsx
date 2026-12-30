@@ -1,4 +1,4 @@
-import { Link, useMatches } from '@tanstack/react-router';
+import { Link, useMatch, useMatches } from '@tanstack/react-router';
 import { MonitorPlay, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useServices } from '../../app/context';
@@ -26,6 +26,13 @@ export function Header() {
   const full = useMatches({
     select: (matches) => matches.some((m) => m.staticData.fullScreen),
   });
+  // На странице поиска поле телефона занимает и место логотипа: рядом с ним в поле видно
+  // четыре буквы запроса.
+  const searching = useMatch({
+    from: '/search',
+    shouldThrow: false,
+    select: () => true,
+  });
   // Поле нового тега: на телефоне оно стоит на месте ряда.
   const [adding, setAdding] = useState(false);
   return (
@@ -38,7 +45,12 @@ export function Header() {
       )}
     >
       <div className="flex h-16 items-center gap-2 max-lg:pr-12 lg:contents">
-        <div className="flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3">
+        <div
+          className={cx(
+            'flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3',
+            searching && 'max-sm:hidden',
+          )}
+        >
           <div className="flex items-center lg:w-full lg:gap-1">
             {/* Логотип ведёт на главную. */}
             <Link

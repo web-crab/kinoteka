@@ -44,7 +44,7 @@ it(
     const { user, router } = await renderApp({ path: '/movie/129' });
     const window = await screen.findByRole('main', { name: /./ });
     const [plate] = await within(window).findAllByRole('link', {
-      name: '11-е место в топ-250 IMDb',
+      name: '11-е место в топе мультфильмов IMDb',
     });
     await user.click(plate!);
     await waitFor(() => expect(router.state.location.pathname).toBe('/top'));
@@ -57,7 +57,7 @@ it(
     });
     const series = await screen.findByRole('main', { name: /./ });
     const [place] = await within(series).findAllByRole('link', {
-      name: '5-е место в топ-250 IMDb',
+      name: '5-е место в топе сериалов IMDb',
     });
     await user.click(place!);
     await waitFor(() =>
@@ -78,7 +78,7 @@ it(
     const { user, router } = await renderApp({ catalog, path: '/movie/129' });
     const window = await screen.findByRole('main', { name: /./ });
     const [plate] = await within(window).findAllByRole('link', {
-      name: '11-е место в топ-250 IMDb',
+      name: '11-е место в топе мультфильмов IMDb',
     });
     await user.click(plate!);
     await waitFor(() =>

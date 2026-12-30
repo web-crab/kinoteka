@@ -13,8 +13,8 @@ import {
   kindOf,
   kindSearch,
   orderOf,
+  readFind,
   refineOf,
-  withRefine,
   type CatalogPage,
   type FindSearch,
   type ListSearch,
@@ -22,11 +22,10 @@ import {
 import {
   chipGroups,
   countKinds,
-  NO_REFINE,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
-import type { Status } from '../../shared/domain/types';
+import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
 import { WAY_OUT } from '../../shared/ui/buttonClass';
@@ -43,8 +42,8 @@ import { TabTitle } from '../../shared/ui/TabTitle';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
-import { KindRow, KindTabs } from './KindTabs';
-import { ListHead } from './ListHead';
+import { KindMenu, KindRow, KindTabs } from './KindTabs';
+import { ListHead, NothingFound } from './ListHead';
 import { ListTitle } from './ListTitle';
 import { PlaceTitle } from './PlaceTitle';
 import { SearchHome } from './SearchHome';
@@ -64,18 +63,7 @@ function Nothing(props: {
   ofKind: number;
 }) {
   if (props.ofKind) {
-    return (
-      <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось">
-        <Link
-          to="."
-          search={withRefine(props.search, NO_REFINE)}
-          replace
-          className={WAY_OUT}
-        >
-          Сбросить фильтры
-        </Link>
-      </EmptyScene>
-    );
+    return <NothingFound search={props.search} />;
   }
   if (props.all) return null;
   return (
@@ -151,11 +139,8 @@ function CatalogList(props: {
         search={search}
         kinds={countKinds(all, refine, kind)}
         groups={chipGroups(ofKind, refine, kind)}
+        shown={bare ? undefined : cards.length}
       />
-      {/* Фильтр меняет сетку молча: программе чтения с экрана — сколько в ней осталось. */}
-      <p aria-live="polite" className="sr-only">
-        {!bare && `Показано: ${cards.length}`}
-      </p>
       {bare ? (
         // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
         // отметить. Вкладок типа у него нет — нет и их панели.
@@ -180,9 +165,16 @@ function CatalogList(props: {
   );
 }
 
+/** Тот же запрос с другим типом. Берёт его из адреса: буква не рисует типы заново. */
+const ofKind = (kind: KindFilter) => (now: object) => ({
+  ...kindSearch(kind),
+  q: readFind(now).q,
+});
+
 /**
  * Поиск: до запроса — тренды недели, с запросом — найденное. Название и типы над ними одни и те
- * же: первая буква ничего не сдвигает. Чисел у типов нет.
+ * же: первая буква ничего не сдвигает. Чисел у типов нет; на телефоне они меню справа от
+ * названия.
  */
 function SearchPage(props: { search: FindSearch }) {
   const { q = '', all = false } = props.search;
@@ -191,13 +183,14 @@ function SearchPage(props: { search: FindSearch }) {
   const ids = useId();
   return (
     <>
-      <PlaceTitle name="Поиск" />
-      <KindRow id="kind-search">
-        <KindTabs
-          ids={ids}
-          now={kind}
-          search={(kd) => ({ ...kindSearch(kd), ...(q && { q }) })}
-        />
+      <div className="flex items-start justify-between">
+        <PlaceTitle name="Поиск" />
+        <div className="-mt-[5px] lg:hidden">
+          <KindMenu now={kind} search={ofKind} />
+        </div>
+      </div>
+      <KindRow id="kind-search" className="max-lg:hidden">
+        <KindTabs ids={ids} now={kind} search={ofKind} />
       </KindRow>
       <TabPanel idPrefix={ids} tab={kind}>
         {search.query ? (

@@ -17,7 +17,10 @@ export interface KindSearch {
 }
 
 /** Параметры списка и списка тега: тип, его фильтры и порядок, только выбранное. */
-export interface ListSearch extends KindSearch, RefineSearch {}
+export interface ListSearch extends KindSearch, RefineSearch {
+  /** «Не видел»: только у топа (`readTop`). */
+  unseen?: true;
+}
 
 /** Параметры поиска; запроса нет — его первая страница. */
 export interface FindSearch extends KindSearch {
@@ -63,7 +66,7 @@ export interface SimilarPage {
 
 /** Разобранный адрес, любой страницы: чужие и незнакомые параметры отбрасываются. */
 type Raw = Partial<
-  Record<'kind' | 'q' | 'all' | 'by' | 'tab' | FilterKey, unknown>
+  Record<'kind' | 'q' | 'all' | 'by' | 'tab' | 'unseen' | FilterKey, unknown>
 >;
 
 export const kindOf = (s: KindSearch): KindFilter => s.kind ?? 'all';
@@ -93,14 +96,17 @@ export function readList(raw: Raw): ListSearch {
 
 /**
  * Топ — список как список, но без «Признан»: признаны там все (решение пользователя
- * 29.12.2026). Порядка «Лучшие» у него тоже нет: так он уже стоит по местам.
+ * 29.12.2026). Порядка «Лучшие» у него тоже нет: так он уже стоит по местам. Зато у него
+ * есть «Не видел».
  */
-export const readTop = (raw: Raw): ListSearch =>
-  readList({
+export const readTop = (raw: Raw): ListSearch => ({
+  ...readList({
     ...raw,
     best: undefined,
     by: raw.by === 'score' ? undefined : raw.by,
-  });
+  }),
+  ...(raw.unseen === true && { unseen: true }),
+});
 
 /** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */
 export const readSimilar = (raw: Raw): RefineSearch =>
@@ -126,7 +132,7 @@ export function readFind(raw: Raw): FindSearch {
   return s;
 }
 
-/** Список с другими фильтрами и порядком. */
+/** Список с другими фильтрами и порядком; «Не видел» — не о фильме и остаётся. */
 export function withRefine(
   s: ListSearch,
   refine: Refine,
@@ -135,15 +141,22 @@ export function withRefine(
   return {
     ...readKind(s),
     ...refineSearch(refineFor(refine, kindOf(s)), order),
+    ...(s.unseen && { unseen: true }),
   };
 }
 
 /**
  * Список с другим типом: порядок тот же, а фильтров нет — они только у того типа, где их
- * выбрали. Открытый тип остаётся как есть.
+ * выбрали. Открытый тип остаётся как есть, «Не видел» — с любым.
  */
 export const withKind = (s: ListSearch, kind: KindFilter): ListSearch =>
-  kindOf(s) === kind ? s : withRefine(kindSearch(kind), NO_REFINE, orderOf(s));
+  kindOf(s) === kind
+    ? s
+    : withRefine(
+        { ...kindSearch(kind), unseen: s.unseen },
+        NO_REFINE,
+        orderOf(s),
+      );
 
 /**
  * Между этими страницами прокрутка остаётся, где была: свои записи того же поиска раскрыли или

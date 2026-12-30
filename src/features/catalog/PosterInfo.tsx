@@ -9,12 +9,13 @@ import { ON_POSTER_EDGE, ON_POSTER_SHADOW } from './CardCorner';
 export const GOOD = 7;
 
 /**
- * Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. На широкой
- * странице, с того же шага, что подпись карточки (`CARD_NAME`), — 28 и 22 px: с дивана оценка
- * была самым мелким на экране.
+ * Плашка 22 px, середина в 17 px от верха постера: значок уголка на той же линии. На телефоне
+ * поля уже: иначе в ряду полки место из трёх цифр уходило под уголок. На широкой странице, с
+ * того же шага, что подпись карточки (`CARD_NAME`), — 28 и 22 px: с дивана оценка была самым
+ * мелким на экране.
  */
 const CHIP = cx(
-  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-2 py-[3px] text-xs font-medium text-mauve-50 tabular-nums @min-[1400px]:gap-[5px] @min-[1400px]:px-2.5 @min-[1400px]:py-1 @min-[1400px]:text-[15px] @min-[1400px]:leading-5',
+  'flex items-center gap-1 rounded-full bg-mauve-950/85 px-1.5 py-[3px] text-xs font-medium text-mauve-50 tabular-nums @min-[444px]:px-2 @min-[1400px]:gap-[5px] @min-[1400px]:px-2.5 @min-[1400px]:py-1 @min-[1400px]:text-[15px] @min-[1400px]:leading-5',
   ON_POSTER_SHADOW,
   ON_POSTER_EDGE,
 );

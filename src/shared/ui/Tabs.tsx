@@ -34,7 +34,7 @@ export function Tabs(props: {
       role="tablist"
       aria-label={props.label}
       className={cx(
-        'inline-flex gap-[26px] @min-[1400px]:gap-[31px]',
+        'inline-flex gap-[18px] sm:gap-[26px] @min-[1400px]:gap-[31px]',
         props.className,
       )}
     >

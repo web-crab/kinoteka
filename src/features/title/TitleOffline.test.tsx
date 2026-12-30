@@ -57,7 +57,7 @@ it('a key TMDB does not take leads to the settings', async () => {
   await renderAppWith(services, { path: '/movie/603' });
   const main = within(screen.getByRole('main'));
   expect(await main.findByText('Нужен ключ TMDB')).toBeVisible();
-  expect(main.getByRole('link', { name: 'в настройках' })).toHaveAttribute(
+  expect(main.getByRole('link', { name: 'Открыть настройки' })).toHaveAttribute(
     'href',
     expect.stringMatching(/settings$/),
   );

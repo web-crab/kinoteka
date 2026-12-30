@@ -1,13 +1,14 @@
 import { Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { TOP_OF } from '../domain/labels';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
 import { isMissing, needsKey, type Trouble } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
-import { EmptyState } from './EmptyState';
+import { NoKey } from './NoKey';
 import { GRID } from './grid';
 import { CHIP, WAY_OUT } from './buttonClass';
 import { titleSize } from './titleSize';
@@ -94,14 +95,7 @@ export function WindowTrouble(props: {
   // Снова не вышло: кнопка новая, и пульт остаётся на ней.
   const retry = usePageFocus<HTMLButtonElement>();
   if (needsKey(trouble)) {
-    return (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы увидеть сведения, укажите ключ{' '}
-        <Link to="/settings" className="text-mauve-100 underline">
-          в настройках
-        </Link>
-      </EmptyState>
-    );
+    return <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>;
   }
   const missing = isMissing(trouble);
   const title = missing ? props.missing : 'Не загрузилось';
@@ -140,11 +134,14 @@ interface TopRef {
 }
 
 /**
- * «# 21 в топ-250», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
+ * «# 21 в топе фильмов», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
  * прокрученный к записи.
  */
 export function TopPlate(props: { top: TopRef }) {
   const { place, kind, id } = props.top;
+  // Чей топ: во «Всё» у той же записи место другое, и без слова числа спорили бы. На телефоне
+  // слово не помещается: «в топе мультсериалов» шире колонки и ушло бы за край экрана.
+  const where = `в топе ${TOP_OF[kind]}`;
   return (
     <Link
       to="/top"
@@ -155,9 +152,15 @@ export function TopPlate(props: { top: TopRef }) {
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
-        {place} <span className="font-medium text-mauve-300">в топ-250</span>
+        {place}{' '}
+        <span className="font-medium text-mauve-300">
+          <span className="sm:hidden">в топ-250</span>
+          <span className="max-sm:hidden">{where}</span>
+        </span>
       </span>
-      <span className="sr-only">{place}-е место в топ-250 IMDb</span>
+      <span className="sr-only">
+        {place}-е место {where} IMDb
+      </span>
     </Link>
   );
 }

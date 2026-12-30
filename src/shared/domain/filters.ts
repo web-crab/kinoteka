@@ -1,5 +1,6 @@
 import { allTags } from './catalog';
 import { STATUSES } from './labels';
+import { splitYear } from './query';
 import { capital } from './titleMeta';
 import type { Catalog, Item, KindFilter, Status } from './types';
 
@@ -61,19 +62,53 @@ export function visibleItems(
     .sort((a, b) => listedAt(b).localeCompare(listedAt(a)));
 }
 
-/** Свои записи, у которых запрос есть в названии, в оригинальном названии или в теге. */
+const LETTER = /[\p{L}\p{N}]/u;
+
+/** Запрос в названии: 0 — это оно и есть, 1 — начало, 2 — начало слова, 3 — внутри; 5 — нет. */
+function inTitle(title: string, q: string): number {
+  if (title === q) return 0;
+  if (title.startsWith(q)) return 1;
+  let at = title.indexOf(q);
+  if (at < 0) return 5;
+  for (; at > 0; at = title.indexOf(q, at + 1)) {
+    if (!LETTER.test(title[at - 1]!)) return 2;
+  }
+  return 3;
+}
+
+/** Записи с запросом в названии или теге (4), самые близкие первыми. */
+function closest(items: readonly Item[], query: string): Item[] {
+  const q = normalize(query.trim());
+  if (!q) return [];
+  return items
+    .map((item) => ({
+      item,
+      rank: Math.min(
+        inTitle(normalize(item.title), q),
+        inTitle(normalize(item.orig), q),
+        item.tags?.some((t) => normalize(t).includes(q)) ? 4 : 5,
+      ),
+    }))
+    .filter((x) => x.rank < 5)
+    .sort((a, b) => a.rank - b.rank)
+    .map((x) => x.item);
+}
+
+/**
+ * Свои записи, у которых запрос есть в названии, в оригинальном названии или в теге. Первыми
+ * самые близкие: всё название, его начало, начало слова, середина слова, тег; среди равных —
+ * порядок каталога. Год в конце запроса («дюна 1984») — как в TMDB: сначала записи того года,
+ * потом найденное по всему запросу, год бывает частью названия.
+ */
 export function searchCatalog(
   items: readonly Item[],
   query: string,
   kd: KindFilter,
 ): Item[] {
-  const q = normalize(query.trim());
-  if (!q) return [];
-  return items.filter(
-    (i) =>
-      kindMatches(i, kd) &&
-      (normalize(i.title).includes(q) ||
-        normalize(i.orig).includes(q) ||
-        (i.tags ?? []).some((t) => normalize(t).includes(q))),
-  );
+  const ofKind = items.filter((i) => kindMatches(i, kd));
+  const whole = closest(ofKind, query);
+  const split = splitYear(query);
+  if (!split) return whole;
+  const ofYear = ofKind.filter((i) => i.year === String(split.year));
+  return [...new Set([...closest(ofYear, split.text), ...whole])];
 }
