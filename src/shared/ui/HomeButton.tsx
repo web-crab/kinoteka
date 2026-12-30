@@ -18,7 +18,7 @@ export function HomeButton(props: { className?: string }) {
       aria-label="На главную"
       className={cx(
         ICON_BUTTON,
-        'relative z-[5] mt-[env(safe-area-inset-top)] mb-3 text-mauve-50 lg:hidden',
+        'z-[5] mt-[env(safe-area-inset-top)] mb-3 text-mauve-50 lg:hidden',
         props.className,
       )}
     >

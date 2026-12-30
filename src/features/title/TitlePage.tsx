@@ -25,11 +25,11 @@ import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
-import { isMissing } from '../../shared/trouble';
 import { HomeButton } from '../../shared/ui/HomeButton';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { TroublePage } from '../../shared/ui/TroublePage';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import {
   FactsBlank,
@@ -274,21 +274,17 @@ export function TitlePage(props: {
       commitMessage.follow(on, base.title),
     );
   };
+  const unknown = media === 'tv' ? 'Сериал' : 'Фильм';
   if (trouble && !base) {
-    const missing = isMissing(trouble);
-    const none = media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет';
     return (
       <main className="page">
-        <TabTitle name={missing ? none : media === 'tv' ? 'Сериал' : 'Фильм'} />
-        <div className={PAGE}>
-          {!missing && <HomeButton className="absolute top-3" />}
-          <WindowTrouble
-            trouble={trouble}
-            missing={none}
-            picture={<BlankClapper />}
-            onRetry={retry}
-          />
-        </div>
+        <TroublePage
+          trouble={trouble}
+          missing={media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет'}
+          name={unknown}
+          picture={<BlankClapper />}
+          onRetry={retry}
+        />
       </main>
     );
   }
@@ -349,7 +345,7 @@ export function TitlePage(props: {
             <div className={WINDOW_SIDE}>
               <WindowTitle
                 id="title-name"
-                title={base?.title ?? (media === 'tv' ? 'Сериал' : 'Фильм')}
+                title={base?.title ?? unknown}
                 end={<Neighbours id={itemId} list={list} />}
                 stage={`${Boolean(data)} ${switchable}`}
               />

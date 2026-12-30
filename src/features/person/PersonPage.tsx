@@ -15,13 +15,13 @@ import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import type { Born } from '../../shared/domain/person';
 import { plural } from '../../shared/domain/titleMeta';
 import { usePerson, usePersonAwards } from '../../shared/person';
-import { isMissing } from '../../shared/trouble';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
 import type { PersonRef } from '../../shared/tmdb/map';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { GRID_SIZES, PAGE } from '../../shared/ui/grid';
 import { PersonPhoto } from '../../shared/ui/PersonPhoto';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { TroublePage } from '../../shared/ui/TroublePage';
 import {
   FactsBlank,
   WINDOW_FACTS,
@@ -240,16 +240,13 @@ export function PersonPage(props: PersonOnPage) {
   if (trouble && !base) {
     return (
       <main className="page">
-        <TabTitle name={isMissing(trouble) ? NO_PERSON : 'Человек'} />
-        <div className={PAGE}>
-          {!isMissing(trouble) && <HomeButton className="absolute top-3" />}
-          <WindowTrouble
-            trouble={trouble}
-            missing={NO_PERSON}
-            picture={<EmptyChair />}
-            onRetry={retry}
-          />
-        </div>
+        <TroublePage
+          trouble={trouble}
+          missing={NO_PERSON}
+          name="Человек"
+          picture={<EmptyChair />}
+          onRetry={retry}
+        />
       </main>
     );
   }
