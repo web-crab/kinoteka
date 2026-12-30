@@ -233,21 +233,6 @@ export function leaveList(id: string, status: Status): Recipe {
   };
 }
 
-/**
- * Отменяет `leaveList`: `was` — запись, какой она была. Теги, поставленные с тех пор, остаются;
- * запись, которую уже положили в другой список, не трогает.
- */
-export function returnToList(was: Item): Recipe {
-  return (c) => {
-    const x = find(c, was.id);
-    if (!x) c.items.push({ ...was });
-    else if (!x.status && was.status) {
-      x.status = was.status;
-      if (was.follow !== undefined) x.follow = was.follow;
-    }
-  };
-}
-
 /** Переименовывает тег; имя другого тега объединяет их в один. */
 export function renameTag(from: string, to: string): Recipe {
   const swap = (t: string) => (t === from ? to : t);

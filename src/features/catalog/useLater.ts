@@ -3,9 +3,7 @@ import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
 import {
   commitMessage,
-  itemOf,
   leaveList,
-  returnToList,
   setStatus,
 } from '../../shared/domain/catalog';
 import { statusInfo } from '../../shared/domain/labels';
@@ -34,16 +32,11 @@ export function useLater(card: Card) {
   const toggle = async () => {
     if (saving) return;
     if (status === 'later') {
-      const was = itemOf(services.catalog.get().catalog, item.id);
       services.catalog.change(
         leaveList(item.id, LATER.key),
         commitMessage.leave(LATER.name, item.title),
       );
-      // Уголок лежит на ссылке, и промах по нему убирает запись сразу: отменить можно здесь.
-      services.notify(
-        `«${item.title}» убрано из «${LATER.name}»`,
-        was && (() => put(returnToList(was))),
-      );
+      services.notify(`«${item.title}» убрано из «${LATER.name}»`);
       return;
     }
     setSaving(true);
