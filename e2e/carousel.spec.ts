@@ -9,13 +9,15 @@ test('the carousel waits under another page: «Назад» finds the same title
 }) => {
   await page.goto('');
   await login(page);
-  await expect(page.getByRole('region', { name: 'Наугад' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Что посмотреть' }),
+  ).toBeVisible();
   // Под загрузкой полоска стоит.
   await expect(page.locator('html')).not.toHaveAttribute('data-loading');
   // Тоже без локаторов: они читают стили спрятанного.
   const look = (time?: number) =>
     page.evaluate((time) => {
-      const carousel = document.querySelector('[aria-label="Наугад"]')!;
+      const carousel = document.querySelector('[aria-label="Что посмотреть"]')!;
       const bar = carousel
         .getAnimations({ subtree: true })
         .find((a) => a instanceof CSSAnimation)!;
@@ -32,7 +34,9 @@ test('the carousel waits under another page: «Назад» finds the same title
   // Настоящее нажатие оставляет на записи фокус, и «Назад» его вернёт: стоять из-за него
   // карусель не должна. Указатель уходит с неё.
   const { x, y } = await page.evaluate(() =>
-    document.querySelector('[aria-label="Наугад"]')!.getBoundingClientRect(),
+    document
+      .querySelector('[aria-label="Что посмотреть"]')!
+      .getBoundingClientRect(),
   );
   await page.mouse.click(x + 100, y + 40);
   await page.mouse.move(0, 0);
@@ -51,7 +55,7 @@ test('the carousel stops under the pointer and while the remote is on its title'
 }) => {
   await page.goto('');
   await login(page);
-  const carousel = page.getByRole('region', { name: 'Наугад' });
+  const carousel = page.getByRole('region', { name: 'Что посмотреть' });
   await expect(carousel).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-loading');
   const state = () =>

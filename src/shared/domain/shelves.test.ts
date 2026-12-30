@@ -373,6 +373,30 @@ describe('the shelves of the home page', () => {
     }
   });
 
+  it('a slide says why it is there: new, one’s own or from the top; the shelves do not', () => {
+    const later = many(2);
+    const top = [card({ kind: 'series' }), ...many(2)];
+    const fresh = [card()];
+    const page = shelves({
+      later,
+      unseen: top,
+      fresh,
+      now: NOW,
+      chance: asMade,
+      daily: asMade,
+    });
+    expect(page.carousel.map((c) => [c.item.id, c.why])).toEqual([
+      [fresh[0]!.item.id, 'Вы ждали'],
+      [later[0]!.item.id, 'Вы хотели посмотреть'],
+      [later[1]!.item.id, 'Вы хотели посмотреть'],
+      [top[0]!.item.id, 'Из топ-250'],
+      [top[1]!.item.id, 'Из топ-250'],
+    ]);
+    expect(find(page, 'top')!.cards.map((c) => c.why)).toEqual(
+      top.map(() => undefined),
+    );
+  });
+
   it('fewer than three in «Напотом», but something new: the carousel is there', () => {
     const fresh = [card({ kind: 'series' })];
     const page = shelves({

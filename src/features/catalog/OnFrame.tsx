@@ -44,8 +44,8 @@ export function FramePicture(props: {
 }
 
 /**
- * Слова на таком кадре: коралловая метка, название, строка из оценки и того, что внутри. За ними
- * тень шириной в них самих, поэтому обёртка не шире слов. Отсчитана она от названия, а метка
+ * Слова на таком кадре: коралловая метка, название, строка из оценки и того, что внутри, у
+ * слайда под ней — почему он здесь (`why`). За ними тень шириной в них самих, поэтому обёртка не шире слов. Отсчитана она от названия, а метка
  * лежит поверх: с меткой и без неё название читается одинаково.
  */
 export function FrameWords(props: {
@@ -55,7 +55,7 @@ export function FrameWords(props: {
   heading?: boolean;
   children: ReactNode;
 }) {
-  const { item, rating } = props.card;
+  const { item, rating, why } = props.card;
   const Name = props.heading ? 'h3' : 'span';
   return (
     <div className="frame-words isolate flex max-w-full origin-bottom-left flex-col gap-2.5 self-start motion-safe:transition-[scale] lg:gap-3">
@@ -92,6 +92,11 @@ export function FrameWords(props: {
           )}
           {props.children}
         </span>
+        {why && (
+          <span className="text-sm text-mauve-200 lg:text-base @min-[1400px]:text-lg">
+            {why}
+          </span>
+        )}
       </div>
     </div>
   );

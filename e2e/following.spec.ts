@@ -96,7 +96,9 @@ test('the type is in the address and takes no step back; the menu opens every ty
   await page.goBack();
   await expect(page).toHaveURL(/\/wait\?kind=series$/);
   await page.goBack();
-  await expect(page.getByRole('region', { name: 'Наугад' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Что посмотреть' }),
+  ).toBeVisible();
 });
 
 test('the home carousel starts with what is new, though follow.json came after the page', async ({
@@ -113,7 +115,7 @@ test('the home carousel starts with what is new, though follow.json came after t
   await login(page);
   await expect(waitLink(page)).toHaveAccessibleName(FRESH_COUNT);
   const slide = page
-    .getByRole('region', { name: 'Наугад' })
+    .getByRole('region', { name: 'Что посмотреть' })
     .locator(`a[href*="${SERIES}"]`);
   await expect(slide).toContainText(FRESH_BADGE);
   await expect(slide).toBeInViewport({ ratio: 0.9 });

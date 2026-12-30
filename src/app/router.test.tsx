@@ -483,7 +483,7 @@ describe('the home page', () => {
     await renderApp({ path: '/' });
     expect(home()).toHaveAttribute('aria-current', 'page');
     expect(link(/^Топчик \d+$/)).not.toHaveAttribute('aria-current');
-    expect(await shelf('Наугад')).toBeVisible();
+    expect(await shelf('Что посмотреть')).toBeVisible();
   });
 
   it('the logo from a list leads home, a step of history', async () => {
@@ -531,7 +531,7 @@ describe('the home page', () => {
 
   it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
     const { user, router, services } = await renderApp({ path: '/' });
-    await shelf('Наугад');
+    await shelf('Что посмотреть');
     await user.click(screen.getByRole('button', { name: /^Случайно/ }));
     await waitFor(() => expect(at(router).step).toBe(1));
     const [, media, id] = at(router).path.split('/');

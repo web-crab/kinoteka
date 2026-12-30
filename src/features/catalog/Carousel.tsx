@@ -14,9 +14,9 @@ const ARROW =
 export const SHOWN = '.carousel div:not([inert]) > a';
 
 /**
- * Слайд: кадр во всё поле, поверх него слева внизу название, оценка, главный жанр и длина. У
- * записи с новостью над названием плашка, а на месте жанра и длины — строка новости: высота
- * слайда та же.
+ * Слайд: кадр во всё поле, поверх него слева внизу название, строка «оценка, годы, длина,
+ * главный жанр» и под ней, почему он здесь. У записи с новостью над названием плашка, а вместо
+ * лет, длины и жанра — строка новости.
  */
 function Slide(props: {
   card: Card;
@@ -46,11 +46,18 @@ function Slide(props: {
             <span className="truncate">{news.line}</span>
           ) : (
             <>
-              {card.genreLine && (
-                <span className="flex-none">{card.genreLine}</span>
+              {/* На телефоне коротко, как на карточке: «2011–2019, 73 серии». */}
+              {card.line && (
+                <span className="flex-none lg:hidden">{card.line}</span>
+              )}
+              {card.years && (
+                <span className="flex-none max-lg:hidden">{card.years}</span>
               )}
               {/* Полностью, как на странице: «2 сезона, 18 серий». */}
-              <span className="truncate">{card.more}</span>
+              {card.more && (
+                <span className="flex-none max-lg:hidden">{card.more}</span>
+              )}
+              <span className="truncate">{card.genreLine}</span>
             </>
           )}
         </FrameWords>
@@ -99,7 +106,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   };
   return (
     <section
-      aria-label="Наугад"
+      aria-label="Что посмотреть"
       className="carousel relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:mb-6 lg:h-[clamp(288px,36svh,344px)] @min-[1400px]:h-[clamp(344px,42svh,560px)]"
     >
       <div

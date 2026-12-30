@@ -82,6 +82,7 @@ const UNSEEN_TOP: ListTo = { to: '/top', search: { unseen: true } };
  * полки по дате: «Недавние» — список как есть, пять положенных в «Напотом» последними;
  * «Давно ждут» — до пяти самых старых из тех, что лежат там две недели и дольше, старые
  * первыми. Тегов среди полок нет: они в колонке.
+ * Каждый слайд говорит, почему он здесь (`why`): новость, своя запись или совет из топа.
  * С новым карусель есть, даже когда остального меньше трёх.
  * «До двух часов» и топ-250 — каждый день другие: случайные из `BEST` лучших каждого типа.
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта;
@@ -167,7 +168,13 @@ export function shelves(from: {
     !fresh.length && pool.length < SHELF_MIN
       ? []
       : row(pool.filter((c) => !led.has(c.item.id)));
-  const carousel = [...fresh, ...random].slice(0, SLIDES);
+  const own = new Set(from.later);
+  const carousel = [
+    ...fresh.map((c) => cardWith(c, { why: 'Вы ждали' })),
+    ...random.map((c) =>
+      cardWith(c, { why: own.has(c) ? 'Вы хотели посмотреть' : 'Из топ-250' }),
+    ),
+  ].slice(0, SLIDES);
   for (const c of carousel) shown.add(c.item.id);
   const list = [
     ...shelf('latest', 'Недавние', listed.slice(0, LATEST), LATER),
