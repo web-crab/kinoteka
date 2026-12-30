@@ -38,3 +38,31 @@ test('the carousel waits under another page: «Назад» finds the same title
   expect(back.title).toBe(title);
   expect(back.time).toBeLessThan(2000);
 });
+
+test('the carousel stops under the pointer and while the remote is on its title', async ({
+  page,
+}) => {
+  await page.goto('');
+  await login(page);
+  const carousel = page.getByRole('region', { name: 'Наугад' });
+  await expect(carousel).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-loading');
+  const state = () =>
+    carousel.evaluate(
+      (el) =>
+        el
+          .getAnimations({ subtree: true })
+          .find((a) => a instanceof CSSAnimation)!.playState,
+    );
+  await page.mouse.move(0, 0);
+  await expect.poll(state).toBe('running');
+  await carousel.hover();
+  await expect.poll(state).toBe('paused');
+  await page.mouse.move(0, 0);
+  await expect.poll(state).toBe('running');
+  // Фокус с клавиш, как у пульта: Shift+Tab с первой полки приводит на слайд.
+  await page.getByRole('link', { name: 'Недавние' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(carousel.locator('div:not([inert]) > a')).toBeFocused();
+  await expect.poll(state).toBe('paused');
+});

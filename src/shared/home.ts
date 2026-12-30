@@ -38,7 +38,7 @@ export interface Home {
  */
 export function useHome(): Home {
   const { catalog } = useCatalog();
-  const { memory, settled } = useMemory();
+  const { settled } = useMemory();
   const { cards } = useCards(visibleItems(catalog, { status: 'later' }));
   const { list, unreleased, settled: told } = useFollowing();
   // Новость на этих карточках ставит сама `useCards`. Мест в карусели пять: новые сезоны
@@ -47,7 +47,7 @@ export function useHome(): Home {
     list.filter((w) => w.lead && !seasonsOnly(w.item)).map((w) => w.item),
   );
   const top = useTop('all');
-  const owned = useOwnedAt(memory);
+  const owned = useOwnedAt();
   if (!settled) return { carousel: [], shelves: [], ready: false };
   const home = shelves({
     later: cards.filter(

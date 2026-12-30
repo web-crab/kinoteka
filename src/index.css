@@ -274,6 +274,16 @@ html[data-loading] .carousel-bar {
     animation: carousel-bar 6s linear both;
   }
 }
+/* Под указателем и пока пульт на записи карусель ждёт. У пальца :hover после касания
+   прилипает, поэтому только там, где указатель настоящий. */
+.carousel:has(:focus-visible) .carousel-bar {
+  animation-play-state: paused;
+}
+@media (hover: hover) {
+  .carousel:hover .carousel-bar {
+    animation-play-state: paused;
+  }
+}
 
 /* Поле входа проступает вслед за логотипом: ждёт, пока тот собран и приподнимается. */
 @keyframes login-form {

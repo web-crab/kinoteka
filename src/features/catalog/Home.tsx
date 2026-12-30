@@ -1,4 +1,5 @@
 import { useCatalog } from '../../app/context';
+import { visibleItems } from '../../shared/domain/filters';
 import { useHome } from '../../shared/home';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { Carousel } from './Carousel';
@@ -21,7 +22,7 @@ export function Home() {
         </EmptyState>
       ) : (
         home.ready &&
-        !home.shelves.length && (
+        !visibleItems(catalog, { status: 'later' }).length && (
           <p className="m-0 mb-8 text-mauve-400">
             В «Напотом» пусто: полки собираются из него. Положите туда то, что
             хотите посмотреть.

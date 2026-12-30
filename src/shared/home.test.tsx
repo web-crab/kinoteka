@@ -104,6 +104,20 @@ it('useHome: opened again, it holds what was added meanwhile', async () => {
   expect(later()).toContain(added.id);
 });
 
+// На новом устройстве страница нарисована раньше, чем каталог пришёл с GitHub.
+it('useHome: without the memory, a catalog that came after the page still fills the shelves', async () => {
+  const { wrapper, backend, services } = setup();
+  services.catalog.reset();
+  vi.spyOn(backend.github(services.config.get())!, 'imdb').mockRejectedValue(
+    new Error('HTTP 500'),
+  );
+  const { result } = renderHook(() => useHome(), { wrapper });
+  expect(services.catalog.get().catalog.items).toEqual([]);
+  await act(() => services.catalog.refresh());
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(shelf(result.current, 'latest')?.cards).toHaveLength(3);
+});
+
 it('useHome: the new first in the carousel, whatever its list; the unreleased on no shelf', async () => {
   const { wrapper, backend, services } = setup();
   // Аркейн («Топчик») с новым сезоном, Интерстеллар («Напотом») ещё не вышел.

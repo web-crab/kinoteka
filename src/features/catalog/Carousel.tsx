@@ -115,14 +115,13 @@ function Slide(props: {
  * каждой её кадр (`useFrames`; ровное поле, пока TMDB не ответил), на нём название, и всё
  * вместе — ссылка на страницу записи. Слайды — ряд,
  * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
- * виду. Полоска стоит под указателем и с фокусом внутри, не бежит у тех, кто просил меньше
- * движения. Пульт и Tab попадают на запись, не на стрелки.
+ * виду. Полоска стоит под указателем и с фокусом пульта внутри (`index.css`), не бежит у
+ * тех, кто просил меньше движения. Пульт и Tab попадают на запись, не на стрелки.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const [held, setHeld] = useState(false);
   const now = Math.max(0, Math.min(at, count - 1));
   // Под другой страницей (`Kept`) полоска не стоит, и на «Назад» запись сразу уезжала бы.
   // Уходя, ставим новую: она побежит с начала, когда страницу покажут.
@@ -143,11 +142,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   return (
     <section
       aria-label="Наугад"
-      className="relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-[clamp(344px,26cqi,460px)]"
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      className="carousel relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:h-[clamp(344px,26cqi,460px)]"
     >
       <div
         ref={row}
@@ -192,10 +187,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
                 {i === now && (
                   <span
                     key={bar}
-                    className={cx(
-                      'carousel-bar block h-full origin-left bg-mauve-50',
-                      held && '[animation-play-state:paused]',
-                    )}
+                    className="carousel-bar block h-full origin-left bg-mauve-50"
                     onAnimationEnd={() => go(now + 1)}
                   />
                 )}
