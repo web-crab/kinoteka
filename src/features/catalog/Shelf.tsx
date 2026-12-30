@@ -2,6 +2,7 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { HEAD_TEXT } from '../../shared/ui/Block';
+import { TAP } from '../../shared/ui/buttonClass';
 import { SCROLL_ROW } from '../../shared/ui/grid';
 import { TitleCard } from './TitleCard';
 
@@ -96,7 +97,10 @@ export function ShelfRow(props: {
         {to ? (
           <Link
             {...to}
-            className="group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-md px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform"
+            className={cx(
+              TAP,
+              'group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-md px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform',
+            )}
           >
             <span className="truncate">{name}</span>
             <Arrow />

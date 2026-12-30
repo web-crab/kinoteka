@@ -8,6 +8,7 @@ import { Logo } from '../../app/Logo';
 import { AddTag } from './AddTag';
 import { Dice } from './Dice';
 import { cx } from '../../shared/lib/cx';
+import { TAP } from '../../shared/ui/buttonClass';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
 import { TopLink } from './TopLink';
@@ -102,7 +103,10 @@ export function Header() {
         <Link
           to="/settings"
           aria-label="Настройки"
-          className="grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto wide:size-[46px] wide:[&>svg]:size-[22px]"
+          className={cx(
+            TAP,
+            'grid size-10 flex-none place-items-center rounded-xl text-mauve-300 hover:bg-mauve-800 hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto wide:size-[46px] wide:[&>svg]:size-[22px]',
+          )}
         >
           <Settings aria-hidden="true" size={20} />
         </Link>

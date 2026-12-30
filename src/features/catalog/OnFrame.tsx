@@ -45,8 +45,9 @@ export function FramePicture(props: {
 
 /**
  * Слова на таком кадре: коралловая метка, название, строка из оценки и того, что внутри, у
- * слайда под ней — почему он здесь (`why`). За ними тень шириной в них самих, поэтому обёртка не шире слов. Отсчитана она от названия, а метка
- * лежит поверх: с меткой и без неё название читается одинаково.
+ * слайда под ней — почему он здесь (`why`). За ними тень шириной в них самих, поэтому обёртка не
+ * шире слов. Отсчитана она от названия, а метка лежит поверх: с меткой и без неё название
+ * читается одинаково.
  */
 export function FrameWords(props: {
   card: Card;
@@ -61,7 +62,7 @@ export function FrameWords(props: {
     <div className="frame-words isolate flex max-w-full origin-bottom-left flex-col gap-2.5 self-start motion-safe:transition-[scale] lg:gap-3">
       {props.badge && (
         // Тень легче, чем у плашек на постере: от той на светлом кадре вокруг метки было грязно.
-        <span className="self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 shadow-[0_1px_3px_rgb(0_0_0/0.22)] lg:px-3 lg:py-1 lg:text-sm">
+        <span className="self-start rounded-full bg-accent px-2 py-[3px] text-xs font-semibold text-mauve-950 shadow-[0_1px_3px_rgb(0_0_0/0.22)] lg:px-3 lg:py-1 lg:text-sm @min-[1400px]:px-3.5 @min-[1400px]:text-base">
           {props.badge}
         </span>
       )}
@@ -87,6 +88,7 @@ export function FrameWords(props: {
                   rating < GOOD ? 'text-mauve-400' : 'text-accent',
                 )}
               />
+              <span className="sr-only">рейтинг </span>
               {rating.toFixed(1)}
             </span>
           )}
