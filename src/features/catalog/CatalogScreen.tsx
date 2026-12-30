@@ -15,7 +15,6 @@ import {
   orderOf,
   readFind,
   refineOf,
-  withRefine,
   type CatalogPage,
   type FindSearch,
   type ListSearch,
@@ -23,7 +22,6 @@ import {
 import {
   chipGroups,
   countKinds,
-  NO_REFINE,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
@@ -45,7 +43,7 @@ import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from './CatalogGrid';
 import { Home } from './Home';
 import { KindMenu, KindRow, KindTabs } from './KindTabs';
-import { ListHead } from './ListHead';
+import { ListHead, NothingFound } from './ListHead';
 import { ListTitle } from './ListTitle';
 import { PlaceTitle } from './PlaceTitle';
 import { SearchHome } from './SearchHome';
@@ -65,18 +63,7 @@ function Nothing(props: {
   ofKind: number;
 }) {
   if (props.ofKind) {
-    return (
-      <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось">
-        <Link
-          to="."
-          search={withRefine(props.search, NO_REFINE)}
-          replace
-          className={WAY_OUT}
-        >
-          Сбросить фильтры
-        </Link>
-      </EmptyScene>
-    );
+    return <NothingFound search={props.search} />;
   }
   if (props.all) return null;
   return (
@@ -152,11 +139,8 @@ function CatalogList(props: {
         search={search}
         kinds={countKinds(all, refine, kind)}
         groups={chipGroups(ofKind, refine, kind)}
+        shown={bare ? undefined : cards.length}
       />
-      {/* Фильтр меняет сетку молча: программе чтения с экрана — сколько в ней осталось. */}
-      <p aria-live="polite" className="sr-only">
-        {!bare && `Показано: ${cards.length}`}
-      </p>
       {bare ? (
         // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
         // отметить. Вкладок типа у него нет — нет и их панели.

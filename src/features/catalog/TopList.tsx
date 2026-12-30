@@ -4,7 +4,7 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router';
-import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useRef } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
 import { isSeen, type Card } from '../../shared/domain/card';
@@ -12,14 +12,11 @@ import {
   kindOf,
   orderOf,
   refineOf,
-  withRefine,
-  withUnseen,
   type ListSearch,
 } from '../../shared/domain/place';
 import {
   chipGroups,
   isRefined,
-  NO_REFINE,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
@@ -28,7 +25,7 @@ import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { Chip } from '../../shared/ui/FilterChips';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TabPanel } from '../../shared/ui/Tabs';
-import { ListHead } from './ListHead';
+import { ListHead, NothingFound } from './ListHead';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
@@ -44,23 +41,22 @@ const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
 function TopTitle(props: { search: ListSearch; left: number }) {
   const { search, left } = props;
   const navigate = useNavigate();
-  const unseen = search.unseen === true;
   return (
     <div className="mb-5 flex items-center gap-3.5">
       <PlaceTitle name="Топ-250" className="mb-0!" />
-      <div className="-my-2 flex flex-none @min-[1400px]:-my-[11px]">
+      <div className="flex h-0 flex-none items-center">
         <Chip
           chip={{
             key: 'unseen',
             label: 'Не видел',
             count: left,
-            selected: unseen,
+            selected: search.unseen === true,
           }}
-          number={left}
+          counted
           onToggle={() =>
             void navigate({
               to: '.',
-              search: withUnseen(search, !unseen),
+              search: { ...search, unseen: search.unseen ? undefined : true },
               replace: true,
             })
           }
@@ -79,12 +75,12 @@ function TopTitle(props: { search: ListSearch; left: number }) {
 function useNamed(target: string | undefined) {
   // Отрисовкой позже: в первой сетка ещё не измерила ряды, и карточка уехала бы из-под прокрутки.
   const id = useDeferredValue(target ?? null, null);
-  const step = useLocation({ select: (l) => l.state.__TSR_key });
+  // Без `#` в адресе вести некуда: топ не рисуется заново на каждый переход.
+  const step = useLocation({
+    select: (l) => (l.hash ? l.state.__TSR_key : undefined),
+  });
   const saved = useElementScrollRestoration({ getElement: () => window });
-  // С чем пришли на шаг: дальше роутер запишет и ту прокрутку, что сделал сам.
-  const [came, setCame] = useState({ step, back: Boolean(saved?.scrollY) });
-  if (came.step !== step) setCame({ step, back: Boolean(saved?.scrollY) });
-  const { back } = came;
+  const back = Boolean(saved?.scrollY);
   const named = useRef<HTMLDivElement>(null);
   const done = useRef<string>(undefined);
   useEffect(() => {
@@ -143,19 +139,13 @@ export function TopList({ search }: { search: ListSearch }) {
     );
   } else if (all.length) {
     // Ничего не осталось: снимает всё сразу, «Не видел» тоже.
-    const refined = isRefined(refine);
-    body = (
-      <EmptyScene
-        picture={<BlankClapper />}
-        title={refined ? 'Ничего не нашлось' : 'Здесь всё просмотрено'}
-      >
-        <Link
-          to="."
-          search={withUnseen(withRefine(search, NO_REFINE), false)}
-          replace
-          className={WAY_OUT}
-        >
-          {refined ? 'Сбросить фильтры' : 'Показать все'}
+    const whole = { ...search, unseen: undefined };
+    body = isRefined(refine) ? (
+      <NothingFound search={whole} />
+    ) : (
+      <EmptyScene picture={<BlankClapper />} title="Здесь всё просмотрено">
+        <Link to="." search={whole} replace className={WAY_OUT}>
+          Показать все
         </Link>
       </EmptyScene>
     );
@@ -181,11 +171,8 @@ export function TopList({ search }: { search: ListSearch }) {
         first="Лучшие"
         // Признаны здесь все: этого выбора у топа нет (`readTop`).
         groups={chipGroups(pool, refine, kind).filter((g) => g.key !== 'best')}
+        shown={all.length ? cards.length : undefined}
       />
-      {/* Чип меняет сетку молча: программе чтения с экрана — сколько в ней осталось. */}
-      <p aria-live="polite" className="sr-only">
-        {all.length > 0 && `Показано: ${cards.length}`}
-      </p>
       <TabPanel idPrefix={ids} tab={kind}>
         {body}
       </TabPanel>

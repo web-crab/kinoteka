@@ -99,15 +99,14 @@ export function readList(raw: Raw): ListSearch {
  * 29.12.2026). Порядка «Лучшие» у него тоже нет: так он уже стоит по местам. Зато у него
  * есть «Не видел».
  */
-export const readTop = (raw: Raw): ListSearch =>
-  withUnseen(
-    readList({
-      ...raw,
-      best: undefined,
-      by: raw.by === 'score' ? undefined : raw.by,
-    }),
-    raw.unseen === true,
-  );
+export const readTop = (raw: Raw): ListSearch => ({
+  ...readList({
+    ...raw,
+    best: undefined,
+    by: raw.by === 'score' ? undefined : raw.by,
+  }),
+  ...(raw.unseen === true && { unseen: true }),
+});
 
 /** Порядок и фильтры похожего: типа адрес не знает, лишнее для него отбросит страница. */
 export const readSimilar = (raw: Raw): RefineSearch =>
@@ -133,12 +132,6 @@ export function readFind(raw: Raw): FindSearch {
   return s;
 }
 
-/** Топ с «Не видел» или без него: тип, фильтры и порядок те же. */
-export const withUnseen = (s: ListSearch, unseen: boolean): ListSearch => ({
-  ...withRefine(readKind(s), refineOf(s), orderOf(s)),
-  ...(unseen && { unseen }),
-});
-
 /** Список с другими фильтрами и порядком; «Не видел» — не о фильме и остаётся. */
 export function withRefine(
   s: ListSearch,
@@ -159,9 +152,10 @@ export function withRefine(
 export const withKind = (s: ListSearch, kind: KindFilter): ListSearch =>
   kindOf(s) === kind
     ? s
-    : withUnseen(
-        withRefine(kindSearch(kind), NO_REFINE, orderOf(s)),
-        s.unseen === true,
+    : withRefine(
+        { ...kindSearch(kind), unseen: s.unseen },
+        NO_REFINE,
+        orderOf(s),
       );
 
 /**

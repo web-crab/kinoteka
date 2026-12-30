@@ -12,7 +12,6 @@ import {
   unfolds,
   withKind,
   withRefine,
-  withUnseen,
 } from './place';
 
 describe('a list in the address', () => {
@@ -137,14 +136,6 @@ describe('the top in the address', () => {
     });
     expect(withRefine(unseen, {}, 'year')).toStrictEqual({
       kind: 'film',
-      by: 'year',
-      unseen: true,
-    });
-    expect(withUnseen(unseen, false)).toStrictEqual({
-      kind: 'film',
-      year: 'old',
-    });
-    expect(withUnseen({ by: 'year' }, true)).toStrictEqual({
       by: 'year',
       unseen: true,
     });

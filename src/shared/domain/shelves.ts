@@ -1,7 +1,7 @@
 import { agoText } from './ago';
 import { cardWith, type Card } from './card';
 import { listedAt } from './filters';
-import { withRefine, withUnseen, type ListSearch } from './place';
+import { withRefine, type ListSearch } from './place';
 import { refineCards } from './refine';
 import type { Kind, Status } from './types';
 
@@ -67,7 +67,7 @@ const SHORT_LATER: ListTo = {
 };
 
 /** Туда ведёт «Из топ-250»: на полке своих записей нет, и топ открывается без виденного. */
-const UNSEEN_TOP: ListTo = { to: '/top', search: withUnseen({}, true) };
+const UNSEEN_TOP: ListTo = { to: '/top', search: { unseen: true } };
 
 /**
  * Главная по порядку: карусель — сперва новое из «Ждётся» (`fresh`, из любых списков, в его
