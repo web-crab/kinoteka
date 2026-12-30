@@ -28,10 +28,10 @@ export function SearchHome(props: { kind: KindFilter }) {
       <SearchBlock title="Сейчас ищут">
         {cards.length ? (
           <CatalogGrid cards={cards} long />
-        ) : failed || busy ? (
+        ) : failed ? (
           <MoreButton
             busy={busy}
-            failed={failed && 'Список не загрузился'}
+            failed="Список не загрузился"
             onClick={retry}
             apart={false}
           />

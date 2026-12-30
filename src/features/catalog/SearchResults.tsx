@@ -99,9 +99,8 @@ export function SearchResults(props: {
         {found.length ? (
           <CatalogGrid cards={found} />
         ) : (
-          // Не пришло или спрашивают ещё раз — всё говорит кнопка.
-          !search.failed &&
-          (current || !search.more) && (
+          // Не пришло — всё говорит кнопка.
+          !search.failed && (
             <p className={NOTE}>
               {!current
                 ? 'Ищу…'

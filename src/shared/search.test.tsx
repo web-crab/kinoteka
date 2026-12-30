@@ -207,7 +207,8 @@ it('a failed first page: asked again on demand, busy meanwhile', async () => {
   await waitFor(() => expect(result.current.failed).toBe(true));
   act(() => result.current.more!());
   await waitFor(() => expect(result.current.loadingMore).toBe(true));
-  expect(result.current.failed).toBe(false);
+  // Пока повторяют, сбой ещё не забыт: строка о нём и кнопка стоят на месте.
+  expect(result.current.failed).toBe(true);
   expect(result.current.more).not.toBeNull();
   arrive(answer(1, 1, 6));
   await waitFor(() => expect(result.current.found).toHaveLength(6));
@@ -298,4 +299,55 @@ it('a longer query that failed is asked again without the old results coming bac
   await waitFor(() => expect(result.current.loadingMore).toBe(true));
   expect(result.current).toMatchObject({ found: [], stale: false });
   expect(result.current.more).not.toBeNull();
+});
+
+const typing = (ask: TmdbClient['search'], q: string) => {
+  const { services, wrapper } = setup({}, ask);
+  const hook = renderHook(({ q }: { q: string }) => useSearch(q, 'all'), {
+    wrapper,
+    initialProps: { q },
+  });
+  return { ...hook, services, type: (q: string) => hook.rerender({ q }) };
+};
+
+it('erased to one letter: TMDB is not asked, so nothing is awaited', async () => {
+  const { result, type } = typing(() => Promise.resolve(answer(1, 1, 6)), 'то');
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  type('т');
+  expect(result.current).toMatchObject({
+    current: true,
+    stale: false,
+    found: [],
+  });
+  await new Promise((done) => setTimeout(done, 400));
+  expect(result.current.current).toBe(true);
+});
+
+it('the kept results belong to their own query, not to the one still on its way', async () => {
+  const ask = vi.fn<TmdbClient['search']>((q) =>
+    q === 'матр' ? Promise.resolve(answer(1, 1, 6)) : new Promise(() => {}),
+  );
+  const { result, type } = typing(ask, 'матр');
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  type('мат');
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  expect(result.current.stale).toBe(true);
+  type('матч');
+  expect(result.current).toMatchObject({ found: [], stale: false });
+});
+
+it('«Ещё» pressed while the results are being refreshed asks for the next page', async () => {
+  let refreshing = false;
+  const ask = vi.fn<TmdbClient['search']>((_q, { page = 1 } = {}) =>
+    refreshing && page === 1
+      ? new Promise(() => {})
+      : Promise.resolve(answer(page, 2, 6)),
+  );
+  const { result, services } = typing(ask, 'том');
+  await waitFor(() => expect(result.current.found).toHaveLength(6));
+  refreshing = true;
+  act(() => void services.queryClient.invalidateQueries());
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+  act(() => result.current.more!());
+  await waitFor(() => expect(result.current.found).toHaveLength(12));
 });
