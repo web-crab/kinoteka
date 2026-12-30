@@ -20,12 +20,13 @@ import { useSimilarList, type SimilarList } from '../../shared/similar';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useTitle } from '../../shared/title';
 import type { TitleWindow } from '../../shared/tmdb/window';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { NoKey } from '../../shared/ui/NoKey';
 import { NOTE } from '../../shared/ui/Block';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { Filters, OrderMenu } from '../catalog/ListTools';
+import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
+import { cx } from '../../shared/lib/cx';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { SimilarLead } from './SimilarLead';
 
@@ -74,11 +75,14 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
       {lead && <SimilarLead {...lead} />}
       <div
         onKeyDown={onKeyDown}
-        className="-mx-4 -mt-1 mb-4 flex items-start gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:mb-5 lg:justify-between lg:overflow-visible lg:p-0"
+        className={cx(
+          CHIPS_ROW,
+          'mb-4 flex items-start gap-3 lg:mb-5 lg:justify-between',
+        )}
       >
         <div
           ref={tools}
-          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1"
+          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1 @min-[1400px]:h-[46px]"
         >
           <OrderMenu
             order={order}
@@ -127,11 +131,7 @@ export function SimilarPage(props: Page) {
   // страницы фильма они уже здесь (решение пользователя 28.12.2026).
   let body: ReactNode = null;
   if (trouble === 'noKey') {
-    body = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы увидеть похожие, добавьте ключ в настройках.
-      </EmptyState>
-    );
+    body = <NoKey>Чтобы увидеть похожие, добавьте ключ в настройках.</NoKey>;
   } else if (trouble) {
     body = <p className={NOTE}>{trouble.message}</p>;
   } else if (base && data) {

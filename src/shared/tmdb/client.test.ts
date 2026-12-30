@@ -156,11 +156,11 @@ describe('TMDB client', () => {
     );
   });
 
-  it('person asks for combined credits, external ids and photos', async () => {
+  it('person asks for combined credits, external ids, photos and the name in English', async () => {
     const fetch = recorder();
     await createTmdbClient({ key: 'abc123', fetch }).person(2975);
     expect(urlOf(fetch, 0).searchParams.get('append_to_response')).toBe(
-      'combined_credits,external_ids,images',
+      'combined_credits,external_ids,images,translations',
     );
   });
 

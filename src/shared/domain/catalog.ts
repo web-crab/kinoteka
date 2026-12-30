@@ -233,6 +233,21 @@ export function leaveList(id: string, status: Status): Recipe {
   };
 }
 
+/**
+ * Отменяет `leaveList`: `was` — запись, какой она была. Теги, поставленные с тех пор, остаются;
+ * запись, которую уже положили в другой список, не трогает.
+ */
+export function returnToList(was: Item): Recipe {
+  return (c) => {
+    const x = find(c, was.id);
+    if (!x) c.items.push({ ...was });
+    else if (!x.status && was.status) {
+      x.status = was.status;
+      if (was.follow !== undefined) x.follow = was.follow;
+    }
+  };
+}
+
 /** Переименовывает тег; имя другого тега объединяет их в один. */
 export function renameTag(from: string, to: string): Recipe {
   const swap = (t: string) => (t === from ? to : t);
@@ -272,6 +287,37 @@ export function deleteTag(tag: string): Recipe {
   };
 }
 
+/** `tag` снова на прежнем месте среди `now`; чего в `was` не было, встаёт после. */
+const putBack = (was: string[], now: string[], tag: string): string[] => [
+  ...was.filter((t) => t === tag || now.includes(t)),
+  ...now.filter((t) => !was.includes(t)),
+];
+
+/**
+ * Отменяет `deleteTag`, а с `into` — объединение с этим тегом (`renameTag`): `was` — каталог,
+ * каким он был. Сделанное с тех пор остаётся.
+ */
+export function returnTag(was: Catalog, tag: string, into?: string): Recipe {
+  return (c) => {
+    c.tags = putBack(allTags(was), allTags(c), tag);
+    for (const old of was.items) {
+      const tags = old.tags ?? [];
+      if (!tags.includes(tag)) continue;
+      const x = find(c, old.id);
+      if (x) {
+        // Тег, с которым объединили, остаётся у тех, у кого был и раньше.
+        const now = (x.tags ?? []).filter(
+          (t) => t !== into || tags.includes(t),
+        );
+        x.tags = putBack(tags, now, tag);
+      } else if (into === undefined && !old.status && tags.length === 1) {
+        // Запись держал только этот тег: она ушла вместе с ним. Остальных убрали отдельно.
+        c.items.push({ ...old });
+      }
+    }
+  };
+}
+
 /** Сообщения коммитов в kinoteka-data, как их писал старый сайт. */
 export const commitMessage = {
   status: (statusName: string, title: string) => `${statusName}: ${title}`,
@@ -285,6 +331,7 @@ export const commitMessage = {
   renameTag: (from: string, to: string) => `rename #${from} → #${to}`,
   moveTag: (tag: string) => `move #${tag}`,
   deleteTag: (tag: string) => `delete #${tag}`,
+  returnTag: (tag: string) => `return #${tag}`,
   rezka: (host: string) => `rezka: ${host || '—'}`,
   /** Самого ключа в истории правок нет. */
   kinopoisk: (on: boolean) => `Ключ Кинопоиска: ${on ? 'новый' : '—'}`,

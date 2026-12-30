@@ -124,6 +124,24 @@ it('a deletion asks first, leaves the titles in the catalog and goes one step ba
   );
 });
 
+it('a deletion and a merge can be taken back', async () => {
+  const app = await renderApp({ path: FRIENDS, beneath: ['/liked'] });
+  const before = saved(app);
+  await choose(app, DELETE);
+  await press(app.user, 'Удалить');
+  await app.user.click(await screen.findByRole('button', { name: 'Вернуть' }));
+  expect(saved(app)).toEqual(before);
+
+  await act(() =>
+    app.router.navigate({ to: '/tag/$tag', params: { tag: 'с друзьями' } }),
+  );
+  await rename(app, 'пересмотреть');
+  await press(app.user, 'Объединить');
+  await waitFor(() => expect(saved(app).tags).not.toContain('с друзьями'));
+  await app.user.click(await screen.findByRole('button', { name: 'Вернуть' }));
+  expect(saved(app)).toEqual(before);
+});
+
 it('a deletion on a direct link leads home', async () => {
   const app = await renderApp({ path: FRIENDS });
   await choose(app, DELETE);

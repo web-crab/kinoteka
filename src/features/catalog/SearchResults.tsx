@@ -1,104 +1,76 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { readFind } from '../../shared/domain/place';
-import type { Card } from '../../shared/domain/card';
-import { useColumns } from '../../shared/lib/useColumns';
+import type { Item } from '../../shared/domain/types';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
+import { MoreButton } from './MoreButton';
 import { PeopleGrid } from './PeopleGrid';
-import { cx } from '../../shared/lib/cx';
 import { NOTE } from '../../shared/ui/Block';
+import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { buttonClass } from '../../shared/ui/buttonClass';
-import { EmptyState } from '../../shared/ui/EmptyState';
-import { GRID, GRID_SIZES } from '../../shared/ui/grid';
+import { NoKey } from '../../shared/ui/NoKey';
 import { SearchBlock } from './SearchBlock';
-import { TitleCard } from './TitleCard';
+import { CardRow } from './Shelf';
+
+/** Своих в свёрнутом ряду — как на полке главной. */
+const ROW = 5;
 
 /**
- * «Ещё»: следующая порция списка TMDB. Пока она в пути, кнопка занята, а не выключена:
- * выключенная гаснет и теряет фокус пульта. Ширина не меняется.
+ * Свои записи по запросу: ряд полки, на телефоне он листается вбок. Их больше — «Все N» в строке
+ * названия показывает все сеткой (их бывают сотни: рисуются только строки у экрана), «Свернуть»
+ * на том же месте убирает. Раскрыты ли они, держит адрес: после «Назад» страница той же высоты,
+ * и прокрутка попадает на место.
  */
-function MoreButton(props: {
-  busy: boolean;
-  onClick(): void;
-  /** Над ней есть карточки: отступ от них. */
-  apart: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-busy={props.busy}
-      onClick={() => {
-        if (!props.busy) props.onClick();
-      }}
-      className={buttonClass('ghost', cx('text-sm', props.apart && 'mt-4'))}
-    >
-      <span className="grid place-items-center">
-        <span
-          className={cx(
-            'col-start-1 row-start-1 inline-flex items-center gap-2',
-            props.busy && 'invisible',
-          )}
-        >
-          Ещё
-          <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
-        </span>
-        <span
-          className={cx('col-start-1 row-start-1', !props.busy && 'invisible')}
-        >
-          Загружаю…
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** Больше всего колонок у сетки записей. */
-const WIDEST = 5;
-
-/**
- * Свои записи по запросу: один ряд, как и люди под ними; «Все N» показывает остальные (их
- * бывают сотни: рисуются только ряды у экрана), «Свернуть» убирает. Раскрыт ли ряд, держит
- * адрес: после «Назад» страница той же высоты, и прокрутка попадает на место.
- */
-function OwnRow(props: { cards: readonly Card[]; all: boolean }) {
-  const { cards, all } = props;
+function Own(props: { items: readonly Item[]; all: boolean }) {
+  const { items } = props;
   const navigate = useNavigate();
-  const [columns, grid] = useColumns();
-  // Пока сетка не измерена (до первой отрисовки) — не больше самого широкого ряда: своих
-  // записей на одну букву сотни.
-  const row = columns || Math.min(cards.length, WIDEST);
+  const more = items.length > ROW;
+  const all = more && props.all;
+  // Карточки собирают только тем, кого покажут: на одну букву своих записей сотни.
+  const { cards } = useCards(all ? items : items.slice(0, ROW), {
+    status: true,
+  });
   return (
-    <>
+    <SearchBlock
+      title="В коллекции"
+      aside={
+        more && (
+          <FoldButton
+            beside
+            open={all}
+            count={items.length}
+            onClick={() =>
+              void navigate({
+                to: '/search',
+                search: (s) => ({ ...readFind(s), all: !all || undefined }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+          />
+        )
+      }
+    >
       {all ? (
         <CatalogGrid cards={cards} long />
       ) : (
-        <div ref={grid} className={GRID}>
-          {cards.slice(0, row).map((c) => (
-            <TitleCard key={c.item.id} card={c} sizes={GRID_SIZES} />
-          ))}
-        </div>
+        <CardRow cards={cards} scrollId="found-own" />
       )}
-      {cards.length > row && (
-        <FoldButton
-          open={all}
-          count={cards.length}
-          onClick={() =>
-            void navigate({
-              to: '/search',
-              search: (s) => ({ ...readFind(s), all: !all || undefined }),
-              replace: true,
-              resetScroll: false,
-            })
-          }
-        />
-      )}
-    </>
+    </SearchBlock>
   );
+}
+
+/** Что нашлось, одной строкой для чтения с экрана: сама выдача меняется молча. */
+function heard(own: number, people: number, found: number) {
+  const parts = [
+    own && `в коллекции ${own}`,
+    people && `люди ${people}`,
+    found && `в каталоге ${found}`,
+  ].filter(Boolean);
+  return parts.length ? `Показано: ${parts.join(', ')}` : 'Ничего не нашлось';
 }
 
 /**
@@ -114,42 +86,46 @@ export function SearchResults(props: {
 }) {
   const hasKey = useCfg().tmdb !== '';
   const { search } = props;
-  const { query, current, people } = search;
-  const own = useCards(search.own, { status: true }).cards;
+  const { query, current, own, people } = search;
   const found = useCards(search.found, { status: true }).cards;
 
+  // TMDB ответил, и записей у него нет.
+  const none = current && !found.length && !search.more;
+
   let tmdb: ReactNode = null;
-  if (!found.length && people.length) {
+  if (none && people.length) {
     // TMDB нашёл только людей: блока записей с «Пока ничего» под ними нет.
     tmdb = null;
   } else if (!hasKey) {
     tmdb = (
-      <EmptyState title="Нужен ключ TMDB">
-        Чтобы искать по базе фильмов, добавьте ключ в настройках.
-      </EmptyState>
+      <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
     );
+  } else if (query.length >= 2 && none && !own.length) {
+    // Нет нигде — как в пустом списке. Есть своё — под ним хватает строки.
+    tmdb = <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось" />;
   } else if (query.length >= 2) {
     tmdb = (
-      <SearchBlock title="В каталоге">
+      <SearchBlock title="В каталоге" stale={search.stale}>
         {found.length ? (
           <CatalogGrid cards={found} />
         ) : (
-          // Первая страница из одних своих записей молчит: под ней «Ещё».
-          !search.more && (
+          // Не пришло — всё говорит кнопка.
+          !search.failed && (
             <p className={NOTE}>
               {!current
                 ? 'Ищу…'
-                : search.error
-                  ? search.error.message
-                  : 'Пока ничего — продолжайте печатать.'}
+                : search.more
+                  ? 'Пока ничего'
+                  : 'Ничего не нашлось'}
             </p>
           )
         )}
         {search.more && (
           <MoreButton
             busy={search.loadingMore}
+            failed={search.failed && 'Каталог не загрузился'}
             onClick={search.more}
-            apart={found.length > 0}
+            apart={!search.failed || found.length > 0}
           />
         )}
       </SearchBlock>
@@ -158,17 +134,19 @@ export function SearchResults(props: {
 
   return (
     <>
-      {own.length > 0 && (
-        <SearchBlock title="В коллекции">
-          <OwnRow cards={own} all={props.all} />
-        </SearchBlock>
-      )}
+      {own.length > 0 && <Own items={own} all={props.all} />}
       {people.length > 0 && (
-        <SearchBlock title="Люди">
-          <PeopleGrid people={people} row />
+        <SearchBlock title="Люди" stale={search.stale}>
+          {/* Другой первый — другие люди: их ряд снова свёрнут. */}
+          <PeopleGrid key={people[0]?.id} people={people} row />
         </SearchBlock>
       )}
       {tmdb}
+      <p role="status" className="sr-only">
+        {current &&
+          !search.failed &&
+          heard(own.length, people.length, found.length)}
+      </p>
     </>
   );
 }

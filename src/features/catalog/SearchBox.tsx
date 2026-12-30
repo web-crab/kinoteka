@@ -7,8 +7,20 @@ import { cx } from '../../shared/lib/cx';
 import { useSearchFor } from './useSearchFor';
 
 /**
+ * Первая карточка выдачи на экране. Выдача под спрятанными страницами и оставшаяся от прежнего
+ * запроса не в счёт.
+ */
+const firstFound = () =>
+  [
+    ...document.querySelectorAll<HTMLElement>(
+      'main section:not([aria-busy=true]) a',
+    ),
+  ].find((a) => !a.closest('.kept-under'));
+
+/**
  * Поле поиска: щелчок или первая буква открывают страницу поиска, один фокус — нет. В поле
- * всегда запрос адреса, вне поиска оно пустое.
+ * всегда запрос адреса, вне поиска оно пустое. Enter ведёт к первой карточке
+ * найденного: табом и пультом до неё — через всю колонку.
  */
 export function SearchBox() {
   const page = useCatalogPage();
@@ -27,7 +39,7 @@ export function SearchBox() {
   return (
     // На компьютере это первая строка колонки, всегда на плашке; у поиска и у топа, куда
     // ведёт страница поиска, она нажата.
-    <div
+    <search
       className={cx(
         'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
         at === 'search' || at === 'top'
@@ -51,13 +63,21 @@ export function SearchBox() {
         defaultValue={q}
         onClick={(e) => open(e.currentTarget.value)}
         onChange={(e) => open(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || !q.trim()) return;
+          const first = firstFound();
+          if (!first) return;
+          // Иначе это же нажатие открыло бы карточку.
+          e.preventDefault();
+          first.focus();
+        }}
         className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base max-lg:placeholder-shown:pr-2 placeholder:text-mauve-400 lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-medium lg:placeholder:text-mauve-300 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {/* Видна, пока в поле есть текст: это знает браузер, поле неуправляемое. */}
       <button
         type="button"
         aria-label="Очистить"
-        className="absolute top-0 right-0 grid size-10 place-items-center rounded-xl text-mauve-400 peer-placeholder-shown:hidden hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
+        className="absolute top-0 right-0 grid size-10 place-items-center rounded-xl text-mauve-400 before:absolute before:-inset-0.5 peer-placeholder-shown:hidden hover:text-mauve-100 active:scale-[0.94] motion-safe:transition-transform"
         onClick={() => {
           const field = inputRef.current!;
           field.value = '';
@@ -67,6 +87,6 @@ export function SearchBox() {
       >
         <X aria-hidden="true" size={18} />
       </button>
-    </div>
+    </search>
   );
 }

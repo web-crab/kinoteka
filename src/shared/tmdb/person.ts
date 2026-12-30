@@ -4,7 +4,7 @@ import { isActing, isMedia, sexOf, toItem, type Sex } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
-  /** «Acting» или ключ из `CREW_TABS`. */
+  /** «Acting», ключ из `CREW_TABS` или, когда для главной профессии вкладки нет, «All». */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
@@ -22,7 +22,7 @@ export interface PersonLink {
 export interface PersonWindow {
   id: number;
   name: string;
-  /** Имя латиницей из also_known_as; '' — нет. */
+  /** Имя, под которым человека знают в мире, латиницей; '' — нет или то же, что `name`. */
   orig: string;
   photo: string;
   birthday: string;
@@ -36,6 +36,8 @@ export interface PersonWindow {
   links: PersonLink[];
   /** По числу работ, своя профессия первой. */
   tabs: PersonTab[];
+  /** Id работ, где человек мелькнул (`minorOf`): в «Лучших» они после остальных. */
+  minor: string[];
   /** 'movie:15765' → работа, какой её дают титры: постер и название для карточки награды. */
   known: Record<string, Item>;
 }
@@ -49,13 +51,16 @@ const CREW_TABS = [
 ];
 
 const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
-const words = (s: string) => s.trim().split(/\s+/).length;
 
+/**
+ * Имя из английского перевода. Не из `also_known_as`: известного имени там обычно нет, зато
+ * есть паспортное — «Mary Louise Streep».
+ */
 function latinName(raw: TmdbPerson): string {
-  const latin = (raw.also_known_as ?? []).filter(
-    (n) => LATIN.test(n) && n !== raw.name,
-  );
-  return latin.find((n) => words(n) === words(raw.name)) ?? latin[0] ?? '';
+  const name = raw.translations?.translations?.find(
+    (t) => t.iso_639_1 === 'en' && t.data?.name,
+  )?.data?.name;
+  return name && name !== raw.name && LATIN.test(name) ? name : '';
 }
 
 // Во вкладке — работы из `known`, а не копии: окно, в памяти и на диске, держит каждую
@@ -83,6 +88,22 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
       if (jobs.includes(x.job ?? '')) add(key, name, x);
     }
   }
+  // Композитор, оператор, монтажёр: у главной профессии вкладки нет, и остались бы одни роли, где
+  // он мелькнул. Тогда ещё одна — на всё, что он делал за кадром. Автор и создатель для TMDB —
+  // тоже сценаристы: их вкладки свои. Продюсеру хватает режиссуры и сценариев: первой у него
+  // встали бы сотни чужих работ.
+  const main = raw.known_for_department || 'Acting';
+  const own = main === 'Writing' ? ['Writing', 'Author', 'Creator'] : [main];
+  const { cast = [], crew = [] } = raw.combined_credits ?? {};
+  if (
+    !tabs.size ||
+    (!['Acting', 'Production'].includes(main) &&
+      !own.some((key) => tabs.has(key)))
+  ) {
+    for (const x of crew) add('All', 'Все работы', x);
+  }
+  // Ведущий: ни ролей, ни работ за кадром, только появления.
+  if (!tabs.size) for (const x of cast) add('All', 'Все работы', x);
   const list = [...tabs.values()]
     .map((tab): PersonTab => ({
       key: tab.key,
@@ -91,12 +112,44 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
     }))
     .sort((a, b) => b.works.length - a.works.length);
   // Для TMDB автор — тоже сценарист: первой идёт вкладка, где работ больше.
-  const own = list.findIndex(
-    (t) =>
-      (t.key === 'Author' ? 'Writing' : t.key) === raw.known_for_department,
+  const first = list.findIndex(
+    (t) => t.key === 'All' || (t.key === 'Author' ? 'Writing' : t.key) === main,
   );
-  if (own > 0) list.unshift(...list.splice(own, 1));
+  if (first > 0) list.unshift(...list.splice(first, 1));
   return list;
+}
+
+const DOCUMENTARY = 99;
+/** Столько серий — ещё гость, а не роль. */
+const GUEST_EPISODES = 2;
+
+/**
+ * Где человек только мелькнул: документальное (обычно голос за кадром) и гость одной-двух
+ * серий. Иначе первыми у актёра стояли бы чужие сериалы с высокой оценкой. Что он сам снял
+ * или написал, сюда не входит.
+ */
+function minorOf(raw: TmdbPerson, tabs: readonly PersonTab[]): string[] {
+  const made = new Set(
+    tabs
+      .filter((t) => t.key !== 'Acting')
+      .flatMap((t) => t.works.map((w) => w.id)),
+  );
+  const documentary = new Set<string>();
+  // Разные роли в одном сериале TMDB пишет порознь: серии складываются. Не сказал,
+  // сколько их (поля нет или в нём ноль), — роль.
+  const episodes = new Map<string, number>();
+  for (const x of raw.combined_credits?.cast ?? []) {
+    if (!isMedia(x.media_type) || !isActing(x)) continue;
+    const id = `${x.media_type}:${x.id}`;
+    if (made.has(id)) continue;
+    if (x.genre_ids?.includes(DOCUMENTARY)) documentary.add(id);
+    else if (x.media_type === 'tv') {
+      const count = x.episode_count || Infinity;
+      episodes.set(id, (episodes.get(id) ?? 0) + count);
+    }
+  }
+  const guest = [...episodes].filter(([, n]) => n <= GUEST_EPISODES);
+  return [...documentary, ...guest.map(([id]) => id)];
 }
 
 /** Пути фото: главное, за ним остальные, каждое один раз. */
@@ -141,6 +194,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     const item = toItem(x);
     known[item.id] ??= item;
   }
+  const tabs = tabsOf(raw, known);
   return {
     id: raw.id,
     name: raw.name,
@@ -152,7 +206,8 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     place: raw.place_of_birth || '',
     photos: photosOf(raw),
     links: linksOf(raw),
-    tabs: tabsOf(raw, known),
+    tabs,
+    minor: minorOf(raw, tabs),
     known,
   };
 }

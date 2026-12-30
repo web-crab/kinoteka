@@ -8,6 +8,7 @@ import {
   tagLists,
   visibleItems,
 } from './filters';
+import type { Item } from './types';
 
 const c = fix(fixture);
 const items = c.items;
@@ -92,5 +93,58 @@ describe('searchCatalog', () => {
       'movie:550',
     ]);
     expect(searchCatalog(items, '   ', 'all')).toEqual([]);
+  });
+
+  it('the closest title first: the whole title, its start, the start of a word, inside a word, a tag', () => {
+    const own = (
+      id: string,
+      title: string,
+      more: Partial<Item> = {},
+    ): Item => ({
+      ...items[0]!,
+      id,
+      title,
+      orig: '',
+      tags: [],
+      ...more,
+    });
+    const list = [
+      own('tag', 'Амели', { tags: ['городские'] }),
+      own('inside', 'Пригород'),
+      own('word', 'Тёмный город'),
+      own('start', 'Город грехов'),
+      own('orig', 'Метрополис', { orig: 'Город' }),
+      own('start2', 'Город бога'),
+      own('whole', 'Город'),
+    ];
+    expect(searchCatalog(list, 'город', 'all').map((i) => i.id)).toEqual([
+      'orig',
+      'whole',
+      'start',
+      'start2',
+      'word',
+      'inside',
+      'tag',
+    ]);
+  });
+
+  it('a year at the end: the titles of that year first, then what the whole query finds', () => {
+    const dune = (id: string, title: string, year: string): Item => ({
+      ...items[0]!,
+      id,
+      title,
+      year,
+      orig: '',
+      tags: [],
+    });
+    const list = [
+      dune('new', 'Дюна', '2021'),
+      dune('title', 'После Дюна 1984', '2010'),
+      dune('old', 'Дюна', '1984'),
+    ];
+    expect(searchCatalog(list, 'дюна 1984', 'all').map((i) => i.id)).toEqual([
+      'old',
+      'title',
+    ]);
   });
 });

@@ -1,8 +1,13 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useCfg } from '../app/context';
+import { TmdbError } from './tmdb/client';
 
 /** Почему ответа TMDB нет и не будет: нет ключа или ошибка с её текстом. */
 export type Trouble = 'noKey' | Error;
+
+/** Такого номера у TMDB нет: повторять незачем. */
+export const isMissing = (trouble: Trouble): boolean =>
+  trouble instanceof TmdbError && trouble.status === 404;
 
 /** Что с ответом TMDB не так; null — он есть или ещё в пути. */
 export function useTrouble(answer: UseQueryResult): Trouble | null {

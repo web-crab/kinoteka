@@ -12,7 +12,8 @@ import { useFollowing } from '../../shared/following';
 import { cx } from '../../shared/lib/cx';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
-import { KindPanel, KindRow, KindTabs } from './KindTabs';
+import { TabPanel } from '../../shared/ui/Tabs';
+import { KindRow, KindTabs } from './KindTabs';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
@@ -75,14 +76,14 @@ export function WaitList(props: { kind: KindFilter }) {
           </KindRow>
           {/* Список один на обе части: стрелки страницы фильма идут из первой во вторую. */}
           <TitleList ids={cards.map(cardKey)}>
-            <KindPanel ids={ids} kind={kind}>
+            <TabPanel idPrefix={ids} tab={kind}>
               <div className="flex flex-col gap-14 lg:gap-20">
                 {[cards.slice(0, out), cards.slice(out)].map(
                   (part, i) =>
                     part.length > 0 && <Cards key={i} cards={part} />,
                 )}
               </div>
-            </KindPanel>
+            </TabPanel>
           </TitleList>
         </>
       ) : (
