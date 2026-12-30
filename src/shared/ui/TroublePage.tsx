@@ -13,15 +13,13 @@ export function TroublePage(props: {
   trouble: Trouble;
   /** Заголовок, когда такого номера нет; он же название вкладки. */
   missing: string;
-  /** Название вкладки, когда ответ не пришёл. */
-  name: string;
   picture: ReactNode;
   onRetry(): void;
 }) {
   const missing = isMissing(props.trouble);
   return (
     <>
-      <TabTitle name={missing ? props.missing : props.name} />
+      {missing && <TabTitle name={props.missing} />}
       <div className={PAGE}>
         {!missing && <HomeButton className="absolute top-3" />}
         <WindowTrouble

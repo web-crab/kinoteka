@@ -274,14 +274,12 @@ export function TitlePage(props: {
       commitMessage.follow(on, base.title),
     );
   };
-  const unknown = media === 'tv' ? 'Сериал' : 'Фильм';
   if (trouble && !base) {
     return (
       <main className="page">
         <TroublePage
           trouble={trouble}
           missing={media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет'}
-          name={unknown}
           picture={<BlankClapper />}
           onRetry={retry}
         />
@@ -345,7 +343,7 @@ export function TitlePage(props: {
             <div className={WINDOW_SIDE}>
               <WindowTitle
                 id="title-name"
-                title={base?.title ?? unknown}
+                title={base?.title}
                 end={<Neighbours id={itemId} list={list} />}
                 stage={`${Boolean(data)} ${switchable}`}
               />

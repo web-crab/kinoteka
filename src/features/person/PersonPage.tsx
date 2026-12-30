@@ -243,7 +243,6 @@ export function PersonPage(props: PersonOnPage) {
         <TroublePage
           trouble={trouble}
           missing={NO_PERSON}
-          name="Человек"
           picture={<EmptyChair />}
           onRetry={retry}
         />
@@ -268,7 +267,7 @@ export function PersonPage(props: PersonOnPage) {
               именем, чтобы имя не переносилось. */}
             <WindowTitle
               id="person-name"
-              title={base?.name ?? 'Человек'}
+              title={base?.name}
               stage={Boolean(p)}
               end={
                 p && (

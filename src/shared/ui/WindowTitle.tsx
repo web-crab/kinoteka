@@ -167,14 +167,16 @@ export function TopPlate(props: { top: TopRef }) {
  * телефоне — строкой над постером, на компьютере — первым в колонке рядом с ним. Страницу
  * открыли карточкой — карточки на экране больше нет, и фокус берёт название: пульт начинает
  * отсюда. Это `h1`, разделы под ним — `h2`: на телефоне логотипа с его `h1` на странице нет.
+ * Открыли по ссылке, и название ещё не пришло — на его месте полоска в высоту строки.
  */
 export function WindowTitle(props: {
   id: string;
-  title: string;
+  title: string | undefined;
   end?: ReactNode;
   /** Меняется, когда со страницы уходит кнопка («Повторить», «Следить»): её фокус берёт название. */
   stage: string | boolean;
 }) {
+  const { title } = props;
   const ref = usePageFocus<HTMLHeadingElement>(props.stage);
   return (
     <div className="col-span-full mb-1.5 flex min-w-0 items-start gap-3 max-lg:order-first lg:mb-0 lg:gap-5">
@@ -185,10 +187,18 @@ export function WindowTitle(props: {
         className={cx(
           // Длинное название заходит на чистый кадр: тень держит белые буквы на светлом небе.
           'm-0 min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(0_0_0/0.6),0_1px_4px_rgb(0_0_0/0.45)]',
-          titleSize(props.title),
+          titleSize(title ?? ''),
         )}
       >
-        {props.title}
+        {title ?? (
+          <>
+            <span className="sr-only">Загружается</span>
+            <span
+              aria-hidden="true"
+              className="my-[0.14em] block h-[0.8em] w-[7em] max-w-full rounded-md bg-mauve-800 motion-safe:animate-pulse"
+            />
+          </>
+        )}
       </h1>
       {props.end && <div className="flex-none">{props.end}</div>}
     </div>
