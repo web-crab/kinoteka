@@ -154,7 +154,7 @@ function RenameForm(props: { tag: string; onDone(): void }) {
       />
       <p
         role="alert"
-        className="w-full min-w-0 text-sm break-words text-mauve-300 empty:hidden"
+        className="w-full text-sm break-words text-mauve-300 empty:hidden"
       >
         {merge !== null &&
           `Тег «${tagLabel(merge)}» уже есть, с ним ${records(
