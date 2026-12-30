@@ -138,18 +138,18 @@ export function BlankClapper() {
   );
 }
 
-/** Бирка без надписи на шнурке: нет тега или записей с ним. */
+/**
+ * Бирка без надписи лежит на полу: нет тега или записей с ним. Не на шнурке: висящая
+ * выглядела мрачно (решение пользователя 30.12.2026).
+ */
 export function BlankTag() {
   return (
     <Spotlight>
-      <path d="M100 0V66" />
-      <g transform="rotate(8 100 66)">
-        <path
-          d="M90 56H110L124 72V122A4 4 0 0 1 120 126H80A4 4 0 0 1 76 122V72Z"
-          className="fill-mauve-700"
-        />
-        <circle cx="100" cy="69" r="4.5" className="fill-mauve-900" />
-      </g>
+      <path
+        d="M62 122L78 101A5 5 0 0 1 82 99H134A4 4 0 0 1 138 103V143A4 4 0 0 1 134 147H82A5 5 0 0 1 78 145L62 125A2.5 2.5 0 0 1 62 122Z"
+        className="fill-mauve-700"
+      />
+      <circle cx="80" cy="123" r="4.5" className="fill-mauve-900" />
     </Spotlight>
   );
 }

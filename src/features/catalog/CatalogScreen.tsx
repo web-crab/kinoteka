@@ -65,10 +65,7 @@ function Nothing(props: {
 }) {
   if (props.ofKind) {
     return (
-      <EmptyScene
-        picture={<BlankClapper />}
-        title="Под фильтры ничего не подошло"
-      >
+      <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось">
         <Link
           to="."
           search={withRefine(props.search, NO_REFINE)}
