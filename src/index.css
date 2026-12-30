@@ -255,14 +255,11 @@ html[data-modal] {
 }
 
 /* Полоска записи на виду в карусели: заполняется, пока запись стоит, а заполнившись, зовёт
-   следующую. Не у тех, кто просил меньше движения: у них карусель стоит. */
+   следующую. Не у тех, кто просил меньше движения: у них карусель стоит, а полоска полна. */
 @keyframes carousel-bar {
   from {
     transform: scaleX(0);
   }
-}
-.carousel-bar {
-  transform: scaleX(0);
 }
 /* Под загрузкой она тоже стоит: первая запись не должна пройти, пока её не видно. */
 html[data-loading] .carousel-bar {
@@ -270,7 +267,6 @@ html[data-loading] .carousel-bar {
 }
 @media (prefers-reduced-motion: no-preference) {
   .carousel-bar {
-    transform: none;
     animation: carousel-bar 6s linear both;
   }
 }

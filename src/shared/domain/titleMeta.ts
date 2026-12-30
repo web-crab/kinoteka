@@ -57,11 +57,14 @@ export function plural(
   return `${n} ${form === 'one' ? one : form === 'few' ? few : many}`;
 }
 
-/** Длительность: «2 ч 16 мин», меньше часа — «45 мин»; неизвестна — ''. */
+/** Длительность: «2 ч 16 мин», ровно — «2 ч», меньше часа — «45 мин»; неизвестна — ''. */
 export function runtimeText(min: number | null | undefined): string {
   if (!min) return '';
   const hours = Math.floor(min / 60);
-  return `${hours ? `${hours} ч ` : ''}${min % 60} мин`;
+  const rest = min % 60;
+  return [hours && `${hours} ч`, rest && `${rest} мин`]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**

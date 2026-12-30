@@ -237,7 +237,7 @@ function episodeOf(raw: TmdbDetails, media: Media): string {
     raw.episode_run_time?.[0] ||
     raw.last_episode_to_air?.runtime ||
     raw.next_episode_to_air?.runtime;
-  return episode ? `по ${runtimeText(episode).replace(/ 0 мин$/, '')}` : '';
+  return episode ? `по ${runtimeText(episode)}` : '';
 }
 
 function countriesOf(raw: TmdbDetails, media: Media): string {

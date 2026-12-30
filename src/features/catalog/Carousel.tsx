@@ -11,8 +11,9 @@ import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { ON_POSTER_SHADOW } from './CardCorner';
 import { GOOD } from './PosterInfo';
 
+/** Кружок 36 px, а нажимается 44: невидимое поле по 4 px вокруг, до соседней стрелки. */
 const ARROW =
-  'grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform';
+  'relative grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform before:absolute before:-inset-1';
 
 /** Ссылка записи, которая на виду: соседние слайды выключены. */
 export const SHOWN = '.carousel div:not([inert]) > a';
@@ -60,7 +61,7 @@ function Slide(props: {
       <TitleLink
         title={item}
         item={item}
-        className="absolute inset-0 flex scroll-mt-5 flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-2 focus-visible:ring-mauve-50 focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
+        className="absolute inset-0 flex scroll-mt-5 flex-col justify-end gap-2.5 rounded-2xl p-4 pb-11 text-left no-underline outline-none focus-visible:ring-3 focus-visible:ring-accent focus-visible:ring-inset lg:gap-3 lg:p-8 lg:pb-14"
       >
         {news?.badge && (
           <span

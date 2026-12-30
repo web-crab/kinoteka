@@ -55,7 +55,7 @@ describe('country on a card', () => {
 
 describe('the panel of a card', () => {
   it('a runtime: «2 ч 16 мин», under an hour the minutes alone, unknown nothing', () => {
-    expect(runtimeText(120)).toBe('2 ч 0 мин');
+    expect(runtimeText(120)).toBe('2 ч');
     expect(runtimeText(136)).toBe('2 ч 16 мин');
     expect(runtimeText(45)).toBe('45 мин');
     expect(runtimeText(0)).toBe('');
