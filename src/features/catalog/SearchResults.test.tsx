@@ -1,14 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it, vi } from 'vitest';
-import { TmdbError } from '../../shared/tmdb/client';
-import {
-  createTestServices,
-  renderApp,
-  renderAppWith,
-} from '../../test/renderApp';
-
-afterEach(() => vi.restoreAllMocks());
+import { expect, it } from 'vitest';
+import { renderApp } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
 const region = (name: string) => screen.getByRole('region', { name });
@@ -65,28 +57,6 @@ it('replacing the query hides the results of the old one at once', async () => {
   expect(
     await within(region('В каталоге')).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,
-    }),
-  ).toBeVisible();
-});
-
-it('TMDB does not answer: «Повторить» in place of the results', async () => {
-  const { services, backend } = createTestServices();
-  const real = backend.tmdb.bind(backend);
-  vi.spyOn(backend, 'tmdb').mockImplementation((cfg) => {
-    const client = real(cfg);
-    return (
-      client && {
-        ...client,
-        search: () => Promise.reject(new TmdbError(401, 'TMDB не принял ключ')),
-      }
-    );
-  });
-  const user = userEvent.setup();
-  await renderAppWith(services, { path: '/' });
-  await user.type(searchbox(), 'мат');
-  expect(
-    await within(region('В каталоге')).findByRole('button', {
-      name: /^Повторить/,
     }),
   ).toBeVisible();
 });

@@ -24,7 +24,7 @@ export function MoreButton(props: {
       )}
     >
       {failed && (
-        <p role="alert" className="m-0 leading-snug text-mauve-200">
+        <p role="alert" className="leading-snug text-mauve-200">
           {failed}
         </p>
       )}

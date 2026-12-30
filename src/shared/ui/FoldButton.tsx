@@ -8,11 +8,11 @@ const UNDER = 'mt-4 text-sm';
  * палец, а строка выше не становится.
  */
 const BESIDE =
-  '-mt-1 inline-flex h-11 flex-none items-center gap-1.5 pl-4 text-sm font-semibold text-mauve-100 active:opacity-70 motion-safe:transition-opacity lg:mt-1';
+  '-mt-1 inline-flex h-11 flex-none items-center gap-1.5 pl-4 text-sm font-semibold active:opacity-70 motion-safe:transition-opacity lg:mt-1';
 
 /**
- * «Все N» под первыми рядами сетки или рядом с названием, «Свернуть» — когда показано остальное: актёры, сезоны,
- * найденное поиском в каталоге.
+ * «Все N» под первыми рядами сетки или рядом с названием, «Свернуть» — когда показано остальное:
+ * актёры, сезоны, найденное поиском в каталоге.
  */
 export function FoldButton(props: {
   open: boolean;

@@ -41,7 +41,7 @@ export function SearchBox() {
     // ведёт страница поиска, она нажата.
     <search
       className={cx(
-        'relative block min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
+        'relative min-w-0 flex-1 lg:mb-1.5 lg:flex-none lg:rounded-lg',
         at === 'search' || at === 'top'
           ? 'lg:bg-mauve-800'
           : 'lg:bg-mauve-800/60 lg:hover:bg-mauve-800',
