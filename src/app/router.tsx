@@ -113,11 +113,14 @@ const remountDeps = ({ params }: { params: unknown }) => params;
 /** О неудаче говорит сама страница (его запрос), загрузчик молчит. */
 const ignore = () => {};
 
-/** Начинает загрузку картинки: `<img>` с тем же адресом и CORS (`TmdbImage`) подхватит её. */
-function preloadImage(src: string, priority: 'high' | 'low') {
+/**
+ * Начинает загрузку картинки: `<img>` с тем же адресом и CORS (`TmdbImage`) подхватит её.
+ * `fetchPriority` не ставить: без него она уступает остальным, пока её не видно, а на странице
+ * браузер поднимает её сам. С `low` она остаётся последней и там.
+ */
+function preloadImage(src: string) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
-  img.fetchPriority = priority;
   img.src = src;
 }
 
@@ -148,20 +151,16 @@ const titleRoute = createRoute({
   validateSearch: readSeason,
   remountDeps,
   staticData: { fullScreen: true },
-  loader: ({ context: { services }, params: { media, id }, preload }) => {
+  loader: ({ context: { services }, params: { media, id } }) => {
     const tmdb = tmdbOf(services);
     if (!tmdb) return;
     afterDisk(services, () => {
       services.queryClient
         .query(titleOptions(tmdb, media, id))
         .then(({ backdrop }) => {
-          // Кадр шапки — вслед за данными. По наведению он уступает постерам, а страницу уже
-          // открывают — грузится первым, пока React её рисует.
+          // Кадр шапки — вслед за данными, а не после того, как React нарисует страницу.
           if (backdrop)
-            preloadImage(
-              services.backend.imageUrl(backdrop, 'w1280'),
-              preload ? 'low' : 'high',
-            );
+            preloadImage(services.backend.imageUrl(backdrop, 'w1280'));
         })
         .catch(ignore);
     });
