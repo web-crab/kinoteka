@@ -10,6 +10,7 @@ import {
   moveTag,
   renameTag,
   returnTag,
+  returnToList,
   setFollow,
   setStatus,
   tagNew,
@@ -64,6 +65,10 @@ describe('a change read back from the device', () => {
     ['a new title', setStatus(dune, 'later', 'film', at)],
     ['a title removed', removed('movie:603')],
     ['a title with tags out of its list', leaveList('movie:603', 'liked')],
+    [
+      'an old title back in its list',
+      returnToList({ ...old, status: 'later' }),
+    ],
     [
       'an old title back with its tag',
       returnTag({ items: [{ ...old, tags: ['x'] }], tags: ['x'] }, 'x'),

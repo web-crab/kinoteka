@@ -43,11 +43,28 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
   expect(itemOf(services, 'movie:604')).toBeUndefined();
   expect(pressed).toHaveAttribute('aria-pressed', 'false');
 
-  // Промах по уголку возвращает он же.
+  // Промах по уголку возвращает он же: карточка на месте, и отменять в тосте нечего.
+  expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
   await user.click(pressed);
   await waitFor(() =>
     expect(itemOf(services, 'movie:604')?.status).toBe('later'),
   );
+});
+
+it('a card that leaves the page with its button can be taken back from the notice', async () => {
+  const { user, services } = await renderApp();
+  await user.type(searchbox(), 'интерстеллар');
+  const own = () => screen.queryByRole('region', { name: 'В коллекции' });
+  const was = itemOf(services, 'movie:157336');
+  await user.click(
+    within(own()!).getByRole('button', { name: later('Интерстеллар') }),
+  );
+  expect(own()).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Отменить' }));
+  // Как была, с прежней датой: новой записью она встала бы первой.
+  expect(itemOf(services, 'movie:157336')).toEqual(was);
+  expect(own()).not.toBeNull();
+  expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
 });
 
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */
