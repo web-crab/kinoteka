@@ -56,14 +56,14 @@ describe('sortWorks', () => {
     rating: scores[w.tmdb] ?? null,
   }));
   it("best: by IMDb's score, the best first; what the memory lacks after, the newest first", () => {
-    const sorted = sortWorks(cards, 'best').map((c) => c.item);
+    const sorted = sortWorks(cards, 'best', []).map((c) => c.item);
     expect(sorted.slice(0, 3).map((w) => w.tmdb)).toEqual([603, 28, 604]);
     const rest = sorted.slice(3).map((w) => w.year);
     expect(rest).toEqual([...rest].sort().reverse());
     expect(rest[0]).toBe('2020');
   });
   it('new: by year, the newest first', () => {
-    expect(sortWorks(cards, 'new').map((c) => c.item.year)).toEqual([
+    expect(sortWorks(cards, 'new', []).map((c) => c.item.year)).toEqual([
       '2020',
       '2003',
       '1999',
@@ -72,9 +72,16 @@ describe('sortWorks', () => {
       '1979',
     ]);
   });
+  it('best: minor works go after all the others, by score too; new: where their year is', () => {
+    const minor = ['movie:603', 'movie:28'];
+    const ids = sortWorks(cards, 'best', minor).map((c) => c.item.id);
+    expect(ids[0]).toBe('movie:604');
+    expect(ids.slice(-2)).toEqual(minor);
+    expect(sortWorks(cards, 'new', minor)).toEqual(sortWorks(cards, 'new', []));
+  });
   it('leaves the list it was given alone', () => {
     const before = cards.map((c) => c.item.id);
-    sortWorks(cards, 'best');
+    sortWorks(cards, 'best', []);
     expect(cards.map((c) => c.item.id)).toEqual(before);
   });
   it('a work carries no TMDB popularity', () => {

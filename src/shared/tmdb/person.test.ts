@@ -93,6 +93,43 @@ describe('mapPersonWindow', () => {
     expect(mapPersonWindow(r).tabs[0]!.works).toHaveLength(6);
   });
 
+  it('archive footage is not a role', () => {
+    const r = raw();
+    const cast = r.combined_credits!.cast!;
+    cast.push(
+      { ...cast[5]!, id: 1, character: '(archive footage)' },
+      { ...cast[5]!, id: 2, character: 'Neo (Archival Photo) (uncredited)' },
+      { ...cast[5]!, id: 3, character: 'Archive Keeper' },
+    );
+    const works = mapPersonWindow(r).tabs[0]!.works.map((w) => w.tmdb);
+    expect(works).toHaveLength(7);
+    expect(works).toContain(3);
+  });
+
+  it('minor: a documentary, and one or two episodes of a series', () => {
+    const r = raw();
+    const film = { id: 0, title: 'x', media_type: 'movie', genre_ids: [18] };
+    const series = { ...film, media_type: 'tv' };
+    r.combined_credits = {
+      cast: [
+        { ...film, id: 1, character: 'Linda' },
+        { ...film, id: 2, character: 'Narrator (voice)', genre_ids: [99] },
+        { ...film, id: 3, character: 'Woody (voice)', genre_ids: [16] },
+        { ...series, id: 4, character: 'Guest', episode_count: 2 },
+        { ...series, id: 5, character: 'Lead', episode_count: 6 },
+        // Разные роли в одном сериале TMDB пишет порознь: серии складываются.
+        { ...series, id: 6, character: 'Bert', episode_count: 1 },
+        { ...series, id: 6, character: 'Hal', episode_count: 2 },
+        // Сколько серий, TMDB не сказал.
+        { ...series, id: 7, character: 'Somebody' },
+        // Снял и мелькнул сам: работа своя.
+        { ...series, id: 8, character: 'Passer-by', episode_count: 1 },
+      ],
+      crew: [{ ...series, id: 8, job: 'Director' }],
+    };
+    expect(mapPersonWindow(r).minor).toEqual(['movie:2', 'tv:4']);
+  });
+
   it('a work repeats once in a tab; the known profession comes first', () => {
     const r = raw();
     const crew = r.combined_credits!.crew!;

@@ -8,6 +8,7 @@ import { useCards } from '../../shared/cards';
 import { cx } from '../../shared/lib/cx';
 import type { Card } from '../../shared/domain/card';
 import { sortWorks, type Born } from '../../shared/domain/person';
+import { plural } from '../../shared/domain/titleMeta';
 import type { Item } from '../../shared/domain/types';
 import { IN_CATALOG, usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
@@ -45,13 +46,22 @@ const cardKey = (card: Card) => card.item.id;
 function Awards(props: { person: PersonWindow }) {
   const list = usePersonAwards(props.person);
   if (!list.length) return null;
+  const won = list.filter((a) => a.award.won).length;
+  const nominated = list.length - won;
+  // Как у фильма: наград нет — раздел зовётся «Номинации».
+  const title = won ? 'Награды' : 'Номинации';
   return (
     <section
-      aria-label="Награды"
+      aria-label={title}
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
       <h3 className={cx('m-0 mb-3', HEAD_TEXT)}>
-        Награды <span className="text-mauve-500">{list.length}</span>
+        {title} <span className="text-mauve-500">{won || nominated}</span>
+        {won > 0 && nominated > 0 && (
+          <span className="ml-3 text-sm font-medium text-mauve-400">
+            {plural(nominated, 'номинация', 'номинации', 'номинаций')}
+          </span>
+        )}
       </h3>
       <ul className="-mr-4 flex list-none gap-3 overflow-x-auto p-0 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0">
         {list.map(({ award: a, item }) => (
@@ -171,13 +181,15 @@ function WorksBlank() {
 function Filmography(props: {
   works: readonly Item[];
   order: 'best' | 'new';
+  /** Работы, где человек мелькнул: в «Сначала лучшие» последние. */
+  minor: readonly string[];
   /** Виденное приглушено; не во вкладке своих записей, где виденного большинство. */
   dimSeen: boolean;
 }) {
   const { works, order } = props;
   const { cards, ready } = useCards(works, { status: true });
   if (order === 'best' && !ready) return null;
-  const sorted = sortWorks(cards, order);
+  const sorted = sortWorks(cards, order, props.minor);
   // Только ряды у экрана: у известного актёра работ сотня и больше.
   return (
     <div className="mt-3">
@@ -261,7 +273,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
           </div>
         </div>
         {!p && !trouble && <WorksBlank />}
-        {current && (
+        {p && current && (
           <section className={WORKS}>
             <div className={WORKS_HEAD}>
               {tabs.length > 1 ? (
@@ -312,6 +324,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
                 <Filmography
                   works={current.works}
                   order={order}
+                  minor={p.minor}
                   dimSeen={current.key !== IN_CATALOG}
                 />
               </div>
@@ -319,6 +332,7 @@ export function PersonPage(props: { id: number } & PersonSearch) {
               <Filmography
                 works={current.works}
                 order={order}
+                minor={p.minor}
                 dimSeen={current.key !== IN_CATALOG}
               />
             )}

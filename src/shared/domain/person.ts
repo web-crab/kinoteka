@@ -43,18 +43,24 @@ export function bornText(
 
 /**
  * Карточки работ (`useCards`), копия в выбранном порядке. «Лучшие»: сначала лучшая оценка
- * IMDb (карточки, из памяти); чего в памяти нет — после них, новые первыми. «Новые»: новые
- * первыми, работы одного года в порядке TMDB. Сортировка устойчивая.
+ * IMDb (карточки, из памяти); чего в памяти нет — после них, новые первыми; `minor` (id
+ * работ, где человек мелькнул) — после всех, в том же порядке. «Новые»: новые первыми,
+ * работы одного года в порядке TMDB. Сортировка устойчивая.
  */
 export function sortWorks(
   works: readonly Card[],
   order: 'best' | 'new',
+  minor: readonly string[],
 ): Card[] {
+  const last = new Set(minor);
   const byYear = (a: Card, b: Card) =>
     (b.item.year || '0').localeCompare(a.item.year || '0');
   return [...works].sort(
     order === 'best'
-      ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byYear(a, b)
+      ? (a, b) =>
+          Number(last.has(a.item.id)) - Number(last.has(b.item.id)) ||
+          (b.rating ?? -1) - (a.rating ?? -1) ||
+          byYear(a, b)
       : byYear,
   );
 }

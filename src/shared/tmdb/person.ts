@@ -36,6 +36,8 @@ export interface PersonWindow {
   links: PersonLink[];
   /** По числу работ, своя профессия первой. */
   tabs: PersonTab[];
+  /** Id работ, где человек мелькнул (`minorOf`): в «Сначала лучшие» они после остальных. */
+  minor: string[];
   /** 'movie:15765' → работа, какой её дают титры: постер и название для карточки награды. */
   known: Record<string, Item>;
 }
@@ -99,6 +101,39 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   return list;
 }
 
+const DOCUMENTARY = 99;
+/** Столько серий — ещё гость, а не роль. */
+const GUEST_EPISODES = 2;
+
+/**
+ * Где человек только мелькнул: документальное (обычно голос за кадром) и гость одной-двух
+ * серий. Иначе первыми у актёра стояли бы чужие сериалы с высокой оценкой. Что он сам снял
+ * или написал, сюда не входит.
+ */
+function minorOf(raw: TmdbPerson, tabs: readonly PersonTab[]): string[] {
+  const made = new Set(
+    tabs
+      .filter((t) => t.key !== 'Acting')
+      .flatMap((t) => t.works.map((w) => w.id)),
+  );
+  const documentary = new Set<string>();
+  // Разные роли в одном сериале TMDB пишет порознь: серии складываются. Не сказал,
+  // сколько их, — роль.
+  const episodes = new Map<string, number>();
+  for (const x of raw.combined_credits?.cast ?? []) {
+    if (!isMedia(x.media_type) || !isActing(x)) continue;
+    const id = `${x.media_type}:${x.id}`;
+    if (made.has(id)) continue;
+    if (x.genre_ids?.includes(DOCUMENTARY)) documentary.add(id);
+    else if (x.media_type === 'tv') {
+      const count = x.episode_count ?? Infinity;
+      episodes.set(id, (episodes.get(id) ?? 0) + count);
+    }
+  }
+  const guest = [...episodes].filter(([, n]) => n <= GUEST_EPISODES);
+  return [...documentary, ...guest.map(([id]) => id)];
+}
+
 /** Пути фото: главное, за ним остальные, каждое один раз. */
 const photosOf = (raw: TmdbPerson): string[] => [
   ...new Set(
@@ -141,6 +176,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     const item = toItem(x);
     known[item.id] ??= item;
   }
+  const tabs = tabsOf(raw, known);
   return {
     id: raw.id,
     name: raw.name,
@@ -152,7 +188,8 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     place: raw.place_of_birth || '',
     photos: photosOf(raw),
     links: linksOf(raw),
-    tabs: tabsOf(raw, known),
+    tabs,
+    minor: minorOf(raw, tabs),
     known,
   };
 }

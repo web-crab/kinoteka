@@ -154,6 +154,8 @@ export interface TmdbCollection {
 /** Фильм или сериал в общих титрах человека. */
 export interface TmdbCredit extends TmdbListItem {
   character?: string;
+  /** Сериал: в скольких сериях эта роль или работа. */
+  episode_count?: number;
   /** Работа за кадром: «Director», «Screenplay», «Novel»… */
   job?: string;
 }
