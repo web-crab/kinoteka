@@ -202,6 +202,7 @@ describe('mapPersonWindow', () => {
   it('no other crew work beside a profession', () => {
     expect(
       tabsOf(
+        'Writer',
         'Director',
         'Assistant Director',
         'Original Music Composer',
@@ -210,7 +211,10 @@ describe('mapPersonWindow', () => {
         'Storyboard',
         'Lyricist',
       ),
-    ).toEqual([['Режиссёр', 1]]);
+    ).toEqual([
+      ['Сценарист', 1],
+      ['Режиссёр', 1],
+    ]);
   });
 
   it('a composer, whose work has no tab of its own: all the works in one, each once', () => {
@@ -236,6 +240,39 @@ describe('mapPersonWindow', () => {
     expect(mapPersonWindow(r).tabs[0]!.works).toHaveLength(1);
     r.combined_credits = {};
     expect(mapPersonWindow(r).tabs).toEqual([]);
+  });
+
+  it('no tab for the main profession: all the works go first, the roles stay beside', () => {
+    const r = raw();
+    const credit = r.combined_credits!.crew![1]!;
+    const names = (department: string, ...jobs: string[]) => {
+      r.known_for_department = department;
+      r.combined_credits!.crew = jobs.map((job, i) => ({
+        ...credit,
+        id: i + 1,
+        job,
+      }));
+      return mapPersonWindow(r).tabs.map((t) => [t.name, t.works.length]);
+    };
+    const roles = ['Актёр', 6];
+    expect(names('Sound', 'Original Music Composer', 'Director')).toEqual([
+      ['Все работы', 2],
+      roles,
+      ['Режиссёр', 1],
+    ]);
+    // Работ за кадром нет — нет и вкладки.
+    expect(names('Sound')).toEqual([roles]);
+    // Автор и создатель — тоже сценаристы: своя вкладка у них есть.
+    expect(names('Writing', 'Novel', 'Producer')).toEqual([
+      ['Автор книг', 1],
+      roles,
+    ]);
+    expect(names('Writing', 'Creator', 'Producer')).toEqual([
+      roles,
+      ['Создатель', 1],
+    ]);
+    expect(names('Acting', 'Producer')).toEqual([roles]);
+    expect(names('Production', 'Producer')).toEqual([roles]);
   });
 
   it('the name in Latin letters: the English one, unless it says nothing new', () => {

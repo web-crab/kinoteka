@@ -4,7 +4,7 @@ import { isActing, isMedia, sexOf, toItem, type Sex } from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
-  /** «Acting», ключ из `CREW_TABS` или, когда ни одной из них нет, «All». */
+  /** «Acting», ключ из `CREW_TABS` или, когда для главной профессии вкладки нет, «All». */
   key: string;
   /** «Актёр», «Режиссёр»… */
   name: string;
@@ -88,12 +88,22 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
       if (jobs.includes(x.job ?? '')) add(key, name, x);
     }
   }
-  // Композитор, оператор, ведущий: своей вкладки нет, и страница была бы пустой. Тогда одна
-  // на всё, что он делал, а не делал ничего — на его появления.
-  if (!tabs.size) {
-    const { cast = [], crew = [] } = raw.combined_credits ?? {};
-    for (const x of crew.length ? crew : cast) add('All', 'Все работы', x);
+  // Композитор, оператор, монтажёр: у главной профессии вкладки нет, и остались бы одни роли, где
+  // он мелькнул. Тогда ещё одна — на всё, что он делал за кадром. Автор и создатель для TMDB —
+  // тоже сценаристы: их вкладки свои. Продюсеру хватает режиссуры и сценариев: первой у него
+  // встали бы сотни чужих работ.
+  const main = raw.known_for_department || 'Acting';
+  const own = main === 'Writing' ? ['Writing', 'Author', 'Creator'] : [main];
+  const { cast = [], crew = [] } = raw.combined_credits ?? {};
+  if (
+    !tabs.size ||
+    (!['Acting', 'Production'].includes(main) &&
+      !own.some((key) => tabs.has(key)))
+  ) {
+    for (const x of crew) add('All', 'Все работы', x);
   }
+  // Ведущий: ни ролей, ни работ за кадром, только появления.
+  if (!tabs.size) for (const x of cast) add('All', 'Все работы', x);
   const list = [...tabs.values()]
     .map((tab): PersonTab => ({
       key: tab.key,
@@ -102,11 +112,10 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
     }))
     .sort((a, b) => b.works.length - a.works.length);
   // Для TMDB автор — тоже сценарист: первой идёт вкладка, где работ больше.
-  const own = list.findIndex(
-    (t) =>
-      (t.key === 'Author' ? 'Writing' : t.key) === raw.known_for_department,
+  const first = list.findIndex(
+    (t) => t.key === 'All' || (t.key === 'Author' ? 'Writing' : t.key) === main,
   );
-  if (own > 0) list.unshift(...list.splice(own, 1));
+  if (first > 0) list.unshift(...list.splice(first, 1));
   return list;
 }
 
