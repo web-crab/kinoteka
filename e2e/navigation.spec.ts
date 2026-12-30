@@ -164,7 +164,8 @@ test('the site opens on the home page: shelves in rows; a card’s page and «Н
   // Полка — один ряд из пяти карточек: на компьютере они стоят как в сетке списка,
   // на телефоне ряд листается вбок.
   const top = page.getByRole('region', { name: 'Из топ-250' });
-  const row = await top.getByRole('link').evaluateAll((links) => {
+  // И здесь название — ссылка.
+  const row = await top.locator('.overflow-x-auto a').evaluateAll((links) => {
     const posters = links.map((l) => l.getBoundingClientRect());
     const scroller = links[0]!.closest('.overflow-x-auto')!;
     return {

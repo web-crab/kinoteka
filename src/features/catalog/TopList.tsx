@@ -1,5 +1,10 @@
-import { Link, useLocation, useNavigate } from '@tanstack/react-router';
-import { useId } from 'react';
+import {
+  Link,
+  useElementScrollRestoration,
+  useLocation,
+  useNavigate,
+} from '@tanstack/react-router';
+import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { TitleList } from '../../app/PageLinks';
 import { useTop } from '../../shared/cards';
 import { isSeen, type Card } from '../../shared/domain/card';
@@ -67,12 +72,40 @@ function TopTitle(props: { search: ListSearch; left: number }) {
 }
 
 /**
+ * Ведёт к карточке, которую назвал адрес (`#tmdb-603`), и отдаёт ей фокус: пульт идёт от неё.
+ * Роутер прокручивает сам, только если карточка уже нарисована, а по прямой ссылке и после
+ * обновления топ приходит позже перехода. Один раз на шаг истории; «Назад» возвращает туда,
+ * откуда ушли.
+ */
+function useNamed(target: string | undefined) {
+  // Отрисовкой позже: в первой сетка ещё не измерила ряды, и карточка уехала бы из-под прокрутки.
+  const id = useDeferredValue(target ?? null, null);
+  const step = useLocation({ select: (l) => l.state.__TSR_key });
+  const saved = useElementScrollRestoration({ getElement: () => window });
+  // С чем пришли на шаг: дальше роутер запишет и ту прокрутку, что сделал сам.
+  const [came, setCame] = useState({ step, back: Boolean(saved?.scrollY) });
+  if (came.step !== step) setCame({ step, back: Boolean(saved?.scrollY) });
+  const { back } = came;
+  const named = useRef<HTMLDivElement>(null);
+  const done = useRef<string>(undefined);
+  useEffect(() => {
+    const card = named.current;
+    if (!id || !card || done.current === step) return;
+    done.current = step;
+    if (back && window.scrollY) return;
+    card.scrollIntoView({ block: 'center' });
+    card.querySelector('a')?.focus({ preventScroll: true });
+  }, [id, step, back]);
+  return named;
+}
+
+/**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
  * выбирают вкладками под названием, без чисел: в каждом по 250. Фильтры и порядок — как у
  * списка, но места они не меняют, «Не видел» — тоже. Номер карточки — её место здесь: во «Всё» фильм бывает 12-м,
  * а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id записи, и ряд того,
- * кого назвал адрес («# 118 в топ-250» со страницы фильма), нарисован всегда: роутер
- * прокручивает к нему. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её первой
+ * кого назвал адрес («# 118 в топе фильмов» со страницы фильма), нарисован всегда: к
+ * нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её первой
  * сборки их нет.
  */
 export function TopList({ search }: { search: ListSearch }) {
@@ -87,6 +120,8 @@ export function TopList({ search }: { search: ListSearch }) {
   const pool = search.unseen ? fresh : all;
   const cards = sortCards(refineCards(pool, refine, kind), orderOf(search));
   const hash = useLocation({ select: (l) => l.hash });
+  const target = cards.find((card) => anchor(card) === hash)?.item.id;
+  const named = useNamed(target);
   let body;
   if (cards.length) {
     body = (
@@ -94,10 +129,13 @@ export function TopList({ search }: { search: ListSearch }) {
         <VirtualGrid
           items={cards}
           keyOf={cardKey}
-          keep={cards.find((card) => anchor(card) === hash)?.item.id}
+          keep={target}
           className={GRID}
           render={(card) => (
-            <div id={anchor(card)}>
+            <div
+              id={anchor(card)}
+              ref={cardKey(card) === target ? named : undefined}
+            >
               <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
             </div>
           )}

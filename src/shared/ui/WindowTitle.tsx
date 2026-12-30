@@ -1,6 +1,7 @@
 import { Hash } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { TOP_OF } from '../domain/labels';
 import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
@@ -134,11 +135,13 @@ interface TopRef {
 }
 
 /**
- * «# 21 в топ-250», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
+ * «# 21 в топе фильмов», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
  * прокрученный к записи.
  */
 export function TopPlate(props: { top: TopRef }) {
   const { place, kind, id } = props.top;
+  // Чей топ: во «Всё» у той же записи место другое, и без слова числа спорили бы.
+  const where = ['в топе', TOP_OF[kind]].filter(Boolean).join(' ');
   return (
     <Link
       to="/top"
@@ -150,9 +153,11 @@ export function TopPlate(props: { top: TopRef }) {
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
         {place}{' '}
-        <small className="text-sm font-medium text-mauve-300">в топ-250</small>
+        <small className="text-sm font-medium text-mauve-300">{where}</small>
       </span>
-      <span className="sr-only">{place}-е место в топ-250 IMDb</span>
+      <span className="sr-only">
+        {place}-е место {where} IMDb
+      </span>
     </Link>
   );
 }

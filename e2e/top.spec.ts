@@ -96,13 +96,16 @@ test("the page's place in the top leads to the top at that title, a step above",
     .click();
   const win = page.getByRole('main');
   await win
-    .getByRole('link', { name: '118-е место в топ-250 IMDb' })
+    .getByRole('link', { name: '118-е место в топе фильмов IMDb' })
     .locator('visible=true')
     .click();
   await expect(page).toHaveURL(/\/top\?kind=film#tmdb-603$/);
-  await expect(
-    page.getByRole('main').getByRole('link', { name: /Матрица 1999/ }),
-  ).toBeInViewport();
+  const card = page
+    .getByRole('main')
+    .getByRole('link', { name: /Матрица 1999/ });
+  await expect(card).toBeInViewport();
+  // Пульт идёт дальше от этой карточки, а не с верха страницы.
+  await expect(card).toBeFocused();
   await page.goBack();
   await expect(
     win.getByRole('heading', { name: 'Матрица', exact: true }),
@@ -118,13 +121,40 @@ test('the same when that top is already open beneath, at its beginning', async (
   const main = page.getByRole('main');
   await main.getByRole('link', { name: /^Матрица 1999/ }).click();
   await main
-    .getByRole('link', { name: '118-е место в топ-250 IMDb' })
+    .getByRole('link', { name: '118-е место в топе фильмов IMDb' })
     .locator('visible=true')
     .click();
   await expect(page).toHaveURL(/\/top\?kind=film#tmdb-603$/);
+  const card = main.getByRole('link', { name: /Матрица 1999/ });
+  await expect(card).toBeInViewport();
+  await expect(card).toBeFocused();
+});
+
+test('a direct link to a title of the top shows it, after a reload too; «Назад» brings back the place left', async ({
+  page,
+}) => {
+  await page.goto('top?kind=film#tmdb-603');
+  await login(page);
+  const main = page.getByRole('main');
+  const card = main.getByRole('link', { name: /Матрица 1999/ });
+  await expect(card).toBeInViewport();
+  await expect(card).toBeFocused();
+  await page.reload();
+  await expect(card).toBeInViewport();
+  await expect(card).toBeFocused();
+
+  // Ушли с другой карточки — «Назад» ведёт к ней, а не к названной в адресе.
+  const forrest = main.getByRole('link', { name: /^Форрест Гамп 1994/ });
+  await page.evaluate(() => scrollTo(0, 0));
+  await scrollToCard(page, forrest);
+  await forrest.click();
   await expect(
-    main.getByRole('link', { name: /Матрица 1999/ }),
-  ).toBeInViewport();
+    main.getByRole('heading', { name: 'Форрест Гамп', exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(forrest).toBeInViewport();
+  await expect(forrest).toBeFocused();
+  await expect(card).not.toBeInViewport();
 });
 
 test('on a computer the left column leads to the top of the type chosen; the type stays in the list', async ({

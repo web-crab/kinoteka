@@ -1,7 +1,7 @@
 import { agoText } from './ago';
 import { cardWith, type Card } from './card';
 import { listedAt } from './filters';
-import { withRefine, type ListSearch } from './place';
+import { withRefine, withUnseen, type ListSearch } from './place';
 import { refineCards } from './refine';
 import type { Kind, Status } from './types';
 
@@ -16,12 +16,10 @@ export interface Shelf {
   to?: ListTo;
 }
 
-/** Список по статусу: его адрес, как его пишет ссылка роутера. */
-interface ListTo {
-  to: '/$status';
-  params: { status: Status };
-  search: ListSearch;
-}
+/** Список по статусу или топ: адрес, как его пишет ссылка роутера. */
+type ListTo =
+  | { to: '/$status'; params: { status: Status }; search: ListSearch }
+  | { to: '/top'; search: ListSearch };
 
 /** Главная: карусель (новое, затем случайные записи) и полки под ней. */
 export interface HomePage {
@@ -57,16 +55,19 @@ const byScore = (cards: readonly Card[]): Card[] =>
 /** Выбор чипа «До 2 ч»: подходят фильмы и мультфильмы. */
 const SHORT = { len: 'short' };
 /** Всё «Напотом»: сначала изменённые последними, туда ведут «Недавние». */
-const LATER: ListTo = {
+const LATER = {
   to: '/$status',
   params: { status: 'later' },
   search: {},
-};
+} satisfies ListTo;
 /** Туда ведёт «До двух часов». */
 const SHORT_LATER: ListTo = {
   ...LATER,
   search: withRefine({}, SHORT, 'score'),
 };
+
+/** Туда ведёт «Из топ-250»: на полке своих записей нет, и топ открывается без виденного. */
+const UNSEEN_TOP: ListTo = { to: '/top', search: withUnseen({}, true) };
 
 /**
  * Главная по порядку: карусель — сперва новое из «Ждётся» (`fresh`, из любых списков, в его
@@ -164,7 +165,7 @@ export function shelves(from: {
       SHORT_LATER,
     ),
     ...shelf('waiting', 'Давно ждут', waiting()),
-    ...shelf('top', 'Из топ-250', row(from.unseen)),
+    ...shelf('top', 'Из топ-250', row(from.unseen), UNSEEN_TOP),
   ];
   return { carousel, shelves: list };
 }
