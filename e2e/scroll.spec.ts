@@ -78,7 +78,13 @@ test('a page keeps its own scroll: a film from the filmography, «Назад», 
     .getByRole('link', { name: /^Киану Ривз/ })
     .click();
   await expect(win.getByRole('heading', { name: 'Киану Ривз' })).toBeVisible();
-  const film = win.getByRole('tabpanel').getByRole('link').last();
+  // По адресу, а не «последняя»: сетка дорисовывает ряды, и последней стала бы карточка ниже.
+  const href = await win
+    .getByRole('tabpanel')
+    .getByRole('link')
+    .last()
+    .getAttribute('href');
+  const film = win.getByRole('tabpanel').locator(`a[href="${href}"]`);
   await film.scrollIntoViewIfNeeded();
   const scrolled = await pageScroll(page);
   expect(scrolled).toBeGreaterThan(100);
