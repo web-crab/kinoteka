@@ -13,6 +13,7 @@ import {
   kindOf,
   kindSearch,
   orderOf,
+  readFind,
   refineOf,
   type CatalogPage,
   type FindSearch,
@@ -117,6 +118,12 @@ function CatalogList(props: {
   );
 }
 
+/** Тот же запрос с другим типом. Берёт его из адреса: буква не рисует типы заново. */
+const ofKind = (kind: KindFilter) => (now: object) => ({
+  ...kindSearch(kind),
+  q: readFind(now).q,
+});
+
 /**
  * Поиск: до запроса — тренды недели, с запросом — найденное. Название и типы над ними одни и те
  * же: первая буква ничего не сдвигает. Чисел у типов нет; на телефоне они меню справа от
@@ -127,7 +134,6 @@ function SearchPage(props: { search: FindSearch }) {
   const kind = kindOf(props.search);
   const search = useSearch(q, kind);
   const ids = useId();
-  const ofKind = (kd: KindFilter) => ({ ...kindSearch(kd), ...(q && { q }) });
   return (
     <>
       <div className="flex items-start justify-between">

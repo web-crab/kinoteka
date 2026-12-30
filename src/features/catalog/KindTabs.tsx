@@ -34,8 +34,8 @@ export function KindTabs(props: {
   counts?: Record<KindFilter, number>;
   /** Какие типы показать; без них — все. */
   kinds?: readonly KindFilter[];
-  /** Параметры этой же страницы с другим типом. */
-  search(kind: KindFilter): KindSearch;
+  /** Параметры этой же страницы с другим типом: готовые или из нынешних. */
+  search(kind: KindFilter): KindSearch | ((now: object) => KindSearch);
   /** Как переходить: страница человека остаётся на месте (`STAY`). */
   nav?: typeof STAY;
 }) {
