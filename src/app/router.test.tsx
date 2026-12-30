@@ -498,8 +498,10 @@ describe('the home page', () => {
 
   it('the name of a shelf opens its list, «Назад» returns home', async () => {
     const { user, router } = await renderApp({ path: '/' });
-    const recent = await shelf('Недавние');
-    await user.click(within(recent).getByRole('link', { name: 'Недавние' }));
+    const recent = await shelf('Недавно добавили');
+    await user.click(
+      within(recent).getByRole('link', { name: 'Недавно добавили' }),
+    );
     await waitFor(() =>
       expect(at(router)).toMatchObject({ path: '/later', step: 1 }),
     );
@@ -507,7 +509,7 @@ describe('the home page', () => {
     await waitFor(() =>
       expect(at(router)).toEqual({ path: '/', search: {}, step: 0 }),
     );
-    expect(await shelf('Недавние')).toBeVisible();
+    expect(await shelf('Недавно добавили')).toBeVisible();
   });
 
   it.each([0, 0.99])(

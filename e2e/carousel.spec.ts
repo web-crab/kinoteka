@@ -75,7 +75,7 @@ test('the carousel stops, its bar full, under the pointer and while the remote i
   await page.mouse.move(0, 0);
   await expect.poll(look).toEqual(running);
   // Фокус с клавиш, как у пульта: Shift+Tab с первой полки приводит на слайд.
-  await page.getByRole('link', { name: 'Недавние' }).focus();
+  await page.getByRole('link', { name: 'Недавно добавили' }).focus();
   await page.keyboard.press('Shift+Tab');
   const shown = carousel.locator('div:not([inert]) > a');
   await expect(shown).toBeFocused();

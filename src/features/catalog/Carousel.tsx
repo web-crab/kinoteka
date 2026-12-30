@@ -6,9 +6,19 @@ import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { FramePicture, FrameWords } from './OnFrame';
 
-/** Кружок 36 px, а нажимается 44: невидимое поле по 4 px вокруг, до соседней стрелки. */
+/**
+ * Кружок 36 px из общего стекла, а нажимается 44: невидимое поле по 4 px вокруг, до соседней
+ * стрелки. На телевизоре он 48.
+ */
 const ARROW =
-  'relative grid size-9 place-items-center rounded-full bg-mauve-950/60 text-mauve-100 hover:bg-mauve-800 active:scale-[0.94] motion-safe:transition-transform before:absolute before:-inset-1';
+  'glass relative grid size-9 place-items-center rounded-full active:scale-[0.94] motion-safe:transition-transform before:absolute before:-inset-1 @min-[1400px]:size-12 @min-[1400px]:[&>svg]:size-6';
+
+/**
+ * Пока пульт на слайде, стрелка светлая: сюда листают ← и →. Тень — чтобы кружок был виден и
+ * на белом кадре; под мышкой светлеет, как всё светлое.
+ */
+const LIT =
+  'group-has-focus-visible/carousel:bg-mauve-100 group-has-focus-visible/carousel:text-mauve-950 group-has-focus-visible/carousel:shadow-md group-has-focus-visible/carousel:shadow-black/40 group-has-focus-visible/carousel:backdrop-filter-none group-has-focus-visible/carousel:hover:bg-white';
 
 /** Ссылка записи, которая на виду: соседние слайды выключены. */
 export const SHOWN = '.carousel div:not([inert]) > a';
@@ -107,7 +117,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
   return (
     <section
       aria-label="Что посмотреть"
-      className="carousel relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:mb-6 lg:h-[clamp(288px,36svh,344px)] @min-[1400px]:h-[clamp(344px,42svh,560px)]"
+      className="carousel group/carousel relative mb-8 h-[260px] overflow-hidden rounded-2xl bg-mauve-900 lg:mb-6 lg:h-[clamp(288px,36svh,344px)] @min-[1400px]:h-[clamp(344px,42svh,560px)]"
     >
       <div
         ref={row}
@@ -147,13 +157,13 @@ export function Carousel(props: { cards: readonly Card[] }) {
         <>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-5 left-4 flex gap-1.5 lg:bottom-8 lg:left-8"
+            className="pointer-events-none absolute bottom-5 left-4 flex gap-1.5 lg:bottom-8 lg:left-8 @min-[1400px]:gap-2"
           >
             {props.cards.map((card, i) => (
               <span
                 key={card.item.id}
                 className={cx(
-                  'h-[3px] w-7 overflow-hidden rounded-full',
+                  'h-[3px] w-7 overflow-hidden rounded-full @min-[1400px]:h-1 @min-[1400px]:w-10',
                   i < now ? 'bg-mauve-50/70' : 'bg-mauve-50/25',
                 )}
               >
@@ -172,7 +182,8 @@ export function Carousel(props: { cards: readonly Card[] }) {
               type="button"
               tabIndex={-1}
               aria-label="Предыдущий"
-              className={ARROW}
+              // С первого слайда ← уводит в левую колонку: здесь стрелка не горит.
+              className={cx(ARROW, now > 0 && LIT)}
               onClick={() => go(now - 1)}
             >
               <ChevronLeft aria-hidden="true" size={20} strokeWidth={2.2} />
@@ -181,7 +192,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
               type="button"
               tabIndex={-1}
               aria-label="Следующий"
-              className={ARROW}
+              className={cx(ARROW, LIT)}
               onClick={() => go(now + 1)}
             >
               <ChevronRight aria-hidden="true" size={20} strokeWidth={2.2} />

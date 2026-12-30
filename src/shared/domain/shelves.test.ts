@@ -70,7 +70,7 @@ const below = (later: Card[], unseen: Card[] = [], now = NOW) =>
     chance: asMade,
     daily: asMade,
   });
-/** Пять записей, которые займут «Недавние»: на полгода позже остальных. */
+/** Пять записей, которые займут «Недавно добавили»: на полгода позже остальных. */
 const newer = () => many(5, { updated: '2026-06-25T00:00:00.000Z' });
 
 describe('the shelves of the home page', () => {
@@ -199,7 +199,7 @@ describe('the shelves of the home page', () => {
   });
 
   it('waiting longest: the five put into «Напотом» first, the oldest first, whatever the type; no link', () => {
-    // Карусель и «Недавние» заняты другими: пять самых старых свободны.
+    // Карусель и «Недавно добавили» заняты другими: пять самых старых свободны.
     const later = [12, 11, 10, 9, 8, 3, 7, 1, 6, 5, 2, 4].map((d) =>
       card({ updated: day(d), kind: d % 2 ? 'cartoon' : 'series' }),
     );
@@ -240,7 +240,7 @@ describe('the shelves of the home page', () => {
   });
 
   it('waiting longest: a title shown above gives its place to the next one', () => {
-    // Карусель и «Недавние» заняли 1–5 и 8–12: свободны шестой и седьмой день и тринадцатый.
+    // Карусель и «Недавно добавили» заняли 1–5 и 8–12: свободны шестой и седьмой день и тринадцатый.
     const later = [1, 2, 3, 4, 5, 6, 7, 13, 8, 9, 10, 11, 12].map((d) =>
       card({ updated: d === 13 ? '2025-12-01T00:00:00.000Z' : day(d) }),
     );
