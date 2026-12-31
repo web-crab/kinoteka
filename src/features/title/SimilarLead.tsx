@@ -16,7 +16,7 @@ const BUTTON = 'max-lg:flex-1 max-lg:px-3';
  * кадра (решение пользователя 28.12.2026). В другом списке — его имя, уже не кнопка.
  */
 function Later({ card }: { card: Card }) {
-  const { saved, toggle } = useLater(card);
+  const { saved, toggle } = useLater(card, true);
   const { status } = card;
   if (status && status !== 'later') {
     return (

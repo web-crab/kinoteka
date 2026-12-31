@@ -18,9 +18,10 @@ const LATER = statusInfo('later');
 /**
  * Кнопка «Напотом» карточки: кладёт запись в список, нажатая — убирает из него. Теги остаются,
  * и с ними запись стоит в каталоге без списка (`leaveList`). Убрали и нажали снова — запись
- * возвращается как была (`returnToList`), как и на её странице.
+ * возвращается как была (`returnToList`), как и на её странице. `quiet` — без тоста: у кнопки
+ * меняются и слова.
  */
-export function useLater(card: Card) {
+export function useLater(card: Card, quiet = false) {
   const services = useServices();
   const kindToSave = useSavedKind();
   // Нажата сразу, пока карточка топа спрашивает у TMDB тип; следующие нажатия ждут ответа.
@@ -33,7 +34,9 @@ export function useLater(card: Card) {
       recipe,
       commitMessage.status(LATER.name, item.title),
     );
-    services.notify(`«${item.title}» — напотом`, { mark: 'later' });
+    if (!quiet) {
+      services.notify(`«${item.title}» — напотом`, { mark: 'later' });
+    }
   };
   const toggle = async (e: MouseEvent<HTMLButtonElement>) => {
     if (saving) return;
@@ -48,6 +51,7 @@ export function useLater(card: Card) {
         ),
       );
       setGone(was);
+      if (quiet) return;
       // Промах возвращает второе нажатие, пока кнопка под курсором. Где показывают только своё,
       // она ушла вместе с карточкой, а в поиске могла уехать вверх, на место пропавшей «В
       // коллекции»: там вернуть можно из тоста.

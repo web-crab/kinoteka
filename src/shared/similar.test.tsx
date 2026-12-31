@@ -100,10 +100,13 @@ async function setupList(total_pages: number, catalog?: Catalog) {
     { ...(movie603 as TmdbDetails), recommendations: answer(1) },
     'movie',
   );
-  const list = (parts: Item[] = [], recommendationPages = total_pages) =>
-    renderHook(() => useSimilarList({ ...data, parts, recommendationPages }), {
-      wrapper,
-    }).result;
+  const list = (items: Item[] = [], recommendationPages = total_pages) => {
+    const parts = items.map((item) => ({ item, day: '' }));
+    return renderHook(
+      () => useSimilarList({ ...data, parts, recommendationPages }),
+      { wrapper },
+    ).result;
+  };
   return { services, asked, pages, list };
 }
 
@@ -149,14 +152,20 @@ it('with nothing for the banner among the first twenty, the page waits for the r
   expect(similar.current.lead!.card.item.id).toBe('movie:1020');
 });
 
-it('the rest that did not come leaves the first twenty and says why', async () => {
+it('the rest that did not come leaves the first twenty; asked once more, it comes', async () => {
   const { asked, list } = await setupList(3);
-  asked.mockRejectedValue(new TmdbError(500, 'TMDB: ошибка 500'));
+  // Две страницы, каждую спрашивают дважды.
+  for (let i = 0; i < 4; i++) {
+    asked.mockRejectedValueOnce(new TmdbError(500, 'TMDB: ошибка 500'));
+  }
   const similar = list();
-  await waitFor(() => expect(similar.current.error).not.toBeNull(), {
+  await waitFor(() => expect(similar.current.failed).toBe(true), {
     timeout: 4000,
   });
   expect(similar.current.cards).toHaveLength(19);
+  act(() => similar.current.retry());
+  await waitFor(() => expect(similar.current.failed).toBe(false));
+  expect(similar.current.cards.length).toBeGreaterThan(19);
 });
 
 it('the lead is a title not in the catalog; saved from here, it stays the lead', async () => {
