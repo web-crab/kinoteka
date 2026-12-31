@@ -71,7 +71,7 @@ export function Plot(props: {
   };
   const lines = open ? 'block' : 'line-clamp-5';
   if (open ?? seen) {
-    // Видно всё — «Скрыть», только начало — «Показать».
+    // Видно всё — «Скрыть», только начало — «Показать всё»: просто «Показать» — у закрашенного.
     const whole = open || !long;
     return (
       <>
@@ -89,7 +89,7 @@ export function Plot(props: {
         </p>
         <FoldRow
           open={whole}
-          more="Показать"
+          more="Показать всё"
           less="Скрыть"
           quiet
           onClick={() => setOpen(!whole)}
