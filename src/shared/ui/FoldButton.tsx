@@ -80,8 +80,8 @@ export function FoldRow(props: {
         '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 active:opacity-70 motion-safe:transition-opacity',
         props.quiet
           ? // 65 % — на вид `mauve-400`. С фокусом — целиком: иначе бледнела бы и рамка. Нажатое
-            // гаснет, а под пальцем, где наведения нет, светлеет. Нажимается и 16 px под словом.
-            'relative text-mauve-50 opacity-65 after:absolute after:inset-x-0 after:top-0 after:-bottom-4 group-hover:opacity-100 group-active:opacity-70 hover:opacity-100 focus-visible:opacity-100 active:opacity-70 pointer-coarse:group-active:opacity-100 pointer-coarse:active:opacity-100'
+            // гаснет, а под пальцем, где наведения нет, светлеет.
+            'text-mauve-50 opacity-65 group-hover:opacity-100 group-active:opacity-70 hover:opacity-100 focus-visible:opacity-100 active:opacity-70 pointer-coarse:group-active:opacity-100 pointer-coarse:active:opacity-100'
           : cx(
               props.small ? 'text-mauve-400' : 'text-mauve-200',
               'hover:text-mauve-50',
