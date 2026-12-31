@@ -2,9 +2,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCatalog, useServices } from '../app/context';
 import { useCards, useTitleCard } from './cards';
-import type { Card } from './domain/card';
+import { cardWith, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
-import { comingEpisodes, dayOf } from './domain/schedule';
+import { partNames } from './domain/partNames';
+import { comingEpisodes, dayOf, longDay } from './domain/schedule';
 import type { Item, Kind, Media } from './domain/types';
 import { newsOf, type News } from './follow/news';
 import { useFollowFile } from './follow/queries';
@@ -18,7 +19,7 @@ import {
 } from './follow/rule';
 import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
-import type { ChosenSeason, Episode, TitleWindow } from './tmdb/window';
+import type { ChosenSeason, Episode, Part, TitleWindow } from './tmdb/window';
 import {
   titleOptions,
   useSeasonWindow,
@@ -29,6 +30,7 @@ import { troubleOf } from './trouble';
 const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
 const NO_NEWS: News = {};
+const NO_PARTS: readonly Part[] = [];
 
 /** Всё, что показывает окно фильма, готовым к отрисовке. */
 export interface Title {
@@ -49,7 +51,7 @@ export interface Title {
   trouble: Error | null;
   /** Спросить TMDB ещё раз. */
   retry(): void;
-  /** «Все части»; у своих записей — их список. */
+  /** «Все части», названия без имени серии; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
   ready: boolean;
@@ -68,6 +70,23 @@ export interface Title {
    * свой календарь, и серия с сегодняшней датой должна остаться новой, пока не пришла.
    */
   newsDay: string | undefined;
+}
+
+/** Фильмы коллекции карточками: своё имя части, а у невышедшей вместо года день выхода. */
+function usePartCards(parts: readonly Part[]): readonly Card[] {
+  const { cards } = useCards(
+    parts.map((p) => p.item),
+    { status: true },
+  );
+  const names = partNames(parts.map((p) => p.item.title));
+  const today = dayOf(new Date());
+  return cards.map((card, i) => {
+    const { day } = parts[i]!;
+    return cardWith(card, {
+      part: names[i],
+      ...(day > today && { line: longDay(day, today) }),
+    });
+  });
 }
 
 /**
@@ -94,7 +113,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
       : fromCard;
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
-  const parts = useCards(data?.parts ?? [], { status: true }).cards;
+  const parts = usePartCards(data?.parts ?? NO_PARTS);
   const ready = useMemory().settled;
   const filed = useFollowFile().file?.titles[itemId];
   const news = data

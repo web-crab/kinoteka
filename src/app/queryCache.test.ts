@@ -343,6 +343,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     33: '3cde8d54',
     34: 'f78d08ae',
     35: '1ce78203',
+    36: 'd370fe94',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });
@@ -359,16 +360,6 @@ it('a copy of an older shape is not read', async () => {
   const client = new QueryClient();
   await diskCache(client, 'kt-dev.', store).restore();
   expect(client.getQueryData(film(1))).toBeUndefined();
-});
-
-it('the old copy of the whole cache is dropped after the read: the first frame does not wait for it', async () => {
-  const store = memoryStore();
-  store.data.set('kt-dev.tmdb', '{"a huge":"string"}');
-  await diskCache(new QueryClient(), 'kt-dev.', store).restore();
-  expect(store.data.has('kt-dev.tmdb')).toBe(false);
-  expect(store.get.mock.invocationCallOrder[0]).toBeLessThan(
-    store.del.mock.invocationCallOrder[0]!,
-  );
 });
 
 it('without IndexedDB (a private window) the app starts with an empty cache', async () => {

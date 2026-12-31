@@ -111,3 +111,10 @@ export const isActing = (x: TmdbCredit): boolean =>
   !(x.genre_ids ?? []).some((g) => SHOW_GENRES.includes(g)) &&
   !SELF.test(x.character || '') &&
   !ARCHIVE.test(x.character || '');
+
+/**
+ * Роль без скобок TMDB: почти всегда там служебное, «(voice)», «(uncredited)», «(配音)» (решение
+ * пользователя 31.12.2026).
+ */
+export const roleOf = (character: string | undefined): string =>
+  (character ?? '').replace(/\s*[(（][^()（）]*(?:[)）]|$)/g, '').trim();

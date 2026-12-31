@@ -60,7 +60,7 @@ describe('TMDB queries', () => {
       wrapper,
     });
     await waitFor(() =>
-      expect(result.current.data?.parts.map((i) => i.tmdb)).toEqual([
+      expect(result.current.data?.parts.map((p) => p.item.tmdb)).toEqual([
         603, 604, 605, 624860,
       ]),
     );
@@ -96,7 +96,7 @@ describe('TMDB queries', () => {
     first.unmount();
     const again = renderHook(() => useTitleWindow('movie', 603), { wrapper });
     await waitFor(() =>
-      expect(again.result.current.data?.parts.map((p) => p.tmdb)).toEqual([
+      expect(again.result.current.data?.parts.map((p) => p.item.tmdb)).toEqual([
         603, 604, 605, 624860,
       ]),
     );
