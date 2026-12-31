@@ -9,7 +9,7 @@ import {
   withKind,
   type PersonSearch,
 } from '../../shared/domain/place';
-import type { Refine } from '../../shared/domain/refine';
+import { NO_REFINE, type Refine } from '../../shared/domain/refine';
 import { cx } from '../../shared/lib/cx';
 import { showInRow } from '../../shared/lib/showInRow';
 import { IN_CATALOG, usePersonTabs } from '../../shared/person';
@@ -21,6 +21,7 @@ import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { KindTabs } from '../catalog/KindTabs';
+import { NothingFound } from '../catalog/ListHead';
 import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
 import { TitleCardBlank } from '../catalog/TitleCard';
 
@@ -196,7 +197,11 @@ export function Filmography(props: {
       </div>
       <TabPanel idPrefix={ids} tab={tabs.length > 1 ? current.key : null}>
         <TabPanel idPrefix={`${ids}-kind`} tab={kinds.length ? kind : null}>
-          {ready && (
+          {ready && !cards.length && (
+            // Фильтр остался от другой профессии, а здесь под него ничего нет.
+            <NothingFound search={refined(NO_REFINE)} nav={STAY} />
+          )}
+          {ready && cards.length > 0 && (
             <CatalogGrid
               cards={cards}
               long
