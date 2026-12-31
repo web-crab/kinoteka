@@ -1,11 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Cake, Images } from 'lucide-react';
-import { useId, useLayoutEffect, type FocusEvent } from 'react';
 import { STAY, useHanded, type PersonOnPage } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
-import { showInRow } from '../../shared/lib/showInRow';
 import { stepInRow } from '../../shared/lib/stepInRow';
-import type { Born } from '../../shared/domain/person';
+import { toFullSight } from '../../shared/lib/toFullSight';
+import { bornText } from '../../shared/domain/person';
 import { plural } from '../../shared/domain/titleMeta';
 import { usePerson, usePersonAwards } from '../../shared/person';
 import type { PersonLink, PersonWindow } from '../../shared/tmdb/person';
@@ -38,15 +37,6 @@ const NO_PERSON = 'Здесь никого нет';
 const LATE = 'Страница задерживается';
 
 /**
- * Подводит ленту к карточке целиком: видную наполовину браузер при фокусе не двигает. Не для
- * мыши: карточка уехала бы из-под нажатия.
- */
-function toFullSight(e: FocusEvent) {
-  if (e.target.matches(':focus-visible'))
-    e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-
-/**
  * Полоса прокрутки ленты: тонкая, без дорожки, под курсором светлее. Второй ряд — для Safari, где
  * первого ещё нет; остальные браузеры, увидев первый, его не читают.
  */
@@ -73,9 +63,9 @@ function Awards(props: { person: PersonWindow }) {
   return (
     <section
       aria-label={title}
-      className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
+      className="col-span-full lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
-      <h2 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
+      <h2 className={cx('mb-3 flex items-center gap-2', HEAD_TEXT)}>
         <Laurels nomination={!won}>{won || nominated}</Laurels>{' '}
         {/* Одной строкой текста: мелкие слова стоят на той же линии, что и крупные. */}
         <span>
@@ -127,13 +117,14 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
  * Имя на родном языке, профессия, если её не называет вкладка, даты с возрастом, место; на узком
  * экране под ними ссылки. В день рождения после возраста торт.
  */
-function Facts(props: { person: PersonWindow; born: Born }) {
-  const { person: p, born } = props;
+function Facts(props: { person: PersonWindow }) {
+  const p = props.person;
+  const born = bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman');
   return (
-    <div className={cx('items-start *:max-w-full break-words', WINDOW_FACTS)}>
+    <div className={cx('break-words', WINDOW_FACTS)}>
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
-        <div className="text-base font-medium text-mauve-200 lg:text-lg lg:leading-snug tv:text-xl tv:leading-snug">
+        <div className="text-base font-medium lg:text-lg lg:leading-snug tv:text-xl">
           {p.orig}
         </div>
       )}
@@ -206,23 +197,10 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
  */
 export function PersonPage(props: PersonOnPage) {
   const { id, search } = props;
-  const navigate = useNavigate();
-  const {
-    person: p,
-    base,
-    trouble,
-    retry,
-    tabs,
-    born,
-  } = usePerson(id, useHanded().person);
-  const ids = useId();
-  // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
-  const current = tabs.find((t) => t.key === search.tab) ?? tabs[0];
-  const shown = current?.key;
-  useLayoutEffect(() => {
-    const tab = document.getElementById(`${ids}-tab-${shown}`);
-    if (tab) showInRow([tab]);
-  }, [ids, shown]);
+  const { person: p, trouble, retry } = usePerson(id);
+  const passed = useHanded().person;
+  // Имя и фото карточки, с которой открыли, есть сразу, до ответа TMDB: шапка не прыгает.
+  const base = p ?? passed;
 
   if (trouble && !base) {
     return (
@@ -244,7 +222,6 @@ export function PersonPage(props: PersonOnPage) {
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
         <HomeButton />
         <div className={WINDOW_HEADER}>
-          {/* Фото и имя карточки есть сразу, до ответа TMDB: шапка не прыгает. */}
           {base ? (
             <Photo person={base} count={p?.photos.length ?? 0} />
           ) : (
@@ -263,9 +240,9 @@ export function PersonPage(props: PersonOnPage) {
                 )
               }
             />
-            <div className="col-[2/-1] min-w-0 self-start lg:mt-2 lg:self-auto">
+            <div className="col-[2/-1] lg:mt-2">
               {p ? (
-                <Facts person={p} born={born} />
+                <Facts person={p} />
               ) : trouble ? (
                 <WindowTrouble
                   trouble={trouble}
@@ -281,28 +258,7 @@ export function PersonPage(props: PersonOnPage) {
           </div>
         </div>
         {!p && !trouble && <WorksBlank />}
-        {p && current && (
-          <Filmography
-            ids={ids}
-            tabs={tabs}
-            current={current}
-            minor={p.minor}
-            search={search}
-            // Вкладка — не шаг истории: «Назад» уводит со страницы.
-            onTab={(key) =>
-              void navigate({
-                to: '/person/$id',
-                params: { id },
-                search: {
-                  ...search,
-                  tab: key === tabs[0]?.key ? undefined : key,
-                },
-                replace: true,
-                ...STAY,
-              })
-            }
-          />
-        )}
+        {p && p.tabs.length > 0 && <Filmography person={p} search={search} />}
       </div>
     </main>
   );

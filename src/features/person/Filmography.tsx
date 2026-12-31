@@ -1,3 +1,5 @@
+import { useNavigate } from '@tanstack/react-router';
+import { useId, useLayoutEffect } from 'react';
 import { STAY } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { filmography } from '../../shared/domain/person';
@@ -7,8 +9,11 @@ import {
   withKind,
   type PersonSearch,
 } from '../../shared/domain/place';
+import type { Refine } from '../../shared/domain/refine';
 import { cx } from '../../shared/lib/cx';
-import { IN_CATALOG, type PersonTabView } from '../../shared/person';
+import { showInRow } from '../../shared/lib/showInRow';
+import { IN_CATALOG, usePersonTabs } from '../../shared/person';
+import type { PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { COUNT, SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID } from '../../shared/ui/grid';
@@ -59,27 +64,33 @@ export function WorksBlank() {
  * прыгали. Заготовка тут не нужна: память ждёт экран с логотипом (`firstScreen`).
  */
 export function Filmography(props: {
-  /** Начало `id` вкладок и панелей (`useId`). */
-  ids: string;
-  tabs: readonly PersonTabView[];
-  current: PersonTabView;
-  /** Работы, где человек мелькнул: в «Лучших» последние. */
-  minor: readonly string[];
+  /** У него есть хотя бы одна работа. */
+  person: PersonWindow;
   search: PersonSearch;
-  /** Другая профессия: остальной выбор остаётся. */
-  onTab(key: string): void;
 }) {
-  const { ids, tabs, current, search } = props;
+  const { person, search } = props;
+  const ids = useId();
+  const navigate = useNavigate();
+  const tabs = usePersonTabs(person);
+  // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
+  const current = tabs.find((t) => t.key === search.tab) ?? tabs[0]!;
+  useLayoutEffect(() => {
+    const tab = document.getElementById(`${ids}-tab-${current.key}`);
+    if (tab) showInRow([tab]);
+  }, [ids, current.key]);
   const { cards: works, ready } = useCards(current.works, { status: true });
   const { kinds, kind, counts, refine, groups, cards } = filmography(
     works,
     search,
-    props.minor,
+    person.minor,
   );
   const order = orderOf(search);
-  const job = search.tab ? { tab: search.tab } : {};
   // Тип из адреса, даже если у этой профессии его нет: вернутся к прежней — он на месте.
-  const place = { ...job, ...(search.kind && { kind: search.kind }) };
+  const refined = (next: Refine) => ({
+    tab: search.tab,
+    kind: search.kind,
+    ...refineSearch(next, order),
+  });
   const bare = !kinds.length && !groups.length;
   // Одной работе порядок не нужен.
   const ordered = works.length > 1;
@@ -89,12 +100,12 @@ export function Filmography(props: {
       <div
         className={cx(
           'lg:grid lg:grid-cols-[minmax(0,1fr)_auto]',
-          bare && 'mb-3 max-lg:flex max-lg:items-center max-lg:gap-3',
+          bare && 'mb-3 max-lg:flex max-lg:gap-3',
         )}
       >
         <div
           className={cx(
-            'flex min-h-11 max-w-full items-center overflow-x-auto [scrollbar-width:none]',
+            'flex min-h-11 items-center overflow-x-auto [scrollbar-width:none]',
             bare ? 'max-lg:flex-1' : JOBS_GAP,
             kinds.length > 0 && 'lg:col-span-2',
           )}
@@ -105,10 +116,21 @@ export function Filmography(props: {
               idPrefix={ids}
               tabs={tabs}
               value={current.key}
-              onChange={props.onTab}
+              // Остальной выбор остаётся. Не шаг истории: «Назад» уводит со страницы.
+              onChange={(key) =>
+                void navigate({
+                  to: '.',
+                  search: {
+                    ...search,
+                    tab: key === tabs[0]!.key ? undefined : key,
+                  },
+                  replace: true,
+                  ...STAY,
+                })
+              }
             />
           ) : (
-            <h2 className={cx('m-0', HEAD_TEXT)}>
+            <h2 className={HEAD_TEXT}>
               Фильмография <span className={COUNT}>{current.count}</span>
             </h2>
           )}
@@ -123,10 +145,7 @@ export function Filmography(props: {
               kinds={kinds}
               now={kind}
               counts={counts}
-              search={(k) => ({
-                ...job,
-                ...withKind(search, k),
-              })}
+              search={(k) => ({ tab: search.tab, ...withKind(search, k) })}
               nav={STAY}
             />
           </div>
@@ -139,10 +158,10 @@ export function Filmography(props: {
         >
           <div
             className={cx(
-              'flex h-10 flex-none items-center',
+              'flex flex-none items-center',
               !bare && 'max-lg:-ml-3',
               // Вровень с типами или, без них, с профессиями.
-              kinds.length > 0 ? 'tv:h-12' : 'h-11 tv:h-14',
+              kinds.length > 0 ? 'h-10 tv:h-12' : 'h-11 tv:h-14',
             )}
           >
             {ordered && (
@@ -161,7 +180,7 @@ export function Filmography(props: {
             <Filters
               groups={groups}
               refine={refine}
-              searchOf={(next) => ({ ...place, ...refineSearch(next, order) })}
+              searchOf={refined}
               nav={STAY}
               className="max-lg:flex-none max-lg:flex-nowrap lg:col-span-2 lg:mb-4"
             />
