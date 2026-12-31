@@ -35,13 +35,22 @@ import { Filmography, WorksBlank } from './Filmography';
 
 const NO_PERSON = 'Здесь никого нет';
 const LATE = 'Страница задерживается';
+/** На телефоне фото меньше постера фильма, 96×144: работы начинаются выше (выбор пользователя). */
+const HEADER = cx(
+  WINDOW_HEADER,
+  'max-lg:grid-cols-[96px_minmax(0,1fr)]! max-lg:gap-x-4!',
+);
 
 /**
  * Полоса прокрутки ленты: тонкая, без дорожки, под курсором светлее. Второй ряд — для Safari, где
- * первого ещё нет; остальные браузеры, увидев первый, его не читают.
+ * первого ещё нет; остальные браузеры, увидев первый, его не читают. На экране обычной плотности,
+ * как у телевизора (1 и 1,25), первый снят: полоса там стоит всегда, и по нему Chrome рисует её
+ * системной, а по второму — тонкой и круглой. Ноутбуку (2) второй ряд нельзя: полоса, которую
+ * система прячет, встала бы насовсем.
  */
 const AWARDS_BAR = cx(
   'scrollbar-thin scrollbar-thumb-mauve-700 scrollbar-track-transparent hover:scrollbar-thumb-mauve-400',
+  'supports-[selector(::-webkit-scrollbar)]:[@media(max-resolution:1.5dppx)]:[scrollbar-color:auto]! supports-[selector(::-webkit-scrollbar)]:[@media(max-resolution:1.5dppx)]:[scrollbar-width:auto]!',
   '[&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-mauve-700 hover:[&::-webkit-scrollbar-thumb]:bg-mauve-400',
 );
 
@@ -221,7 +230,7 @@ export function PersonPage(props: PersonOnPage) {
       <TabTitle name={base?.name} />
       <div className={cx(PAGE, 'pt-4 pb-10 lg:pt-8')}>
         <HomeButton />
-        <div className={WINDOW_HEADER}>
+        <div className={HEADER}>
           {base ? (
             <Photo person={base} count={p?.photos.length ?? 0} />
           ) : (
