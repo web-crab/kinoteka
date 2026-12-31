@@ -62,6 +62,8 @@ export function FoldRow(props: {
   less?: string;
   /** Тише и без шеврона; плавно светлеет вместе со всем, что в одной `group` с ней. */
   quiet?: boolean;
+  /** 14 px: под строками такого же размера. */
+  small?: boolean;
   onClick: () => void;
   /** id названия того, что она раскрывает. */
   describedBy?: string;
@@ -74,7 +76,7 @@ export function FoldRow(props: {
       aria-describedby={props.describedBy}
       onClick={props.onClick}
       className={cx(
-        ACTION,
+        props.small ? 'text-sm font-medium tv:text-lg' : ACTION,
         '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 active:opacity-70 motion-safe:transition-opacity',
         props.quiet
           ? // 65 % — на вид `mauve-400`. С фокусом — целиком: иначе бледнела бы и рамка.

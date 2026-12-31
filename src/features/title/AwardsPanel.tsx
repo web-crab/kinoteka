@@ -38,6 +38,7 @@ function Lines(props: { award: Award['name']; names: readonly string[] }) {
         <FoldRow
           open={open}
           more={`Ещё ${plural(lines.length - FIRST, 'категория', 'категории', 'категорий')}`}
+          small
           onClick={() => setOpen(!open)}
         />
       )}
