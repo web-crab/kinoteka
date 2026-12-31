@@ -10,6 +10,7 @@ import {
   type SavedText,
 } from '../memory/store';
 import { useGithub } from '../sources';
+import { troubleOf, type Trouble } from '../trouble';
 import { readFollow, type FollowFile } from './job';
 
 /** Как часто спрашивать у GitHub sha файла. */
@@ -69,9 +70,5 @@ export function useFollowFile(): FollowState {
 }
 
 /** Файла нет, потому что GitHub не ответил: что показать вместо «Ждётся»; null — не тот случай. */
-export function useFollowTrouble(): { busy: boolean; retry(): void } | null {
-  const answer = useFollowQuery();
-  if (answer.data !== undefined || !answer.isFetched) return null;
-  const { isFetching, refetch } = answer;
-  return { busy: isFetching, retry: () => void refetch() };
-}
+export const useFollowTrouble = (): Trouble | null =>
+  troubleOf(useFollowQuery());

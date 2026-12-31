@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { TmdbError } from './tmdb/client';
 
-/** Ответа TMDB нет: что об этом сказать и как спросить ещё раз. */
+/** Ответа нет: что об этом сказать и как спросить ещё раз. */
 export interface Trouble {
   /** Такого номера у TMDB нет: повторять незачем. */
   missing: boolean;
@@ -17,9 +17,9 @@ export interface Trouble {
 export function troubleOf(answer: UseQueryResult): Trouble | null {
   // Прежний сезон на месте нового — ещё не ответ.
   if (answer.data !== undefined && !answer.isPlaceholderData) return null;
-  const { error, isFetchedAfterMount, isFetching, refetch } = answer;
-  // На повторе Query сбой забывает, но помнит, что запрос на этой странице уже кончался.
-  if (!error && !isFetchedAfterMount) return null;
+  const { error, errorUpdateCount, isFetching, refetch } = answer;
+  // На повторе Query сбой забывает; что запрос падал, помнит счёт ошибок.
+  if (!errorUpdateCount) return null;
   return {
     missing: error instanceof TmdbError && error.status === 404,
     busy: isFetching,
