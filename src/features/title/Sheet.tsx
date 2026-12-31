@@ -1,39 +1,9 @@
 import { FocusScope } from '@radix-ui/react-focus-scope';
-import { X } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { useClose } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
-import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { ToastViewport } from '../../shared/ui/ToastViewport';
 import { useModal } from '../../shared/ui/useModal';
-
-/**
- * «Закрыть», у всех слоёв в одном месте: правый верхний угол, мимо выреза телефона. Пока картинку
- * тянут вниз, гаснет (`usePull`). Без `onClick` — у постера: щелчок по кнопке ловит сам лист.
- */
-export function CloseButton(props: { onClick?: () => void }) {
-  return (
-    <button
-      type="button"
-      data-fades
-      aria-label="Закрыть"
-      onClick={props.onClick}
-      className={cx(
-        'absolute top-[calc(12px+env(safe-area-inset-top))] right-[max(16px,env(safe-area-inset-right))] z-[3]',
-        ICON_BUTTON,
-      )}
-    >
-      <X size={18} strokeWidth={2.2} aria-hidden="true" />
-    </button>
-  );
-}
-
-/**
- * Кадры, постер и трейлер проступают, а не вспыхивают; закрываются сразу, как всё на сайте.
- * Затемнение браузера под ними не нужно: оно вставало бы раньше самого слоя.
- */
-export const FADE_IN =
-  'transition-opacity duration-200 backdrop:bg-transparent starting:opacity-0';
 
 /**
  * Лист поверх страницы, во весь экран, со своим адресом: кадры, фото, постер, трейлер. Esc —

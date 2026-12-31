@@ -212,15 +212,6 @@ export function useBack() {
   };
 }
 
-/** Со слоя поверх страницы — на неё саму, на том же шаге истории. */
-export const TO_PAGE = {
-  to: '..',
-  // Номер картинки остаётся с ней; у страницы свои параметры, как сезон.
-  search: (s: object) => ({ ...s, n: undefined }),
-  replace: true,
-  ...STAY,
-} as const;
-
 /**
  * Закрывает то, что лежит поверх страницы своим адресом (кадры, трейлер, фото): «Назад»
  * браузера, а по прямой ссылке — сама страница на том же шаге.
@@ -229,7 +220,15 @@ export function useClose() {
   const router = useRouter();
   return () => {
     if (router.history.canGoBack()) router.history.back();
-    else void router.navigate(TO_PAGE);
+    else {
+      void router.navigate({
+        to: '..',
+        // Номер картинки остаётся с ней; у страницы свои параметры, как сезон.
+        search: (s: object) => ({ ...s, n: undefined }),
+        replace: true,
+        ...STAY,
+      });
+    }
   };
 }
 

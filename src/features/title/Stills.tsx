@@ -1,52 +1,32 @@
-import { Navigate, useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Clapperboard } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Clapperboard, X } from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
-  type MouseEvent,
 } from 'react';
 import { useServices } from '../../app/context';
-import { STAY, TO_PAGE, useClose } from '../../app/pages';
+import { STAY, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
 import { useStills } from '../../shared/title';
 import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
-import { TAP } from '../../shared/ui/buttonClass';
-import { EASE_OUT, PLATE } from '../../shared/ui/plate';
+import { ICON_BUTTON } from '../../shared/ui/buttonClass';
+import { PLATE } from '../../shared/ui/plate';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
-import { CloseButton, FADE_IN, Sheet } from './Sheet';
-import { usePull } from './usePull';
+import { Sheet } from './Sheet';
 import { FRAMES, type ViewerKind } from './viewerKinds';
 
 /** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
 const ROW = 5;
 
-/**
- * Ширина картинки в дорожке просмотрщика. `clientWidth` округлён, а шаг прокрутки дробный; размер
- * на экране (`getBoundingClientRect`) меньше, пока кадр тянут вниз (`usePull`).
- */
-const step = (track: Element) =>
-  Number.parseFloat(getComputedStyle(track).width);
-
-/** Нажали на чёрное вокруг картинки: она вписана в клетку, и поля по краям — тоже её элемент. */
-function onBlack({ target, clientX, clientY }: MouseEvent): boolean {
-  if (!(target instanceof HTMLImageElement)) return true;
-  // Меряем по первой в клетке, малой: большая, пока грузится, своих размеров не знает.
-  const { naturalWidth: w, naturalHeight: h } =
-    target.parentElement?.querySelector('img') ?? target;
-  const box = target.getBoundingClientRect();
-  const scale = Math.min(box.width / w, box.height / h);
-  return (
-    Math.abs(clientX - box.left - box.width / 2) > (w * scale) / 2 ||
-    Math.abs(clientY - box.top - box.height / 2) > (h * scale) / 2
-  );
-}
+/** Ширина картинки в дорожке просмотрщика; `clientWidth` округлён, а шаг прокрутки дробный. */
+const step = (track: Element) => track.getBoundingClientRect().width;
 
 /** Клетка просмотрщика: малая картинка, большая и значок лежат друг на друге. */
 const CELL = '[grid-area:1/1]';
@@ -97,7 +77,7 @@ export function Stills(props: {
           >
             {/* Как карточка записи. */}
             <CardFrame className="block">
-              <span className="relative isolate grid aspect-video place-items-center overflow-hidden rounded-xl bg-mauve-900 text-mauve-400">
+              <span className="relative isolate grid aspect-video place-items-center overflow-hidden rounded-xl bg-mauve-800 text-mauve-400">
                 <TmdbImage
                   src={backend.imageUrl(path, 'w300')}
                   // w500 — телефону, с запасом в подписи, как у постеров (`Poster`): нужно 522 точки.
@@ -113,7 +93,7 @@ export function Stills(props: {
                 {i === row - 1 && of > row && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 grid place-items-center bg-mauve-950/70 text-xl font-medium text-mauve-50 tv:text-2xl"
+                    className="absolute inset-0 grid place-items-center bg-mauve-950/70 text-xl font-medium text-mauve-50"
                   >
                     +{of - row}
                   </span>
@@ -128,36 +108,25 @@ export function Stills(props: {
 }
 
 /**
- * 30 % экрана сбоку: щелчок там — кадр раньше или позже. На телефоне, и лежащем, вместо этого
- * листают пальцем: начатое на боку касание кадры не двигало бы. Ширина, тень и тёмный ореол
- * стрелки — в style. У крайнего кадра (`end`) бок пустой: ещё один щелчок там, где листали, попал
- * бы в чёрное и закрыл просмотр.
+ * 30 % экрана сбоку: щелчок там — кадр раньше или позже. На телефоне вместо этого листают
+ * пальцем: касание сбоку кадры не двигало бы. Ширина, тень и тёмный ореол стрелки — в style.
  */
-function Side(props: {
-  label: string;
-  next?: boolean;
-  end: boolean;
-  onClick(): void;
-}) {
+function Side(props: { label: string; next?: boolean; onClick(): void }) {
   const Icon = props.next ? ChevronRight : ChevronLeft;
-  const box = cx(
-    'absolute max-[480px]:hidden max-lg:pointer-coarse:hidden',
-    // inset-0 с шириной встаёт слева.
-    props.next ? 'top-0 right-0 bottom-0' : 'inset-0',
-  );
-  if (props.end)
-    return (
-      <div style={{ width: '30%' }} className={box} onClick={props.onClick} />
-    );
   return (
     <button
       type="button"
       aria-label={props.label}
       onClick={props.onClick}
       style={{ width: '30%' }}
-      className={cx('group flex items-center px-3', box)}
+      className={cx(
+        'group absolute flex items-center px-3 max-[480px]:hidden',
+        // inset-0 с шириной встаёт слева.
+        props.next ? 'top-0 right-0 bottom-0' : 'inset-0',
+      )}
     >
-      {/* Под указателем край темнеет: щелчок там листает кадр. */}
+      {/* Под указателем край темнеет, а стрелка, до того полупрозрачная, проступает: щелчок
+          там листает кадр. */}
       <span
         aria-hidden="true"
         style={{
@@ -165,16 +134,12 @@ function Side(props: {
         }}
         className="absolute inset-0 opacity-0 group-hover:opacity-100"
       />
-      {/* Просто стрелка. Тень двойная: узкая обводит её на белом кадре, широкая отделяет от
-          пёстрого. */}
+      {/* Просто стрелка; мягкий тёмный ореол — чтобы её было видно на светлом кадре. */}
       <span
         aria-hidden="true"
-        style={{
-          filter:
-            'drop-shadow(0 0 1px rgb(0 0 0 / 0.9)) drop-shadow(0 1px 4px rgb(0 0 0 / 0.6))',
-        }}
+        style={{ filter: 'drop-shadow(0 1px 3px rgb(0 0 0 / 0.6))' }}
         className={cx(
-          'relative text-mauve-50 group-active:scale-[0.94] motion-safe:transition-transform',
+          'relative text-mauve-50 opacity-60 group-hover:opacity-100',
           props.next && 'ml-auto',
         )}
       >
@@ -191,28 +156,12 @@ export function StillViewer(props: { media: Media; id: number; n?: number }) {
 }
 
 /**
- * Картинки поверх страницы; показывать нечего — остаётся она сама и говорит почему. Ответ ещё в
- * пути — тоже она: просмотр без картинок закрывал бы её чёрным.
- */
-export function Viewer(props: {
-  kind: ViewerKind;
-  /** null — ответ ещё в пути. */
-  pictures: readonly string[] | null;
-  n?: number;
-}) {
-  const { pictures } = props;
-  if (!pictures) return null;
-  if (!pictures.length) return <Navigate {...TO_PAGE} />;
-  return <Pictures {...props} pictures={pictures} />;
-}
-
-/**
  * Картинки поверх страницы, во весь экран, с картинки `n` (от 1): шаг истории, поэтому Esc,
  * «Закрыть», «Назад» браузера и пульта закрывают их. Между ними ходят ← и → (клавиши и по
  * 30 % экрана с боков), на телефоне — палец. Картинка переключается сразу, без анимации;
  * движется только лента миниатюр. Кадры записи, фото человека.
  */
-function Pictures(props: {
+export function Viewer(props: {
   kind: ViewerKind;
   pictures: readonly string[];
   n?: number;
@@ -221,9 +170,9 @@ function Pictures(props: {
   const close = useClose();
   const { kind, pictures: stills } = props;
   const of = stills.length;
+  const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const placedRef = useRef(false);
-  const { track: trackRef, back } = usePull(close);
   const [want, setWant] = useState((props.n ?? 1) - 1);
   // Пока просмотр открыт, размер не меняется. Иначе при повороте телефона или расширении окна
   // Chrome заново загружал бы все открытые кадры, а о неудаче не сообщал: события `error` тогда
@@ -243,39 +192,15 @@ function Pictures(props: {
     track?.scrollTo({ left: n * step(track), behavior: 'instant' });
   };
 
-  // Первый кадр — сразу, как только кадры есть. Потом открыт тот, на котором остановился палец.
-  // У экрана другая ширина — прокрутка сбита, и браузер сам встаёт на другой кадр: возвращаем.
+  // Первый кадр — сразу, как только кадры есть.
   const place = useEffectEvent(() => scrollTo(at));
   useLayoutEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    let width = 0;
-    const read = () => {
-      const now = step(track);
-      if (now !== width) {
-        width = now;
-        place();
-        return;
-      }
-      const n = track.scrollLeft / width;
-      const rest = Math.round(n);
-      if (Math.abs(n - rest) <= 0.02) setWant(rest);
-    };
-    read();
-    track.addEventListener('scroll', read);
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
-    observer?.observe(track);
-    return () => {
-      track.removeEventListener('scroll', read);
-      observer?.disconnect();
-    };
-  }, [of, trackRef]);
+    if (of) place();
+  }, [of]);
 
   // Лента держит открытый кадр посередине, пока ей есть куда листаться: прокручена она сразу, а
   // на глазах доезжает сдвигом. Плавная прокрутка браузера шла бы вразнобой с миниатюрами.
-  // Фокус с начала на открытом кадре и идёт за ним; на «Закрыть» и боках остаётся, где был.
-  // Бок у крайнего кадра исчезает вместе с фокусом: тогда он тоже здесь.
+  // Фокус, если он на ленте, идёт за открытым: иначе он мог бы уехать с экрана.
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const line = strip?.firstElementChild;
@@ -298,41 +223,22 @@ function Pictures(props: {
         easing: glide.transitionTimingFunction,
       });
     }
-    if (
-      !placedRef.current ||
-      !document.activeElement?.closest('button') ||
-      strip.contains(document.activeElement)
-    )
-      thumb.focus({ preventScroll: true });
     placedRef.current = true;
+    if (strip.contains(document.activeElement))
+      thumb.focus({ preventScroll: true });
   }, [at, of]);
 
   const go = (n: number) => {
+    if (n < 0 || n >= of) return;
     setWant(n);
     scrollTo(n);
   };
 
-  /** Дальше кадров нет: открытый подаётся за стрелкой и встаёт обратно. */
-  const nudge = (by: number) => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    trackRef.current?.animate(
-      { translate: ['0px', `${by}px`, '0px'] },
-      { duration: 200, easing: EASE_OUT },
-    );
-  };
-
-  const turn = (by: 1 | -1) => {
-    if (stills[at + by]) go(at + by);
-    else nudge(-12 * by);
-  };
-
-  // С модификатором стрелка не наша: Alt+← и Cmd+← — «Назад» браузера.
+  // Стрелки пульта тоже: они листают кадр, а не двигают фокус.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    const by = e.key === 'ArrowLeft' ? -1 : 1;
-    if (stills[at + by] || !e.repeat) turn(by);
+    go(at + (e.key === 'ArrowLeft' ? -1 : 1));
   });
   useEffect(() => {
     const keys = (e: KeyboardEvent) => onKey(e);
@@ -341,21 +247,21 @@ function Pictures(props: {
   }, []);
 
   return (
-    <Sheet label={kind.all} className={FADE_IN}>
-      <div ref={back} className="absolute inset-0 bg-mauve-950" />
+    <Sheet label={kind.all} className="bg-mauve-950">
       {/* Кадр над лентой всех; лента — выше полосы телефона без кнопки «Домой». */}
-      <div className="relative flex size-full flex-col pb-[env(safe-area-inset-bottom)]">
-        {/* `min-h-0`: кадр уступает ленте место. Не обрезан: его тянут вниз, поверх неё. */}
-        <div className="relative min-h-0 flex-1">
+      <div className="flex size-full flex-col pb-[env(safe-area-inset-bottom)]">
+        {/* Со скрытым переполнением кадр уступает ленте место. */}
+        <div className="relative flex-1 overflow-hidden">
           <div
             ref={trackRef}
-            // Листаемое браузер делает остановкой Tab, а кадры листают стрелки.
-            tabIndex={-1}
-            // Второй щелчок двойного по кадру страницы приходится уже сюда.
-            onClick={(e) => {
-              if (e.detail < 2 && onBlack(e)) close();
+            // Кадр, на котором остановился палец.
+            onScroll={(e) => {
+              const n = e.currentTarget.scrollLeft / step(e.currentTarget);
+              const rest = Math.round(n);
+              if (Math.abs(n - rest) > 0.02) return;
+              setWant(rest);
             }}
-            className="flex size-full snap-x snap-mandatory overflow-x-auto outline-none [scrollbar-width:none]"
+            className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
           >
             {stills.map((path) => {
               const big = {
@@ -370,34 +276,32 @@ function Pictures(props: {
                 >
                   {/* Заранее загружены только соседние большие картинки: по щелчку на дальней
                       миниатюре экран на миг пустел. */}
-                  <TmdbImage
-                    {...small(path)}
-                    fallback={noPicture}
-                    className={fit}
-                  />
-                  <TmdbImage {...big} fallback={null} className={fit} />
+                  <TmdbImage {...small(path)} fallback={null} className={fit} />
+                  <TmdbImage {...big} fallback={noPicture} className={fit} />
                 </div>
               );
             })}
           </div>
-          {/* Номер и «Закрыть» — над боками: их темнота номера не гасит. */}
-          <span
-            data-fades
-            className={cx(
-              PLATE,
-              'pointer-events-none absolute top-[calc(20px+env(safe-area-inset-top))] left-[max(16px,env(safe-area-inset-left))] z-[3] tv:mt-0.5',
+          {/* Верхний ряд лежит под боками, «Закрыть» — над ними. */}
+          <div className="absolute inset-x-0 top-0 flex items-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
+            {of > 0 && (
+              <span className={PLATE}>
+                {at + 1} / {of}
+              </span>
             )}
-          >
-            {at + 1} / {of}
-          </span>
-          <CloseButton onClick={close} />
-          <Side label={kind.prev} end={at === 0} onClick={() => turn(-1)} />
-          <Side
-            label={kind.next}
-            next
-            end={at === of - 1}
-            onClick={() => turn(1)}
-          />
+            <button
+              type="button"
+              aria-label="Закрыть"
+              onClick={close}
+              className={cx('relative z-[3] ml-auto', ICON_BUTTON)}
+            >
+              <X size={18} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          </div>
+          {at > 0 && <Side label={kind.prev} onClick={() => go(at - 1)} />}
+          {at < of - 1 && (
+            <Side label={kind.next} next onClick={() => go(at + 1)} />
+          )}
         </div>
         {/* Ребёнок flex с автоотступами: посередине, пока лента помещается, с начала, когда
             она листается. Не сжимается: иначе у последней миниатюры пропало бы поле справа.
@@ -405,7 +309,6 @@ function Pictures(props: {
             полями у самой ленты середина сбивалась бы на поле. */}
         <div
           ref={stripRef}
-          data-fades
           role="group"
           aria-label={kind.strip}
           className="flex flex-none overflow-x-auto py-3 [scrollbar-width:none]"
@@ -423,8 +326,7 @@ function Pictures(props: {
                 // Линза: соседи отступают на половину прироста открытого (14 %) и ещё на 2 px.
                 // Рамки фокуса нет: он всегда на открытом, а его видно и так.
                 className={cx(
-                  'group grid flex-none place-items-center text-mauve-400 outline-none',
-                  TAP,
+                  'group relative grid flex-none place-items-center overflow-hidden rounded-lg text-mauve-400 outline-none',
                   GLIDE,
                   kind.thumb,
                   i < at && '-translate-x-[calc(14%+2px)]',
@@ -436,7 +338,7 @@ function Pictures(props: {
                   {...small(path)}
                   fallback={noPicture}
                   className={cx(
-                    'absolute inset-0 size-full rounded-lg object-cover',
+                    'absolute inset-0 size-full object-cover',
                     GLIDE,
                     i !== at && 'opacity-50 group-hover:opacity-100',
                   )}
