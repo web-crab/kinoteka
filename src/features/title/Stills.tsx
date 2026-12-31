@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from '@tanstack/react-router';
+import { Navigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Clapperboard } from 'lucide-react';
 import {
   useEffect,
@@ -9,23 +9,16 @@ import {
   type MouseEvent,
 } from 'react';
 import { useServices } from '../../app/context';
-import { STAY, TO_PAGE, useClose } from '../../app/pages';
+import { TO_PAGE, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useColumns } from '../../shared/lib/useColumns';
 import { useStills } from '../../shared/title';
 import { TAP } from '../../shared/ui/buttonClass';
 import { EASE_OUT, PLATE } from '../../shared/ui/plate';
-import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
-import { CardFrame, PICTURE } from '../catalog/CardFrame';
-import { Part } from './Part';
 import { CloseButton, FADE_IN, Sheet } from './Sheet';
 import { usePull } from './usePull';
 import { FRAMES, type ViewerKind } from './viewerKinds';
-
-/** Больше всего колонок у `GRID`: ряд, пока он не измерен. */
-const ROW = 5;
 
 /**
  * Ширина картинки в дорожке просмотрщика. `clientWidth` округлён, а шаг прокрутки дробный; размер
@@ -59,72 +52,6 @@ const noPicture = (
  */
 const GLIDE =
   'motion-safe:transition-[translate,scale,opacity] motion-safe:duration-200 motion-safe:ease-[ease]';
-
-/**
- * Кадры записи на её странице: один ряд в сетке карточек, сколько в ней колонок, остальные
- * сосчитаны на последнем. Кадр открывает все поверх страницы, во весь экран, на себе.
- */
-export function Stills(props: {
-  media: Media;
-  id: number;
-  stills: readonly string[];
-}) {
-  const { media, id, stills } = props;
-  const { backend } = useServices();
-  const navigate = useNavigate();
-  const [columns, grid] = useColumns();
-  const row = columns || ROW;
-  if (!stills.length) return null;
-  const of = stills.length;
-  const open = (n: number) =>
-    void navigate({
-      to: '/$media/$id/stills',
-      params: { media, id },
-      search: (s: object) => ({ ...s, n }),
-      ...STAY,
-    });
-  return (
-    <Part name="Кадры">
-      <div ref={grid} className={GRID}>
-        {stills.slice(0, row).map((path, i) => (
-          <button
-            key={path}
-            type="button"
-            aria-label={`Кадр ${i + 1} из ${of}`}
-            onClick={() => open(i + 1)}
-            className="group relative block outline-none"
-          >
-            {/* Как карточка записи. */}
-            <CardFrame className="block">
-              <span className="relative isolate grid aspect-video place-items-center overflow-hidden rounded-xl bg-mauve-900 text-mauve-400">
-                <TmdbImage
-                  src={backend.imageUrl(path, 'w300')}
-                  // w500 — телефону, с запасом в подписи, как у постеров (`Poster`): нужно 522 точки.
-                  srcSet={`${backend.imageUrl(path, 'w300')} 300w, ${backend.imageUrl(path, 'w500')} 540w, ${backend.imageUrl(path, 'w780')} 780w`}
-                  sizes={GRID_SIZES}
-                  fallback={noPicture}
-                  className={cx(
-                    'absolute inset-0 size-full object-cover',
-                    PICTURE,
-                  )}
-                />
-                {/* «+15» на последнем: кадры, которым не хватило места. */}
-                {i === row - 1 && of > row && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 grid place-items-center bg-mauve-950/70 text-xl font-medium text-mauve-50 tv:text-2xl"
-                  >
-                    +{of - row}
-                  </span>
-                )}
-              </span>
-            </CardFrame>
-          </button>
-        ))}
-      </div>
-    </Part>
-  );
-}
 
 /**
  * 30 % экрана сбоку: щелчок там — кадр раньше или позже. На телефоне, и лежащем, вместо этого

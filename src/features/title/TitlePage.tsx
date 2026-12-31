@@ -52,7 +52,6 @@ import { ReviewsButton } from './Reviews';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
 import { Similar } from './Similar';
-import { Stills } from './Stills';
 import { StatusRow } from './StatusRow';
 import { StickyBar } from './StickyBar';
 import { TagMenu } from './TagMenu';
@@ -167,7 +166,7 @@ const ABOUT = cx(
 
 /**
  * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
- * описание с наградами, кадры, создатели, части коллекции, актёры и похожее приходят
+ * описание с наградами, части коллекции, создатели, актёры и похожее приходят
  * вместе с ответом TMDB, до него — скелет. Записи каталога списки и теги ответа не ждут, а без
  * него они есть у любой: фильм всё равно можно сохранить или убрать и вернуть.
  */
@@ -442,7 +441,6 @@ export function TitlePage(props: {
               season={season.n}
             />
           )}
-          <Stills media={media} id={id} stills={data.stills} />
           <CatalogGrid
             name="Все части"
             cards={parts}

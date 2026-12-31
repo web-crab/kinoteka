@@ -173,7 +173,7 @@ it("a director's photo that fails with CORS loads again without it, then gives w
 // копию без заголовка и оставалась без фона.
 it('a backdrop that fails with CORS loads again without it', async () => {
   await renderApp({ path: '/movie/603', images: 'cdn' });
-  await within(win()).findByRole('region', { name: 'Кадры' });
+  await within(win()).findByRole('region', { name: 'О чём' });
   const img = () => win().querySelector('.page-backdrop img');
   const src =
     'https://image.tmdb.org/t/p/w1280/icmmSD4vTTDKOq2vvdulafOGw93.jpg';

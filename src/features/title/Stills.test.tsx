@@ -12,40 +12,12 @@ import {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const frames = () => screen.findByRole('region', { name: 'Кадры' });
 const viewer = () => screen.findByRole('dialog', { name: 'Кадры' });
 /** Адрес без базы и шаг истории, на котором он стоит. */
 const at = (router: AppRouter) => ({
   path: router.state.location.pathname,
   search: router.state.location.search,
   step: router.state.location.state.__TSR_index,
-});
-
-it('a frame opens over the page, the whole screen, a step of history; «Закрыть» is a step back', async () => {
-  const { user, router } = await renderApp({
-    path: '/movie/603',
-    beneath: ['/'],
-    images: 'cdn',
-  });
-  await user.click(
-    within(await frames()).getByRole('button', { name: 'Кадр 3 из 19' }),
-  );
-  const v = await viewer();
-  expect(at(router)).toMatchObject({
-    path: '/movie/603/stills',
-    search: { n: 3 },
-    step: 2,
-  });
-  expect(within(v).getByText('3 / 19')).toBeVisible();
-
-  await user.click(within(v).getByRole('button', { name: 'Закрыть' }));
-  await waitFor(() =>
-    expect(at(router)).toMatchObject({ path: '/movie/603', step: 1 }),
-  );
-  expect(screen.queryByRole('dialog', { name: 'Кадры' })).toBeNull();
-  expect(screen.getByRole('main', { name: 'Матрица' })).toBeVisible();
-  // Назад по истории, а не новый шаг.
-  expect(router.history.length).toBe(3);
 });
 
 const poster = () =>
@@ -241,13 +213,9 @@ const thumbOf = (v: HTMLElement, n: number) =>
 
 it('the open frame has the focus from the start, and takes it back when the button at the edge goes', async () => {
   const { user } = await renderApp({
-    path: '/movie/603',
-    beneath: ['/'],
+    path: '/movie/603/stills?n=2',
     images: 'cdn',
   });
-  await user.click(
-    within(await frames()).getByRole('button', { name: 'Кадр 2 из 19' }),
-  );
   const v = await viewer();
   expect(thumbOf(v, 2)).toHaveFocus();
   // У первого кадра предыдущего нет: нажатая кнопка исчезает вместе с фокусом.

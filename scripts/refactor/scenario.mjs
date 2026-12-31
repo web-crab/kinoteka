@@ -353,17 +353,11 @@ const FILM_STEPS = [
     ({ page }) => page.locator('[data-menu] [aria-pressed]').first().click(),
   ],
   [
-    'фильм: открыть кадры',
+    'фильм: открыть рецензии',
     async ({ page }) => {
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: /^Кадр 1 из/ }).click();
+      await page.getByRole('button', { name: 'Рецензии' }).click();
     },
-  ],
-  ['фильм: следующий кадр', ({ page }) => page.keyboard.press('ArrowRight')],
-  ['фильм: закрыть кадры', ({ page }) => page.keyboard.press('Escape')],
-  [
-    'фильм: открыть рецензии',
-    ({ page }) => page.getByRole('button', { name: 'Рецензии' }).click(),
   ],
   [
     'фильм: рецензия дальше',

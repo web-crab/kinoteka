@@ -123,8 +123,8 @@ it('«Ещё» gives way to what it brought: the focus goes on from the first ne
 
 it('without a key there is no button', async () => {
   await renderApp({ path: '/movie/603' });
-  // Кадры приходят тем же ответом, что и номер IMDb: дальше кнопке ждать нечего.
-  await screen.findByRole('button', { name: 'Трейлер' });
+  // Описание приходит тем же ответом, что и номер IMDb: дальше кнопке ждать нечего.
+  await screen.findByRole('region', { name: 'О чём' });
   expect(screen.queryByRole('button', { name: 'Рецензии' })).toBeNull();
 });
 

@@ -49,16 +49,16 @@ test('a direct link to /kinoteka/movie/603 survives a reload', async ({
   const sheet = page.getByRole('main');
   const title = sheet.getByRole('heading', { name: 'Матрица', exact: true });
   await expect(title).toBeVisible();
-  // Постер в шапке — как карточка сетки под ним: в столбце первого кадра
-  // и той же ширины.
+  // Постер в шапке — как карточка сетки под ним: в столбце первой
+  // части и той же ширины.
   const poster = (await sheet.getByTestId('title-poster').boundingBox())!;
-  const frame = (await sheet
-    .getByRole('region', { name: 'Кадры' })
-    .getByRole('button')
+  const part = (await sheet
+    .getByRole('region', { name: 'Все части' })
+    .locator('img')
     .first()
     .boundingBox())!;
-  expect(poster.x).toBeCloseTo(frame.x, 0);
-  expect(poster.width).toBeCloseTo(frame.width, 0);
+  expect(poster.x).toBeCloseTo(part.x, 0);
+  expect(poster.width).toBeCloseTo(part.width, 0);
   await page.reload();
   await expect(title).toBeVisible();
   // Домой с прямой ссылки ведёт логотип колонки.
