@@ -122,8 +122,8 @@ it('clicking a card opens /kinoteka/movie/603 with the item in history.state', a
   });
 });
 
-// Другой дороги в настройки на экране нет: тост, который туда зовёт, ведёт сам.
-it('a toast that sends to the settings has a way there', async () => {
+// Другой дороги в настройки на экране нет: плашка об отказе ведёт сама, а в них её уже нет.
+it('a refused key: the notice leads to the settings', async () => {
   const { user, router, services, backend } = await renderApp();
   vi.spyOn(backend.github(TEST_CFG)!, 'pull').mockRejectedValue(
     new GithubError(401, 'GitHub не принял токен'),
@@ -131,7 +131,7 @@ it('a toast that sends to the settings has a way there', async () => {
   act(() => services.catalog.change(createTag('новый'), '+#новый'));
   await user.click(await screen.findByRole('link', { name: 'Настройки' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
-  expect(services.toasts.get()?.done).toBe(true);
+  expect(screen.queryByText('Кинотека не пускает')).toBeNull();
 });
 
 it('the search is a place like a list: no list and no tag is current', async () => {

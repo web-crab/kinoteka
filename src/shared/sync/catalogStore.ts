@@ -2,6 +2,7 @@ import { fix, keepSame } from '../domain/catalog';
 import type { Catalog, Recipe } from '../domain/types';
 import { changesOf, replay, same } from '../domain/replay';
 import { GithubError, type GithubClient } from '../github/client';
+import { isRefusal } from '../keys';
 import type { Kv } from '../storage/kv';
 import { createStore } from '../store/store';
 import { createUnsent } from './unsent';
@@ -12,6 +13,8 @@ export interface CatalogState {
   unsaved: number;
   /** Чьи записи были в каталоге, когда он первый раз пришёл с GitHub; нет — ещё не пришёл. */
   firstIds?: ReadonlySet<string>;
+  /** GitHub не пускает с этим ключом: держится, пока не впустит или ключ не сменят. */
+  refused?: true;
 }
 
 export interface CatalogStore {
@@ -23,8 +26,11 @@ export interface CatalogStore {
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
-  /** Отправляет несохранённые правки ещё раз, по порядку. */
-  retry(): void;
+  /**
+   * Отправляет несохранённые правки ещё раз, по порядку; готово, когда очередь пуста. До ответа
+   * они всё ещё `unsaved`.
+   */
+  retry(): Promise<void>;
   setRemote(remote: GithubClient | null): void;
   /** Пустой каталог, на диске тоже. */
   reset(): void;
@@ -49,14 +55,9 @@ interface Pending {
   started: number;
 }
 
-const REFUSED = 'Кинотека не пускает. Загляните в настройки';
-const NOT_SAVED = 'Ничего не пропало, попробуйте ещё раз';
 const ATTEMPTS = 4;
 
 /** Слова о сбое говорят, что делать, а не что сломалось: коды видны в запросах браузера. */
-const refused = (e: unknown) =>
-  // 404 — тоже отказ: так GitHub отвечает ключу, которому репозиторий не виден.
-  e instanceof GithubError && [401, 403, 404].includes(e.status);
 const notPulled = (e: unknown) =>
   e instanceof GithubError && e.status === 0
     ? 'Интернет пропал'
@@ -70,8 +71,7 @@ const notPulled = (e: unknown) =>
  */
 export function createCatalogStore(opts: {
   kv: Kv;
-  /** `settings`: дело в ключах, и словам нужна дорога в настройки. */
-  notify: (text: string, settings?: boolean) => void;
+  notify: (text: string) => void;
 }): CatalogStore {
   const { kv, notify } = opts;
   // Каждая правка лежит и на диске, пока GitHub её не примет: сайт, закрытый раньше ответа,
@@ -89,6 +89,7 @@ export function createCatalogStore(opts: {
   let kept = base;
   let baseSha = typeof savedSha === 'string' ? savedSha : null;
   let firstIds: ReadonlySet<string> | undefined;
+  let refused: true | undefined;
   let remote: GithubClient | null = null;
   // По порядку; если есть застрявшие, то застряли все.
   let pending: Pending[] = [];
@@ -97,9 +98,6 @@ export function createCatalogStore(opts: {
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
 
-  /** Почему не вышло: ключ не пускает или `otherwise`. */
-  const tell = (e: unknown, otherwise: string) =>
-    refused(e) ? notify(REFUSED, true) : notify(otherwise);
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
     for (const p of pending) p.recipe(c);
@@ -107,8 +105,7 @@ export function createCatalogStore(opts: {
   };
   const stalled = () => pending.filter((p) => !p.client);
   const saving = () => pending.some((p) => p.client);
-  const commit = (catalog: Catalog) => {
-    const unsaved = stalled().length;
+  const commit = (catalog: Catalog, unsaved = stalled().length) => {
     // Правки лежат на диске отдельно (`unsent`), каталог там — без них.
     if (base !== kept && kv.set('data', base)) {
       kept = base;
@@ -118,9 +115,10 @@ export function createCatalogStore(opts: {
       const next = keepSame(s.catalog, catalog);
       return next === s.catalog &&
         unsaved === s.unsaved &&
-        firstIds === s.firstIds
+        firstIds === s.firstIds &&
+        refused === s.refused
         ? s
-        : { catalog: next, unsaved, firstIds };
+        : { catalog: next, unsaved, firstIds, refused };
     });
   };
   /** Свежая копия с GitHub: поверх неё лягут несохранённые правки. */
@@ -128,6 +126,8 @@ export function createCatalogStore(opts: {
     base = pulled.catalog;
     baseSha = pulled.sha;
     firstIds ??= new Set(base.items.map((i) => i.id));
+    // Прочесть дали, а правки лежат: бывает и ключ только на чтение.
+    if (!stalled().length) refused = undefined;
   };
   const enqueue = (job: () => Promise<void>) => {
     const run = queue.then(job);
@@ -170,9 +170,16 @@ export function createCatalogStore(opts: {
       took(pulled ?? { catalog: base, sha: baseSha });
       commit(withPending(base));
     } catch (e) {
-      if (!quiet) tell(e, notPulled(e));
+      if (started !== epoch) return;
+      if (isRefusal(e)) {
+        refused = true;
+        commit(store.get().catalog);
+      } else if (!quiet) notify(notPulled(e));
     }
   }
+
+  /** Сколько ещё не дошло из тех, что шлют повторно: до ответа они не сохранены. */
+  const left = () => Math.min(store.get().unsaved, pending.length);
 
   async function save(entry: Pending, client: GithubClient) {
     const { started } = entry;
@@ -182,7 +189,7 @@ export function createCatalogStore(opts: {
       if (started === epoch) {
         took(pulled);
         // При открытии каталог нужен на экране сразу, а не после отправки: его ждёт загрузка.
-        if (!store.get().firstIds) commit(withPending(base));
+        if (!store.get().firstIds) commit(withPending(base), left());
       }
       const fresh = structuredClone(pulled.catalog);
       // На диске её больше нет — отправила другая вкладка, и поверх уже могла лечь правка новее.
@@ -199,7 +206,7 @@ export function createCatalogStore(opts: {
         if (started === epoch) {
           base = fresh;
           baseSha = sha;
-          commit(withPending(base));
+          commit(withPending(base), left());
         }
         return;
       } catch (e) {
@@ -226,12 +233,12 @@ export function createCatalogStore(opts: {
         }
         // Тем временем вышли: хранить нечего.
         const kept = pending.includes(entry);
+        if (entry.started === epoch && isRefusal(e)) refused = true;
         for (const p of pending) p.client = null;
         draining = false;
         if (entry.started === epoch) commit(withPending(base));
         else store.set((s) => ({ ...s, unsaved: stalled().length }));
         if (!kept) return;
-        tell(e, NOT_SAVED);
         // Что сейчас на GitHub — под несохранённые правки; без сети спрашивать незачем.
         if (!(e instanceof GithubError && e.status === 0)) await pull(true);
         return;
@@ -257,11 +264,26 @@ export function createCatalogStore(opts: {
 
   const retry = () => {
     const client = remote;
-    if (!client || !stalled().length) return;
-    revive(client);
-    commit(store.get().catalog);
-    send();
+    if (client && stalled().length) {
+      revive(client);
+      send();
+    }
+    return idle();
   };
+
+  /** То же без нажатия: пока не сорвалось снова, говорить не о чем. */
+  const resend = () => {
+    void retry();
+    commit(store.get().catalog);
+  };
+
+  async function idle() {
+    let current: Promise<void>;
+    do {
+      current = queue;
+      await current;
+    } while (current !== queue);
+  }
 
   // Несохранённое в прошлый раз — на экране с первого кадра; отправит его setRemote().
   adopt();
@@ -294,7 +316,7 @@ export function createCatalogStore(opts: {
 
     refresh() {
       // Соседнюю вкладку могли закрыть раньше, чем ответил GitHub: её правки дошлёт эта.
-      if (remote && adopt()) retry();
+      if (remote && adopt()) resend();
       return enqueue(() => pull());
     },
 
@@ -303,7 +325,9 @@ export function createCatalogStore(opts: {
     setRemote(next) {
       remote = next;
       epoch++;
-      retry();
+      // Пустит ли новый ключ, ещё неизвестно.
+      refused = undefined;
+      resend();
     },
 
     reset() {
@@ -313,17 +337,12 @@ export function createCatalogStore(opts: {
       base = fix({});
       baseSha = null;
       firstIds = undefined;
+      refused = undefined;
       commit(base);
     },
 
     busy: saving,
 
-    async idle() {
-      let current: Promise<void>;
-      do {
-        current = queue;
-        await current;
-      } while (current !== queue);
-    },
+    idle,
   };
 }

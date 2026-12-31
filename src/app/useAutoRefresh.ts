@@ -2,15 +2,15 @@ import { useEffect } from 'react';
 import { useServices } from './context';
 
 /**
- * Pulls the catalog when the tab becomes visible or the network returns, unless saving;
- * with unsaved changes, sends them again instead (their save pulls too).
+ * Берёт каталог заново, когда вернулись во вкладку или появилась сеть, если ничего не
+ * сохраняется; есть неотправленные правки — вместо этого шлёт их (за копией ходит и сохранение).
  */
 export function useAutoRefresh(): void {
   const { catalog } = useServices();
   useEffect(() => {
     const refresh = () => {
       if (catalog.busy()) return;
-      if (catalog.get().unsaved) catalog.retry();
+      if (catalog.get().unsaved) void catalog.retry();
       else void catalog.refresh();
     };
     const onVisibility = () => {

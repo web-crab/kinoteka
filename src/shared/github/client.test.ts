@@ -70,12 +70,9 @@ describe('pull', () => {
     await expect(gh.pull('s1')).resolves.toBeNull();
   });
 
-  it('returns an empty catalog on 404', async () => {
+  it('404 (no such repo, or it is closed to the key) is an error, not an empty catalog', async () => {
     const { gh } = setup(json({ message: 'Not Found' }, 404));
-    await expect(gh.pull()).resolves.toEqual({
-      catalog: { items: [], tags: [] },
-      sha: null,
-    });
+    await expect(gh.pull()).rejects.toMatchObject({ status: 404 });
   });
 
   it('rejects 401 with «GitHub не принял токен» and other errors with the status', async () => {

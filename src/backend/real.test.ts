@@ -48,7 +48,7 @@ describe('real backend', () => {
   it('makes clients from the config, with the default data repo', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
-      .mockResolvedValue(json({ message: 'Not Found' }, 404));
+      .mockResolvedValue(json({ sha: 's', encoding: 'base64' }));
     const real = createRealBackend({ fetch });
     expect(real.github({ tmdb: 'k', gh: '', repo: 'a/b' })).toBeNull();
     expect(real.tmdb({ tmdb: '', gh: 't', repo: 'a/b' })).toBeNull();

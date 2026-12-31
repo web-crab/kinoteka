@@ -15,7 +15,7 @@ class FakeRemote implements GithubClient {
   sha: string | null;
   version = 1;
   pulls = 0;
-  /** Pulls that brought the file: its sha was not the one known. */
+  /** Чтения, которые принесли файл: его sha не был известен. */
   reads = 0;
   pushes: { catalog: Catalog; sha: string | null; message: string }[] = [];
   pullErrors: unknown[] = [];
@@ -36,11 +36,11 @@ class FakeRemote implements GithubClient {
 
   /** Память и follow.json хранилище каталога не читает. */
   async imdb() {
-    return null;
+    return { sha: '', text: null };
   }
 
   async follow() {
-    return null;
+    return { sha: '', text: null };
   }
 
   async pull(known?: string | null): Promise<Pulled | null> {
@@ -198,7 +198,7 @@ describe('change', () => {
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
     expect(remote.pushes).toHaveLength(4);
-    expect(notes).toEqual(['Ничего не пропало, попробуйте ещё раз']);
+    expect(notes).toEqual([]);
     expect(store.get().unsaved).toBe(1);
   });
 
@@ -216,7 +216,7 @@ describe('change', () => {
       'пересмотреть',
     ]);
     // Ни кода, ни имени службы: человеку они ни к чему.
-    expect(notes).toEqual(['Ничего не пропало, попробуйте ещё раз']);
+    expect(notes).toEqual([]);
   });
 
   it('without network the changes queued behind a failed one wait with it, unasked', async () => {
@@ -240,10 +240,10 @@ describe('change', () => {
     store.change(setStatus(matrix(), 'later', 'film', now), 'первая');
     store.change(setStatus(matrix(), 'dropped', 'film', now), 'вторая');
     await store.idle();
-    store.retry();
-    expect(store.get().unsaved).toBe(0);
+    const sent = store.retry();
     expect(store.busy()).toBe(true);
-    await store.idle();
+    await sent;
+    expect(store.get().unsaved).toBe(0);
     expect(remote.pushes.map((p) => p.message)).toEqual(['первая', 'вторая']);
     expect(statusOf(remote.catalog, 'movie:603')).toBe('dropped');
     expect(store.get().catalog).toEqual(remote.catalog);
@@ -265,6 +265,31 @@ describe('change', () => {
     await store.idle();
     expect(remote.pushes).toHaveLength(1);
     expect(store.get().unsaved).toBe(0);
+  });
+
+  it('the change counts as unsaved while it is sent again: its plate does not blink', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'a'), 'm1');
+    await store.idle();
+    const sent = store.retry();
+    expect(store.get().unsaved).toBe(1);
+    await sent;
+    expect(store.get().unsaved).toBe(0);
+  });
+
+  it('several changes sent again: the plate stays till the last one is through', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pullErrors = [new GithubError(0, 'Нет связи с GitHub')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'a'), 'm1');
+    store.change(addTag('movie:603', 'b'), 'm2');
+    await store.idle();
+    const seen: number[] = [];
+    store.subscribe(() => seen.push(store.get().unsaved));
+    await store.retry();
+    expect(seen).toEqual([2, 1, 0]);
   });
 
   it('a new change after a failure goes behind the unsaved ones and takes them along', async () => {
@@ -319,7 +344,7 @@ describe('change', () => {
     expect(remote.pushes).toHaveLength(0);
   });
 
-  it('stops on other errors, notifies and refreshes', async () => {
+  it('a refusal stops the queue, stays known and refreshes', async () => {
     const elsewhere = catalog();
     elsewhere.items = elsewhere.items.slice(0, 2);
     const remote = new FakeRemote(elsewhere, 's1');
@@ -327,14 +352,15 @@ describe('change', () => {
     const { store, kv, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
-    expect(notes).toEqual(['Кинотека не пускает. Загляните в настройки']);
+    expect(notes).toEqual([]);
+    expect(store.get().refused).toBe(true);
     expect(remote.pushes).toHaveLength(0);
     expect(store.get().catalog.items).toHaveLength(2);
     expect(kv.get('sha', null)).toBe('s1');
     expect(store.get().unsaved).toBe(1);
   });
 
-  it('GitHub fails twice, at the save and at the copy after it: the word that nothing is lost stays', async () => {
+  it('GitHub fails twice, at the save and at the copy after it: the plate says it, no toast over it', async () => {
     const remote = new FakeRemote(catalog(), 's1');
     const down = () => new GithubError(502, 'GitHub: ошибка 502');
     remote.pushErrors = [down()];
@@ -342,7 +368,7 @@ describe('change', () => {
     const { store, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
-    expect(notes).toEqual(['Ничего не пропало, попробуйте ещё раз']);
+    expect(notes).toEqual([]);
   });
 
   it('a key that does not see the repository (404) is a refusal: the way out is the settings', async () => {
@@ -351,7 +377,35 @@ describe('change', () => {
     const { store, notes } = setup({ saved: catalog(), remote });
     store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
     await store.idle();
-    expect(notes).toEqual(['Кинотека не пускает. Загляните в настройки']);
+    expect(notes).toEqual([]);
+    expect(store.get().refused).toBe(true);
+  });
+
+  it('a refusal is known till GitHub lets in again: a new key, or the same one after all', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    const no = () => new GithubError(401, 'Bad credentials');
+    remote.pullErrors = [no()];
+    const { store, notes } = setup({ saved: catalog(), remote });
+    await store.refresh();
+    expect(store.get().refused).toBe(true);
+    await store.refresh();
+    expect(store.get().refused).toBeUndefined();
+    remote.pullErrors = [no()];
+    await store.refresh();
+    store.setRemote(new FakeRemote(catalog(), 's1'));
+    expect(store.get().refused).toBeUndefined();
+    expect(notes).toEqual([]);
+  });
+
+  it('a key that reads but does not write: still refused after the copy came', async () => {
+    const remote = new FakeRemote(catalog(), 's1');
+    remote.pushErrors = [new GithubError(403, 'Resource not accessible')];
+    const { store } = setup({ saved: catalog(), remote });
+    store.change(addTag('movie:603', 'новый'), '+#новый: Матрица');
+    await store.idle();
+    await store.refresh();
+    expect(store.get().refused).toBe(true);
+    expect(store.get().unsaved).toBe(1);
   });
 
   it('serializes changes: the second push is based on the result of the first', async () => {
@@ -653,7 +707,7 @@ describe('reopened', () => {
     await still.idle();
     expect(statusOf(still.get().catalog, 'movie:603')).toBe('dropped');
     expect(still.get().unsaved).toBe(2);
-    expect(notes).toEqual(['Ничего не пропало, попробуйте ещё раз']);
+    expect(notes).toEqual([]);
 
     const { store } = reopen(kv, remote);
     await store.idle();

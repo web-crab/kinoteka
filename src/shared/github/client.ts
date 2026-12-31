@@ -109,7 +109,6 @@ export function createGithubClient(opts: {
       // Копию из кэша браузер каждый раз сверяет с GitHub (ETag): тот же файл — 304 без
       // содержимого, а не 200 КБ.
       const r = await request(url, { headers: headers(), cache: 'no-cache' });
-      if (r.status === 404) return { catalog: fix({}), sha: null };
       if (!r.ok) throw fail(r.status);
       const file = (await r.json()) as ContentsFile;
       if (known && file.sha === known) return null;

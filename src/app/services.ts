@@ -129,7 +129,7 @@ export function createServices(
   const catalog = createCatalogStore({
     kv,
     // Каталог говорит только о сбоях: о том, что вышло, видно и так.
-    notify: (text, settings) => notify(text, { settings, mark: 'trouble' }),
+    notify: (text) => notify(text, { mark: 'trouble' }),
   });
   let remoteKey: string | null = null;
   const syncRemote = () => {
