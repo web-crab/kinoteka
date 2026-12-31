@@ -337,7 +337,7 @@ it('mapCollection sorts the parts by date', () => {
   const parts = mapCollection(
     structuredClone(collectionFixture) as TmdbCollection,
   );
-  expect(parts.map((p) => p.id)).toEqual([
+  expect(parts.map((p) => p.item.id)).toEqual([
     'movie:603',
     'movie:604',
     'movie:605',

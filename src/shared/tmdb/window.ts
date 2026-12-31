@@ -4,6 +4,7 @@ import { datesOf, type Dates } from '../follow/news';
 import { DIRECTING } from './jobs';
 import {
   isMedia,
+  roleOf,
   sexOf,
   toItem,
   toSuggestion,
@@ -30,6 +31,12 @@ export interface Episode {
   date: string;
   /** Последняя в своём сезоне. */
   finale?: true;
+}
+
+/** Фильм коллекции и день его премьеры, «2027-12-17»; '' — дня нет. */
+export interface Part {
+  item: Item;
+  day: string;
 }
 
 /** Сезон сериала, каким его показывает постер в окне. */
@@ -85,7 +92,7 @@ export interface TitleWindow {
   recommendationPages: number;
   collection: { id: number; name: string } | null;
   /** Фильмы коллекции по датам, открытый тоже; [] — коллекции нет. */
-  parts: Item[];
+  parts: Part[];
   /** Коллекция или сезон не пришли: при следующем открытии окно спросят снова. */
   incomplete?: true;
   /** Описание по-русски, а нет его — по-английски; '' — у TMDB нет никакого. */
@@ -261,7 +268,7 @@ export interface SeasonWindow {
 export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
   return {
     overview: (raw.overview ?? '').trim(),
-    cast: (raw.credits?.cast ?? []).map((p) => ref(p, p.character || '')),
+    cast: (raw.credits?.cast ?? []).map((p) => ref(p, roleOf(p.character))),
     writers: seasonWriters(raw).map((w) => maker(w, w.role)),
   };
 }
@@ -340,7 +347,7 @@ export function mapTitleWindow(
     heads,
     cast: (raw.credits?.cast ?? [])
       .slice(0, 14)
-      .map((p) => ref(p, p.character || '')),
+      .map((p) => ref(p, roleOf(p.character))),
     recommendations,
     recommendationPages: raw.recommendations?.total_pages ?? 1,
     collection: collection
@@ -359,8 +366,8 @@ export function mapTitleWindow(
 const dateOf = (x: TmdbListItem) => x.release_date || '9999';
 
 /** Фильмы коллекции, первый — первым. */
-export function mapCollection(raw: TmdbCollection): Item[] {
+export function mapCollection(raw: TmdbCollection): Part[] {
   return [...(raw.parts ?? [])]
     .sort((a, b) => dateOf(a).localeCompare(dateOf(b)))
-    .map((x) => toItem(x, 'movie'));
+    .map((x) => ({ item: toItem(x, 'movie'), day: x.release_date ?? '' }));
 }

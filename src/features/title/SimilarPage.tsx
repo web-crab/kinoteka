@@ -25,6 +25,7 @@ import { TabTitle } from '../../shared/ui/TabTitle';
 import { WindowTrouble } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { CHIPS_GAP, CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
+import { MoreButton } from '../catalog/MoreButton';
 import { cx } from '../../shared/lib/cx';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { SimilarLead } from './SimilarLead';
@@ -41,7 +42,7 @@ function Heading({ base }: { base: Item | undefined }) {
         ref={ref}
       />
       {base && (
-        <p className="m-0 max-w-full text-base leading-snug font-medium text-mauve-400 tv:text-xl">
+        <p className="max-w-full text-base leading-snug font-medium text-mauve-400 tv:text-xl">
           на {KIND_NAMES[base.kind].toLowerCase()}{' '}
           <TitleLink
             title={base}
@@ -60,7 +61,7 @@ function Heading({ base }: { base: Item | undefined }) {
 /** Баннер, фильтры с порядком и карточки. */
 function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   const { page, kind } = props;
-  const { lead, cards, error } = props.list;
+  const { lead, cards } = props.list;
   const refine = refineFor(page.search, kind);
   const order = orderOf(page.search);
   return (
@@ -86,7 +87,7 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
           refine={refine}
           searchOf={(next) => refineSearch(next, order)}
           nav={STAY}
-          className="max-lg:flex-none max-lg:flex-nowrap lg:min-w-0"
+          className="max-lg:flex-none max-lg:flex-nowrap"
         />
       </div>
       <CatalogGrid
@@ -94,11 +95,6 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
         long
         dimSeen
       />
-      {error && (
-        <p className={`${NOTE} mt-8 text-center`}>
-          Остальные похожие задерживаются
-        </p>
-      )}
     </>
   );
 }
@@ -107,16 +103,24 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
 function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
   const list = useSimilarList(props.data);
   if (list.pending) return null;
-  if (!list.lead && !list.cards.length) {
-    return (
-      <p className={NOTE}>
-        {list.error
-          ? 'Похожие задерживаются. Загляните чуть позже'
-          : 'Таких больше нет'}
-      </p>
-    );
-  }
-  return <List page={props.page} kind={props.kind} list={list} />;
+  const empty = !list.lead && !list.cards.length;
+  return (
+    <>
+      {!empty && <List page={props.page} kind={props.kind} list={list} />}
+      {list.failed ? (
+        <MoreButton
+          busy={list.busy}
+          failed={
+            empty ? 'Похожие задерживаются' : 'Остальные похожие задерживаются'
+          }
+          onClick={list.retry}
+          apart={!empty}
+        />
+      ) : (
+        empty && <p className={NOTE}>Таких больше нет</p>
+      )}
+    </>
+  );
 }
 
 /**

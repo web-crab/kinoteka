@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import movie603 from '../../backend/fixtures/tmdb/movie-603.json';
 import search from '../../backend/fixtures/tmdb/search.json';
-import { isActing, searchResults, sexOf, toItem } from './map';
+import { isActing, searchResults, sexOf, toItem, roleOf } from './map';
 
 const searchItems = (r: Parameters<typeof searchResults>[0]) =>
   searchResults(r).items;
@@ -144,4 +144,16 @@ describe('no TMDB score', () => {
     expect(item).not.toHaveProperty('rating');
     expect(item).not.toHaveProperty('popularity');
   });
+});
+
+it.each([
+  ['Woody (voice)', 'Woody'],
+  ['Woody (Voice) / Narrator (voice, uncredited)', 'Woody / Narrator'],
+  ['孙悟空（配音）', '孙悟空'],
+  ['Simba (young) (singing voice)', 'Simba'],
+  ['Various (uncredited', 'Various'],
+  ['(voices)', ''],
+  [undefined, ''],
+])('the role %s: without the brackets', (character, role) => {
+  expect(roleOf(character)).toBe(role);
 });

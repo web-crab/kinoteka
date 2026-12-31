@@ -102,7 +102,14 @@ export const TitleCard = memo(function TitleCard(props: {
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
         <span title={item.title} className={cx(CARD_NAME, faded)}>
-          {item.title}
+          {card.part && card.part !== item.title ? (
+            <>
+              <span className="sr-only">{item.title}</span>
+              <span aria-hidden="true">{card.part}</span>
+            </>
+          ) : (
+            item.title
+          )}
         </span>{' '}
         <span className={cx(card.news && 'font-medium', YEARS, faded)}>
           {/* Коралловая — новость, которую ещё не видели; чтению с экрана это говорит слово. */}
@@ -115,17 +122,19 @@ export const TitleCard = memo(function TitleCard(props: {
             card.news?.line || card.line
           )}
         </span>{' '}
-        <span
-          className={cx(card.ago && 'first-letter:uppercase', GENRES, faded)}
-        >
-          {card.ago ? (
-            <Ago>{card.ago}</Ago>
-          ) : card.when === undefined ? (
-            card.genreLine
-          ) : (
-            <span className="text-mauve-200">{card.when}</span>
-          )}
-        </span>{' '}
+        {card.part === undefined && (
+          <span
+            className={cx(card.ago && 'first-letter:uppercase', GENRES, faded)}
+          >
+            {card.ago ? (
+              <Ago>{card.ago}</Ago>
+            ) : card.when === undefined ? (
+              card.genreLine
+            ) : (
+              <span className="text-mauve-200">{card.when}</span>
+            )}
+          </span>
+        )}{' '}
         {/* На экране первый, для программы чтения с экрана последний: название раньше оценки. */}
         <CardFrame
           className="-order-1"
