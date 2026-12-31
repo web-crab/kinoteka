@@ -23,9 +23,8 @@ const NOTHING: Read<FollowFile> = { value: null, confirmed: true };
 
 /**
  * Копия на устройстве; не чаще раза в шесть часов у GitHub спрашивается sha, а сам файл приходит,
- * только когда изменился. Без файла в репозитории (задача ещё не поставлена) или с файлом другой
- * версии — ничего. GitHub не ответил: есть копия — она, но ненадолго; нет — ошибка, чтобы запрос
- * повторился, а не считался шесть часов ответом «файла нет».
+ * только когда изменился. С файлом другой версии — ничего. GitHub не ответил: есть копия — она, но
+ * ненадолго; нет — ошибка, чтобы запрос повторился.
  */
 export function followOptions(
   github: GithubClient | null,
@@ -61,9 +60,7 @@ export function useFollowFile(): FollowState {
   const { followDisk } = useServices();
   const { repo } = useCfg();
   const github = useGithub();
-  const { data, isFetched } = useQuery(
-    followOptions(github, followDisk, repo),
-  );
+  const { data, isFetched } = useQuery(followOptions(github, followDisk, repo));
   // Не `isPending`: после сбоя повтор начинал бы ожидание заново, и карусель пропадала бы.
   return { file: data ?? null, settled: isFetched };
 }

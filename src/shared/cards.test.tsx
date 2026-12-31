@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
@@ -9,6 +9,7 @@ import { useCards, useTitleCard, useTop } from './cards';
 import { fix } from './domain/catalog';
 import type { Catalog, Cfg, Item } from './domain/types';
 import type { News } from './follow/news';
+import { useMemoryTrouble } from './memory/queries';
 
 // Что на карточке, проверяет `toCard` (domain/card.test.ts); здесь — откуда берут это хуки.
 function setup(
@@ -37,7 +38,7 @@ function setup(
       </QueryClientProvider>
     </ServicesProvider>
   );
-  return { wrapper, tmdbAsked, follow };
+  return { wrapper, github, tmdbAsked, follow };
 }
 
 const record = (tmdb: number, over: Partial<Item> = {}): Item => ({
@@ -82,21 +83,29 @@ it('useCards without a memory: ready, no score at all', async () => {
 it('useTop: the top by places, its cards numbered in it, own titles with their lists; nobody asked', async () => {
   const { wrapper, tmdbAsked } = setup();
   const { result } = renderHook(() => useTop('cartoon'), { wrapper });
-  // Память ещё читается: не «Топ ещё собирается».
-  expect(result.current).toMatchObject({ items: [], missing: false });
   await waitFor(() => expect(result.current.items).toHaveLength(250));
   const { items, cardOf } = result.current;
   expect(items[10]!.id).toBe('movie:129');
   expect(cardOf(items[10]!)).toMatchObject({ top: 11, status: 'later' });
-  expect(result.current.missing).toBe(false);
   expect(tmdbAsked).not.toHaveBeenCalled();
 });
 
-it('useTop without a memory: no cards, missing', async () => {
-  const { wrapper } = setup({ gh: '' });
-  const { result } = renderHook(() => useTop('all'), { wrapper });
-  await waitFor(() => expect(result.current.missing).toBe(true));
-  expect(result.current.items).toEqual([]);
+it('a new device, and GitHub did not answer: the top is late, «Ещё раз» brings it', async () => {
+  const { wrapper, github } = setup();
+  vi.spyOn(github!, 'imdb').mockRejectedValueOnce(
+    new Error('Нет связи с GitHub'),
+  );
+  const { result } = renderHook(
+    () => ({ top: useTop('all'), trouble: useMemoryTrouble() }),
+    { wrapper },
+  );
+  // Память ещё читается: говорить не о чем.
+  expect(result.current.trouble).toBeNull();
+  await waitFor(() => expect(result.current.trouble?.busy).toBe(false));
+  expect(result.current.top.items).toEqual([]);
+  act(() => result.current.trouble!.retry());
+  await waitFor(() => expect(result.current.top.items).toHaveLength(250));
+  expect(result.current.trouble).toBeNull();
 });
 
 it("useTitleCard: the window's card with its Emmys; none without a record", async () => {

@@ -14,18 +14,13 @@ const TITLES: Record<string, News> = {
   'movie:157336': { later: { kind: 'film' }, unreleased: true },
 };
 
-/** `titles` null: файла в репозитории нет. */
-function setup(titles: Record<string, News> | null = TITLES) {
+function setup(titles: Record<string, News> = TITLES) {
   const { backend, services } = createTestServices();
   const github = backend.github(services.config.get())!;
-  const asked = vi.spyOn(github, 'follow').mockImplementation(async () =>
-    titles
-      ? {
-          sha: 's',
-          text: JSON.stringify({ v: 1, titles }),
-        }
-      : null,
-  );
+  const asked = vi.spyOn(github, 'follow').mockImplementation(async () => ({
+    sha: 's',
+    text: JSON.stringify({ v: 1, titles }),
+  }));
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
@@ -101,13 +96,6 @@ describe('useFollowing', () => {
     const { result } = setup({ 'tv:94605': { status: 'Returning Series' } });
     await waitFor(() => expect(result.current.settled).toBe(true));
     expect(result.current.list).toEqual([]);
-  });
-
-  it('no file: nothing, settled', async () => {
-    const { result } = setup(null);
-    await waitFor(() => expect(result.current.settled).toBe(true));
-    expect(result.current).toMatchObject({ list: [], fresh: 0 });
-    expect(result.current.unreleased.size).toBe(0);
   });
 
   it('a title not in the catalog is not followed, whatever the file still says', async () => {

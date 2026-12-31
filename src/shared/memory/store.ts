@@ -1,4 +1,5 @@
 import { del, get, set } from 'idb-keyval';
+import type { FileAnswer } from '../github/client';
 import { isDeviceMemory, type DeviceMemory } from './memory';
 
 /** Файл репозитория с данными, как его хранит устройство. */
@@ -72,15 +73,13 @@ export interface Read<T> {
 /**
  * Файл репозитория с данными через копию на устройстве. Копия моложе `maxAge` годится сразу;
  * иначе `ask` спрашивается с её sha, а сам файл приходит, только когда изменился. Без сети —
- * копия, а без неё ошибка; нет файла — ничего, и копия выбрасывается. `parse` получает
- * разобранный JSON; текст, который не разобрать, — тоже ничего.
+ * копия, а без неё ошибка. `parse` получает разобранный JSON; текст, который не разобрать, —
+ * ничего.
  */
 export async function readThrough<T>(
   disk: FileDisk<SavedText>,
   maxAge: number,
-  ask: (
-    known: string | undefined,
-  ) => Promise<{ sha: string; text: string | null } | null>,
+  ask: (known?: string) => Promise<FileAnswer>,
   parse: (raw: unknown) => T | null,
 ): Promise<Read<T>> {
   const parsed = (file: SavedText | undefined): T | null => {
@@ -101,10 +100,6 @@ export async function readThrough<T>(
   } catch (error) {
     if (!saved) throw error;
     return { value: parsed(saved), confirmed: false };
-  }
-  if (!answer) {
-    await disk.drop();
-    return { value: null, confirmed: true };
   }
   const next = {
     sha: answer.sha,

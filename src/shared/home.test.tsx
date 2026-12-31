@@ -7,6 +7,7 @@ import { StartContext } from '../app/pages';
 import { createTestServices } from '../test/renderApp';
 import { markSeen } from './domain/catalog';
 import type { Item } from './domain/types';
+import type { FileAnswer } from './github/client';
 import { useFollowing } from './following';
 import { useFrames, useHome } from './home';
 
@@ -194,14 +195,14 @@ it('useHome: the new first in the carousel, whatever its list; the unreleased on
 
 it('useHome: no carousel until «Ждётся» has answered: its slides would be replaced', async () => {
   const { wrapper, backend, services } = setup();
-  let answer: (file: null) => void = () => {};
+  let answer: (file: FileAnswer) => void = () => {};
   vi.spyOn(backend.github(services.config.get())!, 'follow').mockReturnValue(
     new Promise((done) => (answer = done)),
   );
   const { result } = renderHook(() => useHome(), { wrapper });
   await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   expect(result.current.carousel).toEqual([]);
-  answer(null);
+  answer({ sha: 's', text: '{}' });
   await waitFor(() => expect(result.current.carousel).toHaveLength(5));
 });
 

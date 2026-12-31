@@ -178,9 +178,9 @@ describe('imdb', () => {
         : { encoding: 'base64', content: encodeBase64Utf8(content) }),
     });
 
-  it('is null while the data repo has no memory', async () => {
+  it('404 is an error, not «no memory»: the copy on the device stays', async () => {
     const { gh } = setup(json({ message: 'Not Found' }, 404));
-    await expect(gh.imdb()).resolves.toBeNull();
+    await expect(gh.imdb()).rejects.toMatchObject({ status: 404 });
   });
 
   it('asks for the file only when its sha is not the one known', async () => {

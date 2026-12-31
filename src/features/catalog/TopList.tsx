@@ -22,12 +22,14 @@ import {
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
+import { useMemoryTrouble } from '../../shared/memory/queries';
 import { WAY_OUT } from '../../shared/ui/buttonClass';
 import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { Chip } from '../../shared/ui/FilterChips';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { ListHead, NothingFound } from './ListHead';
+import { MoreButton } from './MoreButton';
 import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
@@ -104,48 +106,56 @@ function useNamed(target: string | undefined) {
 }
 
 /**
+ * Сетка топа. Отдельно от `TopList`: переход в адресе рисует заново её, а не считает все 250.
+ */
+function Cards({ cards }: { cards: readonly Card[] }) {
+  const hash = useLocation({ select: (l) => l.hash });
+  const target = cards.find((card) => anchor(card) === hash)?.item.id;
+  const named = useNamed(target);
+  return (
+    <TitleList ids={cards.map(cardKey)}>
+      <VirtualGrid
+        items={cards}
+        keyOf={cardKey}
+        keep={target}
+        className={GRID}
+        render={(card) => (
+          <div
+            id={anchor(card)}
+            ref={cardKey(card) === target ? named : undefined}
+          >
+            <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
+          </div>
+        )}
+      />
+    </TitleList>
+  );
+}
+
+/**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
  * выбирают вкладками под названием, без чисел: в каждом по 250. Фильтры и порядок — как у
  * списка, но места они не меняют, «Не просмотрено» — тоже. Номер карточки — её место здесь: во «Всё»
  * фильм бывает 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id
  * записи, и ряд того, кого назвал адрес («# 118 топ-250» со страницы фильма), нарисован
- * всегда: к нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её
- * первой сборки (раз в месяц, задача в репозитории с данными) их нет.
+ * всегда: к нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; на новом
+ * устройстве без ответа GitHub их нет.
  */
 export function TopList({ search }: { search: ListSearch }) {
   const kind = kindOf(search);
-  const refine = refineOf(search);
   const ids = useId();
   const top = useTop(kind);
+  const trouble = useMemoryTrouble();
+  const refine = refineOf(search);
   // Все 250, а не те, что на экране: чипы считают каждую.
   const all = top.items.map(top.cardOf);
   const fresh = all.filter((card) => !isSeen(card));
   // Чипы считают то, что останется на странице: с «Не просмотрено» — только невиденное.
   const pool = search.unseen ? fresh : all;
   const cards = sortCards(refineCards(pool, refine, kind), orderOf(search));
-  const hash = useLocation({ select: (l) => l.hash });
-  const target = cards.find((card) => anchor(card) === hash)?.item.id;
-  const named = useNamed(target);
   let body;
   if (cards.length) {
-    body = (
-      <TitleList ids={cards.map(cardKey)}>
-        <VirtualGrid
-          items={cards}
-          keyOf={cardKey}
-          keep={target}
-          className={GRID}
-          render={(card) => (
-            <div
-              id={anchor(card)}
-              ref={cardKey(card) === target ? named : undefined}
-            >
-              <TitleCard card={card} sizes={GRID_SIZES} dimSeen />
-            </div>
-          )}
-        />
-      </TitleList>
-    );
+    body = <Cards cards={cards} />;
   } else if (all.length) {
     // Ничего не осталось: снимает всё сразу, «Не просмотрено» тоже.
     const whole = { ...search, unseen: undefined };
@@ -162,12 +172,13 @@ export function TopList({ search }: { search: ListSearch }) {
         </Link>
       </EmptyScene>
     );
-  } else if (top.missing) {
+  } else if (trouble) {
     body = (
-      <EmptyScene
-        picture={<BlankClapper />}
-        title="Топ ещё собирается"
-        note="Появится в начале месяца"
+      <MoreButton
+        busy={trouble.busy}
+        failed="Топ задерживается"
+        onClick={trouble.retry}
+        apart={false}
       />
     );
   }

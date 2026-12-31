@@ -13,18 +13,13 @@ import type { FileDisk, SavedMemory } from './store';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Спрашивает GitHub о файле и кладёт пришедший на устройство; null — файла нет или он не читается. */
+/** Спрашивает GitHub о файле и кладёт пришедший на устройство; null — он не читается. */
 async function fetchMemory(
   github: GithubClient,
   disk: FileDisk<SavedMemory>,
   saved: SavedMemory | undefined,
 ): Promise<DeviceMemory | null> {
-  const answer = await github.imdb(saved?.sha);
-  if (!answer) {
-    await disk.drop();
-    return null;
-  }
-  const { sha, text } = answer;
+  const { sha, text } = await github.imdb(saved?.sha);
   const memory = text === null ? saved?.memory : packMemory(parse(text));
   if (!memory) return null;
   // Запись держит страницу десятки миллисекунд, а первый экран ждёт саму память, не копию.
@@ -43,8 +38,7 @@ function parse(text: string): unknown {
 /**
  * Память: копия на устройстве сразу, без ожидания сети. Раз в день у GitHub спрашивается sha
  * файла, уже за ней; сам файл приходит, только когда сменился, раз в месяц, и виден со
- * следующего чтения. Первый раз, без копии, ждём файл; нет сети или файла (сборка ещё не
- * запускалась) — памяти нет.
+ * следующего чтения. Первый раз, без копии, ждём файл; GitHub не ответил — памяти нет.
  */
 export function memoryOptions(
   github: GithubClient | null,
@@ -79,11 +73,22 @@ export interface MemoryState {
   settled: boolean;
 }
 
-/** Оценки IMDb, топы и награды из памяти в репозитории с данными. */
-export function useMemory(): MemoryState {
+function useMemoryQuery() {
   const { memoryDisk } = useServices();
   const { repo } = useCfg();
-  const github = useGithub();
-  const result = useQuery(memoryOptions(github, memoryDisk, repo));
+  return useQuery(memoryOptions(useGithub(), memoryDisk, repo));
+}
+
+/** Оценки IMDb, топы и награды из памяти в репозитории с данными. */
+export function useMemory(): MemoryState {
+  const result = useMemoryQuery();
   return { memory: result.data ?? null, settled: !result.isPending };
+}
+
+/** Памяти нет: новое устройство, а GitHub не ответил. Что показать вместо топа; null — не тот случай. */
+export function useMemoryTrouble(): { busy: boolean; retry(): void } | null {
+  const { data, isFetching, refetch } = useMemoryQuery();
+  return data === null
+    ? { busy: isFetching, retry: () => void refetch() }
+    : null;
 }

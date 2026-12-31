@@ -61,18 +61,15 @@ export function useTitleCard(item: Item | undefined): Card | null {
 
 /**
  * 250 лучших типа или всех, из памяти: записи по местам и карточка записи, с её местом здесь
- * и списком. Карточку собирают, когда рисуют: на экране их полтора десятка. `missing` — памяти
- * нет: месячной сборки ещё не было, или нет токена GitHub.
+ * и списком. Карточку собирают, когда рисуют: на экране их полтора десятка.
  */
 export function useTop(kind: KindFilter): {
   items: readonly Item[];
   cardOf(item: Item): Card;
-  missing: boolean;
 } {
-  const { memory, settled } = useMemory();
+  const { memory } = useMemory();
   return {
     items: memory?.tops[kind] ?? NO_ITEMS,
     cardOf: useCardOf({ top: kind, status: true }),
-    missing: settled && !memory,
   };
 }

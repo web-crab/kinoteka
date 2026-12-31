@@ -17,12 +17,12 @@ export interface GithubClient {
   /** Каталог; null — на GitHub тот же файл, чей sha уже известен (`known`), и он не читается. */
   pull(known?: string | null): Promise<Pulled | null>;
   /**
-   * imdb.json рядом с data.json — память, которую пишет ежемесячная сборка; null, пока файла
-   * нет. С уже известным sha спрашивается только sha, не файл.
+   * imdb.json рядом с data.json — память, которую пишет ежемесячная сборка. С уже известным sha
+   * спрашивается только sha, не файл.
    */
-  imdb(known?: string): Promise<FileAnswer | null>;
+  imdb(known?: string): Promise<FileAnswer>;
   /** follow.json там же — новости для «Ждётся», их раз в день пишет задача; отвечает как `imdb`. */
-  follow(known?: string): Promise<FileAnswer | null>;
+  follow(known?: string): Promise<FileAnswer>;
   push(
     c: Catalog,
     sha: string | null,
@@ -82,13 +82,12 @@ export function createGithubClient(opts: {
   const beside = async (
     name: string,
     known: string | undefined,
-  ): Promise<FileAnswer | null> => {
+  ): Promise<FileAnswer> => {
     const fileUrl = `${contents}${name}`;
     const r = await request(`${fileUrl}?t=${Date.now()}`, {
       headers: headers(),
       cache: 'no-store',
     });
-    if (r.status === 404) return null;
     if (!r.ok) throw fail(r.status);
     const file = (await r.json()) as ContentsFile;
     if (file.sha === known) return { sha: file.sha, text: null };
