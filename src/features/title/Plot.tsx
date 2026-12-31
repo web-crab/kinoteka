@@ -28,9 +28,8 @@ const takeFocus = (el: HTMLElement) => {
   if (focusLost()) el.focus({ preventScroll: true });
 };
 
-/** Под указателем и под пальцем меняется цвет, а не `scale`: слова съехали бы с плашек. */
 const PLATE =
-  'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-sm before:bg-mauve-800 group-hover:before:bg-mauve-700 group-active:before:bg-mauve-700';
+  'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-sm before:bg-mauve-700';
 
 /** Столько строк видно, пока текст не развернули. */
 const ROWS = 5;
@@ -108,8 +107,15 @@ export function Plot(props: {
         onClick={show}
         className="-m-2 block rounded-lg p-2 text-left select-none"
       >
-        {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. */}
-        <span className={cx('text-transparent', lines)}>
+        {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. Светлеют
+            все разом прозрачностью: перекрашивать каждую дорого, а от `scale` слова съехали бы.
+            55 % — на вид `mauve-800`, как у кнопок. */}
+        <span
+          className={cx(
+            'text-transparent opacity-55 group-hover:opacity-100 group-active:opacity-100 motion-safe:transition-opacity',
+            lines,
+          )}
+        >
           {words(text, PLATE)}
         </span>
       </button>

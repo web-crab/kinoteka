@@ -60,7 +60,7 @@ export function FoldRow(props: {
   more?: string;
   /** Слово раскрытого. */
   less?: string;
-  /** Тише и без шеврона; светлеет вместе со всем, что в одной `group` с ней. */
+  /** Тише и без шеврона; плавно светлеет вместе со всем, что в одной `group` с ней. */
   quiet?: boolean;
   onClick: () => void;
   /** id названия того, что она раскрывает. */
@@ -75,10 +75,11 @@ export function FoldRow(props: {
       onClick={props.onClick}
       className={cx(
         ACTION,
-        '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 hover:text-mauve-50 active:opacity-70 motion-safe:transition-opacity',
+        '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 active:opacity-70 motion-safe:transition-opacity',
         props.quiet
-          ? 'text-mauve-400 group-hover:text-mauve-50 group-active:opacity-70'
-          : 'text-mauve-200',
+          ? // 65 % — на вид `mauve-400`. С фокусом — целиком: иначе бледнела бы и рамка.
+            'text-mauve-50 opacity-65 group-hover:opacity-100 hover:opacity-100 focus-visible:opacity-100'
+          : 'text-mauve-200 hover:text-mauve-50',
       )}
     >
       {props.open ? (props.less ?? 'Свернуть') : (props.more ?? 'Дальше')}
