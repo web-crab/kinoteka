@@ -17,10 +17,12 @@ import {
   type CatalogPage,
   type FindSearch,
   type ListSearch,
+  withRefine,
 } from '../../shared/domain/place';
 import {
   chipGroups,
   countKinds,
+  NO_REFINE,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
@@ -81,7 +83,7 @@ function Nothing(props: {
   ofKind: number;
 }) {
   if (props.ofKind) {
-    return <NothingFound search={props.search} />;
+    return <NothingFound search={withRefine(props.search, NO_REFINE)} />;
   }
   if (props.all) return null;
   return (

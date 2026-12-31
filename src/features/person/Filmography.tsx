@@ -1,3 +1,5 @@
+import { useNavigate } from '@tanstack/react-router';
+import { useId, useLayoutEffect } from 'react';
 import { STAY } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { filmography } from '../../shared/domain/person';
@@ -7,15 +9,19 @@ import {
   withKind,
   type PersonSearch,
 } from '../../shared/domain/place';
+import { NO_REFINE, type Refine } from '../../shared/domain/refine';
 import { cx } from '../../shared/lib/cx';
-import { IN_CATALOG, type PersonTabView } from '../../shared/person';
+import { showInRow } from '../../shared/lib/showInRow';
+import { IN_CATALOG, usePersonTabs } from '../../shared/person';
+import type { PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { COUNT, SEGMENTS } from '../../shared/ui/buttonClass';
 import { GRID } from '../../shared/ui/grid';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { KIND_ROW, KINDS_GAP, KindTabs } from '../catalog/KindTabs';
+import { KindTabs } from '../catalog/KindTabs';
+import { NothingFound } from '../catalog/ListHead';
 import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
 import { TitleCardBlank } from '../catalog/TitleCard';
 
@@ -23,6 +29,12 @@ import { TitleCardBlank } from '../catalog/TitleCard';
 const WORKS = 'mt-6';
 /** Просвет под профессиями, тоже общий с заготовкой. */
 const JOBS_GAP = 'mb-1';
+/**
+ * Телефон: ряд профессий у правого края гаснет. Обрезанный ровно между вкладками, он казался
+ * целым. Поле справа — шириной с маску: последнюю вкладку она не гасит.
+ */
+const FADES =
+  'max-lg:scroll-pr-10 max-lg:scroll-pl-4 max-lg:pr-10 max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)]';
 
 /**
  * Место фильмографии, пока ответа TMDB нет: профессии, типы с порядком и чипы, под ними карточки,
@@ -32,16 +44,11 @@ export function WorksBlank() {
   return (
     <div aria-hidden="true" className={cx(WORKS, 'motion-safe:animate-pulse')}>
       <span className={cx(SEGMENTS, 'block h-11 w-64 tv:h-14', JOBS_GAP)} />
-      <span
-        className={cx(
-          'flex h-10 items-center justify-between tv:h-12',
-          KINDS_GAP,
-        )}
-      >
+      <span className="mb-2 flex h-10 items-center justify-between max-lg:hidden tv:h-12">
         <span className="h-4 w-56 rounded-sm bg-mauve-800" />
-        <span className="h-4 w-24 rounded-sm bg-mauve-800 max-lg:hidden" />
+        <span className="h-4 w-24 rounded-sm bg-mauve-800" />
       </span>
-      <span className="mb-4 block h-10 w-80 max-w-full rounded-full bg-mauve-900 tv:h-12" />
+      <span className="mb-4 block h-10 w-80 max-lg:mb-3 max-lg:h-11 max-w-full rounded-full bg-mauve-900 tv:h-12" />
       <div className={GRID}>
         {Array.from({ length: 10 }, (_, i) => (
           <TitleCardBlank key={i} />
@@ -54,32 +61,38 @@ export function WorksBlank() {
 /**
  * Работы человека: профессии вкладками, под ними то же, что над списком, — типы, порядок и чипы,
  * ниже карточки. Порядок в разметке один: на широком экране он справа в ряду типов (нет типов —
- * профессий), на телефоне — первый в листающемся ряду чипов, как у похожего, а без чипов — рядом
- * с профессиями. Всё о работах знает память: пока она не прочитана, карточек нет, чтобы они не
- * прыгали. Заготовка тут не нужна: память ждёт экран с логотипом (`firstScreen`).
+ * профессий), на телефоне — первый в ряду, где за ним типы и чипы и который листается весь, а
+ * без них — рядом с профессиями. Всё о работах знает память: пока она не прочитана, карточек нет,
+ * чтобы они не прыгали. Заготовка тут не нужна: память ждёт экран с логотипом (`firstScreen`).
  */
 export function Filmography(props: {
-  /** Начало `id` вкладок и панелей (`useId`). */
-  ids: string;
-  tabs: readonly PersonTabView[];
-  current: PersonTabView;
-  /** Работы, где человек мелькнул: в «Лучших» последние. */
-  minor: readonly string[];
+  /** У него есть хотя бы одна работа. */
+  person: PersonWindow;
   search: PersonSearch;
-  /** Другая профессия: остальной выбор остаётся. */
-  onTab(key: string): void;
 }) {
-  const { ids, tabs, current, search } = props;
+  const { person, search } = props;
+  const ids = useId();
+  const navigate = useNavigate();
+  const tabs = usePersonTabs(person);
+  // Вкладки из адреса у человека нет — открыта первая; её адрес не называет.
+  const current = tabs.find((t) => t.key === search.tab) ?? tabs[0]!;
+  useLayoutEffect(() => {
+    const tab = document.getElementById(`${ids}-tab-${current.key}`);
+    if (tab) showInRow([tab]);
+  }, [ids, current.key]);
   const { cards: works, ready } = useCards(current.works, { status: true });
   const { kinds, kind, counts, refine, groups, cards } = filmography(
     works,
     search,
-    props.minor,
+    person.minor,
   );
   const order = orderOf(search);
-  const job = search.tab ? { tab: search.tab } : {};
   // Тип из адреса, даже если у этой профессии его нет: вернутся к прежней — он на месте.
-  const place = { ...job, ...(search.kind && { kind: search.kind }) };
+  const refined = (next: Refine) => ({
+    tab: search.tab,
+    kind: search.kind,
+    ...refineSearch(next, order),
+  });
   const bare = !kinds.length && !groups.length;
   // Одной работе порядок не нужен.
   const ordered = works.length > 1;
@@ -89,13 +102,15 @@ export function Filmography(props: {
       <div
         className={cx(
           'lg:grid lg:grid-cols-[minmax(0,1fr)_auto]',
-          bare && 'mb-3 max-lg:flex max-lg:items-center max-lg:gap-3',
+          bare && 'mb-3 max-lg:flex max-lg:gap-3',
         )}
       >
         <div
+          data-scroll-restoration-id="person-jobs"
           className={cx(
-            'flex min-h-11 max-w-full items-center overflow-x-auto [scrollbar-width:none]',
-            bare ? 'max-lg:flex-1' : JOBS_GAP,
+            'flex min-h-11 items-center overflow-x-auto [scrollbar-width:none]',
+            tabs.length > 1 && FADES,
+            bare ? 'max-lg:flex-1' : cx(JOBS_GAP, 'max-lg:-mx-4 max-lg:pl-4'),
             kinds.length > 0 && 'lg:col-span-2',
           )}
         >
@@ -105,44 +120,56 @@ export function Filmography(props: {
               idPrefix={ids}
               tabs={tabs}
               value={current.key}
-              onChange={props.onTab}
+              // Остальной выбор остаётся. Не шаг истории: «Назад» уводит со страницы.
+              onChange={(key) =>
+                void navigate({
+                  to: '.',
+                  search: {
+                    ...search,
+                    tab: key === tabs[0]!.key ? undefined : key,
+                  },
+                  replace: true,
+                  ...STAY,
+                })
+              }
             />
           ) : (
-            <h2 className={cx('m-0', HEAD_TEXT)}>
-              Фильмография <span className={COUNT}>{current.count}</span>
+            // Одна профессия — её именем, как во вкладке: «Фильмография» не говорила, кто это.
+            <h2 className={HEAD_TEXT}>
+              {current.name} <span className={COUNT}>{current.count}</span>
             </h2>
           )}
         </div>
-        {kinds.length > 0 && (
-          <div
-            data-scroll-restoration-id="kind-person"
-            className={cx(KIND_ROW, KINDS_GAP)}
-          >
-            <KindTabs
-              ids={`${ids}-kind`}
-              kinds={kinds}
-              now={kind}
-              counts={counts}
-              search={(k) => ({
-                ...job,
-                ...withKind(search, k),
-              })}
-              nav={STAY}
-            />
-          </div>
-        )}
         <div
+          data-scroll-restoration-id="person-works"
           className={cx(
             'lg:contents',
-            !bare && cx(CHIPS_ROW, 'mb-3 flex items-center gap-3'),
+            // Порядок на телефоне стоит раньше типов, и Tab идёт так же.
+            !bare &&
+              cx(
+                CHIPS_ROW,
+                'mb-2 flex items-center gap-2 max-lg:[reading-flow:flex-visual]',
+              ),
           )}
         >
+          {kinds.length > 0 && (
+            <div className="max-lg:mr-2 max-lg:flex-none lg:mb-2">
+              <KindTabs
+                ids={`${ids}-kind`}
+                kinds={kinds}
+                now={kind}
+                counts={counts}
+                search={(k) => ({ tab: search.tab, ...withKind(search, k) })}
+                nav={STAY}
+              />
+            </div>
+          )}
           <div
             className={cx(
-              'flex h-10 flex-none items-center',
-              !bare && 'max-lg:-ml-3',
+              'flex flex-none items-center',
+              !bare && 'max-lg:order-first max-lg:mr-2 max-lg:-ml-3',
               // Вровень с типами или, без них, с профессиями.
-              kinds.length > 0 ? 'tv:h-12' : 'h-11 tv:h-14',
+              kinds.length > 0 ? 'h-10 tv:h-12' : 'h-11 tv:h-14',
             )}
           >
             {ordered && (
@@ -161,16 +188,20 @@ export function Filmography(props: {
             <Filters
               groups={groups}
               refine={refine}
-              searchOf={(next) => ({ ...place, ...refineSearch(next, order) })}
+              searchOf={refined}
               nav={STAY}
-              className="max-lg:flex-none max-lg:flex-nowrap lg:col-span-2 lg:mb-4"
+              className="max-lg:contents lg:col-span-2 lg:mb-4"
             />
           )}
         </div>
       </div>
       <TabPanel idPrefix={ids} tab={tabs.length > 1 ? current.key : null}>
         <TabPanel idPrefix={`${ids}-kind`} tab={kinds.length ? kind : null}>
-          {ready && (
+          {ready && !cards.length && (
+            // Фильтр остался от другой профессии, а здесь под него ничего нет.
+            <NothingFound search={refined(NO_REFINE)} nav={STAY} />
+          )}
+          {ready && cards.length > 0 && (
             <CatalogGrid
               cards={cards}
               long

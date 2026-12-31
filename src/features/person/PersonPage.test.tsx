@@ -78,7 +78,7 @@ it('the first work saved adds «В коллекции», and the cards stay the 
   });
   await act(() => router.navigate({ to: '/person/$id', params: { id: 2975 } }));
   const list = await within(win()).findByRole('heading', {
-    name: /^Фильмография/,
+    name: /^Актёр/,
   });
   const section = list.closest('section')!;
   const [card] = await within(section).findAllByRole('link');
