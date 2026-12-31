@@ -1,7 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setKinopoiskKey } from '../../shared/domain/kinopoisk';
-import { DEFAULT_REPO } from '../../shared/domain/labels';
 import { setRezka } from '../../shared/domain/rezka';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { downloadText } from '../../shared/lib/download';
@@ -19,7 +18,7 @@ const page = async () => {
 };
 
 it('saving a new TMDB key runs a failed search again, with the new key', async () => {
-  const { user, backend } = await renderApp();
+  const { user, backend, router } = await renderApp();
   const old = backend.tmdb(TEST_CFG)!;
   const fresh: TmdbClient = { ...old };
   vi.spyOn(old, 'search').mockRejectedValue(
@@ -30,8 +29,8 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
     cfg.tmdb === 'new-tmdb-key' ? fresh : tmdbOf(cfg),
   );
   await user.type(screen.getByRole('searchbox', { name: 'Поиск' }), 'мат');
-  expect(await screen.findByText('Каталог не загрузился')).toBeVisible();
-  await user.click(screen.getByRole('link', { name: 'Настройки' }));
+  expect(await screen.findByText('Фильмы задерживаются')).toBeVisible();
+  await act(() => router.navigate({ to: '/settings' }));
   const main = await page();
   const key = within(main).getByLabelText('Ключ TMDB');
   await user.clear(key);
@@ -40,24 +39,39 @@ it('saving a new TMDB key runs a failed search again, with the new key', async (
   expect(
     await screen.findByRole('link', { name: /^Матрица: Перезагрузка/ }),
   ).toBeVisible();
-  expect(screen.queryByText('Каталог не загрузился')).toBeNull();
+  expect(screen.queryByText('Фильмы задерживаются')).toBeNull();
 });
 
-it('save trims the values and falls back to the default repo', async () => {
+it('save trims the values', async () => {
   const { user, services, router } = await renderApp({ path: '/settings' });
   const main = await page();
   const tmdb = within(main).getByLabelText('Ключ TMDB');
   await user.clear(tmdb);
   await user.type(tmdb, '  new-tmdb  ');
-  await user.clear(within(main).getByLabelText('Репозиторий с данными'));
   await user.click(within(main).getByRole('button', { name: 'Сохранить' }));
-  expect(services.config.get()).toEqual({
-    tmdb: 'new-tmdb',
-    gh: TEST_CFG.gh,
-    repo: DEFAULT_REPO,
-  });
+  expect(services.config.get()).toEqual({ ...TEST_CFG, tmdb: 'new-tmdb' });
   expect(await screen.findByText('Сохранено')).toBeVisible();
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+});
+
+it('both keys are needed: an empty field says so, and nothing is saved', async () => {
+  const { user, services } = await renderApp({
+    path: '/settings',
+    cfg: { tmdb: '', gh: '' },
+  });
+  const main = within(await page());
+  const [tmdb, gh] = [
+    main.getByLabelText('Ключ TMDB'),
+    main.getByLabelText('Ключ GitHub'),
+  ];
+  await user.click(main.getByRole('button', { name: 'Сохранить' }));
+  expect(tmdb).toBeInvalid();
+  expect(gh).toBeInvalid();
+  await user.type(tmdb, 'key');
+  await user.click(main.getByRole('button', { name: 'Сохранить' }));
+  expect(tmdb).toBeValid();
+  expect(gh).toBeInvalid();
+  expect(services.config.get().tmdb).toBe('');
 });
 
 it('the HDRezka mirror is saved to the catalog, for every device: its host, whatever was pasted', async () => {
@@ -106,26 +120,32 @@ it('password file: the mismatch message, then access.json that opens with the ne
   const { user } = await renderApp({ path: '/settings' });
   const main = await page();
   const form = within(main).getByRole('form', {
-    name: 'Пароль для входа с других устройств',
+    name: 'Вход с других устройств',
   });
   await user.type(
     within(form).getByLabelText('Новый пароль'),
     'длинный-пароль-1',
   );
-  await user.type(within(form).getByLabelText('Ещё раз'), 'длинный-пароль-2');
-  await user.click(
-    within(form).getByRole('button', { name: 'Создать файл входа' }),
+  await user.type(
+    within(form).getByLabelText('Пароль ещё раз'),
+    'длинный-пароль-2',
   );
-  expect(within(form).getByText('Пароли не совпадают')).toBeVisible();
-  expect(downloadText).not.toHaveBeenCalled();
-  await user.clear(within(form).getByLabelText('Ещё раз'));
-  await user.type(within(form).getByLabelText('Ещё раз'), 'длинный-пароль-1');
   await user.click(
-    within(form).getByRole('button', { name: 'Создать файл входа' }),
+    within(form).getByRole('button', { name: 'Скачать файл входа' }),
+  );
+  expect(within(form).getByText('Пароли разные')).toBeVisible();
+  expect(downloadText).not.toHaveBeenCalled();
+  await user.clear(within(form).getByLabelText('Пароль ещё раз'));
+  await user.type(
+    within(form).getByLabelText('Пароль ещё раз'),
+    'длинный-пароль-1',
+  );
+  await user.click(
+    within(form).getByRole('button', { name: 'Скачать файл входа' }),
   );
   expect(
     await within(form).findByText(
-      'Файл access.json скачан. Выложите его рядом с сайтом — после этого на новых устройствах будет спрашиваться только пароль.',
+      /^Файл access.json скачан/,
       {},
       { timeout: 5000 },
     ),
@@ -137,26 +157,21 @@ it('password file: the mismatch message, then access.json that opens with the ne
   expect(await unseal('длинный-пароль-1', box)).toEqual(TEST_CFG);
 });
 
-it('the password file form needs both keys', async () => {
-  await renderApp({ path: '/settings', cfg: { gh: '' } });
-  await page();
-  expect(
-    screen.queryByRole('form', { name: 'Пароль для входа с других устройств' }),
-  ).toBeNull();
-});
-
-it('with one key alone the device can still log out, back to the password', async () => {
-  const { user, services } = await renderApp({
-    path: '/settings',
-    cfg: { gh: '' },
-  });
+it('the password file that could not be made says so', async () => {
+  vi.spyOn(crypto.subtle, 'encrypt').mockRejectedValue(new Error('x'));
+  const { user } = await renderApp({ path: '/settings' });
   const main = await page();
-  await user.click(
-    within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
+  await user.type(
+    within(main).getByLabelText('Новый пароль'),
+    'длинный-пароль',
   );
-  await user.click(within(main).getByRole('button', { name: 'Точно выйти?' }));
-  expect(services.config.get().tmdb).toBe('');
-  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  await user.type(
+    within(main).getByLabelText('Пароль ещё раз'),
+    'длинный-пароль{Enter}',
+  );
+  expect(
+    await within(main).findByText(/^Файл не получился/, {}, { timeout: 5000 }),
+  ).toBeVisible();
 });
 
 it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
@@ -184,6 +199,17 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
   );
   expect(followed().filter((q) => q.queryKey[1] === TEST_CFG.repo)).toEqual([]);
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+});
+
+it('logout takes «Отменить» of a toast away: there is no catalog to undo in', async () => {
+  const { user, services } = await renderApp({ path: '/settings' });
+  const main = within(await page());
+  act(() => services.notify('Тега нет', { undo: () => {} }));
+  await user.click(
+    main.getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(main.getByRole('button', { name: 'Точно выйти?' }));
+  expect(services.toasts.get()?.done).toBe(true);
 });
 
 it('logout opens the login even when the step before is the settings too', async () => {

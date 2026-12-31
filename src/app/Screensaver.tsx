@@ -1,4 +1,3 @@
-import { Star } from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
@@ -15,6 +14,7 @@ import { INPUTS, watchIdle } from '../shared/lib/watchIdle';
 import { useScreensaverTitles } from '../shared/screensaver';
 import { useStills } from '../shared/title';
 import { openModal } from '../shared/ui/layers';
+import { RatingStar } from '../shared/ui/RatingStar';
 import { titleSize } from '../shared/ui/titleSize';
 import { useServices } from './context';
 import { DEV, START } from './dev';
@@ -131,7 +131,7 @@ function Layer(props: {
       <button
         type="button"
         data-saver-title
-        className="group absolute bottom-[calc(6vh-1.4vw)] left-[3.6vw] max-w-[92vw] origin-bottom-left rounded-[1.4vw] p-[1.4vw] text-left outline-none duration-500 will-change-transform hover:scale-[1.05] motion-safe:transition-transform"
+        className="group absolute bottom-[calc(6vh-1.4vw)] left-[3.6vw] max-w-[92vw] origin-bottom-left rounded-[1.4vw] p-[1.4vw] text-left outline-none will-change-transform hover:scale-[1.05] motion-safe:transition-transform motion-safe:duration-500"
         onClick={() => props.onOpen(item)}
       >
         <span className="absolute inset-0 rounded-[inherit] bg-mauve-950/8 opacity-0 backdrop-blur-sm transition-opacity duration-500 group-hover:opacity-100" />
@@ -141,12 +141,7 @@ function Layer(props: {
         <span className="relative mt-[0.5em] flex items-center gap-[1em] text-[clamp(16px,1.5vw,28px)] font-medium text-mauve-50 tabular-nums">
           {typeof card.rating === 'number' && (
             <span className="flex items-center gap-[0.35em]">
-              <Star
-                aria-hidden="true"
-                size="0.9em"
-                strokeWidth={1}
-                className="fill-current text-accent"
-              />
+              <RatingStar rating={card.rating} size="0.9em" />
               {card.rating.toFixed(1)}
             </span>
           )}

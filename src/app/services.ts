@@ -20,19 +20,28 @@ import {
 import { TmdbError } from '../shared/tmdb/client';
 import { diskCache } from './queryCache';
 
+/** Значок тоста: запись легла в «Напотом», ушла оттуда или сбой. */
+export type ToastMark = 'later' | 'left' | 'trouble';
+
 export interface ToastMsg {
   id: number;
   text: string;
   /** Отменить то, о чём тост сообщает: с ним в тосте стоит «Отменить», везде одна и та же. */
   undo?: () => void;
+  /** Слова зовут в настройки: с ними в тосте стоит дорога туда, в меню её нет. */
+  settings?: boolean;
+  mark?: ToastMark;
   /** Своё время на экране тост уже отстоял: текст остаётся, чтобы погаснуть плавно. */
   done?: boolean;
 }
 
-/** Сколько тост виден. */
+/** Сколько тост виден, самое малое. */
 export const TOAST_MS = 2600;
 
-/** Тост с «Отменить»: его надо успеть прочесть и нажать. */
+/** Заметить тост и прочесть: слова о сбое длиннее «Сохранено», а сказаны один раз. */
+const readMs = (text: string) => Math.max(TOAST_MS, 1200 + text.length * 65);
+
+/** Тост с кнопкой: его надо успеть прочесть и нажать. */
 export const UNDO_TOAST_MS = 6000;
 
 export interface Services {
@@ -41,7 +50,14 @@ export interface Services {
   config: Store<Cfg>;
   catalog: CatalogStore;
   toasts: Store<ToastMsg | null>;
-  notify(text: string, undo?: () => void): void;
+  notify(
+    text: string,
+    more?: Pick<ToastMsg, 'undo' | 'settings' | 'mark'>,
+  ): void;
+  /** Тост гаснет сейчас: сделано то, о чём он просил. */
+  hideToast(): void;
+  /** Тост ждёт, пока на его кнопке указатель или фокус; отпустили — гаснет в свой срок. */
+  holdToast(held: boolean): void;
   queryClient: QueryClient;
   /** Память IMDb на устройстве: IndexedDB, в dev и тестах — память страницы. */
   memoryDisk: FileDisk<SavedMemory>;
@@ -94,19 +110,27 @@ export function createServices(
   // Срок тоста — один на всё приложение: у каждого листа своя область тоста, и та,
   // что появилась позже, показала бы давно погасший текст заново.
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  const notify = (text: string, undo?: () => void) => {
-    const id = ++toastId;
-    toasts.set({ id, text, undo });
+  const hideToast = () => toasts.set((t) => t && { ...t, done: true });
+  const fade = (ms: number) => {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(
-      () => {
-        toasts.set((t) => (t?.id === id ? { ...t, done: true } : t));
-      },
-      undo ? UNDO_TOAST_MS : TOAST_MS,
-    );
+    toastTimer = setTimeout(hideToast, ms);
+  };
+  const notify: Services['notify'] = (text, more = {}) => {
+    const id = ++toastId;
+    toasts.set({ id, text, ...more });
+    const button = more.undo || more.settings;
+    fade(button ? Math.max(UNDO_TOAST_MS, readMs(text)) : readMs(text));
+  };
+  const holdToast = (held: boolean) => {
+    if (held) clearTimeout(toastTimer);
+    else fade(UNDO_TOAST_MS);
   };
 
-  const catalog = createCatalogStore({ kv, notify });
+  const catalog = createCatalogStore({
+    kv,
+    // Каталог говорит только о сбоях: о том, что вышло, видно и так.
+    notify: (text, settings) => notify(text, { settings, mark: 'trouble' }),
+  });
   let remoteKey: string | null = null;
   const syncRemote = () => {
     const cfg = config.get();
@@ -173,6 +197,8 @@ export function createServices(
     catalog,
     toasts,
     notify,
+    hideToast,
+    holdToast,
     queryClient,
     memoryDisk: persist ? idbMemoryDisk(backend.kvPrefix) : inMemoryDisk(),
     followDisk,

@@ -1,12 +1,10 @@
-import { Hash, Star } from 'lucide-react';
+import { Hash } from 'lucide-react';
 import type { Awards } from '../../shared/domain/awards';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { Laurels } from '../../shared/ui/Laurels';
 import { PLATE } from '../../shared/ui/plate';
-
-/** С этой оценки звезда коралловая; ниже — серая. */
-export const GOOD = 7;
+import { RatingStar } from '../../shared/ui/RatingStar';
 
 /**
  * Награды в левом нижнем углу постера или фото: победы всех премий между лаврами или серым
@@ -37,7 +35,7 @@ export function PosterInfo(props: { card: Card }) {
   // Да или нет, а не сам список: другой список плашек не рисует.
   const corner = props.card.status !== undefined;
   const heard = [
-    typeof rating === 'number' && `рейтинг ${rating.toFixed(1)}`,
+    typeof rating === 'number' && `оценка ${rating.toFixed(1)}`,
     rating === null && 'без оценки',
     top && `№ ${top} в топе`,
     awards?.text,
@@ -59,16 +57,7 @@ export function PosterInfo(props: { card: Card }) {
         >
           {rating !== undefined && (
             <span className={PLATE}>
-              <Star
-                size="0.9em"
-                strokeWidth={1}
-                className={cx(
-                  'fill-current',
-                  rating === null || rating < GOOD
-                    ? 'text-mauve-400'
-                    : 'text-accent',
-                )}
-              />
+              <RatingStar rating={rating} size="0.9em" />
               {rating === null ? (
                 <span className="text-mauve-400">—</span>
               ) : (

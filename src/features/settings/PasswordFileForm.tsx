@@ -2,11 +2,13 @@ import { useId, useState } from 'react';
 import { useCfg } from '../../app/context';
 import { seal } from '../../shared/crypto/seal';
 import { downloadText } from '../../shared/lib/download';
+import { cx } from '../../shared/lib/cx';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
+import { Section } from './Section';
 
 const DONE =
-  'Файл access.json скачан. Выложите его рядом с сайтом — после этого на новых устройствах будет спрашиваться только пароль.';
+  'Файл access.json скачан. Положите его в папку deploy вместо прежнего, и на новых устройствах хватит пароля';
 
 /** Шифрует ключи этого устройства новым паролем в access.json. */
 export function PasswordFileForm() {
@@ -14,81 +16,98 @@ export function PasswordFileForm() {
   const titleId = useId();
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [differ, setDiffer] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean }>({
     text: '',
   });
+
+  const submit = async () => {
+    if (busy) return;
+    if (first !== second) {
+      setDiffer(true);
+      return;
+    }
+    setMessage({ text: 'Секунду…' });
+    setBusy(true);
+    try {
+      const box = await seal(first, {
+        tmdb: cfg.tmdb,
+        gh: cfg.gh,
+        repo: cfg.repo,
+      });
+      downloadText('access.json', JSON.stringify(box, null, 1) + '\n');
+      setMessage({ text: DONE });
+    } catch {
+      setMessage({
+        text: 'Файл не получился. Обновите страницу и попробуйте ещё раз',
+        error: true,
+      });
+    }
+    setBusy(false);
+  };
+
   return (
-    <form
-      aria-labelledby={titleId}
-      autoComplete="on"
-      className="mt-7 border-t border-mauve-800 pt-5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (first !== second) {
-          setMessage({ text: 'Пароли не совпадают', error: true });
-          return;
-        }
-        setMessage({ text: 'Шифрую…' });
-        const box = await seal(first, {
-          tmdb: cfg.tmdb,
-          gh: cfg.gh,
-          repo: cfg.repo,
-        });
-        downloadText('access.json', JSON.stringify(box, null, 1) + '\n');
-        setMessage({ text: DONE });
-      }}
+    <Section
+      id={titleId}
+      title="Вход с других устройств"
+      note="Придумайте пароль, и ключи там не понадобятся"
     >
-      <h3
-        id={titleId}
-        className="m-0 text-[13px] font-semibold text-mauve-400 tv:text-base"
+      <form
+        aria-labelledby={titleId}
+        autoComplete="on"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
       >
-        Пароль для входа с других устройств
-      </h3>
-      <p className="m-0 mt-1 text-[13px] text-mauve-400 tv:text-base">
-        Шифрует ключи выше этим паролем и скачивает файл access.json — его нужно
-        выложить рядом с сайтом. Чем длиннее пароль, тем лучше: Safari может
-        предложить надёжный и сохранить его в Связке ключей.
-      </p>
-      <input
-        type="text"
-        name="username"
-        autoComplete="username"
-        defaultValue="kinoteka"
-        hidden
-      />
-      <Field
-        label="Новый пароль"
-        name="new-password"
-        type="password"
-        autoComplete="new-password"
-        minLength={10}
-        required
-        value={first}
-        onChange={(e) => setFirst(e.target.value)}
-      />
-      <Field
-        label="Ещё раз"
-        type="password"
-        autoComplete="new-password"
-        required
-        value={second}
-        onChange={(e) => setSecond(e.target.value)}
-      />
-      <p
-        role="status"
-        className={
-          message.error
-            ? 'm-0 mt-1 min-h-5 text-[13px] text-red-400 tv:text-base'
-            : 'm-0 mt-1 min-h-5 text-[13px] text-mauve-400 tv:text-base'
-        }
-      >
-        {message.text}
-      </p>
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <Button type="submit" variant="ghost">
-          Создать файл входа
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          defaultValue="kinoteka"
+          hidden
+        />
+        <Field
+          label="Новый пароль"
+          hint="Не короче 10 знаков. Браузер предложит надёжный и запомнит его"
+          name="new-password"
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          required
+          value={first}
+          onChange={(e) => {
+            setFirst(e.target.value);
+            setDiffer(false);
+          }}
+        />
+        <Field
+          label="Пароль ещё раз"
+          error={differ ? 'Пароли разные' : undefined}
+          type="password"
+          autoComplete="new-password"
+          required
+          value={second}
+          onChange={(e) => {
+            setSecond(e.target.value);
+            setDiffer(false);
+          }}
+        />
+        <Button type="submit" variant="ghost" aria-busy={busy} className="mt-4">
+          Скачать файл входа
         </Button>
-      </div>
-    </form>
+        <p
+          role="status"
+          className={cx(
+            'tv:text-xl',
+            message.text && 'mt-3',
+            message.error ? 'text-red-400' : 'text-mauve-400',
+          )}
+        >
+          {message.text}
+        </p>
+      </form>
+    </Section>
   );
 }

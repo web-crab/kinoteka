@@ -71,7 +71,6 @@ it('a rename into another tag asks before it merges them; another name forgets t
   await rename(app, ' #Пересмотреть ');
   // Ещё ничего не сохранено: вопрос.
   expect(app.services.catalog.busy()).toBe(false);
-  expect(screen.getByRole('alert')).toHaveTextContent('2 записи');
   // Нажатая кнопка уступила место вопросу: фокус не пропал, второе нажатие объединит.
   expect(screen.getByRole('button', { name: 'Объединить' })).toHaveFocus();
   await app.user.type(field(), '!');
@@ -122,6 +121,30 @@ it('a deletion asks first, leaves the titles in the catalog and goes one step ba
   await waitFor(() =>
     expect(app.backend.remote.log()).toContain('delete #с друзьями'),
   );
+});
+
+it('the question of a deletion stands in the menu and starts at «Отмена»; Esc or a click past it forgets it', async () => {
+  const app = await renderApp({ path: FRIENDS });
+  const question = () => screen.queryByRole('group', { name: DELETE });
+  await choose(app, DELETE);
+  expect(screen.getByRole('button', { name: 'Отмена' })).toHaveFocus();
+  await app.user.keyboard('{Escape}');
+  expect(question()).toBeNull();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: EDIT })).toHaveFocus(),
+  );
+
+  // Открытое снова меню начинает с пунктов.
+  await choose(app, DELETE);
+  expect(question()).toBeVisible();
+  // Мимо меню: страница под ним не нажимается, и щелчок достаётся документу.
+  await app.user.click(document.documentElement);
+  expect(question()).toBeNull();
+  await press(app.user, EDIT);
+  expect(question()).toBeNull();
+  expect(screen.getByRole('button', { name: DELETE })).toBeVisible();
+  expect(app.services.catalog.busy()).toBe(false);
+  expect(saved(app).tags).toContain('с друзьями');
 });
 
 it('a deletion and a merge can be taken back', async () => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFold } from '../../app/pages';
 import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
@@ -46,13 +47,24 @@ export function Plot(props: {
   text: string;
   /** Список, в котором лежит запись. */
   status: Status | undefined;
+  /** Описание этого сезона, а не всего сериала. */
+  season?: number;
   /** Длинное — тремя строками и «Дальше». */
   brief?: boolean;
 }) {
   const { text, status } = props;
-  const [open, setOpen] = useState(false);
-  const [full, setFull] = useState(false);
-  const shown = open || status === 'liked' || status === 'watched';
+  // Спрятан, открыт или открыт целиком.
+  const [stage, setStage] = useFold<'' | 'open' | 'full'>(
+    props.season ? `plot-${props.season}` : 'plot',
+    '',
+  );
+  const open = stage !== '';
+  const full = stage === 'full';
+  // Показанное из-за списка тоже не прячется обратно: список сняли, а текст уже читают.
+  const known = status === 'liked' || status === 'watched';
+  const [seen, setSeen] = useState(known);
+  if (known && !seen) setSeen(true);
+  const shown = open || seen || known;
   const long = props.brief && text.length > LONG;
   const lines = long && !full ? 'line-clamp-3' : 'block';
   const plot = shown ? (
@@ -67,8 +79,8 @@ export function Plot(props: {
   ) : (
     <button
       type="button"
-      aria-label="Показать описание"
-      onClick={() => setOpen(true)}
+      aria-label={`Показать описание${props.season ? `, ${props.season} сезон` : ''}`}
+      onClick={() => setStage('open')}
       className="group -m-2 block rounded-lg p-2 text-left select-none"
     >
       {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. */}
@@ -81,13 +93,7 @@ export function Plot(props: {
     <>
       {plot}
       {long && (
-        <FoldRow
-          open={full}
-          onClick={() => {
-            setFull(!full);
-            setOpen(true);
-          }}
-        />
+        <FoldRow open={full} onClick={() => setStage(full ? 'open' : 'full')} />
       )}
     </>
   );

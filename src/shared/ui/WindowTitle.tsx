@@ -6,11 +6,10 @@ import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
-import { isMissing, needsKey, type Trouble } from '../trouble';
+import { isMissing } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
-import { NoKey } from './NoKey';
 import { GRID } from './grid';
-import { CHIP, WAY_OUT } from './buttonClass';
+import { TAP, WAY_OUT } from './buttonClass';
 import { titleSize } from './titleSize';
 
 /**
@@ -80,13 +79,15 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
 }
 
 /**
- * На месте сведений или всей страницы — почему их нет: нужен ключ TMDB, такого номера у TMDB нет
- * или ответ не пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
+ * На месте сведений или всей страницы — почему их нет: такого номера у TMDB нет или ответ не
+ * пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
  */
 export function WindowTrouble(props: {
-  trouble: Trouble;
+  trouble: Error;
   /** Заголовок, когда такого номера нет. */
   missing: string;
+  /** Заголовок, когда ответ не пришёл: «Фильм задерживается». */
+  late: string;
   /** Рисунок над словами, когда они вместо всей страницы. */
   picture?: ReactNode;
   onRetry(): void;
@@ -94,11 +95,9 @@ export function WindowTrouble(props: {
   const { trouble } = props;
   // Снова не вышло: кнопка новая, и пульт остаётся на ней.
   const retry = usePageFocus<HTMLButtonElement>();
-  if (needsKey(trouble)) {
-    return <NoKey>Чтобы увидеть сведения, добавьте ключ в настройках.</NoKey>;
-  }
   const missing = isMissing(trouble);
-  const title = missing ? props.missing : 'Не загрузилось';
+  const title = missing ? props.missing : props.late;
+  const note = missing ? undefined : 'Проверьте интернет и попробуйте ещё раз';
   const wayOut = missing ? (
     <HomeLink />
   ) : (
@@ -108,21 +107,32 @@ export function WindowTrouble(props: {
       className={WAY_OUT}
       onClick={props.onRetry}
     >
-      Повторить
+      Ещё раз
     </button>
   );
   if (props.picture) {
     return (
-      <EmptyScene full="min-h-dvh" picture={props.picture} title={title}>
+      <EmptyScene
+        full="min-h-dvh"
+        picture={props.picture}
+        title={title}
+        note={note}
+      >
         {wayOut}
       </EmptyScene>
     );
   }
   return (
     <div className="flex flex-col items-start pt-1">
-      <p className="m-0 mb-4 text-lg font-medium text-mauve-200 tv:text-[22px]">
+      <p
+        className={cx(
+          'text-lg font-medium text-mauve-200 tv:text-[22px]',
+          note ? 'mb-1' : 'mb-4',
+        )}
+      >
         {title}
       </p>
+      {note && <p className="mb-4 text-mauve-400 tv:text-xl">{note}</p>}
       {wayOut}
     </div>
   );
@@ -136,32 +146,38 @@ interface TopRef {
 }
 
 /**
- * «# 21 в топе фильмов», «#» коралловый; программа чтения с экрана слышит место. Ссылка: топ,
- * прокрученный к записи.
+ * «# 21 топ-250» рядом с оценкой и того же размера: два числа о фильме, кнопки — за ними (выбор
+ * пользователя 30.12.2026). Чей топ, слышит программа чтения с экрана. Ссылка: топ, прокрученный
+ * к записи.
  */
 export function TopPlate(props: { top: TopRef }) {
   const { place, kind, id } = props.top;
-  // Чей топ: во «Всё» у той же записи место другое, и без слова числа спорили бы. На телефоне
-  // слово не помещается: «в топе мультсериалов» шире колонки и ушло бы за край экрана.
-  const where = `в топе ${TOP_OF[kind]}`;
   return (
     <Link
       to="/top"
       search={kindSearch(kind)}
       hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
-      className={cx(CHIP, 'text-mauve-50! whitespace-nowrap tabular-nums')}
+      className={cx(
+        TAP,
+        'group mr-2 inline-flex h-9 flex-none items-center text-2xl leading-none font-semibold whitespace-nowrap text-mauve-50 no-underline tabular-nums active:opacity-70 lg:text-[28px] tv:h-12 tv:text-4xl',
+      )}
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
-        <Hash size="0.9em" strokeWidth={3} className="flex-none text-accent" />
-        {place}{' '}
-        <span className="text-mauve-200">
-          <span className="sm:hidden">в топ-250</span>
-          <span className="max-sm:hidden">{where}</span>
+        <Hash
+          size="0.9em"
+          strokeWidth={2.6}
+          className="flex-none text-accent"
+        />
+        <span>
+          {place}{' '}
+          <small className="text-sm leading-none font-medium text-mauve-400 group-hover:text-mauve-200 tv:text-lg tv:leading-none">
+            топ-250
+          </small>
         </span>
       </span>
       <span className="sr-only">
-        {place}-е место {where} IMDb
+        {place}-е место в топе {TOP_OF[kind]} IMDb
       </span>
     </Link>
   );
@@ -178,7 +194,7 @@ export function WindowTitle(props: {
   id: string;
   title: string | undefined;
   end?: ReactNode;
-  /** Меняется, когда со страницы уходит кнопка («Повторить», «Следить»): её фокус берёт название. */
+  /** Меняется, когда со страницы уходит кнопка («Ещё раз», «Следить»): её фокус берёт название. */
   stage: string | boolean;
 }) {
   const { title } = props;
@@ -191,7 +207,7 @@ export function WindowTitle(props: {
         tabIndex={-1}
         className={cx(
           // Длинное название заходит на чистый кадр: тень держит белые буквы на светлом небе.
-          'm-0 min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(0_0_0/0.6),0_1px_4px_rgb(0_0_0/0.45)]',
+          'min-w-0 flex-1 break-words hyphens-auto outline-none [text-shadow:0_0_28px_rgb(0_0_0/0.6),0_1px_4px_rgb(0_0_0/0.45)]',
           titleSize(title ?? ''),
         )}
       >

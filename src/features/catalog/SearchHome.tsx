@@ -1,9 +1,7 @@
-import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import type { KindFilter } from '../../shared/domain/types';
 import { useTrending } from '../../shared/trending';
 import { NOTE } from '../../shared/ui/Block';
-import { NoKey } from '../../shared/ui/NoKey';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
 import { SearchBlock } from './SearchBlock';
@@ -15,36 +13,27 @@ import { TopTiles } from './TopTiles';
  * список. Ни слов запросов, ни открытого из поиска сайт не помнит.
  */
 export function SearchHome(props: { kind: KindFilter }) {
-  const hasKey = useCfg().tmdb !== '';
   const { items, pending, failed, busy, retry } = useTrending(props.kind);
   const { cards } = useCards(items, { status: true });
-  let trending = null;
-  if (!hasKey) {
-    trending = (
-      <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
-    );
-  } else if (!pending) {
-    trending = (
+  return (
+    <>
+      <TopTiles />
       <SearchBlock title="Сейчас ищут">
         {cards.length ? (
           <CatalogGrid cards={cards} long />
         ) : failed ? (
           <MoreButton
             busy={busy}
-            failed="Список не загрузился"
+            failed="Фильмы задерживаются"
             onClick={retry}
             apart={false}
           />
         ) : (
-          <p className={NOTE}>На этой неделе таких нет</p>
+          <p className={NOTE}>
+            {pending ? 'Секунду…' : 'На этой неделе таких нет'}
+          </p>
         )}
       </SearchBlock>
-    );
-  }
-  return (
-    <>
-      <TopTiles />
-      {trending}
     </>
   );
 }

@@ -1,20 +1,16 @@
 import { useMatches, useNavigate } from '@tanstack/react-router';
-import {
-  useEffectEvent,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { useCfg, useServices } from '../../app/context';
 import { hideLoader, showLoader, showLogin } from '../../app/loader';
 import type { SealedBox } from '../../shared/crypto/seal';
+import { LateLogin } from './LateLogin';
 import { LoginPage } from './LoginPage';
 
 /**
- * Страницы сайта или вход. Без ключей на любом адресе, кроме настроек, стоит вход, если рядом
- * с сайтом лежит access.json; адрес не меняется, и после пароля открывается то, куда шли. Файла
- * нет — настройки: ключи вводят там. С одним из двух ключей сайт открыт: чего не хватает,
- * говорят сами страницы.
+ * Страницы сайта или вход. Без обоих ключей на любом адресе, кроме настроек, стоит вход, если
+ * рядом с сайтом лежит access.json; адрес не меняется, и после пароля открывается то, куда шли.
+ * Файла нет — с любого адреса настройки: ключи вводят там. Не узнать, есть ли файл (нет сети), —
+ * не «нет файла»: просьба повторить, а не настройки с ключами.
  */
 export function AuthGate(props: { children: ReactNode }) {
   const services = useServices();
@@ -24,28 +20,36 @@ export function AuthGate(props: { children: ReactNode }) {
   const atSettings = useMatches({
     select: (matches) => matches.at(-1)?.routeId === '/settings',
   });
-  // undefined — ещё не ответил; null — файла нет.
-  const [box, setBox] = useState<SealedBox | null>();
-  const signedIn = cfg.tmdb !== '' || cfg.gh !== '';
+  // undefined — ещё не ответил; null — файла нет; 'late' — ответа не дождались.
+  const [box, setBox] = useState<SealedBox | null | 'late'>();
+  const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
 
-  const onSignedOut = useEffectEvent((found: SealedBox | null) => {
-    setBox(found);
-    if (!found) void navigate({ to: '/settings' });
-  });
+  // Вошли — прежний файл забыт: к выходу рядом с сайтом может лежать новый, с другим паролем.
+  if (signedIn && box !== undefined) setBox(undefined);
 
+  const waiting = box === undefined;
   useLayoutEffect(() => {
-    if (signedIn) return;
+    if (signedIn || !waiting) return;
     let live = true;
-    void backend.accessBox().then((found) => {
-      if (live) onSignedOut(found);
-    });
+    void backend.accessBox().then(
+      (found) => {
+        if (live) setBox(found);
+      },
+      () => {
+        if (live) setBox('late');
+      },
+    );
     return () => {
       live = false;
     };
-  }, [signedIn, backend]);
+  }, [signedIn, waiting, backend]);
 
-  const show =
-    signedIn || atSettings || box === null ? 'page' : box ? 'login' : 'wait';
+  const noFile = !signedIn && !atSettings && box === null;
+  useLayoutEffect(() => {
+    if (noFile) void navigate({ to: '/settings', replace: true });
+  }, [noFile, navigate]);
+
+  const show = signedIn || atSettings ? 'page' : box ? 'login' : 'wait';
   // До отрисовки: снова показанный логотип не должен отстать от страницы, которую закрыл.
   useLayoutEffect(() => {
     if (show === 'page') void hideLoader(services);
@@ -54,5 +58,7 @@ export function AuthGate(props: { children: ReactNode }) {
   }, [show, services]);
 
   if (show === 'page') return props.children;
+  // Снова «ещё не ответил»: файл спросят заново, а по логотипу бежит волна.
+  if (box === 'late') return <LateLogin onRetry={() => setBox(undefined)} />;
   return box ? <LoginPage box={box} /> : null;
 }

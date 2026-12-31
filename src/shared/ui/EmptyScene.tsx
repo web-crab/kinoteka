@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { WAY_OUT } from './buttonClass';
 
+/** Вместо всей страницы. На телефоне сверху шапка, снизу полоса списков: высота без них. */
+export const WHOLE = 'min-h-[65dvh] lg:min-h-dvh';
+
 /** Стрелка у выхода, который ведёт на другую страницу. */
 export function WayArrow() {
   return (
@@ -25,6 +28,16 @@ export function HomeLink() {
   );
 }
 
+/** Выход из пустого списка: в поиск. */
+export function FindLink() {
+  return (
+    <Link to="/search" className={WAY_OUT}>
+      Найти фильм
+      <WayArrow />
+    </Link>
+  );
+}
+
 /**
  * Пустое место: рисунок под прожектором, под ним тихие слова и один выход. Слова не Unbounded:
  * крупный заголовок был для пользователя слишком жёстким (30.12.2026). `full` — вместо всей
@@ -33,6 +46,8 @@ export function HomeLink() {
 export function EmptyScene(props: {
   picture: ReactNode;
   title: string;
+  /** Строка под заголовком: что здесь появится и от чего. */
+  note?: ReactNode;
   full?: string;
   /** Выход: ссылка или кнопка (`WAY_OUT`). */
   children?: ReactNode;
@@ -47,9 +62,19 @@ export function EmptyScene(props: {
       )}
     >
       {props.picture}
-      <p className="m-0 mb-4 text-lg font-medium text-balance text-mauve-200 tv:text-[22px]">
+      <p
+        className={cx(
+          'text-lg font-medium text-balance text-mauve-200 tv:text-[22px]',
+          props.note ? 'mb-1' : 'mb-4',
+        )}
+      >
         {props.title}
       </p>
+      {props.note && (
+        <p className="mb-4 max-w-[420px] text-balance text-mauve-400 tv:max-w-[520px] tv:text-xl">
+          {props.note}
+        </p>
+      )}
       {props.children}
     </div>
   );

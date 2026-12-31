@@ -1,4 +1,3 @@
-import { Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { BlankClapper } from '../../shared/ui/EmptyScene';
@@ -12,7 +11,7 @@ import {
   setStatus,
 } from '../../shared/domain/catalog';
 import type { Card } from '../../shared/domain/card';
-import type { StatusInfo } from '../../shared/domain/labels';
+import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
 import { dayOf } from '../../shared/domain/schedule';
 import { capital, lengthText } from '../../shared/domain/titleMeta';
@@ -28,6 +27,7 @@ import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { HomeButton } from '../../shared/ui/HomeButton';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
+import { RatingStar } from '../../shared/ui/RatingStar';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { TroublePage } from '../../shared/ui/TroublePage';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
@@ -43,7 +43,6 @@ import {
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { PeopleGrid } from '../catalog/PeopleGrid';
-import { GOOD } from '../catalog/PosterInfo';
 import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
 import { FollowSwitch } from './FollowSwitch';
@@ -68,28 +67,22 @@ function Score(props: { value: number | null | undefined }) {
   if (value === undefined) return null;
   return (
     <span className="mr-2 inline-flex h-9 flex-none items-center gap-2 text-2xl leading-none font-semibold text-mauve-50 tabular-nums lg:text-[28px] tv:text-4xl">
-      <Star
-        size="0.8em"
-        strokeWidth={1}
-        aria-hidden="true"
-        className={cx(
-          'flex-none fill-current',
-          value === null || value < GOOD ? 'text-mauve-400' : 'text-accent',
-        )}
-      />
-      {value === null ? (
-        <>
-          <span aria-hidden="true" className="text-mauve-400">
-            —
-          </span>
-          <span className="sr-only">без оценки</span>
-        </>
-      ) : (
-        <span>{value.toFixed(1)}</span>
-      )}{' '}
-      <small className="self-end pb-[5px] text-sm leading-none font-medium text-mauve-400 tv:text-lg tv:leading-none">
-        IMDb
-      </small>
+      <RatingStar rating={value} size="0.8em" />
+      <span>
+        {value === null ? (
+          <>
+            <span aria-hidden="true" className="text-mauve-400">
+              —
+            </span>
+            <span className="sr-only">без оценки</span>
+          </>
+        ) : (
+          value.toFixed(1)
+        )}{' '}
+        <small className="text-sm leading-none font-medium text-mauve-400 tv:text-lg tv:leading-none">
+          IMDb
+        </small>
+      </span>
     </span>
   );
 }
@@ -172,8 +165,8 @@ const PART = 'relative mt-8';
 /**
  * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
  * описание с наградами, кадры, создатели, части коллекции, актёры и похожее приходят
- * вместе с ответом TMDB, до него — скелет. Без ответа (нет ключа, ошибка) списки
- * остаются: фильм всё равно можно сохранить или убрать и вернуть.
+ * вместе с ответом TMDB, до него — скелет. Без ответа списки остаются: фильм всё равно можно
+ * сохранить или убрать и вернуть.
  */
 export function TitlePage(props: {
   media: Media;
@@ -225,7 +218,7 @@ export function TitlePage(props: {
   const pick =
     base &&
     ((s: StatusInfo) => {
-      // Второе нажатие на список убирает из него.
+      // Второе нажатие на список убирает из него. Тоста нет: выбор виден на самой кнопке.
       const off = mine?.status === s.key;
       if (off) {
         services.catalog.change(
@@ -241,10 +234,6 @@ export function TitlePage(props: {
           commitMessage.status(s.name, base.title),
         );
       }
-      const quiet = (off || s.key === 'dropped') && switchable && followed;
-      services.notify(
-        `«${base.title}» ${off ? `убрано из «${s.name}»` : `теперь в «${s.name}»`}${quiet ? ', больше не следим' : ''}`,
-      );
     });
   // Открыли страницу с новым — оно увидено по день события (`newsDay`), не по сегодня. Раз на этот
   // день: тихое сохранение, не пройдя, вернуло бы запись «новой», и правка пошла бы по кругу.
@@ -274,12 +263,14 @@ export function TitlePage(props: {
       commitMessage.follow(on, base.title),
     );
   };
+  const late = `${base ? KIND_NAMES[base.kind] : media === 'tv' ? 'Сериал' : 'Фильм'} задерживается`;
   if (trouble && !base) {
     return (
       <main className="page">
         <TroublePage
           trouble={trouble}
           missing={media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет'}
+          late={late}
           picture={<BlankClapper />}
           onRetry={retry}
         />
@@ -360,7 +351,8 @@ export function TitlePage(props: {
                 ) : trouble ? (
                   <WindowTrouble
                     trouble={trouble}
-                    missing="Сведений нет"
+                    missing="Подробностей не нашлось"
+                    late={late}
                     onRetry={retry}
                   />
                 ) : (
@@ -377,7 +369,8 @@ export function TitlePage(props: {
                 </div>
               </div>
               {lists && (data || trouble) && (
-                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 tv:mt-0 tv:pt-6">
+                // От 1504 px, а не с `tv:`: у телевизора с масштабом 125 % экран — 1536.
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 min-[94rem]:mt-0 min-[94rem]:pt-6">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}
                   <span
@@ -438,7 +431,7 @@ export function TitlePage(props: {
           {shown.crew.length > 0 && (
             <section aria-label="Создатели" className="relative mt-8">
               <h2 className={HEAD}>Создатели</h2>
-              <PeopleGrid people={shown.crew} />
+              <PeopleGrid people={shown.crew} fold="crew" />
             </section>
           )}
           <Schedule episodes={coming} />
@@ -459,7 +452,7 @@ export function TitlePage(props: {
                   <span className="text-mauve-400">{castOf} сезон</span>
                 )}
               </h2>
-              <PeopleGrid people={shown.cast} />
+              <PeopleGrid people={shown.cast} fold="cast" />
             </section>
           )}
           {ready && <Similar key={itemId} data={data} />}

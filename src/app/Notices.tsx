@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import { useCatalog, useServices } from './context';
 import { useUpdateReady } from './updates';
 import { cx } from '../shared/lib/cx';
-import { ACTION, INK } from '../shared/ui/buttonClass';
+import { ACTION, INK, TAP } from '../shared/ui/buttonClass';
 import { RAISED } from '../shared/ui/plate';
 
 const BUTTON = cx(
+  TAP,
   ACTION,
   INK,
   'h-9 flex-none rounded-lg px-3 active:scale-[0.97] motion-safe:transition-transform tv:h-12',
@@ -30,14 +31,13 @@ function Notice(props: { icon: ReactNode; children: ReactNode }) {
 const reload = () => location.reload();
 
 /**
- * Новая версия сайта, на компьютере и телевизоре: карточка у самого низа левой колонки, она
- * остаётся там, пока колонка листается: фон под ней — цвет колонки. Закрыть её
- * нельзя, только послушаться.
+ * Новая версия сайта, на компьютере и телевизоре: карточка в прижатом низу левой колонки
+ * (`Header`), над «Новым тегом»: тот от неё не сдвигается. Закрыть её нельзя, только послушаться.
  */
 export function UpdateCard() {
   if (!useUpdateReady()) return null;
   return (
-    <div className="hidden lg:sticky lg:-bottom-5 lg:-mb-5 lg:block lg:bg-inherit lg:pt-3 lg:pb-5">
+    <div className="hidden pb-3 lg:block">
       <div className="rounded-xl bg-mauve-900 p-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-mauve-50 tv:text-lg">
           <Sparkles
@@ -46,7 +46,7 @@ export function UpdateCard() {
             strokeWidth={2.2}
             className="flex-none text-accent"
           />
-          Новая версия
+          Сайт похорошел
         </p>
         <button
           type="button"
@@ -61,8 +61,8 @@ export function UpdateCard() {
 }
 
 /**
- * Что остаётся на виду, пока с ним не разберутся, над местом тоста: «Не сохранено» с
- * «Повторить», пока правки нет на GitHub; на телефоне ещё и новая версия (у компьютера в
+ * Что остаётся на виду, пока с ним не разберутся, над местом тоста: «Застряло в пути» с
+ * «Ещё раз», пока правки нет на GitHub; на телефоне ещё и новая версия (у компьютера в
  * колонке `UpdateCard`). Как и тост, стоит над загрузкой и входом.
  */
 export function Notices() {
@@ -82,13 +82,13 @@ export function Notices() {
             />
           }
         >
-          <span role="alert">Не сохранено</span>
+          <span role="alert">Застряло в пути</span>
           <button
             type="button"
             className={cx(BUTTON, LIGHT)}
             onClick={catalog.retry}
           >
-            Повторить
+            Ещё раз
           </button>
         </Notice>
       )}
@@ -104,7 +104,7 @@ export function Notices() {
               />
             }
           >
-            <span>Новая версия</span>
+            <span>Сайт похорошел</span>
             <button
               type="button"
               className={cx(BUTTON, 'bg-accent')}

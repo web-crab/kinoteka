@@ -1,17 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Images } from 'lucide-react';
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  type FocusEvent,
-  type KeyboardEvent,
-  type RefObject,
-} from 'react';
+import { Cake, Images } from 'lucide-react';
+import { useId, useLayoutEffect, type FocusEvent } from 'react';
 import { STAY, useHanded, type PersonOnPage } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
 import { showInRow } from '../../shared/lib/showInRow';
-import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
+import { stepInRow } from '../../shared/lib/stepInRow';
 import type { Born } from '../../shared/domain/person';
 import { plural } from '../../shared/domain/titleMeta';
 import { usePerson, usePersonAwards } from '../../shared/person';
@@ -42,6 +35,7 @@ import { EmptyChair } from '../../shared/ui/EmptyScene';
 import { Filmography, WorksBlank } from './Filmography';
 
 const NO_PERSON = 'Здесь никого нет';
+const LATE = 'Страница задерживается';
 
 /**
  * Подводит ленту к карточке целиком: видную наполовину браузер при фокусе не двигает. Не для
@@ -53,18 +47,23 @@ function toFullSight(e: FocusEvent) {
 }
 
 /**
+ * Полоса прокрутки ленты: тонкая, без дорожки, под курсором светлее. Второй ряд — для Safari, где
+ * первого ещё нет; остальные браузеры, увидев первый, его не читают.
+ */
+const AWARDS_BAR = cx(
+  'scrollbar-thin scrollbar-thumb-mauve-700 scrollbar-track-transparent hover:scrollbar-thumb-mauve-400',
+  '[&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-mauve-700 hover:[&::-webkit-scrollbar-thumb]:bg-mauve-400',
+);
+
+/**
  * «Оскары», «Эмми» и «Глобусы» человека карточками в ленте; без них — ничего. На компьютере лента
  * занимает высоту, оставшуюся рядом с фото, низ карточек — на низу фото: основа нулевая,
  * поэтому карточки не делают ряд выше; не меньше трёх строк категории и названия работы. Поле для полосы
  * прокрутки и рамки фокуса свисает вниз. Поле справа — шириной с маску: последнюю карточку и
  * карточку в фокусе она не гасит.
  */
-function Awards(props: {
-  person: PersonWindow;
-  /** Лента: по ней ходит пульт. */
-  ref: RefObject<HTMLUListElement | null>;
-}) {
-  const { person, ref } = props;
+function Awards(props: { person: PersonWindow }) {
+  const { person } = props;
   const list = usePersonAwards(person);
   if (!list.length) return null;
   const won = list.filter((a) => a.award.won).length;
@@ -77,10 +76,10 @@ function Awards(props: {
       className="col-span-full min-w-0 lg:mt-3 lg:flex lg:flex-1 lg:flex-col"
     >
       <h2 className={cx('m-0 mb-3 flex items-center gap-2', HEAD_TEXT)}>
-        <Laurels nomination={!won}>{won || nominated}</Laurels>
+        <Laurels nomination={!won}>{won || nominated}</Laurels>{' '}
         {/* Одной строкой текста: мелкие слова стоят на той же линии, что и крупные. */}
         <span>
-          {title}
+          {title}{' '}
           {won > 0 && nominated > 0 && (
             <span className="ml-3 text-sm font-medium text-mauve-400 tv:text-lg">
               {plural(nominated, 'номинация', 'номинации', 'номинаций')}
@@ -89,9 +88,13 @@ function Awards(props: {
         </span>
       </h2>
       <ul
-        ref={ref}
         onFocus={toFullSight}
-        className="-mr-4 flex list-none scroll-pr-14 gap-3 overflow-x-auto p-0 pr-14 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0"
+        onKeyDown={(e) => stepInRow(e, 'li > *')}
+        data-scroll-restoration-id="person-awards"
+        className={cx(
+          AWARDS_BAR,
+          '-mr-4 flex list-none scroll-pr-14 gap-3 overflow-x-auto p-0 pr-14 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0',
+        )}
       >
         {list.map(({ award: a, item }, i) => (
           <AwardCard
@@ -120,7 +123,10 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
   );
 }
 
-/** Имя на родном языке, даты с возрастом, место; на узком экране под ними ссылки. */
+/**
+ * Имя на родном языке, профессия, если её не называет вкладка, даты с возрастом, место; на узком
+ * экране под ними ссылки. В день рождения после возраста торт.
+ */
 function Facts(props: { person: PersonWindow; born: Born }) {
   const { person: p, born } = props;
   return (
@@ -131,13 +137,25 @@ function Facts(props: { person: PersonWindow; born: Born }) {
           {p.orig}
         </div>
       )}
+      {p.job && <div>{p.job}</div>}
       {born.dates && (
         <div>
           {born.dates} <span className="text-mauve-400">{born.age}</span>
         </div>
       )}
+      {born.today && (
+        <div className="text-mauve-50">
+          <Cake
+            size="1.1em"
+            strokeWidth={2.2}
+            aria-hidden="true"
+            className="mr-1.5 inline-block align-[-0.125em]"
+          />
+          С днём рождения!
+        </div>
+      )}
       {p.place && <div className="text-mauve-400 lg:basis-full">{p.place}</div>}
-      <Links links={p.links} className="flex @min-[904px]:hidden" />
+      <Links links={p.links} className="mt-1.5 flex @min-[904px]:hidden" />
     </div>
   );
 }
@@ -206,47 +224,13 @@ export function PersonPage(props: PersonOnPage) {
     if (tab) showInRow([tab]);
   }, [ids, shown]);
 
-  const side = useRef<HTMLDivElement>(null);
-  const awards = useRef<HTMLUListElement>(null);
-  const jobs = useRef<HTMLDivElement>(null);
-  const kinds = useRef<HTMLDivElement>(null);
-  const order = useRef<HTMLDivElement>(null);
-  const chips = useRef<HTMLDivElement>(null);
-  // Ряды для пульта: ссылки, награды, профессии, типы с порядком, чипы. Сам браузер ленту наград
-  // двигал по 40 px, а с неё и с последней профессии уходил в карточки. Обработчик — на шапке и на
-  // рядах, не на странице: иначе каждое нажатие в карточках обмеряло бы все награды.
-  const onKeyDown = (e: KeyboardEvent) => {
-    const at = e.target;
-    if (!(at instanceof HTMLElement)) return;
-    const cards = stops(awards.current, 'li > *');
-    const links = stops(side.current, 'a').filter((a) => !cards.includes(a));
-    const types = stops(kinds.current, CHOICE);
-    // От порядка — только кнопка: ссылки его открытого меню висят под ней.
-    const sorting = stops(order.current, 'button');
-    const works = stops(jobs.current, CHOICE);
-    // Без типов порядок стоит в ряду профессий.
-    const first = types.length ? works : [...works, ...sorting];
-    // Из соседнего ряда — на открытую профессию, а не на ближайшую.
-    const open = works.find((el) => el.ariaSelected === 'true');
-    const entry = open && !first.includes(at) ? [open] : first;
-    walk(
-      e,
-      [
-        ...lines(links),
-        cards,
-        entry,
-        types.length ? [...types, ...sorting] : [],
-        ...lines(stops(chips.current, CHOICE)),
-      ].filter((row) => row.length),
-    );
-  };
-
   if (trouble && !base) {
     return (
       <main className="page">
         <TroublePage
           trouble={trouble}
           missing={NO_PERSON}
+          late={LATE}
           picture={<EmptyChair />}
           onRetry={retry}
         />
@@ -266,7 +250,7 @@ export function PersonPage(props: PersonOnPage) {
           ) : (
             <WindowBlank />
           )}
-          <div ref={side} onKeyDown={onKeyDown} className={WINDOW_SIDE}>
+          <div className={WINDOW_SIDE}>
             {/* На широком экране ссылки в углу: награды достают до низа фото. На узком они под
               именем, чтобы имя не переносилось. */}
             <WindowTitle
@@ -285,14 +269,15 @@ export function PersonPage(props: PersonOnPage) {
               ) : trouble ? (
                 <WindowTrouble
                   trouble={trouble}
-                  missing="Сведений нет"
+                  missing="Подробностей не нашлось"
+                  late={LATE}
                   onRetry={retry}
                 />
               ) : (
                 <FactsBlank className="gap-1.5 lg:gap-1" />
               )}
             </div>
-            {p && <Awards person={p} ref={awards} />}
+            {p && <Awards person={p} />}
           </div>
         </div>
         {!p && !trouble && <WorksBlank />}
@@ -316,11 +301,6 @@ export function PersonPage(props: PersonOnPage) {
                 ...STAY,
               })
             }
-            jobsRef={jobs}
-            kindsRef={kinds}
-            orderRef={order}
-            chipsRef={chips}
-            onKeyDown={onKeyDown}
           />
         )}
       </div>

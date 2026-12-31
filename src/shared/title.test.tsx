@@ -10,7 +10,7 @@ import type { Cfg, Item } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
 
-// Что с этим делает экран — в TitlePage.test.tsx (список, 404, нет ключа), «Похожие» — в
+// Что с этим делает экран — в TitlePage.test.tsx (список, 404), «Похожие» — в
 // similar.test.tsx. Здесь — откуда окно берёт данные.
 
 function setup(cfg: Partial<Cfg> = {}, matrix = true) {
@@ -87,17 +87,6 @@ it("without a record from the card: nothing until TMDB's answer, then its record
   expect(result.current.base).toBeUndefined();
   expect(result.current.card).toBeNull();
   await waitFor(() => expect(result.current.base?.title).toBe('Матрица'));
-});
-
-it("without a TMDB key: the catalog's record and its card, no answer and no error", () => {
-  const { wrapper } = setup({ tmdb: '' });
-  const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
-  expect(result.current).toMatchObject({
-    trouble: 'noKey',
-    data: undefined,
-    parts: [],
-  });
-  expect(result.current.base?.status).toBe('liked');
 });
 
 it("an unknown title: TMDB's error text", async () => {

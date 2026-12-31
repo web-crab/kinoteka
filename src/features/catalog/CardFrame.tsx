@@ -6,7 +6,7 @@ import { cx } from '../../shared/lib/cx';
  * она растёт внутри рамки.
  */
 export const PICTURE =
-  'transition-[scale] duration-200 ease-in-out group-hover:scale-105 group-focus-visible:scale-105';
+  'motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105';
 
 /**
  * Картинка карточки — постер, фото или кадр — в её ссылке или кнопке (`group`, без своей
@@ -34,8 +34,10 @@ export function CardFrame(props: {
   );
   return (
     <span
+      // Отсюда и сюда летит постер на «Назад» (`app/posterBack.ts`).
+      data-frame
       className={cx(
-        'relative rounded-xl transition-[scale] duration-200 ease-in-out group-focus-visible:ring-3 group-focus-visible:ring-accent group-active:scale-[0.99]',
+        'relative rounded-xl motion-safe:transition-[scale] motion-safe:duration-200 group-focus-visible:ring-3 group-focus-visible:ring-accent group-active:scale-[0.99]',
         props.className,
       )}
     >

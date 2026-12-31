@@ -1,4 +1,3 @@
-import type { KeyboardEventHandler, RefObject } from 'react';
 import { STAY } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { filmography } from '../../shared/domain/person';
@@ -16,15 +15,14 @@ import { GRID } from '../../shared/ui/grid';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { KIND_ROW, KindTabs } from '../catalog/KindTabs';
+import { KIND_ROW, KINDS_GAP, KindTabs } from '../catalog/KindTabs';
 import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
 import { TitleCardBlank } from '../catalog/TitleCard';
 
 /** Место фильмографии под шапкой: у заготовки то же. */
-const WORKS = 'mt-8 lg:mt-10';
-/** Просветы под рядами над карточками, тоже общие с заготовкой. */
-const JOBS_GAP = 'mb-2';
-const KINDS_GAP = 'mb-3 lg:mb-3.5';
+const WORKS = 'mt-6';
+/** Просвет под профессиями, тоже общий с заготовкой. */
+const JOBS_GAP = 'mb-1';
 
 /**
  * Место фильмографии, пока ответа TMDB нет: профессии, типы с порядком и чипы, под ними карточки,
@@ -43,7 +41,7 @@ export function WorksBlank() {
         <span className="h-4 w-56 rounded-sm bg-mauve-800" />
         <span className="h-4 w-24 rounded-sm bg-mauve-800 max-lg:hidden" />
       </span>
-      <span className="mb-5 block h-10 w-80 max-w-full rounded-full bg-mauve-900 tv:h-12" />
+      <span className="mb-4 block h-10 w-80 max-w-full rounded-full bg-mauve-900 tv:h-12" />
       <div className={GRID}>
         {Array.from({ length: 10 }, (_, i) => (
           <TitleCardBlank key={i} />
@@ -53,15 +51,6 @@ export function WorksBlank() {
   );
 }
 
-/** Ряды над карточками: по ним ходит пульт (`PersonPage`). */
-export interface WorksRows {
-  jobsRef: RefObject<HTMLDivElement | null>;
-  kindsRef: RefObject<HTMLDivElement | null>;
-  orderRef: RefObject<HTMLDivElement | null>;
-  chipsRef: RefObject<HTMLDivElement | null>;
-  onKeyDown: KeyboardEventHandler;
-}
-
 /**
  * Работы человека: профессии вкладками, под ними то же, что над списком, — типы, порядок и чипы,
  * ниже карточки. Порядок в разметке один: на широком экране он справа в ряду типов (нет типов —
@@ -69,21 +58,18 @@ export interface WorksRows {
  * с профессиями. Всё о работах знает память: пока она не прочитана, карточек нет, чтобы они не
  * прыгали. Заготовка тут не нужна: память ждёт экран с логотипом (`firstScreen`).
  */
-export function Filmography(
-  props: {
-    /** Начало `id` вкладок и панелей (`useId`). */
-    ids: string;
-    tabs: readonly PersonTabView[];
-    current: PersonTabView;
-    /** Работы, где человек мелькнул: в «Лучших» последние. */
-    minor: readonly string[];
-    search: PersonSearch;
-    /** Другая профессия: остальной выбор остаётся. */
-    onTab(key: string): void;
-  } & WorksRows,
-) {
+export function Filmography(props: {
+  /** Начало `id` вкладок и панелей (`useId`). */
+  ids: string;
+  tabs: readonly PersonTabView[];
+  current: PersonTabView;
+  /** Работы, где человек мелькнул: в «Лучших» последние. */
+  minor: readonly string[];
+  search: PersonSearch;
+  /** Другая профессия: остальной выбор остаётся. */
+  onTab(key: string): void;
+}) {
   const { ids, tabs, current, search } = props;
-  const { jobsRef, kindsRef, orderRef, chipsRef } = props;
   const { cards: works, ready } = useCards(current.works, { status: true });
   const { kinds, kind, counts, refine, groups, cards } = filmography(
     works,
@@ -95,18 +81,18 @@ export function Filmography(
   // Тип из адреса, даже если у этой профессии его нет: вернутся к прежней — он на месте.
   const place = { ...job, ...(search.kind && { kind: search.kind }) };
   const bare = !kinds.length && !groups.length;
+  // Одной работе порядок не нужен.
+  const ordered = works.length > 1;
   return (
     <section className={WORKS}>
       {tabs.length > 1 && <h2 className="sr-only">Фильмография</h2>}
       <div
-        onKeyDown={props.onKeyDown}
         className={cx(
           'lg:grid lg:grid-cols-[minmax(0,1fr)_auto]',
           bare && 'mb-3 max-lg:flex max-lg:items-center max-lg:gap-3',
         )}
       >
         <div
-          ref={jobsRef}
           className={cx(
             'flex min-h-11 max-w-full items-center overflow-x-auto [scrollbar-width:none]',
             bare ? 'max-lg:flex-1' : JOBS_GAP,
@@ -129,7 +115,6 @@ export function Filmography(
         </div>
         {kinds.length > 0 && (
           <div
-            ref={kindsRef}
             data-scroll-restoration-id="kind-person"
             className={cx(KIND_ROW, KINDS_GAP)}
           >
@@ -149,11 +134,10 @@ export function Filmography(
         <div
           className={cx(
             'lg:contents',
-            !bare && cx(CHIPS_ROW, 'mb-4 flex items-center gap-3'),
+            !bare && cx(CHIPS_ROW, 'mb-3 flex items-center gap-3'),
           )}
         >
           <div
-            ref={orderRef}
             className={cx(
               'flex h-10 flex-none items-center',
               !bare && 'max-lg:-ml-3',
@@ -161,24 +145,25 @@ export function Filmography(
               kinds.length > 0 ? 'tv:h-12' : 'h-11 tv:h-14',
             )}
           >
-            <OrderMenu
-              order={order}
-              first="Лучшие"
-              searchOf={(o) => ({
-                ...search,
-                by: o === 'recent' ? undefined : o,
-              })}
-              nav={STAY}
-            />
+            {ordered && (
+              <OrderMenu
+                order={order}
+                first="Лучшие"
+                searchOf={(o) => ({
+                  ...search,
+                  by: o === 'recent' ? undefined : o,
+                })}
+                nav={STAY}
+              />
+            )}
           </div>
           {groups.length > 0 && (
             <Filters
-              ref={chipsRef}
               groups={groups}
               refine={refine}
               searchOf={(next) => ({ ...place, ...refineSearch(next, order) })}
               nav={STAY}
-              className="max-lg:flex-none max-lg:flex-nowrap lg:col-span-2 lg:mb-5"
+              className="max-lg:flex-none max-lg:flex-nowrap lg:col-span-2 lg:mb-4"
             />
           )}
         </div>

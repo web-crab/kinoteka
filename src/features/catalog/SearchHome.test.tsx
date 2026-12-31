@@ -33,5 +33,7 @@ it('focus alone does not open the search', async () => {
 it('the trends of the week stand there before a query', async () => {
   await renderApp({ path: '/search' });
   const trending = await screen.findByRole('region', { name: 'Сейчас ищут' });
-  expect(within(trending).getByRole('link', { name: /Матрица/ })).toBeVisible();
+  expect(
+    await within(trending).findByRole('link', { name: /Матрица/ }),
+  ).toBeVisible();
 });

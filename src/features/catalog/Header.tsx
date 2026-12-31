@@ -1,5 +1,5 @@
 import { Link, useMatch, useMatches } from '@tanstack/react-router';
-import { MonitorPlay, Settings } from 'lucide-react';
+import { MonitorPlay } from 'lucide-react';
 import { useState } from 'react';
 import { useServices } from '../../app/context';
 import { UpdateCard } from '../../app/Notices';
@@ -8,7 +8,6 @@ import { Logo } from '../../app/Logo';
 import { AddTag } from './AddTag';
 import { Dice } from './Dice';
 import { cx } from '../../shared/lib/cx';
-import { TAP } from '../../shared/ui/buttonClass';
 import { SearchBox } from './SearchBox';
 import { StatusTabs } from './StatusTabs';
 import { TopLink } from './TopLink';
@@ -16,10 +15,11 @@ import { TagFilter } from './TagFilter';
 
 /**
  * Навигация каталога: одни и те же части, CSS раскладывает их двумя способами.
- * Телефон: сверху логотип, поиск и шестерёнка, под ними ряд тегов с «+», статусы и
- * «Ждётся» — полосой внизу. Компьютер (lg): колонка слева — логотип, поиск, статусы, теги,
- * «Новый тег», шестерёнка внизу; под ней карточка новой версии, прижатая к низу, пока
- * остальное листается. Колонку от страницы отделяет тон, а не линия.
+ * Телефон: сверху логотип и поиск, под ними ряд тегов с «+», статусы и «Ждётся» — полосой
+ * внизу. Компьютер (lg): колонка слева — логотип, поиск, статусы, теги, а внизу «Новый тег» и
+ * над ним карточка новой версии. Низ прижат: сколько бы ни было тегов, листаются строки, а
+ * «Новый тег» на виду. Колонку от страницы отделяет тон, а не линия. Настроек здесь нет: они
+ * нужны один раз, и ведут в них места, где без них не обойтись.
  */
 export function Header() {
   const { backend } = useServices();
@@ -41,11 +41,11 @@ export function Header() {
     // встала бы внутрь неё.
     <header
       className={cx(
-        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/95 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-[color-mix(in_srgb,var(--color-mauve-900)_50%,var(--color-mauve-950))] lg:px-3 lg:py-5 lg:before:hidden',
+        'sticky top-0 z-10 border-b border-mauve-800 px-4 before:absolute before:inset-0 before:-z-10 before:bg-mauve-950/95 before:backdrop-blur-md lg:flex lg:h-dvh lg:flex-col lg:scroll-pb-20 lg:overflow-y-auto lg:scrollbar-none lg:border-b-0 lg:bg-(--side) lg:[--side:color-mix(in_srgb,var(--color-mauve-900)_50%,var(--color-mauve-950))] lg:px-3 lg:pt-5 lg:pb-3 lg:before:hidden',
         full && 'max-lg:hidden',
       )}
     >
-      <div className="flex h-16 items-center gap-2 max-lg:pr-12 lg:contents">
+      <div className="flex h-16 items-center gap-2 lg:contents">
         <div
           className={cx(
             'flex flex-none flex-col items-start gap-2 lg:mb-5 lg:pl-3',
@@ -58,17 +58,31 @@ export function Header() {
               to="/"
               activeOptions={{ exact: true, includeSearch: false }}
               // Поля — под кольцо фокуса: оно внутри края и без них легло бы на буквы.
-              className="-mx-2 -my-1 inline-flex rounded-lg px-2 py-1 text-mauve-50 no-underline active:scale-[0.97] motion-safe:transition-transform"
+              className="relative -mx-2 -my-1 inline-flex rounded-lg px-2 py-1 text-mauve-50 no-underline hover:bg-mauve-800/60 max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-1.5 active:scale-[0.97] motion-safe:transition-transform"
             >
               <Logo />
             </Link>
             <Dice className="-my-2 max-lg:w-9 lg:ml-auto" />
           </div>
-          {backend.mode === 'fake' && (
-            <span className="hidden rounded-full bg-mauve-800 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-mauve-200 lg:inline">
-              Тестовые данные
-            </span>
-          )}
+          {/* Только dev-сервер: чьи данные и кнопка, которая зовёт заставку, не дожидаясь простоя. */}
+          <div className="hidden gap-1 text-xs font-semibold whitespace-nowrap text-mauve-200 lg:flex empty:hidden">
+            {backend.mode === 'fake' && (
+              <span className="rounded-full bg-mauve-800 px-2 py-0.5">
+                Тестовые данные
+              </span>
+            )}
+            {DEV && (
+              <button
+                type="button"
+                aria-label="Заставка"
+                title="Заставка"
+                className="rounded-full bg-mauve-800 px-2 hover:bg-mauve-700"
+                onClick={() => window.dispatchEvent(new Event(START))}
+              >
+                <MonitorPlay aria-hidden="true" size={14} strokeWidth={2.2} />
+              </button>
+            )}
+          </div>
         </div>
         <SearchBox />
       </div>
@@ -84,34 +98,13 @@ export function Header() {
         >
           <TagFilter />
         </div>
-        <AddTag adding={adding} onAdding={setAdding} />
+        {/* Прижатый низ колонки, на телефоне его нет. Верхние 20 px — переход: строки уходят под
+            него, а не обрываются. */}
+        <div className="max-lg:contents lg:sticky lg:-bottom-3 lg:mt-auto lg:-mb-3 lg:bg-[linear-gradient(to_top,var(--side)_calc(100%-20px),transparent)] lg:pt-5 lg:pb-3">
+          <UpdateCard />
+          <AddTag adding={adding} onAdding={setAdding} />
+        </div>
       </div>
-      {/* Последними и в разметке: Tab идёт сверху вниз, как видно в колонке. На телефоне они
-          наверху, справа от поиска, на месте, которое оставляет им его ряд. */}
-      <div className="absolute top-3 right-4 flex flex-none items-center gap-2 lg:static lg:mt-auto lg:pt-5 lg:pl-3">
-        {/* Только dev-сервер: зовёт заставку сразу, не дожидаясь простоя. */}
-        {DEV && (
-          <button
-            type="button"
-            className="-ml-3 hidden h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-mauve-400 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.97] motion-safe:transition-transform lg:inline-flex"
-            onClick={() => window.dispatchEvent(new Event(START))}
-          >
-            <MonitorPlay aria-hidden="true" size={20} strokeWidth={2.2} />
-            Скринсейвер
-          </button>
-        )}
-        <Link
-          to="/settings"
-          aria-label="Настройки"
-          className={cx(
-            TAP,
-            'grid size-10 flex-none place-items-center rounded-xl text-mauve-200 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform lg:ml-auto tv:size-11',
-          )}
-        >
-          <Settings aria-hidden="true" size={20} />
-        </Link>
-      </div>
-      <UpdateCard />
     </header>
   );
 }

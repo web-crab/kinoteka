@@ -1,9 +1,10 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useServices } from '../../app/context';
 import { startWave, stopWave } from '../../app/loader';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
 import { cx } from '../../shared/lib/cx';
+import { TAP_40 } from '../../shared/ui/buttonClass';
 import { sleep } from '../../shared/lib/sleep';
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -24,6 +25,7 @@ export function LoginPage(props: { box: SealedBox }) {
   const passwordRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<'ask' | 'check' | 'done'>('ask');
   const [error, setError] = useState('');
+  const [shown, setShown] = useState(false);
 
   useLayoutEffect(() => {
     passwordRef.current?.focus({ preventScroll: true });
@@ -33,8 +35,12 @@ export function LoginPage(props: { box: SealedBox }) {
     // Из самого поля, не из состояния: менеджер паролей заполняет его без события ввода, и
     // React узнал бы о пароле, только когда фокус уйдёт.
     const password = passwordRef.current?.value;
-    if (step !== 'ask' || !password) return;
+    if (step !== 'ask') return;
+    // Нажали стрелку при пустом поле: показать, куда писать.
+    if (!password) return passwordRef.current?.focus();
     setStep('check');
+    // Менеджер паролей запоминает только поле с точками.
+    setShown(false);
     setError('');
     const slow = setTimeout(startWave, SLOW);
     try {
@@ -52,7 +58,7 @@ export function LoginPage(props: { box: SealedBox }) {
     } catch {
       stopWave();
       setStep('ask');
-      setError('Неверный пароль');
+      setError('Пароль не подошёл');
       passwordRef.current?.select();
     }
   };
@@ -65,7 +71,7 @@ export function LoginPage(props: { box: SealedBox }) {
         aria-label="Вход"
         autoComplete="on"
         className={cx(
-          'login-form absolute inset-x-0 top-[calc(50%-4px)] mx-auto w-80 max-w-[calc(100%-32px)] transition-opacity duration-200',
+          'login-form absolute inset-x-0 top-[calc(50%-4px)] mx-auto w-80 tv:w-[400px] max-w-[calc(100%-32px)] transition-opacity duration-200',
           step === 'done' && 'opacity-0',
         )}
         onSubmit={(e) => {
@@ -83,7 +89,9 @@ export function LoginPage(props: { box: SealedBox }) {
         <div className="relative">
           <input
             ref={passwordRef}
-            type="password"
+            type={shown ? 'text' : 'password'}
+            autoCapitalize="none"
+            spellCheck={false}
             name="password"
             aria-label="Пароль"
             placeholder="Пароль"
@@ -99,14 +107,36 @@ export function LoginPage(props: { box: SealedBox }) {
               e.preventDefault();
               void submit();
             }}
-            className="peer block h-14 w-full rounded-2xl border border-mauve-800 bg-mauve-900 pr-14 pl-5 text-lg text-mauve-50 caret-accent placeholder:text-mauve-400"
+            className="peer block h-14 w-full rounded-2xl border border-mauve-800 bg-mauve-900 pr-26 pl-5 text-lg tv:h-16 tv:pr-30 tv:pl-6 tv:text-[22px] text-mauve-50 caret-accent placeholder:text-mauve-400"
           />
           <button
+            type="button"
+            aria-label="Показать пароль"
+            aria-pressed={shown}
+            // Фокус остаётся в поле: на телефоне иначе пряталась бы клавиатура.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShown(!shown)}
+            className={cx(
+              TAP_40,
+              'absolute top-2 right-13 grid size-10 place-items-center rounded-xl text-mauve-200 peer-placeholder-shown:hidden hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform tv:right-16 tv:size-12 tv:[&>svg]:size-6',
+            )}
+          >
+            {shown ? (
+              <EyeOff aria-hidden="true" size={20} strokeWidth={2.2} />
+            ) : (
+              <Eye aria-hidden="true" size={20} strokeWidth={2.2} />
+            )}
+          </button>
+          <button
             type="submit"
-            aria-label={step === 'ask' ? 'Войти' : 'Проверяю…'}
+            aria-label={step === 'ask' ? 'Войти' : 'Проверяем…'}
             aria-busy={step !== 'ask'}
-            // Коралловая, когда есть что отправить: это знает браузер, поле неуправляемое.
-            className="absolute top-2 right-2 grid size-10 place-items-center rounded-xl bg-accent text-mauve-950 peer-placeholder-shown:bg-mauve-800 peer-placeholder-shown:text-mauve-400 active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform"
+            // Коралловая, когда есть что отправить: это знает браузер, поле неуправляемое. У серой и
+            // кольцо фокуса обычное: тёмное (`bg-accent`) на ней не видно.
+            className={cx(
+              TAP_40,
+              'absolute top-2 right-2 grid size-10 place-items-center rounded-xl tv:size-12 tv:[&>svg]:size-6 bg-accent text-mauve-950 peer-placeholder-shown:bg-mauve-800 peer-placeholder-shown:text-mauve-400 peer-placeholder-shown:focus-visible:-outline-offset-2 peer-placeholder-shown:focus-visible:outline-accent active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform',
+            )}
           >
             {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
             <ArrowRight aria-hidden="true" size={20} strokeWidth={2.6} />

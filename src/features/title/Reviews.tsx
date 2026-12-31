@@ -17,6 +17,7 @@ import { useAskReviews, useReviews, type Review } from '../../shared/reviews';
 import { Button } from '../../shared/ui/Button';
 import { CHIP } from '../../shared/ui/buttonClass';
 import { FoldRow } from '../../shared/ui/FoldButton';
+import { SwapLabel } from '../../shared/ui/SwapLabel';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
 
@@ -83,7 +84,7 @@ function Balance(props: { good: number; bad: number }) {
       aria-hidden={none}
       aria-label={`Положительных: ${good}, отрицательных: ${bad}`}
       className={cx(
-        'absolute inset-x-0 -bottom-px flex h-[3px] origin-top gap-[3px] motion-safe:duration-260 ease-out motion-safe:transition-transform',
+        'absolute inset-x-0 -bottom-px flex h-[3px] origin-top gap-[3px] motion-safe:duration-300 motion-safe:transition-transform',
         none && 'scale-y-0',
       )}
     >
@@ -181,7 +182,7 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
   );
 });
 
-/** «Ещё» и «Повторить». Нажатой могло не стать, пока ждали ответа: новая берёт её фокус. */
+/** «Ещё» и «Ещё раз». Нажатой могло не стать, пока ждали ответа: новая берёт её фокус. */
 function AskButton(props: ComponentProps<typeof Button>) {
   const ref = usePageFocus<HTMLButtonElement>();
   return <Button ref={ref} variant="ghost" {...props} />;
@@ -208,7 +209,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
       label="Рецензии"
       // Не `hidden`: фокус встаёт на «Закрыть», пока панель ещё за краем, и браузер прокрутил
       // бы к ней лист — вместо выезда рывок.
-      className="justify-end overflow-visible motion-safe:backdrop:duration-420 backdrop:ease-out motion-safe:backdrop:transition-opacity backdrop:starting:opacity-0"
+      className="justify-end overflow-visible motion-safe:backdrop:duration-420 motion-safe:backdrop:transition-opacity backdrop:starting:opacity-0"
     >
       {/* Щелчок мимо ловит слой под панелью, а не сам лист: выделение, начатое в тексте и
           отпущенное за краем, браузер отдаёт листу. Второй щелчок двойного по «Рецензии»
@@ -251,7 +252,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             type="button"
             aria-label="Закрыть"
             onClick={close}
-            className="-mr-2.5 grid size-10 flex-none place-items-center rounded-xl text-mauve-200 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform"
+            className="-mr-2.5 grid size-11 flex-none place-items-center rounded-xl text-mauve-200 hover:bg-mauve-800/60 hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform tv:size-12"
           >
             <X size={20} strokeWidth={2.2} aria-hidden="true" />
           </button>
@@ -260,7 +261,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
         <div className="px-4 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-6">
           <p role="status" className="text-mauve-400 not-empty:py-5">
             {!page
-              ? busy && 'Загружаем…'
+              ? busy && !failed && 'Секунду…'
               : list.length === 0 && 'Об этом на Кинопоиске пока не писали'}
           </p>
           {list.map((review) => (
@@ -271,10 +272,10 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
               {/* Почему — не говорим: служебное. */}
               {failed && (
                 <p role="alert" className="flex-1 leading-snug text-mauve-200">
-                  Рецензии не загрузились
+                  Рецензии задерживаются
                 </p>
               )}
-              {/* «Ещё» и «Повторить» — одна кнопка: фокус на ней остаётся. Новая она с каждой
+              {/* «Ещё» и «Ещё раз» — одна кнопка: фокус на ней остаётся. Новая она с каждой
                   страницей, и тогда фокус переходит на первую из пришедших. */}
               <AskButton
                 key={list.length}
@@ -282,13 +283,9 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
                 aria-busy={busy}
                 onClick={ask}
               >
-                {busy
-                  ? 'Загружаем…'
-                  : failed
-                    ? 'Повторить'
-                    : page
-                      ? 'Ещё'
-                      : 'Показать рецензии'}
+                <SwapLabel other="Секунду…" swapped={busy}>
+                  {failed ? 'Ещё раз' : page ? 'Ещё' : 'Показать рецензии'}
+                </SwapLabel>
               </AskButton>
             </div>
           )}

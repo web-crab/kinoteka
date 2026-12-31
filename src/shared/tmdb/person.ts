@@ -1,6 +1,13 @@
 import type { Item } from '../domain/types';
-import { BOOK, DIRECTING, HEAD, SCRIPT } from './jobs';
-import { isActing, isMedia, sexOf, toItem, type Sex } from './map';
+import { BOOK, DIRECTING, HEAD, MUSIC, SCRIPT } from './jobs';
+import {
+  departmentOf,
+  isActing,
+  isMedia,
+  sexOf,
+  toItem,
+  type Sex,
+} from './map';
 import type { TmdbCredit, TmdbPerson } from './types';
 
 export interface PersonTab {
@@ -30,6 +37,8 @@ export interface PersonWindow {
   /** «Актриса», «умерла» и заглушка вместо фото; undefined — TMDB не знает. */
   sex: Sex | undefined;
   place: string;
+  /** «Композитор»: главная профессия, если своей вкладки у неё нет; '' — есть или не названа. */
+  job: string;
   /** Все фото, главное первым; [] — ни одного. */
   photos: string[];
   /** Человек в других местах: IMDb, Instagram, свой сайт. */
@@ -63,6 +72,26 @@ function latinName(raw: TmdbPerson): string {
   return name && name !== raw.name && LATIN.test(name) ? name : '';
 }
 
+const mainOf = (raw: TmdbPerson) => raw.known_for_department || 'Acting';
+
+/** Вкладки, под которыми стоит главная профессия. */
+const ownKeys = (main: string) =>
+  main === 'Writing' ? ['Writing', 'Author', 'Creator'] : [main];
+
+/**
+ * Главная профессия словом, когда вкладки с её именем нет: иначе страница не говорила бы, кто это.
+ * Не «Актёр»: им TMDB зовёт и ведущего без единой роли. В отделе звука не только композиторы.
+ */
+function jobOf(raw: TmdbPerson, tabs: readonly PersonTab[]): string {
+  const main = mainOf(raw);
+  if (main === 'Acting') return '';
+  if (tabs.some((t) => ownKeys(main).includes(t.key))) return '';
+  const crew = raw.combined_credits?.crew ?? [];
+  if (main === 'Sound' && !crew.some((x) => MUSIC.includes(x.job ?? '')))
+    return '';
+  return departmentOf(raw);
+}
+
 // Во вкладке — работы из `known`, а не копии: окно, в памяти и на диске, держит каждую
 // работу один раз.
 function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
@@ -92,13 +121,12 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
   // он мелькнул. Тогда ещё одна — на всё, что он делал за кадром. Автор и создатель для TMDB —
   // тоже сценаристы: их вкладки свои. Продюсеру хватает режиссуры и сценариев: первой у него
   // встали бы сотни чужих работ.
-  const main = raw.known_for_department || 'Acting';
-  const own = main === 'Writing' ? ['Writing', 'Author', 'Creator'] : [main];
+  const main = mainOf(raw);
   const { cast = [], crew = [] } = raw.combined_credits ?? {};
   if (
     !tabs.size ||
     (!['Acting', 'Production'].includes(main) &&
-      !own.some((key) => tabs.has(key)))
+      !ownKeys(main).some((key) => tabs.has(key)))
   ) {
     for (const x of crew) add('All', 'Все работы', x);
   }
@@ -204,6 +232,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     deathday: raw.deathday || '',
     sex: sexOf(raw.gender),
     place: raw.place_of_birth || '',
+    job: jobOf(raw, tabs),
     photos: photosOf(raw),
     links: linksOf(raw),
     tabs,

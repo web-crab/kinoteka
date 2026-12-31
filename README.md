@@ -39,6 +39,6 @@ Push в `main` после проверок выкладывает `dist/` на G
 
 `deploy/access.json` — ключи TMDB и GitHub, зашифрованные паролем (PBKDF2-SHA256, 600 000 итераций, AES-GCM).
 Сборка кладёт его в корень сайта, dev-сервер его не отдаёт.
-Новый файл: «Настройки» → «Пароль для входа с других устройств» → скачанный `access.json` положить в `deploy/`.
+Новый файл: настройки (адрес `/settings`, в меню их нет) → «Вход с других устройств» → скачанный `access.json` положить в `deploy/`.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

@@ -7,7 +7,7 @@ test('the lists sit in a bar at the bottom of a phone and in a column on the lef
   await page.goto('later');
   await login(page);
   const lists = await page
-    .getByRole('navigation', { name: 'Статусы' })
+    .getByRole('navigation', { name: 'Списки' })
     .boundingBox();
   const main = await page.getByRole('main').boundingBox();
   const viewport = page.viewportSize();

@@ -40,15 +40,25 @@ export function buttonClass(variant: ButtonVariant, className?: string) {
 /** Кнопка пониже: вровень с полем названия тега. */
 export const LOW = 'h-10! px-4! tv:h-11!';
 
+/**
+ * Телефон: видно 40 px, а нажимается 44 — невидимое поле вокруг. Кнопке нужно своё место
+ * (`relative`, `absolute` или стекло). Для плашек 36 px — {@link TAP}.
+ */
+export const TAP_40 = 'max-lg:after:absolute max-lg:after:-inset-0.5';
+
 /** Выход со страницы, где ничего нет: ссылка или кнопка. */
-export const WAY_OUT = buttonClass('ghost', LOW);
+export const WAY_OUT = buttonClass('ghost', cx('relative', TAP_40, LOW));
 
 /** Подложка кнопок на картинке: размытое стекло (`.glass` в index.css). */
 export const TOOL = 'glass rounded-full';
 
-/** Круглая кнопка-значок на таком стекле: крестики, «На главную», стрелки карусели. */
+/**
+ * Круглая кнопка-значок на таком стекле: крестики, «На главную», стрелки карусели. На телефоне
+ * видно 40 px, а нажимается 44: невидимое поле держится за стекло, место ему задавать не нужно.
+ */
 export const ICON_BUTTON = cx(
   TOOL,
+  TAP_40,
   'flex size-10 flex-none items-center justify-center active:scale-[0.94] motion-safe:transition-transform tv:size-12',
 );
 
@@ -59,7 +69,7 @@ export const ICON_BUTTON = cx(
 export const TAP =
   'relative max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-1';
 
-/** Кнопка в шапке окна: «Трейлер», ссылка наружу. Плашка без рамки, как «# 21 в топе фильмов». */
+/** Кнопка в шапке окна: «Трейлер», ссылка наружу. Плашка без рамки. */
 export const CHIP = cx(
   TAP,
   ACTION,
@@ -78,6 +88,7 @@ export const SEGMENTS = 'gap-1 rounded-xl bg-mauve-900 p-1';
  */
 export function segmentClass(on: boolean, className?: string) {
   return cx(
+    TAP,
     ACTION,
     'inline-flex h-9 items-center rounded-lg px-3 whitespace-nowrap max-sm:px-2.5 active:scale-[0.97] motion-safe:transition-transform tv:h-12',
     !on && 'text-mauve-200 hover:bg-mauve-800 hover:text-mauve-50',
@@ -85,18 +96,21 @@ export function segmentClass(on: boolean, className?: string) {
   );
 }
 
-/** Кнопка меню словом: порядок и типы у списков. Пока меню открыто, светится изнутри. */
+/**
+ * Кнопка меню словом: порядок и типы у списков. Пока меню открыто, светится изнутри. Слово стоит
+ * по краю страницы, поле кнопки — за ним (`outer` у `Dropdown`).
+ */
 export const menuClass = (open: boolean) =>
   cx(
     ACTION,
-    'relative -mr-3 inline-flex h-9 items-center gap-2 rounded-lg px-3 whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-1 tv:h-12',
+    'relative inline-flex h-9 items-center gap-2 rounded-lg px-3 whitespace-nowrap active:scale-[0.97] motion-safe:transition-transform max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-1 tv:h-12',
     open
       ? 'bg-mauve-800 text-mauve-50'
       : 'text-mauve-200 hover:bg-mauve-800/60 hover:text-mauve-50',
   );
 
-/** Пункт меню: строка 40 px со значком или галочкой; цвет текста — у самого пункта. */
+/** Пункт меню: строка 40 px (под палец 44) со значком или галочкой; цвет текста — у самого пункта. */
 export const MENU_ITEM = cx(
   ACTION,
-  'flex h-10 flex-none items-center gap-3 rounded-lg px-3 whitespace-nowrap hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform tv:h-12 tv:[&>svg]:size-5',
+  'flex h-10 flex-none items-center gap-3 rounded-lg px-3 whitespace-nowrap max-lg:h-11 hover:bg-mauve-800 active:scale-[0.97] motion-safe:transition-transform tv:h-12 tv:[&>svg]:size-5',
 );

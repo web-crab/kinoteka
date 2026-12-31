@@ -1,19 +1,22 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { useCfg } from '../../app/context';
 import { useCards } from '../../shared/cards';
+import { KIND_FILTERS } from '../../shared/domain/labels';
 import { readFind } from '../../shared/domain/place';
-import type { Item } from '../../shared/domain/types';
+import type { Item, KindFilter } from '../../shared/domain/types';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
 import { PeopleGrid } from './PeopleGrid';
 import { NOTE } from '../../shared/ui/Block';
+import { WAY_OUT } from '../../shared/ui/buttonClass';
 import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { FoldButton } from '../../shared/ui/FoldButton';
-import { NoKey } from '../../shared/ui/NoKey';
 import { SearchBlock } from './SearchBlock';
 import { CardRow } from './Shelf';
+
+/** Одну букву TMDB не спрашивают, а своих на неё нет: без слов страница была бы пустой. */
+const ONE_LETTER = 'Напишите ещё букву';
 
 /** Своих в свёрнутом ряду — как на полке главной. */
 const ROW = 5;
@@ -70,7 +73,7 @@ function heard(own: number, people: number, found: number) {
     people && `люди ${people}`,
     found && `в каталоге ${found}`,
   ].filter(Boolean);
-  return parts.length ? `Показано: ${parts.join(', ')}` : 'Ничего не нашлось';
+  return parts.length ? `Нашлось: ${parts.join(', ')}` : 'Не припоминаем';
 }
 
 /**
@@ -81,11 +84,11 @@ function heard(own: number, people: number, found: number) {
  */
 export function SearchResults(props: {
   search: Search;
+  kind: KindFilter;
   /** Свои записи раскрыты. */
   all: boolean;
 }) {
-  const hasKey = useCfg().tmdb !== '';
-  const { search } = props;
+  const { search, kind } = props;
   const { query, current, own, people } = search;
   const found = useCards(search.found, { status: true }).cards;
 
@@ -94,42 +97,63 @@ export function SearchResults(props: {
 
   let tmdb: ReactNode = null;
   if (none && people.length) {
-    // TMDB нашёл только людей: блока записей с «Пока ничего» под ними нет.
+    // TMDB нашёл только людей: блока записей с «Больше ничего не нашлось» под ними нет.
     tmdb = null;
-  } else if (!hasKey) {
-    tmdb = (
-      <NoKey>Чтобы искать по базе фильмов, добавьте ключ в настройках.</NoKey>
-    );
   } else if (query.length >= 2 && none && !own.length) {
-    // Нет нигде — как в пустом списке. Есть своё — под ним хватает строки.
-    tmdb = <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось" />;
+    // Нет нигде — как в пустом списке. Есть своё — под ним хватает строки. Тип переживает смену
+    // запроса, и виноват чаще он, а не название: тогда выход — искать без него.
+    const only = KIND_FILTERS.find(([k]) => k === kind)![1].toLowerCase();
+    tmdb = (
+      <EmptyScene
+        picture={<BlankClapper />}
+        title="Не припоминаем"
+        note={
+          kind === 'all'
+            ? 'Иногда дело в одной букве'
+            : `Сейчас ищем только ${only}`
+        }
+      >
+        {kind !== 'all' && (
+          <Link
+            to="/search"
+            search={(now) => ({ q: readFind(now).q })}
+            replace
+            className={WAY_OUT}
+          >
+            Искать везде
+          </Link>
+        )}
+      </EmptyScene>
+    );
   } else if (query.length >= 2) {
     tmdb = (
       <SearchBlock title="В каталоге" stale={search.stale}>
         {found.length ? (
-          <CatalogGrid cards={found} />
+          <CatalogGrid cards={found} long />
         ) : (
           // Не пришло — всё говорит кнопка.
           !search.failed && (
             <p className={NOTE}>
               {!current
-                ? 'Ищу…'
+                ? 'Ищем…'
                 : search.more
-                  ? 'Пока ничего'
-                  : 'Ничего не нашлось'}
+                  ? 'Пока не попалось'
+                  : 'Больше ничего не нашлось'}
             </p>
           )
         )}
         {search.more && (
           <MoreButton
             busy={search.loadingMore}
-            failed={search.failed && 'Каталог не загрузился'}
+            failed={search.failed && 'Фильмы задерживаются'}
             onClick={search.more}
             apart={!search.failed || found.length > 0}
           />
         )}
       </SearchBlock>
     );
+  } else if (!own.length) {
+    tmdb = <p className={NOTE}>{ONE_LETTER}</p>;
   }
 
   return (
@@ -145,7 +169,9 @@ export function SearchResults(props: {
       <p role="status" className="sr-only">
         {current &&
           !search.failed &&
-          heard(own.length, people.length, found.length)}
+          (query.length < 2 && !own.length
+            ? ONE_LETTER
+            : heard(own.length, people.length, found.length))}
       </p>
     </>
   );

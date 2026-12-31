@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
+import { stepInRow } from '../lib/stepInRow';
 import { ACTION, COUNT } from './buttonClass';
 
 export interface TabItem {
@@ -12,7 +13,7 @@ export interface TabItem {
 /**
  * Вкладки словами: у выбранной текст светлый, а счётчик коралловый. Для программы чтения с
  * экрана это настоящие вкладки (`tablist`, `tab`, `aria-controls` → `${idPrefix}-panel`:
- * панель — `TabPanel`); своих стрелок нет — между ними ходит пульт.
+ * панель — `TabPanel`): ← и → ведут по ряду, выбирает Enter, Tab останавливается на каждой.
  *
  * Сам ряд не листается: где он может не поместиться, его оборачивают в
  * `max-w-full overflow-x-auto`. У слова нет отступов, поэтому рамка фокуса нарисована шире
@@ -34,6 +35,7 @@ export function Tabs(props: {
     <div
       role="tablist"
       aria-label={props.label}
+      onKeyDown={(e) => stepInRow(e, '[role=tab]')}
       className={cx('inline-flex gap-5 sm:gap-6 tv:gap-8', props.className)}
     >
       {props.tabs.map((t) => (
@@ -47,7 +49,7 @@ export function Tabs(props: {
           onClick={() => props.onChange(t.key)}
           className={cx(
             ACTION,
-            'group relative inline-flex h-10 flex-none items-center gap-2 font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-lg not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform tv:h-12',
+            'group relative inline-flex h-10 flex-none items-center gap-2 font-semibold whitespace-nowrap text-mauve-400 outline-none before:pointer-events-none before:absolute before:-inset-x-2.5 before:inset-y-0.5 before:rounded-lg not-aria-selected:hover:text-mauve-200 focus-visible:before:ring-2 focus-visible:before:ring-accent focus-visible:before:ring-inset active:scale-[0.97] aria-selected:text-mauve-50 motion-safe:transition-transform max-lg:h-11 tv:h-12',
           )}
         >
           {t.name}

@@ -49,12 +49,11 @@ export function WaitTab() {
           className="group-current:text-accent"
         />
         {fresh > 0 && (
-          <span className="absolute -top-1 -right-1.5 size-3 rounded-full border-2 border-mauve-950 bg-accent">
-            <span className="sr-only">Есть новое</span>
-          </span>
+          <span className="absolute -top-1 -right-1.5 size-3 rounded-full border-2 border-mauve-950 bg-accent" />
         )}
       </span>
       <span className="max-w-full truncate">Ждётся</span>
+      {fresh > 0 && <span className="sr-only">, есть новое</span>}
     </Link>
   );
 }

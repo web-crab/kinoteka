@@ -16,10 +16,9 @@ describe('real backend', () => {
     expect(fetch.mock.calls[0]![1]).toMatchObject({ cache: 'no-store' });
   });
 
-  it('accessBox returns null on 404, on a network error and for a file that is not a login box', async () => {
+  it('accessBox returns null on 404 and for a file that is not a login box', async () => {
     const answers = [
       () => Promise.resolve(new Response('Not Found', { status: 404 })),
-      () => Promise.reject(new TypeError('Failed to fetch')),
       () => Promise.resolve(json({ hello: 'world' })),
       () => Promise.resolve(new Response('<html>', { status: 200 })),
     ];
@@ -32,6 +31,20 @@ describe('real backend', () => {
     }
   });
 
+  it('accessBox fails without an answer: whether there is a login box is not known', async () => {
+    const answers = [
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      () => Promise.resolve(new Response('', { status: 503 })),
+    ];
+    for (const answer of answers) {
+      const real = createRealBackend({
+        fetch: vi.fn<typeof globalThis.fetch>().mockImplementation(answer),
+        base: '/kinoteka/',
+      });
+      await expect(real.accessBox()).rejects.toThrow();
+    }
+  });
+
   it('makes clients from the config, with the default data repo', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
@@ -40,9 +53,9 @@ describe('real backend', () => {
     expect(real.github({ tmdb: 'k', gh: '', repo: 'a/b' })).toBeNull();
     expect(real.tmdb({ tmdb: '', gh: 't', repo: 'a/b' })).toBeNull();
     expect(real.tmdb({ tmdb: 'k', gh: '', repo: '' })).not.toBeNull();
-    await real.github({ tmdb: '', gh: 't', repo: '' })!.pull();
+    await real.github({ tmdb: '', gh: 't', repo: '' })!.imdb();
     expect(String(fetch.mock.calls[0]![0])).toContain(
-      '/repos/web-crab/kinoteka-data/contents/data.json',
+      '/repos/web-crab/kinoteka-data/contents/imdb.json',
     );
     expect(real).toMatchObject({ mode: 'real', kvPrefix: 'kt.' });
     expect(real.testPassword).toBeUndefined();

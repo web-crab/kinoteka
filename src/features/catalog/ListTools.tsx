@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowDownUp, Check } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { STAY } from '../../app/pages';
 import {
   isRefined,
@@ -14,10 +14,14 @@ import {
 import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { showInRow } from '../../shared/lib/showInRow';
-import { CHOICE, stops } from '../../shared/lib/walk';
-import { ACTION, MENU_ITEM, menuClass } from '../../shared/ui/buttonClass';
+import {
+  ACTION,
+  MENU_ITEM,
+  menuClass,
+  TAP_40,
+} from '../../shared/ui/buttonClass';
 import { FilterChips } from '../../shared/ui/FilterChips';
-import { Dropdown } from './Dropdown';
+import { Dropdown, MenuHead } from './Dropdown';
 
 // Фильтры и порядок над сеткой: у списков и топа (`ListHead`) и у похожего (`SimilarPage`).
 
@@ -27,7 +31,7 @@ import { Dropdown } from './Dropdown';
  */
 const iconClass = (open: boolean, chosen: boolean) =>
   cx(
-    'max-lg:mr-0 max-lg:size-10 max-lg:justify-center max-lg:rounded-xl max-lg:px-0 max-lg:before:-inset-0.5!',
+    'max-lg:size-10 max-lg:justify-center max-lg:rounded-xl max-lg:px-0 max-lg:before:-inset-0.5!',
     chosen
       ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950'
       : open
@@ -43,7 +47,8 @@ const iconClass = (open: boolean, chosen: boolean) =>
  */
 const RESET = cx(
   ACTION,
-  'inline-flex h-10 flex-none items-center whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:pointer-events-auto max-lg:pr-4 max-lg:pl-3.5 max-lg:text-mauve-200 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-800/60 lg:active:scale-[0.97] motion-safe:transition-transform tv:h-12',
+  TAP_40,
+  'relative inline-flex h-10 flex-none items-center whitespace-nowrap text-mauve-400 hover:text-mauve-50 max-lg:pointer-events-auto max-lg:pr-4 max-lg:pl-3.5 max-lg:text-mauve-200 max-lg:active:opacity-70 lg:-mr-3 lg:rounded-full lg:px-3 lg:hover:bg-mauve-800/60 lg:active:scale-[0.97] motion-safe:transition-transform tv:h-12',
 );
 
 const RESET_SHADE =
@@ -94,7 +99,9 @@ export function OrderMenu(
       className={(open) =>
         cx(menuClass(open), icon && iconClass(open, order !== 'recent'))
       }
+      outer={icon ? 'lg:-mr-3' : '-mr-3'}
     >
+      <MenuHead>Порядок</MenuHead>
       {orders.map(([o, name]) => (
         <Link
           key={o}
@@ -119,6 +126,9 @@ export function OrderMenu(
 export const CHIPS_ROW =
   '-mx-4 -mt-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:overflow-visible lg:p-0';
 
+/** Просвет между чипами и карточками: у списков, похожего и человека один. */
+export const CHIPS_GAP = 'mb-3 lg:mb-4';
+
 /** Прокручивает ряд к выбранному чипу, если его не видно; «Сбросить» (`reset`) закрывает правый край. */
 function showChosen(row: HTMLElement | null, reset: HTMLElement | null) {
   if (!row) return;
@@ -135,7 +145,6 @@ function showChosen(row: HTMLElement | null, reset: HTMLElement | null) {
  */
 export function Filters(
   props: {
-    ref: RefObject<HTMLDivElement | null>;
     groups: readonly ChipGroup[];
     refine: Refine;
     className: string;
@@ -143,18 +152,19 @@ export function Filters(
     scrollId?: string;
   } & ToSearch<Refine>,
 ) {
-  const { ref, refine } = props;
+  const { refine } = props;
+  const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  // Пульт ходит от места фокуса, а потеряв его, начинает с верха страницы. Нажатое
-  // «Сбросить» исчезает вместе с фокусом: его берёт первый чип.
+  // Нажатое «Сбросить» исчезает вместе с фокусом, и Tab начал бы с верха страницы: фокус берёт
+  // первый чип.
   const chosen = Object.keys(refine).length;
   const was = useRef(chosen);
   useEffect(() => {
     if (chosen < was.current && focusLost()) {
-      stops(ref.current, CHOICE)[0]?.focus();
+      ref.current?.querySelector<HTMLElement>('button:enabled')?.focus();
     }
     was.current = chosen;
-  }, [chosen, ref]);
+  }, [chosen]);
   // Список открылся уже суженным (фильтры пришли с другого), а выбранное за краем ряда. Ряд
   // дополняется, когда пришла память: о чём карточки не знали, того в нём не было.
   const size = props.groups.length;
@@ -162,7 +172,7 @@ export function Filters(
   const reset = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     showChosen(ref.current, reset.current);
-  }, [ref, size]);
+  }, [size]);
   // С первым выбранным чипом встаёт «Сбросить» и может его закрыть; следующие ряд не двигают.
   // После роутера (`onRendered`), как у ряда тегов: он ставит ряд туда, куда его долистали.
   const router = useRouter();
@@ -174,7 +184,7 @@ export function Filters(
         if (now && !narrowed.current) showChosen(ref.current, reset.current);
         narrowed.current = now;
       }),
-    [router, ref],
+    [router],
   );
   return (
     <FilterChips

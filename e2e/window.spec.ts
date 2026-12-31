@@ -55,9 +55,6 @@ test("a film's page: a list, a tag, a person with awards, «Назад» twice",
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('status')).toHaveText(
-    '«Матрица» теперь в «Смотрено»',
-  );
 
   await win.getByRole('button', { name: 'Тег', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Теги фильма' });
@@ -163,7 +160,7 @@ test('on a phone the page has the whole screen; «Назад» is a step back', 
   const box = await win.boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: 390 });
   // Полосы списков внизу на ней нет.
-  await expect(page.getByRole('navigation', { name: 'Статусы' })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Списки' })).toBeHidden();
 
   await win.getByRole('link', { name: 'Лана Вачовски' }).click();
   await expect(
@@ -194,6 +191,23 @@ test('a remote: Enter on a card opens its page, «Назад» brings the focus 
   ).toBeFocused();
   await page.goBack();
   await expect(card).toBeFocused();
+});
+
+test('a click past an open menu only closes it: the button under it is not pressed', async ({
+  page,
+}) => {
+  const win = await openMatrix(page);
+  const lists = win.getByRole('group', { name: 'Список' });
+  const dropped = lists.getByRole('button', { name: 'Брошено' });
+  await win.getByRole('button', { name: 'Тег', exact: true }).click();
+  const menu = page.getByRole('group', { name: 'Теги фильма' });
+  await expect(menu).toBeVisible();
+  const box = (await dropped.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(menu).toBeHidden();
+  await expect(dropped).toHaveAttribute('aria-pressed', 'false');
+  await dropped.click();
+  await expect(dropped).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the frames: the whole screen on a click, ← → and the sides (a swipe on a phone), Esc back to the page', async ({

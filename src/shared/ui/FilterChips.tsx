@@ -19,7 +19,10 @@ export interface FilterChipGroup {
   chips: readonly FilterChip[];
 }
 
-/** Один чип; последним и первым в своём ряду он скруглён. `counted` — с числом, тихо после слова. */
+/**
+ * Один чип; последним и первым в своём ряду он скруглён. `counted` — с числом, тихо после слова.
+ * На телефоне виден 40 px, а нажимается 44.
+ */
 export function Chip(props: {
   chip: FilterChip;
   counted?: boolean;
@@ -35,7 +38,7 @@ export function Chip(props: {
       onClick={props.onToggle}
       className={cx(
         ACTION,
-        'group/chip inline-flex h-10 flex-none items-center rounded-sm bg-mauve-800 px-3.5 whitespace-nowrap text-mauve-200 first:rounded-l-3xl first:pl-4.5 last:rounded-r-3xl last:pr-4.5 enabled:not-aria-pressed:hover:bg-mauve-700 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:opacity-50 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform tv:h-12 tv:px-4.5 tv:first:pl-5.5 tv:last:pr-5.5',
+        'group/chip relative inline-flex h-10 flex-none items-center rounded-sm bg-mauve-800 px-3.5 whitespace-nowrap text-mauve-200 first:rounded-l-3xl first:pl-4.5 last:rounded-r-3xl last:pr-4.5 enabled:not-aria-pressed:hover:bg-mauve-700 enabled:not-aria-pressed:hover:text-mauve-50 enabled:active:scale-[0.97] disabled:cursor-default disabled:opacity-50 aria-pressed:bg-mauve-100 aria-pressed:font-semibold aria-pressed:text-mauve-950 motion-safe:transition-transform max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-0.5 tv:h-12 tv:px-4.5 tv:first:pl-5.5 tv:last:pr-5.5',
       )}
     >
       {chip.label}

@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
+import { useFold } from '../../app/pages';
 import { useColumns } from '../../shared/lib/useColumns';
 import { usePersonCards } from '../../shared/person';
 import type { PersonRef } from '../../shared/tmdb/map';
@@ -15,10 +16,12 @@ export function PeopleGrid(props: {
   people: readonly PersonRef[];
   /** Только один ряд (люди в поиске, над его фильмами). */
   row?: boolean;
+  /** Страница фильма: имя места, где помнить «Все N» ({@link useFold}). */
+  fold?: string;
 }) {
   const cards = usePersonCards(props.people);
   const [columns, grid] = useColumns();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useFold<boolean>(props.fold, false);
   const id = useId();
   // Все, пока сетка не измерена, и в ряду, который листается: столбцов у него нет.
   let rows = cards.length;

@@ -12,11 +12,10 @@ import {
 } from '../../shared/domain/catalog';
 import type { Item } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { useFocusBack } from '../../shared/lib/useFocusBack';
 import { tagLabel } from '../../shared/domain/filters';
 import { ACTION, INK, TAP } from '../../shared/ui/buttonClass';
 import { NewTag } from '../../shared/ui/NewTag';
-import { RAISED } from '../../shared/ui/plate';
+import { Popup } from '../../shared/ui/Popup';
 import { LISTS_WIDTH } from './StatusRow';
 
 /** Чип тега: у записи под статусами и в меню, одного размера. */
@@ -35,17 +34,14 @@ const COVERED = 'lg:[content-visibility:hidden]';
 /** Свою высоту браузер запоминает, пока ряд виден, поэтому `auto` здесь всегда. */
 const ROW = 'flex flex-wrap gap-1.5 [contain-intrinsic-height:auto_36px]';
 
-/** Страница и левая колонка; уведомления и заставка меню не закрывают. */
-const AROUND = 'main, header';
-
 /**
  * Теги фильма: его чипы и «+ Тег». Чип — ссылка на список тега: все записи каталога с ним.
  * Фильма в каталоге нет — первый тег кладёт его туда без списка, последний снятый убирает.
  * «+ Тег» открывает меню: все теги каталога чипами, белые те, что стоят на записи, и «Новый
  * тег», тот же, что в колонке ({@link NewTag}).
  * Само поле при открытии меню фокус не берёт: на телевизоре выехала бы клавиатура.
- * Меню — не шаг истории: Esc, щелчок и Tab в другом месте закрывают только его,
- * «Назад» уводит со страницы вместе с меню.
+ * Меню — не шаг истории: Esc и щелчок в другом месте закрывают только его, «Назад» уводит со
+ * страницы вместе с меню. Tab ходит внутри него.
  * На компьютере — поверх тегов записи, шириной с ряд списков ({@link StatusRow}), на
  * телефоне — панель у нижнего края экрана.
  */
@@ -60,10 +56,8 @@ export function TagMenu(props: {
   const { catalog } = useCatalog();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
-  // Куда уйдёт фокус, когда меню нарисуется: на чип тега или на «Новый тег» (null).
-  const [aim, setAim] = useState<{ tag: string | null } | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const plusRef = useRef<HTMLButtonElement>(null);
+  // Чип тега из поля: он нарисуется, и фокус уйдёт на него.
+  const [aim, setAim] = useState<{ tag: string } | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   // Меню только что открыто щелчком, и второй щелчок двойного ещё может прийти.
   const justOpened = useRef(false);
@@ -98,65 +92,11 @@ export function TagMenu(props: {
   };
 
   useEffect(() => {
-    if (!aim) return;
-    (aim.tag === null ? addRef.current : chips.current.get(aim.tag))?.focus();
+    if (aim) chips.current.get(aim.tag)?.focus();
   }, [aim]);
 
-  // Щелчок или Tab в другом месте страницы или в левой колонке закрывает меню.
-  useEffect(() => {
-    if (!open) return;
-    const outside = (target: EventTarget | null) =>
-      target instanceof Node &&
-      !rootRef.current?.contains(target) &&
-      Boolean((target as Element).parentElement?.closest(AROUND));
-    const onDown = (e: PointerEvent) => {
-      if (outside(e.target)) close();
-    };
-    // Esc, где бы ни был фокус (он мог уйти на страницу): сперва поле, потом меню.
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      e.preventDefault();
-      if (adding) {
-        setAdding(false);
-        return;
-      }
-      close();
-      plusRef.current?.focus();
-    };
-    document.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey, true);
-    };
-  });
-
-  // Меню закрылось, и фокус пропал (был в меню или на странице): назад на «+ Тег».
-  useFocusBack(open, plusRef);
-
-  // Меню открывается на первом чипе; без поля — его убирает `close`.
-  const openMenu = () => {
-    justOpened.current = true;
-    setOpen(true);
-    setAim({ tag: tags[0] ?? null });
-  };
-
   return (
-    <div
-      ref={rootRef}
-      className="relative w-full"
-      onBlur={(e) => {
-        const to = e.relatedTarget;
-        if (
-          open &&
-          to instanceof Element &&
-          !e.currentTarget.contains(to) &&
-          to.closest(AROUND)
-        ) {
-          close();
-        }
-      }}
-    >
+    <div className="relative w-full">
       <div className={cx(ROW, open && COVERED)}>
         {mine.map((tag) => (
           <Link
@@ -172,11 +112,13 @@ export function TagMenu(props: {
           </Link>
         ))}
         <button
-          ref={plusRef}
           type="button"
           aria-haspopup="true"
           aria-expanded={open}
-          onClick={() => (open ? close() : openMenu())}
+          onClick={() => {
+            justOpened.current = true;
+            setOpen(true);
+          }}
           className={cx(
             CHIP,
             'bg-mauve-900 text-mauve-200 hover:bg-mauve-800 hover:text-mauve-50',
@@ -187,10 +129,16 @@ export function TagMenu(props: {
         </button>
       </div>
       {open && (
-        <div
+        <Popup
           data-menu
-          role="group"
           aria-label="Теги фильма"
+          onClose={close}
+          // Сперва поле, потом меню.
+          onEsc={(e) => {
+            if (!adding) return;
+            e.preventDefault();
+            setAdding(false);
+          }}
           // Панель открывается поверх «+ Тег»: второй щелчок двойного достался бы чипу под
           // курсором и поменял тег.
           onClickCapture={(e) => {
@@ -199,8 +147,7 @@ export function TagMenu(props: {
           }}
           className={cx(
             LISTS_WIDTH,
-            RAISED,
-            'fixed inset-x-0 bottom-0 z-30 flex max-h-[70vh] flex-col gap-3 rounded-t-xl bg-mauve-900 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:absolute lg:inset-x-auto lg:top-0 lg:bottom-auto lg:left-0 lg:max-h-[390px] lg:rounded-xl lg:pb-3',
+            'flex max-h-[70vh] flex-col gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:top-0 lg:left-0 lg:max-h-[390px] lg:origin-top-left lg:pb-3',
           )}
         >
           {/* Листаются только теги: «Новый тег» под ними всегда на виду. */}
@@ -239,7 +186,7 @@ export function TagMenu(props: {
             save="Добавить"
             buttonRef={addRef}
           />
-        </div>
+        </Popup>
       )}
     </div>
   );

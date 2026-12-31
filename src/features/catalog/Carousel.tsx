@@ -4,20 +4,14 @@ import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
-import { ICON_BUTTON, TAP } from '../../shared/ui/buttonClass';
+import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { FramePicture, FrameWords } from './OnFrame';
 
-const ARROW = cx(ICON_BUTTON, TAP, 'tv:[&>svg]:size-6');
-
-/**
- * Пока пульт на слайде, стрелка светлая: сюда листают ← и →. Тень — чтобы кружок был виден и
- * на белом кадре; под мышкой светлеет, как всё светлое.
- */
-const LIT =
-  'group-has-focus-visible/carousel:bg-mauve-100 group-has-focus-visible/carousel:text-mauve-950 group-has-focus-visible/carousel:shadow-md group-has-focus-visible/carousel:shadow-black/40 group-has-focus-visible/carousel:backdrop-filter-none group-has-focus-visible/carousel:hover:bg-mauve-200';
+/** На телефоне нажимается 48 px, а не 44: поля соседних сходятся встык, и слайд не откроется. */
+const ARROW = cx(ICON_BUTTON, 'max-lg:after:-inset-1! tv:[&>svg]:size-6');
 
 /** Ссылка записи, которая на виду: соседние слайды выключены. */
-export const SHOWN = '.carousel div:not([inert]) > a';
+const SHOWN = '.carousel div:not([inert]) > a';
 
 /**
  * Слайд: кадр во всё поле, поверх него слева внизу название, строка «оценка, годы, длина,
@@ -75,11 +69,11 @@ function Slide(props: {
 /**
  * Карусель наверху главной: записи по одной — сперва новое из «Ждётся», дальше случайные. У
  * каждой её кадр (`useFrames`; ровное поле, пока TMDB не ответил), на нём название, и всё
- * вместе — ссылка на страницу записи. Слайды — ряд,
- * который листается по одному: пальцем, стрелками и сам, когда заполнится полоска записи на
- * виду. Полоска стоит под указателем и с фокусом пульта внутри (`index.css`), не бежит у
- * тех, кто просил меньше движения. Пульт и Tab попадают на запись, не на стрелки; ← и → на
- * записи листают. На компьютере высота — доля высоты экрана: место под каруселью нужно полкам.
+ * вместе — ссылка на страницу записи. Слайды — ряд, который листается по одному: пальцем,
+ * стрелками и сам, когда заполнится полоска записи на виду. Полоска стоит под указателем и с
+ * фокусом внутри (`index.css`), не бежит у тех, кто просил меньше движения. Tab идёт с записи на
+ * стрелки; ← и → на записи листают. На компьютере высота — доля высоты экрана: место под
+ * каруселью нужно полкам.
  */
 export function Carousel(props: { cards: readonly Card[] }) {
   const count = props.cards.length;
@@ -117,7 +111,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
     >
       <div
         ref={row}
-        // Пульт листает с самой записи; ← с первой решает браузер: там левая колонка.
+        // С самой записи листают и клавиши; ← с первой оставлена браузеру.
         onKeyDown={(e) => {
           if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
           if (e.key === 'ArrowRight') go(now + 1);
@@ -149,7 +143,7 @@ export function Carousel(props: { cards: readonly Card[] }) {
       </div>
       {/* Волосная линия, как у карточки (`CardFrame`): тёмный кадр не сливается со страницей. Она же
           рамка фокуса: на самой ссылке её закрывала бы темнота под словами. */}
-      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset group-has-focus-visible/carousel:ring-2 group-has-focus-visible/carousel:ring-accent" />
+      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-mauve-50/8 ring-inset group-has-[a:focus-visible]/carousel:ring-2 group-has-[a:focus-visible]/carousel:ring-accent" />
       {count > 1 && (
         <>
           <span
@@ -177,19 +171,16 @@ export function Carousel(props: { cards: readonly Card[] }) {
           <div className="absolute right-3 bottom-3 flex gap-2 lg:right-6 lg:bottom-6">
             <button
               type="button"
-              tabIndex={-1}
               aria-label="Предыдущий"
-              // С первого слайда ← уводит в левую колонку: здесь стрелка не горит.
-              className={cx(ARROW, now > 0 && LIT)}
+              className={ARROW}
               onClick={() => go(now - 1)}
             >
               <ChevronLeft aria-hidden="true" size={20} strokeWidth={2.2} />
             </button>
             <button
               type="button"
-              tabIndex={-1}
               aria-label="Следующий"
-              className={cx(ARROW, LIT)}
+              className={ARROW}
               onClick={() => go(now + 1)}
             >
               <ChevronRight aria-hidden="true" size={20} strokeWidth={2.2} />

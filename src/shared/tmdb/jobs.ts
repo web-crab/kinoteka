@@ -1,12 +1,14 @@
-// TMDB's jobs, the whole string: one place for a title's makers (`window.ts`, `writers.ts`)
-// and a person's tabs (`person.ts`). Not TMDB's departments: Writing holds storyboards,
-// songs and a cartoon's whole story team too, up to thirty people.
+// Работы TMDB, строкой целиком: одно место для создателей фильма (`window.ts`, `writers.ts`) и
+// вкладок человека (`person.ts`). Не отделы TMDB: в Writing ещё и раскадровка, песни и вся
+// группа, придумавшая сюжет мультфильма, до тридцати человек.
 
-/** «Series Director» is the director of an anime. */
+/** «Series Director» — режиссёр аниме. */
 export const DIRECTING = ['Director', 'Series Director'];
-/** The script itself. */
+/** Сам сценарий. */
 export const SCRIPT = ['Screenplay', 'Writer', 'Teleplay', 'Scenario Writer'];
-/** The head writer of an anime, written down for the season. */
+/** Главный сценарист аниме, записан за весь сезон. */
 export const HEAD = ['Series Composition'];
-/** The book the title is made from. */
+/** Книга, по которой снято. */
 export const BOOK = ['Novel', 'Book'];
+/** Музыка: по ней композитора отличают от прочих в отделе звука. */
+export const MUSIC = ['Original Music Composer', 'Music'];

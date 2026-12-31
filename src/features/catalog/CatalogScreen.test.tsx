@@ -1,6 +1,14 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { expect, it } from 'vitest';
-import { cards, renderApp } from '../../test/renderApp';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { createTag } from '../../shared/domain/catalog';
+import { GithubError } from '../../shared/github/client';
+import { cards, renderApp, TEST_CFG } from '../../test/renderApp';
 import { expectPlaceholder, placeholderIn } from '../../test/photo';
 
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
@@ -32,21 +40,51 @@ it('the order is in the address: the best first, then back to the last changed f
   expect(router.state.location.search).toEqual({});
 });
 
-// Пространственная навигация браузера берёт ближайшее в сторону стрелки, а карточка под
-// открытым меню ближе следующего пункта меню: ↓ уводила из меню.
-it("a remote's ↓ and ↑ walk the order's menu itself: its button, then its choices", async () => {
+// Страница под открытым меню не нажимается: щелчок по ней браузер отдаёт документу.
+const outside = () => document.documentElement;
+
+it('an open menu keeps Tab; ↓ and ↑ walk it from the first choice, Esc gives the focus back to its button', async () => {
   const { user } = await renderApp({ path: '/liked' });
-  const button = screen.getByRole('button', { name: 'Порядок: Недавние' });
+  const button = screen.getByRole('button', { name: /^Порядок/ });
   await user.click(button);
-  const [first, second] = within(
+  const choices = within(
     screen.getByRole('group', { name: 'Порядок' }),
   ).getAllByRole('link');
   await user.keyboard('{ArrowDown}');
-  expect(first).toHaveFocus();
-  await user.keyboard('{ArrowDown}');
-  expect(second).toHaveFocus();
-  await user.keyboard('{ArrowUp}{ArrowUp}');
-  expect(button).toHaveFocus();
+  expect(choices[0]).toHaveFocus();
+  await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}');
+  expect(choices[1]).toHaveFocus();
+  choices.at(-1)!.focus();
+  // Кнопка меню — не остановка: к ней ведёт Esc.
+  await user.tab();
+  expect(choices[0]).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
+  await waitFor(() => expect(button).toHaveFocus());
+});
+
+it('a press past an open menu closes it', async () => {
+  const { user } = await renderApp({ path: '/liked' });
+  await user.click(screen.getByRole('button', { name: 'Порядок: Недавние' }));
+  await user.click(outside());
+  expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
+});
+
+it('«Назад» with a menu open: the next page can be pressed, the menu is not there on the way forward', async () => {
+  const { user, router } = await renderApp({
+    path: '/liked',
+    beneath: ['/later'],
+  });
+  await user.click(screen.getByRole('button', { name: 'Порядок: Недавние' }));
+  expect(document.body).toHaveStyle({ pointerEvents: 'none' });
+  act(() => router.history.back());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/later'));
+  await waitFor(() =>
+    expect(document.body).not.toHaveStyle({ pointerEvents: 'none' }),
+  );
+  act(() => router.history.forward());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/liked'));
+  expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
 });
 
 it('a title without year and updated renders and goes last; without a poster it shows a placeholder of its kind', async () => {
@@ -94,13 +132,16 @@ it('clicking a card opens /kinoteka/movie/603 with the item in history.state', a
   });
 });
 
-it('the gear opens the settings', async () => {
-  const { user, router } = await renderApp();
-  await user.click(screen.getByRole('link', { name: 'Настройки' }));
-  expect(router.state.location.pathname).toBe('/settings');
-  expect(
-    await screen.findByRole('heading', { name: 'Настройки' }),
-  ).toBeVisible();
+// Другой дороги в настройки на экране нет: тост, который туда зовёт, ведёт сам.
+it('a toast that sends to the settings has a way there', async () => {
+  const { user, router, services, backend } = await renderApp();
+  vi.spyOn(backend.github(TEST_CFG)!, 'pull').mockRejectedValue(
+    new GithubError(401, 'GitHub не принял токен'),
+  );
+  act(() => services.catalog.change(createTag('новый'), '+#новый'));
+  await user.click(await screen.findByRole('link', { name: 'Настройки' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
+  expect(services.toasts.get()?.done).toBe(true);
 });
 
 it('the search is a place like a list: no list and no tag is current', async () => {
@@ -117,13 +158,4 @@ it('the search is a place like a list: no list and no tag is current', async () 
   // Запрос остаётся в своём шаге истории: вне поиска поле пустое.
   expect(search).toHaveValue('');
   expect(tab('Смотрено 2')).toHaveAttribute('aria-current', 'page');
-});
-
-it('Tab in the header reaches the settings last, after the lists and the tags', async () => {
-  await renderApp({ path: '/' });
-  const settings = await screen.findByRole('link', { name: 'Настройки' });
-  const newTag = screen.getByRole('button', { name: 'Новый тег' });
-  expect(
-    newTag.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
 });

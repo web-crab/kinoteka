@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { STATUSES, type StatusInfo } from '../../shared/domain/labels';
 import type { Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
@@ -24,6 +25,8 @@ export function StatusRow(props: {
    */
   compact?: boolean;
 }) {
+  // Огонь вспыхивает от нажатия, а не каждый раз, когда открыли страницу «Топчика».
+  const [lit, setLit] = useState(false);
   return (
     <div
       role="group"
@@ -37,6 +40,7 @@ export function StatusRow(props: {
     >
       {STATUSES.map((s) => {
         const on = props.value === s.key;
+        const flares = lit && on && s.key === 'liked';
         return (
           <button
             key={s.key}
@@ -46,14 +50,20 @@ export function StatusRow(props: {
             // Второе нажатие снимает список, поэтому двойной щелчок — одно нажатие, и удержанный
             // Enter (OK пульта) тоже: браузер нажимал бы кнопку, пока его держат.
             onClick={(e) => {
-              if (e.detail < 2) props.onPick(s);
+              if (e.detail >= 2) return;
+              setLit(s.key === 'liked' && !on);
+              props.onPick(s);
             }}
             onKeyDown={(e) => {
               if (e.repeat && e.key === 'Enter') e.preventDefault();
             }}
             style={on ? { background: s.color } : undefined}
             title={
-              on ? `Убрать из «${s.name}»` : props.compact ? s.name : undefined
+              on
+                ? `Убрать из списка «${s.name}»`
+                : props.compact
+                  ? s.name
+                  : undefined
             }
             className={segmentClass(
               on,
@@ -67,12 +77,16 @@ export function StatusRow(props: {
             )}
           >
             <StatusIcon
+              // Другой ключ — новый значок: `starting` играет только у появившегося.
+              key={flares ? 'lit' : 'still'}
               status={s.key}
               size={18}
               solid={on}
               className={cx(
                 'flex-none',
                 !on && 'text-mauve-400 group-hover:text-mauve-200',
+                flares &&
+                  'origin-bottom transition-[scale] duration-300 motion-safe:starting:scale-170',
               )}
             />
             {props.compact ? <span className="sr-only">{s.name}</span> : s.name}

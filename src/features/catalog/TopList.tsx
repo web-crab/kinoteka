@@ -30,6 +30,13 @@ import { PlaceTitle } from './PlaceTitle';
 import { TitleCard } from './TitleCard';
 import { VirtualGrid } from './VirtualGrid';
 
+/** Число коралловое, как счётчик у названия списка и «тека» логотипа. */
+const TOP = (
+  <>
+    Топ-<span className="text-accent">250</span>
+  </>
+);
+
 const cardKey = (card: Card) => card.item.id;
 const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
 
@@ -43,7 +50,7 @@ function TopTitle(props: { search: ListSearch; left: number }) {
   const navigate = useNavigate();
   return (
     <div className="mb-5 flex items-center gap-3.5">
-      <PlaceTitle name="Топ-250" className="mb-0!" />
+      <PlaceTitle name={TOP} className="mb-0!" />
       <div className="flex h-0 flex-none items-center">
         <Chip
           chip={{
@@ -99,7 +106,7 @@ function useNamed(target: string | undefined) {
  * выбирают вкладками под названием, без чисел: в каждом по 250. Фильтры и порядок — как у
  * списка, но места они не меняют, «Не видел» — тоже. Номер карточки — её место здесь: во «Всё»
  * фильм бывает 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id
- * записи, и ряд того, кого назвал адрес («# 118 в топе фильмов» со страницы фильма), нарисован
+ * записи, и ряд того, кого назвал адрес («# 118 топ-250» со страницы фильма), нарисован
  * всегда: к нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её
  * первой сборки (раз в месяц, задача в репозитории с данными) их нет.
  */
@@ -143,14 +150,24 @@ export function TopList({ search }: { search: ListSearch }) {
     body = isRefined(refine) ? (
       <NothingFound search={whole} />
     ) : (
-      <EmptyScene picture={<BlankClapper />} title="Здесь всё просмотрено">
+      <EmptyScene
+        picture={<BlankClapper />}
+        title="Топ кончился"
+        note="Обновится в начале месяца"
+      >
         <Link to="." search={whole} replace className={WAY_OUT}>
           Показать все
         </Link>
       </EmptyScene>
     );
   } else if (top.missing) {
-    body = <EmptyScene picture={<BlankClapper />} title="Топ ещё не собран" />;
+    body = (
+      <EmptyScene
+        picture={<BlankClapper />}
+        title="Топ ещё собирается"
+        note="Появится в начале месяца"
+      />
+    );
   }
   return (
     <>
@@ -164,7 +181,7 @@ export function TopList({ search }: { search: ListSearch }) {
               left={refineCards(fresh, refine, kind).length}
             />
           ) : (
-            <PlaceTitle name="Топ-250" />
+            <PlaceTitle name={TOP} />
           )
         }
         search={search}

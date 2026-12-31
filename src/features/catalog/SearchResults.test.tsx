@@ -53,7 +53,7 @@ it('replacing the query hides the results of the old one at once', async () => {
   });
   expect(searchbox()).toHaveValue('форрест');
   expect(screen.queryByText(/Перезагрузка/)).toBeNull();
-  expect(within(region('В каталоге')).getByText('Ищу…')).toBeVisible();
+  expect(within(region('В каталоге')).getByText('Ищем…')).toBeVisible();
   expect(
     await within(region('В каталоге')).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,

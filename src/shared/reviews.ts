@@ -98,7 +98,10 @@ export interface Reviews {
   /** null — ответа ещё нет. */
   page: ReviewsPage | null;
   list: readonly Review[];
-  /** Не пришло то, что просили последним; пришедшее раньше на месте. */
+  /**
+   * Не пришло то, что просили последним; пришедшее раньше на месте. И пока это просят ещё раз
+   * (`busy`) — тоже.
+   */
   failed: boolean;
   /** Есть ещё страница. */
   more: boolean;
@@ -122,7 +125,9 @@ export function useReviews(media: Media, id: number): Reviews {
     name: title.data?.item.title ?? '',
     page: data?.pages[0] ?? null,
     list: data?.pages.flatMap((p) => p.list) ?? NONE,
-    failed: answer.isError && !busy,
+    // Упавший запрос без ответа на повторе начинается с чистого листа; что он падал, помнит счёт
+    // ошибок. Слова о сбое стоят, пока спрашивают снова.
+    failed: answer.isError || (!data && answer.errorUpdateCount > 0),
     more: answer.hasNextPage,
     busy,
     ask: () => {

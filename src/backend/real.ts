@@ -5,6 +5,9 @@ import { createKinopoiskClient } from '../shared/kinopoisk/client';
 import { createTmdbClient } from '../shared/tmdb/client';
 import type { Backend } from './types';
 
+/** Сколько ждать файл входа: он меньше килобайта. */
+const ANSWER_MS = 10_000;
+
 const isSealedBox = (v: unknown): v is SealedBox => {
   const box = v as Partial<SealedBox> | null;
   return (
@@ -41,16 +44,16 @@ export function createRealBackend(
     kinopoisk: (key) =>
       key ? createKinopoiskClient({ key, fetch: opts.fetch }) : null,
     async accessBox() {
-      try {
-        const r = await send(`${base}access.json?t=${Date.now()}`, {
-          cache: 'no-store',
-        });
-        if (!r.ok) return null;
-        const box: unknown = await r.json();
-        return isSealedBox(box) ? box : null;
-      } catch {
-        return null;
-      }
+      const r = await send(`${base}access.json?t=${Date.now()}`, {
+        cache: 'no-store',
+        // Зависшая сеть — тоже сбой: без срока логотип ждал бы её минутами.
+        signal: AbortSignal.timeout(ANSWER_MS),
+      });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`access.json: ошибка ${r.status}`);
+      // Вместо файла страница — файла нет.
+      const box: unknown = await r.json().catch(() => null);
+      return isSealedBox(box) ? box : null;
     },
     imageUrl: (path, size) => `https://image.tmdb.org/t/p/${size}${path}`,
   };

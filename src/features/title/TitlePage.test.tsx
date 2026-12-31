@@ -108,7 +108,9 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
   expect(
     within(win()).getByRole('heading', { name: 'Матрица: Перезагрузка' }),
   ).toBeVisible();
-  expect(await within(win()).findByText('Сведений нет')).toBeVisible();
+  expect(
+    await within(win()).findByText('Подробностей не нашлось'),
+  ).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Напотом' }));
   expect(itemOf(services, 'movie:1')).toMatchObject({
@@ -125,7 +127,9 @@ it('404 keeps the page usable: the title can be saved, removed and saved again',
 it("out of the catalog without TMDB's answer, a title keeps its name and lists and can go back, without the tags taken off", async () => {
   // Прямая ссылка: записи в history.state нет, TMDB отвечает 404.
   const { user, services } = await renderApp({ path: '/movie/550' });
-  expect(await within(win()).findByText('Сведений нет')).toBeVisible();
+  expect(
+    await within(win()).findByText('Подробностей не нашлось'),
+  ).toBeVisible();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Топчик' }));
   act(() => {
@@ -143,16 +147,6 @@ it("out of the catalog without TMDB's answer, a title keeps its name and lists a
     status: 'watched',
   });
   expect(itemOf(services, 'movie:550')!.tags ?? []).toEqual([]);
-});
-
-it('without a TMDB key: the title, a hint and the lists', async () => {
-  await renderApp({ path: '/movie/603', cfg: { tmdb: '' } });
-  expect(within(win()).getByRole('heading', { name: 'Матрица' })).toBeVisible();
-  expect(within(win()).getByText('Нужен ключ TMDB')).toBeVisible();
-  expect(within(win()).getByRole('group', { name: 'Список' })).toBeVisible();
-  expect(
-    within(win()).getByRole('link', { name: 'Пересмотреть' }),
-  ).toBeVisible();
 });
 
 // CDN TMDB отвечает с Access-Control-Allow-Origin только на запрос с Origin и не пишет Vary:
@@ -213,7 +207,7 @@ it('an address TMDB does not know says so and leads home', async () => {
 });
 
 it('the way home is there only for a page opened by a link', async () => {
-  // Кнопка со значком, а не ссылка словами под «Сведений нет».
+  // Кнопка со значком, а не ссылка словами под «Подробностей не нашлось».
   const home = () => win().querySelector('a[aria-label="На главную"]');
   const { user } = await renderApp({ path: '/movie/603' });
   const similar = await within(win()).findByRole('region', { name: 'Похожие' });
@@ -234,4 +228,51 @@ it('the third press returns the title as it was: its dates and place in the list
   await user.click(liked);
   await user.click(liked);
   expect(itemOf(services, 'movie:603')).toEqual(was);
+});
+
+it('what was opened on the page stays open after «Назад», and a new visit starts folded', async () => {
+  const { user, router } = await renderApp({
+    path: '/tv/1399',
+    beneath: ['/'],
+  });
+  const plot = async () => {
+    const about = await within(win()).findByRole('region', { name: 'О чём' });
+    return within(about).queryByRole('button', { name: 'Показать описание' });
+  };
+  await user.click((await plot())!);
+  expect(await plot()).toBeNull();
+  await user.click(
+    within(win()).getAllByRole('link', { name: /Кит Харингтон/ })[0]!,
+  );
+  await waitFor(() =>
+    expect(router.state.location.pathname).toMatch(/^\/person\//),
+  );
+  // Раскрытое — не шаг истории: «Назад» с сериала ведёт туда, откуда пришли.
+  expect(router.state.location.state.__TSR_index).toBe(2);
+  act(() => router.history.back());
+  await waitFor(() => expect(router.state.location.pathname).toBe('/tv/1399'));
+  expect(await plot()).toBeNull();
+  for (const [media, id] of [
+    ['movie', 603],
+    ['tv', 1399],
+  ] as const) {
+    await act(() =>
+      router.navigate({ to: '/$media/$id', params: { media, id } }),
+    );
+  }
+  expect(await plot()).toBeVisible();
+});
+
+it('a plot once shown stays shown when its list is taken off', async () => {
+  const { user } = await renderApp({ path: '/tv/1399' });
+  const lists = await within(win()).findByRole('group', { name: 'Список' });
+  const watched = within(lists).getByRole('button', { name: 'Смотрено' });
+  const hidden = () =>
+    within(win()).queryByRole('button', { name: 'Показать описание' });
+  expect(hidden()).toBeVisible();
+  await user.click(watched);
+  expect(hidden()).toBeNull();
+  await user.click(watched);
+  expect(watched).toHaveAttribute('aria-pressed', 'false');
+  expect(hidden()).toBeNull();
 });

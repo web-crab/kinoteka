@@ -5,10 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
-import { addTag } from '../shared/domain/catalog';
 import type { Cfg } from '../shared/domain/types';
 import { MemoryStorage } from '../shared/storage/memory';
-import { createServices } from './services';
+import { createServices, TOAST_MS } from './services';
 
 const cfg: Cfg = {
   tmdb: 'fake-tmdb-key',
@@ -110,15 +109,30 @@ describe('createServices', () => {
 
   it('switching config switches the catalog remote', async () => {
     const { services } = fakeServices();
-    services.catalog.change(addTag('movie:603', 'x'), '+#x: Матрица');
+    const old = services.backend.github(services.config.get())!;
+    const next = { ...old, pull: vi.fn(old.pull) };
+    vi.spyOn(services.backend, 'github').mockReturnValue(next);
+    services.config.set((c) => ({ ...c, gh: 'new' }));
     await services.catalog.idle();
-    expect(services.backend).toMatchObject({ mode: 'fake' });
-    expect(services.toasts.get()).toBeNull();
-    services.config.set((c) => ({ ...c, gh: '' }));
-    services.catalog.change(addTag('movie:603', 'y'), '+#y: Матрица');
-    expect(services.toasts.get()?.text).toBe(
-      'Сохранено только на этом устройстве — добавьте токен GitHub в настройках',
+    expect(next.pull).toHaveBeenCalled();
+  });
+
+  it('a long toast stays longer: there is more to read', () => {
+    vi.useFakeTimers();
+    const { services } = fakeServices();
+    const shown = (text: string) => {
+      services.notify(text);
+      let ms = 0;
+      for (; !services.toasts.get()?.done; ms += 100) {
+        vi.advanceTimersByTime(100);
+      }
+      return ms;
+    };
+    expect(shown('Готово')).toBe(TOAST_MS);
+    expect(shown('Кинотека не пускает. Загляните в настройки')).toBeGreaterThan(
+      3500,
     );
+    vi.useRealTimers();
   });
 
   it('notify bumps the toast id', () => {

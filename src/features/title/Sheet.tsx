@@ -1,3 +1,4 @@
+import { FocusScope } from '@radix-ui/react-focus-scope';
 import type { MouseEvent, ReactNode } from 'react';
 import { useClose } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
@@ -17,24 +18,27 @@ export function Sheet(props: {
   const close = useClose();
   const [ref, id] = useModal();
   return (
-    <dialog
-      ref={ref}
-      aria-label={props.label}
-      className={cx('sheet', props.className)}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      // Лист открыли с пульта и ещё держат OK, а фокус уже на «Закрыть»: браузер нажимал бы её
-      // на каждый повтор клавиши.
-      onKeyDown={(e) => {
-        if (e.repeat && e.key === 'Enter') e.preventDefault();
-      }}
-      onClick={props.onClick}
-    >
-      {props.children}
-      {/* Верхний слой: пока лист открыт, сообщения видны здесь. */}
-      <ToastViewport sheetId={id} />
-    </dialog>
+    // Tab ходит по кругу: сам диалог выпускал бы его в панель браузера.
+    <FocusScope asChild loop>
+      <dialog
+        ref={ref}
+        aria-label={props.label}
+        className={cx('sheet', props.className)}
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
+        // Лист открыли с пульта и ещё держат OK, а фокус уже на «Закрыть»: браузер нажимал бы её
+        // на каждый повтор клавиши.
+        onKeyDown={(e) => {
+          if (e.repeat && e.key === 'Enter') e.preventDefault();
+        }}
+        onClick={props.onClick}
+      >
+        {props.children}
+        {/* Верхний слой: пока лист открыт, сообщения видны здесь. */}
+        <ToastViewport sheetId={id} />
+      </dialog>
+    </FocusScope>
   );
 }

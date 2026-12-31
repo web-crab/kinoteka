@@ -15,7 +15,7 @@ import { RAISED } from '../../shared/ui/plate';
 
 /** Подпись группы в левой колонке; на телефоне её нет. */
 const GROUP_LABEL =
-  'hidden px-3 pb-1 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:block tv:text-[15px]';
+  'hidden px-3 pb-1 text-[13px] font-medium text-mauve-400 lg:block tv:text-base';
 
 /**
  * Тег: на телефоне короткая вкладка, в левой колонке строка во всю ширину: имя и счётчик по
@@ -220,7 +220,12 @@ export function TagFilter() {
             )}
             style={shift ? { transform: `translateY(${shift}px)` } : undefined}
           >
-            <span className="lg:flex-1 lg:truncate">{tagLabel(f.tag)}</span>{' '}
+            <span
+              title={tagLabel(f.tag)}
+              className="truncate max-lg:max-w-[50vw] lg:flex-1"
+            >
+              {tagLabel(f.tag)}
+            </span>{' '}
             <span
               className={cx(
                 SIDE_COUNT,

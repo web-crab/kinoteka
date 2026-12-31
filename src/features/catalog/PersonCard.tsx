@@ -34,7 +34,10 @@ export function PersonCard(props: {
         />
         {awards && <AwardsChip awards={awards} />}
       </CardFrame>{' '}
-      <span className={CARD_NAME}>{person.name}</span>
+      {/* Карточка узкая, и фамилия — как раз то, что обрезалось бы: имени две строки. */}
+      <span className={cx(CARD_NAME, 'line-clamp-2 whitespace-normal!')}>
+        {person.name}
+      </span>
       {person.sub && (
         <>
           {' '}

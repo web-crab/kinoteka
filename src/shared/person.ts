@@ -6,7 +6,7 @@ import { useMemory } from './memory/queries';
 import type { PersonRef } from './tmdb/map';
 import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
-import { useTrouble, type Trouble } from './trouble';
+import { troubleOf } from './trouble';
 
 /** Вкладка окна человека: профессия или «В коллекции». */
 export interface PersonTabView {
@@ -27,10 +27,13 @@ export interface Person {
    */
   base: Omit<PersonRef, 'sub'> | undefined;
   /** Почему ответа нет и не будет; null — он есть или ещё в пути. */
-  trouble: Trouble | null;
+  trouble: Error | null;
   /** Спросить TMDB ещё раз. */
   retry(): void;
-  /** Профессии по числу работ, затем «В коллекции», если в каталоге что-то есть. */
+  /**
+   * Профессии по числу работ, после первой — «В коллекции», если в каталоге что-то есть: на
+   * телефоне последней она уходила за край ряда.
+   */
   tabs: readonly PersonTabView[];
   /** Даты и возраст; пустые — даты нет. */
   born: Born;
@@ -48,7 +51,7 @@ export const IN_CATALOG = 'catalog';
  */
 export function usePerson(id: number, passed?: PersonRef): Person {
   const answer = usePersonWindow(id);
-  const trouble = useTrouble(answer);
+  const trouble = troubleOf(answer);
   const { data: p, refetch } = answer;
   const retry = () => void refetch();
   const { catalog } = useCatalog();
@@ -63,22 +66,21 @@ export function usePerson(id: number, passed?: PersonRef): Person {
     };
   }
   const owned = new Set(catalog.items.map((i) => i.id));
-  const mine = new Map<string, Item>();
-  for (const tab of p.tabs) {
-    for (const w of tab.works) {
-      if (owned.has(w.id) && !mine.has(w.id)) mine.set(w.id, w);
-    }
-  }
+  const works = new Map(
+    p.tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
+  );
+  const mine = [...works.values()].filter((w) => owned.has(w.id));
   const tabs: PersonTabView[] = p.tabs.map((t) => ({
     ...t,
     count: t.works.length,
   }));
-  if (mine.size) {
-    tabs.push({
+  // Работа одна, и она в каталоге: вкладка повторила бы ту же карточку.
+  if (mine.length && works.size > 1) {
+    tabs.splice(1, 0, {
       key: IN_CATALOG,
       name: 'В коллекции',
-      count: mine.size,
-      works: [...mine.values()],
+      count: mine.length,
+      works: mine,
     });
   }
   return {

@@ -98,7 +98,6 @@ it('dropped, a followed series is let go; the switch is there to follow it again
   );
   expect(button).not.toBeChecked();
   expect(itemOf(services, 'tv:100088')).not.toHaveProperty('follow');
-  expect(await screen.findByText(/больше не следим/)).toBeInTheDocument();
   await user.click(button);
   expect(button).toBeChecked();
   expect(itemOf(services, 'tv:100088').follow).toBe(true);

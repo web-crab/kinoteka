@@ -39,7 +39,7 @@ export function Poster(props: {
       aria-hidden="true"
       data-testid={props.testId}
       className={cx(
-        'relative block aspect-[2/3] overflow-hidden rounded-xl bg-mauve-800',
+        'relative block aspect-[2/3] overflow-hidden rounded-xl bg-mauve-900',
         props.className,
       )}
     >

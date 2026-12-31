@@ -50,7 +50,9 @@ const DEPARTMENTS = new Map([
   ['Editing', 'Монтажёр'],
 ]);
 
-function departmentOf(r: TmdbListItem): string {
+export function departmentOf(
+  r: Pick<TmdbListItem, 'known_for_department' | 'gender'>,
+): string {
   const dep = r.known_for_department ?? '';
   if (dep === 'Acting' && sexOf(r.gender) === 'woman') return 'Актриса';
   return DEPARTMENTS.get(dep) ?? '';

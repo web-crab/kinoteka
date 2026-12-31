@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useFold } from '../../app/pages';
 import {
   AWARD_NAMES,
   categoryLines,
@@ -19,8 +19,9 @@ const FIRST = 5;
  * Категории столбцом, каждая с новой строки, важные первыми; взятая не раз — с тихим числом
  * после имени, как счётчики на сайте. Длинный столбец свёрнут до первых пяти.
  */
-function Lines({ names }: { names: readonly string[] }) {
-  const [open, setOpen] = useState(false);
+function Lines(props: { award: Award['name']; names: readonly string[] }) {
+  const { names } = props;
+  const [open, setOpen] = useFold<boolean>(`award-${props.award}`, false);
   const lines = categoryLines(names);
   // Ради одной строки кнопки нет: она заняла бы больше места, чем сама строка.
   const long = lines.length > FIRST + 1;
@@ -54,7 +55,9 @@ function Prize({ award }: { award: Award }) {
         <div className="text-base leading-6 font-semibold text-mauve-50 tv:text-xl tv:leading-7">
           {AWARD_NAMES[award.name]}
         </div>
-        {categories.length > 0 && <Lines names={categories} />}
+        {categories.length > 0 && (
+          <Lines award={award.name} names={categories} />
+        )}
       </div>{' '}
       <div className="col-start-1 row-start-1 flex h-6 items-center text-[15px] font-semibold tabular-nums tv:h-7 tv:text-lg">
         <Laurels nomination={!won}>{count}</Laurels>

@@ -101,7 +101,9 @@ export const TitleCard = memo(function TitleCard(props: {
         className={cx('group relative text-left outline-none', COLUMN)}
       >
         {status && <span className="sr-only">{statusInfo(status).name}</span>}{' '}
-        <span className={cx(CARD_NAME, faded)}>{item.title}</span>{' '}
+        <span title={item.title} className={cx(CARD_NAME, faded)}>
+          {item.title}
+        </span>{' '}
         <span className={cx(card.news && 'font-medium', YEARS, faded)}>
           {/* Коралловая — новость, которую ещё не видели; чтению с экрана это говорит слово. */}
           {card.news?.badge ? (

@@ -28,7 +28,7 @@ export interface Backend {
   tmdb(cfg: Cfg): TmdbClient | null;
   /** Рецензии; null — ключа нет. Он в каталоге, а не в cfg. */
   kinopoisk(key: string): KinopoiskClient | null;
-  /** null — файла входа нет или он не читается. */
+  /** null — файла входа нет или он не читается. Ответа нет (сеть, сбой) — ошибка. */
   accessBox(): Promise<SealedBox | null>;
   imageUrl(path: string, size: ImageSize): string;
   /** Только в тестовом режиме: подсказка на форме входа. */

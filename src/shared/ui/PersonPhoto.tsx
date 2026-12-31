@@ -27,7 +27,7 @@ export function PersonPhoto(props: {
       aria-hidden="true"
       data-testid="person-photo"
       className={cx(
-        'relative block aspect-[2/3] overflow-hidden rounded-xl bg-mauve-800',
+        'relative block aspect-[2/3] overflow-hidden rounded-xl bg-mauve-900',
         props.className,
       )}
     >

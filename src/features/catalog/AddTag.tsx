@@ -5,8 +5,8 @@ import { commitMessage, createTag, findTag } from '../../shared/domain/catalog';
 import { NewTag } from '../../shared/ui/NewTag';
 
 /**
- * «Новый тег» каталога ({@link NewTag}): на компьютере строка под последним тегом колонки,
- * слово под названиями тегов, плюс под их счётчиками. На телефоне — «+», закреплённый у
+ * «Новый тег» каталога ({@link NewTag}): на компьютере строка в прижатом низу колонки, слово
+ * под названиями тегов, плюс под их счётчиками. На телефоне — «+», закреплённый у
  * правого края ряда тегов, а поле встаёт на место всего ряда. Новый тег сразу открывается
  * своим списком, пустым; имя, которое уже есть, открывает тот тег.
  */
@@ -34,8 +34,8 @@ export function AddTag(props: {
       className={
         adding
           ? // На телефоне поле выше чипов ряда и встаёт на их середину: шапка той же высоты.
-            'pb-[7px] max-lg:-mt-[3px] lg:mt-2 lg:pb-0'
-          : 'absolute top-0 right-0 bg-linear-to-r from-transparent to-mauve-950 to-45% pl-7 lg:static lg:mt-2 lg:bg-none lg:pl-0'
+            'pb-[7px] max-lg:-mt-[3px] lg:pb-0'
+          : 'absolute top-0 right-0 bg-linear-to-r from-transparent to-mauve-950 to-45% pl-7 lg:static lg:bg-none lg:pl-0'
       }
     >
       <NewTag

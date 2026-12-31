@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { cx } from '../../shared/lib/cx';
 
 /**
@@ -6,7 +6,7 @@ import { cx } from '../../shared/lib/cx';
  * логотипа; на компьютере стоит на строке логотипа (pt-5 у main — это py-5 левой колонки).
  */
 export function PlaceTitle(props: {
-  name: string;
+  name: ReactNode;
   count?: number;
   id?: string;
   className?: string;

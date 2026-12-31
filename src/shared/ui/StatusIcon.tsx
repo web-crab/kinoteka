@@ -66,7 +66,7 @@ export function StatusIcon(props: {
       aria-hidden="true"
       size={size}
       strokeWidth={(props.solid ? 1.6 : 2.2) / (zoom ?? 1)}
-      fill={props.solid ? 'currentColor' : 'none'}
+      fill={props.solid ? color : 'none'}
       color={color}
       className={className}
     />

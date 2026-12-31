@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   kindOf,
   orderOf,
@@ -15,16 +15,15 @@ import {
 } from '../../shared/domain/refine';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
-import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { WAY_OUT } from '../../shared/ui/buttonClass';
 import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
-import { KIND_ROW, KindTabs } from './KindTabs';
-import { CHIPS_ROW, Filters, OrderMenu } from './ListTools';
+import { KIND_ROW, KINDS_GAP, KindTabs } from './KindTabs';
+import { CHIPS_GAP, CHIPS_ROW, Filters, OrderMenu } from './ListTools';
 
 /** Под фильтры ничего не подошло: рисунок и выход к списку без них. */
 export function NothingFound(props: { search: ListSearch }) {
   return (
-    <EmptyScene picture={<BlankClapper />} title="Ничего не нашлось">
+    <EmptyScene picture={<BlankClapper />} title="Всё отсеялось">
       <Link
         to="."
         search={withRefine(props.search, NO_REFINE)}
@@ -40,7 +39,8 @@ export function NothingFound(props: { search: ListSearch }) {
 /**
  * Шапка над сеткой списка и топа: название, под ним вкладки типов и справа порядок, ниже
  * фильтры типа одним рядом, всегда на странице. На телефоне порядок закреплён у правого края
- * ряда типов, и поле ряда под него шире. У тега без записей — только название.
+ * ряда типов, и поле ряда под него шире. Вкладка выше своих букв, поэтому ряд придвинут к
+ * названию (`-mt-2`): просвет меряется от букв. У тега без записей — только название.
  */
 export function ListHead(props: {
   /** Начало `id` вкладок типа и их панели (`KindTabs`). */
@@ -65,26 +65,12 @@ export function ListHead(props: {
   const order = orderOf(search);
   // Всё без фильтров — то же число, что у названия: второму кораллового не надо.
   const quiet = kindOf(search) === 'all' && !isRefined(refine);
-  const title = useRef<HTMLDivElement>(null);
-  const types = useRef<HTMLDivElement>(null);
-  const tools = useRef<HTMLDivElement>(null);
-  const filters = useRef<HTMLDivElement>(null);
-  const onKeyDown = (e: KeyboardEvent) =>
-    walk(e, [
-      // «⋯» тега; у поля и вопроса на его месте — их кнопки.
-      ...lines(stops(title.current, 'button')),
-      // От порядка — только кнопка: ссылки его открытого меню висят под ней.
-      [...stops(types.current, CHOICE), ...stops(tools.current, 'button')],
-      // Чипы, за ними «Сбросить».
-      ...lines(stops(filters.current, CHOICE)),
-    ]);
   return (
-    <div onKeyDown={onKeyDown}>
-      <div ref={title}>{props.title}</div>
+    <div>
+      {props.title}
       {!bare && (
-        <div className="relative mb-2 lg:mb-3.5 lg:flex">
+        <div className={cx('relative -mt-2 lg:flex', KINDS_GAP)}>
           <div
-            ref={types}
             data-scroll-restoration-id={`kind-${props.row}`}
             className={cx(KIND_ROW, 'max-lg:pr-20 lg:flex-1')}
           >
@@ -97,9 +83,8 @@ export function ListHead(props: {
             />
           </div>
           <div
-            ref={tools}
             // Затемнение касаний не ловит: сквозь него виден тип, и нажимают на него.
-            className="flex flex-none items-center max-lg:pointer-events-none max-lg:*:pointer-events-auto max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:h-10 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pr-4 max-lg:pl-7"
+            className="flex flex-none items-center max-lg:pointer-events-none max-lg:*:pointer-events-auto max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:h-11 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pr-4 max-lg:pl-7"
           >
             <OrderMenu
               order={order}
@@ -112,12 +97,11 @@ export function ListHead(props: {
       )}
       {!bare && groups.length > 0 && (
         <Filters
-          ref={filters}
           groups={groups}
           refine={refine}
           scrollId={`filters-${props.row}`}
           searchOf={(next) => withRefine(search, next)}
-          className={cx(CHIPS_ROW, 'mb-4 max-lg:flex-nowrap lg:mb-5')}
+          className={cx(CHIPS_ROW, CHIPS_GAP, 'max-lg:flex-nowrap')}
         />
       )}
       {/* Фильтр меняет сетку молча: программе чтения с экрана — сколько в ней осталось. */}

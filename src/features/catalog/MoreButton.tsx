@@ -1,11 +1,12 @@
 import { ChevronDown } from 'lucide-react';
 import { cx } from '../../shared/lib/cx';
 import { buttonClass } from '../../shared/ui/buttonClass';
+import { SwapLabel } from '../../shared/ui/SwapLabel';
 
 /**
  * «Ещё»: следующая порция списка TMDB; не пришла — рядом сказано об этом, а кнопка зовётся
- * «Повторить». Кнопка одна и та же: фокус пульта остаётся на ней. Пока порция в пути, она
- * занята, а не выключена: выключенная гаснет и теряет фокус. Ширина не меняется.
+ * «Ещё раз». Кнопка одна и та же: фокус пульта остаётся на ней. Пока порция в пути, она
+ * занята, а не выключена: выключенная гаснет и теряет фокус.
  */
 export function MoreButton(props: {
   busy: boolean;
@@ -36,26 +37,16 @@ export function MoreButton(props: {
         }}
         className={buttonClass('ghost')}
       >
-        <span className="grid place-items-center">
-          <span
-            className={cx(
-              'col-start-1 row-start-1 inline-flex items-center gap-2',
-              busy && 'invisible',
-            )}
-          >
-            {failed ? (
-              'Повторить'
-            ) : (
-              <>
-                Ещё
-                <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
-              </>
-            )}
-          </span>
-          <span className={cx('col-start-1 row-start-1', !busy && 'invisible')}>
-            Загружаю…
-          </span>
-        </span>
+        <SwapLabel other="Секунду…" swapped={busy}>
+          {failed ? (
+            'Ещё раз'
+          ) : (
+            <>
+              Ещё
+              <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
+            </>
+          )}
+        </SwapLabel>
       </button>
     </div>
   );

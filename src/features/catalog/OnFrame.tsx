@@ -1,13 +1,12 @@
-import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useServices } from '../../app/context';
 import type { ImageSize } from '../../backend/types';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
 import { ON_PICTURE_SHADOW } from '../../shared/ui/plate';
+import { RatingStar } from '../../shared/ui/RatingStar';
 import { titleSize } from '../../shared/ui/titleSize';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
-import { GOOD } from './PosterInfo';
 
 /**
  * Кадр во всё поле с темнотой от нижнего левого угла: слайд карусели главной и баннер похожего
@@ -37,7 +36,7 @@ export function FramePicture(props: {
         eager
         fetchPriority={props.first ? 'high' : undefined}
         fallback={null}
-        className="absolute inset-0 size-full object-cover object-[center_15%] motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/frame:scale-104 motion-safe:group-has-focus-visible/frame:scale-104"
+        className="absolute inset-0 size-full object-cover object-[center_15%] motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:group-hover/frame:scale-104 motion-safe:group-has-focus-visible/frame:scale-104"
       />
       <span className="frame-dark absolute -inset-px" />
     </>
@@ -84,16 +83,8 @@ export function FrameWords(props: {
         <span className="flex items-center gap-2.5 text-mauve-50">
           {typeof rating === 'number' && (
             <span className="inline-flex flex-none items-center gap-1 font-semibold tabular-nums">
-              <Star
-                aria-hidden="true"
-                size="1em"
-                strokeWidth={1}
-                className={cx(
-                  'fill-current',
-                  rating < GOOD ? 'text-mauve-400' : 'text-accent',
-                )}
-              />
-              <span className="sr-only">рейтинг </span>
+              <RatingStar rating={rating} size="1em" />
+              <span className="sr-only">оценка </span>
               {rating.toFixed(1)}
             </span>
           )}

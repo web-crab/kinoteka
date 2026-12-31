@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { ConfirmButton } from './ConfirmButton';
@@ -17,6 +17,19 @@ it('ConfirmButton asks first and confirms on the second click', async () => {
   expect(onConfirm).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Точно удалить?' }));
   expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+it('ConfirmButton takes the focus itself: in Safari a click gives a button none, and it would never blur', () => {
+  render(
+    <ConfirmButton
+      label="Выйти"
+      confirmLabel="Точно выйти?"
+      onConfirm={() => {}}
+    />,
+  );
+  // В отличие от userEvent, фокуса не даёт — как Safari.
+  fireEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+  expect(screen.getByRole('button', { name: 'Точно выйти?' })).toHaveFocus();
 });
 
 it('ConfirmButton forgets the question when focus leaves', async () => {

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { addTag } from '../shared/domain/catalog';
 import { renderApp } from '../test/renderApp';
 
-const retry = () => screen.findByRole('button', { name: 'Повторить' });
+const retry = () => screen.findByRole('button', { name: 'Ещё раз' });
 
 /** A change whose save GitHub refuses with `status`. */
 async function failed(status: number) {
@@ -14,18 +14,18 @@ async function failed(status: number) {
   return app;
 }
 
-it('a failed save stays in sight until «Повторить» sends it', async () => {
+it('a failed save stays in sight until «Ещё раз» sends it', async () => {
   const { user, services, backend } = await failed(500);
   expect(services.catalog.get().unsaved).toBe(1);
   await user.click(await retry());
   await act(() => services.catalog.idle());
   expect(backend.remote.log()).toEqual(['моя']);
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Повторить' })).toBeNull(),
+    expect(screen.queryByRole('button', { name: 'Ещё раз' })).toBeNull(),
   );
 });
 
-it('«Повторить» that fails again leaves the change waiting', async () => {
+it('«Ещё раз» that fails again leaves the change waiting', async () => {
   const { user, services, backend } = await failed(500);
   backend.remote.failNext(500);
   await user.click(await retry());

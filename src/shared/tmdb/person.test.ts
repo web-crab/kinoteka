@@ -242,6 +242,27 @@ describe('mapPersonWindow', () => {
     expect(mapPersonWindow(r).tabs).toEqual([]);
   });
 
+  it('the main profession is named when it has no tab of its own', () => {
+    const r = raw();
+    const credit = r.combined_credits!.crew![1]!;
+    const job = (department: string, ...jobs: string[]) => {
+      r.known_for_department = department;
+      r.combined_credits!.crew = jobs.map((j) => ({ ...credit, job: j }));
+      return mapPersonWindow(r).job;
+    };
+    expect(job('Sound', 'Original Music Composer')).toBe('Композитор');
+    // Звукорежиссёр для TMDB в том же отделе.
+    expect(job('Sound', 'Sound Designer')).toBe('');
+    expect(job('Camera', 'Director of Photography')).toBe('Оператор');
+    expect(job('Production', 'Producer')).toBe('Продюсер');
+    expect(job('Directing', 'Director')).toBe('');
+    expect(job('Writing', 'Novel')).toBe('');
+    expect(job('Acting')).toBe('');
+    // Ведущий: ролей нет, а для TMDB он актёр.
+    r.combined_credits = {};
+    expect(job('Acting')).toBe('');
+  });
+
   it('no tab for the main profession: all the works go first, the roles stay beside', () => {
     const r = raw();
     const credit = r.combined_credits!.crew![1]!;

@@ -43,6 +43,14 @@ describe('bornText', () => {
       'умерла 05.03.2020',
     );
   });
+  it('a birthday today; not of a person who died', () => {
+    expect(bornText('1961-12-18', '', today)).toEqual({
+      dates: '18.12.1961',
+      age: '65 лет',
+      today: true,
+    });
+    expect(bornText('1961-12-18', '2020-12-18', today).today).toBeUndefined();
+  });
   it('no date: nothing', () => {
     expect(bornText('', '', today)).toEqual({ dates: '', age: '' });
   });
@@ -137,6 +145,21 @@ describe('filmography', () => {
     const shown = filmography(mixed, { kind: 'cartoon' }, []);
     expect(shown.kind).toBe('all');
     expect(shown.cards).toHaveLength(10);
+  });
+  it('a work without a year says so instead of an empty line', () => {
+    const bare = {
+      ...mixed[0]!,
+      item: { ...mixed[0]!.item, year: '' },
+      line: '',
+    };
+    const lines = (list: readonly Card[]) =>
+      filmography(list, {}, []).cards.map((c) => c.line);
+    expect(lines([bare])).toEqual(['Пока без даты']);
+    expect(lines([{ ...bare, line: '2 ч' }])).toEqual(['2 ч']);
+    // Прежняя карточка — прежний объект: сетка её не рисует заново.
+    expect(filmography([bare], {}, []).cards[0]).toBe(
+      filmography([bare], {}, []).cards[0],
+    );
   });
   it('fewer than ten works: neither types nor filters, whatever the address says', () => {
     const few = mixed.slice(1);

@@ -3,7 +3,7 @@ import { ACTION, COUNT } from '../../shared/ui/buttonClass';
 
 /**
  * Строка левой колонки под списками: «Ждётся» и «Топ-250». На телевизоре вся колонка по 44 px, а
- * не 48, как кнопки страницы: с восемью тегами «Настройки» уходили бы под её край.
+ * не 48, как кнопки страницы: с восемью тегами колонка не помещалась бы целиком.
  */
 export const SIDE_ROW = cx(
   ACTION,
@@ -13,7 +13,7 @@ export const SIDE_ROW = cx(
 /** Счётчик справа в строке левой колонки. */
 export const SIDE_COUNT = cx(
   COUNT,
-  'text-sm lg:group-current:text-mauve-400 tv:text-base',
+  'text-sm lg:group-hover:text-mauve-400 lg:group-current:text-mauve-400 tv:text-base',
 );
 
 /**

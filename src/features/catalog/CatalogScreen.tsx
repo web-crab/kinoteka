@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
@@ -28,15 +27,13 @@ import {
 import type { KindFilter, Status } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
-import { WAY_OUT } from '../../shared/ui/buttonClass';
 import {
   BlankClapper,
   BlankTag,
   EmptyScene,
+  FindLink,
   HomeLink,
-  WayArrow,
 } from '../../shared/ui/EmptyScene';
-import { EmptyState } from '../../shared/ui/EmptyState';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
 import { TabPanel } from '../../shared/ui/Tabs';
@@ -51,12 +48,33 @@ import { SearchResults } from './SearchResults';
 import { TopList } from './TopList';
 import { WaitList } from './WaitList';
 
+/** Пустой список: чего он ждёт. У пустой кинотеки слова те же. */
+const EMPTY: Record<Status, { title: string; note: string }> = {
+  later: {
+    title: 'Что посмотрим?',
+    note: 'Складывайте фильмы в «Напотом», и вечером не придётся искать',
+  },
+  liked: {
+    title: 'Начните с любимого',
+    note: 'Фильму, который всем советуете, место в «Топчике»',
+  },
+  watched: {
+    title: 'Самое интересное впереди',
+    note: 'Посмотрели фильм — отметьте, и он останется здесь',
+  },
+  dropped: {
+    title: 'Пока всё заходит',
+    note: 'Не зайдёт — отправьте сюда, чтобы не мелькало на главной',
+  },
+};
+
 /**
  * Почему под шапкой нет карточек. Фильтры приходят с другого списка, и без слов страница
  * выглядела сломанной. Нет самого типа — пусто и без слов: у его вкладки стоит 0 (решение
  * пользователя 30.12.2026).
  */
 function Nothing(props: {
+  status: Status;
   search: ListSearch;
   /** Сколько в списке записей всех типов и открытого, без фильтров. */
   all: number;
@@ -67,18 +85,9 @@ function Nothing(props: {
   }
   if (props.all) return null;
   return (
-    <EmptyScene picture={<BlankClapper />} title="Здесь пока пусто">
+    <EmptyScene picture={<BlankClapper />} {...EMPTY[props.status]}>
       <FindLink />
     </EmptyScene>
-  );
-}
-
-function FindLink() {
-  return (
-    <Link to="/search" className={WAY_OUT}>
-      Найти фильм
-      <WayArrow />
-    </Link>
   );
 }
 
@@ -144,20 +153,25 @@ function CatalogList(props: {
       {bare ? (
         // Тег без записей: новый открывается таким, и отсюда не видно, как им что-то
         // отметить. Вкладок типа у него нет — нет и их панели.
-        <EmptyScene picture={<BlankTag />} title="С этим тегом пока ничего нет">
+        <EmptyScene
+          picture={<BlankTag />}
+          title="Ждёт первого фильма"
+          note="Откройте любой фильм и нажмите «Тег»"
+        >
           <FindLink />
         </EmptyScene>
       ) : (
         <TabPanel idPrefix={ids} tab={kind}>
           {cards.length ? (
             <CatalogGrid cards={cards} long />
-          ) : catalog.items.length ? (
-            <Nothing search={search} all={all.length} ofKind={ofKind.length} />
           ) : (
-            <EmptyState title="Кинотека пуста">
-              Начните печатать название в поиске сверху, выберите фильм и
-              список, в который его положить.
-            </EmptyState>
+            <Nothing
+              // У тега без записей страница своя (`bare`): сюда он приходит только с фильтрами.
+              status={status ?? 'later'}
+              search={search}
+              all={all.length}
+              ofKind={ofKind.length}
+            />
           )}
         </TabPanel>
       )}
@@ -194,7 +208,7 @@ function SearchPage(props: { search: FindSearch }) {
       </KindRow>
       <TabPanel idPrefix={ids} tab={kind}>
         {search.query ? (
-          <SearchResults search={search} all={all} />
+          <SearchResults search={search} kind={kind} all={all} />
         ) : (
           <SearchHome kind={kind} />
         )}

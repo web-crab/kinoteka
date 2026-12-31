@@ -10,7 +10,7 @@ import type { KindFilter } from '../../shared/domain/types';
 import { newsText } from '../../shared/follow/text';
 import { useFollowing } from '../../shared/following';
 import { cx } from '../../shared/lib/cx';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { BlankClapper, EmptyScene, FindLink } from '../../shared/ui/EmptyScene';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { KindRow, KindTabs } from './KindTabs';
@@ -61,8 +61,9 @@ export function WaitList(props: { kind: KindFilter }) {
       <PlaceTitle
         name="Ждётся"
         count={settled ? list.length : undefined}
-        // На телефоне страницу уже назвала нижняя полоса, как у списков.
-        className={cx(list.length > 0 && 'hidden lg:block')}
+        // На телефоне страницу уже назвала нижняя полоса, как у списков: название слышит
+        // только программа чтения с экрана.
+        className={cx(list.length > 0 && 'max-lg:sr-only')}
       />
       {!settled ? null : list.length ? (
         <>
@@ -71,6 +72,8 @@ export function WaitList(props: { kind: KindFilter }) {
               ids={ids}
               now={kind}
               counts={countKinds(all, NO_REFINE, kind)}
+              // То же число, что у названия: второму кораллового не надо, как у списков.
+              quiet={kind === 'all'}
               search={kindSearch}
             />
           </KindRow>
@@ -87,10 +90,13 @@ export function WaitList(props: { kind: KindFilter }) {
           </TitleList>
         </>
       ) : (
-        <EmptyState title="Пока нечего ждать">
-          Сериалы из «Топчика» и новые сезоны «Смотрено» попадают сюда сами. У
-          остального нажмите «Следить» на странице
-        </EmptyState>
+        <EmptyScene
+          picture={<BlankClapper />}
+          title="Затишье"
+          note={'Новое из «Топчика» и всё, за\u00a0чем следите, появится здесь'}
+        >
+          <FindLink />
+        </EmptyScene>
       )}
     </>
   );

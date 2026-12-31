@@ -4,19 +4,15 @@ import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices, TEST_CFG } from '../test/renderApp';
-import type { Cfg, KindFilter } from './domain/types';
+import type { KindFilter } from './domain/types';
 import type { TmdbClient } from './tmdb/client';
 import { useTrending } from './trending';
 
 afterEach(() => onlineManager.setOnline(true));
 
 // В каталоге фикстур есть «Матрица» (603).
-function trending(
-  kind: KindFilter = 'all',
-  cfg: Partial<Cfg> = {},
-  answer?: TmdbClient['trending'],
-) {
-  const { services, backend } = createTestServices({ cfg });
+function trending(kind: KindFilter = 'all', answer?: TmdbClient['trending']) {
+  const { services, backend } = createTestServices();
   if (answer) {
     vi.spyOn(backend.tmdb(TEST_CFG)!, 'trending').mockImplementation(answer);
   }
@@ -49,7 +45,7 @@ it('two films to a series, each in the order of TMDB, a film of both pages once;
 
 it('forty films and twenty series, though a film of the first page is on the second too', async () => {
   // По двадцать на странице; вторая начинается с последнего фильма первой.
-  const { result } = trending('all', {}, async (media, page = 1) => ({
+  const { result } = trending('all', async (media, page = 1) => ({
     results: Array.from({ length: 20 }, (_, i) => ({
       id: (page - 1) * 19 + i + 1,
       media_type: media,
@@ -71,7 +67,7 @@ it('a type narrows them', async () => {
 it('asked again by itself once the network is back', async () => {
   const offline = new Error('Нет связи с TMDB');
   let online = false;
-  const { result } = trending('all', {}, async () => {
+  const { result } = trending('all', async () => {
     if (!online) throw offline;
     return { results: [{ id: 1, media_type: 'tv', name: 'Сериал' }] };
   });
@@ -83,13 +79,4 @@ it('asked again by itself once the network is back', async () => {
   act(() => onlineManager.setOnline(true));
   await waitFor(() => expect(result.current.items).not.toHaveLength(0));
   expect(result.current.failed).toBe(false);
-});
-
-it('without a TMDB key nothing is asked', () => {
-  const { result } = trending('all', { tmdb: '' });
-  expect(result.current).toMatchObject({
-    items: [],
-    pending: false,
-    failed: false,
-  });
 });

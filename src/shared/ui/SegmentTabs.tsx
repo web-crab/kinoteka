@@ -1,14 +1,14 @@
 import type { ComponentProps } from 'react';
 import { cx } from '../lib/cx';
+import { stepInRow } from '../lib/stepInRow';
 import { COUNT, INK, SEGMENTS, segmentClass } from './buttonClass';
 import type { Tabs } from './Tabs';
 
 /**
  * Видов вкладок три, пропы у всех одни: `Tabs` — словами, `SegmentTabs` — в рамке,
  * `PillTabs` — плашкой (решение пользователя 25.12.2026). Для программы чтения с экрана это
- * настоящие вкладки: панель — `TabPanel`; своих стрелок нет,
- * между ними ходит пульт. Где ряд может не поместиться, его оборачивают в
- * `max-w-full overflow-x-auto`.
+ * настоящие вкладки: панель — `TabPanel`; ← и → ведут по ряду. Где ряд может не поместиться, его
+ * оборачивают в `max-w-full overflow-x-auto`.
  */
 type Props = ComponentProps<typeof Tabs>;
 
@@ -32,6 +32,7 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
     <div
       role="tablist"
       aria-label={props.label}
+      onKeyDown={(e) => stepInRow(e, '[role=tab]')}
       className={cx('inline-flex flex-none', look.row, props.className)}
     >
       {props.tabs.map((t) => {

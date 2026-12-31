@@ -1,5 +1,5 @@
 import { TitleLink } from '../../app/PageLinks';
-import type { Card } from '../../shared/domain/card';
+import { cardWith, type Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
 import { Button } from '../../shared/ui/Button';
@@ -45,6 +45,9 @@ function Later({ card }: { card: Card }) {
   );
 }
 
+/** Почему он здесь: лучшая оценка среди близких, которых нет в каталоге (`leadOf`). */
+const WHY = { why: 'Лучшее из похожего' };
+
 /**
  * Лучшее из похожего баннером над списком, от фильтров не зависит. Вид — слайд карусели главной
  * с двумя кнопками (выбор пользователя 30.12.2026).
@@ -69,7 +72,7 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
         {null}
       </TitleLink>
       <div className="pointer-events-none relative flex w-full flex-col gap-4 p-4 lg:gap-[22px] lg:p-8">
-        <FrameWords card={card} badge="Советуем" heading>
+        <FrameWords card={cardWith(card, WHY)} badge="Советуем" heading>
           {card.years && <span className="flex-none">{card.years}</span>}
           <span className="truncate">{card.more}</span>
         </FrameWords>

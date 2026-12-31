@@ -33,7 +33,7 @@ it('an address of nobody: says so and leads home', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 });
 
-it('no answer: «Повторить» asks again and the person appears', async () => {
+it('no answer: «Ещё раз» asks again and the person appears', async () => {
   const { user, backend, router } = await renderApp({ path: '/' });
   const asked = vi
     .spyOn(backend.tmdb(TEST_CFG)!, 'person')
@@ -41,7 +41,7 @@ it('no answer: «Повторить» asks again and the person appears', async 
   await act(() => router.navigate({ to: '/person/$id', params: { id: 2975 } }));
   const retry = await within(win()).findByRole(
     'button',
-    { name: 'Повторить' },
+    { name: 'Ещё раз' },
     { timeout: 5000 },
   );
   asked.mockRestore();
@@ -68,8 +68,10 @@ it('the first work saved adds «В коллекции», and the cards stay the 
   const { user, backend, router } = await renderApp({ path: '/' });
   const tmdb = backend.tmdb(TEST_CFG)!;
   const whole = await tmdb.person(2975);
-  // Одна профессия и ни одной работы в каталоге: вкладок нет.
-  const cast = whole.combined_credits!.cast!.filter((x) => x.id === 15765);
+  // Одна профессия, две работы и ни одной в каталоге: вкладок нет.
+  const cast = whole.combined_credits!.cast!.filter((x) =>
+    [28, 15765].includes(x.id),
+  );
   vi.spyOn(tmdb, 'person').mockResolvedValue({
     ...whole,
     combined_credits: { cast },
@@ -79,8 +81,10 @@ it('the first work saved adds «В коллекции», and the cards stay the 
     name: /^Фильмография/,
   });
   const section = list.closest('section')!;
-  const card = await within(section).findByRole('link');
-  await user.click(within(section).getByRole('button', { name: /Напотом/ }));
+  const [card] = await within(section).findAllByRole('link');
+  await user.click(
+    within(section).getAllByRole('button', { name: /Напотом/ })[0]!,
+  );
   expect(
     await within(win()).findByRole('tab', { name: /^В коллекции/ }),
   ).toBeVisible();

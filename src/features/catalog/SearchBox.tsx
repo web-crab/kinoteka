@@ -51,7 +51,7 @@ export function SearchBox() {
         aria-hidden="true"
         size={18}
         strokeWidth={2.2}
-        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mauve-400 lg:text-mauve-200 tv:size-5"
+        className="pointer-events-none absolute top-1/2 left-3 max-lg:left-2.5 -translate-y-1/2 text-mauve-400 lg:text-mauve-200 tv:size-5"
       />
       <input
         ref={inputRef}
@@ -66,18 +66,22 @@ export function SearchBox() {
         onKeyDown={(e) => {
           if (e.key !== 'Enter' || !q.trim()) return;
           const first = firstFound();
-          if (!first) return;
+          if (!first) {
+            // Ответ ещё в пути или пусто: на телефоне Enter хотя бы убирает клавиатуру с выдачи.
+            if (matchMedia('(pointer: coarse)').matches) e.currentTarget.blur();
+            return;
+          }
           // Иначе это же нажатие открыло бы карточку.
           e.preventDefault();
           first.focus();
         }}
-        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 pl-10 text-base max-lg:placeholder-shown:pr-2 placeholder:text-mauve-400 lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-medium lg:placeholder:text-mauve-200 tv:h-11 tv:pl-11 tv:text-lg [&::-webkit-search-cancel-button]:appearance-none"
+        className="peer h-10 w-full rounded-xl border border-mauve-800 bg-mauve-900 pr-10 text-base max-lg:h-11 max-lg:pl-8 max-lg:placeholder-shown:pr-0 placeholder:text-mauve-400 lg:rounded-lg lg:border-0 lg:bg-transparent lg:pl-[42px] lg:text-[15px] lg:font-medium lg:placeholder:text-mauve-200 tv:h-11 tv:pl-11 tv:text-lg [&::-webkit-search-cancel-button]:appearance-none"
       />
       {/* Видна, пока в поле есть текст: это знает браузер, поле неуправляемое. */}
       <button
         type="button"
         aria-label="Очистить"
-        className="absolute top-0 right-0 grid size-10 place-items-center rounded-xl text-mauve-400 before:absolute before:-inset-0.5 peer-placeholder-shown:hidden hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform tv:size-11"
+        className="absolute top-0 right-0 grid size-10 max-lg:size-11 place-items-center rounded-xl text-mauve-400 lg:before:absolute lg:before:-inset-0.5 peer-placeholder-shown:hidden hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform tv:size-11"
         onClick={() => {
           const field = inputRef.current!;
           field.value = '';
@@ -85,7 +89,7 @@ export function SearchBox() {
           if (at === 'search') open('');
         }}
       >
-        <X aria-hidden="true" size={18} />
+        <X aria-hidden="true" size={18} strokeWidth={2.2} />
       </button>
     </search>
   );

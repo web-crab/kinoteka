@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { leaveList, setStatus } from './domain/catalog';
-import type { Cfg, KindFilter } from './domain/types';
+import type { KindFilter } from './domain/types';
 import { useSearch } from './search';
 import type { TmdbClient } from './tmdb/client';
 import type { TmdbListItem, TmdbSearchResponse } from './tmdb/types';
@@ -13,8 +13,8 @@ import type { TmdbListItem, TmdbSearchResponse } from './tmdb/types';
 afterEach(() => vi.restoreAllMocks());
 
 // В каталоге фикстур есть «Матрица» (603, «Топчик»), продолжений нет.
-function setup(cfg: Partial<Cfg> = {}, ask?: TmdbClient['search']) {
-  const { services, backend } = createTestServices({ cfg });
+function setup(ask?: TmdbClient['search']) {
+  const { services, backend } = createTestServices();
   if (ask) {
     const real = backend.tmdb.bind(backend);
     vi.spyOn(backend, 'tmdb').mockImplementation((c) => {
@@ -85,25 +85,20 @@ it('the type narrows own and found titles alike', async () => {
   expect(result.current.own.map((i) => i.id)).toEqual(['movie:129']);
 });
 
-it('without a TMDB key and for one letter TMDB is not asked: own titles alone', () => {
-  for (const [cfg, q] of [
-    [{ tmdb: '' }, 'матрица'],
-    [{}, 'м'],
-  ] as const) {
-    const { services, wrapper } = setup(cfg);
-    const { result } = renderHook(() => useSearch(q, 'all'), { wrapper });
-    expect(result.current).toMatchObject({
-      current: true,
-      found: [],
-      people: [],
-      failed: false,
-    });
-    expect(result.current.own.map((i) => i.id)).toContain('movie:603');
-    const asked = services.queryClient
-      .getQueryCache()
-      .findAll({ queryKey: ['tmdb', 'search'] });
-    expect(asked.map((x) => x.state.fetchStatus)).not.toContain('fetching');
-  }
+it('for one letter TMDB is not asked: own titles alone', () => {
+  const { services, wrapper } = setup();
+  const { result } = renderHook(() => useSearch('м', 'all'), { wrapper });
+  expect(result.current).toMatchObject({
+    current: true,
+    found: [],
+    people: [],
+    failed: false,
+  });
+  expect(result.current.own.map((i) => i.id)).toContain('movie:603');
+  const asked = services.queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ['tmdb', 'search'] });
+  expect(asked.map((x) => x.state.fetchStatus)).not.toContain('fetching');
 });
 
 it('an empty query is no search', () => {
@@ -165,7 +160,7 @@ const answer = (
 };
 
 const asking = (ask: TmdbClient['search'], kd: KindFilter) =>
-  renderHook(() => useSearch('том', kd), { wrapper: setup({}, ask).wrapper });
+  renderHook(() => useSearch('том', kd), { wrapper: setup(ask).wrapper });
 
 it('a type with less than a row on the first page: the next pages are asked for until there is one', async () => {
   const ask = vi.fn<TmdbClient['search']>((_q, { page = 1 } = {}) =>
@@ -240,7 +235,7 @@ it('typing on: what the shorter query found stays, stale, until the answer comes
   );
   const { result, rerender } = renderHook(
     ({ q }: { q: string }) => useSearch(q, 'all'),
-    { wrapper: setup({}, ask).wrapper, initialProps: { q: 'том' } },
+    { wrapper: setup(ask).wrapper, initialProps: { q: 'том' } },
   );
   await waitFor(() => expect(result.current.current).toBe(true));
   expect(result.current.stale).toBe(false);
@@ -272,7 +267,7 @@ it('another query, not a longer or shorter one: nothing of the old answer stays'
   );
   const { result, rerender } = renderHook(
     ({ q }: { q: string }) => useSearch(q, 'all'),
-    { wrapper: setup({}, ask).wrapper, initialProps: { q: 'том' } },
+    { wrapper: setup(ask).wrapper, initialProps: { q: 'том' } },
   );
   await waitFor(() => expect(result.current.found).toHaveLength(6));
   rerender({ q: 'джерри' });
@@ -289,7 +284,7 @@ it('a longer query that failed is asked again without the old results coming bac
     .mockReturnValue(new Promise(() => {}));
   const { result, rerender } = renderHook(
     ({ q }: { q: string }) => useSearch(q, 'all'),
-    { wrapper: setup({}, ask).wrapper, initialProps: { q: 'том' } },
+    { wrapper: setup(ask).wrapper, initialProps: { q: 'том' } },
   );
   await waitFor(() => expect(result.current.found).toHaveLength(6));
   rerender({ q: 'томм' });
@@ -302,7 +297,7 @@ it('a longer query that failed is asked again without the old results coming bac
 });
 
 const typing = (ask: TmdbClient['search'], q: string) => {
-  const { services, wrapper } = setup({}, ask);
+  const { services, wrapper } = setup(ask);
   const hook = renderHook(({ q }: { q: string }) => useSearch(q, 'all'), {
     wrapper,
     initialProps: { q },

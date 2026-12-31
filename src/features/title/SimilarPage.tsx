@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router';
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { STAY } from '../../app/pages';
 import { TitleLink } from '../../app/PageLinks';
 import { KIND_NAMES } from '../../shared/domain/labels';
@@ -15,17 +15,16 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { Item, Kind } from '../../shared/domain/types';
-import { CHOICE, lines, stops, walk } from '../../shared/lib/walk';
 import { useSimilarList, type SimilarList } from '../../shared/similar';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useTitle } from '../../shared/title';
 import type { TitleWindow } from '../../shared/tmdb/window';
-import { NoKey } from '../../shared/ui/NoKey';
 import { NOTE } from '../../shared/ui/Block';
 import { PLACE } from '../../shared/ui/grid';
 import { TabTitle } from '../../shared/ui/TabTitle';
+import { WindowTrouble } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
-import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
+import { CHIPS_GAP, CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
 import { cx } from '../../shared/lib/cx';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { SimilarLead } from './SimilarLead';
@@ -47,7 +46,8 @@ function Heading({ base }: { base: Item | undefined }) {
           <TitleLink
             title={base}
             item={base}
-            className="-mx-1 rounded-sm box-decoration-clone px-1 text-mauve-200 no-underline hover:text-mauve-50"
+            // Поле под палец: у строчной ссылки оно строку не раздвигает.
+            className="-mx-1 rounded-sm box-decoration-clone px-1 max-lg:py-2.5 text-mauve-200 no-underline hover:text-mauve-50 active:opacity-70"
           >
             «{base.title}»
           </TitleLink>
@@ -61,29 +61,19 @@ function Heading({ base }: { base: Item | undefined }) {
 function List(props: { page: Page; kind: Kind; list: SimilarList }) {
   const { page, kind } = props;
   const { lead, cards, error } = props.list;
-  const tools = useRef<HTMLDivElement>(null);
-  const filters = useRef<HTMLDivElement>(null);
   const refine = refineFor(page.search, kind);
   const order = orderOf(page.search);
-  // Порядок в разметке первый, а на широком экране стоит справа, в строке первых чипов.
-  const onKeyDown = (e: KeyboardEvent) => {
-    const [first = [], ...rest] = lines(stops(filters.current, CHOICE));
-    walk(e, [[...first, ...stops(tools.current, 'button')], ...rest]);
-  };
   return (
     <>
       {lead && <SimilarLead {...lead} />}
       <div
-        onKeyDown={onKeyDown}
         className={cx(
           CHIPS_ROW,
-          'mb-4 flex items-start gap-3 lg:mb-5 lg:justify-between',
+          CHIPS_GAP,
+          'flex items-start gap-3 lg:justify-between',
         )}
       >
-        <div
-          ref={tools}
-          className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1 tv:h-12"
-        >
+        <div className="flex h-10 flex-none items-center max-lg:-ml-3 lg:order-1 tv:h-12">
           <OrderMenu
             order={order}
             first="Похожие"
@@ -92,7 +82,6 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
           />
         </div>
         <Filters
-          ref={filters}
           groups={chipGroups(cards, refine, kind)}
           refine={refine}
           searchOf={(next) => refineSearch(next, order)}
@@ -105,7 +94,11 @@ function List(props: { page: Page; kind: Kind; list: SimilarList }) {
         long
         dimSeen
       />
-      {error && <p className={`${NOTE} mt-8 text-center`}>{error.message}</p>}
+      {error && (
+        <p className={`${NOTE} mt-8 text-center`}>
+          Остальные похожие задерживаются
+        </p>
+      )}
     </>
   );
 }
@@ -115,7 +108,13 @@ function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
   const list = useSimilarList(props.data);
   if (list.pending) return null;
   if (!list.lead && !list.cards.length) {
-    return <p className={NOTE}>TMDB не знает ничего похожего.</p>;
+    return (
+      <p className={NOTE}>
+        {list.error
+          ? 'Похожие задерживаются. Загляните чуть позже'
+          : 'Таких больше нет'}
+      </p>
+    );
   }
   return <List page={props.page} kind={props.kind} list={list} />;
 }
@@ -126,14 +125,23 @@ function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
  */
 export function SimilarPage(props: Page) {
   const passed = useLocation({ select: (l) => l.state.item });
-  const { base, data, trouble } = useTitle(props.media, props.id, passed);
+  const { base, data, trouble, retry } = useTitle(
+    props.media,
+    props.id,
+    passed,
+  );
   // Своего скелетона нет: прямую ссылку закрывает экран загрузки, пока данные в пути, а со
   // страницы фильма они уже здесь (решение пользователя 28.12.2026).
   let body: ReactNode = null;
-  if (trouble === 'noKey') {
-    body = <NoKey>Чтобы увидеть похожие, добавьте ключ в настройках.</NoKey>;
-  } else if (trouble) {
-    body = <p className={NOTE}>{trouble.message}</p>;
+  if (trouble) {
+    body = (
+      <WindowTrouble
+        trouble={trouble}
+        missing="Похожих не нашлось"
+        late="Похожие задерживаются"
+        onRetry={retry}
+      />
+    );
   } else if (base && data) {
     body = <Similar page={props} kind={base.kind} data={data} />;
   }

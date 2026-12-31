@@ -24,7 +24,7 @@ import {
   useSeasonWindow,
   useTitleWindow,
 } from './tmdb/windowQueries';
-import { useTrouble, type Trouble } from './trouble';
+import { troubleOf } from './trouble';
 
 const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
@@ -43,10 +43,10 @@ export interface Title {
   was: Item | undefined;
   /** То же, что на карточке: оценка, награда, место в топе, годы, длина, жанры. */
   card: Card | null;
-  /** Ответ TMDB: нет, пока он не пришёл, без ключа и после ошибки. */
+  /** Ответ TMDB: нет, пока он не пришёл и после ошибки. */
   data: TitleWindow | undefined;
   /** Почему его нет и не будет; null — он есть или ещё в пути. */
-  trouble: Trouble | null;
+  trouble: Error | null;
   /** Спросить TMDB ещё раз. */
   retry(): void;
   /** «Все части»; у своих записей — их список. */
@@ -78,7 +78,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
   const details = useTitleWindow(media, id);
-  const trouble = useTrouble(details);
+  const trouble = troubleOf(details);
   const { data, refetch } = details;
   const mine = itemOf(catalog, itemId);
   // Последняя запись каталога, пока она была в списке: по ней третье нажатие возвращает всё как

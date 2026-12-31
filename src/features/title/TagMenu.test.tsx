@@ -25,6 +25,9 @@ const plus = () => within(win()).getByRole('button', { name: 'Тег' });
 const filmChip = (name: string) => within(win()).queryByRole('link', { name });
 const pressed = (el: HTMLElement) => el.getAttribute('aria-pressed');
 
+/** Страница под открытым меню не нажимается: щелчок по ней браузер отдаёт документу. */
+const outside = () => document.documentElement;
+
 /** Шапка с тегами приходит с ответом TMDB. */
 const loaded = () => within(win()).findByRole('button', { name: 'Тег' });
 
@@ -101,6 +104,7 @@ it('a title that is not in the catalog: a tag puts it there in no list, the last
   expect(chip).toHaveFocus();
   expect(pressed(chip)).toBe('false');
   // Снятый тег не возвращается вместе со списком.
+  await user.click(outside());
   await user.click(within(win()).getByRole('button', { name: 'Смотрено' }));
   expect(mine()).toMatchObject({ status: 'watched' });
   expect(mine()!.tags ?? []).toEqual([]);
@@ -194,6 +198,17 @@ it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
   expect(plus()).toHaveFocus();
 });
 
+it('the open menu keeps Tab: after «Новый тег» comes the first tag again', async () => {
+  const { user } = await renderApp({ path: '/movie/603' });
+  const m = await openMenu(user);
+  const chips = m.getAllByRole('button');
+  expect(chips[0]).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(m.getByRole('button', { name: NEW })).toHaveFocus();
+  await user.tab();
+  expect(chips[0]).toHaveFocus();
+});
+
 it('the menu is no step of history: «Назад» leaves the page', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
@@ -205,20 +220,10 @@ it('the menu is no step of history: «Назад» leaves the page', async () =>
   await waitFor(() => expect(at(router)).toEqual({ path: '/', step: 0 }));
 });
 
-it('a left-column click with the menu open lands on the catalog', async () => {
-  const { user, router } = await renderApp({
-    path: '/movie/603',
-    beneath: ['/'],
-  });
-  await openMenu(user);
-  await user.click(screen.getByRole('link', { name: /^Напотом \d+$/ }));
-  await waitFor(() => expect(at(router)).toEqual({ path: '/later', step: 2 }));
-});
-
-it('a click elsewhere on the page closes the menu', async () => {
+it('a click past the menu closes it', async () => {
   const { user, router } = await renderApp({ path: '/movie/603' });
   await openMenu(user);
-  await user.click(within(win()).getByRole('heading', { name: 'Матрица' }));
-  await waitFor(() => expect(menu()).toBeNull());
+  await user.click(outside());
+  expect(menu()).toBeNull();
   expect(at(router)).toEqual({ path: '/movie/603', step: 0 });
 });

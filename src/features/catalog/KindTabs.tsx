@@ -1,16 +1,15 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Check, ChevronDown } from 'lucide-react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import type { STAY } from '../../app/pages';
 import { isKindFilter, KIND_FILTERS } from '../../shared/domain/labels';
 import type { KindSearch } from '../../shared/domain/place';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { showInRow } from '../../shared/lib/showInRow';
-import { CHOICE, stops, walk } from '../../shared/lib/walk';
 import { MENU_ITEM, menuClass } from '../../shared/ui/buttonClass';
 import { Tabs } from '../../shared/ui/Tabs';
-import { Dropdown } from './Dropdown';
+import { Dropdown, MenuHead } from './Dropdown';
 
 /**
  * Ряд типов: на телефоне листается вбок до края экрана. Поля по бокам — для рамки фокуса:
@@ -18,6 +17,9 @@ import { Dropdown } from './Dropdown';
  */
 export const KIND_ROW =
   '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
+
+/** Просвет под типами: сами вкладки выше своих букв. */
+export const KINDS_GAP = 'mb-1 lg:mb-2';
 
 /**
  * Типы вкладками, одни у списков, топа, поиска и человека; под ними стоит `TabPanel`, а вокруг —
@@ -94,7 +96,9 @@ export function KindMenu(
         </>
       }
       className={menuClass}
+      outer="-mr-3"
     >
+      <MenuHead>Тип</MenuHead>
       {KIND_FILTERS.map(([key, name]) => (
         <Link
           key={key}
@@ -117,8 +121,8 @@ export function KindMenu(
 }
 
 /**
- * Типы отдельным рядом под названием: у поиска и «Ждётся» нет ни порядка, ни фильтров. → с последнего
- * типа никуда не ведёт: иначе пульт уходил бы в карточку под ним.
+ * Типы отдельным рядом под названием: у поиска и «Ждётся» нет ни порядка, ни фильтров. Вкладка
+ * выше своих букв, поэтому ряд придвинут к названию, как у списка (`ListHead`).
  *
  * Метка (`id`) — для роутера, у каждой страницы своя и та же после перезагрузки (не `useId`):
  * прокрутку элемента он переносит на следующую страницу по метке или по месту в разметке, и чужой
@@ -129,13 +133,10 @@ export function KindRow(props: {
   className?: string;
   children: ReactNode;
 }) {
-  const row = useRef<HTMLDivElement>(null);
   return (
     <div
-      ref={row}
       data-scroll-restoration-id={props.id}
-      onKeyDown={(e) => walk(e, [stops(row.current, CHOICE)])}
-      className={cx(KIND_ROW, 'mb-5', props.className)}
+      className={cx(KIND_ROW, '-mt-2 mb-3 lg:mb-4', props.className)}
     >
       {props.children}
     </div>

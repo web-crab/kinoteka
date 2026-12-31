@@ -4,9 +4,9 @@ test('a wrong password, then the test password', async ({ page }) => {
   await page.goto('later');
   const form = loginForm(page);
   await expect(form.getByText('Тестовый режим — пароль: test')).toBeVisible();
-  await form.getByLabel('Пароль').fill('не тот пароль');
+  await form.getByLabel('Пароль', { exact: true }).fill('не тот пароль');
   await form.getByRole('button', { name: 'Войти' }).click();
-  await expect(form.getByText('Неверный пароль')).toBeVisible();
+  await expect(form.getByText('Пароль не подошёл')).toBeVisible();
   await login(page);
   await expect(cards(page)).toHaveCount(3);
 });
@@ -71,7 +71,7 @@ test.describe('the loader', () => {
       await expect.poll(running).toBe(0);
       await login(page);
       await expect(loader).toHaveCount(0);
-      await page.getByRole('link', { name: 'Настройки' }).click();
+      await page.goto('settings');
       await page.getByRole('button', { name: 'Выйти на этом' }).click();
       await page.getByRole('button', { name: 'Точно выйти?' }).click();
     }

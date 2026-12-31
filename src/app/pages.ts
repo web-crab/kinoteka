@@ -15,6 +15,9 @@ import type { Item, Media } from '../shared/domain/types';
 import type { PersonRef } from '../shared/tmdb/map';
 import type { AppRouter } from './router';
 
+/** Свёрнуто, раскрыто или «как решит страница»; у сюжета — своё слово. */
+type FoldValue = string | boolean | null;
+
 declare module '@tanstack/history' {
   interface HistoryState {
     /** Запись, от карточки: у страницы сразу есть название. */
@@ -28,6 +31,8 @@ declare module '@tanstack/history' {
     list?: readonly string[];
     /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
     visit?: number;
+    /** Что на странице раскрыто, по именам мест ({@link useFold}). */
+    folds?: Readonly<Record<string, FoldValue>>;
   }
 }
 
@@ -79,6 +84,36 @@ export const similarTo = (item: Item) => ({
  * была: и прокрутку, и то, что передала карточка.
  */
 export const STAY = { state: true, resetScroll: false } as const;
+
+/**
+ * `useState` для раскрытого на странице фильма («Дальше», «Ещё N», «Все N»): значение лежит и в
+ * шаге истории, поэтому «Назад» показывает страницу той же высоты и на том же месте. Нового шага
+ * нет, а новое открытие начинается свёрнутым. `name` — своё у каждого места страницы; без имени
+ * это обычный `useState`: спрятанную страницу (поиск) помнит сама оболочка.
+ */
+export function useFold<T extends FoldValue>(
+  name: string | undefined,
+  first: T,
+): [T, (value: T) => void] {
+  const router = useRouter();
+  const [value, setValue] = useState(() => {
+    const folds = name && router.state.location.state.folds;
+    return folds && name in folds ? (folds[name] as T) : first;
+  });
+  const set = (next: T) => {
+    setValue(next);
+    if (name === undefined) return;
+    void router.navigate({
+      to: '.',
+      search: true,
+      hash: true,
+      replace: true,
+      resetScroll: false,
+      state: (s) => ({ ...s, folds: { ...s.folds, [name]: next } }),
+    });
+  };
+  return [value, set];
+}
 
 function catalogPage(match: AnyRouteMatch | undefined): CatalogPage | null {
   switch (match?.routeId) {

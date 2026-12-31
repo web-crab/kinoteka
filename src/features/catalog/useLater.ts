@@ -33,7 +33,7 @@ export function useLater(card: Card) {
       recipe,
       commitMessage.status(LATER.name, item.title),
     );
-    services.notify(`«${item.title}» теперь в «${LATER.name}»`);
+    services.notify(`«${item.title}» — напотом`, { mark: 'later' });
   };
   const toggle = async (e: MouseEvent<HTMLButtonElement>) => {
     if (saving) return;
@@ -54,7 +54,10 @@ export function useLater(card: Card) {
       const moved =
         !button.isConnected || button.getBoundingClientRect().top !== y;
       const undo = was && moved ? () => put(returnToList(was)) : undefined;
-      services.notify(`«${item.title}» убрано из «${LATER.name}»`, undo);
+      services.notify(`«${item.title}» — уже не напотом`, {
+        undo,
+        mark: 'left',
+      });
       return;
     }
     if (gone && !status) {

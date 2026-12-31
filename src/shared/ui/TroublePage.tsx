@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { isMissing, type Trouble } from '../trouble';
+import { isMissing } from '../trouble';
 import { PAGE } from './grid';
 import { HomeButton } from './HomeButton';
 import { TabTitle } from './TabTitle';
@@ -10,9 +10,11 @@ import { WindowTrouble } from './WindowTitle';
  * без ответа TMDB нечего.
  */
 export function TroublePage(props: {
-  trouble: Trouble;
+  trouble: Error;
   /** Заголовок, когда такого номера нет; он же название вкладки. */
   missing: string;
+  /** Заголовок, когда ответ не пришёл. */
+  late: string;
   picture: ReactNode;
   onRetry(): void;
 }) {
@@ -25,6 +27,7 @@ export function TroublePage(props: {
         <WindowTrouble
           trouble={props.trouble}
           missing={props.missing}
+          late={props.late}
           picture={props.picture}
           onRetry={props.onRetry}
         />

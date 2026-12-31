@@ -66,7 +66,7 @@ describe('the catalog', () => {
     'an unknown address says so: %s',
     async (path) => {
       await renderApp({ path });
-      expect(await screen.findByText('Такой страницы нет')).toBeVisible();
+      expect(await screen.findByText('Тут ничего нет')).toBeVisible();
       // Меню остаётся: отсюда есть куда уйти.
       expect(link(/^Топчик \d+$/)).toBeVisible();
     },
@@ -220,9 +220,10 @@ describe('the pages of a film and of a person', () => {
 });
 
 it('the settings are a page: saved, they go one step back, on a direct link — home', async () => {
-  const { user, router, unmount } = await renderApp({ path: '/movie/603' });
-  await user.click(link(/^Настройки$/));
-  expect(at(router)).toMatchObject({ path: '/settings', step: 1 });
+  const { user, router, unmount } = await renderApp({
+    path: '/settings',
+    beneath: ['/movie/603'],
+  });
   await user.click(screen.getByRole('button', { name: 'Сохранить' }));
   await waitFor(() =>
     expect(at(router)).toMatchObject({ path: '/movie/603', step: 0 }),
@@ -267,13 +268,10 @@ it('a page that falls leaves the menu and the pages under it; another page and �
   // React пишет об ошибке в консоль: здесь она нарочно.
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const refresh = () =>
-    screen.findByRole('button', { name: 'Обновить страницу' });
+  const refresh = () => screen.findByRole('button', { name: 'Обновить' });
   const calm = () =>
     waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: 'Обновить страницу' }),
-      ).toBeNull(),
+      expect(screen.queryByRole('button', { name: 'Обновить' })).toBeNull(),
     );
   // Старая версия сайта и статус, которого она не знает.
   const catalog = fix(structuredClone(fixture));
@@ -313,7 +311,7 @@ describe('cards are links', () => {
   ) =>
     waitFor(() => {
       expect(services.queryClient.isFetching()).toBe(0);
-      expect(cardLinks()[0]).toHaveTextContent('рейтинг');
+      expect(cardLinks()[0]).toHaveTextContent('оценка');
     });
 
   it('a card links to its page', async () => {
@@ -592,7 +590,7 @@ describe('the page of similar titles', () => {
 
   it('says so when TMDB knows nothing similar', async () => {
     await renderApp({ path: '/movie/13/similar' });
-    expect(await screen.findByText(/не знает ничего похожего/)).toBeVisible();
+    expect(await screen.findByText('Таких больше нет')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Попробовать снова' })).toBe(
       null,
     );

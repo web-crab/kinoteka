@@ -1,4 +1,4 @@
-import type { Card } from './card';
+import { cardWith, type Card } from './card';
 import { kindMatches } from './filters';
 import { KIND_FILTERS } from './labels';
 import { kindOf, orderOf, type ListSearch } from './place';
@@ -27,6 +27,8 @@ const text = (iso: string) =>
 export interface Born {
   dates: string;
   age: string;
+  /** День рождения сегодня; у умершего его не отмечают. */
+  today?: true;
 }
 
 /**
@@ -53,7 +55,12 @@ export function bornText(
   const dates = deathday
     ? `${text(birthday)} — ${text(deathday)}`
     : text(birthday);
-  return { dates, age: plural(age, 'год', 'года', 'лет') };
+  const birthdayNow = !deathday && end.slice(5) === birthday.slice(5);
+  return {
+    dates,
+    age: plural(age, 'год', 'года', 'лет'),
+    ...(birthdayNow && { today: true }),
+  };
 }
 
 /**
@@ -83,6 +90,10 @@ export function sortWorks(
 
 /** С этого числа работ у профессии есть типы и фильтры: меньше видно и так. */
 const MANY = 10;
+
+/** Год не назван, и под названием было бы пусто, будто карточка не загрузилась. */
+const dated = (card: Card): Card =>
+  card.line ? card : cardWith(card, { line: 'Пока без даты' });
 
 /** Работы профессии и то, чем их отбирают. */
 export interface Filmography {
@@ -126,6 +137,6 @@ export function filmography(
       refineCards(cards, refine, filtersOf),
       orderOf(search),
       minor,
-    ),
+    ).map(dated),
   };
 }

@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useServices } from '../../app/context';
+import { useFold } from '../../app/pages';
 import { plural } from '../../shared/domain/titleMeta';
 import type { Kind } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
@@ -33,7 +34,7 @@ export function Seasons(props: {
   const { backend } = useServices();
   const [columns, grid] = useColumns();
   // Что кнопка сказала последним; null, пока не нажали её или сезон.
-  const [all, setAll] = useState<boolean | null>(null);
+  const [all, setAll] = useFold<boolean | null>('seasons', null);
   const id = useId();
   if (!seasons.length) return null;
   const noPicture = <Placeholder of={props.kind} className={PICTURE} />;

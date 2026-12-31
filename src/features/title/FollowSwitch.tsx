@@ -24,7 +24,10 @@ export function FollowSwitch(props: {
   const wordsId = useId();
   if (!line && on === undefined) return null;
   const words = (out || line) && (
-    <span id={wordsId} className="block text-[13px] leading-tight tv:text-base">
+    <span
+      id={wordsId}
+      className="block text-[13px] leading-tight text-balance tv:text-base"
+    >
       {out && <span className="mt-0.5 block text-mauve-200">{out}</span>}
       {line && <span className="mt-0.5 block text-mauve-400">{line}</span>}
     </span>

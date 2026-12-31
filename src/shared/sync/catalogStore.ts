@@ -19,7 +19,7 @@ export interface CatalogStore {
   subscribe(listener: () => void): () => void;
   /**
    * `quiet`: правка, которую пользователь сохранять не просил (новость увидели), молчит, когда
-   * сохранять некуда и когда сохранение не удалось: её просто нет.
+   * сохранение не удалось: её просто нет.
    */
   change(recipe: Recipe, message: string, opts?: { quiet?: boolean }): void;
   refresh(): Promise<void>;
@@ -49,12 +49,18 @@ interface Pending {
   started: number;
 }
 
-const LOCAL_ONLY =
-  'Сохранено только на этом устройстве — добавьте токен GitHub в настройках';
-const GAVE_UP = 'Не удалось сохранить, попробуйте ещё раз';
+const REFUSED = 'Кинотека не пускает. Загляните в настройки';
+const NOT_SAVED = 'Ничего не пропало, попробуйте ещё раз';
 const ATTEMPTS = 4;
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Слова о сбое говорят, что делать, а не что сломалось: коды видны в запросах браузера. */
+const refused = (e: unknown) =>
+  // 404 — тоже отказ: так GitHub отвечает ключу, которому репозиторий не виден.
+  e instanceof GithubError && [401, 403, 404].includes(e.status);
+const notPulled = (e: unknown) =>
+  e instanceof GithubError && e.status === 0
+    ? 'Интернет пропал'
+    : 'Кинотека задерживается. Попробуйте чуть позже';
 
 /**
  * Каталог на экране — последняя копия с GitHub, поверх неё правки, которые ещё не сохранены.
@@ -64,7 +70,8 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 export function createCatalogStore(opts: {
   kv: Kv;
-  notify: (text: string) => void;
+  /** `settings`: дело в ключах, и словам нужна дорога в настройки. */
+  notify: (text: string, settings?: boolean) => void;
 }): CatalogStore {
   const { kv, notify } = opts;
   // Каждая правка лежит и на диске, пока GitHub её не примет: сайт, закрытый раньше ответа,
@@ -75,9 +82,8 @@ export function createCatalogStore(opts: {
     catalog: fix(kv.get<unknown>('data', {})),
     unsaved: 0,
   });
-  // Последняя копия с GitHub, а без него — каталог устройства. На ней лежат несохранённые правки.
-  // `baseSha` — sha ровно этого файла; null — в копии есть то, чего на GitHub может не быть, и её
-  // берут заново.
+  // Последняя копия с GitHub, на ней лежат несохранённые правки. `baseSha` — sha ровно этого
+  // файла; null — какого, неизвестно, и его берут заново.
   let base: Catalog = store.get().catalog;
   // Какая `base` лежит на диске: пишут его, только когда она сменилась.
   let kept = base;
@@ -91,6 +97,9 @@ export function createCatalogStore(opts: {
   let epoch = 0;
   let queue: Promise<void> = Promise.resolve();
 
+  /** Почему не вышло: ключ не пускает или `otherwise`. */
+  const tell = (e: unknown, otherwise: string) =>
+    refused(e) ? notify(REFUSED, true) : notify(otherwise);
   const withPending = (from: Catalog) => {
     const c = structuredClone(from);
     for (const p of pending) p.recipe(c);
@@ -149,7 +158,8 @@ export function createCatalogStore(opts: {
     return true;
   };
 
-  async function pull() {
+  /** Свежая копия с GitHub; `quiet` — о сбое уже сказали. */
+  async function pull(quiet = false) {
     const client = remote;
     if (!client) return;
     const started = epoch;
@@ -160,7 +170,7 @@ export function createCatalogStore(opts: {
       took(pulled ?? { catalog: base, sha: baseSha });
       commit(withPending(base));
     } catch (e) {
-      notify(errorText(e));
+      if (!quiet) tell(e, notPulled(e));
     }
   }
 
@@ -198,7 +208,7 @@ export function createCatalogStore(opts: {
         if (!conflict) throw e;
       }
     }
-    throw new Error(GAVE_UP);
+    throw new Error(`${ATTEMPTS} conflicts in a row`);
   }
 
   /** Сохраняет правки по одной, старые первыми, пока не кончатся или одна не сорвётся. */
@@ -214,16 +224,16 @@ export function createCatalogStore(opts: {
           if (entry.started === epoch) commit(withPending(base));
           continue;
         }
-        // Тем временем вышли или убрали токен: хранить нечего.
+        // Тем временем вышли: хранить нечего.
         const kept = pending.includes(entry);
         for (const p of pending) p.client = null;
         draining = false;
         if (entry.started === epoch) commit(withPending(base));
         else store.set((s) => ({ ...s, unsaved: stalled().length }));
         if (!kept) return;
-        notify(errorText(e));
+        tell(e, NOT_SAVED);
         // Что сейчас на GitHub — под несохранённые правки; без сети спрашивать незачем.
-        if (!(e instanceof GithubError && e.status === 0)) await pull();
+        if (!(e instanceof GithubError && e.status === 0)) await pull(true);
         return;
       }
     }
@@ -261,18 +271,12 @@ export function createCatalogStore(opts: {
     subscribe: store.subscribe,
 
     change(recipe, message, { quiet = false } = {}) {
+      const client = remote;
+      // Без ключей каталога на экране нет, и править нечего (`AuthGate`).
+      if (!client) return;
       const before = store.get().catalog;
       const catalog = structuredClone(before);
       recipe(catalog);
-      const client = remote;
-      if (!client) {
-        // На GitHub этой правки нет: появится токен — файл прочтут заново.
-        base = catalog;
-        baseSha = null;
-        commit(catalog);
-        if (!quiet) notify(LOCAL_ONLY);
-        return;
-      }
       // Новая правка забирает с собой несохранённые, они идут перед ней.
       revive(client);
       const id = unsent.add({
@@ -291,7 +295,7 @@ export function createCatalogStore(opts: {
     refresh() {
       // Соседнюю вкладку могли закрыть раньше, чем ответил GitHub: её правки дошлёт эта.
       if (remote && adopt()) retry();
-      return enqueue(pull);
+      return enqueue(() => pull());
     },
 
     retry,
@@ -299,14 +303,6 @@ export function createCatalogStore(opts: {
     setRemote(next) {
       remote = next;
       epoch++;
-      // Без GitHub несохранённые правки остаются только на устройстве, как любая тогда. Та, что
-      // уже в пути, дойдёт, но ждать её незачем.
-      if (!next && pending.length) {
-        drop(pending);
-        base = store.get().catalog;
-        baseSha = null;
-        commit(store.get().catalog);
-      }
       retry();
     },
 

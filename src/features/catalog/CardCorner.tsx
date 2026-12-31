@@ -1,4 +1,5 @@
 import { Bookmark } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type { Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
@@ -23,7 +24,8 @@ const LATER = statusInfo('later');
  * каталоге — уголок предлагает «Напотом»: щелчок или касание сохраняет её, не открывая окна.
  * Запись в «Напотом» показывает его нажатым, второе нажатие убирает её из списка, теги
  * остаются.
- * Другой список — только метка (нажатие открывает окно, как везде на постере). Не внутри
+ * Другой список — только метка (нажатие открывает окно, как везде на постере): под указателем
+ * светлеет кнопка, а метка нет. Не внутри
  * ссылки карточки: кнопка в ссылке для чтения с экрана не кнопка. Лежит над постером в
  * коробке его размера, которая поддаётся под нажатием вместе с ним.
  */
@@ -33,7 +35,10 @@ export function CardCorner(props: { card: Card }) {
   const { saved, toggle } = useLater(card);
   if (status === undefined) return null;
   return (
-    <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl transition-[scale] duration-200 ease-in-out group-active:scale-[0.99]">
+    <span
+      data-corner
+      className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl motion-safe:transition-[scale] motion-safe:duration-200 group-active:scale-[0.99]"
+    >
       {status === null || saved ? (
         <button
           type="button"
@@ -50,10 +55,13 @@ export function CardCorner(props: { card: Card }) {
             // Палец промахнулся бы мимо 36 px и открыл страницу: касание ловит 44.
             'pointer-events-auto origin-top-right pointer-coarse:before:absolute pointer-coarse:before:top-0 pointer-coarse:before:right-0 pointer-coarse:before:size-11 motion-safe:transition-transform active:scale-[0.94]',
             saved
-              ? 'text-mauve-950'
-              : cx('bg-mauve-950/85 text-mauve-50', ON_PICTURE_EDGE),
+              ? 'bg-(--list) text-mauve-950 hover:bg-[color-mix(in_srgb,var(--list)_80%,white)]'
+              : cx(
+                  'bg-mauve-950/85 text-mauve-50 hover:bg-mauve-800',
+                  ON_PICTURE_EDGE,
+                ),
           )}
-          style={saved ? { background: LATER.color } : undefined}
+          style={{ '--list': LATER.color } as CSSProperties}
         >
           {saved ? (
             <StatusIcon status="later" size={18} solid />

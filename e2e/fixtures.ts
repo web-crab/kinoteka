@@ -41,7 +41,7 @@ export const loginForm = (page: Page) =>
 /** Входит с паролем тестового файла входа. */
 export async function login(page: Page) {
   const form = loginForm(page);
-  await form.getByLabel('Пароль').fill('test');
+  await form.getByLabel('Пароль', { exact: true }).fill('test');
   await form.getByRole('button', { name: 'Войти' }).click();
   await expect(form).toBeHidden();
 }
