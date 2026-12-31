@@ -6,7 +6,12 @@ import {
 } from '@tanstack/react-router';
 import { createContext, use, useState } from 'react';
 import {
+  readFind,
+  readKind,
+  readList,
   readPerson,
+  readSimilar,
+  readTop,
   type CatalogPage,
   type PersonSearch,
   type SimilarPage,
@@ -116,25 +121,33 @@ export function useFold<T extends FoldValue>(
   return [value, set];
 }
 
+/**
+ * Роутер кладёт в `search` и то, что `validateSearch` маршрута отбросил, поэтому параметры адреса
+ * читаются здесь ещё раз: незнакомый тип (`?kind=tv`) ронял страницу.
+ */
 function catalogPage(match: AnyRouteMatch | undefined): CatalogPage | null {
   switch (match?.routeId) {
     case '/':
       return { at: 'home' };
     case '/$status':
-      return { at: 'list', status: match.params.status, search: match.search };
+      return {
+        at: 'list',
+        status: match.params.status,
+        search: readList(match.search),
+      };
     case '/tag/$tag':
       return {
         at: 'tag',
         tag: match.params.tag,
-        search: match.search,
+        search: readList(match.search),
         step: match.context.step,
       };
     case '/search':
-      return { at: 'search', search: match.search };
+      return { at: 'search', search: readFind(match.search) };
     case '/top':
-      return { at: 'top', search: match.search };
+      return { at: 'top', search: readTop(match.search) };
     case '/wait':
-      return { at: 'wait', search: match.search };
+      return { at: 'wait', search: readKind(match.search) };
     default:
       return null;
   }
@@ -155,7 +168,7 @@ export const useSimilarOnPage = (): SimilarPage | null =>
     select: ({ params: { media, id }, search, context }) => ({
       media,
       id,
-      search,
+      search: readSimilar(search),
       visit: context.visit,
     }),
     structuralSharing: true,

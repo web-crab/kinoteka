@@ -640,3 +640,27 @@ describe('the page of similar titles', () => {
     await waitFor(() => expect(at(router)).toEqual(chosen));
   });
 });
+
+it('an unknown type or tab in the address is left out: the page opens with its usual one', async () => {
+  for (const path of [
+    '/later?kind=tv',
+    '/top?kind=tv',
+    '/search?q=дюна&kind=tv',
+  ]) {
+    const { unmount } = await renderApp({ path });
+    expect(screen.queryByText('Что-то заело')).toBeNull();
+    expect(screen.getByRole('tab', { name: /^Всё/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    unmount();
+  }
+  await renderApp({ path: '/person/6384?kind=tv&by=nobody' });
+  expect(
+    await screen.findByRole('heading', { name: 'Киану Ривз' }),
+  ).toBeVisible();
+  expect(
+    await screen.findByRole('tablist', { name: 'Профессии' }),
+  ).toBeVisible();
+  expect(screen.queryByText('Что-то заело')).toBeNull();
+});
