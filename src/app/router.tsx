@@ -256,6 +256,7 @@ const posterRoute = createRoute({
 const trailerRoute = createRoute({
   getParentRoute: () => titleRoute,
   path: 'trailer',
+  staticData: { noScreensaver: true },
   component: function TrailerRoute() {
     return <Trailer {...titleRoute.useParams()} />;
   },
@@ -354,6 +355,11 @@ declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     /** На телефоне страница во весь экран, без шапки и полосы списков. */
     fullScreen?: true;
+    /**
+     * Заставки здесь нет: плеер — чужое окно, ввод в нём до сайта не доходит, и смотрящий
+     * кажется ушедшим.
+     */
+    noScreensaver?: true;
   }
   interface Register {
     router: AppRouter;
