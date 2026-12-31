@@ -10,8 +10,13 @@ import { Section } from './Section';
 const DONE =
   'Файл access.json скачан. Положите его в папку deploy вместо прежнего, и на новых устройствах хватит пароля';
 
-/** Шифрует ключи этого устройства новым паролем в access.json. */
-export function PasswordFileForm() {
+const STALE = 'Сначала сохраните новые ключи';
+
+/**
+ * Шифрует ключи этого устройства новым паролем в access.json. `stale` — выше набраны другие
+ * ключи и не сохранены: в файл ушли бы прежние.
+ */
+export function PasswordFileForm(props: { stale: boolean }) {
   const cfg = useCfg();
   const titleId = useId();
   const [first, setFirst] = useState('');
@@ -24,6 +29,10 @@ export function PasswordFileForm() {
     if (busy) return;
     if (first !== second) {
       setDiffer(true);
+      return;
+    }
+    if (props.stale) {
+      setMessage(STALE);
       return;
     }
     setMessage('Секунду…');
@@ -87,7 +96,11 @@ export function PasswordFileForm() {
         </Button>
         <p
           role="status"
-          className={cx('text-mauve-400 tv:text-xl', message && 'mt-3')}
+          className={cx(
+            'tv:text-xl',
+            message && 'mt-3',
+            message === STALE ? 'text-red-400' : 'text-mauve-400',
+          )}
         >
           {message}
         </p>
