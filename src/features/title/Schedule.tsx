@@ -1,7 +1,7 @@
 import { dayOf, dayText, inDays } from '../../shared/domain/schedule';
 import { cx } from '../../shared/lib/cx';
 import type { Episode } from '../../shared/tmdb/window';
-import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
+import { Part } from './Part';
 
 /**
  * «Новые серии» сериала, который ещё идёт: серии впереди одним столбцом, ближайшая первой и
@@ -15,14 +15,8 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
   const today = dayOf(new Date());
   const oneSeason = props.episodes.every((e) => e.season === first.season);
   return (
-    <section aria-label="Новые серии" className="relative mt-8">
-      <h2 className={HEAD}>
-        Новые серии
-        {oneSeason && (
-          <span className="text-mauve-400"> · {first.season} сезон</span>
-        )}
-      </h2>
-      <ul className="m-0 max-w-[420px] list-none p-0">
+    <Part name="Новые серии" season={oneSeason ? first.season : undefined}>
+      <ul className="max-w-[420px]">
         {props.episodes.map((e, i) => (
           <li
             key={`${e.season}-${e.episode}`}
@@ -31,7 +25,7 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
               i === 0 ? 'font-medium text-mauve-50' : 'text-mauve-200',
             )}
           >
-            <span className="min-w-0">
+            <span>
               <span className="whitespace-nowrap">
                 {oneSeason
                   ? `${e.episode} серия`
@@ -53,6 +47,6 @@ export function Schedule(props: { episodes: readonly Episode[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Part>
   );
 }

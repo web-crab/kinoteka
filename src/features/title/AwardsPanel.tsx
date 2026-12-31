@@ -6,11 +6,10 @@ import {
   type Awards,
 } from '../../shared/domain/awards';
 import { plural } from '../../shared/domain/titleMeta';
-import { cx } from '../../shared/lib/cx';
-import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { COUNT } from '../../shared/ui/buttonClass';
 import { FoldRow } from '../../shared/ui/FoldButton';
 import { Laurels } from '../../shared/ui/Laurels';
+import { Part } from './Part';
 
 /** Столько самых важных категорий видно сразу. */
 const FIRST = 5;
@@ -27,7 +26,7 @@ function Lines(props: { award: Award['name']; names: readonly string[] }) {
   const long = lines.length > FIRST + 1;
   return (
     <div className="text-sm tv:text-lg">
-      <ul className="m-0 mt-0.5 list-none p-0 leading-snug text-mauve-200">
+      <ul className="mt-0.5 leading-snug text-mauve-200">
         {(long && !open ? lines.slice(0, FIRST) : lines).map((line) => (
           <li key={line.name}>
             {line.name}
@@ -51,7 +50,7 @@ function Prize({ award }: { award: Award }) {
   const { won, count, categories = [] } = award;
   return (
     <div className="grid grid-cols-[3rem_1fr] gap-x-2.5">
-      <div className="col-start-2 row-start-1 min-w-0">
+      <div className="col-start-2 row-start-1">
         <div className="text-base leading-6 font-semibold text-mauve-50 tv:text-xl tv:leading-7">
           {AWARD_NAMES[award.name]}
         </div>
@@ -67,30 +66,22 @@ function Prize({ award }: { award: Award }) {
 }
 
 /**
- * Награды рядом с описанием, таким же разделом (на телевизоре — сразу за ним, а не у края), а
- * под сезонами сериала (`wide`) — во всю ширину, премии в ряд: только победы, а когда их нет ни
- * в одной премии — «Номинации», с серыми ветвями. Всё — из памяти.
+ * Награды рядом с описанием, таким же разделом (на телевизоре — сразу за ним, а не у края):
+ * только победы, а когда их нет ни в одной премии — «Номинации», с серыми ветвями. Всё — из
+ * памяти.
  */
-export function AwardsPanel(props: { awards: Awards | null; wide?: boolean }) {
-  const { awards, wide } = props;
+export function AwardsPanel({ awards }: { awards: Awards | null }) {
   if (!awards) return null;
-  const title = awards.won ? 'Награды' : 'Номинации';
   return (
-    <section
-      aria-label={title}
-      className={wide ? undefined : 'lg:w-[320px] lg:flex-none tv:w-[400px]'}
+    <Part
+      name={awards.won ? 'Награды' : 'Номинации'}
+      className="lg:w-[320px] lg:flex-none tv:w-[400px]"
     >
-      <h2 className={HEAD}>{title}</h2>
-      <div
-        className={cx(
-          'flex flex-col gap-5',
-          wide && 'lg:flex-row lg:flex-wrap lg:gap-x-14',
-        )}
-      >
+      <div className="flex flex-col gap-5">
         {awards.list.map((award) => (
           <Prize key={award.name} award={award} />
         ))}
       </div>
-    </section>
+    </Part>
   );
 }

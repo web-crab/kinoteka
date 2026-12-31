@@ -50,14 +50,16 @@ export function FoldButton(props: {
 }
 
 /**
- * «Дальше» под длинным текстом или списком, «Свернуть» — когда он раскрыт: рецензия, описание,
- * категории наград. Во всю ширину текста: пульт берёт то, что ровно под ним, и узкую кнопку
- * слева проскакивал бы.
+ * «Дальше» под длинным текстом или списком, «Свернуть» — когда он раскрыт: рецензия, категории
+ * наград; под описанием — «Показать». Во всю ширину текста: пульт берёт то, что ровно под ним, и
+ * узкую кнопку слева проскакивал бы.
  */
 export function FoldRow(props: {
   open: boolean;
   /** Слово свёрнутого. */
   more?: string;
+  /** Слово тише: кнопка стоит под коротким текстом и спорила бы с ним. */
+  quiet?: boolean;
   onClick: () => void;
   /** id названия того, что она раскрывает. */
   describedBy?: string;
@@ -71,7 +73,8 @@ export function FoldRow(props: {
       onClick={props.onClick}
       className={cx(
         ACTION,
-        '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 text-mauve-200 hover:text-mauve-50',
+        '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 hover:text-mauve-50 active:opacity-70 motion-safe:transition-opacity',
+        props.quiet ? 'text-mauve-400' : 'text-mauve-200',
       )}
     >
       {props.open ? 'Свернуть' : (props.more ?? 'Дальше')}

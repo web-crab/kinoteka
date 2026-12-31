@@ -1,6 +1,6 @@
 import type { Status } from '../../shared/domain/types';
-import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
-import { Plot } from './Plot';
+import { Part } from './Part';
+import { Plot, type Brief } from './Plot';
 
 /**
  * «О чём»: описание под шапкой. Нет никакого, ни русского, ни английского, — так и сказано: у
@@ -12,19 +12,17 @@ export function About(props: {
   status: Status | undefined;
   /** Описание этого сезона, а не всего сериала. */
   season?: number;
-  /** Длинное — тремя строками и «Дальше»: сезоны под ним остаются на первом экране. */
-  brief?: boolean;
+  /** Длинное — столькими строками и «Показать»: сериал и его сезон, под ними ещё вся страница. */
+  brief?: Brief;
 }) {
   const { text, status, season, brief } = props;
   return (
-    <section
-      aria-label={season ? `О чём ${season} сезон` : 'О чём'}
-      className="min-w-0 flex-1 lg:on-tv:flex-initial"
+    <Part
+      name="О чём"
+      season={season}
+      // О сериале и фильме — в одном ряду с наградами, о сезоне — сам по себе.
+      className={season ? undefined : 'flex-1 lg:on-tv:flex-initial'}
     >
-      <h2 className={HEAD}>
-        О чём
-        {season && <span className="text-mauve-400">{season} сезон</span>}
-      </h2>
       <div className="w-[65ch] max-w-full text-base leading-relaxed tv:text-xl">
         {text ? (
           <Plot
@@ -35,9 +33,9 @@ export function About(props: {
             brief={brief}
           />
         ) : (
-          <p className="m-0 text-mauve-400">Описания нет</p>
+          <p className="text-mauve-400">Описания нет</p>
         )}
       </div>
-    </section>
+    </Part>
   );
 }

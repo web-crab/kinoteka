@@ -5,8 +5,11 @@ import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { FoldRow } from '../../shared/ui/FoldButton';
 
-/** Длиннее этого, в знаках, `brief` показывает начало: три строки компьютера — до 200 знаков. */
-const LONG = 240;
+/** Сколько строк показывает `brief`: три, а рядом с высоким столбцом наград — восемь. */
+export type Brief = 3 | 8;
+const CLAMP = { 3: 'line-clamp-3', 8: 'line-clamp-8' };
+/** Знаков в строке с запасом: в строке компьютера их до 67. Длиннее — показано начало. */
+const LINE = 80;
 
 /** Слова и пробелы между ними. После дефиса строка переносится, поэтому «из-за» — два куска. */
 const pieces = (text: string) => text.match(/\s+|[^\s-]*-+|[^\s-]+/g) ?? [];
@@ -41,7 +44,8 @@ const PLATE =
  * весь текст: обрезанный раздвигал бы страницу под пальцем. Обратно не прячет: иначе открытый
  * текст было бы не выделить. Другому тексту (сезон, соседний фильм) ставят свой `key`: он снова
  * спрятан. В «Топчике» и «Смотрено» сюжет уже известен и виден сразу; брошенное не досмотрели.
- * У сериала закрыты только три строки: «Дальше» под ними стоит сразу и открывает весь текст.
+ * Под закрытым — тихое «Показать»: что плашки нажимаются, видно не всем. У длинного сериала закрыто
+ * только начало, и оно открывает весь текст.
  */
 export function Plot(props: {
   text: string;
@@ -49,8 +53,8 @@ export function Plot(props: {
   status: Status | undefined;
   /** Описание этого сезона, а не всего сериала. */
   season?: number;
-  /** Длинное — тремя строками и «Дальше». */
-  brief?: boolean;
+  /** Длинное — столькими строками и «Показать». */
+  brief?: Brief;
 }) {
   const { text, status } = props;
   // Спрятан, открыт или открыт целиком.
@@ -65,14 +69,17 @@ export function Plot(props: {
   const [seen, setSeen] = useState(known);
   if (known && !seen) setSeen(true);
   const shown = open || seen;
-  const long = props.brief && text.length > LONG;
-  const lines = long && !full ? 'line-clamp-3' : 'block';
+  // Место «Показать» остаётся и под открытым: иначе страница прыгнула бы под пальцем.
+  const [hid] = useState(!known || open);
+  const { brief } = props;
+  const long = brief && text.length > brief * LINE;
+  const lines = long && !full ? CLAMP[brief] : 'block';
   const plot = shown ? (
     // Сюжет, видный сразу, фокуса не берёт: пульт начинает с названия.
     <p
       ref={open ? takeFocus : undefined}
       tabIndex={-1}
-      className={cx('m-0 outline-none', lines)}
+      className={cx('outline-none', lines)}
     >
       {words(text)}
     </p>
@@ -92,8 +99,16 @@ export function Plot(props: {
   return (
     <>
       {plot}
-      {long && (
-        <FoldRow open={full} onClick={() => setStage(full ? 'open' : 'full')} />
+      {long || (hid && !shown) ? (
+        <FoldRow
+          open={full}
+          // Не «Дальше»: сюжет бывает закрашен, а «читать дальше плашки» странно.
+          more="Показать"
+          quiet
+          onClick={() => setStage(long && !full ? 'full' : 'open')}
+        />
+      ) : (
+        hid && <div className="h-11 tv:h-14" />
       )}
     </>
   );

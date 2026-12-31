@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
   createTestServices,
   renderApp,
@@ -21,6 +21,8 @@ const cast = () => within(win()).getByRole('region', { name: /^В ролях/ })
 /** В составе первого сезона, но не среди людей сериала. */
 const ONLY_SEASON = 'Шон Бин';
 const ONLY_SERIES = 'Дейенерис Таргариен';
+
+afterEach(() => vi.useRealTimers());
 
 /** Сайт по адресу; каждый сезон, спрошенный у TMDB, сосчитан. */
 async function open(path: string, fail = false) {
@@ -137,4 +139,22 @@ it('the arrow to a neighbour of the list drops the season', async () => {
     expect(router.state.location.pathname).not.toBe('/tv/94605'),
   );
   expect(router.state.location.search).toEqual({});
+});
+
+it('a season ahead is told by its day, not by its year', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-15T12:00:00') });
+  const { services, backend } = createTestServices();
+  const tmdb = backend.tmdb(TEST_CFG)!;
+  const real = await tmdb.details('tv', 1399);
+  const days: Record<number, string> = { 1: '2027-03-15', 2: '2027-06-01' };
+  vi.spyOn(tmdb, 'details').mockResolvedValue({
+    ...real,
+    seasons: real.seasons?.map((s) => ({
+      ...s,
+      air_date: days[s.season_number] ?? s.air_date,
+    })),
+  });
+  await renderAppWith(services, { path: '/tv/1399' });
+  expect(await season(1)).toHaveTextContent('10 серий');
+  expect(await season(2)).toHaveTextContent('Выйдет в 2027');
 });

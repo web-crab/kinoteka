@@ -20,6 +20,7 @@ import { aheadText, outText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { idle } from '../../shared/lib/idle';
 import { usePassed } from '../../shared/lib/usePassed';
+import { useWide } from '../../shared/lib/useWide';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
@@ -48,6 +49,7 @@ import { AwardsPanel } from './AwardsPanel';
 import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
 import { HeadPoster } from './HeadPoster';
+import { PART } from './Part';
 import { ReviewsButton } from './Reviews';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
@@ -159,8 +161,11 @@ function Facts(props: {
   );
 }
 
-/** Раздел под шапкой. `relative` — выше кадра, который заходит под него. */
-const PART = 'relative mt-8';
+/** «О чём» и справа от него награды, у фильма и у сериала одинаково. */
+const ABOUT = cx(
+  PART,
+  'flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14',
+);
 
 /**
  * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
@@ -201,6 +206,9 @@ export function TitlePage(props: {
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
+  // Две премии рядом с описанием сериала выше трёх его строк вдвое: под ними была бы дыра.
+  const wide = useWide();
+  const tall = wide && (card?.awards?.list.length ?? 0) > 1;
   // Чей состав на экране: у сезона своего может не быть, тогда стоит сериальный.
   const castOf = season?.cast.length ? season.n : undefined;
   const [passed, sentinel] = usePassed();
@@ -386,45 +394,33 @@ export function TitlePage(props: {
 
       {data && shown && base && card && (
         <div className={PAGE}>
-          {/* Фильм: описание, справа награды. Сериал: описание коротко, сезоны, описание
-              выбранного, награды рядом колонок. Описание сериала стоит и с выбранным сезоном:
-              исчезнув, оно сдвинуло бы сезоны под курсором. */}
-          {data.seasons.length > 0 ? (
-            <>
-              <div className={PART}>
-                <About text={data.overview} status={mine?.status} brief />
-              </div>
-              <Seasons
-                seasons={data.seasons}
-                kind={base.kind}
-                chosen={chosen}
-                onChoose={(n) => props.onSeason?.(n)}
-              />
-              {season?.overview && (
-                <div className={PART}>
-                  <About
-                    text={season.overview}
-                    status={mine?.status}
-                    season={season.n}
-                  />
-                </div>
-              )}
-              {card.awards && (
-                <div className={PART}>
-                  <AwardsPanel awards={card.awards} wide />
-                </div>
-              )}
-            </>
-          ) : (
-            <div
-              className={cx(
-                PART,
-                'flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-14',
-              )}
-            >
-              <About text={data.overview} status={mine?.status} />
-              <AwardsPanel awards={card.awards} />
-            </div>
+          {/* Описание, справа награды; у сериала описание коротко, под ним сезоны и описание
+              выбранного. Описание сериала стоит и с выбранным сезоном: исчезнув, оно сдвинуло
+              бы сезоны под курсором. */}
+          <div className={ABOUT}>
+            <About
+              text={data.overview}
+              status={mine?.status}
+              brief={data.seasons.length ? (tall ? 8 : 3) : undefined}
+            />
+            <AwardsPanel awards={card.awards} />
+          </div>
+          {data.seasons.length > 0 && (
+            <Seasons
+              seasons={data.seasons}
+              days={data.dates.seasons}
+              kind={base.kind}
+              chosen={chosen}
+              onChoose={(n) => props.onSeason?.(n)}
+            />
+          )}
+          {season?.overview && (
+            <About
+              text={season.overview}
+              status={mine?.status}
+              season={season.n}
+              brief={3}
+            />
           )}
           <Stills media={media} id={id} stills={data.stills} />
           {shown.crew.length > 0 && (
