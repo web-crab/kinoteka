@@ -263,6 +263,22 @@ it('what was opened on the page stays open after «Назад», and a new visit
   expect(await plot()).toBeVisible();
 });
 
+it('a plot opened is hidden back, and after its list is chosen too', async () => {
+  const { user } = await renderApp({ path: '/tv/1399' });
+  const about = await within(win()).findByRole('region', { name: 'О чём' });
+  const button = (name: string) =>
+    within(about).queryByRole('button', { name });
+  await user.click(button('Показать описание')!);
+  expect(button('Показать описание')).toBeNull();
+  await user.click(button('Скрыть')!);
+  await user.click(button('Показать')!);
+  expect(button('Показать описание')).toBeNull();
+  const lists = within(win()).getByRole('group', { name: 'Список' });
+  await user.click(within(lists).getByRole('button', { name: 'Смотрено' }));
+  // Было «Показать» — осталось «Скрыть», и из списка.
+  expect(button('Скрыть')).toBeVisible();
+});
+
 it('a plot once shown stays shown when its list is taken off', async () => {
   const { user } = await renderApp({ path: '/tv/1399' });
   const lists = await within(win()).findByRole('group', { name: 'Список' });

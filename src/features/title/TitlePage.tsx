@@ -20,7 +20,6 @@ import { aheadText, outText } from '../../shared/follow/text';
 import { cx } from '../../shared/lib/cx';
 import { idle } from '../../shared/lib/idle';
 import { usePassed } from '../../shared/lib/usePassed';
-import { useWide } from '../../shared/lib/useWide';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
@@ -206,10 +205,6 @@ export function TitlePage(props: {
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
-  // Одна премия не выше пяти строк описания, две бывают выше вдвое: тогда рядом весь текст. На
-  // телефоне они не рядом, а под ним.
-  const wide = useWide();
-  const brief = !wide || (card?.awards?.list.length ?? 0) < 2;
   // Чей состав на экране: у сезона своего может не быть, тогда стоит сериальный.
   const castOf = season?.cast.length ? season.n : undefined;
   const [passed, sentinel] = usePassed();
@@ -399,7 +394,7 @@ export function TitlePage(props: {
               выбранного. Описание сериала стоит и с выбранным сезоном: исчезнув, оно сдвинуло
               бы сезоны под курсором. */}
           <div className={ABOUT}>
-            <About text={data.overview} status={mine?.status} brief={brief} />
+            <About text={data.overview} status={mine?.status} />
             <AwardsPanel awards={card.awards} />
           </div>
           {data.seasons.length > 0 && (
@@ -416,7 +411,6 @@ export function TitlePage(props: {
               text={season.overview}
               status={mine?.status}
               season={season.n}
-              brief
             />
           )}
           <Stills media={media} id={id} stills={data.stills} />

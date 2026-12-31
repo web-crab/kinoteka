@@ -12,10 +12,8 @@ export function About(props: {
   status: Status | undefined;
   /** Описание этого сезона, а не всего сериала. */
   season?: number;
-  /** Не больше пяти строк и «Показать»; иначе — весь текст без кнопки. */
-  brief: boolean;
 }) {
-  const { text, status, season, brief } = props;
+  const { text, status, season } = props;
   return (
     <Part
       name="О чём"
@@ -25,13 +23,7 @@ export function About(props: {
     >
       <div className="w-[65ch] max-w-full text-base leading-relaxed tv:text-xl">
         {text ? (
-          <Plot
-            key={text}
-            text={text}
-            status={status}
-            season={season}
-            brief={brief}
-          />
+          <Plot key={text} text={text} status={status} season={season} />
         ) : (
           <p className="text-mauve-400">Описания нет</p>
         )}

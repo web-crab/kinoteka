@@ -58,7 +58,9 @@ export function FoldRow(props: {
   open: boolean;
   /** Слово свёрнутого. */
   more?: string;
-  /** Слово тише: кнопка стоит под коротким текстом и спорила бы с ним. */
+  /** Слово раскрытого. */
+  less?: string;
+  /** Тише и без шеврона; светлеет вместе со всем, что в одной `group` с ней. */
   quiet?: boolean;
   onClick: () => void;
   /** id названия того, что она раскрывает. */
@@ -74,11 +76,13 @@ export function FoldRow(props: {
       className={cx(
         ACTION,
         '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 hover:text-mauve-50 active:opacity-70 motion-safe:transition-opacity',
-        props.quiet ? 'text-mauve-400' : 'text-mauve-200',
+        props.quiet
+          ? 'text-mauve-400 group-hover:text-mauve-50 group-active:opacity-70'
+          : 'text-mauve-200',
       )}
     >
-      {props.open ? 'Свернуть' : (props.more ?? 'Дальше')}
-      <Icon size={18} strokeWidth={2.2} aria-hidden="true" />
+      {props.open ? (props.less ?? 'Свернуть') : (props.more ?? 'Дальше')}
+      {!props.quiet && <Icon size={18} strokeWidth={2.2} aria-hidden="true" />}
     </button>
   );
 }
