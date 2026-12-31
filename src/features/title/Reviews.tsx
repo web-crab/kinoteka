@@ -122,7 +122,7 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
       data-tone={tone}
       // От края до края у всех: кольцо фокуса — внутри края и соседей не задевает.
       className={cx(
-        '-mx-4 px-4 sm:-mx-6 sm:px-6 2xl:text-lg',
+        '-mx-4 px-4 sm:-mx-6 sm:px-6 2xl:text-lg tv:text-xl',
         // Смесь, а не прозрачность: этот же фон под «Свернуть», и текст сквозь него не виден.
         tone === 'bad'
           ? 'bg-[color-mix(in_srgb,var(--color-mauve-900)_80%,var(--color-mauve-950))] [[data-tone=bad]+&]:mt-1.5'
@@ -145,18 +145,23 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
             {title}
           </h3>
         )}
-        {/* Начало — сплошным текстом: пустые строки между абзацами съели бы половину. */}
-        <p
+        {/* Начало — сплошным текстом: просветы между абзацами съели бы половину. */}
+        <div
           // Ни заголовка, ни тона — рецензию называет сам текст.
           id={title || tone ? undefined : name}
           className={cx(
-            'leading-relaxed',
-            long && !open ? 'line-clamp-5' : 'whitespace-pre-line',
+            // Полстроки между абзацами: целая пустая рвала текст на куски.
+            'space-y-3 leading-relaxed',
+            long && !open && 'line-clamp-5',
           )}
         >
-          {!title && <Tone tone={tone} id={name} />}
-          {text}
-        </p>
+          {(long && !open ? [text] : text.split(/\n+/)).map((part, i) => (
+            <p key={i}>
+              {i === 0 && !title && <Tone tone={tone} id={name} />}
+              {part}
+            </p>
+          ))}
+        </div>
         {/* Пока рецензию читают, «Свернуть» стоит у нижнего края: уехав за экран, она уводила бы
           пульт на крестик. */}
         {long && (
@@ -225,15 +230,19 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
           рецензии пришлось бы открывать заново. */}
       {/* Выезжает из-за края. Кривая трогается мягко: с прежней, резкой, первый кадр проходил
           треть пути — рывок. */}
-      {/* Ширина — чтобы в строке было около 60 знаков при обоих кеглях. */}
+      {/* Ширина — чтобы в строке было около 60 знаков при всех трёх кеглях. */}
       {/* Шапка внутри прокрутки: фокус с открытия на «Закрыть», и иначе стрелки с пульта и
           клавиатуры до рецензий не доставали бы. */}
-      <div className="relative h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words motion-safe:duration-420 ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:transition-transform sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px] starting:translate-x-full">
+      <div className="relative h-full w-full scroll-pt-[calc(88px+env(safe-area-inset-top))] scroll-pb-6 overflow-y-auto overscroll-y-contain bg-mauve-950 pr-[env(safe-area-inset-right)] break-words motion-safe:duration-420 ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:transition-transform sm:max-w-[600px] sm:border-l sm:border-mauve-800 2xl:max-w-[660px] tv:max-w-[732px] starting:translate-x-full">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-mauve-800 bg-mauve-950 px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-6">
           <div className="flex-1">
-            {/* Число тише, чем у списков: оно не про свой каталог. */}
-            <div className="flex items-baseline gap-2.5">
-              <PlaceTitle name="Рецензии" className="mb-0!" />
+            {/* Число тише, чем у списков: оно не про свой каталог. При крупном шрифте
+                телефона оно уходит под слово, а слово не шире экрана: иначе рвалось посередине. */}
+            <div className="flex flex-wrap items-baseline gap-x-2.5">
+              <PlaceTitle
+                name="Рецензии"
+                className="mb-0! text-[min(1.5rem,9vw)]!"
+              />
               {page && page.total > 0 && (
                 <span className="leading-none font-medium text-mauve-400">
                   {page.total}
