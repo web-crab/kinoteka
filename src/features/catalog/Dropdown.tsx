@@ -1,4 +1,9 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { cx } from '../../shared/lib/cx';
 import { stepInRow } from '../../shared/lib/stepInRow';
 import { Popup } from '../../shared/ui/Popup';
@@ -10,6 +15,8 @@ import { Popup } from '../../shared/ui/Popup';
  * мимо. Закрывшись, меню оставляет фокус на кнопке. ↓ и ↑ ходят по пунктам.
  */
 export function Dropdown(props: {
+  /** Сама кнопка: ей возвращают фокус. */
+  ref?: RefObject<HTMLButtonElement | null>;
   /** О чём меню, для чтения с экрана: «Порядок». */
   name: string;
   /** Текст кнопки. */
@@ -21,6 +28,7 @@ export function Dropdown(props: {
   /** Пункты: ссылки или кнопки, над ними {@link MenuHead}. */
   children: ReactNode;
 }) {
+  const { ref } = props;
   const [open, setOpen] = useState(false);
   // С открытым меню ушли на другую страницу: на «Назад» оно не встаёт поверх списка (`Kept`).
   useLayoutEffect(() => () => setOpen(false), []);
@@ -28,6 +36,7 @@ export function Dropdown(props: {
   return (
     <div className={cx('relative flex-none', props.outer)}>
       <button
+        ref={ref}
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
@@ -60,7 +69,7 @@ export function Dropdown(props: {
 /** Заголовок панели на телефоне: там она далеко от своей кнопки. */
 export function MenuHead(props: { children: ReactNode }) {
   return (
-    <p className="m-0 px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
+    <p className="px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
       {props.children}
     </p>
   );

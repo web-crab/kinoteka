@@ -170,22 +170,19 @@ export function Filters(
   const size = props.groups.length;
   const refined = isRefined(refine);
   const reset = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    showChosen(ref.current, reset.current);
-  }, [size]);
-  // С первым выбранным чипом встаёт «Сбросить» и может его закрыть; следующие ряд не двигают.
-  // После роутера (`onRendered`), как у ряда тегов: он ставит ряд туда, куда его долистали.
   const router = useRouter();
-  const narrowed = useRef(refined);
-  useEffect(
-    () =>
-      router.subscribe('onRendered', () => {
-        const now = reset.current !== null;
-        if (now && !narrowed.current) showChosen(ref.current, reset.current);
-        narrowed.current = now;
-      }),
-    [router],
-  );
+  useLayoutEffect(() => {
+    const show = () => showChosen(ref.current, reset.current);
+    show();
+    // С первым выбранным чипом встаёт «Сбросить» и может его закрыть; следующие ряд не двигают.
+    // После роутера (`onRendered`), как у ряда тегов: он ставит ряд туда, куда его долистали.
+    let narrowed = reset.current !== null;
+    return router.subscribe('onRendered', () => {
+      const now = reset.current !== null;
+      if (now && !narrowed) show();
+      narrowed = now;
+    });
+  }, [size, router]);
   return (
     <FilterChips
       ref={ref}

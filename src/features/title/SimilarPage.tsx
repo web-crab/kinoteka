@@ -47,7 +47,7 @@ function Heading({ base }: { base: Item | undefined }) {
             title={base}
             item={base}
             // Поле под палец: у строчной ссылки оно строку не раздвигает.
-            className="-mx-1 rounded-sm box-decoration-clone px-1 max-lg:py-2.5 text-mauve-200 no-underline hover:text-mauve-50 active:opacity-70"
+            className="-mx-1 rounded-sm box-decoration-clone px-1 max-lg:py-2.5 text-mauve-200 hover:text-mauve-50 active:opacity-70"
           >
             «{base.title}»
           </TitleLink>

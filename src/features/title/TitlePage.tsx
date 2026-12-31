@@ -79,7 +79,7 @@ function Score(props: { value: number | null | undefined }) {
         ) : (
           value.toFixed(1)
         )}{' '}
-        <small className="text-sm leading-none font-medium text-mauve-400 tv:text-lg tv:leading-none">
+        <small className="text-sm leading-none font-medium text-mauve-400 tv:text-lg">
           IMDb
         </small>
       </span>

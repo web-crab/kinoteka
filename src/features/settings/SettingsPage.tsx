@@ -58,10 +58,10 @@ export function SettingsPage() {
     }
     services.config.set(next);
     const host = rezkaHost(mirror);
-    if (signedIn && host !== rezkaOf(catalog)) {
+    if (host !== rezkaOf(catalog)) {
       services.catalog.change(setRezka(host), commitMessage.rezka(host));
     }
-    if (signedIn && kinopoisk.trim() !== kinopoiskKeyOf(catalog)) {
+    if (kinopoisk.trim() !== kinopoiskKeyOf(catalog)) {
       services.catalog.change(
         setKinopoiskKey(kinopoisk),
         commitMessage.kinopoisk(kinopoisk.trim() !== ''),
@@ -91,8 +91,6 @@ export function SettingsPage() {
         {/* Не <form>: после отправки менеджер паролей предложил бы запомнить ключ вместо
             пароля сайта. */}
         <div
-          // Одна кнопка на оба раздела: между ними просвет, а не черта.
-          className="*:border-0 *:pt-0 *:first:mt-0"
           onKeyDown={(e) => {
             if (
               e.key === 'Enter' &&
@@ -184,6 +182,7 @@ export function SettingsPage() {
         {signedIn && <PasswordFileForm />}
         {signedIn && (
           <Section
+            line
             title="Копия кинотеки"
             note="Все списки и теги одним файлом, на всякий случай"
           >
@@ -204,6 +203,7 @@ export function SettingsPage() {
         )}
         {signedIn && (
           <Section
+            line
             title="Выход"
             note="Кинотека не пускает? Выйдите и войдите снова. Фильмы и списки останутся"
           >

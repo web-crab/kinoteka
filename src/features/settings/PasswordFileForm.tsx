@@ -18,9 +18,7 @@ export function PasswordFileForm() {
   const [second, setSecond] = useState('');
   const [busy, setBusy] = useState(false);
   const [differ, setDiffer] = useState(false);
-  const [message, setMessage] = useState<{ text: string; error?: boolean }>({
-    text: '',
-  });
+  const [message, setMessage] = useState('');
 
   const submit = async () => {
     if (busy) return;
@@ -28,27 +26,17 @@ export function PasswordFileForm() {
       setDiffer(true);
       return;
     }
-    setMessage({ text: 'Секунду…' });
+    setMessage('Секунду…');
     setBusy(true);
-    try {
-      const box = await seal(first, {
-        tmdb: cfg.tmdb,
-        gh: cfg.gh,
-        repo: cfg.repo,
-      });
-      downloadText('access.json', JSON.stringify(box, null, 1) + '\n');
-      setMessage({ text: DONE });
-    } catch {
-      setMessage({
-        text: 'Файл не получился. Обновите страницу и попробуйте ещё раз',
-        error: true,
-      });
-    }
+    const box = await seal(first, cfg);
+    downloadText('access.json', JSON.stringify(box, null, 1) + '\n');
+    setMessage(DONE);
     setBusy(false);
   };
 
   return (
     <Section
+      line
       id={titleId}
       title="Вход с других устройств"
       note="Придумайте пароль, и ключи там не понадобятся"
@@ -99,13 +87,9 @@ export function PasswordFileForm() {
         </Button>
         <p
           role="status"
-          className={cx(
-            'tv:text-xl',
-            message.text && 'mt-3',
-            message.error ? 'text-red-400' : 'text-mauve-400',
-          )}
+          className={cx('text-mauve-400 tv:text-xl', message && 'mt-3')}
         >
-          {message.text}
+          {message}
         </p>
       </form>
     </Section>

@@ -160,7 +160,7 @@ export function TopPlate(props: { top: TopRef }) {
       hashScrollIntoView={{ block: 'center' }}
       className={cx(
         TAP,
-        'group mr-2 inline-flex h-9 flex-none items-center text-2xl leading-none font-semibold whitespace-nowrap text-mauve-50 no-underline tabular-nums active:opacity-70 lg:text-[28px] tv:h-12 tv:text-4xl',
+        'group mr-2 inline-flex h-9 flex-none items-center text-2xl leading-none font-semibold whitespace-nowrap text-mauve-50 tabular-nums active:opacity-70 lg:text-[28px] tv:h-12 tv:text-4xl',
       )}
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
@@ -171,7 +171,7 @@ export function TopPlate(props: { top: TopRef }) {
         />
         <span>
           {place}{' '}
-          <small className="text-sm leading-none font-medium text-mauve-400 group-hover:text-mauve-200 tv:text-lg tv:leading-none">
+          <small className="text-sm leading-none font-medium text-mauve-400 group-hover:text-mauve-200 tv:text-lg">
             топ-250
           </small>
         </span>

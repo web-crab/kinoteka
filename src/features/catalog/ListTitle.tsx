@@ -14,7 +14,7 @@ import {
 } from '../../shared/domain/catalog';
 import { tagLabel } from '../../shared/domain/filters';
 import type { Catalog } from '../../shared/domain/types';
-import { focusLost } from '../../shared/lib/useFocusBack';
+import { focusLost, useFocusBack } from '../../shared/lib/useFocusBack';
 import { cx } from '../../shared/lib/cx';
 import {
   buttonClass,
@@ -260,23 +260,9 @@ export function ListTitle(props: {
   className?: string;
 }) {
   const { tag } = props;
-  // Начатое относится к своему тегу: открыли другой — его нет.
-  const [renamed, setRenamed] = useState<string | null>(null);
-  const renaming = tag !== null && renamed === tag;
-  const ref = useRef<HTMLDivElement>(null);
-  // Поле закрылось под фокусом — он возвращается на «⋯».
-  const refocus = useRef(false);
-  const stop = () => {
-    refocus.current = true;
-    setRenamed(null);
-  };
-  useEffect(() => {
-    if (!refocus.current || renaming) return;
-    const button = ref.current?.querySelector('button');
-    if (!button) return;
-    refocus.current = false;
-    if (focusLost()) button.focus();
-  });
+  const [renaming, setRenaming] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusBack(renaming, button);
   if (tag === null) {
     return (
       <PlaceTitle
@@ -286,39 +272,37 @@ export function ListTitle(props: {
       />
     );
   }
-  if (renaming) return <RenameForm tag={tag} onDone={stop} />;
+  if (renaming)
+    return <RenameForm tag={tag} onDone={() => setRenaming(false)} />;
   return (
-    <div
-      ref={ref}
-      className="relative mb-5 flex items-start justify-between gap-3"
-    >
+    <div className="relative mb-5 flex items-start justify-between gap-3">
       <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
-      <div className="-my-2 flex-none tv:-my-3">
-        <Dropdown
-          name="Тег"
-          label={
-            <>
-              <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
-              <span className="sr-only">Изменить тег</span>
-            </>
-          }
-          className={(open) =>
-            cx(
-              TAP_40,
-              'relative grid size-10 place-items-center rounded-xl active:scale-[0.94] motion-safe:transition-transform tv:size-12',
-              open
-                ? 'bg-mauve-800 text-mauve-50'
-                : 'bg-mauve-900 text-mauve-200 hover:bg-mauve-800 hover:text-mauve-50',
-            )
-          }
-        >
-          <TagActions
-            tag={tag}
-            count={props.count}
-            onRename={() => setRenamed(tag)}
-          />
-        </Dropdown>
-      </div>
+      <Dropdown
+        ref={button}
+        name="Тег"
+        outer="-my-2 tv:-my-3"
+        label={
+          <>
+            <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
+            <span className="sr-only">Изменить тег</span>
+          </>
+        }
+        className={(open) =>
+          cx(
+            TAP_40,
+            'relative grid size-10 place-items-center rounded-xl active:scale-[0.94] motion-safe:transition-transform tv:size-12',
+            open
+              ? 'bg-mauve-800 text-mauve-50'
+              : 'bg-mauve-900 text-mauve-200 hover:bg-mauve-800 hover:text-mauve-50',
+          )
+        }
+      >
+        <TagActions
+          tag={tag}
+          count={props.count}
+          onRename={() => setRenaming(true)}
+        />
+      </Dropdown>
     </div>
   );
 }

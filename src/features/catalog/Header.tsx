@@ -58,7 +58,7 @@ export function Header() {
               to="/"
               activeOptions={{ exact: true, includeSearch: false }}
               // Поля — под кольцо фокуса: оно внутри края и без них легло бы на буквы.
-              className="relative -mx-2 -my-1 inline-flex rounded-lg px-2 py-1 text-mauve-50 no-underline hover:bg-mauve-800/60 max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-1.5 active:scale-[0.97] motion-safe:transition-transform"
+              className="relative -mx-2 -my-1 inline-flex rounded-lg px-2 py-1 text-mauve-50 hover:bg-mauve-800/60 max-lg:before:absolute max-lg:before:inset-x-0 max-lg:before:-inset-y-1.5 active:scale-[0.97] motion-safe:transition-transform"
             >
               <Logo />
             </Link>

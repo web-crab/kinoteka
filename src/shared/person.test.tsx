@@ -19,7 +19,7 @@ function setup(matrix = true) {
   const catalog = fix(structuredClone(fixture));
   if (!matrix)
     catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
-  const { services } = createTestServices({ catalog });
+  const { services, backend } = createTestServices({ catalog });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
@@ -27,7 +27,7 @@ function setup(matrix = true) {
       </QueryClientProvider>
     </ServicesProvider>
   );
-  return { wrapper };
+  return { wrapper, backend };
 }
 
 const PASSED: PersonRef = {
@@ -72,8 +72,7 @@ it("another person's card is not taken for this one", () => {
 });
 
 it('the only work is in the catalog: no «В коллекции», it would repeat the same card', async () => {
-  const catalog = fix(structuredClone(fixture));
-  const { services, backend } = createTestServices({ catalog });
+  const { wrapper, backend } = setup();
   const tmdb = backend.tmdb(TEST_CFG)!;
   const whole = await tmdb.person(2975);
   const cast = whole.combined_credits!.cast!.filter((x) => x.id === 603);
@@ -82,13 +81,6 @@ it('the only work is in the catalog: no «В коллекции», it would repe
     // Две профессии в одной работе — всё ещё одна работа.
     combined_credits: { cast, crew: [{ ...cast[0]!, job: 'Director' }] },
   });
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <ServicesProvider services={services}>
-      <QueryClientProvider client={services.queryClient}>
-        {children}
-      </QueryClientProvider>
-    </ServicesProvider>
-  );
   const { result } = renderHook(() => usePerson(2975), { wrapper });
   await waitFor(() => expect(result.current.person).toBeDefined());
   expect(tabsOf(result.current.tabs)).toEqual(['Актёр 1', 'Режиссёр 1']);

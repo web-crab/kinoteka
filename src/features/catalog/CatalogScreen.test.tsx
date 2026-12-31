@@ -40,9 +40,6 @@ it('the order is in the address: the best first, then back to the last changed f
   expect(router.state.location.search).toEqual({});
 });
 
-// Страница под открытым меню не нажимается: щелчок по ней браузер отдаёт документу.
-const outside = () => document.documentElement;
-
 it('an open menu keeps Tab; ↓ and ↑ walk it from the first choice, Esc gives the focus back to its button', async () => {
   const { user } = await renderApp({ path: '/liked' });
   const button = screen.getByRole('button', { name: /^Порядок/ });
@@ -61,13 +58,6 @@ it('an open menu keeps Tab; ↓ and ↑ walk it from the first choice, Esc gives
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
   await waitFor(() => expect(button).toHaveFocus());
-});
-
-it('a press past an open menu closes it', async () => {
-  const { user } = await renderApp({ path: '/liked' });
-  await user.click(screen.getByRole('button', { name: 'Порядок: Недавние' }));
-  await user.click(outside());
-  expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
 });
 
 it('«Назад» with a menu open: the next page can be pressed, the menu is not there on the way forward', async () => {

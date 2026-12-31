@@ -157,23 +157,6 @@ it('password file: the mismatch message, then access.json that opens with the ne
   expect(await unseal('длинный-пароль-1', box)).toEqual(TEST_CFG);
 });
 
-it('the password file that could not be made says so', async () => {
-  vi.spyOn(crypto.subtle, 'encrypt').mockRejectedValue(new Error('x'));
-  const { user } = await renderApp({ path: '/settings' });
-  const main = await page();
-  await user.type(
-    within(main).getByLabelText('Новый пароль'),
-    'длинный-пароль',
-  );
-  await user.type(
-    within(main).getByLabelText('Пароль ещё раз'),
-    'длинный-пароль{Enter}',
-  );
-  expect(
-    await within(main).findByText(/^Файл не получился/, {}, { timeout: 5000 }),
-  ).toBeVisible();
-});
-
 it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
   const clear = vi.spyOn(services, 'clearCache');

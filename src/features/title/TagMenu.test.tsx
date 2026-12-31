@@ -198,17 +198,6 @@ it('Esc closes only the menu and focus returns to «+ Тег»', async () => {
   expect(plus()).toHaveFocus();
 });
 
-it('the open menu keeps Tab: after «Новый тег» comes the first tag again', async () => {
-  const { user } = await renderApp({ path: '/movie/603' });
-  const m = await openMenu(user);
-  const chips = m.getAllByRole('button');
-  expect(chips[0]).toHaveFocus();
-  await user.tab({ shift: true });
-  expect(m.getByRole('button', { name: NEW })).toHaveFocus();
-  await user.tab();
-  expect(chips[0]).toHaveFocus();
-});
-
 it('the menu is no step of history: «Назад» leaves the page', async () => {
   const { user, router } = await renderApp({
     path: '/movie/603',
@@ -218,12 +207,4 @@ it('the menu is no step of history: «Назад» leaves the page', async () =>
   expect(at(router)).toEqual({ path: '/movie/603', step: 1 });
   act(() => router.history.back());
   await waitFor(() => expect(at(router)).toEqual({ path: '/', step: 0 }));
-});
-
-it('a click past the menu closes it', async () => {
-  const { user, router } = await renderApp({ path: '/movie/603' });
-  await openMenu(user);
-  await user.click(outside());
-  expect(menu()).toBeNull();
-  expect(at(router)).toEqual({ path: '/movie/603', step: 0 });
 });

@@ -64,7 +64,7 @@ export function Plot(props: {
   const known = status === 'liked' || status === 'watched';
   const [seen, setSeen] = useState(known);
   if (known && !seen) setSeen(true);
-  const shown = open || seen || known;
+  const shown = open || seen;
   const long = props.brief && text.length > LONG;
   const lines = long && !full ? 'line-clamp-3' : 'block';
   const plot = shown ? (

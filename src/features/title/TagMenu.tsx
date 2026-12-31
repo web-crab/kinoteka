@@ -58,7 +58,6 @@ export function TagMenu(props: {
   const [adding, setAdding] = useState(false);
   // Чип тега из поля: он нарисуется, и фокус уйдёт на него.
   const [aim, setAim] = useState<{ tag: string } | null>(null);
-  const addRef = useRef<HTMLButtonElement>(null);
   // Меню только что открыто щелчком, и второй щелчок двойного ещё может прийти.
   const justOpened = useRef(false);
   const chips = useRef(new Map<string, HTMLButtonElement>());
@@ -184,7 +183,6 @@ export function TagMenu(props: {
             onAdding={setAdding}
             onSubmit={submit}
             save="Добавить"
-            buttonRef={addRef}
           />
         </Popup>
       )}

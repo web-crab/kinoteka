@@ -38,7 +38,7 @@ function Mark(props: { mark: ToastMark }) {
 /** Кнопка тоста, она же ссылка в настройки: правый край плашки целиком. */
 const BUTTON = cx(
   ACTION,
-  'pointer-events-auto -my-2.5 -mr-4 inline-flex min-h-11 flex-none items-center self-stretch rounded-r-xl px-4 underline underline-offset-4 hover:bg-mauve-700 active:opacity-70 motion-safe:transition-opacity tv:-mr-5 tv:min-h-12 tv:px-5',
+  'pointer-events-auto -my-2.5 -mr-4 inline-flex min-h-11 flex-none items-center self-stretch rounded-r-xl px-4 underline underline-offset-4 hover:bg-mauve-700 active:opacity-70 motion-safe:transition-opacity tv:-mr-5 tv:px-5',
 );
 
 /**

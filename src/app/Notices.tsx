@@ -37,25 +37,23 @@ const reload = () => location.reload();
 export function UpdateCard() {
   if (!useUpdateReady()) return null;
   return (
-    <div className="hidden pb-3 lg:block">
-      <div className="rounded-xl bg-mauve-900 p-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-mauve-50 tv:text-lg">
-          <Sparkles
-            aria-hidden="true"
-            size={16}
-            strokeWidth={2.2}
-            className="flex-none text-accent"
-          />
-          Сайт похорошел
-        </p>
-        <button
-          type="button"
-          className={cx(BUTTON, 'mt-2.5 w-full bg-accent')}
-          onClick={reload}
-        >
-          Обновить
-        </button>
-      </div>
+    <div className="mb-3 hidden rounded-xl bg-mauve-900 p-3 lg:block">
+      <p className="flex items-center gap-2 text-sm font-semibold text-mauve-50 tv:text-lg">
+        <Sparkles
+          aria-hidden="true"
+          size={16}
+          strokeWidth={2.2}
+          className="flex-none text-accent"
+        />
+        Сайт похорошел
+      </p>
+      <button
+        type="button"
+        className={cx(BUTTON, 'mt-2.5 w-full bg-accent')}
+        onClick={reload}
+      >
+        Обновить
+      </button>
     </div>
   );
 }

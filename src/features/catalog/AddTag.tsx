@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useRef } from 'react';
 import { useCatalog, useServices } from '../../app/context';
 import { commitMessage, createTag, findTag } from '../../shared/domain/catalog';
 import { NewTag } from '../../shared/ui/NewTag';
@@ -18,7 +17,6 @@ export function AddTag(props: {
   const services = useServices();
   const { catalog } = useCatalog();
   const navigate = useNavigate();
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   const submit = (name: string) => {
     const same = findTag(catalog, name);
@@ -34,7 +32,7 @@ export function AddTag(props: {
       className={
         adding
           ? // На телефоне поле выше чипов ряда и встаёт на их середину: шапка той же высоты.
-            'pb-[7px] max-lg:-mt-[3px] lg:pb-0'
+            'max-lg:-mt-[3px] max-lg:pb-[7px]'
           : 'absolute top-0 right-0 bg-linear-to-r from-transparent to-mauve-950 to-45% pl-7 lg:static lg:bg-none lg:pl-0'
       }
     >
@@ -43,7 +41,6 @@ export function AddTag(props: {
         onAdding={onAdding}
         onSubmit={submit}
         save="Создать"
-        buttonRef={buttonRef}
         round
       />
     </div>

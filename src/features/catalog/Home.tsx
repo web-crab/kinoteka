@@ -44,7 +44,7 @@ export function Home() {
             В «Напотом» пусто. Складывайте туда фильмы — появятся и полки.{' '}
             <Link
               to="/search"
-              className="relative -mx-1 inline-block rounded-sm px-1 text-mauve-200 no-underline max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-2.5 hover:text-mauve-50 active:opacity-70"
+              className="relative -mx-1 inline-block rounded-sm px-1 text-mauve-200 max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-2.5 hover:text-mauve-50 active:opacity-70"
             >
               Найти фильм
             </Link>

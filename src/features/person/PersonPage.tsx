@@ -93,7 +93,7 @@ function Awards(props: { person: PersonWindow }) {
         data-scroll-restoration-id="person-awards"
         className={cx(
           AWARDS_BAR,
-          '-mr-4 flex list-none scroll-pr-14 gap-3 overflow-x-auto p-0 pr-14 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0',
+          '-mr-4 flex scroll-pr-14 gap-3 overflow-x-auto pr-14 pb-1.5 [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)] lg:mr-0 lg:-mb-1.5 lg:[container-type:size] lg:min-h-32 lg:flex-1 lg:basis-0',
         )}
       >
         {list.map(({ award: a, item }, i) => (

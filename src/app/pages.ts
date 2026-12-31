@@ -101,6 +101,7 @@ export function useFold<T extends FoldValue>(
     return folds && name in folds ? (folds[name] as T) : first;
   });
   const set = (next: T) => {
+    if (next === value) return;
     setValue(next);
     if (name === undefined) return;
     void router.navigate({

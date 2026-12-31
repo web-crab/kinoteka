@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState, type RefObject } from 'react';
+import { useRef, useState } from 'react';
 import { cleanTag } from '../domain/catalog';
 import { cx } from '../lib/cx';
 import { useFocusBack } from '../lib/useFocusBack';
@@ -22,14 +22,13 @@ export function NewTag(props: {
   onSubmit(name: string): void;
   /** Имя кнопки в поле: «Создать», «Добавить». */
   save: string;
-  buttonRef: RefObject<HTMLButtonElement | null>;
   /** На телефоне — круглый «+», а не строка. */
   round?: boolean;
 }) {
-  const { adding, onAdding, buttonRef } = props;
-
+  const { adding, onAdding } = props;
+  const button = useRef<HTMLButtonElement>(null);
   // Поле исчезло под фокусом — фокус возвращается кнопке: пульт не начинает с начала.
-  useFocusBack(adding, buttonRef);
+  useFocusBack(adding, button);
 
   if (adding) {
     return (
@@ -42,7 +41,7 @@ export function NewTag(props: {
   }
   return (
     <button
-      ref={buttonRef}
+      ref={button}
       type="button"
       onClick={() => onAdding(true)}
       // Поле сбоку уже, чем у строк колонки, на толщину рамки: слово и плюс встают под

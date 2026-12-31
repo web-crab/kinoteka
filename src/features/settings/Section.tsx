@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react';
+import { cx } from '../../shared/lib/cx';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 
-/** Раздел настроек: одно дело со своим названием и строкой, зачем оно; сверху черта. */
+/** Раздел настроек: одно дело со своим названием и строкой, зачем оно. */
 export function Section(props: {
   id?: string;
+  /** Сверху черта: ниже «Сохранить» у каждого раздела своя кнопка. */
+  line?: boolean;
   title: string;
   note?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="mt-8 border-t border-mauve-800 pt-6">
+    <section
+      className={cx(
+        'mt-8 first:mt-0',
+        props.line && 'border-t border-mauve-800 pt-6',
+      )}
+    >
       <h3 id={props.id} className={HEAD_TEXT}>
         {props.title}
       </h3>
