@@ -4,11 +4,14 @@ import { splitYear } from './query';
 import { capital } from './titleMeta';
 import type { Catalog, Item, KindFilter, Status } from './types';
 
-/** Строчные буквы, ё → е: так ищут в каталоге. */
+/** Одни слова строчными буквами через пробел, ё → е, без знаков: так ищут в каталоге. */
 export function normalize(s: string | undefined): string {
   return String(s ?? '')
     .toLowerCase()
-    .replace(/ё/g, 'е');
+    .replace(/ё/g, 'е')
+    .replace(/['’]/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
 }
 
 export function kindMatches(item: Item, kd: KindFilter): boolean {
@@ -62,33 +65,35 @@ export function visibleItems(
     .sort((a, b) => listedAt(b).localeCompare(listedAt(a)));
 }
 
-const LETTER = /[\p{L}\p{N}]/u;
-
 /** Запрос в названии: 0 — это оно и есть, 1 — начало, 2 — начало слова, 3 — внутри; 5 — нет. */
 function inTitle(title: string, q: string): number {
   if (title === q) return 0;
   if (title.startsWith(q)) return 1;
-  let at = title.indexOf(q);
-  if (at < 0) return 5;
-  for (; at > 0; at = title.indexOf(q, at + 1)) {
-    if (!LETTER.test(title[at - 1]!)) return 2;
-  }
-  return 3;
+  if (title.includes(` ${q}`)) return 2;
+  return title.includes(q) ? 3 : 5;
 }
 
-/** Записи с запросом в названии или теге (4), самые близкие первыми. */
+/**
+ * Записи с запросом в названии, самые близкие первыми; за ними (4) — с ним в теге и те, где каждое
+ * его слово начинает какое-нибудь слово названий или тегов: «матрица рев» — «Матрица: Революция».
+ */
 function closest(items: readonly Item[], query: string): Item[] {
-  const q = normalize(query.trim());
+  const q = normalize(query);
   if (!q) return [];
+  const words = q.split(' ').map((w) => ` ${w}`);
   return items
-    .map((item) => ({
-      item,
-      rank: Math.min(
-        inTitle(normalize(item.title), q),
-        inTitle(normalize(item.orig), q),
-        item.tags?.some((t) => normalize(t).includes(q)) ? 4 : 5,
-      ),
-    }))
+    .map((item) => {
+      const title = normalize(item.title);
+      const orig = normalize(item.orig);
+      const tags = (item.tags ?? []).map(normalize);
+      const all = ['', title, orig, ...tags].join(' ');
+      const loose =
+        tags.some((t) => t.includes(q)) || words.every((w) => all.includes(w));
+      return {
+        item,
+        rank: Math.min(inTitle(title, q), inTitle(orig, q), loose ? 4 : 5),
+      };
+    })
     .filter((x) => x.rank < 5)
     .sort((a, b) => a.rank - b.rank)
     .map((x) => x.item);
@@ -96,9 +101,9 @@ function closest(items: readonly Item[], query: string): Item[] {
 
 /**
  * Свои записи, у которых запрос есть в названии, в оригинальном названии или в теге. Первыми
- * самые близкие: всё название, его начало, начало слова, середина слова, тег; среди равных —
- * порядок каталога. Год в конце запроса («дюна 1984») — как в TMDB: сначала записи того года,
- * потом найденное по всему запросу, год бывает частью названия.
+ * самые близкие: всё название, его начало, начало слова, середина слова, тег или слова запроса
+ * порознь; среди равных — порядок каталога. Год в конце запроса («дюна 1984») — как в TMDB:
+ * сначала записи того года, потом найденное по всему запросу, год бывает частью названия.
  */
 export function searchCatalog(
   items: readonly Item[],

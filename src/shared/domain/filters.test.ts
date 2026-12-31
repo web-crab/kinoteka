@@ -128,6 +128,33 @@ describe('searchCatalog', () => {
     ]);
   });
 
+  it('each word on its own: punctuation, ё and the words between them do not matter', () => {
+    const own = (id: string, title: string, orig = ''): Item => ({
+      ...items[0]!,
+      id,
+      title,
+      orig,
+      tags: ['с друзьями'],
+    });
+    const list = [
+      own('middle', 'Звёздные войны: Эпизод 5 – Империя наносит ответный удар'),
+      own('sequel', 'Матрица: Революция', 'The Matrix Revolutions'),
+      own('dash', 'Человек-паук', "Spider-Man: Don't"),
+    ];
+    const found = (q: string) => searchCatalog(list, q, 'all').map((i) => i.id);
+    expect(found('матрица рев')).toEqual(['sequel']);
+    expect(found('рев матрица')).toEqual(['sequel']);
+    expect(found('звездные империя')).toEqual(['middle']);
+    expect(found('войны эпизод 5')).toEqual(['middle']);
+    expect(found('человек паук')).toEqual(['dash']);
+    expect(found('spider man dont')).toEqual(['dash']);
+    // Слово запроса начинает слово названия или тега: буквы в середине нашли бы лишнее.
+    expect(found('матрица друз')).toEqual(['sequel']);
+    expect(found('матрица ция')).toEqual([]);
+    expect(found('матрица дюна')).toEqual([]);
+    expect(found(' : ')).toEqual([]);
+  });
+
   it('a year at the end: the titles of that year first, then what the whole query finds', () => {
     const dune = (id: string, title: string, year: string): Item => ({
       ...items[0]!,

@@ -61,8 +61,6 @@ export interface FakeBackend extends Backend {
     log(): string[];
     catalog(): Catalog;
     failNext(status: number): void;
-    /** Что лежит в imdb.json; null — месячная сборка ещё не запускалась. */
-    setMemory(file: MemoryFile | null): void;
   };
 }
 
@@ -198,8 +196,7 @@ export function createFakeBackend(
   const { snapshot } = opts;
   const seed = snapshot ? `real-${snapshot.date}` : big ? BIG_SEED : undefined;
   let failNext: number | null = null;
-  let memory: MemoryFile | null = fakeMemoryFile(big);
-  let memorySha = 1;
+  const memory = fakeMemoryFile(big);
   // Прошлая сборка follow.json: по ней задача узнаёт дождавшихся.
   let followed: FollowFile | null = big && !snapshot ? DEV_PAST : null;
   let released: ReleasedFile | null = null;
@@ -245,8 +242,7 @@ export function createFakeBackend(
         const sha = `snapshot-${snapshot.date}`;
         return { sha, text: sha === known ? null : await snapshot.imdb() };
       }
-      if (!memory) return null;
-      const sha = `fake-imdb-${memorySha}`;
+      const sha = 'fake-imdb-1';
       return { sha, text: sha === known ? null : JSON.stringify(memory) };
     },
     // Задачи здесь нет: файл собирается на каждый запрос из того, что в каталоге сейчас.
@@ -261,7 +257,7 @@ export function createFakeBackend(
             .imdb()
             .then((text) => readMemory(JSON.parse(text) as MemoryFile))
             .catch(() => null))
-        : memory && readMemory(memory);
+        : readMemory(memory);
       const built = await buildFollow({
         catalog: load().catalog,
         inMemory: remembered
@@ -297,7 +293,7 @@ export function createFakeBackend(
 
   const tmdb: TmdbClient = {
     async search(query, { page = 1, year } = {}) {
-      const q = normalize(query.trim());
+      const q = normalize(query);
       const all: TmdbSearchResponse['results'] = structuredClone([
         ...searchFixture.results,
         ...searchDune.results,
@@ -409,10 +405,6 @@ export function createFakeBackend(
       catalog: () => load().catalog,
       failNext(status) {
         failNext = status;
-      },
-      setMemory(file) {
-        memory = file;
-        memorySha++;
       },
     },
   };
