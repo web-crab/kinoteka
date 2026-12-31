@@ -61,6 +61,9 @@ export function useFollowFile(): FollowState {
   const { followDisk } = useServices();
   const { repo } = useCfg();
   const github = useGithub();
-  const result = useQuery(followOptions(github, followDisk, repo));
-  return { file: result.data ?? null, settled: !result.isPending };
+  const { data, isFetched } = useQuery(
+    followOptions(github, followDisk, repo),
+  );
+  // Не `isPending`: после сбоя повтор начинал бы ожидание заново, и карусель пропадала бы.
+  return { file: data ?? null, settled: isFetched };
 }

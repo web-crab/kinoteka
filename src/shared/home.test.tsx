@@ -205,6 +205,22 @@ it('useHome: no carousel until «Ждётся» has answered: its slides would b
   await waitFor(() => expect(result.current.carousel).toHaveLength(5));
 });
 
+it('useHome: «Ждётся» asked again after a failure leaves the carousel where it is', async () => {
+  const { wrapper, backend, services } = setup();
+  const follow = vi.spyOn(backend.github(services.config.get())!, 'follow');
+  follow.mockRejectedValue(new Error('HTTP 500'));
+  const { result } = renderHook(() => useHome(), { wrapper });
+  await waitFor(() => expect(result.current.carousel).toHaveLength(5));
+  follow.mockReturnValue(new Promise(() => {}));
+  act(() => {
+    void services.queryClient.refetchQueries({ queryKey: ['follow'] });
+  });
+  await waitFor(() =>
+    expect(services.queryClient.isFetching({ queryKey: ['follow'] })).toBe(1),
+  );
+  expect(result.current.carousel).toHaveLength(5);
+});
+
 it('useHome: a new season of a watched series is not in the carousel', async () => {
   const { wrapper, backend, services } = setup();
   services.catalog.change((c) => {
