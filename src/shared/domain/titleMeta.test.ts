@@ -22,6 +22,10 @@ describe('years on a card', () => {
     expect(yearsOf('2012', 2012)).toBe('2012');
   });
 
+  it('the end before the beginning, as IMDb and TMDB count a series differently: one year', () => {
+    expect(yearsOf('1983', 1975)).toBe('1983');
+  });
+
   it('a running series: «с» and the first year', () => {
     expect(yearsOf('2022', null)).toBe('с 2022');
   });

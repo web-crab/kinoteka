@@ -1,14 +1,16 @@
 /**
  * Годы карточки: у фильма год, у законченного сериала «2011–2019», у идущего «с 2022».
- * Сериал закончился в год начала — год один раз.
+ * Сериал закончился в год начала — год один раз. Раньше начала (начало и конец — из разных баз,
+ * «1983–1975») — тоже: конец неверен.
  * `ended` — последний год законченного сериала, null — ещё идёт, undefined — неизвестно.
  */
 export function yearsOf(
   year: string,
   ended: number | null | undefined,
 ): string {
-  if (!year || ended === undefined || String(ended) === year) return year;
-  return ended === null ? `с ${year}` : `${year}–${ended}`;
+  if (!year || ended === undefined) return year;
+  if (ended === null) return `с ${year}`;
+  return ended > Number(year) ? `${year}–${ended}` : year;
 }
 
 // Короткие имена там, где у браузера длинные, и исчезнувшие страны (в TMDB они есть).
@@ -24,20 +26,15 @@ const NAMES: Record<string, string> = {
   GB: 'Британия',
 };
 
-let regions: Intl.DisplayNames | null | undefined;
+let regions: Intl.DisplayNames | undefined;
 
-/** Русское имя страны по коду ISO 3166-1; сам код, если браузер имён не знает. */
+/** Русское имя страны по коду ISO 3166-1; сам код, если имени нет. */
 export function countryName(code: string): string {
   if (!code) return '';
   if (NAMES[code]) return NAMES[code];
-  if (regions === undefined) {
-    regions =
-      typeof Intl.DisplayNames === 'function'
-        ? new Intl.DisplayNames(['ru'], { type: 'region', fallback: 'code' })
-        : null;
-  }
+  regions ??= new Intl.DisplayNames(['ru'], { type: 'region' });
   try {
-    return regions?.of(code) ?? code;
+    return regions.of(code) ?? code;
   } catch {
     // Неправильный код бросает RangeError.
     return code;
