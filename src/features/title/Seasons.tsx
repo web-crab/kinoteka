@@ -86,39 +86,42 @@ export function Seasons(props: {
               // растягивает, и постер выходил 0×0.
               className="group flex flex-col items-stretch gap-2 text-left outline-none"
             >
-              <CardFrame
-                // Меньше становятся остальные: выросший выбранный упирался в заголовок. От левого
-                // нижнего угла — край постера стоит над подписью.
+              {/* Меньше становятся остальные: выросший выбранный упирался в заголовок. От левого
+                  нижнего угла — край постера стоит над подписью. Обёртка своя: у рамки `scale`
+                  занят нажатием. */}
+              <span
                 className={cx(
-                  'origin-bottom-left',
+                  'origin-bottom-left motion-safe:transition-[scale] motion-safe:duration-200',
                   chosen !== null && !on && 'scale-92',
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    'relative isolate block aspect-[2/3] w-full overflow-hidden rounded-xl bg-mauve-900 transition-opacity duration-200',
-                    chosen !== null &&
-                      !on &&
-                      'opacity-45 group-hover:opacity-90',
-                  )}
-                >
-                  {s.poster ? (
-                    <TmdbImage
-                      src={small}
-                      srcSet={`${small} 185w, ${backend.imageUrl(s.poster, 'w342')} 342w`}
-                      sizes={PEOPLE_SIZES}
-                      fallback={noPicture}
-                      className={cx(
-                        'absolute inset-0 size-full object-cover',
-                        PICTURE,
-                      )}
-                    />
-                  ) : (
-                    noPicture
-                  )}
-                </span>
-              </CardFrame>{' '}
+                <CardFrame className="block">
+                  <span
+                    aria-hidden="true"
+                    className={cx(
+                      'relative isolate block aspect-[2/3] w-full overflow-hidden rounded-xl bg-mauve-900 transition-opacity duration-200',
+                      chosen !== null &&
+                        !on &&
+                        'opacity-45 group-hover:opacity-90',
+                    )}
+                  >
+                    {s.poster ? (
+                      <TmdbImage
+                        src={small}
+                        srcSet={`${small} 185w, ${backend.imageUrl(s.poster, 'w342')} 342w`}
+                        sizes={PEOPLE_SIZES}
+                        fallback={noPicture}
+                        className={cx(
+                          'absolute inset-0 size-full object-cover',
+                          PICTURE,
+                        )}
+                      />
+                    ) : (
+                      noPicture
+                    )}
+                  </span>
+                </CardFrame>
+              </span>{' '}
               <span
                 className={cx(
                   CARD_NAME,
