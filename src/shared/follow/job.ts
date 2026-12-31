@@ -5,7 +5,7 @@ import type { Catalog, Item, Media } from '../domain/types.ts';
 import type { TmdbDetails } from '../tmdb/types.ts';
 import { FRESH, addDays, datesOf, newsOf, type News } from './news.ts';
 import { tmdbGet } from '../memory/links.ts';
-import { awaited, follows, hasNews } from './rule.ts';
+import { awaited, closed, follows, hasNews } from './rule.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 /** Сколько записей спрашивать одновременно. */
@@ -73,9 +73,12 @@ function kept(past: News, today: string): News | undefined {
   return entry(news);
 }
 
-/** Что писать в файл о записи под слежкой: сказать нечего — ничего. */
+/**
+ * Что писать в файл о записи под слежкой: сказать нечего — ничего. Конец сериала — тоже новость:
+ * IMDb отстаёт, и до ответа TMDB странице узнать о нём больше негде.
+ */
 const entry = (news: News): News | undefined =>
-  hasNews(news) || news.unreleased ? news : undefined;
+  hasNews(news) || news.unreleased || closed(news.status) ? news : undefined;
 
 export async function buildFollow(parts: {
   catalog: Catalog;

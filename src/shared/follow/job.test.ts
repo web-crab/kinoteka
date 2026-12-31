@@ -112,6 +112,22 @@ describe('buildFollow', () => {
     expect(counts).toEqual({ asked: 3, failed: 0 });
   });
 
+  it('a followed series that ended stays in the file with no news: the page needs to know', async () => {
+    const ended: TmdbDetails = {
+      id: 1,
+      status: 'Canceled',
+      last_episode_to_air: {
+        air_date: '2020-01-01',
+        season_number: 1,
+        episode_number: 8,
+      },
+    };
+    const { built } = run([item('tv:1')], { 'tv:1': ended });
+    expect((await built).file.titles).toEqual({
+      'tv:1': { status: 'Canceled' },
+    });
+  });
+
   it('asks about the unknown to the memory even with «follow» off', async () => {
     const off = [item('movie:2', { follow: false })];
     const { built, asked } = run(off, { 'movie:2': coming });

@@ -125,9 +125,9 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   // Что из новостей касается записи: у «Смотрено» — только сезоны.
   const told = mine ? newsFor(mine, news) : news;
   const toldFiled = mine ? newsFor(mine, filed) : filed;
-  // Закончен ли сериал: undefined — не знаем. Пока окно не ответило, говорит файл, а нет в нём —
+  // Закончен ли сериал: undefined — не знаем. Пока TMDB не ответил, говорит файл, а нет в нём —
   // память: выключатель не должен мелькнуть и исчезнуть или, появившись, сдвинуть теги.
-  const lastYear = data ? undefined : card?.facts.ended;
+  const lastYear = card?.facts.ended;
   const ended = news.status
     ? closed(news.status)
     : lastYear === undefined
