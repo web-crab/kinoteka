@@ -62,7 +62,7 @@ export function FoldRow(props: {
   less?: string;
   /** Тише и без шеврона; плавно светлеет вместе со всем, что в одной `group` с ней. */
   quiet?: boolean;
-  /** 14 px, тише и ближе к строкам: стоит под списком такого же размера. */
+  /** Под списком: размером как его строки, тише и ближе к ним. */
   small?: boolean;
   onClick: () => void;
   /** id названия того, что она раскрывает. */
@@ -76,7 +76,7 @@ export function FoldRow(props: {
       aria-describedby={props.describedBy}
       onClick={props.onClick}
       className={cx(
-        props.small ? '-mt-2 text-sm font-medium tv:text-lg' : ACTION,
+        props.small ? '-mt-2 font-medium' : ACTION,
         '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14',
         props.quiet
           ? // Нажатое гаснет, а под пальцем, где наведения нет, светлеет.
