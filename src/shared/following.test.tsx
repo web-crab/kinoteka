@@ -6,6 +6,7 @@ import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { markSeen, setFollow } from './domain/catalog';
 import type { News } from './follow/news';
+import { useFollowTrouble } from './follow/queries';
 import { useFollowing } from './following';
 
 /** Аркейн (сериал «Топчика») с новым и ожидаемый фильм без даты. */
@@ -29,9 +30,11 @@ function setup(titles: Record<string, News> = TITLES) {
     </ServicesProvider>
   );
   const { result } = renderHook(() => useFollowing(), { wrapper });
+  const trouble = () =>
+    renderHook(() => useFollowTrouble(), { wrapper }).result;
   const item = (id: string) =>
     services.catalog.get().catalog.items.find((i) => i.id === id)!;
-  return { result, services, asked, item };
+  return { result, services, asked, item, trouble };
 }
 
 const ids = (list: readonly { item: { id: string } }[]) =>
@@ -97,6 +100,21 @@ describe('useFollowing', () => {
     await waitFor(() => expect(result.current.settled).toBe(true));
     expect(result.current.list).toEqual([]);
   });
+
+  it('GitHub did not answer: that is trouble, not an empty list; asked again, the file comes', async () => {
+    const { result, asked, trouble } = setup();
+    asked.mockRejectedValueOnce(new Error('нет сети'));
+    asked.mockRejectedValueOnce(new Error('нет сети'));
+    const late = trouble();
+    await waitFor(() => expect(late.current?.busy).toBe(false), {
+      timeout: 8000,
+    });
+    act(() => late.current!.retry());
+    await waitFor(() => expect(result.current.list).toHaveLength(2), {
+      timeout: 4000,
+    });
+    expect(late.current).toBeNull();
+  }, 15_000);
 
   it('a title not in the catalog is not followed, whatever the file still says', async () => {
     const { result } = setup({

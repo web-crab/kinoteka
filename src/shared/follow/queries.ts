@@ -56,11 +56,21 @@ export interface FollowState {
   settled: boolean;
 }
 
-export function useFollowFile(): FollowState {
+function useFollowQuery() {
   const { followDisk } = useServices();
   const { repo } = useCfg();
-  const github = useGithub();
-  const { data, isFetched } = useQuery(followOptions(github, followDisk, repo));
+  return useQuery(followOptions(useGithub(), followDisk, repo));
+}
+
+export function useFollowFile(): FollowState {
+  const { data, isFetched } = useFollowQuery();
   // Не `isPending`: после сбоя повтор начинал бы ожидание заново, и карусель пропадала бы.
   return { file: data ?? null, settled: isFetched };
+}
+
+/** Файла нет, потому что GitHub не ответил: что показать вместо «Ждётся»; null — не тот случай. */
+export function useFollowTrouble(): { busy: boolean; retry(): void } | null {
+  const { data, isFetched, isFetching, refetch } = useFollowQuery();
+  if (data !== undefined || !isFetched) return null;
+  return { busy: isFetching, retry: () => void refetch() };
 }
