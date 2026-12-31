@@ -31,13 +31,14 @@ function Notice(props: { icon: ReactNode; children: ReactNode }) {
 const reload = () => location.reload();
 
 /**
- * Новая версия сайта, на компьютере и телевизоре: карточка в прижатом низу левой колонки
- * (`Header`), над «Новым тегом»: тот от неё не сдвигается. Закрыть её нельзя, только послушаться.
+ * Новая версия сайта, на компьютере и телевизоре: карточка у низа левой колонки (`Header`), под
+ * «Новым тегом»: новые теги её не сдвигают, пока им хватает места. Закрыть её нельзя, только
+ * послушаться.
  */
 export function UpdateCard() {
   if (!useUpdateReady()) return null;
   return (
-    <div className="mb-3 hidden rounded-xl bg-mauve-900 p-3 lg:block">
+    <div className="mt-auto hidden rounded-xl bg-mauve-900 p-3 lg:block">
       <p className="flex items-center gap-2 text-sm font-semibold text-mauve-50 tv:text-lg">
         <Sparkles
           aria-hidden="true"
