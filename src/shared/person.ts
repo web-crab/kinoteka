@@ -67,6 +67,14 @@ export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
   return tabs;
 }
 
+const NO_PHOTOS: readonly string[] = [];
+
+/** Все фото человека для их просмотра; null — ответ в пути. */
+export function usePhotos(id: number): readonly string[] | null {
+  const { data, isPending } = usePersonWindow(id);
+  return isPending ? null : (data?.photos ?? NO_PHOTOS);
+}
+
 /** Награда человека и запись её работы из его титров: оттуда постер. */
 export interface PersonAwardView {
   award: PersonAward;

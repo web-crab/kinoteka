@@ -28,7 +28,7 @@ export const FRAMES: ViewerKind = {
   one: 'Кадр',
   prev: 'Предыдущий кадр',
   next: 'Следующий кадр',
-  thumb: 'h-9.5 w-14',
+  thumb: 'h-10 w-14 tv:h-14 tv:w-20',
   big: (url) => ({
     src: url('w1280'),
     // w1920 — экранам, где кадр шире 1280 точек: телевизору и почти всем компьютерам.
@@ -36,10 +36,10 @@ export const FRAMES: ViewerKind = {
     // отличается.
     srcSet: `${url('w780')} 780w, ${url('w1280')} 1280w, ${url('w1920')} 1920w`,
   }),
-  // Кадр 16:9 ограничен и высотой: под ним лента, 62 px. Минус 4 % — чтобы большой телефон
+  // Кадр 16:9 ограничен и высотой: под ним лента, 64 px. Минус 4 % — чтобы большой телефон
   // (до 1320 точек) не брал w1920 вдвое тяжелее ради незаметной разницы.
   sizes: () => {
-    const width = Math.min(innerWidth, ((innerHeight - 62) * 16) / 9);
+    const width = Math.min(innerWidth, ((innerHeight - 64) * 16) / 9);
     return `${Math.round(width * 0.96)}px`;
   },
   small: 'w300',
@@ -51,7 +51,7 @@ export const PHOTOS: ViewerKind = {
   one: 'Фото',
   prev: 'Предыдущее фото',
   next: 'Следующее фото',
-  thumb: 'h-11.25 w-7.5',
+  thumb: 'h-12 w-8 tv:h-15 tv:w-10',
   big: (url) => ({
     src: url('h632'),
     srcSet: `${url('h632')} 421w, ${url('original')} 1400w`,
