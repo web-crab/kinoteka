@@ -73,7 +73,7 @@ const TOP_PLACES: Record<KindFilter, number> = {
 };
 
 /**
- * «Признан», правило пользователя (24.12.2026): место в топе или выигранная премия
+ * «Топ и премии», правило пользователя (24.12.2026): место в топе или выигранная премия
  * («Оскар», «Эмми», «Глобус»); одна оценка ни о чём не говорит.
  */
 function acclaimed(card: Card): boolean {
@@ -107,12 +107,8 @@ interface Filter {
   key: FilterKey;
   /** Что он выбирает, для чтения с экрана. */
   label: string;
-  /** Варианты по порядку ряда: значение в адресе, слова чипа и подсказка, если их мало. */
-  choices: readonly (readonly [
-    value: string | true,
-    label: string,
-    hint?: string,
-  ])[];
+  /** Варианты по порядку ряда: значение в адресе и слова чипа, понятные без подсказки. */
+  choices: readonly (readonly [value: string | true, label: string])[];
   /** Какой вариант у карточки; null — никакой. */
   which: (card: Card) => string | true | null;
   /**
@@ -144,8 +140,8 @@ const TONE: Filter = {
 
 const BEST: Filter = {
   key: 'best',
-  label: 'Признан',
-  choices: [[true, 'Признан', 'Место в топе или премия']],
+  label: 'Топ и премии',
+  choices: [[true, 'Топ и премии']],
   which: (card) => acclaimed(card) || null,
   // Место в топе и премии знает память: без неё неизвестно ничего.
   known: ({ rating }) => rating !== undefined,
@@ -161,10 +157,11 @@ const SHORT_FILM: Filter = {
   known: (card) => card.item.media === 'movie' && hasMinutes(card),
 };
 
+/** Короткая серия. Слово «серии» не помещалось: на 1280 «Сбросить» уходило на вторую строку. */
 const SHORT_EPISODES: Filter = {
   key: 'ep',
   label: 'Серия',
-  choices: [['short', 'Серии до 30 мин']],
+  choices: [['short', 'До 30 мин']],
   which: ({ facts }) => (upTo(facts.runtime, 30) ? 'short' : null),
   known: hasMinutes,
 };
@@ -203,11 +200,11 @@ const CARTOON_YEARS: Filter = {
   known: hasYear,
 };
 
-/** Объём сериала: один сезон. */
+/** Объём сериала. Словом: «1 сезон» читалось как «первый сезон» (30.12.2026). */
 const MINI: Filter = {
   key: 'vol',
   label: 'Объём',
-  choices: [['mini', 'Мини', 'Один сезон']],
+  choices: [['mini', 'Один сезон']],
   which: ({ facts }) => (facts.seasons === 1 ? 'mini' : null),
   known: ({ facts }) => facts.seasons > 0,
 };
@@ -241,7 +238,7 @@ const ENDED: Filter = {
 
 /**
  * Фильтры каждого типа по порядку ряда, как их задал пользователь (24.12.2026): первым
- * то, что сильнее различает записи, «Признан» сразу после тона. У «Всё» — те, что
+ * то, что сильнее различает записи, «Топ и премии» сразу после тона. У «Всё» — те, что
  * подходят любой записи, и «До 2 ч»: на него ведёт полка коротких, где фильмы вместе с
  * мультфильмами.
  */
@@ -343,7 +340,6 @@ export interface Chip {
   /** Его значение в адресе. */
   key: string;
   label: string;
-  hint?: string;
   /** Сколько карточек покажет список с ним на месте выбора его фильтра. */
   count: number;
   selected: boolean;
@@ -379,12 +375,11 @@ export function chipGroups(
       return {
         key: f.key,
         label: f.label,
-        chips: f.choices.map(([value, label, hint]) => {
+        chips: f.choices.map(([value, label]) => {
           const selected = r[f.key] === value;
           return {
             key: String(value),
             label,
-            ...(hint && { hint }),
             selected,
             count: left.filter((c) => f.which(c) === value).length,
             next: selected ? others : { ...others, [f.key]: value },

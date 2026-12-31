@@ -43,7 +43,7 @@ const cardKey = (card: Card) => card.item.id;
 const anchor = (card: Card) => `tmdb-${card.item.tmdb}`;
 
 /**
- * «Топ-250» и чип «Не видел» с числом: сколько невиденных оставили фильтры. Он у названия, а не
+ * «Топ-250» и чип «Не просмотрено» с числом: сколько невиденных оставили фильтры. Он у названия, а не
  * в ряду фильтров: он о человеке, а не о фильме, и «Сбросить» его не снимает. Чип выше названия и
  * выступает из его строки, как «⋯» тега: страница под ним не сдвигается.
  */
@@ -51,13 +51,13 @@ function TopTitle(props: { search: ListSearch; left: number }) {
   const { search, left } = props;
   const navigate = useNavigate();
   return (
-    <div className="mb-5 flex items-center gap-3.5">
+    <div className="mb-5 flex items-center gap-2 lg:gap-3.5">
       <PlaceTitle name={TOP} className="mb-0!" />
       <div className="flex h-0 flex-none items-center">
         <Chip
           chip={{
             key: 'unseen',
-            label: 'Не видел',
+            label: 'Не просмотрено',
             count: left,
             selected: search.unseen === true,
           }}
@@ -106,7 +106,7 @@ function useNamed(target: string | undefined) {
 /**
  * 250 лучших типа или всех карточками, лучшие первыми, свои записи — со своим списком; тип
  * выбирают вкладками под названием, без чисел: в каждом по 250. Фильтры и порядок — как у
- * списка, но места они не меняют, «Не видел» — тоже. Номер карточки — её место здесь: во «Всё»
+ * списка, но места они не меняют, «Не просмотрено» — тоже. Номер карточки — её место здесь: во «Всё»
  * фильм бывает 12-м, а среди фильмов 40-м. Рисуются только ряды у экрана; у блока карточки id
  * записи, и ряд того, кого назвал адрес («# 118 топ-250» со страницы фильма), нарисован
  * всегда: к нему ведёт `useNamed`. Топы приходят с памятью IMDb, её ждёт экран загрузки; до её
@@ -120,7 +120,7 @@ export function TopList({ search }: { search: ListSearch }) {
   // Все 250, а не те, что на экране: чипы считают каждую.
   const all = top.items.map(top.cardOf);
   const fresh = all.filter((card) => !isSeen(card));
-  // Чипы считают то, что останется на странице: с «Не видел» — только невиденное.
+  // Чипы считают то, что останется на странице: с «Не просмотрено» — только невиденное.
   const pool = search.unseen ? fresh : all;
   const cards = sortCards(refineCards(pool, refine, kind), orderOf(search));
   const hash = useLocation({ select: (l) => l.hash });
@@ -147,7 +147,7 @@ export function TopList({ search }: { search: ListSearch }) {
       </TitleList>
     );
   } else if (all.length) {
-    // Ничего не осталось: снимает всё сразу, «Не видел» тоже.
+    // Ничего не осталось: снимает всё сразу, «Не просмотрено» тоже.
     const whole = { ...search, unseen: undefined };
     body = isRefined(refine) ? (
       <NothingFound search={withRefine(whole, NO_REFINE)} />
@@ -188,7 +188,7 @@ export function TopList({ search }: { search: ListSearch }) {
         }
         search={search}
         first="Лучшие"
-        // Признаны здесь все: этого выбора у топа нет (`readTop`).
+        // «Топ и премии» у топа нет: в топе здесь все (`readTop`).
         groups={chipGroups(pool, refine, kind).filter((g) => g.key !== 'best')}
         shown={all.length ? cards.length : undefined}
       />

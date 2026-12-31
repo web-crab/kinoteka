@@ -8,8 +8,6 @@ export interface FilterChip {
   /** Сколько записей оставит чип: на экране числа нет, но при нуле чип выключен. */
   count: number;
   selected: boolean;
-  /** Подсказка: что значит слово. */
-  hint?: string;
 }
 
 export interface FilterChipGroup {
@@ -33,7 +31,6 @@ export function Chip(props: {
     <button
       type="button"
       aria-pressed={chip.selected}
-      title={chip.hint}
       disabled={chip.count === 0 && !chip.selected}
       onClick={props.onToggle}
       className={cx(

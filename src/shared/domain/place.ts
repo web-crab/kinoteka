@@ -18,7 +18,7 @@ export interface KindSearch {
 
 /** Параметры списка и списка тега: тип, его фильтры и порядок, только выбранное. */
 export interface ListSearch extends KindSearch, RefineSearch {
-  /** «Не видел»: только у топа (`readTop`). */
+  /** «Не просмотрено»: только у топа (`readTop`). */
   unseen?: true;
 }
 
@@ -95,9 +95,9 @@ export function readList(raw: Raw): ListSearch {
 }
 
 /**
- * Топ — список как список, но без «Признан»: признаны там все (решение пользователя
+ * Топ — список как список, но без «Топ и премии»: в топе там все (решение пользователя
  * 29.12.2026). Порядка «Лучшие» у него тоже нет: так он уже стоит по местам. Зато у него
- * есть «Не видел».
+ * есть «Не просмотрено».
  */
 export const readTop = (raw: Raw): ListSearch => ({
   ...readList({
@@ -132,7 +132,7 @@ export function readFind(raw: Raw): FindSearch {
   return s;
 }
 
-/** Список с другими фильтрами и порядком; «Не видел» — не о фильме и остаётся. */
+/** Список с другими фильтрами и порядком; «Не просмотрено» — не о фильме и остаётся. */
 export function withRefine(
   s: ListSearch,
   refine: Refine,
@@ -147,7 +147,7 @@ export function withRefine(
 
 /**
  * Список с другим типом: порядок тот же, а фильтров нет — они только у того типа, где их
- * выбрали. Открытый тип остаётся как есть, «Не видел» — с любым.
+ * выбрали. Открытый тип остаётся как есть, «Не просмотрено» — с любым.
  */
 export const withKind = (s: ListSearch, kind: KindFilter): ListSearch =>
   kindOf(s) === kind

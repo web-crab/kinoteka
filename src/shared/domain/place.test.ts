@@ -110,7 +110,7 @@ describe('unfolds', () => {
 });
 
 describe('the top in the address', () => {
-  it('is a list without «Признан», as all of it is, and without «Лучшие», as they come first anyway', () => {
+  it('is a list without «Топ и премии», as all of it is, and without «Лучшие», as they come first anyway', () => {
     expect(
       readTop({
         kind: 'film',
@@ -123,7 +123,7 @@ describe('the top in the address', () => {
     expect(readTop({ best: true, by: 'score' })).toStrictEqual({});
   });
 
-  it('«Не видел» stays with another type, filter and order, and a list knows nothing of it', () => {
+  it('«Не просмотрено» stays with another type, filter and order, and a list knows nothing of it', () => {
     const unseen = readTop({ kind: 'film', year: 'old', unseen: true });
     expect(unseen).toStrictEqual({ kind: 'film', year: 'old', unseen: true });
     expect(readTop({ unseen: 'yes' })).toStrictEqual({});

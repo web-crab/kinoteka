@@ -528,7 +528,7 @@ describe('refineFor', () => {
     });
   });
 
-  it('every type at once keeps the tone, «Признан» and «До 2 ч»', () => {
+  it('every type at once keeps the tone, «Топ и премии» and «До 2 ч»', () => {
     expect(refineFor(FULL, 'all')).toStrictEqual({
       tone: 'light',
       best: true,
@@ -672,7 +672,7 @@ describe('chipGroups', () => {
     ]);
   });
 
-  it('every type at once: the tone, «Признан» and «До 2 ч», over all the cards', () => {
+  it('every type at once: the tone, «Топ и премии» and «До 2 ч», over all the cards', () => {
     expect(row(ALL, 'all')).toEqual([
       'tone: light 7, tense 10, serious 3',
       'best: true 13',
@@ -694,7 +694,7 @@ describe('chipGroups', () => {
       'ep',
       'ended',
     ]);
-    // Записи нет в памяти: известно только, что она не «Признан».
+    // Записи нет в памяти: известно только, что она не «Топ и премии».
     expect(keys([UNKNOWN], 'film')).toEqual(['best']);
     // Памяти нет совсем или список пуст: фильтров нет.
     expect(keys([{ ...UNKNOWN, rating: undefined }], 'film')).toEqual([]);
