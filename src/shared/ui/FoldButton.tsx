@@ -62,7 +62,7 @@ export function FoldRow(props: {
   less?: string;
   /** Тише и без шеврона; плавно светлеет вместе со всем, что в одной `group` с ней. */
   quiet?: boolean;
-  /** Под списком: размером как его строки, тише и ближе к ним. */
+  /** Под списком: размером как его строки и ближе к ним. */
   small?: boolean;
   onClick: () => void;
   /** id названия того, что она раскрывает. */
@@ -81,14 +81,18 @@ export function FoldRow(props: {
         props.quiet
           ? // Нажатое гаснет, а под пальцем, где наведения нет, светлеет.
             'text-mauve-400 group-hover:text-mauve-50 group-active:text-mauve-400 hover:text-mauve-50 active:text-mauve-400 pointer-coarse:group-active:text-mauve-50 pointer-coarse:active:text-mauve-50 motion-safe:transition-colors'
-          : cx(
-              props.small ? 'text-mauve-400' : 'text-mauve-200',
-              'hover:text-mauve-50 active:opacity-70 motion-safe:transition-opacity',
-            ),
+          : 'text-mauve-400 hover:text-mauve-50 active:opacity-70 motion-safe:transition-opacity',
       )}
     >
       {props.open ? (props.less ?? 'Свернуть') : (props.more ?? 'Дальше')}
-      {!props.quiet && <Icon size={18} strokeWidth={2.2} aria-hidden="true" />}
+      {!props.quiet && (
+        // Серый шеврон рядом со словом покрупнее казался тонким.
+        <Icon
+          size={18}
+          strokeWidth={props.small ? 2.2 : 3}
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 }
