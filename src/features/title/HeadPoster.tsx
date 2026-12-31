@@ -1,18 +1,17 @@
-import { useNavigate } from '@tanstack/react-router';
-import { X } from 'lucide-react';
+import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useServices } from '../../app/context';
-import { STAY, useClose, useHanded } from '../../app/pages';
+import { STAY, TO_PAGE, useClose, useHanded } from '../../app/pages';
 import type { ImageSize } from '../../backend/types';
 import type { Item, Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePosterItem } from '../../shared/title';
-import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { GRID_SIZES } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import { PICTURE } from '../catalog/CardFrame';
 import { HeadPicture } from './HeadPicture';
-import { Sheet } from './Sheet';
+import { CloseButton, FADE_IN, Sheet } from './Sheet';
+import { usePull } from './usePull';
 
 /** Постер записи в шапке; нажатие открывает его во весь экран (шаг истории). */
 export function HeadPoster(props: { item: Item }) {
@@ -44,23 +43,32 @@ export function HeadPoster(props: { item: Item }) {
   );
 }
 
-/** Постер поверх страницы, во весь экран; закрывает его и щелчок где угодно. */
+/** Постер поверх страницы; показывать нечего или ответ ещё в пути — остаётся она, как у кадров. */
 export function PosterViewer(props: { media: Media; id: number }) {
-  const { backend } = useServices();
   const item = usePosterItem(props.media, props.id, useHanded().item);
+  if (item === null) return null;
+  if (!item?.poster) return <Navigate {...TO_PAGE} />;
+  return <Picture item={item} />;
+}
+
+/** Постер во весь экран; закрывает его и щелчок где угодно, и палец вниз. */
+function Picture({ item }: { item: Item }) {
+  const { backend } = useServices();
   const close = useClose();
-  const url = (size: ImageSize) => backend.imageUrl(item?.poster ?? '', size);
+  const { track, back } = usePull(close);
+  const url = (size: ImageSize) => backend.imageUrl(item.poster, size);
   return (
     <Sheet
       label="Постер"
-      className="cursor-zoom-out bg-mauve-950"
+      className={cx('cursor-zoom-out', FADE_IN)}
       // «Закрыть» — тоже отсюда. Второй щелчок двойного по постеру шапки приходится уже сюда:
       // постер мелькнул бы и закрылся.
       onClick={(e) => {
         if (e.detail < 2) close();
       }}
     >
-      {item && (
+      <div ref={back} className="absolute inset-0 bg-mauve-950" />
+      <div ref={track} className="relative grid size-full place-items-center">
         <div
           style={{ width: 'min(100%, 100dvh * 2 / 3)' }}
           className="relative"
@@ -73,30 +81,19 @@ export function PosterViewer(props: { media: Media; id: number }) {
             eager
             className="rounded-none!"
           />
-          {item.poster && (
-            <TmdbImage
-              src={url('w780')}
-              // Оригинал у TMDB почти всегда 2000×3000: он — экранам с плотными пикселями.
-              srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('original')} 2000w`}
-              // Минус 4 %, как у кадров: большому телефону (до 1320 точек) хватает w1280.
-              sizes="(min-aspect-ratio: 2/3) 64vh, 96vw"
-              eager
-              fallback={null}
-              className="absolute inset-0 size-full object-cover"
-            />
-          )}
+          <TmdbImage
+            src={url('w780')}
+            // Оригинал у TMDB почти всегда 2000×3000: он — экранам с плотными пикселями.
+            srcSet={`${url('w780')} 780w, ${url('w1280')} 1280w, ${url('original')} 2000w`}
+            // Минус 4 %, как у кадров: большому телефону (до 1320 точек) хватает w1280.
+            sizes="(min-aspect-ratio: 2/3) 64vh, 96vw"
+            eager
+            fallback={null}
+            className="absolute inset-0 size-full object-cover"
+          />
         </div>
-      )}
-      <button
-        type="button"
-        aria-label="Закрыть"
-        className={cx(
-          'absolute top-[calc(12px+env(safe-area-inset-top))] right-4',
-          ICON_BUTTON,
-        )}
-      >
-        <X size={18} strokeWidth={2.2} aria-hidden="true" />
-      </button>
+      </div>
+      <CloseButton />
     </Sheet>
   );
 }

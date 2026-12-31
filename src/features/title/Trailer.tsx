@@ -1,11 +1,11 @@
-import { useNavigate } from '@tanstack/react-router';
-import { Play, X } from 'lucide-react';
-import { STAY, useClose } from '../../app/pages';
+import { Navigate, useNavigate } from '@tanstack/react-router';
+import { Play } from 'lucide-react';
+import { STAY, TO_PAGE, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { useTrailer } from '../../shared/title';
 import { cx } from '../../shared/lib/cx';
-import { CHIP, ICON_BUTTON } from '../../shared/ui/buttonClass';
-import { Sheet } from './Sheet';
+import { CHIP } from '../../shared/ui/buttonClass';
+import { CloseButton, FADE_IN, Sheet } from './Sheet';
 
 /** Плеер YouTube без его cookie; начинает сразу и умолкает, когда его убирают. */
 const playerUrl = (key: string) =>
@@ -39,48 +39,38 @@ export function TrailerButton(props: { media: Media; id: number }) {
 }
 
 /**
- * Трейлер поверх страницы: плеер YouTube посередине экрана, над ним «Закрыть». Шаг истории:
+ * Трейлер поверх страницы: плеер YouTube посередине экрана, «Закрыть» в углу. Шаг истории:
  * Esc, «Закрыть», щелчок мимо плеера и «Назад» закрывают его, и плеер исчезает с ним.
  */
 export function Trailer(props: { media: Media; id: number }) {
   const trailer = useTrailer(props.media, props.id);
   const close = useClose();
+  // Ответ ещё в пути или трейлера нет: страница под ним остаётся и сама говорит, что не так.
+  if (trailer === null) return null;
+  if (trailer === '') return <Navigate {...TO_PAGE} />;
   return (
     <Sheet
       label="Трейлер"
-      className="bg-mauve-950/85!"
+      // Поля держат место крестику: щелчок по ним — тоже мимо плеера.
+      className={cx('bg-mauve-950/85 pt-16 pb-3', FADE_IN)}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
-      {/* Во весь экран, сколько даёт 16:9: поля по 12 px и ряд кнопки над плеером. */}
+      <CloseButton onClick={close} />
+      {/* Во весь экран, сколько даёт 16:9 под рядом крестика. */}
       <div
         style={{ width: 'min(100% - 24px, (100dvh - 76px) * 16 / 9)' }}
-        className="flex flex-col gap-2.5"
+        className="aspect-video overflow-hidden rounded-xl bg-black"
       >
-        <button
-          type="button"
-          aria-label="Закрыть"
-          onClick={close}
-          className={cx('self-end', ICON_BUTTON)}
-        >
-          <X size={18} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-        <div
-          style={{ aspectRatio: '16 / 9' }}
-          className="overflow-hidden rounded-xl bg-black"
-        >
-          {trailer && (
-            <iframe
-              title="Трейлер"
-              src={playerUrl(trailer)}
-              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              className="size-full border-0"
-            />
-          )}
-        </div>
+        <iframe
+          title="Трейлер"
+          src={playerUrl(trailer)}
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="size-full"
+        />
       </div>
     </Sheet>
   );

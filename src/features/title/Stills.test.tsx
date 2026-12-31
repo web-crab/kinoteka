@@ -290,7 +290,7 @@ it('a window of another width keeps the open frame', async () => {
   expect(within(v).getByText('9 / 19')).toBeVisible();
 });
 
-it.each(['stills'])(
+it.each(['stills', 'trailer', 'poster'])(
   'nothing to show at /%s: the page under it says why',
   async (layer) => {
     const { router } = await renderApp({ path: `/movie/999999999/${layer}` });
@@ -303,7 +303,7 @@ it.each(['stills'])(
 );
 
 // Обновили страницу с открытым кадром: чёрный слой с крестиком закрывал бы всё до ответа TMDB.
-it.each(['603/stills'])(
+it.each(['603/stills', '603/trailer', '999999999/poster'])(
   'the answer is still on its way at /%s: the page is not covered',
   async (layer) => {
     const { backend, services } = createTestServices();
