@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import type { STAY } from '../../app/pages';
 import {
   kindOf,
   orderOf,
@@ -8,11 +9,7 @@ import {
   withRefine,
   type ListSearch,
 } from '../../shared/domain/place';
-import {
-  isRefined,
-  NO_REFINE,
-  type ChipGroup,
-} from '../../shared/domain/refine';
+import { isRefined, type ChipGroup } from '../../shared/domain/refine';
 import type { KindFilter } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { WAY_OUT } from '../../shared/ui/buttonClass';
@@ -20,14 +17,15 @@ import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { KIND_ROW, KINDS_GAP, KindTabs } from './KindTabs';
 import { CHIPS_GAP, CHIPS_ROW, Filters, OrderMenu } from './ListTools';
 
-/** Под фильтры ничего не подошло: рисунок и выход к списку без них. */
-export function NothingFound(props: { search: ListSearch }) {
+/** Под фильтры ничего не подошло: рисунок и выход к списку без них (`search`). */
+export function NothingFound(props: { search: ListSearch; nav?: typeof STAY }) {
   return (
     <EmptyScene picture={<BlankClapper />} title="Всё отсеялось">
       <Link
         to="."
-        search={withRefine(props.search, NO_REFINE)}
+        search={props.search}
         replace
+        {...props.nav}
         className={WAY_OUT}
       >
         Сбросить фильтры

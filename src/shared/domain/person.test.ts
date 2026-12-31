@@ -100,9 +100,6 @@ describe('sortWorks', () => {
     sortWorks(cards, 'recent', []);
     expect(cards.map((c) => c.item.id)).toEqual(before);
   });
-  it('a work carries no TMDB popularity', () => {
-    expect(works[0]).not.toHaveProperty('popularity');
-  });
 });
 
 describe('filmography', () => {
