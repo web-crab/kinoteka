@@ -29,7 +29,7 @@ const takeFocus = (el: HTMLElement) => {
 };
 
 const PLATE =
-  'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-sm before:bg-mauve-700';
+  'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-sm before:bg-current';
 
 /** Столько строк видно, пока текст не развернули. */
 const ROWS = 5;
@@ -107,12 +107,12 @@ export function Plot(props: {
         onClick={show}
         className="-m-2 block rounded-lg p-2 text-left select-none"
       >
-        {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. Светлеют
-            все разом прозрачностью: перекрашивать каждую дорого, а от `scale` слова съехали бы.
-            55 % — на вид `mauve-800`, как у кнопок. */}
+        {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. Цвет один на
+            всех, у текста целиком, плашки берут его себе: плавно меняется он, а не каждая. От
+            `scale` слова съехали бы. */}
         <span
           className={cx(
-            'text-transparent opacity-55 group-hover:opacity-100 group-active:opacity-70 pointer-coarse:group-active:opacity-100 motion-safe:transition-opacity',
+            'text-mauve-800 [-webkit-text-fill-color:transparent] group-hover:text-mauve-700 group-active:text-mauve-800 pointer-coarse:group-active:text-mauve-700 motion-safe:transition-colors',
             lines,
           )}
         >

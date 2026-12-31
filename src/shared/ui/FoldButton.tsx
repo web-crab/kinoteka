@@ -77,14 +77,13 @@ export function FoldRow(props: {
       onClick={props.onClick}
       className={cx(
         props.small ? '-mt-2 text-sm font-medium tv:text-lg' : ACTION,
-        '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14 active:opacity-70 motion-safe:transition-opacity',
+        '-mx-2 flex h-11 w-[calc(100%+16px)] items-center gap-1.5 rounded-lg px-2 tv:h-14',
         props.quiet
-          ? // 65 % — на вид `mauve-400`. С фокусом — целиком: иначе бледнела бы и рамка. Нажатое
-            // гаснет, а под пальцем, где наведения нет, светлеет.
-            'text-mauve-50 opacity-65 group-hover:opacity-100 group-active:opacity-70 hover:opacity-100 focus-visible:opacity-100 active:opacity-70 pointer-coarse:group-active:opacity-100 pointer-coarse:active:opacity-100'
+          ? // Нажатое гаснет, а под пальцем, где наведения нет, светлеет.
+            'text-mauve-400 group-hover:text-mauve-50 group-active:text-mauve-400 hover:text-mauve-50 active:text-mauve-400 pointer-coarse:group-active:text-mauve-50 pointer-coarse:active:text-mauve-50 motion-safe:transition-colors'
           : cx(
               props.small ? 'text-mauve-400' : 'text-mauve-200',
-              'hover:text-mauve-50',
+              'hover:text-mauve-50 active:opacity-70 motion-safe:transition-opacity',
             ),
       )}
     >
