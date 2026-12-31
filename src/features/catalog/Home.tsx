@@ -36,7 +36,7 @@ export function Home() {
       ) : (
         home.empty && (
           <p
-            className="m-0 mb-8 text-mauve-400"
+            className="mb-8 text-mauve-400"
             // Уже не пусто, а страница открыта прежняя: слова уходят, место их стоит — полки
             // под пальцем не сдвигаются.
             style={{ visibility: later ? 'hidden' : undefined }}

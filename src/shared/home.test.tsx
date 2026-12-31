@@ -10,9 +10,9 @@ import type { Item } from './domain/types';
 import { useFollowing } from './following';
 import { useFrames, useHome } from './home';
 
-// What a shelf holds is `shelves`' (domain/shelves.test.ts); here, where the hook takes it from.
+// Что на полке, проверяет `shelves` (domain/shelves.test.ts); здесь — откуда берёт это хук.
 function setup(asked = true) {
-  // The fixture catalog: three titles in «Напотом», Матрица in «Топчик».
+  // Каталог фикстур: три записи в «Напотом», Матрица в «Топчике».
   const { backend, services } = createTestServices();
   const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;
   const tmdbAsked = vi.fn();
@@ -53,13 +53,13 @@ it('useHome: «Напотом» with the memory’s scores and the top without o
   await waitFor(() => expect(result.current.shelves).not.toEqual([]));
   const latest = shelf(result.current, 'latest')!.cards;
   expect(latest.map((c) => c.item.status)).toEqual(['later', 'later', 'later']);
-  // The carousel: «Напотом», the top where it lacks a type.
+  // Карусель: «Напотом», а какого типа там нет — из топа.
   expect(result.current.carousel).toHaveLength(5);
-  // The memory's scores are on the cards.
+  // Оценки на карточках — из памяти.
   expect(latest.some((c) => typeof c.rating === 'number')).toBe(true);
   const unseen = shelf(result.current, 'top')!;
   expect(unseen.cards.length).toBeGreaterThan(0);
-  // Not in the catalog: each card offers «Напотом».
+  // Не из каталога: у каждой карточки есть «Напотом».
   expect(unseen.cards.every((c) => c.status === null)).toBe(true);
   expect(tmdbAsked).not.toHaveBeenCalled();
 });
@@ -234,17 +234,36 @@ it('useFrames: each title’s frame from its window’s answer, asked once; none
   const title = (media: Item['media'], id: number) =>
     ({ id: `${media}:${id}`, media, tmdb: id }) as Item;
   const items = [title('movie', 603), title('tv', 1399), title('movie', 1)];
-  const { result, rerender } = renderHook(() => useFrames(items), { wrapper });
+  const { result, rerender } = renderHook(() => useFrames(items, 3), {
+    wrapper,
+  });
   expect(result.current.size).toBe(0);
-  // The fixture's series has no frame, the third title no answer.
+  // У сериала фикстур нет кадра, у третьей записи — ответа.
   await waitFor(() => expect(result.current.size).toBe(1));
   expect(result.current.get('movie:603')).toBe(
     '/icmmSD4vTTDKOq2vvdulafOGw93.jpg',
   );
   rerender();
   expect(tmdb.details).toHaveBeenCalledTimes(3);
-  // The window's own query: the window opens with the answer.
+  // Запрос самого окна: оно откроется с готовым ответом.
   expect(
     services.queryClient.getQueryData(['tmdb', 'title', 'movie', 603]),
   ).toBeDefined();
+});
+
+it('useFrames: only the first are asked about; back at the start, the frames of the rest stay', async () => {
+  const { wrapper, tmdb } = setup(false);
+  const items = [
+    { id: 'movie:1', media: 'movie', tmdb: 1 },
+    { id: 'movie:603', media: 'movie', tmdb: 603 },
+  ] as Item[];
+  const { result, rerender } = renderHook(
+    ({ count }) => useFrames(items, count),
+    { wrapper, initialProps: { count: 1 } },
+  );
+  expect(tmdb.details).toHaveBeenCalledTimes(1);
+  rerender({ count: 2 });
+  await waitFor(() => expect(result.current.has('movie:603')).toBe(true));
+  rerender({ count: 1 });
+  expect(result.current.has('movie:603')).toBe(true);
 });

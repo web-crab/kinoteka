@@ -43,7 +43,7 @@ function Arrow() {
       strokeWidth={2.4}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="flex-none overflow-visible text-mauve-50 opacity-60 transition-opacity duration-200 group-hover:opacity-100"
+      className="flex-none overflow-visible opacity-60 transition-opacity duration-200 group-hover:opacity-100"
     >
       <path d="M1 1l4 4-4 4" />
     </svg>
@@ -93,13 +93,13 @@ export function ShelfRow(props: {
   const { name, to } = props;
   return (
     <section aria-label={name} className={cx(ROOM, props.className)}>
-      <h2 className={cx('m-0 mb-3', HEAD_TEXT)}>
+      <h2 className={cx('mb-3', HEAD_TEXT)}>
         {to ? (
           <Link
             {...to}
             className={cx(
               TAP,
-              'group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-lg px-2 py-1 align-top no-underline active:scale-[0.97] motion-safe:transition-transform',
+              'group -mx-2 -my-1 inline-flex max-w-[calc(100%+16px)] items-baseline gap-[9px] rounded-lg px-2 py-1 align-top active:scale-[0.97] motion-safe:transition-transform',
             )}
           >
             <span className="truncate">{name}</span>

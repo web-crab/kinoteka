@@ -33,7 +33,7 @@ it('the dice never opens an unreleased title of «Напотом»', async () =>
   await screen.findAllByText(/Новое:/);
   // Без отсева выпала бы первая запись списка.
   vi.spyOn(Math, 'random').mockReturnValue(0);
-  await user.click(screen.getByRole('button', { name: 'Случайно' }));
+  await user.click(screen.getByRole('button', { name: 'Бросить кубик' }));
   await waitFor(() =>
     expect(router.state.location.pathname).toContain(
       `/${out.media}/${out.tmdb}`,

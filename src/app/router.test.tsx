@@ -522,7 +522,7 @@ describe('the home page', () => {
         path: '/movie/129',
         catalog,
       });
-      await user.click(screen.getByRole('button', { name: /^Случайно/ }));
+      await user.click(screen.getByRole('button', { name: /^Бросить кубик/ }));
       await waitFor(() =>
         expect(at(router)).toMatchObject({ path: '/movie/157336', step: 1 }),
       );
@@ -532,7 +532,7 @@ describe('the home page', () => {
   it('the dice opens a title of «Напотом» one step above; «Назад» is the home page', async () => {
     const { user, router, services } = await renderApp({ path: '/' });
     await shelf('Что посмотреть');
-    await user.click(screen.getByRole('button', { name: /^Случайно/ }));
+    await user.click(screen.getByRole('button', { name: /^Бросить кубик/ }));
     await waitFor(() => expect(at(router).step).toBe(1));
     const [, media, id] = at(router).path.split('/');
     const rolled = services.catalog

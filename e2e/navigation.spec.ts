@@ -163,7 +163,7 @@ test('the site opens on the home page: shelves in rows; a card’s page and «Н
   await expect(latest.locator('a[href*="/movie/"]')).toHaveCount(3);
   // Полка — один ряд из пяти карточек: на компьютере они стоят как в сетке списка,
   // на телефоне ряд листается вбок.
-  const top = page.getByRole('region', { name: 'Из топ-250' });
+  const top = page.getByRole('region', { name: 'Наверстать' });
   // И здесь название — ссылка.
   const row = await top.locator('.overflow-x-auto a').evaluateAll((links) => {
     const posters = links.map((l) => l.getBoundingClientRect());

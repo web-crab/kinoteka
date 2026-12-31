@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router';
 import {
   useEffect,
   useEffectEvent,
@@ -280,9 +281,12 @@ function Running(props: { order: readonly Item[]; onClose(): void }) {
  */
 export function Screensaver() {
   const wide = useWide();
+  const router = useRouter();
   const titles = useScreensaverTitles();
   const [order, setOrder] = useState<readonly Item[] | null>(null);
   const start = useEffectEvent(() => {
+    // Плеер трейлера — чужое окно: ввод в нём сюда не доходит, и смотрящий кажется ушедшим.
+    if (router.state.matches.at(-1)?.routeId.endsWith('/trailer')) return;
     if (titles.length) setOrder(shuffled(titles));
   });
   const idle = order === null;

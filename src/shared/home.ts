@@ -75,11 +75,18 @@ export function useHome(): Home {
  * Кадры записей карусели по id: каждый из ответа окна записи, тем же запросом, поэтому её
  * окно открывается сразу, а диск хранит ответ как ответ окна. Кадра нет, пока TMDB не
  * ответил, при ошибке и когда его нет у TMDB: карусель показывает запись на ровном поле.
+ * Спрашивают о первых `count`; кадр, который уже есть, стоит и у остальных.
  */
-export function useFrames(items: readonly Item[]): ReadonlyMap<string, string> {
+export function useFrames(
+  items: readonly Item[],
+  count: number,
+): ReadonlyMap<string, string> {
   const tmdb = useTmdb();
   const answers = useQueries({
-    queries: items.map((item) => titleOptions(tmdb, item.media, item.tmdb)),
+    queries: items.map((item, i) => ({
+      ...titleOptions(tmdb, item.media, item.tmdb),
+      enabled: i < count,
+    })),
   });
   const frames = new Map<string, string>();
   items.forEach((item, i) => {

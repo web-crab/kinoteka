@@ -68,7 +68,7 @@ const SHORT_LATER: ListTo = {
   search: withRefine({}, SHORT, 'score'),
 };
 
-/** Туда ведёт «Из топ-250»: на полке своих записей нет, и топ открывается без виденного. */
+/** Туда ведёт «Наверстать»: на полке своих записей нет, и топ открывается без виденного. */
 const UNSEEN_TOP: ListTo = { to: '/top', search: { unseen: true } };
 
 /**
@@ -82,7 +82,8 @@ const UNSEEN_TOP: ListTo = { to: '/top', search: { unseen: true } };
  * там две недели и дольше, старые первыми. Полка берёт только то, чего на странице ещё нет, и
  * без трёх таких записей её нет; повторить слайды карусели может одна «Недавно добавили»: она —
  * список как есть. Тегов среди полок нет: они в колонке.
- * Каждый слайд говорит, почему он здесь (`why`): новость, своя запись или совет из топа.
+ * Слайд говорит, почему он здесь (`why`), если это не просто запись из «Напотом»: новость или
+ * совет из топа.
  * С новым карусель есть, даже когда остального меньше трёх.
  * `chance` — место записи в случайном порядке по её id, одно, пока страница открыта;
  * `daily` — такое же, но одно на весь день.
@@ -166,9 +167,7 @@ export function shelves(from: {
   const own = new Set(from.later);
   const carousel = [
     ...fresh.map((c) => cardWith(c, { why: 'Вы ждали' })),
-    ...random.map((c) =>
-      cardWith(c, { why: own.has(c) ? 'Вы хотели посмотреть' : 'Из топ-250' }),
-    ),
+    ...random.map((c) => (own.has(c) ? c : cardWith(c, { why: 'Из топ-250' }))),
   ].slice(0, SLIDES);
   for (const c of carousel) shown.add(c.item.id);
   const list = [
@@ -180,7 +179,7 @@ export function shelves(from: {
       SHORT_LATER,
     ),
     ...shelf('waiting', 'Давно лежат', waiting()),
-    ...shelf('top', 'Из топ-250', ofDay(from.unseen), UNSEEN_TOP),
+    ...shelf('top', 'Наверстать', ofDay(from.unseen), UNSEEN_TOP),
   ];
   return { carousel, shelves: list };
 }

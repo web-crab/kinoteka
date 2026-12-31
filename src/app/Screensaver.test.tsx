@@ -162,3 +162,11 @@ it('without frames it never covers the screen', async () => {
   // Заставка сдалась: больше ни о чём не спрашивает.
   expect(asked.mock.calls.length).toBe(3);
 });
+
+it('stays away from an open trailer: the player keeps its input to itself', async () => {
+  wide();
+  await idleApp(matrixLater(), '/movie/603/trailer', /Матрица/);
+  act(() => void vi.advanceTimersByTime(IDLE));
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(saver()).toBeNull();
+});
