@@ -271,7 +271,10 @@ it('a plot opened is hidden back, and after its list is chosen too', async () =>
   await user.click(button('Показать описание')!);
   expect(button('Показать описание')).toBeNull();
   await user.click(button('Скрыть')!);
-  await user.click(button('Показать')!);
+  // Кнопка та же, и фокус на ней остаётся: второй Enter показывает снова.
+  expect(button('Показать')).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(button('Скрыть')).toHaveFocus();
   expect(button('Показать описание')).toBeNull();
   const lists = within(win()).getByRole('group', { name: 'Список' });
   await user.click(within(lists).getByRole('button', { name: 'Смотрено' }));

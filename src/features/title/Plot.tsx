@@ -23,16 +23,13 @@ const words = (text: string, plate?: string) =>
     ),
   );
 
-/** Кнопка исчезает вместе с фокусом: его берёт открытый текст, и пульт идёт оттуда. */
-const takeFocus = (el: HTMLElement) => {
-  if (focusLost()) el.focus({ preventScroll: true });
+/** Нажатые плашки исчезают вместе с фокусом: его берёт открытый текст, и пульт идёт оттуда. */
+const takeFocus = (el: HTMLElement | null) => {
+  if (focusLost()) el?.focus({ preventScroll: true });
 };
 
 const PLATE =
   'relative before:absolute before:inset-x-0 before:bottom-[0.18em] before:h-[0.8em] before:rounded-sm before:bg-current';
-
-/** Столько строк видно, пока текст не развернули. */
-const ROWS = 5;
 
 /**
  * Сюжет закрашен, чтобы не выдать лишнего; нажатие на плашки или «Показать» открывает его целиком,
@@ -58,68 +55,61 @@ export function Plot(props: {
   const known = status === 'liked' || status === 'watched';
   const [seen, setSeen] = useState(known);
   if (known && !seen) setSeen(true);
-  // Больше ли пяти строк, знает только браузер: на телефоне строка вдвое короче.
+  // Поместился ли текст, знает только браузер: на телефоне строка вдвое короче. Меряем до первого
+  // кадра (`useColumns`), иначе слово под текстом менялось бы на глазах.
   const [long, setLong] = useState(false);
-  const measure = (el: HTMLElement) => {
-    if (typeof ResizeObserver === 'undefined') return;
-    const size = new ResizeObserver(() => {
-      const row = parseFloat(getComputedStyle(el).lineHeight);
-      setLong(el.scrollHeight > (ROWS + 0.5) * row);
-    });
+  const measure = (el: HTMLElement | null) => {
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const read = () => setLong(el.scrollHeight > el.clientHeight);
+    read();
+    const size = new ResizeObserver(read);
     size.observe(el);
     return () => size.disconnect();
   };
+  const covered = !(open ?? seen);
+  // Видно всё — «Скрыть», только начало — «Показать всё»: просто «Показать» — у закрашенного.
+  const whole = !covered && (open || !long);
   const lines = open ? 'block' : 'line-clamp-5';
-  if (open ?? seen) {
-    // Видно всё — «Скрыть», только начало — «Показать всё»: просто «Показать» — у закрашенного.
-    const whole = open || !long;
-    return (
-      <>
-        {/* Сюжет, видный сразу, фокуса не берёт: пульт начинает с названия. */}
+  return (
+    // Плашки и «Показать» — одно: куда ни наведи и ни нажми, отвечают оба. Обёртка и кнопка те же
+    // и у открытого: фокус остаётся на кнопке.
+    <div className={covered ? 'group' : undefined}>
+      {covered ? (
+        <button
+          type="button"
+          aria-label={`Показать описание${props.season ? `, ${props.season} сезон` : ''}`}
+          onClick={() => setOpen(true)}
+          className="-m-2 block rounded-lg p-2 text-left select-none"
+        >
+          {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. Цвет один
+              на всех, у текста целиком, плашки берут его себе: плавно меняется он, а не каждая. От
+              `scale` слова съехали бы. */}
+          <span
+            className={cx(
+              'text-mauve-800 [-webkit-text-fill-color:transparent] group-hover:text-mauve-700 group-active:text-mauve-800 pointer-coarse:group-active:text-mauve-700 motion-safe:transition-colors',
+              lines,
+            )}
+          >
+            {words(text, PLATE)}
+          </span>
+        </button>
+      ) : (
+        // Сюжет, видный сразу, фокуса не берёт: пульт начинает с названия.
         <p
-          ref={(el) => {
-            if (!el) return;
-            if (open) takeFocus(el);
-            return measure(el);
-          }}
+          ref={open ? takeFocus : measure}
           tabIndex={-1}
           className={cx('outline-none', lines)}
         >
           {words(text)}
         </p>
-        <FoldRow
-          open={whole}
-          more="Показать всё"
-          less="Скрыть"
-          quiet
-          onClick={() => setOpen(!whole)}
-        />
-      </>
-    );
-  }
-  const show = () => setOpen(true);
-  return (
-    // Плашки и «Показать» — одно: куда ни наведи и ни нажми, отвечают оба.
-    <div className="group">
-      <button
-        type="button"
-        aria-label={`Показать описание${props.season ? `, ${props.season} сезон` : ''}`}
-        onClick={show}
-        className="-m-2 block rounded-lg p-2 text-left select-none"
-      >
-        {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. Цвет один на
-            всех, у текста целиком, плашки берут его себе: плавно меняется он, а не каждая. От
-            `scale` слова съехали бы. */}
-        <span
-          className={cx(
-            'text-mauve-800 [-webkit-text-fill-color:transparent] group-hover:text-mauve-700 group-active:text-mauve-800 pointer-coarse:group-active:text-mauve-700 motion-safe:transition-colors',
-            lines,
-          )}
-        >
-          {words(text, PLATE)}
-        </span>
-      </button>
-      <FoldRow open={false} more="Показать" quiet onClick={show} />
+      )}
+      <FoldRow
+        open={whole}
+        more={covered ? 'Показать' : 'Показать всё'}
+        less="Скрыть"
+        quiet
+        onClick={() => setOpen(!whole)}
+      />
     </div>
   );
 }
