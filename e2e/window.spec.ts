@@ -97,7 +97,7 @@ test("a film's page: a list, a tag, a person with awards, «Назад» twice",
   await expect(page).toHaveURL(/\/kinoteka\/liked$/);
 });
 
-test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of two on a phone), «Все» shows the rest', async ({
+test('the cast: up to 7 in a row, 120 px at least, two rows of them, «Все» shows the rest; on a phone one row to swipe', async ({
   page,
 }) => {
   test.skip(!wide(page), 'the test sets the widths itself');
@@ -106,8 +106,7 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
   await expect(faces).not.toHaveCount(0);
   // Ширина экрана, лиц в ряду, рядов.
   for (const [width, row, rows] of [
-    [390, 2, 3],
-    [600, 4, 2],
+    [700, 5, 2],
     [1024, 5, 2],
     [1150, 6, 2],
     [1280, 7, 2],
@@ -123,15 +122,25 @@ test('the cast: up to 7 in a row, 120 px at least, two rows of them (three of tw
     expect(new Set(boxes.map((b) => b.top)).size, `${width} px`).toBe(rows);
     for (const b of boxes) expect(b.width).toBeGreaterThanOrEqual(120);
   }
-  // На 1280 px помещаются все 14: кнопки нет. На телефоне «Все 14» показывает остальных, а
-  // «Свернуть» снова их прячет.
+  // На 1280 px помещаются все 14: кнопки нет. Уже «Все 14» показывает остальных, а «Свернуть»
+  // снова их прячет.
   const all = win.getByRole('button', { name: 'Все 14' });
   await expect(all).toBeHidden();
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 700, height: 800 });
   await all.click();
   await expect(faces).toHaveCount(14);
   await win.getByRole('button', { name: 'Свернуть' }).click();
-  await expect(faces).toHaveCount(6);
+  await expect(faces).toHaveCount(10);
+  // На телефоне все в одном ряду, и последний за его краем.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(faces).toHaveCount(14);
+  await expect(all).toBeHidden();
+  const [first, last] = await Promise.all([
+    faces.first().boundingBox(),
+    faces.last().boundingBox(),
+  ]);
+  expect(last!.y).toBe(first!.y);
+  expect(last!.x).toBeGreaterThan(390);
 });
 
 test('on a computer the page stands right of the left column, which still works', async ({

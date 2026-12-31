@@ -1,9 +1,11 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { KIND_FILTERS } from '../../shared/domain/labels';
 import { readFind } from '../../shared/domain/place';
 import type { Item, KindFilter } from '../../shared/domain/types';
+import { useHeldAt } from '../../shared/owned';
 import type { Search } from '../../shared/search';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
@@ -17,6 +19,8 @@ import { CardRow } from './Shelf';
 
 /** Одну букву TMDB не спрашивают, а своих на неё нет: без слов страница была бы пустой. */
 const ONE_LETTER = 'Напишите ещё букву';
+
+const NONE: readonly Item[] = [];
 
 /** Своих в свёрнутом ряду — как на полке главной. */
 const ROW = 5;
@@ -89,7 +93,16 @@ export function SearchResults(props: {
   all: boolean;
 }) {
   const { search, kind } = props;
-  const { query, current, own, people } = search;
+  const { query, current, people } = search;
+  // Раздел своих стоит, только если они были, когда выдачу открыли: сохранённое с карточки ниже
+  // вставило бы его сверху, и сетка ушла бы из-под пальца. Каталог пришёл с GitHub позже
+  // страницы — смотрим заново.
+  const { firstIds } = useCatalog();
+  const had = useHeldAt(
+    `${kind} ${Boolean(firstIds)} ${query}`,
+    () => search.own.length > 0,
+  );
+  const own = had ? search.own : NONE;
   const found = useCards(search.found, { status: true }).cards;
 
   // TMDB ответил, и записей у него нет.
@@ -162,7 +175,7 @@ export function SearchResults(props: {
       {people.length > 0 && (
         <SearchBlock title="Люди" stale={search.stale}>
           {/* Другой первый — другие люди: их ряд снова свёрнут. */}
-          <PeopleGrid key={people[0]?.id} people={people} row />
+          <PeopleGrid key={people[0]?.id} people={people} row="found-people" />
         </SearchBlock>
       )}
       {tmdb}

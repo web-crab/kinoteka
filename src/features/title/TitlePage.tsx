@@ -452,7 +452,7 @@ export function TitlePage(props: {
                   <span className="text-mauve-400">{castOf} сезон</span>
                 )}
               </h2>
-              <PeopleGrid people={shown.cast} fold="cast" />
+              <PeopleGrid people={shown.cast} row="cast" fold="cast" />
             </section>
           )}
           {ready && <Similar key={itemId} data={data} />}

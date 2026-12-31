@@ -188,7 +188,7 @@ test('what stays on the page keeps its scroll: another order of the filmography,
   expect(await pageScroll(page)).toBe(found);
 });
 
-// Над выдачей появляется «В коллекции»: карточка не должна уйти из-под пальца.
+// «В коллекции» над выдачей не вставляется: карточка не должна уйти из-под пальца.
 test('a title saved from the scrolled search stays where it was', async ({
   page,
 }) => {
@@ -204,9 +204,7 @@ test('a title saved from the scrolled search stays where it was', async ({
   const top = async () => (await link.boundingBox())!.y;
   const before = await top();
   await save.dispatchEvent('click');
-  await expect(
-    page.getByRole('region', { name: 'В коллекции' }),
-  ).toBeAttached();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => new Promise(requestAnimationFrame));
   expect(Math.abs((await top()) - before)).toBeLessThan(3);
 });

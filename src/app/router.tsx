@@ -336,12 +336,13 @@ export function createAppRouter(services: Services, history?: RouterHistory) {
     defaultPreloadStaleTime: 0,
     // Новая страница начинается сверху, «Назад» — на том месте, где её оставили.
     scrollRestoration: true,
-    // Так же и ряды: под новым запросом близкое, а у нового человека главная награда остались
-    // бы за краем.
+    // Так же и ряды: под новым запросом близкое, у нового человека главная награда, а у нового
+    // фильма главные роли остались бы за краем.
     scrollToTopSelectors: [
       'found-own',
       'found-people',
       'person-awards',
+      'cast',
       'kind-person',
     ].map((id) => `[data-scroll-restoration-id=${id}]:not(.kept-under *)`),
     defaultNotFoundComponent: NotFound,

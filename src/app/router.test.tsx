@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { fix } from '../shared/domain/catalog';
@@ -190,6 +196,26 @@ describe('the pages of a film and of a person', () => {
     expect(at(router)).toEqual({ path: '/later', search: {}, step: 2 });
     back(router);
     expect(await page('Матрица')).toBeVisible();
+  });
+
+  it('the cast scrolled sideways starts from its first at another film', async () => {
+    const { router } = await renderApp({ path: '/movie/603' });
+    const row = async () =>
+      (await screen.findByRole('region', { name: 'В ролях' })).querySelector(
+        '[data-scroll-restoration-id]',
+      )!;
+    const open = (path: string) =>
+      act(() => router.navigate({ to: path, resetScroll: true }));
+    // Ответ о фильме уже есть: его ряд стоит сразу.
+    await row();
+    await open('/tv/1399');
+    await page('Игра престолов');
+    const swiped = await row();
+    swiped.scrollLeft = 300;
+    fireEvent.scroll(swiped);
+    await open('/movie/603');
+    await page('Матрица');
+    expect((await row()).scrollLeft).toBe(0);
   });
 
   it('a person keeps the order and the tab in the address, without a step of history', async () => {

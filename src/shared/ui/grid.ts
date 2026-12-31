@@ -40,7 +40,7 @@ const WIDER =
 const SMALL = `grid gap-x-2.5 gap-y-5 @min-[444px]:gap-x-3 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 ${WIDER}`;
 
 /**
- * Сетка людей (состав, люди из поиска): карточка не уже 120 px, до семи в ряд, зазоры —
+ * Сетка людей: карточка не уже 120 px, до семи в ряд, зазоры —
  * как у `GRID`, до 16 px:
  *   ширина < 380 2 столбца, 380 3, 516 4, 664 5, 800 6, 936 7
  */
@@ -54,8 +54,8 @@ export const SCROLL_ROW =
   '-mx-4 -my-1.5 flex scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-width:none] @min-[444px]:gap-3 [&::-webkit-scrollbar]:hidden';
 
 /**
- * Люди из поиска одним рядом. Пока страница уже 608 px, ряд листается вбок и край следующей
- * карточки говорит, что он продолжается; шире — первый ряд `PEOPLE` с «Все N». Столбцы названы
+ * Актёры и люди из поиска. Пока страница уже 608 px, это один ряд: он листается вбок, и край
+ * следующей карточки говорит, что он продолжается; шире — `PEOPLE` с «Все N». Столбцы названы
  * только там: без них `useColumns` отвечает 0, и показаны все.
  */
 export const PEOPLE_ROW = `${SCROLL_ROW} relative *:w-[26%] *:flex-none @min-[444px]:*:w-[20%] @min-[608px]:m-0 @min-[608px]:grid @min-[608px]:grid-cols-4 @min-[608px]:gap-x-4 @min-[608px]:gap-y-6 @min-[608px]:overflow-visible @min-[608px]:p-0 @min-[608px]:*:w-auto ${WIDER}`;

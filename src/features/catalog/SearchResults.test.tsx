@@ -87,3 +87,19 @@ it('the type menu marks the chosen type with all own titles unfolded too', async
     'Фильмы',
   );
 });
+
+it('«В коллекции» does not push the results down when the first own title is saved from them', async () => {
+  const { user } = await renderApp();
+  const own = () => screen.queryByRole('region', { name: 'В коллекции' });
+  await user.type(searchbox(), 'перезагрузка');
+  const later = await within(region('В каталоге')).findByRole('button', {
+    name: 'Напотом: Матрица: Перезагрузка',
+  });
+  expect(own()).toBeNull();
+  await user.click(later);
+  expect(later).toHaveAttribute('aria-pressed', 'true');
+  expect(own()).toBeNull();
+  // Другой запрос — другая выдача: сохранённое стоит своим.
+  await user.type(searchbox(), '{Backspace}');
+  expect(own()).toBeVisible();
+});

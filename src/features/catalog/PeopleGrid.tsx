@@ -8,15 +8,18 @@ import { PEOPLE, PEOPLE_ROW } from '../../shared/ui/grid';
 import { PersonCard } from './PersonCard';
 
 /**
- * Люди карточками в своей сетке: два ряда, на телефоне три по двое (состав фильма), или один
- * (люди, найденные поиском), который на узкой странице листается вбок со всеми. «Все N» под ними
- * показывает остальных, если кто-то не поместился, «Свернуть» убирает их обратно.
+ * Люди карточками в своей сетке: два ряда, на телефоне три по двое (создатели) или один, который
+ * листается вбок со всеми (`row`: актёры и люди из поиска). «Все N» под ними показывает остальных,
+ * если кто-то не поместился, «Свернуть» убирает их обратно.
  */
 export function PeopleGrid(props: {
   people: readonly PersonRef[];
-  /** Только один ряд (люди в поиске, над его фильмами). */
-  row?: boolean;
-  /** Страница фильма: имя места, где помнить «Все N» ({@link useFold}). */
+  /** На телефоне — один ряд, который листается вбок; по этому имени роутер помнит его место. */
+  row?: string;
+  /**
+   * Страница фильма: имя места, где помнить «Все N» ({@link useFold}). Рядов там два и у `row`;
+   * без имени (поиск, люди над фильмами) — один.
+   */
   fold?: string;
 }) {
   const cards = usePersonCards(props.people);
@@ -25,14 +28,14 @@ export function PeopleGrid(props: {
   const id = useId();
   // Все, пока сетка не измерена, и в ряду, который листается: столбцов у него нет.
   let rows = cards.length;
-  if (columns) rows = props.row ? columns : Math.max(2 * columns, 6);
+  if (columns) rows = props.fold ? Math.max(2 * columns, 6) : columns;
   const shown = all ? cards : cards.slice(0, rows);
   return (
     <>
       <div
         ref={grid}
         id={id}
-        data-scroll-restoration-id={props.row ? 'found-people' : undefined}
+        data-scroll-restoration-id={props.row}
         className={props.row ? PEOPLE_ROW : PEOPLE}
       >
         {shown.map(({ person, awards }) => (
