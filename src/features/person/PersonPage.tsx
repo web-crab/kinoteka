@@ -43,14 +43,13 @@ const HEADER = cx(
 
 /**
  * Полоса прокрутки ленты: тонкая, без дорожки, под курсором светлее. Второй ряд — для Safari, где
- * первого ещё нет; остальные браузеры, увидев первый, его не читают. На экране обычной плотности,
- * как у телевизора (1 и 1,25), первый снят: полоса там стоит всегда, и по нему Chrome рисует её
- * системной, а по второму — тонкой и круглой. Ноутбуку (2) второй ряд нельзя: полоса, которую
- * система прячет, встала бы насовсем.
+ * первого ещё нет; остальные браузеры, увидев первый, его не читают. На телевизоре первый снят:
+ * полоса там стоит всегда, и по нему она системная, а по второму — тонкая и круглая. Компьютеру
+ * второй нельзя: полоса, которую система прячет, встала бы насовсем.
  */
 const AWARDS_BAR = cx(
   'scrollbar-thin scrollbar-thumb-mauve-700 scrollbar-track-transparent hover:scrollbar-thumb-mauve-400',
-  'supports-[selector(::-webkit-scrollbar)]:[@media(max-resolution:1.5dppx)]:[scrollbar-color:auto]! supports-[selector(::-webkit-scrollbar)]:[@media(max-resolution:1.5dppx)]:[scrollbar-width:auto]!',
+  'on-tv:[scrollbar-color:auto] on-tv:[scrollbar-width:auto]',
   '[&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-mauve-700 hover:[&::-webkit-scrollbar-thumb]:bg-mauve-400',
 );
 
