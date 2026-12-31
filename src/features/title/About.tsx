@@ -1,6 +1,6 @@
 import type { Status } from '../../shared/domain/types';
 import { Part } from './Part';
-import { Plot, type Brief } from './Plot';
+import { Plot } from './Plot';
 
 /**
  * «О чём»: описание под шапкой. Нет никакого, ни русского, ни английского, — так и сказано: у
@@ -12,8 +12,8 @@ export function About(props: {
   status: Status | undefined;
   /** Описание этого сезона, а не всего сериала. */
   season?: number;
-  /** Длинное — столькими строками и «Показать»: сериал и его сезон, под ними ещё вся страница. */
-  brief?: Brief;
+  /** Не больше пяти строк и «Показать»; иначе — весь текст без кнопки. */
+  brief: boolean;
 }) {
   const { text, status, season, brief } = props;
   return (

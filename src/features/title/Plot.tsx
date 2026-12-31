@@ -5,12 +5,6 @@ import { cx } from '../../shared/lib/cx';
 import { focusLost } from '../../shared/lib/useFocusBack';
 import { FoldRow } from '../../shared/ui/FoldButton';
 
-/** Сколько строк показывает `brief`: три, а рядом с высоким столбцом наград — восемь. */
-export type Brief = 3 | 8;
-const CLAMP = { 3: 'line-clamp-3', 8: 'line-clamp-8' };
-/** Знаков в строке с запасом: в строке компьютера их до 67. Длиннее — показано начало. */
-const LINE = 80;
-
 /** Слова и пробелы между ними. После дефиса строка переносится, поэтому «из-за» — два куска. */
 const pieces = (text: string) => text.match(/\s+|[^\s-]*-+|[^\s-]+/g) ?? [];
 
@@ -30,8 +24,8 @@ const words = (text: string, plate?: string) =>
   );
 
 /** Кнопка исчезает вместе с фокусом: его берёт открытый текст, и пульт идёт оттуда. */
-const takeFocus = (el: HTMLElement | null) => {
-  if (focusLost()) el?.focus({ preventScroll: true });
+const takeFocus = (el: HTMLElement) => {
+  if (focusLost()) el.focus({ preventScroll: true });
 };
 
 /** Под указателем и под пальцем меняется цвет, а не `scale`: слова съехали бы с плашек. */
@@ -44,8 +38,8 @@ const PLATE =
  * весь текст: обрезанный раздвигал бы страницу под пальцем. Обратно не прячет: иначе открытый
  * текст было бы не выделить. Другому тексту (сезон, соседний фильм) ставят свой `key`: он снова
  * спрятан. В «Топчике» и «Смотрено» сюжет уже известен и виден сразу; брошенное не досмотрели.
- * Под закрытым — тихое «Показать»: что плашки нажимаются, видно не всем. У длинного сериала закрыто
- * только начало, и оно открывает весь текст.
+ * Под закрытым — тихое «Показать»: что плашки нажимаются, видно не всем. У `brief` видны пять строк,
+ * и оно открывает весь текст.
  */
 export function Plot(props: {
   text: string;
@@ -53,10 +47,10 @@ export function Plot(props: {
   status: Status | undefined;
   /** Описание этого сезона, а не всего сериала. */
   season?: number;
-  /** Длинное — столькими строками и «Показать». */
-  brief?: Brief;
+  /** Не больше пяти строк и «Показать»; иначе — весь текст без кнопки. */
+  brief: boolean;
 }) {
-  const { text, status } = props;
+  const { text, status, brief } = props;
   // Спрятан, открыт или открыт целиком.
   const [stage, setStage] = useFold<'' | 'open' | 'full'>(
     props.season ? `plot-${props.season}` : 'plot',
@@ -71,13 +65,26 @@ export function Plot(props: {
   const shown = open || seen;
   // Место «Показать» остаётся и под открытым: иначе страница прыгнула бы под пальцем.
   const [hid] = useState(!known || open);
-  const { brief } = props;
-  const long = brief && text.length > brief * LINE;
-  const lines = long && !full ? CLAMP[brief] : 'block';
+  // Не поместился ли в пять строк, знает только браузер: на телефоне строка вдвое короче.
+  const [cut, setCut] = useState(false);
+  const measure = (el: HTMLElement) => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const size = new ResizeObserver(() =>
+      setCut(el.scrollHeight > el.clientHeight),
+    );
+    size.observe(el);
+    return () => size.disconnect();
+  };
+  const long = cut || full;
+  const lines = brief && !full ? 'line-clamp-5' : 'block';
   const plot = shown ? (
     // Сюжет, видный сразу, фокуса не берёт: пульт начинает с названия.
     <p
-      ref={open ? takeFocus : undefined}
+      ref={(el) => {
+        if (!el) return;
+        if (open) takeFocus(el);
+        return measure(el);
+      }}
       tabIndex={-1}
       className={cx('outline-none', lines)}
     >
@@ -91,11 +98,15 @@ export function Plot(props: {
       className="group -m-2 block rounded-lg p-2 text-left select-none"
     >
       {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. */}
-      <span className={cx('text-transparent', lines)}>
+      <span
+        ref={(el) => (el ? measure(el) : undefined)}
+        className={cx('text-transparent', lines)}
+      >
         {words(text, PLATE)}
       </span>
     </button>
   );
+  if (!brief) return plot;
   return (
     <>
       {plot}

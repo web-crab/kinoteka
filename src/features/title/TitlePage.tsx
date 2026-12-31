@@ -206,9 +206,10 @@ export function TitlePage(props: {
   const chosen = pickSeason(props.season, data?.seasons ?? []);
   const season = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
-  // Две премии рядом с описанием сериала выше трёх его строк вдвое: под ними была бы дыра.
+  // Одна премия не выше пяти строк описания, две бывают выше вдвое: тогда рядом весь текст. На
+  // телефоне они не рядом, а под ним.
   const wide = useWide();
-  const tall = wide && (card?.awards?.list.length ?? 0) > 1;
+  const brief = !wide || (card?.awards?.list.length ?? 0) < 2;
   // Чей состав на экране: у сезона своего может не быть, тогда стоит сериальный.
   const castOf = season?.cast.length ? season.n : undefined;
   const [passed, sentinel] = usePassed();
@@ -394,15 +395,11 @@ export function TitlePage(props: {
 
       {data && shown && base && card && (
         <div className={PAGE}>
-          {/* Описание, справа награды; у сериала описание коротко, под ним сезоны и описание
+          {/* Описание, справа награды; у сериала под ними сезоны и описание
               выбранного. Описание сериала стоит и с выбранным сезоном: исчезнув, оно сдвинуло
               бы сезоны под курсором. */}
           <div className={ABOUT}>
-            <About
-              text={data.overview}
-              status={mine?.status}
-              brief={data.seasons.length ? (tall ? 8 : 3) : undefined}
-            />
+            <About text={data.overview} status={mine?.status} brief={brief} />
             <AwardsPanel awards={card.awards} />
           </div>
           {data.seasons.length > 0 && (
@@ -419,7 +416,7 @@ export function TitlePage(props: {
               text={season.overview}
               status={mine?.status}
               season={season.n}
-              brief={3}
+              brief
             />
           )}
           <Stills media={media} id={id} stills={data.stills} />
