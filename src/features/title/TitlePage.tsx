@@ -23,7 +23,6 @@ import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
-import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { HomeButton } from '../../shared/ui/HomeButton';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
@@ -48,7 +47,7 @@ import { AwardsPanel } from './AwardsPanel';
 import { FollowSwitch } from './FollowSwitch';
 import { Neighbours } from './Neighbours';
 import { HeadPoster } from './HeadPoster';
-import { PART } from './Part';
+import { Part, PART } from './Part';
 import { ReviewsButton } from './Reviews';
 import { Schedule } from './Schedule';
 import { Seasons } from './Seasons';
@@ -99,10 +98,10 @@ function RezkaLink(props: { title: string }) {
   return href ? <OutLink href={href}>HDRezka</OutLink> : null;
 }
 
-/** Что знает только TMDB: до ответа место держат обычные слова. */
-const usual = (
-  media: Media,
-): Pick<TitleWindow, 'countries' | 'episode' | 'age'> => ({
+/** Что знает только TMDB: до ответа место держат обычные слова, а не ответил — их нет. */
+type Told = Pick<TitleWindow, 'countries' | 'episode' | 'age'>;
+const NOT_TOLD: Told = { countries: '', episode: '', age: '' };
+const usual = (media: Media): Told => ({
   countries: 'США',
   episode: media === 'tv' ? 'по 45 мин' : '',
   age: '16+',
@@ -119,12 +118,15 @@ function Facts(props: {
   base: Item;
   data: TitleWindow | undefined;
   card: Card;
+  /** Ответа не будет: слова видны, те, что знает карточка. */
+  failed: boolean;
 }) {
   const { base, data, card } = props;
-  const told = data ?? usual(base.media);
+  const told = data ?? (props.failed ? NOT_TOLD : usual(base.media));
   const orig = data?.item.orig || base.orig;
-  // Три куска: годы и страны; длина; жанры. На компьютере в ряд, на телефоне каждый
-  // своей строкой. Длина не разрывается. Типа здесь нет ни у кого:
+  // Три куска: годы и страны; длина; жанры. На телефоне каждый своей строкой, на
+  // компьютере — только жанры: в общем ряду они переносились или нет смотря по странам, и с
+  // ответом TMDB оценка прыгала. Длина не разрывается. Типа здесь нет ни у кого:
   // сериал видно по сезонам, фильм — по длине.
   const when = [card.years, told.countries].filter(Boolean).join(', ');
   const more = lengthText(card.more, card.facts.episodes, told.episode);
@@ -146,7 +148,8 @@ function Facts(props: {
           {age}
         </div>
       )}
-      <div className={WINDOW_FACTS}>
+      {/* Не шире тёмной части кадра: дальше жанры на белом снегу не прочесть (контраст 4,5). */}
+      <div className={cx(WINDOW_FACTS, 'lg:max-w-[30rem]')}>
         {(when || (!hasOrig && age)) && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             {when && <span>{when}</span>}
@@ -154,7 +157,7 @@ function Facts(props: {
           </div>
         )}
         {more && <div>{glued(more)}</div>}
-        {genres && <div>{genres}</div>}
+        {genres && <div className="lg:basis-full">{genres}</div>}
       </div>
     </>
   );
@@ -169,15 +172,15 @@ const ABOUT = cx(
 /**
  * Страница фильма или сериала. Постер и название есть сразу; сведения, списки и теги,
  * описание с наградами, кадры, создатели, части коллекции, актёры и похожее приходят
- * вместе с ответом TMDB, до него — скелет. Без ответа списки остаются: фильм всё равно можно
- * сохранить или убрать и вернуть.
+ * вместе с ответом TMDB, до него — скелет. Записи каталога списки и теги ответа не ждут, а без
+ * него они есть у любой: фильм всё равно можно сохранить или убрать и вернуть.
  */
 export function TitlePage(props: {
   media: Media;
   id: number;
   /** У сериала — сезон из адреса и как выбрать другой (null — никакой). */
   season?: number;
-  onSeason?: (n: number | null) => void;
+  onSeason: (n: number | null) => void;
 }) {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
@@ -203,15 +206,16 @@ export function TitlePage(props: {
   // Сезон из адреса, если он у сериала есть: когда придёт, его состав и сценаристы встают на
   // место сериальных, а описание — отдельно, под сезонами.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
-  const season = useSeason(id, chosen);
+  const { season, ...ofSeason } = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
-  // Чей состав на экране: у сезона своего может не быть, тогда стоит сериальный.
+  // Чей состав и чьи сценаристы на экране: у сезона своих может не быть, тогда сериальные.
   const castOf = season?.cast.length ? season.n : undefined;
+  const crewOf = season?.writers.length ? season.n : undefined;
   const [passed, sentinel] = usePassed();
   const backdrop =
     data?.backdrop && services.backend.imageUrl(data.backdrop, 'w1280');
-  // Телефон: место под кадр держим и до ответа, иначе шапка прыгнула бы вниз.
-  const framed = data ? Boolean(data.backdrop) : !trouble;
+  // Телефон: место под кадр держим и до ответа, и после сбоя, иначе шапка прыгнула бы.
+  const framed = !data || Boolean(data.backdrop);
   // Топ, в котором фильм нашла карточка: своего типа или соседнего, если IMDb считает его
   // иначе, чем TMDB (мультфильм или нет).
   const place =
@@ -282,7 +286,9 @@ export function TitlePage(props: {
     );
   }
   // Открыли по ссылке — до ответа не известно ничего.
-  const facts = base && card && <Facts base={base} data={data} card={card} />;
+  const facts = base && card && (
+    <Facts base={base} data={data} card={card} failed={Boolean(trouble)} />
+  );
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
@@ -350,21 +356,14 @@ export function TitlePage(props: {
                   FACTS_GAP,
                 )}
               >
-                {data ? (
+                {data || trouble ? (
                   facts
-                ) : trouble ? (
-                  <WindowTrouble
-                    trouble={trouble}
-                    missing="Подробностей не нашлось"
-                    late={late}
-                    onRetry={retry}
-                  />
                 ) : (
                   <FactsBlank className={FACTS_GAP}>{facts}</FactsBlank>
                 )}
                 {/* Оценка и место в топе — из памяти, их видно и без ответа TMDB. За ними —
-                    кнопки. */}
-                <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
+                    кнопки: высоту под них ряд держит заранее. */}
+                <div className="mt-1 flex tv:min-h-12 flex-wrap items-center gap-2 lg:mt-2">
                   <Score value={card?.rating} />
                   {place && <TopPlate top={place} />}
                   {data?.trailer && <TrailerButton media={media} id={id} />}
@@ -372,7 +371,8 @@ export function TitlePage(props: {
                   {data && base && <RezkaLink title={base.title} />}
                 </div>
               </div>
-              {lists && (data || trouble) && (
+              {/* Запись каталога (`was`) — сразу, новая ждёт от TMDB своего типа. */}
+              {lists && (was || data || trouble) && (
                 <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 lg:on-tv:mt-0 lg:on-tv:pt-6">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}
@@ -388,6 +388,19 @@ export function TitlePage(props: {
         </div>
       </div>
 
+      {/* Под шапкой, а не на месте сведений: сбой не сдвигает ни оценку, ни кнопки. */}
+      {trouble && (
+        <div className={PAGE}>
+          <div className={PART}>
+            <WindowTrouble
+              trouble={trouble}
+              missing="Подробностей не нашлось"
+              late={late}
+              onRetry={retry}
+            />
+          </div>
+        </div>
+      )}
       {data && shown && base && card && (
         <div className={PAGE}>
           {/* Описание, справа награды; у сериала под ними сезоны и описание
@@ -403,8 +416,18 @@ export function TitlePage(props: {
               days={data.dates.seasons}
               kind={base.kind}
               chosen={chosen}
-              onChoose={(n) => props.onSeason?.(n)}
+              onChoose={props.onSeason}
             />
+          )}
+          {ofSeason.trouble && (
+            <div className={PART}>
+              <WindowTrouble
+                trouble={ofSeason.trouble}
+                missing="О сезоне ничего не нашлось"
+                late="Сезон задерживается"
+                onRetry={ofSeason.retry}
+              />
+            </div>
           )}
           {season?.overview && (
             <About
@@ -415,10 +438,9 @@ export function TitlePage(props: {
           )}
           <Stills media={media} id={id} stills={data.stills} />
           {shown.crew.length > 0 && (
-            <section aria-label="Создатели" className="relative mt-8">
-              <h2 className={HEAD}>Создатели</h2>
+            <Part name="Создатели" season={crewOf}>
               <PeopleGrid people={shown.crew} fold="crew" />
-            </section>
+            </Part>
           )}
           <Schedule episodes={coming} />
           <CatalogGrid
@@ -428,18 +450,9 @@ export function TitlePage(props: {
             replace
           />
           {shown.cast.length > 0 && (
-            <section
-              aria-label={castOf ? `В ролях ${castOf} сезон` : 'В ролях'}
-              className="relative mt-8"
-            >
-              <h2 className={HEAD}>
-                В ролях
-                {castOf && (
-                  <span className="text-mauve-400">{castOf} сезон</span>
-                )}
-              </h2>
+            <Part name="В ролях" season={castOf}>
               <PeopleGrid people={shown.cast} row="cast" fold="cast" />
-            </section>
+            </Part>
           )}
           {ready && <Similar key={itemId} data={data} />}
         </div>

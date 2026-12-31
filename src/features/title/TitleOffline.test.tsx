@@ -48,3 +48,22 @@ it('«Ещё раз» asks TMDB again, and the focus goes to the name when the b
   expect(details.mock.calls.length).toBe(asked + 1);
   expect(main.getByRole('heading', { name: 'Матрица' })).toHaveFocus();
 });
+
+it("TMDB is slow: the title's lists and tags work before the answer, and stay after it is taken off", async () => {
+  const { services, backend } = createTestServices();
+  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockReturnValue(
+    new Promise(() => {}),
+  );
+  const user = userEvent.setup();
+  await renderAppWith(services, { path: '/movie/603' });
+  const main = within(screen.getByRole('main'));
+  const liked = main.getByRole('button', { name: 'Топчик' });
+  expect(main.getByTestId('facts-skeleton')).toBeInTheDocument();
+  expect(main.getByRole('button', { name: 'Тег' })).toBeVisible();
+  await user.click(liked);
+  expect(liked).toHaveAttribute('aria-pressed', 'false');
+  await user.click(main.getByRole('button', { name: 'Напотом' }));
+  expect(
+    services.catalog.get().catalog.items.find((i) => i.id === 'movie:603'),
+  ).toMatchObject({ status: 'later' });
+});

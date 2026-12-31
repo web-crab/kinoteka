@@ -136,8 +136,12 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const switchable = Boolean(
     mine?.follow !== undefined ||
     (followed && !over) ||
-    // Идущий сериал: следующий сезон TMDB заведёт позже, подписаться можно уже сейчас.
-    (media === 'tv' && news.status && !closed(news.status)) ||
+    // Идущий сериал: следующий сезон TMDB заведёт позже, подписаться можно уже сейчас. До ответа
+    // о нём говорит память: появившись, выключатель сдвинул бы теги.
+    (media === 'tv' &&
+      (data
+        ? news.status && !closed(news.status)
+        : card?.facts.ended === null)) ||
     news.next ||
     news.later ||
     news.unreleased,
@@ -171,13 +175,22 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 
 /**
  * Выбранный в окне сериала сезон: его описание и актёры. Пока он в пути, на экране прежний
- * сезон, а если его не было — сам сериал. null, пока сезон не выбран и если не пришёл.
+ * сезон, а если его не было — сам сериал. null, пока сезон не выбран и если не пришёл: почему,
+ * говорит `trouble`.
  */
 export function useSeason(
   id: number,
-  season: number | null,
-): ChosenSeason | null {
-  return useSeasonWindow(id, season).data ?? null;
+  n: number | null,
+): { season: ChosenSeason | null; trouble: Error | null; retry(): void } {
+  const answer = useSeasonWindow(id, n);
+  const { data, refetch } = answer;
+  const trouble = troubleOf(answer);
+  return {
+    // Сбойный просят ещё раз, и Query снова даёт прежний: он вернулся бы на миг.
+    season: trouble ? null : (data ?? null),
+    trouble,
+    retry: () => void refetch(),
+  };
 }
 
 /** Кадры фильма для их просмотра: только ответ TMDB, без карточек. null — ответ в пути. */

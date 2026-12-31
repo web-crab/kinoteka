@@ -14,12 +14,12 @@ import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useColumns } from '../../shared/lib/useColumns';
 import { useStills } from '../../shared/title';
-import { SECTION_HEAD as HEAD } from '../../shared/ui/Block';
 import { TAP } from '../../shared/ui/buttonClass';
 import { EASE_OUT, PLATE } from '../../shared/ui/plate';
 import { GRID, GRID_SIZES } from '../../shared/ui/grid';
 import { NO_PICTURE, TmdbImage } from '../../shared/ui/TmdbImage';
 import { CardFrame, PICTURE } from '../catalog/CardFrame';
+import { Part } from './Part';
 import { CloseButton, FADE_IN, Sheet } from './Sheet';
 import { usePull } from './usePull';
 import { FRAMES, type ViewerKind } from './viewerKinds';
@@ -84,8 +84,7 @@ export function Stills(props: {
       ...STAY,
     });
   return (
-    <section aria-label="Кадры" className="relative mt-8">
-      <h2 className={HEAD}>Кадры</h2>
+    <Part name="Кадры">
       <div ref={grid} className={GRID}>
         {stills.slice(0, row).map((path, i) => (
           <button
@@ -123,7 +122,7 @@ export function Stills(props: {
           </button>
         ))}
       </div>
-    </section>
+    </Part>
   );
 }
 

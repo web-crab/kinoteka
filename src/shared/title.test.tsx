@@ -7,8 +7,9 @@ import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { fix, setFollow, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
-import type { TmdbClient } from './tmdb/client';
+import { TmdbError, type TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
+import { isAsking } from './trouble';
 
 // Что с этим делает экран — в TitlePage.test.tsx (список, 404), «Похожие» — в
 // similar.test.tsx. Здесь — откуда окно берёт данные.
@@ -55,6 +56,25 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
   expect(result.current.trouble).toBeNull();
 });
 
+it('a part still ahead names its day instead of the year, and drops the name of the series', async () => {
+  const { services, wrapper } = setup();
+  const tmdb = services.backend.tmdb(services.config.get())!;
+  vi.spyOn(tmdb, 'collection').mockResolvedValue({
+    id: 2344,
+    name: 'Матрица',
+    parts: [
+      { id: 603, title: 'Матрица', release_date: '1999-03-30' },
+      { id: 9, title: 'Матрица: Завтра', release_date: '2999-12-17' },
+    ],
+  });
+  const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
+  await waitFor(() => expect(result.current.parts).toHaveLength(2));
+  expect(result.current.parts.map((c) => [c.part, c.line])).toEqual([
+    ['Матрица', '1999, 2 ч 16 мин'],
+    ['Завтра', '17 декабря 2999'],
+  ]);
+});
+
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {
   const { wrapper } = setup({}, false);
   const { result } = renderHook(() => useTitle('movie', 603, PASSED), {
@@ -99,6 +119,32 @@ it("an unknown title: TMDB's error text", async () => {
   );
 });
 
+it('asked again after a failure: the trouble stays till the answer comes', async () => {
+  const { services, wrapper } = setup({}, false);
+  const tmdb = services.backend.tmdb(services.config.get())!;
+  const answer = await tmdb.details('movie', 603);
+  const details = vi
+    .spyOn(tmdb, 'details')
+    .mockRejectedValue(new TmdbError(500, 'TMDB: ошибка 500'));
+  const { result } = renderHook(() => useTitle('movie', 603, PASSED), {
+    wrapper,
+  });
+  expect(result.current.trouble).toBeNull();
+  await waitFor(() => expect(result.current.trouble).not.toBeNull(), {
+    timeout: 5000,
+  });
+  const { promise, resolve } = Promise.withResolvers<typeof answer>();
+  const asked = details.mock.calls.length;
+  details.mockReturnValue(promise);
+  act(() => result.current.retry());
+  await act(() => new Promise((r) => setTimeout(r, 20)));
+  expect(details).toHaveBeenCalledTimes(asked + 1);
+  expect(isAsking(result.current.trouble)).toBe(true);
+  await act(async () => resolve(answer));
+  await waitFor(() => expect(result.current.data).toBeDefined());
+  expect(result.current.trouble).toBeNull();
+});
+
 it('a running series: the episodes ahead today; an ended one has none', async () => {
   const { wrapper } = setup();
   const running = renderHook(() => useTitle('tv', 100088), { wrapper });
@@ -138,7 +184,7 @@ function seasons(fail = false) {
 it('no season chosen: nothing is asked', () => {
   const { wrapper, asked } = seasons();
   const { result } = renderHook(() => useSeason(1399, null), { wrapper });
-  expect(result.current).toBeNull();
+  expect(result.current.season).toBeNull();
   expect(asked).not.toHaveBeenCalled();
 });
 
@@ -147,8 +193,8 @@ it('a chosen season: its plot and cast once they come, asked once', async () => 
   const { result, rerender } = renderHook(() => useSeason(1399, 1), {
     wrapper,
   });
-  expect(result.current).toBeNull();
-  await waitFor(() => expect(result.current?.cast).toHaveLength(19));
+  expect(result.current.season).toBeNull();
+  await waitFor(() => expect(result.current.season?.cast).toHaveLength(19));
   rerender();
   expect(asked).toHaveBeenCalledTimes(1);
 });
@@ -160,9 +206,9 @@ it("another season chosen before the first came: never the first one's cast", as
     initialProps: { n: 1 },
   });
   rerender({ n: 2 });
-  expect(result.current).toBeNull();
+  expect(result.current.season).toBeNull();
   await waitFor(() =>
-    expect(result.current).toEqual({
+    expect(result.current.season).toEqual({
       n: 2,
       overview: '',
       cast: [],
@@ -170,7 +216,27 @@ it("another season chosen before the first came: never the first one's cast", as
     }),
   );
   await act(() => new Promise((r) => setTimeout(r, 20)));
-  expect(result.current?.cast).toEqual([]);
+  expect(result.current.season?.cast).toEqual([]);
+});
+
+it('a failed season asked again: the one before it does not come back meanwhile', async () => {
+  const { services, wrapper } = setup();
+  const tmdb = services.backend.tmdb(services.config.get())!;
+  const { result, rerender } = renderHook(({ n }) => useSeason(1399, n), {
+    wrapper,
+    initialProps: { n: 1 },
+  });
+  await waitFor(() => expect(result.current.season?.n).toBe(1));
+  const asked = vi
+    .spyOn(tmdb, 'seasonWindow')
+    .mockRejectedValue(new TmdbError(404, 'TMDB: ошибка 404'));
+  rerender({ n: 2 });
+  await waitFor(() => expect(result.current.trouble).not.toBeNull());
+  asked.mockReturnValue(new Promise(() => {}));
+  act(() => result.current.retry());
+  await act(() => new Promise((r) => setTimeout(r, 20)));
+  expect(isAsking(result.current.trouble)).toBe(true);
+  expect(result.current.season).toBeNull();
 });
 
 it('a season that did not come is none', async () => {
@@ -178,7 +244,7 @@ it('a season that did not come is none', async () => {
   const { result } = renderHook(() => useSeason(1399, 1), { wrapper });
   await waitFor(() => expect(asked).toHaveBeenCalled());
   await act(() => new Promise((r) => setTimeout(r, 20)));
-  expect(result.current).toBeNull();
+  expect(result.current.season).toBeNull();
 });
 
 it('the news counted from the answer of the window, and whether the record is followed', async () => {

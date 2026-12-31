@@ -129,7 +129,12 @@ function Facts(props: { person: PersonWindow }) {
   const p = props.person;
   const born = bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman');
   return (
-    <div className={cx('break-words', WINDOW_FACTS)}>
+    <div
+      className={cx(
+        'break-words lg:max-w-[38rem] tv:max-w-[52rem]',
+        WINDOW_FACTS,
+      )}
+    >
       {/* Имя на родном языке, как оригинальное название фильма. */}
       {p.orig && (
         <div className="text-base font-medium lg:text-lg lg:leading-snug tv:text-xl">

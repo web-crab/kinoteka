@@ -98,7 +98,16 @@ it('a season with nothing of its own, and one that did not come: the series stay
   await waitFor(() => expect(failed.asked).toHaveBeenCalled());
   expect(await within(cast()).findByText(ONLY_SERIES)).toBeVisible();
   expect(within(cast()).queryByText(ONLY_SEASON)).toBeNull();
-  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('a season that did not come says so, and «Ещё раз» brings it', async () => {
+  const { user, asked } = await open('/tv/1399?season=1', true);
+  const again = await within(win()).findByRole('button', { name: 'Ещё раз' });
+  expect(within(win()).getByText('Сезон задерживается')).toBeVisible();
+  asked.mockRestore();
+  await user.click(again);
+  expect(await within(cast()).findByText(ONLY_SEASON)).toBeVisible();
+  expect(within(win()).queryByText('Сезон задерживается')).toBeNull();
 });
 
 it('a season the series has not: none is chosen, nothing is asked', async () => {
@@ -132,8 +141,8 @@ it('the arrow to a neighbour of the list drops the season', async () => {
     expect(router.state.location.search).toMatchObject({ season: 1 }),
   );
   const arrow =
-    screen.queryByRole('link', { name: 'Следующая в списке' }) ??
-    screen.getByRole('link', { name: 'Предыдущая в списке' });
+    screen.queryByRole('link', { name: /^Следующий (фильм|сериал)$/ }) ??
+    screen.getByRole('link', { name: /^Предыдущий (фильм|сериал)$/ });
   await user.click(arrow);
   await waitFor(() =>
     expect(router.state.location.pathname).not.toBe('/tv/94605'),

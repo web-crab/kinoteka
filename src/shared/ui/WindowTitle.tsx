@@ -6,10 +6,11 @@ import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
-import { isMissing } from '../trouble';
+import { isAsking, isMissing } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
 import { GRID } from './grid';
 import { TAP, WAY_OUT } from './buttonClass';
+import { SwapLabel } from './SwapLabel';
 import { titleSize } from './titleSize';
 
 /**
@@ -27,11 +28,11 @@ export const WINDOW_SIDE =
   'contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col';
 
 /**
- * Строка сведений под названием: на компьютере куски в ряд, на телефоне столбиком. Не шире
- * тёмной части кадра: на светлом снегу слов не прочесть.
+ * Строка сведений под названием: на компьютере куски в ряд, на телефоне столбиком. Ширину
+ * ставит страница.
  */
 export const WINDOW_FACTS =
-  'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:flex-row lg:flex-wrap lg:max-w-[38rem] lg:items-baseline lg:gap-x-5 lg:gap-y-1 lg:text-base tv:max-w-[52rem] tv:text-lg';
+  'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-5 lg:gap-y-1 lg:text-base tv:text-lg';
 
 /** Место постера или фото, пока их нет. */
 export function WindowBlank() {
@@ -93,9 +94,10 @@ export function WindowTrouble(props: {
   onRetry(): void;
 }) {
   const { trouble } = props;
-  // Снова не вышло: кнопка новая, и пульт остаётся на ней.
+  // Открыли страницу, а ответа нет: пульт начинает с кнопки.
   const retry = usePageFocus<HTMLButtonElement>();
   const missing = isMissing(trouble);
+  const asking = isAsking(trouble);
   const title = missing ? props.missing : props.late;
   const note = missing ? undefined : 'Проверьте интернет и попробуйте ещё раз';
   const wayOut = missing ? (
@@ -105,9 +107,12 @@ export function WindowTrouble(props: {
       ref={retry}
       type="button"
       className={WAY_OUT}
-      onClick={props.onRetry}
+      aria-busy={asking}
+      onClick={asking ? undefined : props.onRetry}
     >
-      Ещё раз
+      <SwapLabel other="Секунду…" swapped={asking}>
+        Ещё раз
+      </SwapLabel>
     </button>
   );
   if (props.picture) {
