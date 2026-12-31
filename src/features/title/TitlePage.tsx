@@ -443,18 +443,18 @@ export function TitlePage(props: {
             />
           )}
           <Stills media={media} id={id} stills={data.stills} />
-          {shown.crew.length > 0 && (
-            <Part name="Создатели" season={crewOf}>
-              <PeopleGrid people={shown.crew} fold="crew" />
-            </Part>
-          )}
-          <Schedule episodes={coming} />
           <CatalogGrid
             name="Все части"
             cards={parts}
             current={itemId}
             replace
           />
+          {shown.crew.length > 0 && (
+            <Part name="Создатели" season={crewOf}>
+              <PeopleGrid people={shown.crew} fold="crew" />
+            </Part>
+          )}
+          <Schedule episodes={coming} />
           {shown.cast.length > 0 && (
             <Part name="В ролях" season={castOf}>
               <PeopleGrid people={shown.cast} row="cast" fold="cast" />
