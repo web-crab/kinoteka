@@ -397,14 +397,12 @@ export function TitlePage(props: {
 
       {/* Под шапкой, а не на месте сведений: сбой не сдвигает ни оценку, ни кнопки. */}
       {trouble && (
-        <div className={PAGE}>
-          <div className={PART}>
-            <WindowTrouble
-              trouble={trouble}
-              missing="Подробностей не нашлось"
-              late={late}
-            />
-          </div>
+        <div className={cx(PAGE, PART)}>
+          <WindowTrouble
+            trouble={trouble}
+            missing="Подробностей не нашлось"
+            late={late}
+          />
         </div>
       )}
       {data && shown && base && card && (
