@@ -54,9 +54,9 @@ function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   const [frame, setFrame] = useState<Frame | null>(null);
   const item = order[at % order.length]!;
   const stills = useStills(item.media, item.tmdb);
-  const known = stills.length > 0;
+  const known = Boolean(stills?.length);
   // Первый кадр записи (лучший у TMDB); в каждый следующий раз — следующий.
-  if (known && frame?.n !== at) {
+  if (stills?.length && frame?.n !== at) {
     const seen = times.get(item.id) ?? 0;
     setFrame({ n: at, item, path: stills[seen % stills.length]! });
   }

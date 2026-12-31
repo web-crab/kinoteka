@@ -180,28 +180,35 @@ export function useSeason(
   return useSeasonWindow(id, season).data ?? null;
 }
 
-/** Кадры фильма для их просмотра: только ответ TMDB, без карточек. */
-export function useStills(media: Media, id: number): readonly string[] {
-  return useTitleWindow(media, id).data?.stills ?? NO_PICTURES;
+/** Кадры фильма для их просмотра: только ответ TMDB, без карточек. null — ответ в пути. */
+export function useStills(media: Media, id: number): readonly string[] | null {
+  const { data, isPending } = useTitleWindow(media, id);
+  return isPending ? null : (data?.stills ?? NO_PICTURES);
 }
 
 /**
  * Запись, чей постер открыт во весь экран: переданная шапкой, а по прямой ссылке — из каталога
- * или от TMDB. Главный постер у TMDB мог с тех пор смениться, поэтому он последний.
+ * или от TMDB. Главный постер у TMDB мог с тех пор смениться, поэтому он последний. null — ответ
+ * ещё в пути, undefined — его не будет.
  */
 export function usePosterItem(
   media: Media,
   id: number,
   passed?: Item,
-): Item | undefined {
+): Item | null | undefined {
   const { catalog } = useCatalog();
-  const { data } = useTitleWindow(media, id);
-  return passed ?? itemOf(catalog, `${media}:${id}`) ?? data?.item;
+  const { data, isPending } = useTitleWindow(media, id);
+  return (
+    passed ??
+    itemOf(catalog, `${media}:${id}`) ??
+    (isPending ? null : data?.item)
+  );
 }
 
-/** Номер трейлера на YouTube; '' — его нет или TMDB ещё не ответил. */
-export function useTrailer(media: Media, id: number): string {
-  return useTitleWindow(media, id).data?.trailer ?? '';
+/** Номер трейлера на YouTube; '' — его нет, null — ответ TMDB ещё в пути. */
+export function useTrailer(media: Media, id: number): string | null {
+  const { data, isPending } = useTitleWindow(media, id);
+  return isPending ? null : (data?.trailer ?? '');
 }
 
 /**

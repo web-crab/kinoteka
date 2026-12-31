@@ -18,3 +18,6 @@ export const PLATE = cx(
 
 /** Тень того, что поднято над страницей: меню, уведомление, тег под курсором. */
 export const RAISED = 'shadow-xl shadow-black/50';
+
+/** Кривая сайта (`--ease-out` в `index.css`) для `animate()`: переменных CSS он не понимает. */
+export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
