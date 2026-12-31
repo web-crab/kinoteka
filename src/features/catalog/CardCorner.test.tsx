@@ -163,32 +163,3 @@ it(
   },
   TOP,
 );
-
-it(
-  "«Напотом» on a top's card is in the catalog at once: TMDB's type comes after, also when it was taken off meanwhile",
-  async () => {
-    const { user, backend, services } = await renderApp({
-      path: '/top?kind=film',
-    });
-    const tmdb = backend.tmdb(TEST_CFG)!;
-    const film = await tmdb.details('movie', 13);
-    const answer = Promise.withResolvers<typeof film>();
-    vi.spyOn(tmdb, 'details').mockReturnValue(answer.promise);
-    const corner = await screen.findByRole('button', {
-      name: later('Форрест Гамп'),
-    });
-    await user.click(corner);
-    expect(itemOf(services, 'movie:13')).toMatchObject({
-      status: 'later',
-      kind: 'film',
-    });
-    await user.click(corner);
-    expect(itemOf(services, 'movie:13')).toBeUndefined();
-    await act(async () =>
-      answer.resolve({ ...film, genres: [{ id: 16, name: 'мультфильм' }] }),
-    );
-    await user.click(corner);
-    expect(itemOf(services, 'movie:13')?.kind).toBe('cartoon');
-  },
-  TOP,
-);

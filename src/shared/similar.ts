@@ -1,12 +1,11 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useServices } from '../app/context';
+import { useCatalog, useServices } from '../app/context';
 import { useCards } from './cards';
 import { toCard, type Card } from './domain/card';
 import { leadOf, similarOf, similarPool } from './domain/similar';
 import type { Media } from './domain/types';
 import { useMemory } from './memory/queries';
-import { useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import type { TmdbClient } from './tmdb/client';
 import { toSuggestion, type Suggestion } from './tmdb/map';
@@ -87,10 +86,7 @@ export interface SimilarList {
    * двадцатке нет ничего для баннера, а остальное в пути. Встав позже, он сдвинул бы карточки.
    */
   pending: boolean;
-  /** Остальное не пришло; пока спрашиваем ещё раз (`busy`) — тоже. */
-  failed: boolean;
-  busy: boolean;
-  retry(): void;
+  error: Error | null;
 }
 
 /**
@@ -107,10 +103,14 @@ export function useSimilarList(data: TitleWindow): SimilarList {
   const answer = useQuery(
     similarOptions(useTmdb(), item.media, item.tmdb, pages),
   );
-  const owned = useOwnedAt();
-  // Повтор начинается с чистого листа; что запрос падал, помнит счёт ошибок.
-  const failed = !answer.data && answer.errorUpdateCount > 0;
-  const { refetch } = answer;
+  // Страницу открыли раньше, чем каталог пришёл с GitHub: свои — и те, что пришли.
+  const now = useCatalog();
+  const [opened] = useState(() => ({
+    ids: now.catalog.items.map((i) => i.id),
+    pulled: !!now.firstIds,
+  }));
+  const came = opened.pulled ? [] : (now.firstIds ?? []);
+  const owned = new Set([...opened.ids, ...came]);
   const later = answer.data ?? [];
   // Каждая запись один раз: на соседних страницах TMDB повторяется.
   const suggested = new Map([...near, ...later].map((s) => [s.item.id, s]));
@@ -135,9 +135,7 @@ export function useSimilarList(data: TitleWindow): SimilarList {
   return {
     lead: lead && of ? { card: lead, backdrop: of.backdrop } : null,
     cards: rest,
-    pending: !ready || (!lead && answer.isLoading && !failed),
-    failed,
-    busy: answer.isFetching,
-    retry: () => void refetch(),
+    pending: !ready || (!lead && answer.isLoading),
+    error: answer.error,
   };
 }
