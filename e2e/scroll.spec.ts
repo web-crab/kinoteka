@@ -128,6 +128,27 @@ test("a film's page keeps its scroll: a title from «Похожие» at its bot
   await expect.poll(() => pageScroll(page)).toBe(scrolled);
 });
 
+test('a person opened by a link starts from the first award, «Назад» gives the place in them back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('person/2975');
+  await login(page);
+  const awards = page.getByRole('region', { name: 'Награды' }).locator('ul');
+  const left = () => awards.evaluate((row) => row.scrollLeft);
+  await awards.evaluate((row) => row.scrollTo(200, 0));
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(await left()).toBe(200);
+  await page.locator('a[href$="/movie/603"]:visible').first().click();
+  await page.getByRole('link', { name: /^Лоренс Фишбёрн/ }).click();
+  await expect(awards).toBeVisible();
+  await expect.poll(left).toBe(0);
+  await page.goBack();
+  await page.goBack();
+  await expect(awards).toBeVisible();
+  await expect.poll(left).toBe(200);
+});
+
 test('what stays on the page keeps its scroll: another order of the filmography, own titles unfolded in the search', async ({
   page,
 }) => {

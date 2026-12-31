@@ -62,6 +62,8 @@ export function ToastViewport(props: { sheetId?: string }) {
     onBlur: () => holdToast(false),
     // Гаснет вместе с текстом: без кнопки плашка сузилась бы на глазах.
     inert: !visible,
+    // Круг Tab в листе (`FocusScope`) `inert` не замечает и встал бы на погасшей кнопке.
+    tabIndex: visible ? undefined : -1,
     className: BUTTON,
   };
   return (

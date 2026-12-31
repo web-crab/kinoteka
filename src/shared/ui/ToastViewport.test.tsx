@@ -78,3 +78,18 @@ it('a toast waits while the pointer or focus is on its «Отменить»', ()
   act(() => vi.advanceTimersByTime(1));
   expect(status).toHaveAttribute('data-visible', 'false');
 });
+
+it('a faded toast leaves its button out of the way of Tab', () => {
+  vi.useFakeTimers();
+  const { services } = createTestServices();
+  render(
+    <ServicesProvider services={services}>
+      <ToastViewport />
+    </ServicesProvider>,
+  );
+  act(() => services.notify('Тег удалён', { undo: () => {} }));
+  const undo = screen.getByRole('button', { name: 'Отменить' });
+  expect(undo.tabIndex).toBe(0);
+  act(() => vi.advanceTimersByTime(UNDO_TOAST_MS));
+  expect(undo.tabIndex).toBe(-1);
+});
