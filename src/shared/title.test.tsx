@@ -9,7 +9,6 @@ import { fix, setFollow, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
 import { TmdbError, type TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
-import { isAsking } from './trouble';
 
 // Что с этим делает экран — в TitlePage.test.tsx (список, 404), «Похожие» — в
 // similar.test.tsx. Здесь — откуда окно берёт данные.
@@ -109,13 +108,11 @@ it("without a record from the card: nothing until TMDB's answer, then its record
   await waitFor(() => expect(result.current.base?.title).toBe('Матрица'));
 });
 
-it("an unknown title: TMDB's error text", async () => {
+it('an unknown title: TMDB has none such', async () => {
   const { wrapper } = setup();
   const { result } = renderHook(() => useTitle('tv', 5), { wrapper });
   await waitFor(() =>
-    expect(result.current.trouble).toMatchObject({
-      message: 'TMDB: ошибка 404',
-    }),
+    expect(result.current.trouble).toMatchObject({ missing: true }),
   );
 });
 
@@ -136,10 +133,10 @@ it('asked again after a failure: the trouble stays till the answer comes', async
   const { promise, resolve } = Promise.withResolvers<typeof answer>();
   const asked = details.mock.calls.length;
   details.mockReturnValue(promise);
-  act(() => result.current.retry());
+  act(() => result.current.trouble!.retry());
   await act(() => new Promise((r) => setTimeout(r, 20)));
   expect(details).toHaveBeenCalledTimes(asked + 1);
-  expect(isAsking(result.current.trouble)).toBe(true);
+  expect(result.current.trouble?.busy).toBe(true);
   await act(async () => resolve(answer));
   await waitFor(() => expect(result.current.data).toBeDefined());
   expect(result.current.trouble).toBeNull();
@@ -158,8 +155,8 @@ it('a running series: the episodes ahead today; an ended one has none', async ()
   expect(ended.result.current.coming).toEqual([]);
 });
 
-/** Сервисы, где каждый вызов `seasonWindow` сосчитан и падает, когда велено. */
-function seasons(fail = false) {
+/** Сервисы, где каждый вызов `seasonWindow` сосчитан. */
+function seasons() {
   const made = setup();
   const { backend } = made.services;
   const asked = vi.fn<(id: number, n: number) => void>();
@@ -171,9 +168,7 @@ function seasons(fail = false) {
       ...tmdb,
       seasonWindow: (id, n) => {
         asked(id, n);
-        return fail
-          ? Promise.reject(new Error('no network'))
-          : tmdb.seasonWindow(id, n);
+        return tmdb.seasonWindow(id, n);
       },
     };
     return client;
@@ -233,17 +228,9 @@ it('a failed season asked again: the one before it does not come back meanwhile'
   rerender({ n: 2 });
   await waitFor(() => expect(result.current.trouble).not.toBeNull());
   asked.mockReturnValue(new Promise(() => {}));
-  act(() => result.current.retry());
+  act(() => result.current.trouble!.retry());
   await act(() => new Promise((r) => setTimeout(r, 20)));
-  expect(isAsking(result.current.trouble)).toBe(true);
-  expect(result.current.season).toBeNull();
-});
-
-it('a season that did not come is none', async () => {
-  const { wrapper, asked } = seasons(true);
-  const { result } = renderHook(() => useSeason(1399, 1), { wrapper });
-  await waitFor(() => expect(asked).toHaveBeenCalled());
-  await act(() => new Promise((r) => setTimeout(r, 20)));
+  expect(result.current.trouble?.busy).toBe(true);
   expect(result.current.season).toBeNull();
 });
 

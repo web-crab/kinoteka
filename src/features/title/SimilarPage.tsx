@@ -129,11 +129,7 @@ function Similar(props: { page: Page; kind: Kind; data: TitleWindow }) {
  */
 export function SimilarPage(props: Page) {
   const passed = useLocation({ select: (l) => l.state.item });
-  const { base, data, trouble, retry } = useTitle(
-    props.media,
-    props.id,
-    passed,
-  );
+  const { base, data, trouble } = useTitle(props.media, props.id, passed);
   // Своего скелетона нет: прямую ссылку закрывает экран загрузки, пока данные в пути, а со
   // страницы фильма они уже здесь (решение пользователя 28.12.2026).
   let body: ReactNode = null;
@@ -143,7 +139,6 @@ export function SimilarPage(props: Page) {
         trouble={trouble}
         missing="Похожих не нашлось"
         late="Похожие задерживаются"
-        onRetry={retry}
       />
     );
   } else if (base && data) {

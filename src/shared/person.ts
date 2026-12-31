@@ -6,7 +6,7 @@ import { useMemory } from './memory/queries';
 import type { PersonRef } from './tmdb/map';
 import type { PersonWindow } from './tmdb/person';
 import { usePersonWindow } from './tmdb/windowQueries';
-import { troubleOf } from './trouble';
+import { troubleOf, type Trouble } from './trouble';
 
 /** Вкладка окна человека: профессия или «В коллекции». */
 export interface PersonTabView {
@@ -21,10 +21,8 @@ export interface PersonTabView {
 export interface Person {
   /** Ответ TMDB: нет, пока не пришёл или после ошибки. */
   person: PersonWindow | undefined;
-  /** Почему ответа нет и не будет; null — он есть или ещё в пути. */
-  trouble: Error | null;
-  /** Спросить TMDB ещё раз. */
-  retry(): void;
+  /** Почему ответа нет; null — он есть или ещё в пути. */
+  trouble: Trouble | null;
 }
 
 /** Ключ вкладки с работами из каталога. */
@@ -32,12 +30,7 @@ export const IN_CATALOG = 'catalog';
 
 export function usePerson(id: number): Person {
   const answer = usePersonWindow(id);
-  const { data: person, refetch } = answer;
-  return {
-    person,
-    trouble: troubleOf(answer),
-    retry: () => void refetch(),
-  };
+  return { person: answer.data, trouble: troubleOf(answer) };
 }
 
 /**

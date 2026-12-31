@@ -83,27 +83,22 @@ it('«Назад» with a season chosen leaves the page', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/dropped'));
 });
 
-it('a season with nothing of its own, and one that did not come: the series stays', async () => {
-  const empty = await open('/tv/1399?season=2');
+it('a season with nothing of its own: the series stays', async () => {
+  const { asked } = await open('/tv/1399?season=2');
   expect(await season(2)).toHaveAttribute('aria-pressed', 'true');
-  await waitFor(() => expect(empty.asked).toHaveBeenCalledWith(1399, 2));
+  await waitFor(() => expect(asked).toHaveBeenCalledWith(1399, 2));
   expect(await within(cast()).findByText(ONLY_SERIES)).toBeVisible();
   expect(
     within(win()).getByRole('region', { name: 'О чём' }),
   ).toHaveTextContent(/Вестероса/);
   expect(screen.queryByRole('alert')).toBeNull();
-  empty.unmount();
-
-  const failed = await open('/tv/1399?season=1', true);
-  await waitFor(() => expect(failed.asked).toHaveBeenCalled());
-  expect(await within(cast()).findByText(ONLY_SERIES)).toBeVisible();
-  expect(within(cast()).queryByText(ONLY_SEASON)).toBeNull();
 });
 
 it('a season that did not come says so, and «Ещё раз» brings it', async () => {
   const { user, asked } = await open('/tv/1399?season=1', true);
   const again = await within(win()).findByRole('button', { name: 'Ещё раз' });
   expect(within(win()).getByText('Сезон задерживается')).toBeVisible();
+  expect(within(cast()).getByText(ONLY_SERIES)).toBeVisible();
   asked.mockRestore();
   await user.click(again);
   expect(await within(cast()).findByText(ONLY_SEASON)).toBeVisible();
@@ -141,8 +136,8 @@ it('the arrow to a neighbour of the list drops the season', async () => {
     expect(router.state.location.search).toMatchObject({ season: 1 }),
   );
   const arrow =
-    screen.queryByRole('link', { name: /^Следующий (фильм|сериал)$/ }) ??
-    screen.getByRole('link', { name: /^Предыдущий (фильм|сериал)$/ });
+    screen.queryByRole('link', { name: 'Следующая в списке' }) ??
+    screen.getByRole('link', { name: 'Предыдущая в списке' });
   await user.click(arrow);
   await waitFor(() =>
     expect(router.state.location.pathname).not.toBe('/tv/94605'),

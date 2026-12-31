@@ -98,8 +98,10 @@ function RezkaLink(props: { title: string }) {
   return href ? <OutLink href={href}>HDRezka</OutLink> : null;
 }
 
-/** Что знает только TMDB: до ответа место держат обычные слова, а не ответил — их нет. */
-type Told = Pick<TitleWindow, 'countries' | 'episode' | 'age'>;
+/** Что знает только TMDB: пока не ответил, место держат обычные слова. */
+type Told = Pick<TitleWindow, 'countries' | 'episode' | 'age'> & {
+  item?: Item;
+};
 const NOT_TOLD: Told = { countries: '', episode: '', age: '' };
 const usual = (media: Media): Told => ({
   countries: 'США',
@@ -111,19 +113,13 @@ const usual = (media: Media): Told => ({
 const FACTS_GAP = 'gap-1.5 lg:gap-2.5';
 
 /**
- * Строки сведений. Пока TMDB не ответил, они невидимы и держат место под полосками: всё, кроме
- * `usual`, карточка уже знает, поэтому строк и переносов столько же, и оценка под ними стоит.
+ * Строки сведений. Пока TMDB не ответил, они невидимы и держат место: всё, кроме `usual`, карточка
+ * уже знает, поэтому строк и переносов столько же, и оценка под ними стоит. Поверх — полоски, а
+ * после сбоя — то, что знает карточка.
  */
-function Facts(props: {
-  base: Item;
-  data: TitleWindow | undefined;
-  card: Card;
-  /** Ответа не будет: слова видны, те, что знает карточка. */
-  failed: boolean;
-}) {
-  const { base, data, card } = props;
-  const told = data ?? (props.failed ? NOT_TOLD : usual(base.media));
-  const orig = data?.item.orig || base.orig;
+function Facts(props: { base: Item; card: Card; told: Told }) {
+  const { base, card, told } = props;
+  const orig = told.item?.orig || base.orig;
   // Три куска: годы и страны; длина; жанры. На телефоне каждый своей строкой, на
   // компьютере — только жанры: в общем ряду они переносились или нет смотря по странам, и с
   // ответом TMDB оценка прыгала. Длина не разрывается. Типа здесь нет ни у кого:
@@ -193,7 +189,6 @@ export function TitlePage(props: {
     card,
     data,
     trouble,
-    retry,
     parts,
     ready,
     coming,
@@ -206,7 +201,7 @@ export function TitlePage(props: {
   // Сезон из адреса, если он у сериала есть: когда придёт, его состав и сценаристы встают на
   // место сериальных, а описание — отдельно, под сезонами.
   const chosen = pickSeason(props.season, data?.seasons ?? []);
-  const { season, ...ofSeason } = useSeason(id, chosen);
+  const { season, trouble: noSeason } = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
   // Чей состав и чьи сценаристы на экране: у сезона своих может не быть, тогда сериальные.
   const castOf = season?.cast.length ? season.n : undefined;
@@ -262,7 +257,7 @@ export function TitlePage(props: {
     );
   }, [fresh, mine, newsDay, services]);
   // Записи не из каталога «Следить» кладёт её в «Напотом», с тем же типом, что и кнопка
-  // списка: выключатель у неё есть только с ответом TMDB, и тип уже его.
+  // списка: без ответа TMDB — с типом карточки.
   const follow = () => {
     if (!base) return;
     const on = !followed;
@@ -280,15 +275,13 @@ export function TitlePage(props: {
           missing={media === 'tv' ? 'Такого сериала нет' : 'Такого фильма нет'}
           late={late}
           picture={<BlankClapper />}
-          onRetry={retry}
         />
       </main>
     );
   }
   // Открыли по ссылке — до ответа не известно ничего.
-  const facts = base && card && (
-    <Facts base={base} data={data} card={card} failed={Boolean(trouble)} />
-  );
+  const facts = (told: Told) =>
+    base && card && <Facts base={base} card={card} told={told} />;
   const lists = base && pick && (
     <>
       <StatusRow value={mine?.status} onPick={pick} />
@@ -346,7 +339,7 @@ export function TitlePage(props: {
                 id="title-name"
                 title={base?.title}
                 end={<Neighbours id={itemId} list={list} />}
-                stage={`${Boolean(data)} ${switchable}`}
+                stage={`${Boolean(data)} ${switchable} ${Boolean(noSeason)}`}
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
                   быть фокус пульта или палец. */}
@@ -356,19 +349,34 @@ export function TitlePage(props: {
                   FACTS_GAP,
                 )}
               >
-                {data || trouble ? (
-                  facts
+                {data ? (
+                  facts(data)
+                ) : trouble ? (
+                  <div className="grid *:flex *:flex-col *:items-start *:[grid-area:1/1]">
+                    <div className={cx('invisible', FACTS_GAP)}>
+                      {facts(usual(media))}
+                    </div>
+                    <div className={FACTS_GAP}>{facts(NOT_TOLD)}</div>
+                  </div>
                 ) : (
-                  <FactsBlank className={FACTS_GAP}>{facts}</FactsBlank>
+                  <FactsBlank className={FACTS_GAP}>
+                    {facts(usual(media))}
+                  </FactsBlank>
                 )}
                 {/* Оценка и место в топе — из памяти, их видно и без ответа TMDB. За ними —
-                    кнопки: высоту под них ряд держит заранее. */}
-                <div className="mt-1 flex tv:min-h-12 flex-wrap items-center gap-2 lg:mt-2">
+                    кнопки: до ответа они невидимы и держат место, на телефоне это целые строки. */}
+                <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
                   <Score value={card?.rating} />
                   {place && <TopPlate top={place} />}
-                  {data?.trailer && <TrailerButton media={media} id={id} />}
-                  {data?.imdb && <ReviewsButton media={media} id={id} />}
-                  {data && base && <RezkaLink title={base.title} />}
+                  <div className={cx('contents', !data && 'invisible')}>
+                    {(!data || data.trailer) && (
+                      <TrailerButton media={media} id={id} />
+                    )}
+                    {(!data || data.imdb) && (
+                      <ReviewsButton media={media} id={id} />
+                    )}
+                    {base && <RezkaLink title={base.title} />}
+                  </div>
                 </div>
               </div>
               {/* Запись каталога (`was`) — сразу, новая ждёт от TMDB своего типа. */}
@@ -396,7 +404,6 @@ export function TitlePage(props: {
               trouble={trouble}
               missing="Подробностей не нашлось"
               late={late}
-              onRetry={retry}
             />
           </div>
         </div>
@@ -419,13 +426,12 @@ export function TitlePage(props: {
               onChoose={props.onSeason}
             />
           )}
-          {ofSeason.trouble && (
+          {noSeason && (
             <div className={PART}>
               <WindowTrouble
-                trouble={ofSeason.trouble}
+                trouble={noSeason}
                 missing="О сезоне ничего не нашлось"
                 late="Сезон задерживается"
-                onRetry={ofSeason.retry}
               />
             </div>
           )}

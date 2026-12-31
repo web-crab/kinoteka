@@ -25,7 +25,7 @@ import {
   useSeasonWindow,
   useTitleWindow,
 } from './tmdb/windowQueries';
-import { troubleOf } from './trouble';
+import { troubleOf, type Trouble } from './trouble';
 
 const NO_PICTURES: readonly string[] = [];
 const NO_EPISODES: readonly Episode[] = [];
@@ -47,10 +47,8 @@ export interface Title {
   card: Card | null;
   /** Ответ TMDB: нет, пока он не пришёл и после ошибки. */
   data: TitleWindow | undefined;
-  /** Почему его нет и не будет; null — он есть или ещё в пути. */
-  trouble: Error | null;
-  /** Спросить TMDB ещё раз. */
-  retry(): void;
+  /** Почему его нет; null — он есть или ещё в пути. */
+  trouble: Trouble | null;
   /** «Все части», названия без имени серии; у своих записей — их список. */
   parts: readonly Card[];
   /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
@@ -98,7 +96,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const { catalog } = useCatalog();
   const details = useTitleWindow(media, id);
   const trouble = troubleOf(details);
-  const { data, refetch } = details;
+  const { data } = details;
   const mine = itemOf(catalog, itemId);
   // Последняя запись каталога, пока она была в списке: по ней третье нажатие возвращает всё как
   // было (`returnToList`). Не было ни в одном — просто последняя.
@@ -153,7 +151,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     card,
     data,
     trouble,
-    retry: () => void refetch(),
     parts,
     ready,
     coming: data?.episodes.length
@@ -181,15 +178,13 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 export function useSeason(
   id: number,
   n: number | null,
-): { season: ChosenSeason | null; trouble: Error | null; retry(): void } {
+): { season: ChosenSeason | null; trouble: Trouble | null } {
   const answer = useSeasonWindow(id, n);
-  const { data, refetch } = answer;
   const trouble = troubleOf(answer);
   return {
     // Сбойный просят ещё раз, и Query снова даёт прежний: он вернулся бы на миг.
-    season: trouble ? null : (data ?? null),
+    season: trouble ? null : (answer.data ?? null),
     trouble,
-    retry: () => void refetch(),
   };
 }
 

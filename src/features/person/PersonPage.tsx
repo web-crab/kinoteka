@@ -210,7 +210,7 @@ function Photo(props: { person: Omit<PersonRef, 'sub'>; count: number }) {
  */
 export function PersonPage(props: PersonOnPage) {
   const { id, search } = props;
-  const { person: p, trouble, retry } = usePerson(id);
+  const { person: p, trouble } = usePerson(id);
   const passed = useHanded().person;
   // Имя и фото карточки, с которой открыли, есть сразу, до ответа TMDB: шапка не прыгает.
   const base = p ?? passed;
@@ -223,7 +223,6 @@ export function PersonPage(props: PersonOnPage) {
           missing={NO_PERSON}
           late={LATE}
           picture={<EmptyChair />}
-          onRetry={retry}
         />
       </main>
     );
@@ -261,7 +260,6 @@ export function PersonPage(props: PersonOnPage) {
                   trouble={trouble}
                   missing="Подробностей не нашлось"
                   late={LATE}
-                  onRetry={retry}
                 />
               ) : (
                 <FactsBlank className="gap-1.5 lg:gap-1" />

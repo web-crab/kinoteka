@@ -6,7 +6,7 @@ import { kindSearch } from '../domain/place';
 import type { KindFilter } from '../domain/types';
 import { cx } from '../lib/cx';
 import { usePageFocus } from '../lib/useFocusBack';
-import { isAsking, isMissing } from '../trouble';
+import type { Trouble } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
 import { GRID } from './grid';
 import { TAP, WAY_OUT } from './buttonClass';
@@ -84,33 +84,30 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
  * пришёл. Причину сбоя не говорит, как и у рецензий: она видна в запросах браузера.
  */
 export function WindowTrouble(props: {
-  trouble: Error;
+  trouble: Trouble;
   /** Заголовок, когда такого номера нет. */
   missing: string;
   /** Заголовок, когда ответ не пришёл: «Фильм задерживается». */
   late: string;
   /** Рисунок над словами, когда они вместо всей страницы. */
   picture?: ReactNode;
-  onRetry(): void;
 }) {
-  const { trouble } = props;
+  const { missing, busy, retry } = props.trouble;
   // Открыли страницу, а ответа нет: пульт начинает с кнопки.
-  const retry = usePageFocus<HTMLButtonElement>();
-  const missing = isMissing(trouble);
-  const asking = isAsking(trouble);
+  const button = usePageFocus<HTMLButtonElement>();
   const title = missing ? props.missing : props.late;
   const note = missing ? undefined : 'Проверьте интернет и попробуйте ещё раз';
   const wayOut = missing ? (
     <HomeLink />
   ) : (
     <button
-      ref={retry}
+      ref={button}
       type="button"
       className={WAY_OUT}
-      aria-busy={asking}
-      onClick={asking ? undefined : props.onRetry}
+      aria-busy={busy}
+      onClick={retry}
     >
-      <SwapLabel other="Секунду…" swapped={asking}>
+      <SwapLabel other="Секунду…" swapped={busy}>
         Ещё раз
       </SwapLabel>
     </button>
