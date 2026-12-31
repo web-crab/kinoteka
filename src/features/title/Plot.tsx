@@ -112,7 +112,7 @@ export function Plot(props: {
             55 % — на вид `mauve-800`, как у кнопок. */}
         <span
           className={cx(
-            'text-transparent opacity-55 group-hover:opacity-100 group-active:opacity-100 motion-safe:transition-opacity',
+            'text-transparent opacity-55 group-hover:opacity-100 group-active:opacity-70 pointer-coarse:group-active:opacity-100 motion-safe:transition-opacity',
             lines,
           )}
         >
