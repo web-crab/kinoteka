@@ -122,12 +122,9 @@ export function OrderMenu(
   );
 }
 
-/**
- * Ряд чипов на телефоне листается до самых краёв экрана; `py-1` и `-mt-1` — место под рамку фокуса,
- * `scroll-pr` — под «Сбросить»: тип и чип в фокусе из-под него выезжают.
- */
+/** Ряд чипов на телефоне листается до самых краёв экрана; `py-1` и `-mt-1` — место под рамку фокуса. */
 export const CHIPS_ROW =
-  '-mx-4 -mt-1 overflow-x-auto px-4 py-1 max-lg:scroll-pr-32 max-lg:scroll-pl-4 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:overflow-visible lg:p-0';
+  '-mx-4 -mt-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:mt-0 lg:overflow-visible lg:p-0';
 
 /** Просвет между чипами и карточками: у списков, похожего и человека один. */
 export const CHIPS_GAP = 'mb-3 lg:mb-4';

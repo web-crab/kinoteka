@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '../lib/cx';
 import { stepInRow } from '../lib/stepInRow';
-import { toFullSight } from '../lib/toFullSight';
 import { ACTION, COUNT } from './buttonClass';
 
 export interface TabItem {
@@ -37,7 +36,6 @@ export function Tabs(props: {
       role="tablist"
       aria-label={props.label}
       onKeyDown={(e) => stepInRow(e, '[role=tab]')}
-      onFocus={toFullSight}
       className={cx('inline-flex gap-5 sm:gap-6 tv:gap-8', props.className)}
     >
       {props.tabs.map((t) => (

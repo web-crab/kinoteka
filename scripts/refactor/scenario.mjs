@@ -14,8 +14,6 @@ const COUNTERS = readFileSync(
 );
 /** Телевизор и телефон пользователя. */
 const TV = {
-  userAgent:
-    'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.6834.207 Safari/537.36',
   viewport: { width: 1536, height: 856 },
   deviceScaleFactor: 1.25,
 };

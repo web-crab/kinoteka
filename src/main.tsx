@@ -11,10 +11,6 @@ import { createAppRouter } from './app/router';
 import { loadFiles } from './app/firstScreen';
 import { createServices } from './app/services';
 import { loadBackend } from './backend';
-import { isTv } from './shared/lib/isTv';
-
-// Для `on-tv:` в стилях.
-document.documentElement.toggleAttribute('data-tv', isTv(navigator.userAgent));
 
 // Без await на верхнем уровне: фейковый бэкенд (тестовые сборки) — кусок, который импортирует
 // из этого файла, и, загруженный, пока файл ещё выполняется, ждал бы его вечно.

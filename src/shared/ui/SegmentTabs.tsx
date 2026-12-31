@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cx } from '../lib/cx';
 import { stepInRow } from '../lib/stepInRow';
-import { toFullSight } from '../lib/toFullSight';
 import { COUNT, INK, SEGMENTS, segmentClass } from './buttonClass';
 import type { Tabs } from './Tabs';
 
@@ -34,7 +33,6 @@ function Segments(props: Props & { look: keyof typeof LOOKS }) {
       role="tablist"
       aria-label={props.label}
       onKeyDown={(e) => stepInRow(e, '[role=tab]')}
-      onFocus={toFullSight}
       className={cx('inline-flex flex-none', look.row, props.className)}
     >
       {props.tabs.map((t) => {

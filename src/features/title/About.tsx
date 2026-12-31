@@ -19,7 +19,7 @@ export function About(props: {
   return (
     <section
       aria-label={season ? `О чём ${season} сезон` : 'О чём'}
-      className="min-w-0 flex-1 lg:on-tv:flex-initial"
+      className="min-w-0 flex-1 min-[94rem]:flex-initial"
     >
       <h2 className={HEAD}>
         О чём

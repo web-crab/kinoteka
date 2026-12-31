@@ -369,7 +369,8 @@ export function TitlePage(props: {
                 </div>
               </div>
               {lists && (data || trouble) && (
-                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 lg:on-tv:mt-0 lg:on-tv:pt-6">
+                // От 1504 px, а не с `tv:`: у телевизора с масштабом 125 % экран — 1536.
+                <div className="relative col-span-full flex flex-col items-start gap-3 lg:mt-auto lg:gap-2 lg:pt-4 min-[94rem]:mt-0 min-[94rem]:pt-6">
                   {lists}
                   {/* Уехало вверх, за край: его сменяет липкая полоса. */}
                   <span

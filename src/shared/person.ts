@@ -1,6 +1,6 @@
 import { useCatalog } from '../app/context';
 import { personLaurels, type Awards, type PersonAward } from './domain/awards';
-import { itemOf } from './domain/catalog';
+import { bornText, type Born } from './domain/person';
 import type { Item } from './domain/types';
 import { useMemory } from './memory/queries';
 import type { PersonRef } from './tmdb/map';
@@ -17,41 +17,60 @@ export interface PersonTabView {
   works: readonly Item[];
 }
 
-/** Окно человека. */
+/** Всё, что показывает окно человека, кроме наград, готовое к показу. */
 export interface Person {
   /** Ответ TMDB: нет, пока не пришёл или после ошибки. */
   person: PersonWindow | undefined;
+  /**
+   * Имя и фото, которые показывает страница: из ответа TMDB, а до него — от карточки, с
+   * которой её открыли.
+   */
+  base: Omit<PersonRef, 'sub'> | undefined;
   /** Почему ответа нет и не будет; null — он есть или ещё в пути. */
   trouble: Error | null;
   /** Спросить TMDB ещё раз. */
   retry(): void;
+  /**
+   * Профессии по числу работ, после первой — «В коллекции», если в каталоге что-то есть: на
+   * телефоне последней она уходила за край ряда.
+   */
+  tabs: readonly PersonTabView[];
+  /** Даты и возраст; пустые — даты нет. */
+  born: Born;
 }
+
+const NO_TABS: readonly PersonTabView[] = [];
+const NO_BORN: Born = { dates: '', age: '' };
 
 /** Ключ вкладки с работами из каталога. */
 export const IN_CATALOG = 'catalog';
 
-export function usePerson(id: number): Person {
-  const answer = usePersonWindow(id);
-  const { data: person, refetch } = answer;
-  return {
-    person,
-    trouble: troubleOf(answer),
-    retry: () => void refetch(),
-  };
-}
-
 /**
- * Профессии по числу работ, после первой — «В коллекции», если в каталоге что-то есть: на телефоне
- * последней она уходила за край ряда. Работы становятся карточками там, где их рисуют
- * (`useCards`), по одной вкладке: у известного актёра их сотни.
+ * Окно человека. Работы становятся карточками там, где их рисуют (`useCards`), по одной
+ * вкладке: у известного актёра их сотни. `passed` — человек от карточки, с которой открыли.
  */
-export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
+export function usePerson(id: number, passed?: PersonRef): Person {
+  const answer = usePersonWindow(id);
+  const trouble = troubleOf(answer);
+  const { data: p, refetch } = answer;
+  const retry = () => void refetch();
   const { catalog } = useCatalog();
+  if (!p) {
+    return {
+      person: undefined,
+      base: passed?.id === id ? passed : undefined,
+      trouble,
+      retry,
+      tabs: NO_TABS,
+      born: NO_BORN,
+    };
+  }
+  const owned = new Set(catalog.items.map((i) => i.id));
   const works = new Map(
-    person.tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
+    p.tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
   );
-  const mine = [...works.values()].filter((w) => itemOf(catalog, w.id));
-  const tabs: PersonTabView[] = person.tabs.map((t) => ({
+  const mine = [...works.values()].filter((w) => owned.has(w.id));
+  const tabs: PersonTabView[] = p.tabs.map((t) => ({
     ...t,
     count: t.works.length,
   }));
@@ -64,7 +83,14 @@ export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
       works: mine,
     });
   }
-  return tabs;
+  return {
+    person: p,
+    base: p,
+    trouble,
+    retry,
+    tabs,
+    born: bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman'),
+  };
 }
 
 /** Награда человека и запись её работы из его титров: оттуда постер. */

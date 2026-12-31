@@ -13,12 +13,10 @@ import {
   orderOf,
   refineOf,
   type ListSearch,
-  withRefine,
 } from '../../shared/domain/place';
 import {
   chipGroups,
   isRefined,
-  NO_REFINE,
   refineCards,
   sortCards,
 } from '../../shared/domain/refine';
@@ -150,7 +148,7 @@ export function TopList({ search }: { search: ListSearch }) {
     // Ничего не осталось: снимает всё сразу, «Не видел» тоже.
     const whole = { ...search, unseen: undefined };
     body = isRefined(refine) ? (
-      <NothingFound search={withRefine(whole, NO_REFINE)} />
+      <NothingFound search={whole} />
     ) : (
       <EmptyScene
         picture={<BlankClapper />}
