@@ -125,21 +125,22 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   // Что из новостей касается записи: у «Смотрено» — только сезоны.
   const told = mine ? newsFor(mine, news) : news;
   const toldFiled = mine ? newsFor(mine, filed) : filed;
+  // Закончен ли сериал: undefined — не знаем. Пока окно не ответило, говорит файл, а нет в нём —
+  // память: выключатель не должен мелькнуть и исчезнуть или, появившись, сдвинуть теги.
+  const lastYear = data ? undefined : card?.facts.ended;
+  const ended = news.status
+    ? closed(news.status)
+    : lastYear === undefined
+      ? undefined
+      : lastYear !== null;
   // Законченный сериал без новостей: следить не за чем, хоть правило и держит его.
-  // Пока окно не ответило, о конце говорит память: выключатель не должен мелькнуть и исчезнуть.
-  const over = data
-    ? closed(news.status) && !hasNews(told) && !toldFiled?.now
-    : media === 'tv' && card?.facts.ended != null && !hasNews(toldFiled);
+  const over = ended && !hasNews(told) && !toldFiled?.now;
   // Выбор самого пользователя выключатель не прячет: иначе его не отменить.
   const switchable = Boolean(
     mine?.follow !== undefined ||
     (followed && !over) ||
-    // Идущий сериал: следующий сезон TMDB заведёт позже, подписаться можно уже сейчас. До ответа
-    // о нём говорит память: появившись, выключатель сдвинул бы теги.
-    (media === 'tv' &&
-      (data
-        ? news.status && !closed(news.status)
-        : card?.facts.ended === null)) ||
+    // Идущий сериал: следующий сезон TMDB заведёт позже, подписаться можно уже сейчас.
+    (media === 'tv' && ended === false) ||
     news.next ||
     news.later ||
     news.unreleased,

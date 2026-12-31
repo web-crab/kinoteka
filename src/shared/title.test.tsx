@@ -7,6 +7,7 @@ import { ServicesProvider } from '../app/context';
 import { createTestServices } from '../test/renderApp';
 import { fix, setFollow, setStatus } from './domain/catalog';
 import type { Cfg, Item } from './domain/types';
+import type { MemoryFile } from './memory/memory';
 import { TmdbError, type TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
 
@@ -314,6 +315,44 @@ it('a finished series of «Топчик» has no switch before TMDB answers: the
   );
   expect(result.current.data).toBeUndefined();
   expect(result.current.followed).toBe(true);
+  expect(result.current.switchable).toBe(false);
+});
+
+it('a cancelled series IMDb still counts as running has no switch before TMDB answers: the file knows', async () => {
+  const { wrapper, services } = setup({ tmdb: '' });
+  const github = services.backend.github(services.config.get())!;
+  const memory = JSON.parse((await github.imdb())!.text!) as MemoryFile;
+  // Без года конца IMDb считает идущими всех.
+  memory.titles.tv.ended = '';
+  vi.spyOn(github, 'imdb').mockResolvedValue({
+    sha: 'm',
+    text: JSON.stringify(memory),
+  });
+  vi.spyOn(github, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({
+      v: 1,
+      titles: { 'tv:94605': { status: 'Canceled' } },
+    }),
+  });
+  const { result } = renderHook(() => useTitle('tv', 94605), { wrapper });
+  await waitFor(() => expect(result.current.card?.facts.ended).toBeNull());
+  await waitFor(() => expect(result.current.news.status).toBe('Canceled'));
+  expect(result.current.followed).toBe(true);
+  expect(result.current.switchable).toBe(false);
+  // И в «Брошено», где за ним не следят.
+  act(() =>
+    services.catalog.change(
+      setStatus(
+        result.current.mine!,
+        'dropped',
+        'animseries',
+        '2026-12-21T10:00:00.000Z',
+      ),
+      'Брошено',
+    ),
+  );
+  expect(result.current.followed).toBe(false);
   expect(result.current.switchable).toBe(false);
 });
 
