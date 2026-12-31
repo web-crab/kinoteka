@@ -16,7 +16,7 @@ import { Dropdown, MenuHead } from './Dropdown';
  * ряд с прокруткой её срезает.
  */
 export const KIND_ROW =
-  '-mx-4 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
+  '-mx-4 overflow-x-auto px-4 max-lg:scroll-px-4 [scrollbar-width:none] lg:-mx-3 lg:px-3';
 
 /** Просвет под типами: сами вкладки выше своих букв. */
 export const KINDS_GAP = 'mb-1 lg:mb-2';
@@ -96,7 +96,7 @@ export function KindMenu(
         </>
       }
       className={menuClass}
-      outer="-mr-3"
+      outer="-mt-[5px] -mr-3 lg:hidden"
     >
       <MenuHead>Тип</MenuHead>
       {KIND_FILTERS.map(([key, name]) => (

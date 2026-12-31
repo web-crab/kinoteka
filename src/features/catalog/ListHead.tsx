@@ -46,6 +46,8 @@ export function ListHead(props: {
   /** Чей это ряд типов, для роутера (`KindRow`): список, тег или топ. */
   row: string;
   title: ReactNode;
+  /** На телефоне справа от типов стоит «⋯» тега (`ListTitle`): ряд уступает ему место. */
+  menu?: boolean;
   /** Тег без записей: только название. */
   bare?: boolean;
   search: ListSearch;
@@ -58,7 +60,7 @@ export function ListHead(props: {
   /** Сколько карточек под шапкой; неизвестно, пока их нет вовсе. */
   shown?: number;
 }) {
-  const { groups, search, bare } = props;
+  const { groups, search, bare, menu } = props;
   const refine = refineOf(search);
   const order = orderOf(search);
   // Всё без фильтров — то же число, что у названия: второму кораллового не надо.
@@ -67,10 +69,19 @@ export function ListHead(props: {
     <div>
       {props.title}
       {!bare && (
-        <div className={cx('relative -mt-2 lg:flex', KINDS_GAP)}>
+        <div
+          className={cx(
+            'relative -mt-2 lg:flex',
+            KINDS_GAP,
+            menu ? 'max-lg:mr-11' : 'max-lg:-mr-4',
+          )}
+        >
           <div
             data-scroll-restoration-id={`kind-${props.row}`}
-            className={cx(KIND_ROW, 'max-lg:pr-20 lg:flex-1')}
+            className={cx(
+              KIND_ROW,
+              'max-lg:mr-0 max-lg:scroll-pr-20 max-lg:pr-20 lg:flex-1',
+            )}
           >
             <KindTabs
               ids={props.ids}
@@ -82,7 +93,10 @@ export function ListHead(props: {
           </div>
           <div
             // Затемнение касаний не ловит: сквозь него виден тип, и нажимают на него.
-            className="flex flex-none items-center max-lg:pointer-events-none max-lg:*:pointer-events-auto max-lg:absolute max-lg:top-0 max-lg:-right-4 max-lg:h-11 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pr-4 max-lg:pl-7"
+            className={cx(
+              'flex flex-none items-center max-lg:pointer-events-none max-lg:*:pointer-events-auto max-lg:absolute max-lg:top-0 max-lg:right-0 max-lg:h-11 max-lg:bg-linear-to-r max-lg:from-transparent max-lg:to-mauve-950 max-lg:to-35% max-lg:pl-7',
+              !menu && 'max-lg:pr-4',
+            )}
           >
             <OrderMenu
               order={order}

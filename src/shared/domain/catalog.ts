@@ -83,6 +83,9 @@ export function findTag(c: Catalog, name: string): string | undefined {
 /** Чего в имени тега не бывает: всё, кроме букв любого языка, цифр, пробела и - + & ' ’ . , ! ? : ( ) */
 const NOT_IN_TAG = /[^\p{L}\p{M}\p{Nd}\s\-+&'’.,!?:()]|[\uFE00-\uFE0F]/gu;
 
+/** Сколько знаков в имени тега. */
+export const TAG_LENGTH = 30;
+
 /** Имя тега, пока его пишут: лишние знаки в поле не попадают. */
 export function tagInput(input: string): string {
   return input.normalize('NFC').replace(NOT_IN_TAG, '');
@@ -93,7 +96,11 @@ export function tagInput(input: string): string {
  * нет: «.» и «..» в адресе страницы браузер понимает как путь.
  */
 export function cleanTag(input: string): string {
-  const name = tagInput(input).replace(/\s+/g, ' ').trim().slice(0, 30).trim();
+  const name = tagInput(input)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, TAG_LENGTH)
+    .trim();
   return /[\p{L}\p{Nd}]/u.test(name) ? name : '';
 }
 

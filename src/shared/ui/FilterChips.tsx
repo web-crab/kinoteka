@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { cx } from '../lib/cx';
+import { toFullSight } from '../lib/toFullSight';
 import { ACTION } from './buttonClass';
 
 export interface FilterChip {
@@ -83,6 +84,7 @@ export function FilterChips<G extends FilterChipGroup>({
       role="group"
       aria-label={props.label}
       data-scroll-restoration-id={props.scrollId}
+      onFocus={toFullSight}
       className={cx('flex flex-wrap items-center gap-2', props.className)}
     >
       {props.groups.map((group) => (

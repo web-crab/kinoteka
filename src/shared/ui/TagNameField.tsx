@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import type { Ref } from 'react';
-import { cleanTag, tagInput } from '../domain/catalog';
+import { cleanTag, TAG_LENGTH, tagInput } from '../domain/catalog';
 import { cx } from '../lib/cx';
 
 /**
@@ -31,6 +31,7 @@ export function TagNameField({
   ref?: Ref<HTMLInputElement>;
   className?: string;
 }) {
+  const full = value.length >= TAG_LENGTH;
   return (
     <div className={cx('relative', className)}>
       <input
@@ -40,7 +41,7 @@ export function TagNameField({
         placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="done"
-        maxLength={30}
+        maxLength={TAG_LENGTH}
         value={value}
         onChange={(e) => onChange(tagInput(e.target.value))}
         // Свой слой — в пару кнопке «Новый тег» (`NewTag`).
@@ -57,12 +58,18 @@ export function TagNameField({
           <Check size={18} strokeWidth={2.6} aria-hidden="true" />
         </button>
       )}
-      {/* Иначе непонятно, почему «..» не сохраняется. Лишний знак поле просто не принимает. */}
+      {/* Иначе непонятно, почему «..» не сохраняется. Лишний знак поле просто не принимает, а о
+          длине говорит: конец вставленного имени пропадал молча. */}
       <p
         role="status"
-        className="m-0 mt-1.5 text-[13px] text-red-400 tv:text-base empty:hidden"
+        className={cx(
+          'm-0 mt-1.5 text-[13px] tv:text-base empty:hidden',
+          full ? 'text-mauve-400' : 'text-red-400',
+        )}
       >
-        {value.trim() && !cleanTag(value) && 'Нужна буква или цифра'}
+        {full
+          ? 'Длиннее уже нельзя'
+          : value.trim() && !cleanTag(value) && 'Нужна буква или цифра'}
       </p>
     </div>
   );

@@ -27,7 +27,6 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { KindFilter, Status } from '../../shared/domain/types';
-import { cx } from '../../shared/lib/cx';
 import { useSearch } from '../../shared/search';
 import {
   BlankClapper,
@@ -136,16 +135,13 @@ function CatalogList(props: {
         ids={ids}
         row={status ?? `tag/${tag}`}
         title={
-          // На телефоне список уже назван нижней полосой, и название видно только при нуле:
-          // пустая страница объясняет себя сама; список тега назван только здесь. Программа
-          // чтения с экрана слышит его всегда.
           <ListTitle
             tag={tag}
             name={status ? statusInfo(status).name : ''}
             count={all.length}
-            className={cx(tag === null && all.length > 0 && 'max-lg:sr-only')}
           />
         }
+        menu={tag !== null}
         bare={bare}
         search={search}
         kinds={countKinds(all, refine, kind)}
@@ -201,9 +197,7 @@ function SearchPage(props: { search: FindSearch }) {
     <>
       <div className="flex items-start justify-between">
         <PlaceTitle name="Поиск" />
-        <div className="-mt-[5px] lg:hidden">
-          <KindMenu now={kind} search={ofKind} />
-        </div>
+        <KindMenu now={kind} search={ofKind} />
       </div>
       <KindRow id="kind-search" className="max-lg:hidden">
         <KindTabs ids={ids} now={kind} search={ofKind} />

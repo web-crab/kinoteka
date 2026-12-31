@@ -33,7 +33,7 @@ const iconClass = (open: boolean, chosen: boolean) =>
   cx(
     'max-lg:size-10 max-lg:justify-center max-lg:rounded-xl max-lg:px-0 max-lg:before:-inset-0.5!',
     chosen
-      ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950'
+      ? 'max-lg:bg-mauve-100 max-lg:text-mauve-950 max-lg:hover:bg-mauve-200 max-lg:hover:text-mauve-950'
       : open
         ? 'max-lg:bg-mauve-800'
         : 'max-lg:bg-mauve-900 max-lg:hover:bg-mauve-800',

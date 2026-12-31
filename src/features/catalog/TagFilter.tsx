@@ -10,6 +10,7 @@ import { commitMessage, moveTag } from '../../shared/domain/catalog';
 import { tagLabel, tagLists } from '../../shared/domain/filters';
 import { readList } from '../../shared/domain/place';
 import { cx } from '../../shared/lib/cx';
+import { toFullSight } from '../../shared/lib/toFullSight';
 import { SIDE_COUNT } from './navRows';
 import { RAISED } from '../../shared/ui/plate';
 
@@ -27,7 +28,7 @@ const TAG_BUTTON =
 /** Строка под курсором: поднята над соседями и идёт за мышью без задержки. */
 const DRAGGED = cx(
   RAISED,
-  'relative z-10 cursor-grabbing bg-mauve-800! text-mauve-50! transition-none!',
+  'z-10 cursor-grabbing bg-mauve-800! text-mauve-50! transition-none!',
 );
 
 /** Сколько мышь проходит с нажатой кнопкой, прежде чем щелчок станет перетаскиванием. */
@@ -195,6 +196,7 @@ export function TagFilter() {
       ref={ref}
       aria-label="Теги"
       onPointerDown={onPointerDown}
+      onFocus={toFullSight}
       // Ссылку браузер тащит и сам, вместе с адресом: здесь строку ведёт только мышь.
       onDragStart={(e) => e.preventDefault()}
       className="flex flex-none gap-1 lg:mt-5 lg:flex-col lg:gap-0.5 lg:select-none"

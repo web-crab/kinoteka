@@ -222,7 +222,8 @@ function TagActions(props: { tag: string; count: number; onRename(): void }) {
   if (asking) return <DeleteQuestion tag={props.tag} count={props.count} />;
   return (
     <>
-      <MenuHead>Тег</MenuHead>
+      {/* Длинное имя на телефоне видно целиком только здесь. */}
+      <MenuHead>Тег «{tagLabel(props.tag)}»</MenuHead>
       <button
         type="button"
         className={cx(MENU_ITEM, 'text-mauve-200')}
@@ -257,9 +258,12 @@ export function ListTitle(props: {
   /** Имя статуса, когда открыт он. */
   name: string;
   count: number;
-  className?: string;
 }) {
   const { tag } = props;
+  // На телефоне список уже назван нижней полосой, а тег — рядом тегов: название видно только
+  // при нуле, пустая страница объясняет себя сама. Программа чтения с экрана слышит его всегда.
+  // «⋯» тега стоит тогда в ряду типов, справа от порядка (`menu` у `ListHead`).
+  const named = props.count > 0;
   const [renaming, setRenaming] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   useFocusBack(renaming, button);
@@ -268,19 +272,32 @@ export function ListTitle(props: {
       <PlaceTitle
         name={props.name}
         count={props.count}
-        className={props.className}
+        className={cx(named && 'max-lg:sr-only')}
       />
     );
   }
   if (renaming)
     return <RenameForm tag={tag} onDone={() => setRenaming(false)} />;
   return (
-    <div className="relative mb-5 flex items-start justify-between gap-3">
-      <PlaceTitle name={tagLabel(tag)} count={props.count} className="mb-0!" />
+    <div
+      className={cx(
+        'relative mb-5 flex items-start justify-between gap-3',
+        named && 'max-lg:mb-0',
+      )}
+    >
+      <PlaceTitle
+        name={tagLabel(tag)}
+        count={props.count}
+        className={cx('mb-0!', named && 'max-lg:sr-only')}
+      />
       <Dropdown
         ref={button}
         name="Тег"
-        outer="-my-2 tv:-my-3"
+        outer={cx(
+          '-my-2 tv:-my-3',
+          // Вровень с порядком: ряд типов начинается на 8 px выше, а кнопка в нём 40 из 44.
+          named && 'max-lg:absolute max-lg:-top-1.5 max-lg:right-0 max-lg:my-0',
+        )}
         label={
           <>
             <Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
