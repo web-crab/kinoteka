@@ -1,4 +1,4 @@
-import { Navigate } from '@tanstack/react-router';
+import { Navigate, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Clapperboard } from 'lucide-react';
 import {
   useEffect,
@@ -9,7 +9,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { useServices } from '../../app/context';
-import { TO_PAGE, useClose } from '../../app/pages';
+import { STAY, TO_PAGE, useClose } from '../../app/pages';
 import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { useStills } from '../../shared/title';
@@ -145,6 +145,7 @@ function Pictures(props: {
 }) {
   const { backend } = useServices();
   const close = useClose();
+  const navigate = useNavigate();
   const { kind, pictures: stills } = props;
   const of = stills.length;
   const stripRef = useRef<HTMLDivElement>(null);
@@ -156,6 +157,19 @@ function Pictures(props: {
   // нет, и вместо запасной картинки остался бы битый значок.
   const [sizes] = useState(kind.sizes);
   const at = Math.max(0, Math.min(want, of - 1));
+
+  // Номер в адресе идёт за открытой картинкой, на том же шаге истории: ссылка, обновление
+  // страницы и «Вперёд» открывают её же.
+  const named = (props.n ?? 1) - 1 === at;
+  useEffect(() => {
+    if (named) return;
+    void navigate({
+      to: '.',
+      search: (s: object) => ({ ...s, n: at + 1 }),
+      replace: true,
+      ...STAY,
+    });
+  }, [at, named, navigate]);
 
   /** Картинка ленты: она же стоит под большой, пока та грузится. */
   const small = (path: string) => {
