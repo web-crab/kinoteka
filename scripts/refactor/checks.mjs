@@ -222,6 +222,53 @@ async function forgotten() {
   return found.flat().join('\n');
 }
 
+/**
+ * Похоже на костыль: не ошибка, а место, где надо доказать, что без этого нельзя. Признаки — из
+ * замечаний пользователя 30–31.12.2026: такое он находил глазами уже после `/refactor`.
+ */
+const PATCHES = [
+  [
+    'страница узнаётся по адресу',
+    /\b(?:routeId|pathname)\b.*(?:===|With\(|includes\()/,
+  ],
+  ['подогнано под один экран', /(?:min|max)-resolution|devicePixelRatio/],
+  [
+    'ждёт по часам',
+    /\b(?:setTimeout|setInterval|requestAnimationFrame|queueMicrotask)\(/,
+  ],
+  [
+    'в обход React',
+    /flushSync|useRef\((?:true|false)\)|MutationObserver|document\.querySelector/,
+  ],
+  ['фокус руками', /\.focus\(/],
+  ['перебивает свой же стиль', /!important|[\w\])]!(?=[\s'"`])/],
+  [
+    'глушит проверку',
+    /eslint-disable|@ts-(?:ignore|expect-error)|\bas (?:unknown|any)\b/,
+  ],
+  ['подменяет чужое', /\b(?:router|history|window)\.\w+ = /],
+];
+/** Только строки, которые добавила ветка: старое уже разобрано. */
+function patches() {
+  const base = git('merge-base', 'origin/main', 'HEAD').trim();
+  const found = [];
+  let file, line;
+  for (const row of git('diff', '-U0', base, '--', 'src', ':!*.test.*').split(
+    '\n',
+  )) {
+    if (row.startsWith('+++ ')) file = row.slice(6);
+    else if (row.startsWith('@@')) line = Number(/\+(\d+)/.exec(row)[1]);
+    else if (row.startsWith('+')) {
+      // В словах комментария признаков не ищем, но проверку глушат как раз комментарием.
+      if (!/^\+\s*(?:\*|\/[/*])(?!.*(?:-disable|@ts-))/.test(row))
+        for (const [name, sign] of PATCHES)
+          if (sign.test(row)) found.push(`${file}:${line}: ${name}`);
+      line++;
+    }
+  }
+  return found.join('\n');
+}
+
 const CHECKS = {
   Типы: () => tool('typescript/bin/tsc', '--noEmit', '--pretty', 'false'),
   Линтер: () => tool('eslint/bin/eslint.js', '.', '--max-warnings', '0'),
@@ -230,6 +277,7 @@ const CHECKS = {
   'Стили не для телевизора или Safari': styles,
   'Устаревшие имена в описаниях': async () => names(),
   'Вид мимо DESIGN.md': async () => design(),
+  'Похоже на костыль': async () => patches(),
 };
 await Promise.all(
   Object.entries(CHECKS).map(async ([title, check]) => {
