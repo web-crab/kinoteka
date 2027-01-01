@@ -141,7 +141,7 @@ describe('TMDB client', () => {
     const url = urlOf(fetch, 0);
     expect(url.pathname).toBe('/3/tv/1399/season/1');
     expect(url.searchParams.get('append_to_response')).toBe(
-      'credits,aggregate_credits',
+      'credits,aggregate_credits,translations',
     );
     expect(url.searchParams.get('language')).toBe('ru-RU');
   });

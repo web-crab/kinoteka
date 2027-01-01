@@ -135,7 +135,7 @@ export function createTmdbClient(opts: {
     collection: (id) => get(`/collection/${id}`, {}),
     season: (id, season) =>
       get(`/tv/${id}/season/${season}`, {
-        append_to_response: 'credits,aggregate_credits',
+        append_to_response: 'credits,aggregate_credits,translations',
       }),
   };
 }

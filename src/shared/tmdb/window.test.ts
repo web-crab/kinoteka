@@ -520,6 +520,22 @@ describe('a chosen season', () => {
     expect(mapSeasonWindow({ overview: '  ', credits: {} })).toEqual(none);
   });
 
+  it('without a Russian description the season takes the English one', () => {
+    const translations = {
+      translations: [
+        { iso_639_1: 'de', data: { overview: 'Der Winter naht.' } },
+        { iso_639_1: 'en', data: { overview: '' } },
+        { iso_639_1: 'en', data: { overview: ' Winter is coming. ' } },
+      ],
+    };
+    expect(mapSeasonWindow({ overview: ' ', translations }).overview).toBe(
+      'Winter is coming.',
+    );
+    expect(
+      mapSeasonWindow({ overview: 'Зима близко.', translations }).overview,
+    ).toBe('Зима близко.');
+  });
+
   it('gives its writers: who wrote half of its episodes, the author of the book', () => {
     expect(
       mapSeasonWindow(season1).writers.map((w) => [w.name, w.roles]),

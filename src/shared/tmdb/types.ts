@@ -129,6 +129,10 @@ export interface TmdbSeason {
       jobs: { job: string; episode_count: number }[];
     })[];
   };
+  /** С append_to_response=translations: описание на других языках, пустое — не переведено. */
+  translations?: {
+    translations?: { iso_639_1?: string; data?: { overview?: string } }[];
+  };
 }
 
 export interface TmdbVideo {

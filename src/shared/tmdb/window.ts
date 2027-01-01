@@ -257,7 +257,7 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
 
 /** Сезон сериала: выбранный в окне, он встаёт на место сериального. */
 export interface SeasonWindow {
-  /** '' — своего описания у сезона нет. */
+  /** По-русски, нет — по-английски; '' — своего описания у сезона нет. */
   overview: string;
   /** Весь постоянный состав, персонаж — в sub; [] — не пришёл. */
   cast: PersonRef[];
@@ -268,8 +268,11 @@ export interface SeasonWindow {
 }
 
 export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
+  const english = raw.translations?.translations?.find(
+    (t) => t.iso_639_1 === 'en' && t.data?.overview?.trim(),
+  );
   return {
-    overview: (raw.overview ?? '').trim(),
+    overview: (raw.overview?.trim() || english?.data?.overview || '').trim(),
     cast: (raw.credits?.cast ?? []).map((p) => ref(p, roleOf(p.character))),
     writers: seasonWriters(raw).map((w) => maker(w, w.role)),
     episodes: episodesOf(raw),
