@@ -72,12 +72,12 @@ export interface Title {
 
 /** Фильмы коллекции карточками: своё имя части, а у невышедшей вместо года день выхода. */
 function usePartCards(parts: readonly Part[]): readonly Card[] {
+  const today = useToday();
   const { cards } = useCards(
     parts.map((p) => p.item),
     { status: true },
   );
   const names = partNames(parts.map((p) => p.item.title));
-  const today = useToday();
   return cards.map((card, i) => {
     const { day } = parts[i]!;
     return cardWith(card, {
