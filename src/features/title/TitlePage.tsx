@@ -202,10 +202,8 @@ export function TitlePage(props: {
   } = useTitle(media, id, item);
   // Сезон из адреса, если он у сериала есть: когда придёт, его состав и сценаристы встают на
   // место сериальных, а описание — отдельно, под сезонами.
-  // Один сезон — выбирать не из чего.
-  const seasons = data && data.seasons.length > 1 ? data.seasons : [];
-  const chosen = pickSeason(props.season, seasons);
-  const { season, trouble: noSeason } = useSeason(id, chosen, data?.cut);
+  const chosen = pickSeason(props.season, data?.seasons ?? []);
+  const { season, trouble: noSeason } = useSeason(id, chosen);
   const shown = data && withSeason(data, season);
   // Чей состав и чьи сценаристы на экране: у сезона своих может не быть, тогда сериальные.
   const castOf = season?.cast.length ? season.n : undefined;
@@ -420,9 +418,9 @@ export function TitlePage(props: {
             <About text={data.overview} status={mine?.status} />
             <AwardsPanel awards={card.awards} />
           </div>
-          {seasons.length > 0 && (
+          {data.seasons.length > 0 && (
             <Seasons
-              seasons={seasons}
+              seasons={data.seasons}
               days={data.dates.seasons}
               kind={base.kind}
               chosen={chosen}

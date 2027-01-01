@@ -178,18 +178,9 @@ export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
   return useQuery(personOptions(useTmdb(), id));
 }
 
-/**
- * `cut` — сезон вырезан из общего (`TitleWindow.cut`). Описание у общего — о первом, а люди — обо
- * всех сразу: своих у части нет, остаются сериальные. О дальних спрашивать нечего.
- */
 export function useSeasonWindow(
   id: number,
   season: number | null,
-  cut?: true,
 ): UseQueryResult<ChosenSeason | null> {
-  return useQuery({
-    ...seasonOptions(useTmdb(), id, cut && season !== 1 ? null : season),
-    select: (answer) =>
-      answer && cut ? { ...answer, cast: [], writers: [] } : answer,
-  });
+  return useQuery(seasonOptions(useTmdb(), id, season));
 }

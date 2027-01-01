@@ -491,7 +491,7 @@ describe('the seasons of a series', () => {
     ).toEqual([]);
   });
 
-  it('one season of TMDB is cut into the real ones; seasons of its own are not', () => {
+  it('the episodes and days of a merged season are of the real ones; with seasons of its own they stay', () => {
     const merged = (...seasons: object[]) =>
       mapTitleWindow(
         {
@@ -508,10 +508,7 @@ describe('the seasons of a series', () => {
     const whole = merged(season(0), { ...season(1), episode_count: 23 });
     const cuts = [[12, '2025-07-19']] as const;
     const w = cutWindow(whole, cuts);
-    expect(w.seasons).toEqual([
-      { n: 1, year: 2020, episodes: 12, poster: null },
-      { n: 2, year: 2025, episodes: 11, poster: null },
-    ]);
+    expect(w.seasons).toEqual([]);
     expect(w.season).toBe(2);
     expect(w.episodes.at(-1)).toMatchObject({ season: 2, episode: 2 });
     expect(w.dates.next).toMatchObject({ season: 2, episode: 2 });

@@ -181,14 +181,13 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 /**
  * Выбранный в окне сериала сезон: его описание и актёры. Пока он в пути, на экране прежний
  * сезон, а если его не было — сам сериал. null, пока сезон не выбран и если не пришёл: почему,
- * говорит `trouble`. `cut` — из окна: сезон вырезан из общего.
+ * говорит `trouble`.
  */
 export function useSeason(
   id: number,
   n: number | null,
-  cut?: true,
 ): { season: ChosenSeason | null; trouble: Trouble | null } {
-  const answer = useSeasonWindow(id, n, cut);
+  const answer = useSeasonWindow(id, n);
   const trouble = troubleOf(answer);
   return {
     // Сбойный просят ещё раз, и Query снова даёт прежний: он вернулся бы на миг.

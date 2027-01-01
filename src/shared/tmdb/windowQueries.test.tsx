@@ -10,12 +10,7 @@ import { MemoryStorage } from '../storage/memory';
 import type { Dates } from '../follow/news';
 import type { TmdbSeason } from './types';
 import { createTestServices, TEST_CFG } from '../../test/renderApp';
-import {
-  titleOptions,
-  usePersonWindow,
-  useSeasonWindow,
-  useTitleWindow,
-} from './windowQueries';
+import { titleOptions, usePersonWindow, useTitleWindow } from './windowQueries';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -233,21 +228,6 @@ describe('TMDB queries', () => {
     await waitFor(() =>
       expect(again.result.current.data?.crew).toHaveLength(3),
     );
-  });
-
-  it('of a cut season only the first part is asked about, and its people stay with the series', async () => {
-    const { services, wrapper } = setup();
-    const tmdb = services.backend.tmdb(services.config.get())!;
-    const asked = vi.spyOn(tmdb, 'season');
-    const { result, rerender } = renderHook(
-      ({ n }) => useSeasonWindow(1399, n, true),
-      { wrapper, initialProps: { n: 2 } },
-    );
-    expect(result.current.data).toBeNull();
-    expect(asked).not.toHaveBeenCalled();
-    rerender({ n: 1 });
-    await waitFor(() => expect(result.current.data?.n).toBe(1));
-    expect(result.current.data).toMatchObject({ cast: [], writers: [] });
   });
 
   it('a person window is kept mapped', async () => {

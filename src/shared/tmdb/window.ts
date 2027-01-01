@@ -109,10 +109,8 @@ export interface TitleWindow {
    * сериала, у которого впереди ничего нет.
    */
   episodes: Episode[];
-  /** Сезоны сериала по номерам, без спецматериалов; [] у фильма. */
+  /** Сезоны сериала по номерам, без спецматериалов; [] у фильма и у одного сезона. */
   seasons: Season[];
-  /** Сезоны — части одного общего у TMDB (`cutWindow`). */
-  cut?: true;
   /** Даты записи (`datesOf`): из них окно считает «что дальше», не дожидаясь follow.json. */
   dates: Dates;
 }
@@ -280,33 +278,24 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
   };
 }
 
-const cutEpisode =
-  (cuts: readonly Cut[]) =>
-  (e: Episode): Episode => ({ ...e, ...placeOf(cuts, e.episode) });
-
 /**
- * Окно сериала с настоящими сезонами вместо одного общего (`cuts.ts`). Постер у них один: других у
- * TMDB нет. Резать нечего — то же самое окно.
+ * Окно сериала, который TMDB ведёт одним сезоном (`cuts.ts`): у дат и серий — настоящие сезоны.
+ * Самих сезонов на странице нет (решение пользователя 02.01.2027): постер у всех один, своих
+ * описания и людей у них тоже нет. Резать нечего — то же самое окно.
  */
 export function cutWindow(
   window: TitleWindow,
   cuts: readonly Cut[] | undefined,
 ): TitleWindow {
-  const [whole, ...more] = window.seasons;
-  if (!cuts?.length || !whole || more.length) return window;
   const dates = cutDates(window.dates, cuts);
-  const ends = [...cuts.map(([after]) => after), whole.episodes];
+  if (!cuts || dates === window.dates) return window;
   return {
     ...window,
-    cut: true,
     dates,
     season: dates.next?.season ?? window.season,
-    episodes: window.episodes.map(cutEpisode(cuts)),
-    seasons: ends.map((end, i) => ({
-      n: i + 1,
-      year: i ? Number(cuts[i - 1]![1].slice(0, 4)) : whole.year,
-      episodes: Math.max(0, end - (ends[i - 1] ?? 0)),
-      poster: whole.poster,
+    episodes: window.episodes.map((e) => ({
+      ...e,
+      ...placeOf(cuts, e.episode),
     })),
   };
 }
@@ -330,10 +319,10 @@ export function withSeason(
   };
 }
 
-/** Сезоны без спецматериалов (сезон 0). */
+/** Сезоны, из которых есть что выбрать: хотя бы два, без спецматериалов (сезон 0). */
 function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
   if (media !== 'tv') return [];
-  return (raw.seasons ?? [])
+  const seasons = (raw.seasons ?? [])
     .filter((s) => s.season_number > 0)
     .sort((a, b) => a.season_number - b.season_number)
     .map((s) => ({
@@ -342,6 +331,7 @@ function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
       episodes: s.episode_count ?? 0,
       poster: s.poster_path || null,
     }));
+  return seasons.length > 1 ? seasons : [];
 }
 
 /** Окно по ответу TMDB; сериалу сценаристов даёт его сезон. */
