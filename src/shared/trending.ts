@@ -37,7 +37,7 @@ export const trendingOptions = (tmdb: TmdbClient | null) =>
  */
 export function useTrending(kind: KindFilter): {
   items: readonly Item[];
-  /** Первый ответ в пути. */
+  /** Первого ответа ещё нет: он в пути или ждёт сети. */
   pending: boolean;
   /** Не пришли; пока их спрашивают ещё раз (`busy`) — тоже. */
   failed: boolean;
@@ -55,7 +55,7 @@ export function useTrending(kind: KindFilter): {
     items: (data ?? [])
       .map((i) => itemOf(catalog, i.id) ?? i)
       .filter((i) => kindMatches(i, kind)),
-    pending: isLoading && !failed,
+    pending: !data && !failed,
     failed,
     busy: failed && isLoading,
     retry: () => void refetch(),

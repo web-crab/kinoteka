@@ -64,6 +64,15 @@ it('a type narrows them', async () => {
   expect(result.current.items[0]!.id).toBe('tv:94605');
 });
 
+it('opened with no network: still awaited, not «none»', async () => {
+  onlineManager.setOnline(false);
+  const { result } = trending();
+  expect(result.current).toMatchObject({ pending: true, failed: false });
+  act(() => onlineManager.setOnline(true));
+  await waitFor(() => expect(result.current.items).not.toHaveLength(0));
+  expect(result.current.pending).toBe(false);
+});
+
 it('asked again by itself once the network is back', async () => {
   const offline = new Error('Нет связи с TMDB');
   let online = false;
