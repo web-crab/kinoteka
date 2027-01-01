@@ -24,14 +24,16 @@ const tool = (file, ...args) =>
 
 /**
  * Стили, которых нет у телевизора пользователя (Chrome 132, январь 2025) или у Safari:
- * проверяется собранный CSS, в нём и классы Tailwind. Эти пять есть не везде, но без них сайт
+ * проверяется собранный CSS, в нём и классы Tailwind. Эти есть не везде, но без них сайт
  * цел.
  */
 const EXTRAS = [
   'box-decoration-break',
   'overscroll-behavior-x',
   'overscroll-behavior-y',
+  'reading-flow',
   'resize',
+  'scrollbar-color',
   'user-select',
 ];
 async function styles() {
@@ -116,8 +118,8 @@ function names() {
 
 /**
  * Классы мимо `DESIGN.md`: чужой кегль, серый текст не из трёх ступеней, скругление и высота не
- * кратные 4, своя тень, своё нажатие, телевизор по ширине страницы. Числа в `clamp`, `calc` и `vw`
- * сюда не попадают.
+ * кратные 4, своя тень, своё нажатие, телевизор по ширине страницы, время движения без
+ * `motion-safe:`. Числа в `clamp`, `calc` и `vw` сюда не попадают.
  */
 const OFF_SYSTEM = [
   /(?<![\w-])text-\[(?!(?:11|13|15|22|28)px\])\d+px\]/g,
@@ -127,6 +129,10 @@ const OFF_SYSTEM = [
   /(?<![\w-])shadow-(?:\[|sm|lg|2xl)/g,
   /active:scale-(?!\[0\.9(?:4|7|9)\])\S+/g,
   /@min-\[1400px\]:/g,
+  // Время без `motion-safe:`, а свойства — с ним: кто просил меньше движения, у того браузер
+  // анимирует всё подряд, и кольцо фокуса рисуется заново каждый кадр (30.12.2026).
+  /(?<=(?:['"`]|\s)motion-safe:transition[^'"`]*\s)duration-\d+/g,
+  /(?<![\w:-])duration-\d+(?=[^'"`]*\smotion-safe:transition)/g,
 ];
 function design() {
   const found = [];

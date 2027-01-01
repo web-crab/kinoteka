@@ -12,8 +12,10 @@ import type { Item } from '../shared/domain/types';
 import { cx } from '../shared/lib/cx';
 import { useWide } from '../shared/lib/useWide';
 import { INPUTS, watchIdle } from '../shared/lib/watchIdle';
-import { useScreensaverTitles } from '../shared/screensaver';
-import { useStills } from '../shared/title';
+import {
+  useScreensaverStills,
+  useScreensaverTitles,
+} from '../shared/screensaver';
 import { openModal } from '../shared/ui/layers';
 import { RatingStar } from '../shared/ui/RatingStar';
 import { titleSize } from '../shared/ui/titleSize';
@@ -44,16 +46,15 @@ interface Frame {
 }
 
 /**
- * Раздаёт кадры: записи по одной, в данном порядке, по кадру каждой (`useStills`, запрос
- * самого окна). Запись стоит `SHOW`; ту, у которой кадров нет, ждём `WAIT` и пропускаем,
- * прежний кадр пока остаётся. До первого кадра null; `giveUp` — если до него кадров не было
- * у `TRIES` записей подряд.
+ * Раздаёт кадры: записи по одной, в данном порядке, по кадру каждой (`useScreensaverStills`).
+ * Запись стоит `SHOW`; ту, у которой кадров нет, ждём `WAIT` и пропускаем, прежний кадр пока
+ * остаётся. До первого кадра null; `giveUp` — если до него кадров не было у `TRIES` записей подряд.
  */
 function useFrames(order: readonly Item[], giveUp: () => void): Frame | null {
   const [at, setAt] = useState(0);
   const [frame, setFrame] = useState<Frame | null>(null);
   const item = order[at % order.length]!;
-  const stills = useStills(item.media, item.tmdb);
+  const stills = useScreensaverStills(item.media, item.tmdb);
   const known = Boolean(stills?.length);
   // Первый кадр записи (лучший у TMDB); в каждый следующий раз — следующий.
   if (stills?.length && frame?.n !== at) {

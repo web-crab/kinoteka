@@ -12,7 +12,11 @@ import type {
   TmdbDetails,
   TmdbPerson,
 } from '../shared/tmdb/types';
-import { mapCollection, mapTitleWindow } from '../shared/tmdb/window';
+import {
+  mapCollection,
+  mapSeasonWindow,
+  mapTitleWindow,
+} from '../shared/tmdb/window';
 import {
   diskCache,
   forDisk,
@@ -310,7 +314,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
   const series = tv1399 as TmdbDetails;
   const kept = [
     mapTitleWindow(movie, 'movie'),
-    mapTitleWindow(series, 'tv', season1399),
+    mapTitleWindow(series, 'tv', mapSeasonWindow(season1399).writers),
     mapCollection(collection2344 as TmdbCollection),
     mapPersonWindow(person2975 as TmdbPerson),
   ];

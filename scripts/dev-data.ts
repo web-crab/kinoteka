@@ -251,7 +251,7 @@ await each('Коллекции', [...collections], async (id) => {
 
 await each('Сезоны', seasons, async ([title, n]) => {
   const raw = await take<TmdbSeason>(`/${title}/season/${n}`, () =>
-    tmdb.seasonWindow(Number(title.split('/')[1]), n),
+    tmdb.season(Number(title.split('/')[1]), n),
   );
   if (!raw) return;
   for (const p of mapSeasonWindow(raw).writers) {

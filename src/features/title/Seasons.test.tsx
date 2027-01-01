@@ -24,10 +24,13 @@ const ONLY_SERIES = 'Дейенерис Таргариен';
 
 afterEach(() => vi.useRealTimers());
 
+/** Последний сезон, 8-й, окно спрашивает само. */
+const LAST = [1399, 8];
+
 /** Сайт по адресу; каждый сезон, спрошенный у TMDB, сосчитан. */
 async function open(path: string, fail = false) {
   const { services, backend } = createTestServices();
-  const asked = vi.spyOn(backend.tmdb(TEST_CFG)!, 'seasonWindow');
+  const asked = vi.spyOn(backend.tmdb(TEST_CFG)!, 'season');
   if (fail) asked.mockRejectedValue(new Error('no network'));
   const made = await renderAppWith(services, { path });
   return { ...made, asked, user: userEvent.setup() };
@@ -35,16 +38,14 @@ async function open(path: string, fail = false) {
 
 it('a season chosen: its cast, its number in the address, no step of history', async () => {
   const { user, router, asked } = await open('/tv/1399');
-  expect(asked).not.toHaveBeenCalled();
   await user.hover(await season(1));
-  expect(asked).not.toHaveBeenCalled();
+  expect(asked.mock.calls).toEqual([LAST]);
   await user.click(await season(1));
   expect(await within(cast()).findByText(ONLY_SEASON)).toBeVisible();
   expect(router.state.location.search).toEqual({ season: 1 });
   expect(router.history.length).toBe(1);
   expect(await season(1)).toHaveAttribute('aria-pressed', 'true');
-  expect(asked).toHaveBeenCalledTimes(1);
-  expect(asked).toHaveBeenCalledWith(1399, 1);
+  expect(asked.mock.calls).toEqual([LAST, [1399, 1]]);
 });
 
 it('the chosen season pressed again: the series is back, the address clean', async () => {
@@ -112,7 +113,7 @@ it('a season the series has not: none is chosen, nothing is asked', async () => 
     expect(
       within(await seasons()).queryByRole('button', { pressed: true }),
     ).toBeNull();
-    expect(asked).not.toHaveBeenCalled();
+    expect(asked.mock.calls).toEqual([LAST]);
     unmount();
   }
 });

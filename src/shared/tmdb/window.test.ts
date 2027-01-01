@@ -8,7 +8,6 @@ import season8 from '../../backend/fixtures/tmdb/tv-1399-season-8.json';
 import {
   ageOf,
   mapCollection,
-  mapSeason,
   mapSeasonWindow,
   mapTitleWindow,
   withSeason,
@@ -96,7 +95,12 @@ describe('mapTitleWindow', () => {
     raw: TmdbDetails,
     media: 'movie' | 'tv',
     season?: TmdbSeason,
-  ) => mapTitleWindow(raw, media, season).crew.map((p) => [p.name, p.sub]);
+  ) =>
+    mapTitleWindow(
+      raw,
+      media,
+      season && mapSeasonWindow(season).writers,
+    ).crew.map((p) => [p.name, p.sub]);
   const did = (id: number, name: string, job: string) => ({ id, name, job });
 
   it('the cast and the makers carry their sex: a picture in place of a photo goes by it', () => {
@@ -427,7 +431,7 @@ describe('the plot, the trailer and the schedule', () => {
 
   it("a season's episodes: the dated ones, without their names", () => {
     expect(
-      mapSeason({
+      mapSeasonWindow({
         episodes: [
           {
             season_number: 3,
@@ -450,7 +454,7 @@ describe('the plot, the trailer and the schedule', () => {
           },
           { season_number: 3, episode_number: 8, name: '', air_date: null },
         ],
-      }),
+      }).episodes,
     ).toEqual([
       { season: 3, episode: 5, date: '2026-12-27' },
       { season: 3, episode: 6, date: '2027-01-03' },
@@ -511,7 +515,7 @@ describe('a chosen season', () => {
   });
 
   it('an empty answer is no plot, no cast and no writers', () => {
-    const none = { overview: '', cast: [], writers: [] };
+    const none = { overview: '', cast: [], writers: [], episodes: [] };
     expect(mapSeasonWindow({})).toEqual(none);
     expect(mapSeasonWindow({ overview: '  ', credits: {} })).toEqual(none);
   });
@@ -526,7 +530,7 @@ describe('a chosen season', () => {
   });
 
   it("its writers stand among the makers in place of the series' own", () => {
-    const series = mapTitleWindow(tv(), 'tv', season8);
+    const series = mapTitleWindow(tv(), 'tv', mapSeasonWindow(season8).writers);
     expect(series.crew.map((p) => [p.name, p.sub])).toEqual([
       ['Дэвид Бениофф', 'Сценарист'],
       ['Д. Б. Уайсс', 'Сценарист'],
@@ -543,7 +547,7 @@ describe('a chosen season', () => {
   });
 
   it("what a season lacks stays the series': no season, an empty one", () => {
-    const series = mapTitleWindow(tv(), 'tv', season8);
+    const series = mapTitleWindow(tv(), 'tv', mapSeasonWindow(season8).writers);
     const own = {
       cast: series.cast,
       crew: series.crew,
@@ -554,7 +558,10 @@ describe('a chosen season', () => {
 
   it("a season's cast stands in for the series' own", () => {
     const season = mapSeasonWindow(season1);
-    const shown = withSeason(mapTitleWindow(tv(), 'tv', season8), season);
+    const shown = withSeason(
+      mapTitleWindow(tv(), 'tv', mapSeasonWindow(season8).writers),
+      season,
+    );
     expect(shown.cast).toBe(season.cast);
   });
 });

@@ -1,7 +1,6 @@
-import { useCatalog } from '../app/context';
+import { useCatalog, useToday } from '../app/context';
 import { cardWith, toCard, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
-import { dayOf } from './domain/schedule';
 import type { Item, KindFilter } from './domain/types';
 import { newsText } from './follow/text';
 import { useFreshNews } from './following';
@@ -30,6 +29,7 @@ function useCardOf({ top, status = false }: Options): (item: Item) => Card {
   const { memory } = useMemory();
   const { catalog } = useCatalog();
   const freshNews = useFreshNews();
+  const today = useToday();
   return (item) => {
     const card = toCard(item, memory, {
       top,
@@ -37,7 +37,7 @@ function useCardOf({ top, status = false }: Options): (item: Item) => Card {
     });
     const news = freshNews(item.id);
     if (!news) return card;
-    return cardWith(card, { news: newsText(news, true, dayOf(new Date())) });
+    return cardWith(card, { news: newsText(news, true, today) });
   };
 }
 

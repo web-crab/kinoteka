@@ -3,6 +3,7 @@ import {
   queryOptions,
   skipToken,
   useQuery,
+  type QueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { dayOf } from '../domain/schedule';
@@ -15,7 +16,6 @@ import { mapPersonWindow, type PersonWindow } from './person';
 import type { TmdbDetails } from './types';
 import {
   mapCollection,
-  mapSeason,
   mapSeasonWindow,
   mapTitleWindow,
   type ChosenSeason,
@@ -53,25 +53,34 @@ async function filmWindow(
 /**
  * Окно сериала с тем, что дают его сезоны: сценаристы последнего вышедшего (пока не вышел
  * ни один — первого) и серии с датами того, который идёт; обычно это один сезон и один ответ.
- * Сезон не пришёл — остаются создатели и две серии из ответа окна.
+ * Это те же запросы, что у выбранного сезона (`seasonOptions`): нажатие на последний ответа уже не
+ * ждёт. Сезон не пришёл — остаются создатели и две серии из ответа окна.
  */
 async function seriesWindow(
+  client: QueryClient,
   tmdb: TmdbClient,
   id: number,
   raw: TmdbDetails,
 ): Promise<TitleWindow> {
-  const ask = (n: number) => tmdb.season(id, n).catch(() => undefined);
-  const last =
-    raw.last_episode_to_air?.season_number ||
-    raw.next_episode_to_air?.season_number;
-  const made = last ? await ask(last) : undefined;
-  const window = mapTitleWindow(raw, 'tv', made);
-  const failed = last && !made ? { incomplete: true as const } : {};
-  if (window.season === null) return { ...window, ...failed };
-  const airs = window.season === last ? made : await ask(window.season);
-  if (!airs) return { ...window, incomplete: true };
-  const episodes = mapSeason(airs);
-  return { ...window, ...failed, ...(episodes.length ? { episodes } : {}) };
+  const ask = (n: number | undefined) =>
+    n
+      ? client
+          .query({ ...seasonOptions(tmdb, id, n), staleTime: 0, retry: false })
+          .catch(() => null)
+      : null;
+  const next = raw.next_episode_to_air?.season_number;
+  const last = raw.last_episode_to_air?.season_number || next;
+  // Один и тот же сезон запросы делят: в пути он один.
+  const [made, airs] = await Promise.all([ask(last), ask(next)]);
+  const window = mapTitleWindow(raw, 'tv', made?.writers);
+  const episodes = window.season === null ? undefined : airs?.episodes;
+  return {
+    ...window,
+    ...((last && !made) || (next && !airs)
+      ? { incomplete: true as const }
+      : {}),
+    ...(episodes?.length ? { episodes } : {}),
+  };
 }
 
 /**
@@ -88,12 +97,12 @@ export function titleOptions(
   return queryOptions({
     queryKey: ['tmdb', 'title', media, id],
     queryFn: tmdb
-      ? async (): Promise<TitleWindow> => {
+      ? async ({ client }): Promise<TitleWindow> => {
           const raw = await tmdb.details(media, id);
           const [window, english] = await Promise.all([
             media === 'movie'
               ? filmWindow(tmdb, raw)
-              : seriesWindow(tmdb, id, raw),
+              : seriesWindow(client, tmdb, id, raw),
             raw.overview?.trim()
               ? undefined
               : tmdb.english(media, id).catch(() => null),
@@ -114,7 +123,7 @@ export function titleOptions(
 }
 
 /**
- * Выбранный сезон сериала: спрашивают, когда его выбрали, не раньше. Живёт только в памяти
+ * Сезон сериала: спрашивают, когда его выбрали, а последний — вместе с окном. Живёт только в памяти
  * (на диске — окна, queryCache.ts). Пока новый сезон в пути, стоит прежний: иначе между ними
  * мелькал бы состав сериала. Без сезона ответ — null, и после снятого выбора прежний не
  * всплывает.
@@ -129,7 +138,7 @@ export function seasonOptions(
     queryFn:
       tmdb && season !== null
         ? async (): Promise<ChosenSeason> => ({
-            ...mapSeasonWindow(await tmdb.seasonWindow(id, season)),
+            ...mapSeasonWindow(await tmdb.season(id, season)),
             n: season,
           })
         : skipToken,

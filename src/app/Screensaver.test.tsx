@@ -137,6 +137,18 @@ it('a click on the title opens its window', async () => {
   );
 });
 
+// Открытых последними диск хранит двадцать: заставка за четыре минуты вытесняла их своими.
+it('a title it shows does not count as opened', async () => {
+  wide();
+  const { services } = await idleApp(matrixLater());
+  await eventually(() => expect(saver()).toBeVisible());
+  const query = services.queryClient
+    .getQueryCache()
+    .find({ queryKey: ['tmdb', 'title', 'movie', 603] });
+  expect(query?.state.data).toBeDefined();
+  expect(query?.getObserversCount()).toBe(0);
+});
+
 // w1920 нет в документации TMDB. Пропади он — кадр не проступил бы, и заставка осталась чёрной.
 it('a frame lost in w1920 comes as the original', async () => {
   wide();

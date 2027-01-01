@@ -1,15 +1,9 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createTag } from '../../shared/domain/catalog';
 import { GithubError } from '../../shared/github/client';
 import { cards, renderApp, TEST_CFG } from '../../test/renderApp';
-import { expectPlaceholder, placeholderIn } from '../../test/photo';
+import { placeholderIn } from '../../test/photo';
 
 const tab = (name: string | RegExp) => screen.getByRole('link', { name });
 
@@ -86,27 +80,6 @@ it('a title without year and updated renders and goes last; without a poster it 
   expect(within(castle).getAllByText('Ходячий замок')).toHaveLength(1);
   expect(castle.querySelectorAll('img')).toHaveLength(1);
   expect(placeholderIn(castle)).toBe('cartoon');
-});
-
-// CDN TMDB отвечает с Access-Control-Allow-Origin только на запрос с Origin и не пишет Vary:
-// Origin, на год: постер, который старый сайт загрузил без CORS (w342, w185), с CORS из кэша
-// браузера падает. Экран без плотных пикселей, телевизор, просит именно эти размеры.
-it('a poster that fails with CORS loads again without it, then gives way to a placeholder', async () => {
-  const { user } = await renderApp({ images: 'cdn' });
-  await user.click(tab('Топчик 3'));
-  const card = cards()[0]!;
-  const img = () => card.querySelector('img');
-  const box = img()!.parentElement!;
-  const src = img()!.getAttribute('src');
-  const srcset = img()!.getAttribute('srcset');
-  expect(src).toMatch(/^https:\/\/image\.tmdb\.org\/t\/p\/w342\//);
-  fireEvent.error(img()!);
-  expect(img()).toHaveAttribute('src', src);
-  expect(img()).toHaveAttribute('srcset', srcset);
-  expect(img()).not.toHaveAttribute('crossorigin');
-  fireEvent.error(img()!);
-  fireEvent.error(img()!);
-  expectPlaceholder(box, 'film');
 });
 
 it('clicking a card opens /kinoteka/movie/603 with the item in history.state', async () => {

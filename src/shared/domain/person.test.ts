@@ -7,7 +7,7 @@ import { bornText, filmography, sortWorks } from './person';
 import type { Item, Kind } from './types';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
-const today = new Date('2026-12-18T12:00:00');
+const today = '2026-12-18';
 
 describe('bornText', () => {
   it('the date and the age, apart', () => {

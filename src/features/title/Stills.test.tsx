@@ -170,26 +170,6 @@ it('the focus on the strip goes with the open frame when the arrows turn the fra
   expect(thumb(2)).toHaveFocus();
 });
 
-it('a big frame that fails in every size gives way to w1280 alone, then to the small one under it', async () => {
-  await renderApp({
-    path: '/movie/603/stills',
-    beneath: ['/'],
-    images: 'cdn',
-  });
-  const v = await viewer();
-  await waitFor(() => expect(v.querySelector('img')).not.toBeNull());
-  const cell = v.querySelector('img')!.parentElement!;
-  const big = () => cell.querySelector('img[src*="/w1280/"]');
-  // Из набора — дважды: с CORS и без него.
-  fireEvent.error(big()!);
-  fireEvent.error(big()!);
-  expect(big()).not.toHaveAttribute('srcset');
-  fireEvent.error(big()!);
-  expect(big()).toBeNull();
-  expect(cell.querySelector('img[src*="/w300/"]')).not.toBeNull();
-  expect(cell.querySelector('svg')).toBeNull();
-});
-
 // clientWidth округлён, а шаг прокрутки дробный (телефон 1080 точек при плотности 2,625): к
 // двадцатой картинке расхождение перерастало допуск, и счётчик вставал.
 it('the counter follows a swipe on a screen of a fractional width', async () => {

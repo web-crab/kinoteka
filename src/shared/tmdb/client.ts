@@ -33,10 +33,8 @@ export interface TmdbClient {
   ): Promise<TmdbSearchResponse>;
   /** Фильмы одной серии («Матрица»). */
   collection(id: number): Promise<TmdbCollection>;
-  /** Серии сезона с датами: расписание идущего сериала. */
+  /** Сезон сериала: описание, серии с датами, постоянные актёры и кто его делал. */
   season(id: number, season: number): Promise<TmdbSeason>;
-  /** Сезон, выбранный в окне сериала: его описание и постоянные актёры. */
-  seasonWindow(id: number, season: number): Promise<TmdbSeason>;
 }
 
 export class TmdbError extends Error {
@@ -136,10 +134,6 @@ export function createTmdbClient(opts: {
       get(`/${media}/${id}/recommendations`, { page: String(page) }),
     collection: (id) => get(`/collection/${id}`, {}),
     season: (id, season) =>
-      get(`/tv/${id}/season/${season}`, {
-        append_to_response: 'aggregate_credits',
-      }),
-    seasonWindow: (id, season) =>
       get(`/tv/${id}/season/${season}`, {
         append_to_response: 'credits,aggregate_credits',
       }),

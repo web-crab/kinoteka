@@ -31,7 +31,7 @@ export type ButtonVariant = keyof typeof VARIANTS;
 export function buttonClass(variant: ButtonVariant, className?: string) {
   return cx(
     ACTION,
-    'inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 no-underline active:scale-[0.97] disabled:opacity-50 aria-busy:cursor-progress motion-safe:transition-transform tv:h-14 tv:px-6',
+    'inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 active:scale-[0.97] disabled:opacity-50 aria-busy:cursor-progress motion-safe:transition-transform tv:h-14 tv:px-6',
     VARIANTS[variant],
     className,
   );
@@ -73,7 +73,7 @@ export const TAP =
 export const CHIP = cx(
   TAP,
   ACTION,
-  'inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-mauve-800 px-3.5 text-mauve-200 no-underline hover:bg-mauve-700 active:scale-[0.97] motion-safe:transition-transform tv:h-12 tv:gap-2 tv:px-5',
+  'inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-mauve-800 px-3.5 text-mauve-200 hover:bg-mauve-700 active:scale-[0.97] motion-safe:transition-transform tv:h-12 tv:gap-2 tv:px-5',
 );
 
 /**

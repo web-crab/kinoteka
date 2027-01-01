@@ -664,9 +664,11 @@
       hasCard()
     );
   };
+  // Второе имя — у вариантов до 31.12.2026.
+  var LISTS = ':is(nav[aria-label="Списки"], nav[aria-label="Статусы"]) a';
   function statusLink(st) {
     return function () {
-      return shownAll('nav[aria-label="Статусы"] a').find(function (a) {
+      return shownAll(LISTS).find(function (a) {
         return listOf(a.getAttribute('href')) === st;
       });
     };
@@ -674,14 +676,11 @@
   /** Списки, сначала самые большие, по числам в колонке слева. */
   function lists() {
     return Array.prototype.map
-      .call(
-        document.querySelectorAll('nav[aria-label="Статусы"] a'),
-        function (a) {
-          var st = listOf(a.getAttribute('href'));
-          var n = parseInt((a.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10);
-          return { st: st, n: n };
-        },
-      )
+      .call(document.querySelectorAll(LISTS), function (a) {
+        var st = listOf(a.getAttribute('href'));
+        var n = parseInt((a.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10);
+        return { st: st, n: n };
+      })
       .filter(function (l) {
         return l.st;
       })
@@ -1004,6 +1003,9 @@
     return out;
   }
   var leadIn = function () {
+    // У фейковых похожих нет кадра, и баннера нет: страница готова с карточками.
+    if (MODE === 'fake')
+      return /\/similar$/.test(location.pathname) && hasCard();
     // Второе — баннер до 30.12.2026: у него первым шёл размытый фон.
     var img = shown('.lead > img, .lead .lead-frame');
     return img && img.complete && img.naturalWidth > 0;
@@ -1023,7 +1025,7 @@
           })
         : cards[visit.round % cards.length];
     card.click();
-    var link = 'main section h3 a[href*="/similar"]';
+    var link = 'main section :is(h2, h3) a[href*="/similar"]';
     await waitFor(function () {
       return shown(link);
     });
@@ -1136,6 +1138,28 @@
     });
   }
 
+  /** «Назад» с трёх фильмов списка, кадр за кадром. */
+  async function backFrames() {
+    var st = lists()[0].st;
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      await goList(st);
+      scrollTo(0, 0);
+      await settle(400);
+      await openCard(cardsOnTop()[i]);
+      out.push(
+        await framesOf(async function () {
+          history.back();
+          await waitFor(function () {
+            return onList(st);
+          });
+          await sleep(600);
+        }),
+      );
+    }
+    return out;
+  }
+
   // --- Страница человека ---
   var PERSON = 'main:has(#person-name)';
   var FACES = inSection(
@@ -1207,7 +1231,9 @@
     );
     Object.assign(o, photo.out);
     var tabs = shownAll(PERSON + ' [role="tab"]');
-    var count = shown(PERSON + ' :is([role="tab"], h3)');
+    // Вкладок нет — профессия одна, и число в заголовке фильмографии; у наград заголовок свой.
+    var count =
+      tabs[0] || shown(PERSON + ' section:not([aria-label]) :is(h2, h3)');
     met[path] = {
       tabs: tabs.length,
       works: parseInt((count.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10),
@@ -1585,9 +1611,25 @@
       }
       return out;
     },
+    // Кадры, пока «Назад» с фильма возвращает список: постер летит на свою карточку.
+    'полёт назад': backFrames,
+    // Тот же путь при «меньше движения», полёта там нет: разница — его цена.
+    'назад без полёта': async function () {
+      var ask = window.matchMedia;
+      window.matchMedia = function (query) {
+        return /reduced-motion/.test(query)
+          ? { matches: true }
+          : ask.call(window, query);
+      };
+      try {
+        return await backFrames();
+      } finally {
+        window.matchMedia = ask;
+      }
+    },
     'назад на главную': async function () {
       await goHome();
-      var shelf = 'main section h3 ~ div a[href*="/movie/"]';
+      var shelf = 'main section :is(h2, h3) ~ div a[href*="/movie/"]';
       return [await thereAndBack(0, 0, shelf), await thereAndBack(2, 0, shelf)];
     },
     // Человек → фильм из его работ → «Назад»: фильмография длинная, и её может не быть под фильмом.
