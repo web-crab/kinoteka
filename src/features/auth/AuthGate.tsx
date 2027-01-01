@@ -20,14 +20,15 @@ export function AuthGate(props: { children: ReactNode }) {
   const atSettings = useMatches({
     select: (matches) => matches.at(-1)?.routeId === '/settings',
   });
-  // undefined — ещё не ответил; null — файла нет; 'late' — ответа не дождались.
-  const [box, setBox] = useState<SealedBox | null | 'late'>();
+  // undefined — ещё не ответил; null — файла нет; 'late' — ответа не дождались, 'again' —
+  // спрашиваем снова.
+  const [box, setBox] = useState<SealedBox | null | 'late' | 'again'>();
   const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
 
   // Вошли — прежний файл забыт: к выходу рядом с сайтом может лежать новый, с другим паролем.
   if (signedIn && box !== undefined) setBox(undefined);
 
-  const waiting = box === undefined;
+  const waiting = box === undefined || box === 'again';
   useLayoutEffect(() => {
     if (signedIn || !waiting) return;
     let live = true;
@@ -58,7 +59,8 @@ export function AuthGate(props: { children: ReactNode }) {
   }, [show, services]);
 
   if (show === 'page') return props.children;
-  // Снова «ещё не ответил»: файл спросят заново, а по логотипу бежит волна.
-  if (box === 'late') return <LateLogin onRetry={() => setBox(undefined)} />;
+  if (box === 'late' || box === 'again') {
+    return <LateLogin busy={box === 'again'} onRetry={() => setBox('again')} />;
+  }
   return box ? <LoginPage box={box} /> : null;
 }

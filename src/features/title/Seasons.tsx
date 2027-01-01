@@ -67,13 +67,16 @@ export function Seasons(props: {
           const on = s.n === chosen;
           const episodes = plural(s.episodes, 'серия', 'серии', 'серий');
           const day = props.days?.find(({ n }) => n === s.n)?.day;
-          // Ещё не вышел: сколько в нём серий, TMDB толком не знает, «1» или «0».
+          // Ещё не вышел: сколько в нём серий, TMDB толком не знает, «1» или «0». Одной даты мало: её
+          // нет и у давно вышедших («Ван-Пис»), но серий у них десятки.
           const soon =
             day && day > today
               ? `Выйдет в ${s.year}`
-              : s.episodes === 0
-                ? (s.year ?? 'Впереди')
-                : undefined;
+              : s.year === null && s.episodes < 2
+                ? 'Впереди'
+                : s.episodes === 0
+                  ? s.year
+                  : undefined;
           const small = backend.imageUrl(s.poster ?? '', 'w185');
           return (
             <button

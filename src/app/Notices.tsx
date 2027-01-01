@@ -6,7 +6,7 @@ import { useUpdateReady } from './updates';
 import { cx } from '../shared/lib/cx';
 import { ACTION, INK, TAP } from '../shared/ui/buttonClass';
 import { RAISED } from '../shared/ui/plate';
-import { SwapLabel } from '../shared/ui/SwapLabel';
+import { RetryButton } from '../shared/ui/RetryButton';
 
 const BUTTON = cx(
   TAP,
@@ -14,7 +14,6 @@ const BUTTON = cx(
   INK,
   'inline-flex h-9 flex-none items-center justify-center rounded-lg px-3 active:scale-[0.97] motion-safe:transition-transform tv:h-12',
 );
-const LIGHT = 'bg-mauve-100 hover:bg-mauve-200';
 
 function Notice(props: { icon: LucideIcon; children: ReactNode }) {
   const Icon = props.icon;
@@ -72,7 +71,6 @@ function Stuck() {
   const { catalog, notify } = useServices();
   const [busy, setBusy] = useState(false);
   const again = async () => {
-    if (busy) return;
     setBusy(true);
     await catalog.retry();
     setBusy(false);
@@ -86,16 +84,7 @@ function Stuck() {
           Ничего не пропало
         </span>
       </span>
-      <button
-        type="button"
-        aria-busy={busy}
-        className={cx(BUTTON, LIGHT)}
-        onClick={() => void again()}
-      >
-        <SwapLabel other="Секунду…" swapped={busy}>
-          Ещё раз
-        </SwapLabel>
-      </button>
+      <RetryButton busy={busy} onClick={() => void again()} />
     </Notice>
   );
 }
@@ -107,7 +96,10 @@ function Refused() {
   return (
     <Notice icon={KeyRound}>
       <span role="alert">Кинотека не пускает</span>
-      <Link to="/settings" className={cx(BUTTON, LIGHT)}>
+      <Link
+        to="/settings"
+        className={cx(BUTTON, 'bg-mauve-100 hover:bg-mauve-200')}
+      >
         Настройки
       </Link>
     </Notice>

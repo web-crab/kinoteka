@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePageFocus } from '../shared/lib/useFocusBack';
 import { cx } from '../shared/lib/cx';
 import { WAY_OUT } from '../shared/ui/buttonClass';
@@ -10,6 +10,7 @@ import {
   WHOLE,
 } from '../shared/ui/EmptyScene';
 import { PAGE } from '../shared/ui/grid';
+import { RetryButton } from '../shared/ui/RetryButton';
 import { useServices } from './context';
 import { hideLoader } from './loader';
 
@@ -20,6 +21,7 @@ import { hideLoader } from './loader';
 export function PageError() {
   const services = useServices();
   const refresh = usePageFocus<HTMLButtonElement>();
+  const [busy, setBusy] = useState(false);
   // Упала сама оболочка — загрузку убрать больше некому.
   useEffect(() => {
     void hideLoader(services);
@@ -33,14 +35,16 @@ export function PageError() {
         note="Обычно помогает обновить страницу"
       >
         <div className="flex flex-wrap justify-center gap-2">
-          <button
+          <RetryButton
             ref={refresh}
-            type="button"
-            className={WAY_OUT}
-            onClick={() => location.reload()}
+            busy={busy}
+            onClick={() => {
+              setBusy(true);
+              location.reload();
+            }}
           >
             Обновить
-          </button>
+          </RetryButton>
           {/* На самой главной вести некуда. */}
           <Link
             to="/"

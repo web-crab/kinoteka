@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { renderApp } from '../../test/renderApp';
 
@@ -19,7 +19,9 @@ it('a click on the field opens the search page: «Поиск», no list current'
 it('typing from a list opens the search page with the results and the types', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
-  expect(screen.getByRole('region', { name: 'В коллекции' })).toBeVisible();
+  expect(
+    await screen.findByRole('region', { name: 'В коллекции' }),
+  ).toBeVisible();
   expect(screen.getByRole('tablist', { name: 'Тип' })).toBeVisible();
 });
 
@@ -28,6 +30,16 @@ it('focus alone does not open the search', async () => {
   while (document.activeElement !== searchbox()) await user.tab();
   expect(router.state.location.pathname).toBe('/later');
   expect(heading('Поиск')).toBeNull();
+});
+
+it('the trends are asked for before the page opens: when the pointer reaches the field', async () => {
+  const { user, services, router } = await renderApp();
+  const asked = () =>
+    services.queryClient.getQueryState(['tmdb', 'trending'])?.status;
+  expect(asked()).toBeUndefined();
+  await user.hover(searchbox());
+  await waitFor(() => expect(asked()).toBe('success'));
+  expect(router.state.location.pathname).toBe('/later');
 });
 
 it('the trends of the week stand there before a query', async () => {

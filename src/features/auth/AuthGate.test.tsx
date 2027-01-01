@@ -84,6 +84,26 @@ it('no answer about access.json is not «no file»: «Ещё раз» instead of
   expect(within(await login()).getByLabelText('Пароль')).toHaveFocus();
 });
 
+it('asked again, the words stay until the answer, and no answer leaves the focus on the button', async () => {
+  const { services, backend } = createTestServices({ cfg: signedOut });
+  const accessBox = vi
+    .spyOn(backend, 'accessBox')
+    .mockRejectedValueOnce(new TypeError('x'));
+  await renderAppWith(services, { path: '/' });
+  const again = await screen.findByRole('button', { name: 'Ещё раз' });
+  let fail = () => {};
+  accessBox.mockReturnValueOnce(
+    new Promise((_, no) => (fail = () => no(new TypeError('x')))),
+  );
+  await userEvent.click(again);
+  await userEvent.click(again);
+  expect(accessBox).toHaveBeenCalledTimes(2);
+  expect(again).toHaveAttribute('aria-busy', 'true');
+  await act(async () => fail());
+  expect(again).toHaveAttribute('aria-busy', 'false');
+  expect(again).toHaveFocus();
+});
+
 it('the login comes by itself when the network is back', async () => {
   const { services, backend } = createTestServices({ cfg: signedOut });
   vi.spyOn(backend, 'accessBox').mockRejectedValueOnce(new TypeError('x'));

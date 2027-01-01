@@ -1,5 +1,5 @@
 // Один и тот же путь по сайту для каждого сравниваемого коммита: шаги со счётчиками, круги на
-// память, прыжки вёрстки, web vitals и снимки экрана. Сервера нет: собранный сайт, снимок данных
+// память, прыжки вёрстки и снимки экрана. Сервера нет: собранный сайт, снимок данных
 // и картинки отдаёт сам скрипт, остальные адреса отрезаны.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,7 +39,7 @@ const PAGES = {
   настройки: 'settings',
 };
 
-/** Постер из шума: ровную картинку Chrome не считает содержимым страницы (LCP). */
+/** Постер из шума: на ровной картинке снимок не показал бы, что она сдвинулась. */
 const PICTURE = (() => {
   const [w, h, head] = [60, 90, 54];
   const bmp = Buffer.alloc(head + w * h * 3);
@@ -80,13 +80,16 @@ async function tab(browser, screen, dist, answer) {
     locale: 'ru-RU',
   });
   const net = { tmdb: 0, pictures: 0, waiting: 0, slow: false };
+  const seen = new Set();
   const late = async (kind) => {
-    net[kind]++;
     if (net.slow) await sleep(SLOW[kind]);
   };
   const serve = async (route) => {
     const url = new URL(route.request().url());
     if (url.hostname === 'image.tmdb.org') {
+      // Повтор не в счёт: держать ли картинку в памяти, Chrome решает сам, каждый раз по-своему.
+      if (!seen.has(url.pathname)) net.pictures++;
+      seen.add(url.pathname);
       await late('pictures');
       return route.fulfill({
         body: PICTURE,
@@ -97,7 +100,10 @@ async function tab(browser, screen, dist, answer) {
     if (url.origin !== ORIGIN) return route.abort();
     const path = decodeURI(url.pathname).replace(/^\/kinoteka/, '');
     if (path.startsWith('/dev-data/')) {
-      if (path.startsWith('/dev-data/tmdb/')) await late('tmdb');
+      if (path.startsWith('/dev-data/tmdb/')) {
+        net.tmdb++;
+        await late('tmdb');
+      }
       const at = new URL(path.slice('/dev-data'.length) + url.search, ORIGIN);
       const body = await answer(at).catch(() => null);
       return route.fulfill({
@@ -124,7 +130,11 @@ async function tab(browser, screen, dist, answer) {
       'kt-dev.cfg',
       JSON.stringify({ tmdb: 'fake', gh: 'fake', repo: 'fake/fake' }),
     );
-    let seed = 7;
+    // У каждой загрузки свои числа: роутер берёт из них ключ шага истории, и с одинаковыми список
+    // открывался прокрученным туда, где стояла прошлая страница.
+    const load = Number(sessionStorage.getItem('загрузка')) + 1;
+    sessionStorage.setItem('загрузка', load);
+    let seed = 7 * load;
     Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   });
   await context.addInitScript(COUNTERS);
@@ -133,7 +143,7 @@ async function tab(browser, screen, dist, answer) {
   await page.clock.setFixedTime(new Date('2027-01-15T19:00:00'));
   const cdp = await context.newCDPSession(page);
   await cdp.send('Performance.enable');
-  return { browser, page, cdp, net };
+  return { page, cdp, net };
 }
 
 const cards = (page) =>
@@ -144,10 +154,11 @@ async function settled({ page, net }) {
   let last = '';
   for (let i = 0; i < 20; i++) {
     const now = await page
-      .evaluate(
-        () =>
-          `${window.__count.commits} ${document.getElementsByTagName('*').length}`,
-      )
+      .evaluate(async () => {
+        // Компьютер занят — страница стоит, хотя работа у неё ещё есть.
+        await new Promise((done) => requestIdleCallback(done));
+        return `${window.__count.commits} ${document.getElementsByTagName('*').length}`;
+      })
       .catch(() => '');
     const state = `${now} ${net.tmdb} ${net.pictures}`;
     if (now && state === last && !net.waiting) return;
@@ -448,7 +459,6 @@ async function steps(t, path = STEPS) {
     const before = await metrics(t);
     Object.assign(t.net, { tmdb: 0, pictures: 0 });
     await t.page.evaluate(() => window.__countReset?.());
-    await t.browser.startTracing(t.page, { categories: ['devtools.timeline'] });
     let failed = '';
     try {
       await act(t);
@@ -456,7 +466,6 @@ async function steps(t, path = STEPS) {
     } catch (e) {
       failed = String(e).split('\n')[0];
     }
-    const { traceEvents } = JSON.parse(String(await t.browser.stopTracing()));
     if (failed) {
       result[name] = { failed };
       continue;
@@ -467,7 +476,6 @@ async function steps(t, path = STEPS) {
       компонентов: c.comps,
       раскладок: after.LayoutCount - before.LayoutCount,
       'пересчётов стиля': after.RecalcStyleCount - before.RecalcStyleCount,
-      перерисовок: traceEvents.filter((e) => e.name === 'Paint').length,
       'запросов TMDB': t.net.tmdb,
       картинок: t.net.pictures,
       'КБ на устройство': Math.round(c.written / 1024),
@@ -544,36 +552,9 @@ async function jumps(t) {
   return result;
 }
 
-/** Процессор вчетверо медленнее: похоже на слабый телефон. */
-async function vitals(t) {
-  await t.cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const result = { LCP: 0, INP: 0 };
-  const note = async (where) => {
-    const c = await t.page.evaluate(() => structuredClone(window.__count));
-    for (const [key, value] of [
-      ['LCP', c.lcp],
-      ['INP', c.inp],
-    ]) {
-      if (value > result[key]) {
-        result[key] = value;
-        result[`${key} где`] = where;
-      }
-    }
-  };
-  for (const name of ['главная', 'список', 'топ', 'фильм']) {
-    await open(t, PAGES[name]);
-    await note(name);
-  }
-  await open(t, 'top');
-  await (await inSight(t)).click();
-  await settled(t);
-  await note('открыть фильм');
-  return result;
-}
-
-async function shoot(t, shots, screen) {
+async function shoot(t, shots, screen, pages) {
   const result = {};
-  for (const [name, path] of Object.entries(PAGES)) {
+  for (const [name, path] of pages) {
     await open(t, path);
     // Рецензии приходят только на нажатие: без него снимок показал бы пустую панель.
     const ask = t.page.getByRole('button', { name: 'Показать рецензии' });
@@ -600,52 +581,65 @@ export async function chromeVersion() {
   return browser.version();
 }
 
-/** Путь по собранному сайту `dist`: `count` — счётчики и снимки, `rate` — web vitals. */
-export function walk({ dist, answer, shots }) {
-  const on = async (screen, work) => {
-    const browser = await chromium.launch({
-      channel: 'chrome',
-      args: [
-        // Стрелки ходят по странице, как у пульта.
-        '--enable-spatial-navigation',
-        // Из `srcSet` Chrome 132 телевизора берёт ближайший размер, а Safari телефона и новый
-        // Chrome — первый не меньше места.
-        ...(screen === TV
-          ? ['--disable-blink-features=SrcsetSelectionMatchesImageSet']
-          : []),
-      ],
+/** Вкладок сразу, на оба коммита: больше — компьютер захлёбывается, и числа начинают скакать. */
+let free = 6;
+const queue = [];
+async function inTurn(work) {
+  if (free) free--;
+  else await new Promise((go) => queue.push(go));
+  try {
+    return await work();
+  } finally {
+    const next = queue.shift();
+    if (next) next();
+    else free++;
+  }
+}
+
+/** Путь по собранному сайту `dist`: счётчики и снимки. */
+export async function walk({ dist, answer, shots }) {
+  const on = (screen, work) =>
+    inTurn(async () => {
+      const browser = await chromium.launch({
+        channel: 'chrome',
+        args: [
+          // Стрелки ходят по странице, как у пульта.
+          '--enable-spatial-navigation',
+          // Из `srcSet` Chrome 132 телевизора берёт ближайший размер, а Safari телефона и новый
+          // Chrome — первый не меньше места.
+          ...(screen === TV
+            ? ['--disable-blink-features=SrcsetSelectionMatchesImageSet']
+            : []),
+        ],
+      });
+      try {
+        return await work(await tab(browser, screen, dist, answer));
+      } finally {
+        await browser.close();
+      }
     });
-    try {
-      return await work(await tab(browser, screen, dist, answer));
-    } finally {
-      await browser.close();
-    }
+  const look = async (screen, name) => {
+    const pages = Object.entries(PAGES);
+    const half = Math.ceil(pages.length / 2);
+    const [one, two, moved] = await Promise.all([
+      on(screen, (t) => shoot(t, shots, name, pages.slice(0, half))),
+      on(screen, (t) => shoot(t, shots, name, pages.slice(half))),
+      on(screen, jumps),
+    ]);
+    return { pages: { ...one, ...two }, jumps: moved };
   };
+  const [counted, film, series, person, tv, phone] = await Promise.all([
+    on(TV, async (t) => ({ steps: await steps(t), memory: await memory(t) })),
+    on(TV, (t) => steps(t, FILM_STEPS)),
+    on(TV, (t) => steps(t, SERIES_STEPS)),
+    on(TV, (t) => steps(t, PERSON_STEPS)),
+    look(TV, 'телевизор'),
+    look(PHONE, 'телефон'),
+  ]);
   return {
-    async count() {
-      const look = (screen, name) =>
-        on(screen, async (t) => ({
-          pages: await shoot(t, shots, name),
-          jumps: await jumps(t),
-        }));
-      const [counted, film, series, person, tv, phone] = await Promise.all([
-        on(TV, async (t) => ({
-          steps: await steps(t),
-          memory: await memory(t),
-        })),
-        on(TV, (t) => steps(t, FILM_STEPS)),
-        on(TV, (t) => steps(t, SERIES_STEPS)),
-        on(TV, (t) => steps(t, PERSON_STEPS)),
-        look(TV, 'телевизор'),
-        look(PHONE, 'телефон'),
-      ]);
-      return {
-        steps: { ...counted.steps, ...film, ...series, ...person },
-        memory: counted.memory,
-        screens: { телевизор: tv, телефон: phone },
-      };
-    },
-    rate: () => on(TV, vitals),
+    steps: { ...counted.steps, ...film, ...series, ...person },
+    memory: counted.memory,
+    screens: { телевизор: tv, телефон: phone },
   };
 }
 
@@ -659,8 +653,10 @@ export async function differ(pairs) {
     const page = await browser.newPage();
     const result = [];
     for (const { name, a, b } of pairs) {
-      const urls = [a, b].map(
-        (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`,
+      const files = [a, b].map((f) => readFileSync(f));
+      if (files[0].equals(files[1])) continue;
+      const urls = files.map(
+        (f) => `data:image/png;base64,${f.toString('base64')}`,
       );
       const points = await page.evaluate(async (from) => {
         const [x, y] = await Promise.all(

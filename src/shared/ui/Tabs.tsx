@@ -83,11 +83,14 @@ export function TabPanel(props: {
   /** Как у вкладок. */
   idPrefix: string;
   tab: string | null;
+  /** В ней ещё прежнее: новое рисуется. */
+  busy?: boolean;
   children: ReactNode;
 }) {
   const { idPrefix, tab } = props;
   return (
     <div
+      aria-busy={props.busy}
       {...(tab !== null && {
         id: `${idPrefix}-panel`,
         role: 'tabpanel',
