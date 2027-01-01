@@ -1,6 +1,5 @@
 import { useDeferredValue, useId } from 'react';
 import { useCatalog } from '../../app/context';
-import { useStart } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
 import {
@@ -192,10 +191,8 @@ const ofKind = (kind: KindFilter) => (now: object) => ({
 function SearchPage(props: { search: FindSearch }) {
   // Каждая буква меняет адрес, а его роутер отдаёт странице срочным обновлением: поле ждало бы,
   // пока нарисуется выдача, которую следующая буква уже отменила. Отложенная рисуется между
-  // буквами и бросает начатое. Вернулись на глубину — сразу: прокрутке нужна вся страница.
-  const later = useDeferredValue(props.search);
-  const { y } = useStart();
-  const shown = y ? props.search : later;
+  // буквами и бросает начатое.
+  const shown = useDeferredValue(props.search);
   const { q = '', all = false } = shown;
   const kind = kindOf(shown);
   const search = useSearch(q, kind);
