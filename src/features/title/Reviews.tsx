@@ -14,9 +14,9 @@ import type { Media } from '../../shared/domain/types';
 import { cx } from '../../shared/lib/cx';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
 import { useAskReviews, useReviews, type Review } from '../../shared/reviews';
-import { Button } from '../../shared/ui/Button';
-import { CHIP } from '../../shared/ui/buttonClass';
+import { buttonClass, CHIP, WAY_OUT } from '../../shared/ui/buttonClass';
 import { FoldRow } from '../../shared/ui/FoldButton';
+import { RetryLabel } from '../../shared/ui/RetryButton';
 import { SwapLabel } from '../../shared/ui/SwapLabel';
 import { PlaceTitle } from '../catalog/PlaceTitle';
 import { Sheet } from './Sheet';
@@ -188,9 +188,9 @@ const ReviewCard = memo(function ReviewCard(props: { review: Review }) {
 });
 
 /** «Ещё» и «Ещё раз». Нажатой могло не стать, пока ждали ответа: новая берёт её фокус. */
-function AskButton(props: ComponentProps<typeof Button>) {
+function AskButton(props: ComponentProps<'button'>) {
   const ref = usePageFocus<HTMLButtonElement>();
-  return <Button ref={ref} variant="ghost" {...props} />;
+  return <button ref={ref} type="button" {...props} />;
 }
 
 /**
@@ -277,10 +277,14 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
             <ReviewCard key={review.id} review={review} />
           ))}
           {(failed || more || idle) && (
-            <div className="flex items-center gap-4 py-5">
+            // Высота — с «Ещё», как в `MoreButton`.
+            <div className="flex min-h-21 items-center gap-4 py-5 tv:min-h-24">
               {/* Почему — не говорим: служебное. */}
               {failed && (
-                <p role="alert" className="flex-1 leading-snug text-mauve-200">
+                <p
+                  role="alert"
+                  className="flex-1 leading-snug text-mauve-200 tv:text-xl"
+                >
                   Рецензии задерживаются
                 </p>
               )}
@@ -288,13 +292,17 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
                   страницей, и тогда фокус переходит на первую из пришедших. */}
               <AskButton
                 key={list.length}
-                className={failed ? 'flex-none' : 'w-full'}
+                className={failed ? WAY_OUT : buttonClass('ghost', 'w-full')}
                 aria-busy={busy}
                 onClick={ask}
               >
-                <SwapLabel other="Секунду…" swapped={busy}>
-                  {failed ? 'Ещё раз' : page ? 'Ещё' : 'Показать рецензии'}
-                </SwapLabel>
+                {failed ? (
+                  <RetryLabel busy={busy} />
+                ) : (
+                  <SwapLabel other="Секунду…" swapped={busy}>
+                    {page ? 'Ещё' : 'Показать рецензии'}
+                  </SwapLabel>
+                )}
               </AskButton>
             </div>
           )}

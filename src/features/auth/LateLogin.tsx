@@ -1,13 +1,12 @@
-import { RotateCw } from 'lucide-react';
 import { useEffect, useEffectEvent } from 'react';
 import { usePageFocus } from '../../shared/lib/useFocusBack';
-import { WAY_OUT } from '../../shared/ui/buttonClass';
+import { RetryButton } from '../../shared/ui/RetryButton';
 
 /**
  * На месте поля пароля, когда файл входа не пришёл: под тем же логотипом. Сеть вернулась —
- * спрашивает сам.
+ * спрашивает сам. Пока спрашивают снова (`busy`), слова и кнопка на месте.
  */
-export function LateLogin(props: { onRetry(): void }) {
+export function LateLogin(props: { busy: boolean; onRetry(): void }) {
   const retry = usePageFocus<HTMLButtonElement>();
   const onOnline = useEffectEvent(() => props.onRetry());
   useEffect(() => {
@@ -27,19 +26,7 @@ export function LateLogin(props: { onRetry(): void }) {
             Проверьте его или загляните чуть позже
           </p>
         </div>
-        <button
-          ref={retry}
-          type="button"
-          className={WAY_OUT}
-          onClick={props.onRetry}
-        >
-          <RotateCw
-            aria-hidden
-            className="size-4 tv:size-5"
-            strokeWidth={2.2}
-          />
-          Ещё раз
-        </button>
+        <RetryButton ref={retry} busy={props.busy} onClick={props.onRetry} />
       </div>
     </main>
   );

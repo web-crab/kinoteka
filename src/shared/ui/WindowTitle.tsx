@@ -9,8 +9,8 @@ import { usePageFocus } from '../lib/useFocusBack';
 import type { Trouble } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
 import { GRID } from './grid';
-import { TAP, WAY_OUT } from './buttonClass';
-import { SwapLabel } from './SwapLabel';
+import { TAP } from './buttonClass';
+import { RetryButton } from './RetryButton';
 import { titleSize } from './titleSize';
 
 /**
@@ -100,17 +100,7 @@ export function WindowTrouble(props: {
   const wayOut = missing ? (
     <HomeLink />
   ) : (
-    <button
-      ref={button}
-      type="button"
-      className={WAY_OUT}
-      aria-busy={busy}
-      onClick={retry}
-    >
-      <SwapLabel other="Секунду…" swapped={busy}>
-        Ещё раз
-      </SwapLabel>
-    </button>
+    <RetryButton ref={button} busy={busy} onClick={retry} />
   );
   if (props.picture) {
     return (
