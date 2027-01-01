@@ -86,6 +86,16 @@ for (const v of good) {
     );
 }
 const sizes = new Set(good.map((v) => v.size));
+for (const l of lines)
+  if (l.kind === 'stuck' && l.time >= start.time)
+    troubles.push(
+      `заход ${l.at}, ${l.build}: выдачи не дождались, подробности в журнале`,
+    );
+for (const l of mine)
+  if (l.kind === 'done' && l.stopped)
+    troubles.push(
+      `замер остановлен: дважды подряд не прошёл шаг «${l.stopped}»`,
+    );
 if (sizes.size > 1)
   troubles.push(`размер окна менялся: ${[...sizes].join('; ')}`);
 const perKey = keys.map((k) => good.filter((v) => v.build === k).length);
