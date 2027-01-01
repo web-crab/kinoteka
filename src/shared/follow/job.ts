@@ -13,7 +13,14 @@ import {
   type News,
 } from './news.ts';
 import { TMDB, tmdbGet } from '../memory/links.ts';
-import { awaited, closed, follows, hasNews, withAnnounced } from './rule.ts';
+import {
+  asOf,
+  awaited,
+  closed,
+  follows,
+  hasNews,
+  withAnnounced,
+} from './rule.ts';
 
 /** Сколько записей спрашивать одновременно. */
 const AT_ONCE = 8;
@@ -77,6 +84,7 @@ function kept(past: News, today: string): News | undefined {
   if (news.now && news.now.day < from) delete news.now;
   if (news.season && news.season.day < from) delete news.season;
   if (news.next && news.next.day < today) delete news.next;
+  if (news.later) news.later = asOf(news.later, today);
   return entry(news);
 }
 
@@ -124,8 +132,11 @@ export async function buildFollow(parts: {
   const ahead = await parts.announced?.(
     wanted.flatMap((item) => (item.media === 'tv' ? [item.tmdb] : [])),
   );
-  const laterOf = (item: Item) =>
-    ahead === null ? prev?.titles[item.id]?.later : ahead?.get(item.tmdb);
+  const laterOf = (item: Item) => {
+    if (ahead !== null) return ahead?.get(item.tmdb);
+    const later = prev?.titles[item.id]?.later;
+    return later && asOf(later, today);
+  };
 
   const found: (News | undefined)[] = [];
   const out: string[] = [];

@@ -76,6 +76,12 @@ export function withAnnounced(
 export const byWhen = (a = '', b = ''): number =>
   a.padEnd(10, '9').localeCompare(b.padEnd(10, '9'));
 
+/** Объявленное на сегодня: срок прошёл, а выхода нет — срока больше нет. */
+export const asOf = (later: Later, today: string): Later =>
+  later.when && later.when < today.slice(0, later.when.length)
+    ? { ...later, when: '' }
+    : later;
+
 /** День, когда запись легла в свой список; у старого импорта его нет. */
 const listedOn = (item: Item): string | undefined =>
   (item.updated ?? item.added)?.slice(0, 10);

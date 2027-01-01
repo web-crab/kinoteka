@@ -3,7 +3,7 @@
 // файл как есть: пути — с «.ts», из сайта только типы.
 import { patient } from '../lib/patient.ts';
 import type { Later } from './news.ts';
-import { byWhen } from './rule.ts';
+import { asOf, byWhen } from './rule.ts';
 
 const ANILIST = 'https://graphql.anilist.co';
 /** Открытая таблица: одно аниме под номерами разных баз. */
@@ -103,12 +103,10 @@ function laterOf(media: Media, today: string): Later | undefined {
   const { format, status, startDate } = media;
   if (status !== 'NOT_YET_RELEASED') return undefined;
   if (!['TV', 'ONA', 'MOVIE'].includes(format ?? '')) return undefined;
-  const said = whenOf(startDate);
-  // Срок прошёл, а выхода нет: срока больше нет.
-  const when = said < today.slice(0, said.length) ? '' : said;
-  if (format === 'MOVIE') return { kind: 'movie', when };
+  const when = whenOf(startDate);
+  if (format === 'MOVIE') return asOf({ kind: 'movie', when }, today);
   const season = seasonIn(media);
-  return { kind: 'sequel', when, ...(season && { season }) };
+  return asOf({ kind: 'sequel', when, ...(season && { season }) }, today);
 }
 
 /**

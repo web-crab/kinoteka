@@ -460,6 +460,7 @@ describe('merged anime', () => {
   const build = (
     announced: Parameters<typeof buildFollow>[0]['announced'],
     prev: FollowFile | null = null,
+    ask: () => Promise<TmdbDetails> = async () => merged,
   ) =>
     buildFollow({
       catalog: catalog(item('tv:1'), item('movie:3')),
@@ -467,7 +468,7 @@ describe('merged anime', () => {
       prev,
       released: null,
       today: TODAY,
-      ask: async () => merged,
+      ask,
       cuts: () => [[12, '2026-12-20']],
       announced,
     });
@@ -492,5 +493,20 @@ describe('merged anime', () => {
     expect(kept.file.titles['tv:1']?.later).toEqual(later);
     const gone = await build(async () => new Map(), prev);
     expect(gone.file.titles['tv:1']?.later).toBeUndefined();
+  });
+
+  it('yesterday’s date gone by is no date, whoever is silent', async () => {
+    const later = { kind: 'sequel', when: '2026-12-01' } as const;
+    const prev: FollowFile = { v: 1, titles: { 'tv:1': { later } } };
+    const noAniList = await build(async () => null, prev);
+    expect(noAniList.file.titles['tv:1']?.later?.when).toBe('');
+    const noTmdb = await build(
+      async () => null,
+      prev,
+      async () => {
+        throw new Error('500');
+      },
+    );
+    expect(noTmdb.file.titles['tv:1']?.later?.when).toBe('');
   });
 });
