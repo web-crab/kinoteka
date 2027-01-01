@@ -69,7 +69,7 @@ export function Dropdown(props: {
 /** Заголовок панели на телефоне: там она далеко от своей кнопки. */
 export function MenuHead(props: { children: ReactNode }) {
   return (
-    <p className="px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-mauve-400 uppercase lg:hidden">
+    <p className="px-3 pt-1 pb-1.5 text-[13px] font-medium text-mauve-400 lg:hidden">
       {props.children}
     </p>
   );
