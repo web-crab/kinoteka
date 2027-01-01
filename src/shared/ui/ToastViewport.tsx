@@ -38,7 +38,7 @@ function Mark(props: { mark: ToastMark }) {
 /** Кнопка тоста, она же ссылка в настройки: правый край плашки целиком. */
 const BUTTON = cx(
   ACTION,
-  'pointer-events-auto -my-2.5 -mr-4 inline-flex min-h-11 flex-none items-center self-stretch rounded-r-xl px-4 underline underline-offset-4 hover:bg-mauve-700 active:opacity-70 motion-safe:transition-opacity tv:-mr-5 tv:px-5',
+  'pointer-events-auto -my-2.5 -mr-4 inline-flex min-h-11 flex-none items-center self-stretch rounded-r-2xl px-4 underline underline-offset-4 hover:bg-mauve-700 active:opacity-70 motion-safe:transition-opacity tv:-mr-5 tv:px-5',
 );
 
 /**
@@ -71,7 +71,7 @@ export function ToastViewport(props: { sheetId?: string }) {
       role="status"
       data-visible={visible}
       className={cx(
-        'pointer-events-none fixed left-1/2 z-[102] flex w-max max-w-[90vw] items-center gap-4 -translate-x-1/2 rounded-xl bg-mauve-800 px-4 py-2.5 text-sm font-medium text-mauve-50 tv:px-5 tv:text-lg transition-[opacity,translate] duration-200',
+        'pointer-events-none fixed left-1/2 z-[102] flex w-max max-w-[90vw] items-center gap-4 -translate-x-1/2 rounded-2xl bg-mauve-800 px-4 py-2.5 text-sm font-medium text-mauve-50 tv:px-5 tv:text-lg transition-[opacity,translate] duration-200',
         RAISED,
         // На телефоне — над нижней полосой каталога; лист эту полосу закрывает.
         props.sheetId
