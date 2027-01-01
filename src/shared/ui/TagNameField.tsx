@@ -63,7 +63,7 @@ export function TagNameField({
       <p
         role="status"
         className={cx(
-          'm-0 mt-1.5 text-[13px] tv:text-base empty:hidden',
+          'mt-1.5 text-[13px] tv:text-base empty:hidden',
           full ? 'text-mauve-400' : 'text-red-400',
         )}
       >

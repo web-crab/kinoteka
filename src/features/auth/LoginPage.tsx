@@ -145,12 +145,12 @@ export function LoginPage(props: { box: SealedBox }) {
         <p
           id="login-error"
           role="alert"
-          className="m-0 mt-2.5 min-h-5 text-center text-sm leading-5 text-red-400 tv:text-lg"
+          className="mt-2.5 min-h-5 text-center text-sm leading-5 text-red-400 tv:text-lg"
         >
           {error}
         </p>
         {backend.testPassword && (
-          <p className="m-0 mt-2 text-center text-sm text-mauve-400 tv:text-lg">
+          <p className="mt-2 text-center text-sm text-mauve-400 tv:text-lg">
             Тестовый режим — пароль: {backend.testPassword}
           </p>
         )}

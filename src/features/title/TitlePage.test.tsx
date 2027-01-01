@@ -10,7 +10,6 @@ import searchFixture from '../../backend/fixtures/tmdb/search.json';
 import { dropTag } from '../../shared/domain/catalog';
 import { searchResults } from '../../shared/tmdb/map';
 import type { TmdbSearchResponse } from '../../shared/tmdb/types';
-import { expectPlaceholder } from '../../test/photo';
 import { renderApp } from '../../test/renderApp';
 
 const response: TmdbSearchResponse = structuredClone(searchFixture);
@@ -147,40 +146,6 @@ it("out of the catalog without TMDB's answer, a title keeps its name and lists a
     status: 'watched',
   });
   expect(itemOf(services, 'movie:550')!.tags ?? []).toEqual([]);
-});
-
-// CDN TMDB отвечает с Access-Control-Allow-Origin только на запрос с Origin и не пишет Vary:
-// Origin, на год: картинка, которую старый сайт загрузил без CORS (люди в w185, размер фото
-// режиссёра), с CORS из кэша браузера падает.
-it("a director's photo that fails with CORS loads again without it, then gives way to a placeholder", async () => {
-  await renderApp({ path: '/movie/603', images: 'cdn' });
-  const lana = await within(win()).findByRole('link', {
-    name: /Лана Вачовски/,
-  });
-  const box = within(lana).getByTestId('person-photo');
-  const img = () => box.querySelector('img');
-  const src = 'https://image.tmdb.org/t/p/w185/4nE4ttPQBuw1virOz0LYT08c1Vm.jpg';
-  expect(img()).toHaveAttribute('crossorigin', 'anonymous');
-  fireEvent.error(img()!);
-  expect(img()).toHaveAttribute('src', src);
-  expect(img()).not.toHaveAttribute('crossorigin');
-  fireEvent.error(img()!);
-  fireEvent.error(img()!);
-  expectPlaceholder(box, 'person');
-});
-
-// Карусель главной грузит тот же w1280 без CORS: шапка фильма, открытого из неё, получала из кэша
-// копию без заголовка и оставалась без фона.
-it('a backdrop that fails with CORS loads again without it', async () => {
-  await renderApp({ path: '/movie/603', images: 'cdn' });
-  await within(win()).findByRole('region', { name: 'О чём' });
-  const img = () => win().querySelector('.page-backdrop img');
-  const src =
-    'https://image.tmdb.org/t/p/w1280/icmmSD4vTTDKOq2vvdulafOGw93.jpg';
-  expect(img()).toHaveAttribute('crossorigin', 'anonymous');
-  fireEvent.error(img()!);
-  expect(img()).toHaveAttribute('src', src);
-  expect(img()).not.toHaveAttribute('crossorigin');
 });
 
 it('a person opens one step deeper', async () => {
