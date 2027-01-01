@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
 import { watchUpdates } from './updates';
 
@@ -7,10 +8,9 @@ function page(controlled: boolean) {
     controller: controlled ? {} : null,
     getRegistration: async () => ({ update }),
   });
-  const querySelector = vi.fn((): unknown => null);
   const doc = Object.assign(new EventTarget(), {
     visibilityState: 'visible',
-    querySelector,
+    querySelector: (selector: string) => document.querySelector(selector),
   });
   const onReady = vi.fn();
   const reload = vi.fn();
@@ -20,7 +20,7 @@ function page(controlled: boolean) {
     doc.dispatchEvent(new Event('visibilitychange'));
   };
   const takeover = () => sw.dispatchEvent(new Event('controllerchange'));
-  return { onReady, stop, takeover, update, turn, reload, querySelector };
+  return { onReady, stop, takeover, update, turn, reload };
 }
 
 it('a new worker taking the page over is a new version', () => {
@@ -66,13 +66,19 @@ it('a hidden page goes over to the new version itself, a visible one when it is 
   expect(visible.reload).toHaveBeenCalledTimes(1);
 });
 
-it('a hidden page with something open or being typed waits for the next time', () => {
-  const { takeover, turn, reload, querySelector } = page(true);
-  querySelector.mockReturnValue({});
+// Поле в фокусе — второе, пустое: первый ключ уже вписали и ушли в другую вкладку за вторым.
+it.each([
+  ['an open layer', '<dialog open></dialog>'],
+  ['a key typed in, the next field in focus', '<input value="key"><input>'],
+  ['a tag being named', '<input placeholder="Новый тег" value="Нуар">'],
+])('a hidden page with %s waits for the next time', (_, html) => {
+  document.body.innerHTML = html;
+  const { takeover, turn, reload } = page(true);
   takeover();
   turn('hidden');
   expect(reload).not.toHaveBeenCalled();
-  querySelector.mockReturnValue(null);
+  document.body.innerHTML =
+    '<input type="search" placeholder="Поиск" value="дюна"><input placeholder="Пароль"><input hidden value="kinoteka">';
   turn('visible');
   turn('hidden');
   expect(reload).toHaveBeenCalledTimes(1);
