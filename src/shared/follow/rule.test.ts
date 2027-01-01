@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../domain/types.ts';
-import type { News, Now } from './news.ts';
+import type { Ep, News, Now } from './news.ts';
 import {
   follows,
   hasNews,
@@ -287,32 +287,66 @@ describe('waiting', () => {
 
 describe('withAnnounced', () => {
   const later = { kind: 'sequel', season: 4, when: '2027-10' } as const;
+  const last = (season: number): Ep => ({
+    season,
+    episode: 12,
+    day: '2026-12-20',
+  });
 
   it('a date of TMDB wins, and so does TMDB when nothing else is said', () => {
     const dated: News = {
       next: { kind: 'season', season: 4, day: '2027-10-02' },
     };
-    expect(withAnnounced(dated, later, 3)).toBe(dated);
+    expect(withAnnounced(dated, later, last(3))).toBe(dated);
     const own: News = { later: { kind: 'season', season: 4 } };
-    expect(withAnnounced(own, undefined, 3)).toBe(own);
+    expect(withAnnounced(own, undefined, last(3))).toBe(own);
   });
 
   it('a season keeps its number only when it is the next one', () => {
-    expect(withAnnounced({}, later, 3).later).toEqual({
+    expect(withAnnounced({}, later, last(3)).later).toEqual({
       kind: 'season',
       season: 4,
       when: '2027-10',
     });
-    expect(withAnnounced({}, later, 5).later).toEqual({
+    expect(withAnnounced({}, later, last(5)).later).toEqual({
       kind: 'sequel',
       when: '2027-10',
     });
   });
 
+  it('a season TMDB knows by its number keeps it and takes the date', () => {
+    const own: News = { later: { kind: 'season', season: 3 } };
+    expect(
+      withAnnounced(own, { kind: 'sequel', when: '2027-10' }, last(2)).later,
+    ).toEqual({ kind: 'season', season: 3, when: '2027-10' });
+    expect(withAnnounced(own, { kind: 'movie', when: '' }, last(2))).toBe(own);
+    const film = { kind: 'movie', when: '2027' } as const;
+    expect(withAnnounced(own, film, last(2)).later).toEqual(film);
+  });
+
+  it('the next episode of a merged show is the announced season', () => {
+    const next = { kind: 'episode', season: 3, episode: 13 } as const;
+    const start: News = { next: { ...next, day: '2027-10-05' } };
+    const season = { kind: 'season', season: 4, day: '2027-10-05' };
+    expect(withAnnounced(start, later, last(3)).next).toEqual(season);
+    const weekly: News = { next: { ...next, day: '2026-12-27' } };
+    expect(withAnnounced(weekly, later, last(3))).toBe(weekly);
+  });
+
+  it('with no break before it, the next episode is no sequel', () => {
+    const on = (when: string) =>
+      withAnnounced({}, { kind: 'sequel', when }, last(3)).later;
+    expect(on('2026-12-27')).toBeUndefined();
+    expect(on('2027-04-04')).toEqual({ kind: 'sequel', when: '2027-04-04' });
+  });
+
   it('a show not out yet waits for itself', () => {
     expect(
-      withAnnounced({ unreleased: true }, { kind: 'sequel', when: '2027' }, 0)
-        .later,
+      withAnnounced(
+        { unreleased: true },
+        { kind: 'sequel', when: '2027' },
+        undefined,
+      ).later,
     ).toEqual({ kind: 'season', season: 1, when: '2027' });
   });
 });

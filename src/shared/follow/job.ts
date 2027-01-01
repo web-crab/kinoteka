@@ -153,13 +153,11 @@ export async function buildFollow(parts: {
         found[i] = past && kept(past, today);
         continue;
       }
-      const dates = datesOf(item.media, raw);
-      const real =
-        item.media === 'tv' ? cutDates(dates, parts.cuts?.(item.tmdb)) : dates;
-      const said = newsOf(item.media, real, today);
+      const dates = cutDates(datesOf(item.media, raw), parts.cuts?.(item.tmdb));
+      const said = newsOf(item.media, dates, today);
       const news =
         item.media === 'tv'
-          ? withAnnounced(said, laterOf(item), real.last?.season ?? 0)
+          ? withAnnounced(said, laterOf(item), dates.last)
           : said;
       if (follows(item, false) || news.unreleased) {
         found[i] = entry(news);

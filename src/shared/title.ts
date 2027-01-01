@@ -118,7 +118,11 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const filed = useFollowFile().file?.titles[itemId];
   // Что объявил AniList, знает только файл.
   const news = data
-    ? withAnnounced(newsOf(media, data.dates, today), filed?.later)
+    ? withAnnounced(
+        newsOf(media, data.dates, today),
+        filed?.later,
+        data.dates.last,
+      )
     : (filed ?? NO_NEWS);
   // Дождавшееся помнит только файл (`waited`, а в день выхода — ещё вчерашнее `unreleased`),
   // как и список «Ждётся».

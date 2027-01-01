@@ -3,7 +3,7 @@
 // TMDB спрашивают один раз о каждом (`/find`), ответы лежат в репозитории с данными
 // (imdb-tmdb.json): через месяц спрашивают только о новых. Node выполняет этот файл как есть.
 import type { Media } from '../domain/types.ts';
-import { sleep } from '../lib/sleep.ts';
+import { patient } from '../lib/patient.ts';
 import { imdbId, titleKey } from './codec.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
@@ -102,25 +102,21 @@ export function toAsk<T extends Asked>(
 
 /**
  * Запрос к TMDB, общий у задач памяти и «Ждётся». Токен v4 (начинается с eyJ) идёт
- * заголовком, ключ v3 — параметром, как на сайте. 429 — ждать `Retry-After` и повторить,
- * до 10 раз. Ответ с ошибкой возвращается как есть: что с ним делать, решает спросивший.
+ * заголовком, ключ v3 — параметром, как на сайте. Ответ с ошибкой возвращается как есть: что с
+ * ним делать, решает спросивший.
  */
 export async function tmdbGet(
   url: URL,
   key: string,
   send: typeof fetch,
-  wait: (ms: number) => Promise<void> = sleep,
+  wait?: (ms: number) => Promise<void>,
 ): Promise<Response> {
   const bearer = key.startsWith('eyJ');
   if (!bearer) url.searchParams.set('api_key', key);
   const headers: Record<string, string> = bearer
     ? { Authorization: `Bearer ${key}` }
     : {};
-  for (let tries = 0; ; tries++) {
-    const r = await send(url.href, { headers });
-    if (r.status !== 429 || tries >= 10) return r;
-    await wait((Number(r.headers.get('Retry-After')) || 1) * 1000);
-  }
+  return patient(() => send(url.href, { headers }), 1, wait);
 }
 
 /** `/find` TMDB по номеру IMDb («tt0133093», «nm0000401»), ответ как есть. */

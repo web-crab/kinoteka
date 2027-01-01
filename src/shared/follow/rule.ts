@@ -1,8 +1,9 @@
 // За какими записями следим, что у них нового и порядок списка «Ждётся». Чистая логика, общая у
 // задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
 // с «.ts», а из сайта берутся только типы.
+import { BREAK } from '../domain/cuts.ts';
 import type { Item } from '../domain/types.ts';
-import type { Later, News } from './news.ts';
+import { addDays, type Ep, type Later, type News } from './news.ts';
 
 /**
  * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
@@ -32,27 +33,46 @@ export const closed = (status: string | undefined): boolean =>
   status === 'Ended' || status === 'Canceled';
 
 /**
- * Новости TMDB с тем, что объявил AniList (`later` со сроком): дата TMDB точнее, остальное он
- * знает хуже. Номер сезона — только следующий по счёту: базы считают сезоны по-разному.
+ * Новости TMDB с тем, что объявил AniList (`later` со сроком); `last` — последняя вышедшая серия.
+ * Дата TMDB точнее, остальное он знает хуже. Номер сезона от AniList — только следующий по счёту:
+ * базы считают сезоны по-разному.
  */
 export function withAnnounced(
   news: News,
   later: Later | undefined,
-  seasons?: number,
+  last: Ep | undefined,
 ): News {
-  if (news.next || later?.when === undefined) return news;
-  if (news.unreleased) {
-    return { ...news, later: { kind: 'season', season: 1, when: later.when } };
+  if (later?.when === undefined) return news;
+  const { kind, when } = later;
+  const { next, later: own } = news;
+  if (news.unreleased && !next) {
+    return { ...news, later: { kind: 'season', season: 1, when } };
   }
-  if (seasons === undefined) return { ...news, later };
-  const { kind, season, when } = later;
-  if (kind === 'movie') return { ...news, later };
-  const known = season === seasons + 1;
-  return {
-    ...news,
-    later: known ? { kind: 'season', season, when } : { kind: 'sequel', when },
-  };
+  const following = (last?.season ?? 0) + 1;
+  const season =
+    own?.season ?? (later.season === following ? following : undefined);
+  if (next) {
+    // Новый сезон слитого аниме: день TMDB знает, но для него это очередная серия.
+    const starts =
+      next.kind === 'episode' &&
+      kind !== 'movie' &&
+      season &&
+      when.length > 4 &&
+      next.day.startsWith(when.slice(0, 7));
+    return starts
+      ? { ...news, next: { kind: 'season', season, day: next.day }, later }
+      : news;
+  }
+  if (kind === 'movie') return own && !when ? news : { ...news, later };
+  if (season) return { ...news, later: { kind: 'season', season, when } };
+  // Без перерыва это просто следующая серия.
+  const weekly = when.length > 7 && last && when <= addDays(last.day, BREAK);
+  return weekly ? news : { ...news, later: { kind: 'sequel', when } };
 }
+
+/** Раньше то, что ближе; без срока — последним. */
+export const byWhen = (a: Later, b: Later): number =>
+  (a.when || '9').localeCompare(b.when || '9');
 
 /** День, когда запись легла в свой список; у старого импорта его нет. */
 const listedOn = (item: Item): string | undefined =>
@@ -112,7 +132,7 @@ function order(a: Waiting, b: Waiting): number {
   }
   return a.news.next
     ? a.news.next.day.localeCompare(b.news.next!.day)
-    : (a.news.later?.when || '9').localeCompare(b.news.later?.when || '9');
+    : byWhen(a.news.later!, b.news.later!);
 }
 
 /**

@@ -113,7 +113,7 @@ export function tallySeasons(series: ReadonlySet<number>) {
     counts(): Map<number, number[]> {
       return new Map(
         [...tally].flatMap(([id, counts]) => {
-          const gap = Array.from(counts).indexOf(undefined as never);
+          const gap = counts.findIndex((n) => !n);
           const row = gap < 0 ? counts : counts.slice(0, gap);
           return row.length > 1 ? [[id, row]] : [];
         }),

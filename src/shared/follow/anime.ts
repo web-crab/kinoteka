@@ -1,8 +1,9 @@
 // Что объявлено у аниме: TMDB о продолжениях часто не знает, а AniList знает. Ключа у него нет.
 // Спрашивает только задача «Ждётся», раз в день и только о том, что под слежкой. Node выполняет
 // файл как есть: пути — с «.ts», из сайта только типы.
-import { sleep } from '../lib/sleep.ts';
+import { patient } from '../lib/patient.ts';
 import type { Later } from './news.ts';
+import { byWhen } from './rule.ts';
 
 const ANILIST = 'https://graphql.anilist.co';
 /** Открытая таблица: одно аниме под номерами разных баз. */
@@ -63,22 +64,21 @@ const STEPS = 3;
 async function ask(
   ids: readonly number[],
   send: typeof fetch,
-  wait: (ms: number) => Promise<void>,
+  wait?: (ms: number) => Promise<void>,
 ): Promise<Media[]> {
-  for (let tries = 0; ; tries++) {
-    const r = await send(ANILIST, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: QUERY, variables: { ids } }),
-    });
-    if (r.status === 429 && tries < 5) {
-      await wait((Number(r.headers.get('Retry-After')) || 60) * 1000);
-      continue;
-    }
-    if (!r.ok) throw new Error(`AniList: ${r.status}`);
-    const body = (await r.json()) as { data: { Page: { media: Media[] } } };
-    return body.data.Page.media;
-  }
+  const r = await patient(
+    () =>
+      send(ANILIST, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: QUERY, variables: { ids } }),
+      }),
+    60,
+    wait,
+  );
+  if (!r.ok) throw new Error(`AniList: ${r.status}`);
+  const body = (await r.json()) as { data: { Page: { media: Media[] } } };
+  return body.data.Page.media;
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -120,10 +120,6 @@ function laterOf(media: Media, today: string): Later | undefined {
   return { kind: 'sequel', when, ...(season && { season }) };
 }
 
-/** Раньше то, что ближе; без срока — последним. */
-const byWhen = (a: Later, b: Later): number =>
-  (a.when || '9').localeCompare(b.when || '9');
-
 /**
  * Ближайшее объявленное каждого сериала (`shows` — номера TMDB); нет в ответе — ничего не
  * объявлено. Идёт по записям сериала и дальше по их продолжениям.
@@ -133,7 +129,7 @@ export async function askAnime(
   links: AnimeLinks,
   today: string,
   send: typeof fetch,
-  wait: (ms: number) => Promise<void> = sleep,
+  wait?: (ms: number) => Promise<void>,
 ): Promise<Map<number, Later>> {
   const known = new Map<number, Media | undefined>();
   const family = new Map(
