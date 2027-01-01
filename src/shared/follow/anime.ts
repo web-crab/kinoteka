@@ -23,13 +23,14 @@ interface LinkRow {
  * (проверено 01.01.2027).
  */
 export function readAnimeLinks(raw: unknown): AnimeLinks {
-  if (!Array.isArray(raw)) throw new Error('Таблица аниме другого вида');
   const links = new Map<number, number[]>();
   for (const { anilist_id, themoviedb_id } of raw as LinkRow[]) {
     const tv = themoviedb_id?.tv;
     if (!tv || !anilist_id) continue;
     links.set(tv, [...(links.get(tv) ?? []), anilist_id]);
   }
+  // Пустое сошло бы за «ничего не объявлено» и стёрло вчерашнее.
+  if (!links.size) throw new Error('Таблица аниме другого вида');
   return links;
 }
 
@@ -171,7 +172,7 @@ export async function askAnime(
           const media = known.get(id);
           return (media && laterOf(media, own.includes(id), today)) ?? [];
         })
-        .sort(byWhen);
+        .sort((a, b) => byWhen(a.when, b.when));
       return later ? [[tv, later] as const] : [];
     }),
   );

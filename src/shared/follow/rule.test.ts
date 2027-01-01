@@ -244,6 +244,25 @@ describe('waiting', () => {
     ]);
   });
 
+  it('what is ahead goes by time, whoever named the date', () => {
+    const said = (when: string): News => ({ later: { kind: 'sequel', when } });
+    const titles: Record<string, News> = {
+      'tv:1': later,
+      'tv:2': said('2027'),
+      'tv:3': next('2027-05-01'),
+      'tv:4': said('2027-04'),
+      'tv:5': said('2027-01-10'),
+    };
+    const items = [1, 2, 3, 4, 5].map((n) => series(n));
+    expect(ids(items, titles)).toEqual([
+      'tv:5',
+      'tv:4',
+      'tv:3',
+      'tv:2',
+      'tv:1',
+    ]);
+  });
+
   it('gives the news and whether it is new', () => {
     const record = series(1);
     const news: News = { now: out('2026-12-24') };

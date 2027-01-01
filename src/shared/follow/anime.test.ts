@@ -102,6 +102,14 @@ it.each([
     { kind: 'sequel', when: '2027-04-04' },
   ],
   [
+    'the exact day of two in one year, not the year alone',
+    {
+      1: { format: 'MOVIE', status: NEXT, start: [2027] },
+      2: { status: NEXT, start: [2027, 1, 10] },
+    },
+    { kind: 'sequel', when: '2027-01-10' },
+  ],
+  [
     'a date gone by is no date',
     { 1: { status: NEXT, start: [2026, 12] } },
     { kind: 'sequel', when: '' },
@@ -128,6 +136,11 @@ it('a sequel already on air is no news: its next episode is not ours', async () 
   expect(
     await ask({ 2: { sequel: 3 }, 3: { status: 'RELEASING', airingAt } }),
   ).toBeUndefined();
+});
+
+it('a table of another shape is a failure, not «nothing announced»', () => {
+  expect(() => readAnimeLinks([{ anilist: 1, tmdb: 10 }])).toThrow('Таблица');
+  expect(() => readAnimeLinks({})).toThrow();
 });
 
 it('asks nothing about shows the table does not know', async () => {

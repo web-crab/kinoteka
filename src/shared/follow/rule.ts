@@ -78,9 +78,9 @@ export function withAnnounced(
   };
 }
 
-/** Раньше то, что ближе; без срока — последним. */
-export const byWhen = (a: Later, b: Later): number =>
-  (a.when || '9').localeCompare(b.when || '9');
+/** Сроки по времени: «2027» — после всех дней 2027-го, без срока ('') — последним. */
+export const byWhen = (a = '', b = ''): number =>
+  a.padEnd(10, '9').localeCompare(b.padEnd(10, '9'));
 
 /** День, когда запись легла в свой список; у старого импорта его нет. */
 const listedOn = (item: Item): string | undefined =>
@@ -127,20 +127,19 @@ export interface Waiting {
   out: boolean;
 }
 
-/** Вышедшее — первым, новое впереди увиденного; за ним всё с датой, потом без даты. */
-const rank = ({ lead, out, news }: Waiting): number =>
-  lead ? 0 : out ? 1 : news.next ? 2 : 3;
+/** Вышедшее — первым, новое впереди увиденного; за ним всё, что впереди. */
+const rank = ({ lead, out }: Waiting): number => (lead ? 0 : out ? 1 : 2);
 
-/** Внутри вышедшего свежее выше, внутри дат ближайшее выше. */
+const whenOf = ({ next, later }: News) => next?.day ?? later?.when;
+
+/** Внутри вышедшего свежее выше, впереди — ближайшее выше, без даты последним. */
 function order(a: Waiting, b: Waiting): number {
   const group = rank(a) - rank(b);
   if (group) return group;
   if (a.out) {
     return (b.news.now?.day ?? '').localeCompare(a.news.now?.day ?? '');
   }
-  return a.news.next
-    ? a.news.next.day.localeCompare(b.news.next!.day)
-    : byWhen(a.news.later!, b.news.later!);
+  return byWhen(whenOf(a.news), whenOf(b.news));
 }
 
 /**
