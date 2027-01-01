@@ -15,8 +15,8 @@ export function RetryLabel(props: { busy: boolean; children?: ReactNode }) {
     <>
       <RotateCw
         aria-hidden="true"
-        // Жирнее остальных значков (2.2): так просил пользователь.
-        strokeWidth={3}
+        // Жирнее остальных значков (2.2): выбор пользователя.
+        strokeWidth={2.6}
         className={cx(
           'size-4 flex-none tv:size-5',
           turning &&
