@@ -46,7 +46,6 @@ interface Media {
   status: string | null;
   title: { romaji: string | null; english: string | null };
   startDate: FuzzyDate;
-  nextAiringEpisode: { airingAt: number } | null;
   relations: {
     edges: { relationType: string; node: { id: number; type: string } }[];
   };
@@ -54,7 +53,6 @@ interface Media {
 
 const QUERY = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) {
   id format status title { romaji english } startDate { year month day }
-  nextAiringEpisode { airingAt }
   relations { edges { relationType node { id type } } }
 } } }`;
 /** Записей в одном ответе. */
@@ -65,7 +63,6 @@ const STEPS = 3;
 async function ask(
   ids: readonly number[],
   send: typeof fetch,
-  wait?: (ms: number) => Promise<void>,
 ): Promise<Media[]> {
   const r = await patient(
     () =>
@@ -75,7 +72,6 @@ async function ask(
         body: JSON.stringify({ query: QUERY, variables: { ids } }),
       }),
     60,
-    wait,
   );
   if (!r.ok) throw new Error(`AniList: ${r.status}`);
   const body = (await r.json()) as { data: { Page: { media: Media[] } } };
@@ -91,10 +87,6 @@ function whenOf({ year, month, day }: FuzzyDate): string {
   return [year, two(month), ...(day ? [two(day)] : [])].join('-');
 }
 
-/** День серии в Японии, как его пишет и TMDB. */
-const airingDay = (seconds: number) =>
-  new Date((seconds + 9 * 3600) * 1000).toISOString().slice(0, 10);
-
 /** «Season 4», «3rd Season» → номер; половина сезона («Part 2») — не новый сезон. */
 function seasonIn({ title }: Media): number | undefined {
   const names = `${title.english ?? ''} ${title.romaji ?? ''}`;
@@ -104,24 +96,18 @@ function seasonIn({ title }: Media): number | undefined {
 }
 
 /**
- * Что впереди по самой записи; undefined — она вышла, отменена или это не сериал и не фильм. У
- * идущей впереди следующая серия, но только у записи самого сериала (`own`): продолжение, которое
- * уже идёт, — не новость.
+ * Что объявлено самой записью; undefined — она уже идёт, вышла, отменена или это не сериал и не
+ * фильм. Серии идущего — дело TMDB.
  */
-function laterOf(media: Media, own: boolean, today: string): Later | undefined {
-  const { format, status, nextAiringEpisode } = media;
+function laterOf(media: Media, today: string): Later | undefined {
+  const { format, status, startDate } = media;
+  if (status !== 'NOT_YET_RELEASED') return undefined;
   if (!['TV', 'ONA', 'MOVIE'].includes(format ?? '')) return undefined;
-  const ahead = status === 'NOT_YET_RELEASED';
-  if (!ahead && !(own && status === 'RELEASING' && nextAiringEpisode)) {
-    return undefined;
-  }
-  const said = ahead
-    ? whenOf(media.startDate)
-    : airingDay(nextAiringEpisode!.airingAt);
+  const said = whenOf(startDate);
   // Срок прошёл, а выхода нет: срока больше нет.
   const when = said < today.slice(0, said.length) ? '' : said;
   if (format === 'MOVIE') return { kind: 'movie', when };
-  const season = ahead ? seasonIn(media) : undefined;
+  const season = seasonIn(media);
   return { kind: 'sequel', when, ...(season && { season }) };
 }
 
@@ -134,7 +120,6 @@ export async function askAnime(
   links: AnimeLinks,
   today: string,
   send: typeof fetch,
-  wait?: (ms: number) => Promise<void>,
 ): Promise<Map<number, Later>> {
   const known = new Map<number, Media | undefined>();
   const family = new Map(
@@ -150,7 +135,7 @@ export async function askAnime(
     for (let i = 0; i < fresh.length; i += PAGE) {
       const ids = fresh.slice(i, i + PAGE);
       for (const id of ids) known.set(id, undefined);
-      for (const m of await ask(ids, send, wait)) known.set(m.id, m);
+      for (const m of await ask(ids, send)) known.set(m.id, m);
     }
     if (!fresh.length || step === STEPS) break;
     for (const ids of family.values()) {
@@ -166,11 +151,10 @@ export async function askAnime(
   }
   return new Map(
     [...family].flatMap(([tv, ids]) => {
-      const own = links.get(tv) ?? [];
       const [later] = [...ids]
         .flatMap((id) => {
           const media = known.get(id);
-          return (media && laterOf(media, own.includes(id), today)) ?? [];
+          return (media && laterOf(media, today)) ?? [];
         })
         .sort((a, b) => byWhen(a.when, b.when));
       return later ? [[tv, later] as const] : [];

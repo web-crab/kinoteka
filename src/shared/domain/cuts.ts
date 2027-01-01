@@ -7,7 +7,7 @@ import type { Dates, Ep } from '../follow/news.ts';
 export type Cut = readonly [after: number, day: string];
 
 /** Между сезонами бывает перерыв, в днях; граница IMDb посреди показа — не сезон. */
-export const BREAK = 21;
+const BREAK = 21;
 
 /**
  * Границы сезонов по счёту IMDb (`counts`: серий в каждом сезоне) и дням серий TMDB. Сезон, до

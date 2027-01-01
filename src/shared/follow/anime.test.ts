@@ -15,7 +15,6 @@ interface Entry {
   status?: string;
   english?: string;
   start?: [number?, number?, number?];
-  airingAt?: number;
   sequel?: number;
   side?: number;
 }
@@ -30,7 +29,6 @@ const media = (id: number, e: Entry) => ({
     month: e.start?.[1] ?? null,
     day: e.start?.[2] ?? null,
   },
-  nextAiringEpisode: e.airingAt ? { airingAt: e.airingAt } : null,
   relations: {
     edges: [
       [e.sequel, 'SEQUEL'],
@@ -97,11 +95,6 @@ it.each([
     { kind: 'sequel', when: '2028' },
   ],
   [
-    'a break in a running show: the day in Japan',
-    { 1: { status: 'RELEASING', airingAt: Date.UTC(2027, 3, 3, 16) / 1000 } },
-    { kind: 'sequel', when: '2027-04-04' },
-  ],
-  [
     'the exact day of two in one year, not the year alone',
     {
       1: { format: 'MOVIE', status: NEXT, start: [2027] },
@@ -124,17 +117,11 @@ it.each([
 it('side stories, specials and what is out say nothing', async () => {
   expect(
     await ask({
-      1: { side: 3 },
+      1: { side: 3, sequel: 4 },
       2: { format: 'SPECIAL', status: NEXT },
       3: { status: NEXT },
+      4: { status: 'RELEASING' },
     }),
-  ).toBeUndefined();
-});
-
-it('a sequel already on air is no news: its next episode is not ours', async () => {
-  const airingAt = Date.UTC(2027, 0, 9) / 1000;
-  expect(
-    await ask({ 2: { sequel: 3 }, 3: { status: 'RELEASING', airingAt } }),
   ).toBeUndefined();
 });
 
@@ -149,14 +136,7 @@ it('asks nothing about shows the table does not know', async () => {
   expect(send).not.toHaveBeenCalled();
 });
 
-it('waits as long as AniList says and asks again; a failure is an error', async () => {
-  const wait = vi.fn(async () => {});
-  const send = anilist({ 1: { status: NEXT } });
-  send.mockResolvedValueOnce(
-    new Response('', { status: 429, headers: { 'Retry-After': '30' } }),
-  );
-  expect((await askAnime([10], LINKS, TODAY, send, wait)).size).toBe(1);
-  expect(wait).toHaveBeenCalledWith(30_000);
+it('a failure is an error', async () => {
   const broken: typeof fetch = async () => new Response('', { status: 500 });
   await expect(askAnime([10], LINKS, TODAY, broken)).rejects.toThrow('500');
 });

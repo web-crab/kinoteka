@@ -1,9 +1,8 @@
 // За какими записями следим, что у них нового и порядок списка «Ждётся». Чистая логика, общая у
 // задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
 // с «.ts», а из сайта берутся только типы.
-import { BREAK } from '../domain/cuts.ts';
 import type { Item } from '../domain/types.ts';
-import { addDays, type Ep, type Later, type News } from './news.ts';
+import type { Ep, Later, News } from './news.ts';
 
 /**
  * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
@@ -66,12 +65,7 @@ export function withAnnounced(
       : news;
   }
   if (kind === 'movie') return own && !when ? news : { ...news, later };
-  // День без номера — бывает и следующая серия идущего сезона: без перерыва это не новость.
-  const exact = when.length > 7;
-  if (!numbered && exact && last && when <= addDays(last.day, BREAK)) {
-    return news;
-  }
-  const season = numbered ? following : exact ? undefined : own?.season;
+  const season = numbered ? following : own?.season;
   return {
     ...news,
     later: season ? { kind: 'season', season, when } : { kind: 'sequel', when },

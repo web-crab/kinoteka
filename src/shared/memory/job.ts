@@ -6,7 +6,7 @@ import type { Media } from '../domain/types.ts';
 import type { TmdbDetails, TmdbSeason } from '../tmdb/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
-import { linkAll, tmdbFind, tmdbGet, type Links } from './links.ts';
+import { linkAll, TMDB, tmdbFind, tmdbGet, type Links } from './links.ts';
 import type { PrizesFile } from './globes.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
@@ -56,7 +56,7 @@ async function askCuts(
   key: string,
   send: typeof fetch,
 ): Promise<Cut[]> {
-  const url = new URL(`https://api.themoviedb.org/3/tv/${tmdb}`);
+  const url = new URL(`${TMDB}/tv/${tmdb}`);
   url.searchParams.set('append_to_response', 'season/1');
   const r = await tmdbGet(url, key, send);
   if (r.status === 404) return [];

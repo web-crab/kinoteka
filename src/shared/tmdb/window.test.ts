@@ -509,7 +509,6 @@ describe('the seasons of a series', () => {
     const cuts = [[12, '2025-07-19']] as const;
     const w = cutWindow(whole, cuts);
     expect(w.seasons).toEqual([]);
-    expect(w.season).toBe(2);
     expect(w.episodes.at(-1)).toMatchObject({ season: 2, episode: 2 });
     expect(w.dates.next).toMatchObject({ season: 2, episode: 2 });
     const own = merged(season(1), season(2));

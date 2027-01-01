@@ -350,20 +350,6 @@ describe('withAnnounced', () => {
     expect(withAnnounced(start, later, last(3)).next).toEqual(season);
     const weekly: News = { next: { ...next, day: '2026-12-27' } };
     expect(withAnnounced(weekly, later, last(3))).toBe(weekly);
-    // Идёт 3-й, 4-й у TMDB заведён без дня, а AniList называет день ближайшей серии 3-го.
-    const airing: News = { ...weekly, later: { kind: 'season', season: 4 } };
-    const soon = { kind: 'sequel', when: '2026-12-27' } as const;
-    expect(withAnnounced(airing, soon, last(3))).toBe(airing);
-  });
-
-  it('with no break before it, the next episode is no sequel', () => {
-    const on = (when: string) =>
-      withAnnounced({}, { kind: 'sequel', when }, last(3)).later;
-    expect(on('2026-12-27')).toBeUndefined();
-    const back = { kind: 'sequel', when: '2027-04-04' } as const;
-    expect(on('2027-04-04')).toEqual(back);
-    const own: News = { later: { kind: 'season', season: 4 } };
-    expect(withAnnounced(own, back, last(3)).later).toEqual(back);
   });
 
   it('a show not out yet waits for itself', () => {

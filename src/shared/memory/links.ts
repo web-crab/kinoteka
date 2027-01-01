@@ -6,7 +6,7 @@ import type { Media } from '../domain/types.ts';
 import { patient } from '../lib/patient.ts';
 import { imdbId, titleKey } from './codec.ts';
 
-const TMDB = 'https://api.themoviedb.org/3';
+export const TMDB = 'https://api.themoviedb.org/3';
 
 /** Запись на TMDB. */
 export interface Link {

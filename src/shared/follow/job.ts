@@ -12,10 +12,9 @@ import {
   type Later,
   type News,
 } from './news.ts';
-import { tmdbGet } from '../memory/links.ts';
+import { TMDB, tmdbGet } from '../memory/links.ts';
 import { awaited, closed, follows, hasNews, withAnnounced } from './rule.ts';
 
-const TMDB = 'https://api.themoviedb.org/3';
 /** Сколько записей спрашивать одновременно. */
 const AT_ONCE = 8;
 

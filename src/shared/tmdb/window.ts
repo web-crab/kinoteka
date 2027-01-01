@@ -292,7 +292,6 @@ export function cutWindow(
   return {
     ...window,
     dates,
-    season: dates.next?.season ?? window.season,
     episodes: window.episodes.map((e) => ({
       ...e,
       ...placeOf(cuts, e.episode),
