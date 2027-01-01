@@ -312,7 +312,8 @@ export function cutWindow(
 }
 
 /**
- * Часть общего сезона TMDB. Описание у него — о первом сезоне, состав и сценаристы — общие.
+ * Часть общего сезона TMDB. Описание у него — о первом сезоне, а люди — обо всех сразу: своих у части
+ * нет, остаются сериальные.
  */
 export function cutSeason(
   season: ChosenSeason,
@@ -323,6 +324,8 @@ export function cutSeason(
     ...season,
     n,
     overview: n === 1 ? season.overview : '',
+    cast: [],
+    writers: [],
     episodes: season.episodes
       .map(cutEpisode(cuts))
       .filter((e) => e.season === n),
