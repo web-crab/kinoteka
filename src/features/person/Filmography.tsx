@@ -75,7 +75,10 @@ export function Filmography(props: {
     const tab = document.getElementById(`${ids}-tab-${current.key}`);
     if (tab) showInRow([tab]);
   }, [ids, current.key]);
-  const { cards: works, ready } = useCards(current.works, { status: true });
+  const { cards: works, ready } = useCards(current.works, {
+    status: true,
+    own: current.key === IN_CATALOG,
+  });
   const { kinds, kind, counts, refine, groups, cards } = filmography(
     works,
     search,

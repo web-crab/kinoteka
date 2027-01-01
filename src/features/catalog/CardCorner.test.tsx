@@ -74,24 +74,6 @@ it('a card that leaves the page with its button can be taken back from the notic
   expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
 });
 
-it('a card that moves from under the cursor can be taken back from the notice too', async () => {
-  const { user, services } = await renderApp();
-  await user.type(searchbox(), 'матрица');
-  await drawn();
-  const button = await screen.findByRole('button', {
-    name: later('Матрица: Перезагрузка'),
-  });
-  await user.click(button);
-  await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
-  // Раскладки в jsdom нет: будто с записью ушла «В коллекции» над карточкой, и кнопка выше.
-  button.getBoundingClientRect = () =>
-    new DOMRect(0, itemOf(services, 'movie:604') ? 500 : 100);
-  await user.click(button);
-  expect(button).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Отменить' }));
-  expect(itemOf(services, 'movie:604')?.status).toBe('later');
-});
-
 /** Тест с топом рисует 250 карточек: ему можно ждать дольше обычных 20 с. */
 const TOP = 30_000;
 

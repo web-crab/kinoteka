@@ -40,6 +40,7 @@ function Own(props: { items: readonly Item[]; all: boolean }) {
   // Карточки собирают только тем, кого покажут: на одну букву своих записей сотни.
   const { cards } = useCards(all ? items : items.slice(0, ROW), {
     status: true,
+    own: true,
   });
   return (
     <SearchBlock
