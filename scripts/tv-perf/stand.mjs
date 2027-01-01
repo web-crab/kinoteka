@@ -1,6 +1,7 @@
 // Стенд замеров на телевизоре. Порядок работы — в .claude/skills/tv-perf/SKILL.md.
 //   node scripts/tv-perf/stand.mjs build [real]   собрать варианты из stand.json
 //   node scripts/tv-perf/stand.mjs up [real]      поднять стенд; real — с https-туннелем
+//   node scripts/tv-perf/stand.mjs up real local  настоящая сборка без туннеля, для rehearse.mjs
 // Без real — фейковые данные: проверить сценарий на компьютере. С real входит только
 // пользователь, своим паролем, на телевизоре. После «Стереть ключи» стенд гаснет сам.
 import { execFileSync, spawn } from 'node:child_process';
@@ -28,7 +29,9 @@ const PORT = Number(process.env.TV_PERF_PORT ?? 8820);
 /** Забытый стенд с туннелем не живёт дольше. */
 const LIMIT = 3 * 3600e3;
 
-const [command, modeArg] = process.argv.slice(2);
+const [command, modeArg, localArg] = process.argv.slice(2);
+/** Настоящая сборка без туннеля: проверить её на компьютере с подставленными ответами. */
+const LOCAL = localArg === 'local';
 const MODE = modeArg === 'real' ? 'real' : 'fake';
 /** Читается на каждый запрос: варианты меняются, не поднимая стенд заново, и вход остаётся. */
 const readStand = () =>
@@ -350,7 +353,7 @@ function up() {
   }
   createServer(serve).listen(PORT, '0.0.0.0', () => {
     console.log(`[perf] режим ${MODE}; на телевизоре: http://${lan()}:${PORT}`);
-    if (MODE === 'real') openTunnel();
+    if (MODE === 'real' && !LOCAL) openTunnel();
   });
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
     process.on(signal, () => stop());

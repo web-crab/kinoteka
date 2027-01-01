@@ -27,6 +27,7 @@ import {
 } from '../shared/domain/place';
 import { similarOptions } from '../shared/similar';
 import { tmdbOf } from '../shared/sources';
+import { trendingOptions } from '../shared/trending';
 import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
 import { Shell } from './App';
@@ -79,6 +80,14 @@ const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'search',
   validateSearch: readFind,
+  // Тренды — с наведения на поле или касания его (`SearchBox`), а не когда страница уже на экране.
+  loader: ({ context: { services }, location }) => {
+    const tmdb = tmdbOf(services);
+    if (!tmdb || readFind(location.search).q) return;
+    afterDisk(services, () => {
+      services.queryClient.query(trendingOptions(tmdb)).catch(ignore);
+    });
+  },
 });
 
 const topRoute = createRoute({

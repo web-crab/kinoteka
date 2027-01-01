@@ -5,6 +5,7 @@ import { NOTE } from '../../shared/ui/Block';
 import { CatalogGrid } from './CatalogGrid';
 import { MoreButton } from './MoreButton';
 import { SearchBlock } from './SearchBlock';
+import { CardsBlank } from './TitleCard';
 import { TopTiles } from './TopTiles';
 
 /**
@@ -21,6 +22,8 @@ export function SearchHome(props: { kind: KindFilter }) {
       <SearchBlock title="Сейчас ищут">
         {cards.length ? (
           <CatalogGrid cards={cards} long />
+        ) : pending ? (
+          <CardsBlank className="motion-safe:animate-pulse" />
         ) : failed ? (
           <MoreButton
             busy={busy}
@@ -29,9 +32,7 @@ export function SearchHome(props: { kind: KindFilter }) {
             apart={false}
           />
         ) : (
-          <p className={NOTE}>
-            {pending ? 'Секунду…' : 'На этой неделе таких нет'}
-          </p>
+          <p className={NOTE}>На этой неделе таких нет</p>
         )}
       </SearchBlock>
     </>

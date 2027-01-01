@@ -84,7 +84,7 @@
         drawProgress(document.getElementById('progress'), run, STAND.names);
         const visit = run.plan[run.i];
         if (!visit) {
-          post({ kind: 'done', run: run.id });
+          post({ kind: 'done', run: run.id, stopped: run.stopped });
           setTimeout(() => location.replace('/?done'), 300);
         } else if (!location.search.includes('apart')) {
           if (run.phase === 0) {

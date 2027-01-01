@@ -3,11 +3,17 @@ import { expect, it } from 'vitest';
 import { renderApp } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
+/** Выдача этой буквы нарисована: она отстаёт от поля. */
+const drawn = () =>
+  waitFor(() =>
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-busy', 'false'),
+  );
 const region = (name: string) => screen.getByRole('region', { name });
 
 it('a person opens one step deep; «Назад» returns the query', async () => {
   const { user, router } = await renderApp();
   await user.type(searchbox(), 'ривз');
+  await drawn();
   const people = await screen.findByRole('region', { name: 'Люди' });
   await user.click(
     within(people).getByRole('link', { name: 'Киану Ривз Актёр' }),
@@ -27,8 +33,10 @@ it('a person opens one step deep; «Назад» returns the query', async () =>
 it('fast typing shows results of the last query only', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
+  await drawn();
   await user.clear(searchbox());
   await user.type(searchbox(), 'форрест');
+  await drawn();
   const tmdb = region('В каталоге');
   expect(
     await within(tmdb).findByRole('link', {
@@ -42,6 +50,7 @@ it('fast typing shows results of the last query only', async () => {
 it('replacing the query hides the results of the old one at once', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
+  await drawn();
   expect(
     await within(region('В каталоге')).findByRole('link', {
       name: /^Матрица: Перезагрузка/,
@@ -51,9 +60,10 @@ it('replacing the query hides the results of the old one at once', async () => {
     initialSelectionStart: 0,
     initialSelectionEnd: 3,
   });
+  await drawn();
   expect(searchbox()).toHaveValue('форрест');
   expect(screen.queryByText(/Перезагрузка/)).toBeNull();
-  expect(within(region('В каталоге')).getByText('Ищем…')).toBeVisible();
+  expect(within(region('В каталоге')).queryByRole('link')).toBeNull();
   expect(
     await within(region('В каталоге')).findByRole('link', {
       name: /^Форрест Гамп 1994(,| |$)/,
@@ -64,7 +74,9 @@ it('replacing the query hides the results of the old one at once', async () => {
 it('the clear button empties the query and returns to the search page', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'мат');
+  await drawn();
   await user.click(screen.getByRole('button', { name: 'Очистить' }));
+  await drawn();
   expect(screen.queryByRole('region', { name: 'В коллекции' })).toBeNull();
   expect(
     screen.getByRole('heading', { level: 2, name: 'Поиск' }),
@@ -74,6 +86,7 @@ it('the clear button empties the query and returns to the search page', async ()
 it('Enter moves the focus to the first card found', async () => {
   const { user } = await renderApp();
   await user.type(searchbox(), 'матрица');
+  await drawn();
   const [first] = within(region('В коллекции')).getAllByRole('link');
   await user.keyboard('{Enter}');
   expect(first).toHaveFocus();
@@ -92,6 +105,7 @@ it('«В коллекции» does not push the results down when the first own 
   const { user } = await renderApp();
   const own = () => screen.queryByRole('region', { name: 'В коллекции' });
   await user.type(searchbox(), 'перезагрузка');
+  await drawn();
   const later = await within(region('В каталоге')).findByRole('button', {
     name: 'Напотом: Матрица: Перезагрузка',
   });
@@ -101,5 +115,6 @@ it('«В коллекции» does not push the results down when the first own 
   expect(own()).toBeNull();
   // Другой запрос — другая выдача: сохранённое стоит своим.
   await user.type(searchbox(), '{Backspace}');
+  await drawn();
   expect(own()).toBeVisible();
 });
