@@ -102,12 +102,16 @@ function seasonIn({ title }: Media): number | undefined {
   return m ? Number(m[1] ?? m[2]) : undefined;
 }
 
-/** Что впереди по самой записи; undefined — она вышла, отменена или это не сериал и не фильм. */
-function laterOf(media: Media, today: string): Later | undefined {
+/**
+ * Что впереди по самой записи; undefined — она вышла, отменена или это не сериал и не фильм. У
+ * идущей впереди следующая серия, но только у записи самого сериала (`own`): продолжение, которое
+ * уже идёт, — не новость.
+ */
+function laterOf(media: Media, own: boolean, today: string): Later | undefined {
   const { format, status, nextAiringEpisode } = media;
   if (!['TV', 'ONA', 'MOVIE'].includes(format ?? '')) return undefined;
   const ahead = status === 'NOT_YET_RELEASED';
-  if (!ahead && !(status === 'RELEASING' && nextAiringEpisode)) {
+  if (!ahead && !(own && status === 'RELEASING' && nextAiringEpisode)) {
     return undefined;
   }
   const said = ahead
@@ -161,10 +165,11 @@ export async function askAnime(
   }
   return new Map(
     [...family].flatMap(([tv, ids]) => {
+      const own = links.get(tv) ?? [];
       const [later] = [...ids]
         .flatMap((id) => {
           const media = known.get(id);
-          return (media && laterOf(media, today)) ?? [];
+          return (media && laterOf(media, own.includes(id), today)) ?? [];
         })
         .sort(byWhen);
       return later ? [[tv, later] as const] : [];

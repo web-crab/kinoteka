@@ -49,25 +49,33 @@ export function withAnnounced(
     return { ...news, later: { kind: 'season', season: 1, when } };
   }
   const following = (last?.season ?? 0) + 1;
-  const season =
-    own?.season ?? (later.season === following ? following : undefined);
+  const numbered = later.season === following;
   if (next) {
     // Новый сезон слитого аниме: день TMDB знает, но для него это очередная серия.
     const starts =
       next.kind === 'episode' &&
-      kind !== 'movie' &&
-      season &&
+      numbered &&
       when.length > 4 &&
       next.day.startsWith(when.slice(0, 7));
     return starts
-      ? { ...news, next: { kind: 'season', season, day: next.day }, later }
+      ? {
+          ...news,
+          next: { kind: 'season', season: following, day: next.day },
+          later,
+        }
       : news;
   }
   if (kind === 'movie') return own && !when ? news : { ...news, later };
-  if (season) return { ...news, later: { kind: 'season', season, when } };
-  // Без перерыва это просто следующая серия.
-  const weekly = when.length > 7 && last && when <= addDays(last.day, BREAK);
-  return weekly ? news : { ...news, later: { kind: 'sequel', when } };
+  // День без номера — бывает и следующая серия идущего сезона: без перерыва это не новость.
+  const exact = when.length > 7;
+  if (!numbered && exact && last && when <= addDays(last.day, BREAK)) {
+    return news;
+  }
+  const season = numbered ? following : exact ? undefined : own?.season;
+  return {
+    ...news,
+    later: season ? { kind: 'season', season, when } : { kind: 'sequel', when },
+  };
 }
 
 /** Раньше то, что ближе; без срока — последним. */

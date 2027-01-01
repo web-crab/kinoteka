@@ -123,6 +123,13 @@ it('side stories, specials and what is out say nothing', async () => {
   ).toBeUndefined();
 });
 
+it('a sequel already on air is no news: its next episode is not ours', async () => {
+  const airingAt = Date.UTC(2027, 0, 9) / 1000;
+  expect(
+    await ask({ 2: { sequel: 3 }, 3: { status: 'RELEASING', airingAt } }),
+  ).toBeUndefined();
+});
+
 it('asks nothing about shows the table does not know', async () => {
   const send = anilist({});
   expect((await askAnime([11, 12], LINKS, TODAY, send)).size).toBe(0);
