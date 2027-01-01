@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useCatalog, useServices } from '../../app/context';
+import { useCatalog, useServices, useToday } from '../../app/context';
 import { BlankClapper } from '../../shared/ui/EmptyScene';
 import { useHanded } from '../../app/pages';
 import {
@@ -13,7 +13,6 @@ import {
 import type { Card } from '../../shared/domain/card';
 import { KIND_NAMES, type StatusInfo } from '../../shared/domain/labels';
 import { rezkaOf, rezkaSearch } from '../../shared/domain/rezka';
-import { dayOf } from '../../shared/domain/schedule';
 import { capital, lengthText } from '../../shared/domain/titleMeta';
 import type { Item, Media } from '../../shared/domain/types';
 import { aheadText, outText } from '../../shared/follow/text';
@@ -217,6 +216,7 @@ export function TitlePage(props: {
       ? { place: card.top, kind: card.topKind, id }
       : null;
   const now = () => new Date().toISOString();
+  const today = useToday();
   const pick =
     base &&
     ((s: StatusInfo) => {
@@ -286,7 +286,7 @@ export function TitlePage(props: {
       <StatusRow value={mine?.status} onPick={pick} />
       <FollowSwitch
         out={outText(news)}
-        line={aheadText(news, dayOf(new Date()))}
+        line={aheadText(news, today)}
         on={switchable ? followed : undefined}
         onToggle={follow}
       />

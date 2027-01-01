@@ -1,7 +1,6 @@
 import { useId } from 'react';
-import { useServices } from '../../app/context';
+import { useServices, useToday } from '../../app/context';
 import { useFold } from '../../app/pages';
-import { dayOf } from '../../shared/domain/schedule';
 import { plural } from '../../shared/domain/titleMeta';
 import type { Kind } from '../../shared/domain/types';
 import type { Dates } from '../../shared/follow/news';
@@ -44,9 +43,9 @@ export function Seasons(props: {
   const [all, setAll] = useFold<boolean | null>('seasons', null);
   const id = useId();
   const noPicture = <Placeholder of={props.kind} className={PICTURE} />;
-  // Выбранный сезон за первым рядом (по ссылке) открывает
-  // остальные, а выбор их не сворачивает: это делает только кнопка, и от выбора ничего не
-  // сдвигается. Свернув выбранный сезон, кнопка снимает выбор.
+  // Выбранный сезон за первым рядом (по ссылке) открывает остальные, а выбор их не сворачивает:
+  // это делает только кнопка, и от выбора ничего не сдвигается. Свернув выбранный сезон, кнопка
+  // снимает выбор.
   const row = columns || ROW;
   const hidden =
     chosen !== null && seasons.findIndex((s) => s.n === chosen) >= row;
@@ -59,7 +58,7 @@ export function Seasons(props: {
     if (open && hidden) onChoose(null);
     setAll(!open);
   };
-  const today = dayOf(new Date());
+  const today = useToday();
   const shown = open ? seasons : seasons.slice(0, row);
   return (
     <Part name="Сезоны">

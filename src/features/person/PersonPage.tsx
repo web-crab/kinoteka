@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Cake, Images } from 'lucide-react';
+import { useToday } from '../../app/context';
 import { STAY, useHanded, type PersonOnPage } from '../../app/pages';
 import { cx } from '../../shared/lib/cx';
 import { stepInRow } from '../../shared/lib/stepInRow';
@@ -127,7 +128,7 @@ function Links(props: { links: readonly PersonLink[]; className: string }) {
  */
 function Facts(props: { person: PersonWindow }) {
   const p = props.person;
-  const born = bornText(p.birthday, p.deathday, new Date(), p.sex === 'woman');
+  const born = bornText(p.birthday, p.deathday, useToday(), p.sex === 'woman');
   return (
     <div
       className={cx(

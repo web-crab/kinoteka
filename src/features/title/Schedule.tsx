@@ -1,4 +1,5 @@
-import { dayOf, dayText, inDays } from '../../shared/domain/schedule';
+import { useToday } from '../../app/context';
+import { dayText, inDays } from '../../shared/domain/schedule';
 import { cx } from '../../shared/lib/cx';
 import type { Episode } from '../../shared/tmdb/window';
 import { Part } from './Part';
@@ -10,9 +11,9 @@ import { Part } from './Part';
  * сериал снимают. Серий впереди нет — нет и раздела.
  */
 export function Schedule(props: { episodes: readonly Episode[] }) {
+  const today = useToday();
   const first = props.episodes[0];
   if (!first) return null;
-  const today = dayOf(new Date());
   const oneSeason = props.episodes.every((e) => e.season === first.season);
   return (
     <Part name="Новые серии" season={oneSeason ? first.season : undefined}>

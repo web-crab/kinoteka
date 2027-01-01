@@ -13,7 +13,6 @@ import {
   type Order,
   type Refine,
 } from './refine';
-import { dayOf } from './schedule';
 import { plural } from './titleMeta';
 import type { KindFilter } from './types';
 
@@ -39,7 +38,7 @@ export interface Born {
 export function bornText(
   birthday: string,
   deathday: string,
-  today: Date,
+  today: string,
   female = false,
 ): Born {
   if (!birthday) {
@@ -48,7 +47,7 @@ export function bornText(
       : '';
     return { dates: died, age: '' };
   }
-  const end = deathday || dayOf(today);
+  const end = deathday || today;
   // «07-30»: был ли в последний год день рождения.
   const before = end.slice(5) < birthday.slice(5);
   const age = parseInt(end) - parseInt(birthday) - (before ? 1 : 0);

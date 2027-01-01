@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useCatalog, useServices } from '../app/context';
+import { useCatalog, useServices, useToday } from '../app/context';
 import { useCards, useTitleCard } from './cards';
 import { cardWith, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { partNames } from './domain/partNames';
-import { comingEpisodes, dayOf, longDay } from './domain/schedule';
+import { comingEpisodes, longDay } from './domain/schedule';
 import type { Item, Kind, Media } from './domain/types';
 import { newsOf, type News } from './follow/news';
 import { useFollowFile } from './follow/queries';
@@ -77,7 +77,7 @@ function usePartCards(parts: readonly Part[]): readonly Card[] {
     { status: true },
   );
   const names = partNames(parts.map((p) => p.item.title));
-  const today = dayOf(new Date());
+  const today = useToday();
   return cards.map((card, i) => {
     const { day } = parts[i]!;
     return cardWith(card, {
@@ -94,6 +94,7 @@ function usePartCards(parts: readonly Part[]): readonly Card[] {
 export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
+  const today = useToday();
   const details = useTitleWindow(media, id);
   const trouble = troubleOf(details);
   const { data } = details;
@@ -114,9 +115,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const parts = usePartCards(data?.parts ?? NO_PARTS);
   const ready = useMemory().settled;
   const filed = useFollowFile().file?.titles[itemId];
-  const news = data
-    ? newsOf(media, data.dates, dayOf(new Date()))
-    : (filed ?? NO_NEWS);
+  const news = data ? newsOf(media, data.dates, today) : (filed ?? NO_NEWS);
   // Дождавшееся помнит только файл (`waited`, а в день выхода — ещё вчерашнее `unreleased`),
   // как и список «Ждётся».
   const followed = mine
@@ -155,7 +154,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     parts,
     ready,
     coming: data?.episodes.length
-      ? comingEpisodes(data.episodes, dayOf(new Date()))
+      ? comingEpisodes(data.episodes, today)
       : NO_EPISODES,
     news,
     followed,

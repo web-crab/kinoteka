@@ -156,6 +156,23 @@ it('a running series: the episodes ahead today; an ended one has none', async ()
   expect(ended.result.current.coming).toEqual([]);
 });
 
+// Страницу открыли с вечера: «завтра» стояло на ней и утром.
+it('a page left open overnight counts the days from the new one', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useTitle('tv', 100088), { wrapper });
+    await waitFor(() => expect(result.current.coming).toHaveLength(3));
+    vi.setSystemTime(
+      Date.parse(result.current.coming[0]!.date) + 36 * 60 * 60 * 1000,
+    );
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(result.current.coming.map((e) => e.episode)).toEqual([6, 7]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 /** Сервисы, где каждый вызов `seasonWindow` сосчитан. */
 function seasons() {
   const made = setup();

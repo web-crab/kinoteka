@@ -1,11 +1,11 @@
 import { useId } from 'react';
+import { useToday } from '../../app/context';
 import { TitleList } from '../../app/PageLinks';
 import { useCards } from '../../shared/cards';
 import { cardWith, type Card } from '../../shared/domain/card';
 import { kindMatches } from '../../shared/domain/filters';
 import { kindSearch } from '../../shared/domain/place';
 import { countKinds, NO_REFINE } from '../../shared/domain/refine';
-import { dayOf } from '../../shared/domain/schedule';
 import type { KindFilter } from '../../shared/domain/types';
 import { useFollowTrouble } from '../../shared/follow/queries';
 import { newsText } from '../../shared/follow/text';
@@ -49,7 +49,7 @@ export function WaitList(props: { kind: KindFilter }) {
     list.map((w) => w.item),
     { status: true },
   );
-  const today = dayOf(new Date());
+  const today = useToday();
   // Карточки — в порядке списка, одна к одной.
   const all = made.cards.map((c, i): Card => {
     const w = list[i];
