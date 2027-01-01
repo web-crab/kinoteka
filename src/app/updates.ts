@@ -14,10 +14,10 @@ interface Page extends EventTarget {
 /**
  * Что перезагрузка испортила бы: открытое поверх страницы (трейлер начался бы сначала, рецензии
  * спросили бы заново) и вписанное в поля, в фокусе они или нет: за вторым ключом уходят в другую
- * вкладку. Слова поиска лежат в адресе.
+ * вкладку. Слова поиска лежат в адресе, а с заставкой (`Screensaver`) терять нечего.
  */
 const BUSY =
-  'dialog[open], input:not(:placeholder-shown, [hidden], [type=search])';
+  'dialog[open]:not([aria-label="Заставка"]), input:not(:placeholder-shown, [hidden], [type=search])';
 
 /**
  * Следит за новой версией сайта. Её service worker сам скачивает файлы и сразу берёт открытые

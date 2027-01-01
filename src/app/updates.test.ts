@@ -78,7 +78,7 @@ it.each([
   turn('hidden');
   expect(reload).not.toHaveBeenCalled();
   document.body.innerHTML =
-    '<input type="search" placeholder="Поиск" value="дюна"><input placeholder="Пароль"><input hidden value="kinoteka">';
+    '<input type="search" placeholder="Поиск" value="дюна"><input placeholder="Пароль"><input hidden value="kinoteka"><dialog open aria-label="Заставка"></dialog>';
   turn('visible');
   turn('hidden');
   expect(reload).toHaveBeenCalledTimes(1);
