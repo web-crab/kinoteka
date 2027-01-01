@@ -293,9 +293,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
               <AskButton
                 key={list.length}
                 className={
-                  failed
-                    ? cx(WAY_OUT, 'flex-none')
-                    : buttonClass('ghost', 'w-full')
+                  failed ? WAY_OUT : buttonClass('ghost', 'w-full')
                 }
                 aria-busy={busy}
                 onClick={ask}

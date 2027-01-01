@@ -49,7 +49,7 @@ export function RetryButton(props: {
       ref={ref}
       type="button"
       aria-busy={busy}
-      className={cx(WAY_OUT, 'flex-none')}
+      className={WAY_OUT}
       onClick={() => {
         if (!busy) props.onClick();
       }}

@@ -58,7 +58,9 @@ it('without access.json, logging out opens the settings again', async () => {
   act(() => services.config.set(TEST_CFG));
   await act(() => router.navigate({ to: '/' }));
   act(() => services.config.set({ ...TEST_CFG, ...signedOut }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/settings'),
+  );
 });
 
 it('signed out later, asks for the login file again: its password may be new by then', async () => {
