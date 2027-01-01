@@ -1,5 +1,5 @@
 import { RotateCw } from 'lucide-react';
-import { useState, type ReactNode, type Ref } from 'react';
+import { useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { cx } from '../lib/cx';
 import { WAY_OUT } from './buttonClass';
 
@@ -11,9 +11,14 @@ export function RetryLabel(props: { busy: boolean; children?: ReactNode }) {
   const { busy } = props;
   const [turning, setTurning] = useState(false);
   if (busy && !turning) setTurning(true);
+  // Ушли, не дождавшись: под другой страницей (`Kept`) стрелка крутилась бы дальше, и браузер
+  // готовил бы кадр за кадром. Уходя, ставим новую: она побежит, когда страницу покажут.
+  const [arrow, renew] = useState(0);
+  useLayoutEffect(() => () => renew((n) => n + 1), []);
   return (
     <>
       <RotateCw
+        key={arrow}
         aria-hidden="true"
         // Жирнее остальных значков (2.2): выбор пользователя.
         strokeWidth={2.6}
