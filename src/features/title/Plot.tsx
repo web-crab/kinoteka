@@ -67,7 +67,7 @@ export function Plot(props: {
     return () => size.disconnect();
   };
   const covered = !(open ?? seen);
-  // Видно всё — «Скрыть», только начало — «Показать всё»: просто «Показать» — у закрашенного.
+  // Видно всё — «Скрыть», закрашено или видно только начало — «Показать».
   const whole = !covered && (open || !long);
   const lines = open ? 'block' : 'line-clamp-5';
   return (
@@ -75,24 +75,28 @@ export function Plot(props: {
     // и у открытого: фокус остаётся на кнопке.
     <div className={covered ? 'group' : undefined}>
       {covered ? (
-        <button
-          type="button"
-          aria-label={`Показать описание${props.season ? `, ${props.season} сезон` : ''}`}
-          onClick={() => setOpen(true)}
-          className="-m-2 block rounded-lg p-2 text-left select-none"
-        >
+        // Кнопка лежит поверх текста, а не вокруг него: содержимое кнопки Chrome телевизора (132)
+        // раскладывает по-своему, и плашки стояли не вровень с левым краем.
+        <div className="relative">
           {/* Плашка — под словом, а не вместо него: переносы строк те же, что у открытого. Цвет один
               на всех, у текста целиком, плашки берут его себе: плавно меняется он, а не каждая. От
               `scale` слова съехали бы. */}
-          <span
+          <p
+            aria-hidden="true"
             className={cx(
               'text-mauve-800 [-webkit-text-fill-color:transparent] group-hover:text-mauve-700 group-active:text-mauve-800 pointer-coarse:group-active:text-mauve-700 motion-safe:transition-colors',
               lines,
             )}
           >
             {words(text, PLATE)}
-          </span>
-        </button>
+          </p>
+          <button
+            type="button"
+            aria-label={`Показать описание${props.season ? `, ${props.season} сезон` : ''}`}
+            onClick={() => setOpen(true)}
+            className="absolute -inset-2 rounded-lg"
+          />
+        </div>
       ) : (
         // Сюжет, видный сразу, фокуса не берёт: пульт начинает с названия.
         <p
@@ -105,7 +109,7 @@ export function Plot(props: {
       )}
       <FoldRow
         open={whole}
-        more={covered ? 'Показать' : 'Показать всё'}
+        more="Показать"
         less="Скрыть"
         quiet
         onClick={() => setOpen(!whole)}

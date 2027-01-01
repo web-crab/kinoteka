@@ -30,7 +30,9 @@ import { TabTitle } from '../../shared/ui/TabTitle';
 import { TroublePage } from '../../shared/ui/TroublePage';
 import { TmdbImage } from '../../shared/ui/TmdbImage';
 import {
+  BIG_NUMBER,
   FactsBlank,
+  NUMBER_NOTE,
   TopPlate,
   WINDOW_FACTS,
   WINDOW_HEADER,
@@ -58,13 +60,23 @@ import { TrailerButton } from './Trailer';
 
 /**
  * «★ 8.7 IMDb» из памяти, крупно: главное число страницы. Приглушённое «— IMDb», если фильма в
- * ней нет; без памяти — ничего.
+ * ней нет; без памяти — ничего. Ссылка на страницу IMDb; номер её приходит с ответом TMDB, до него
+ * `a` без адреса — тот же элемент, и место под пальцем не меняется.
  */
-function Score(props: { value: number | null | undefined }) {
-  const { value } = props;
+function Score(props: {
+  value: number | null | undefined;
+  /** Номер IMDb: «tt0133093». */
+  imdb: string | null | undefined;
+}) {
+  const { value, imdb } = props;
   if (value === undefined) return null;
   return (
-    <span className="mr-2 inline-flex h-9 flex-none items-center gap-2 text-2xl leading-none font-semibold text-mauve-50 tabular-nums lg:text-[28px] tv:text-4xl">
+    <a
+      href={imdb ? `https://www.imdb.com/title/${imdb}/` : undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cx(BIG_NUMBER, 'gap-2')}
+    >
       <RatingStar rating={value} size="0.8em" />
       <span>
         {value === null ? (
@@ -77,11 +89,9 @@ function Score(props: { value: number | null | undefined }) {
         ) : (
           value.toFixed(1)
         )}{' '}
-        <small className="text-sm leading-none font-medium text-mauve-400 tv:text-lg">
-          IMDb
-        </small>
+        <small className={NUMBER_NOTE}>IMDb</small>
       </span>
-    </span>
+    </a>
   );
 }
 
@@ -369,7 +379,7 @@ export function TitlePage(props: {
                 {/* Оценка и место в топе — из памяти, их видно и без ответа TMDB. За ними —
                     кнопки: до ответа они невидимы и держат место, на телефоне это целые строки. */}
                 <div className="mt-1 flex flex-wrap items-center gap-2 lg:mt-2">
-                  <Score value={card?.rating} />
+                  <Score value={card?.rating} imdb={data?.imdb} />
                   {place && <TopPlate top={place} />}
                   <div className={cx('contents', !data && 'invisible')}>
                     {(!data || data.trailer) && (
