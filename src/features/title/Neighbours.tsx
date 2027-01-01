@@ -34,7 +34,6 @@ function Arrow(props: {
       replace
       preload="intent"
       aria-label={name}
-      title={name}
       className={cx(
         ARROW,
         props.next
