@@ -1,5 +1,6 @@
 import { useDeferredValue, useId } from 'react';
 import { useCatalog } from '../../app/context';
+import { useStart } from '../../app/pages';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
 import {
@@ -27,7 +28,6 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { KindFilter, Status } from '../../shared/domain/types';
-import { useStart } from '../../app/pages';
 import { useSearch } from '../../shared/search';
 import {
   BlankClapper,
@@ -197,23 +197,25 @@ function SearchPage(props: { search: FindSearch }) {
   const { y } = useStart();
   const shown = y ? props.search : later;
   const { q = '', all = false } = shown;
-  const search = useSearch(q, kindOf(shown));
-  const kind = kindOf(props.search);
+  const kind = kindOf(shown);
+  const search = useSearch(q, kind);
+  // Вкладка отмечается сразу, не дожидаясь карточек.
+  const now = kindOf(props.search);
   const ids = useId();
   return (
     <>
       <div className="flex items-start justify-between">
         <PlaceTitle name="Поиск" />
-        <KindMenu now={kind} search={ofKind} />
+        <KindMenu now={now} search={ofKind} />
       </div>
       <KindRow id="kind-search" className="max-lg:hidden">
-        <KindTabs ids={ids} now={kind} search={ofKind} />
+        <KindTabs ids={ids} now={now} search={ofKind} />
       </KindRow>
-      <TabPanel idPrefix={ids} tab={kind} busy={shown !== props.search}>
+      <TabPanel idPrefix={ids} tab={now} busy={shown !== props.search}>
         {search.query ? (
-          <SearchResults search={search} kind={kindOf(shown)} all={all} />
+          <SearchResults search={search} kind={kind} all={all} />
         ) : (
-          <SearchHome kind={kindOf(shown)} />
+          <SearchHome kind={kind} />
         )}
       </TabPanel>
     </>
