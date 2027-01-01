@@ -3,7 +3,7 @@ import { TitleLink } from '../../app/PageLinks';
 import { isSeen, type Card } from '../../shared/domain/card';
 import { statusInfo } from '../../shared/domain/labels';
 import { cx } from '../../shared/lib/cx';
-import { CARD_LINE, CARD_NAME } from '../../shared/ui/grid';
+import { CARD_LINE, CARD_NAME, GRID } from '../../shared/ui/grid';
 import { Poster } from '../../shared/ui/Poster';
 import { CardFrame, PICTURE } from './CardFrame';
 import { CardCorner } from './CardCorner';
@@ -29,7 +29,7 @@ const DIMMED_TEXT =
  * Заготовка карточки: тихий постер, а место подписи пустое, но той же высоты, поэтому карточка
  * встаёт точно на неё.
  */
-export function TitleCardBlank() {
+function TitleCardBlank() {
   return (
     <span className={COLUMN}>
       <span className="aspect-[2/3] rounded-xl bg-mauve-900" />
@@ -37,6 +37,20 @@ export function TitleCardBlank() {
       <span className={YEARS} />
       <span className={GENRES} />
     </span>
+  );
+}
+
+/**
+ * Сетка заготовок: сколько карточек видно под шапкой на любом экране. Мигает вся разом
+ * (`className`), одним слоем, а не каждая карточка своим.
+ */
+export function CardsBlank(props: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={cx(GRID, props.className)}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <TitleCardBlank key={i} />
+      ))}
+    </div>
   );
 }
 

@@ -116,17 +116,11 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
       if (jobs.includes(x.job ?? '')) add(key, name, x);
     }
   }
-  // Композитор, оператор, монтажёр: у главной профессии вкладки нет, и остались бы одни роли, где
-  // он мелькнул. Тогда ещё одна — на всё, что он делал за кадром. Автор и создатель для TMDB —
-  // тоже сценаристы: их вкладки свои. Продюсеру хватает режиссуры и сценариев: первой у него
-  // встали бы сотни чужих работ.
+  // Композитор, оператор, продюсер: у главной профессии вкладки нет, и остались бы одни роли, где
+  // он мелькнул. Тогда ещё одна — на всё, что он делал за кадром.
   const main = mainOf(raw);
   const { cast = [], crew = [] } = raw.combined_credits ?? {};
-  if (
-    !tabs.size ||
-    (!['Acting', 'Production'].includes(main) &&
-      !ownKeys(main).some((key) => tabs.has(key)))
-  ) {
+  if (!ownKeys(main).some((key) => tabs.has(key))) {
     for (const x of crew) add('All', 'Все работы', x);
   }
   // Ведущий: ни ролей, ни работ за кадром, только появления.

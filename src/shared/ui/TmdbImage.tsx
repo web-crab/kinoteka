@@ -52,6 +52,8 @@ export function TmdbImage(props: {
       loading={props.eager ? 'eager' : 'lazy'}
       fetchPriority={props.fetchPriority}
       decoding="async"
+      // Мышью не тащится; ссылке вокруг картинки нужен свой такой же (`TitleLink`).
+      draggable={false}
       crossOrigin={times === 0 ? 'anonymous' : undefined}
       onError={() => setFailed({ src: props.src, times: times + 1 })}
       className={props.className}
