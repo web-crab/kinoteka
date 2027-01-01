@@ -57,6 +57,14 @@ export function longDay(day: string, today: string): string {
   return far ? `${text} ${yearOf(day)}` : text;
 }
 
+const MONTH = new Intl.DateTimeFormat('ru', { month: 'long', timeZone: 'UTC' });
+
+/** «2027-10» → «октябрь 2027», «2027» → «2027». */
+export function monthText(month: string): string {
+  const year = yearOf(month);
+  return month.length > 4 ? `${MONTH.format(Date.parse(month))} ${year}` : year;
+}
+
 /** «Вчера», «Сегодня», «Завтра», остальное — `longDay`. */
 export function nearDay(day: string, today: string): string {
   const near = ['Вчера', 'Сегодня', 'Завтра'][daysTo(day, today) + 1];

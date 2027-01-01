@@ -10,11 +10,14 @@ import { dayOf } from '../domain/schedule';
 import type { Media } from '../domain/types';
 import { newsOf } from '../follow/news';
 import { closed, hasNews } from '../follow/rule';
+import { useMemory } from '../memory/queries';
 import { useTmdb } from '../sources';
 import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
 import type { TmdbDetails } from './types';
 import {
+  cutSeason,
+  cutWindow,
   mapCollection,
   mapSeasonWindow,
   mapTitleWindow,
@@ -159,11 +162,21 @@ export function personOptions(tmdb: TmdbClient | null, id: number) {
   });
 }
 
+/** Границы сезонов, которые TMDB слил в один, из памяти IMDb. */
+function useCuts(media: Media, id: number) {
+  const { memory } = useMemory();
+  return media === 'tv' ? memory?.cuts(id) : undefined;
+}
+
 export function useTitleWindow(
   media: Media,
   id: number,
 ): UseQueryResult<TitleWindow> {
-  return useQuery(titleOptions(useTmdb(), media, id));
+  const cuts = useCuts(media, id);
+  return useQuery({
+    ...titleOptions(useTmdb(), media, id),
+    select: (window) => cutWindow(window, cuts),
+  });
 }
 
 export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
@@ -173,6 +186,14 @@ export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
 export function useSeasonWindow(
   id: number,
   season: number | null,
+  /** Сезон — часть общего (`TitleWindow.cut`): у TMDB спрашивают первый. */
+  cut?: true,
 ): UseQueryResult<ChosenSeason | null> {
-  return useQuery(seasonOptions(useTmdb(), id, season));
+  const known = useCuts('tv', id);
+  const cuts = cut && known;
+  return useQuery({
+    ...seasonOptions(useTmdb(), id, season && cuts ? 1 : season),
+    select: (answer) =>
+      answer && cuts && season ? cutSeason(answer, cuts, season) : answer,
+  });
 }

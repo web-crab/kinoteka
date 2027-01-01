@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../domain/types.ts';
 import type { News, Now } from './news.ts';
-import { follows, hasNews, isNew, newsFor, waiting } from './rule.ts';
+import {
+  follows,
+  hasNews,
+  isNew,
+  newsFor,
+  waiting,
+  withAnnounced,
+} from './rule.ts';
 
 const item = (fields: Partial<Item> = {}): Item => ({
   id: 'tv:1',
@@ -275,5 +282,37 @@ describe('waiting', () => {
       ['tv:3', false],
       ['tv:4', false],
     ]);
+  });
+});
+
+describe('withAnnounced', () => {
+  const later = { kind: 'sequel', season: 4, when: '2027-10' } as const;
+
+  it('a date of TMDB wins, and so does TMDB when nothing else is said', () => {
+    const dated: News = {
+      next: { kind: 'season', season: 4, day: '2027-10-02' },
+    };
+    expect(withAnnounced(dated, later, 3)).toBe(dated);
+    const own: News = { later: { kind: 'season', season: 4 } };
+    expect(withAnnounced(own, undefined, 3)).toBe(own);
+  });
+
+  it('a season keeps its number only when it is the next one', () => {
+    expect(withAnnounced({}, later, 3).later).toEqual({
+      kind: 'season',
+      season: 4,
+      when: '2027-10',
+    });
+    expect(withAnnounced({}, later, 5).later).toEqual({
+      kind: 'sequel',
+      when: '2027-10',
+    });
+  });
+
+  it('a show not out yet waits for itself', () => {
+    expect(
+      withAnnounced({ unreleased: true }, { kind: 'sequel', when: '2027' }, 0)
+        .later,
+    ).toEqual({ kind: 'season', season: 1, when: '2027' });
   });
 });

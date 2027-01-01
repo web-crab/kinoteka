@@ -1,3 +1,4 @@
+import type { Cut } from '../domain/cuts';
 import type { Item, Kind, KindFilter, Media } from '../domain/types';
 import {
   sortPersonAwards,
@@ -46,6 +47,8 @@ export interface MemoryFile {
   globes?: PrizesFile;
   /** «Эмми» с сайта Телеакадемии; в файле, собранном до их появления, нет. */
   emmys?: PrizesFile;
+  /** Границы сезонов, слитых у TMDB в один, по его номеру; до 02.01.2027 их в файле нет. */
+  cuts?: Record<string, readonly Cut[]>;
   /** 250 лучших каждого типа и всех вместе (`all`): места четырёх типов, лучшие первыми. */
   tops: Record<Kind, TopEntry[]> & { all: TopRef[] };
 }
@@ -66,6 +69,8 @@ export interface Memory {
   awards(title: Title): readonly Award[];
   /** Награды человека по его номеру TMDB: по одной, победы первыми. */
   personAwards(tmdb: number): PersonAward[];
+  /** Границы сезонов сериала, который TMDB ведёт одним; undefined — резать нечего. */
+  cuts(tmdb: number): readonly Cut[] | undefined;
   /** По 250 лучших каждого типа и всех вместе («Всё»), лучшие первыми, записями каталога. */
   tops: Record<KindFilter, Item[]>;
   /** Место записи в топе по её полному id, первое — 1; null — её там нет. */
@@ -142,8 +147,8 @@ const toRecord = (e: TopEntry, kind: Kind): Item => {
 
 /** Награды людей трёх премий; нужны, только где показывают людей. */
 type People = Partial<Record<AwardName, PrizesFile['persons']>>;
-/** Остальное, кроме строк записей: премии без людей и топы. */
-type Rest = Pick<MemoryFile, 'oscars' | 'globes' | 'emmys' | 'tops'>;
+/** Остальное, кроме строк записей: премии без людей, границы сезонов и топы. */
+type Rest = Pick<MemoryFile, 'oscars' | 'globes' | 'emmys' | 'cuts' | 'tops'>;
 
 /**
  * Память, как её держит устройство: файл разбирается один раз, когда приходит (раз в месяц), а
@@ -153,14 +158,14 @@ type Rest = Pick<MemoryFile, 'oscars' | 'globes' | 'emmys' | 'tops'>;
  */
 export interface DeviceMemory {
   /** Растёт, когда меняется этот вид или то, что кладёт в него `packMemory`. */
-  v: 2;
+  v: 3;
   tables: Record<Media, TitleTable>;
   rest: string;
   people: string;
 }
 
 export const isDeviceMemory = (m: unknown): m is DeviceMemory =>
-  isRecord(m) && m.v === 2;
+  isRecord(m) && m.v === 3;
 
 const withoutPeople = (file: PrizesFile | undefined) =>
   file && { cats: file.cats, titles: file.titles };
@@ -168,11 +173,12 @@ const withoutPeople = (file: PrizesFile | undefined) =>
 /** Файл с GitHub в вид для устройства; null — файл другого вида. */
 export function packMemory(raw: unknown): DeviceMemory | null {
   if (!isFile(raw)) return null;
-  const { titles, oscars, globes, emmys, tops } = raw;
+  const { titles, oscars, globes, emmys, cuts, tops } = raw;
   const rest: Rest = {
     oscars: withoutPeople(oscars),
     globes: withoutPeople(globes),
     emmys: withoutPeople(emmys),
+    cuts,
     tops,
   };
   const people: People = {
@@ -181,7 +187,7 @@ export function packMemory(raw: unknown): DeviceMemory | null {
     emmy: emmys?.persons,
   };
   return {
-    v: 2,
+    v: 3,
     tables: { movie: unpackTitles(titles.movie), tv: unpackTitles(titles.tv) },
     rest: JSON.stringify(rest),
     people: JSON.stringify(people),
@@ -232,6 +238,7 @@ export function openMemory(device: DeviceMemory): Memory {
         ...personPrizes('globe', raw.globes, globe?.[tmdb]),
       ]);
     },
+    cuts: (tmdb) => raw.cuts?.[tmdb],
     tops,
     place(top, title) {
       let at = places.get(top);

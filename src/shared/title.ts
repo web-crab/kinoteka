@@ -16,6 +16,7 @@ import {
   hasNews,
   isNew,
   newsFor,
+  withAnnounced,
 } from './follow/rule';
 import { useMemory } from './memory/queries';
 import { useTmdb } from './sources';
@@ -115,7 +116,10 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const parts = usePartCards(data?.parts ?? NO_PARTS);
   const ready = useMemory().settled;
   const filed = useFollowFile().file?.titles[itemId];
-  const news = data ? newsOf(media, data.dates, today) : (filed ?? NO_NEWS);
+  // Что объявил AniList, знает только файл.
+  const news = data
+    ? withAnnounced(newsOf(media, data.dates, today), filed?.later)
+    : (filed ?? NO_NEWS);
   // Дождавшееся помнит только файл (`waited`, а в день выхода — ещё вчерашнее `unreleased`),
   // как и список «Ждётся».
   const followed = mine
@@ -173,13 +177,14 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
 /**
  * Выбранный в окне сериала сезон: его описание и актёры. Пока он в пути, на экране прежний
  * сезон, а если его не было — сам сериал. null, пока сезон не выбран и если не пришёл: почему,
- * говорит `trouble`.
+ * говорит `trouble`. `cut` — из окна: сезон вырезан из общего.
  */
 export function useSeason(
   id: number,
   n: number | null,
+  cut?: true,
 ): { season: ChosenSeason | null; trouble: Trouble | null } {
-  const answer = useSeasonWindow(id, n);
+  const answer = useSeasonWindow(id, n, cut);
   const trouble = troubleOf(answer);
   return {
     // Сбойный просят ещё раз, и Query снова даёт прежний: он вернулся бы на миг.

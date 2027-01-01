@@ -68,7 +68,8 @@ describe('TMDB queries', () => {
     const keys = services.queryClient
       .getQueryCache()
       .getAll()
-      .map((q) => q.queryKey);
+      .map((q) => q.queryKey)
+      .filter(([source]) => source === 'tmdb');
     expect(keys).toEqual([['tmdb', 'title', 'movie', 603]]);
   });
 

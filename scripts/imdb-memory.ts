@@ -27,6 +27,7 @@ import {
   readEpisode,
   readRatings,
   tallyEpisodes,
+  tallySeasons,
   topCandidates,
   topOfAll,
   type Title,
@@ -48,6 +49,7 @@ import {
 import {
   buildMemoryFile,
   fillTop,
+  findCuts,
   findOnTmdb,
 } from '../src/shared/memory/job.ts';
 import { gatherOscars } from '../src/shared/memory/oscars.ts';
@@ -148,12 +150,21 @@ const series = new Set(
     .map((t) => t.imdb),
 );
 const tally = tallyEpisodes(series, (e) => rated.has(e));
+const bySeason = tallySeasons(
+  new Set(
+    titles
+      .filter((t) => t.genres.includes('Animation') && t.votes >= MIN_VOTES)
+      .map((t) => t.imdb),
+  ),
+);
 if (from && !existsSync(join(from, 'title.episode.tsv.gz'))) {
   console.log('title.episode: нет в папке, сезонов не будет');
 } else {
   for await (const line of lines('title.episode.tsv.gz')) {
     const e = readEpisode(line);
-    if (e) tally.add(e);
+    if (!e) continue;
+    tally.add(e);
+    bySeason.add(e);
   }
 }
 const episodes = tally.counts();
@@ -329,6 +340,14 @@ if (!noTmdb) {
 const last = (
   existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
 ) as Partial<MemoryFile>;
+
+// Аниме, у которого TMDB слил сезоны в один: где его резать.
+const seasons = noTmdb
+  ? { cuts: last.cuts, failed: 0 }
+  : await findCuts(bySeason.counts(), links, key, fetch, last.cuts);
+console.log(
+  `Сезоны слиты у ${Object.keys(seasons.cuts ?? {}).length} мультсериалов, TMDB не ответил о ${seasons.failed}, ${took()}`,
+);
 const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
@@ -340,6 +359,7 @@ const file = buildMemoryFile({
     emmys.entries.length ? packPrizes(ofPeople, links, people) : null,
     last.emmys,
   ),
+  cuts: seasons.cuts,
   tops,
 });
 const text = JSON.stringify(file);

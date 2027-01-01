@@ -12,11 +12,17 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import type { Catalog, Item } from '../src/shared/domain/types.ts';
 import {
+  ANIME_LINKS,
+  askAnime,
+  readAnimeLinks,
+} from '../src/shared/follow/anime.ts';
+import {
   buildFollow,
   readFollow,
   tmdbDetails,
   type ReleasedFile,
 } from '../src/shared/follow/job.ts';
+import type { Later } from '../src/shared/follow/news.ts';
 import { hasNews } from '../src/shared/follow/rule.ts';
 import { rowOf, unpackTitles } from '../src/shared/memory/codec.ts';
 import type { MemoryFile } from '../src/shared/memory/memory.ts';
@@ -88,8 +94,29 @@ function readReleased(raw: unknown): ReleasedFile | null {
     : null;
 }
 
+const today = new Date().toISOString().slice(0, 10);
+
+/** Продолжения аниме с AniList. Не ответили — не беда: остаётся вчерашнее. */
+async function announced(shows: number[]) {
+  if (!shows.length) return new Map<number, Later>();
+  try {
+    const r = await fetch(ANIME_LINKS);
+    if (!r.ok) throw new Error(`Таблица аниме: ${r.status}`);
+    const links = readAnimeLinks(await r.json());
+    const found = await askAnime(shows, links, today, fetch);
+    console.log(
+      `AniList: аниме ${shows.filter((tv) => links.has(tv)).length}, объявлено у ${found.size}`,
+    );
+    return found;
+  } catch (e) {
+    console.log(`::warning::Продолжения аниме — вчерашние: ${String(e)}`);
+    return null;
+  }
+}
+
 const catalog = readCatalog(await json(catalogPath));
-const inMemory = memoryOf(await optional(memoryPath));
+const memory = await optional(memoryPath);
+const inMemory = memoryOf(memory);
 if (!inMemory) {
   console.log(
     `${memoryPath}: памяти IMDb нет, невышедшее среди остальных записей не ищу`,
@@ -101,7 +128,9 @@ const { file, released, asked, failed, error } = await buildFollow({
   inMemory: inMemory ?? (() => true),
   prev: readFollow(await optional(out)),
   released: readReleased(await optional(releasedPath)),
-  today: new Date().toISOString().slice(0, 10),
+  today,
+  cuts: (tmdb) => (memory as MemoryFile | null)?.cuts?.[tmdb],
+  announced,
   ask: (item) => tmdbDetails(item.media, item.tmdb, key, fetch),
 });
 // Ключ в сообщении об ошибке не печатаем.

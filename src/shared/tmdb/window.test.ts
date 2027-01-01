@@ -9,6 +9,8 @@ import {
   ageOf,
   mapCollection,
   mapSeasonWindow,
+  cutSeason,
+  cutWindow,
   mapTitleWindow,
   withSeason,
 } from './window';
@@ -484,13 +486,57 @@ describe('the seasons of a series', () => {
     expect(w.seasons[7]!.poster).toBeNull();
   });
 
-  it('are none for a film and for a series of one season', () => {
+  it('are none for a film', () => {
     expect(
       mapTitleWindow(movieFixture as TmdbDetails, 'movie').seasons,
     ).toEqual([]);
-    expect(
-      mapTitleWindow({ ...tv, seasons: [season(0), season(1)] }, 'tv').seasons,
-    ).toEqual([]);
+  });
+
+  it('one season of TMDB is cut into the real ones; seasons of its own are not', () => {
+    const merged = (...seasons: object[]) =>
+      mapTitleWindow(
+        {
+          ...tv,
+          seasons,
+          next_episode_to_air: {
+            season_number: 1,
+            episode_number: 14,
+            air_date: '2025-07-26',
+          },
+        } as TmdbDetails,
+        'tv',
+      );
+    const whole = merged(season(0), { ...season(1), episode_count: 23 });
+    const cuts = [[12, '2025-07-19']] as const;
+    const w = cutWindow(whole, cuts);
+    expect(w.seasons).toEqual([
+      { n: 1, year: 2020, episodes: 12, poster: null },
+      { n: 2, year: 2025, episodes: 11, poster: null },
+    ]);
+    expect(w.season).toBe(2);
+    expect(w.episodes.at(-1)).toMatchObject({ season: 2, episode: 2 });
+    expect(w.dates.next).toMatchObject({ season: 2, episode: 2 });
+    const own = merged(season(1), season(2));
+    expect(cutWindow(own, cuts)).toBe(own);
+  });
+
+  it('a part of the season has its own episodes, the plot belongs to the first', () => {
+    const answer = {
+      n: 1,
+      overview: 'О первом',
+      cast: [],
+      writers: [],
+      episodes: [12, 13].map((episode) => ({
+        season: 1,
+        episode,
+        date: '2025-07-19',
+      })),
+    };
+    expect(cutSeason(answer, [[12, '2025-07-19']], 2)).toMatchObject({
+      n: 2,
+      overview: '',
+      episodes: [{ season: 2, episode: 1 }],
+    });
   });
 
   it('a season with no day yet has no year', () => {

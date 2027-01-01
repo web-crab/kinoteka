@@ -2,7 +2,7 @@
 // задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
 // с «.ts», а из сайта берутся только типы.
 import type { Item } from '../domain/types.ts';
-import type { News } from './news.ts';
+import type { Later, News } from './news.ts';
 
 /**
  * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
@@ -31,6 +31,29 @@ export const awaited = (n: News | undefined): boolean =>
 export const closed = (status: string | undefined): boolean =>
   status === 'Ended' || status === 'Canceled';
 
+/**
+ * Новости TMDB с тем, что объявил AniList (`later` со сроком): дата TMDB точнее, остальное он
+ * знает хуже. Номер сезона — только следующий по счёту: базы считают сезоны по-разному.
+ */
+export function withAnnounced(
+  news: News,
+  later: Later | undefined,
+  seasons?: number,
+): News {
+  if (news.next || later?.when === undefined) return news;
+  if (news.unreleased) {
+    return { ...news, later: { kind: 'season', season: 1, when: later.when } };
+  }
+  if (seasons === undefined) return { ...news, later };
+  const { kind, season, when } = later;
+  if (kind === 'movie') return { ...news, later };
+  const known = season === seasons + 1;
+  return {
+    ...news,
+    later: known ? { kind: 'season', season, when } : { kind: 'sequel', when },
+  };
+}
+
 /** День, когда запись легла в свой список; у старого импорта его нет. */
 const listedOn = (item: Item): string | undefined =>
   (item.updated ?? item.added)?.slice(0, 10);
@@ -42,11 +65,13 @@ const listedOn = (item: Item): string | undefined =>
  */
 export function newsFor(item: Item, news: News | undefined): News | undefined {
   if (!news || !seasonsOnly(item)) return news;
-  const { season, next, status } = news;
+  const { season, next, later, status } = news;
   const listed = listedOn(item);
   return {
     ...(season && !(listed && season.day <= listed) && { now: season }),
     ...(next?.kind === 'season' && { next }),
+    // Срок от месяца и точнее — уже дата.
+    ...((later?.when?.length ?? 0) > 4 && { later }),
     ...(status && { status }),
   };
 }
@@ -85,7 +110,9 @@ function order(a: Waiting, b: Waiting): number {
   if (a.out) {
     return (b.news.now?.day ?? '').localeCompare(a.news.now?.day ?? '');
   }
-  return a.news.next?.day.localeCompare(b.news.next!.day) ?? 0;
+  return a.news.next
+    ? a.news.next.day.localeCompare(b.news.next!.day)
+    : (a.news.later?.when || '9').localeCompare(b.news.later?.when || '9');
 }
 
 /**

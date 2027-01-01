@@ -8,6 +8,7 @@ import {
   readRatings,
   remembered,
   tallyEpisodes,
+  tallySeasons,
   TOP_VOTES,
   topCandidates,
   topOfAll,
@@ -175,6 +176,15 @@ test('seasons and episodes of the series asked, only the episodes aired (rated)'
       [20, [0, 1]],
     ]),
   );
+});
+
+test('episodes of every season in a row, rated or not; one season is nothing to cut', () => {
+  const tally = tallySeasons(new Set([10, 20, 30]));
+  for (const season of [1, 1, 2, 3, 5, 0]) tally.add([1, 10, season]);
+  tally.add([2, 20, 1]);
+  tally.add([3, 30, 2]); // без первого
+  tally.add([4, 40, 1]); // не спрашивали
+  expect(tally.counts()).toEqual(new Map([[10, [2, 1, 1]]]));
 });
 
 test('the year a series ended: none while it runs; a miniseries without one ended the year it began', () => {

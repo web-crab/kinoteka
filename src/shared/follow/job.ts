@@ -1,11 +1,19 @@
 // Сборка follow.json: кого спросить у TMDB, что взять из вчерашнего файла и что в нём оставить.
 // Чистая логика задачи; TMDB и файлы ей дают снаружи. Задача запускает этот файл в Node как есть,
 // поэтому пути — с «.ts», а из остального сайта берутся только типы.
+import { cutDates, type Cut } from '../domain/cuts.ts';
 import type { Catalog, Item, Media } from '../domain/types.ts';
 import type { TmdbDetails } from '../tmdb/types.ts';
-import { FRESH, addDays, datesOf, newsOf, type News } from './news.ts';
+import {
+  FRESH,
+  addDays,
+  datesOf,
+  newsOf,
+  type Later,
+  type News,
+} from './news.ts';
 import { tmdbGet } from '../memory/links.ts';
-import { awaited, closed, follows, hasNews } from './rule.ts';
+import { awaited, closed, follows, hasNews, withAnnounced } from './rule.ts';
 
 const TMDB = 'https://api.themoviedb.org/3';
 /** Сколько записей спрашивать одновременно. */
@@ -87,6 +95,10 @@ export async function buildFollow(parts: {
   released: ReleasedFile | null;
   today: string;
   ask(item: Item): Promise<TmdbDetails>;
+  /** Границы сезонов, которые TMDB слил в один, по его номеру (`imdb.json`). */
+  cuts?(tmdb: number): readonly Cut[] | undefined;
+  /** Объявленное у сериалов по номерам TMDB; null — не ответили, остаётся вчерашнее. */
+  announced?(shows: number[]): Promise<ReadonlyMap<number, Later> | null>;
 }): Promise<{
   file: FollowFile;
   released: ReleasedFile;
@@ -109,6 +121,12 @@ export async function buildFollow(parts: {
       // не в счёт: сайту всё равно надо знать, что фильм не вышел (кубик и полки его не берут).
       ((!inMemory(item) || recent(item)) && !done.has(item.id)),
   );
+
+  const ahead = await parts.announced?.(
+    wanted.flatMap((item) => (item.media === 'tv' ? [item.tmdb] : [])),
+  );
+  const laterOf = (item: Item) =>
+    ahead === null ? prev?.titles[item.id]?.later : ahead?.get(item.tmdb);
 
   const found: (News | undefined)[] = [];
   const out: string[] = [];
@@ -135,7 +153,14 @@ export async function buildFollow(parts: {
         found[i] = past && kept(past, today);
         continue;
       }
-      const news = newsOf(item.media, datesOf(item.media, raw), today);
+      const dates = datesOf(item.media, raw);
+      const real =
+        item.media === 'tv' ? cutDates(dates, parts.cuts?.(item.tmdb)) : dates;
+      const said = newsOf(item.media, real, today);
+      const news =
+        item.media === 'tv'
+          ? withAnnounced(said, laterOf(item), real.last?.season ?? 0)
+          : said;
       if (follows(item, false) || news.unreleased) {
         found[i] = entry(news);
       } else if (awaited(past) && hasNews(news)) {

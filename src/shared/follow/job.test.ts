@@ -445,3 +445,52 @@ describe('readFollow', () => {
     expect(readFollow('follow')).toBeNull();
   });
 });
+
+describe('merged anime', () => {
+  const merged: TmdbDetails = {
+    id: 1,
+    status: 'Ended',
+    seasons: [{ season_number: 1, air_date: '2025-04-13' }],
+    last_episode_to_air: {
+      air_date: '2026-12-20',
+      season_number: 1,
+      episode_number: 13,
+    },
+  };
+  const build = (
+    announced: Parameters<typeof buildFollow>[0]['announced'],
+    prev: FollowFile | null = null,
+  ) =>
+    buildFollow({
+      catalog: catalog(item('tv:1'), item('movie:3')),
+      inMemory: () => true,
+      prev,
+      released: null,
+      today: TODAY,
+      ask: async () => merged,
+      cuts: () => [[12, '2026-12-20']],
+      announced,
+    });
+
+  it('speaks of the real season and of what AniList has announced', async () => {
+    const announced = vi.fn(
+      async () =>
+        new Map([[1, { kind: 'sequel', season: 3, when: '2027-10' } as const]]),
+    );
+    const { file } = await build(announced);
+    expect(announced).toHaveBeenCalledWith([1]);
+    expect(file.titles['tv:1']).toMatchObject({
+      now: { kind: 'season', season: 2, day: '2026-12-20' },
+      later: { kind: 'season', season: 3, when: '2027-10' },
+    });
+  });
+
+  it('AniList silent: yesterday’s stays; nothing announced: it goes', async () => {
+    const later = { kind: 'movie', when: '2027' } as const;
+    const prev: FollowFile = { v: 1, titles: { 'tv:1': { later } } };
+    const kept = await build(async () => null, prev);
+    expect(kept.file.titles['tv:1']?.later).toEqual(later);
+    const gone = await build(async () => new Map(), prev);
+    expect(gone.file.titles['tv:1']?.later).toBeUndefined();
+  });
+});

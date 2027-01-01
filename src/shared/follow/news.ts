@@ -53,8 +53,14 @@ export interface Next {
 }
 
 export interface Later {
-  kind: 'season' | 'film';
+  /** Сезон или сам невышедший фильм; `sequel` и `movie` — продолжение сериала: серии или фильм. */
+  kind: 'season' | 'film' | 'sequel' | 'movie';
   season?: number;
+  /**
+   * Срок, сколько о нём известно: «2027-10», «2027», ''. Есть только у того, что сказал AniList
+   * (`anime.ts`).
+   */
+  when?: string;
 }
 
 export interface News {

@@ -266,6 +266,7 @@ export function createFakeBackend(
         prev: followed,
         released,
         today: isoDay(new Date()),
+        cuts: (tmdb) => remembered?.cuts(tmdb),
         ask: (item) =>
           (snapshot?.tmdb.details ?? jobDetails)(item.media, item.tmdb),
       });
