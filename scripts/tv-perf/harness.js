@@ -1231,13 +1231,12 @@
     );
     Object.assign(o, photo.out);
     var tabs = shownAll(PERSON + ' [role="tab"]');
-    var count = shown(PERSON + ' :is([role="tab"], h3)');
+    // Вкладок нет — профессия одна, и число в заголовке фильмографии; у наград заголовок свой.
+    var count =
+      tabs[0] || shown(PERSON + ' section:not([aria-label]) :is(h2, h3)');
     met[path] = {
       tabs: tabs.length,
-      // Ни вкладок, ни числа — работа одна.
-      works: count
-        ? parseInt((count.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10)
-        : 1,
+      works: parseInt((count.textContent.match(/(\d+)\s*$/) || [0, 0])[1], 10),
     };
     return o;
   }
