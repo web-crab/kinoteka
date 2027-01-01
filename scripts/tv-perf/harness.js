@@ -1784,6 +1784,76 @@
       }
       return {};
     },
+    // Указатель треть секунды над полем, потом нажатие; toCard — карточки «Сейчас ищут». Ставь
+    // раньше набора: второй раз ответ уже на устройстве.
+    'открыть поиск': async function () {
+      await goList(lists()[0].st);
+      var ready = function () {
+        return shown(
+          'main section[aria-label="Сейчас ищут"] a[href*="/movie/"]',
+        );
+      };
+      return timed('input[type="search"]', ready, { dwell: 300, watch: ready });
+    },
+    // Три слова по букве и обратно. letter — от буквы до кадра с ней: нарисуй сайт выдачу раньше
+    // кадра, буква ждала бы. typed — от первой буквы до последней перемены на экране: одну букву
+    // TMDB не спрашивают, и меняет она всегда — тренды на свои карточки.
+    'набор в поиске': async function () {
+      var field = shown('input[type="search"]');
+      var write = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      ).set;
+      var waits = [];
+      var typed = [];
+      var type = async function (text) {
+        var t0 = performance.now();
+        // Мимо React: он помнит прежнее значение и иначе не заметил бы смены.
+        write.call(field, text);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await frame();
+        await sleep(0);
+        waits.push(performance.now() - t0);
+        await sleep(Math.max(0, 180 - (performance.now() - t0)));
+        return t0;
+      };
+      // Слова разные: ответ на прежнее уже на устройстве, и паузы у него нет.
+      var words =
+        MODE === 'fake'
+          ? ['матрица', 'форрест', 'дюна']
+          : ['человек', 'любовь', 'звезда'];
+      var begun = performance.now();
+      for (var k = 0; k < words.length; k++) {
+        var word = words[k];
+        var first = await type(word.slice(0, 1));
+        await sleep(700);
+        var drawn = P.paints.filter(function (p) {
+          return p >= first;
+        });
+        if (drawn.length) typed.push(drawn[drawn.length - 1] - first);
+        for (var i = 2; i <= word.length; i++) await type(word.slice(0, i));
+        await waitFor(function () {
+          return shown('main section[aria-label="В каталоге"] a');
+        });
+        await postersBy(performance.now());
+        for (i = word.length - 1; i >= 0; i--) await type(word.slice(0, i));
+        await settle(900);
+      }
+      var mid = function (xs) {
+        return xs.slice().sort(function (a, b) {
+          return a - b;
+        })[xs.length >> 1];
+      };
+      return withWork(
+        {
+          letters: waits.length,
+          letter: r1(mid(waits)),
+          letterWorst: r1(Math.max.apply(null, waits)),
+          typed: typed.length ? r1(mid(typed)) : -1,
+        },
+        begun,
+      );
+    },
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {
       await goTop();

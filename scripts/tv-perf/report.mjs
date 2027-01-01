@@ -136,6 +136,9 @@ const HEADLINE = {
   movedWorst: ['нажатие → новый ряд, худшее', false],
   upMoved: ['обратно, нажатие → ряд', false],
   upWorst: ['обратно, нажатие → ряд, худшее', false],
+  letter: ['буква → она на экране', false],
+  letterWorst: ['буква → она на экране, худшее', false],
+  typed: ['первая буква → свои карточки', false],
   late: ['нажатий с пустыми постерами', false],
 };
 const MORE = {
