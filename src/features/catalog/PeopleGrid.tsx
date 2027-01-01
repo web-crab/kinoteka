@@ -39,7 +39,12 @@ export function PeopleGrid(props: {
         className={props.row ? PEOPLE_ROW : PEOPLE}
       >
         {shown.map(({ person, awards }) => (
-          <PersonCard key={person.id} person={person} awards={awards} />
+          <PersonCard
+            key={person.id}
+            person={person}
+            awards={awards}
+            short={props.row !== undefined}
+          />
         ))}
       </div>
       {cards.length > rows && (
