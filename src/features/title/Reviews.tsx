@@ -292,9 +292,7 @@ export function ReviewsPanel(props: { media: Media; id: number }) {
                   страницей, и тогда фокус переходит на первую из пришедших. */}
               <AskButton
                 key={list.length}
-                className={
-                  failed ? WAY_OUT : buttonClass('ghost', 'w-full')
-                }
+                className={failed ? WAY_OUT : buttonClass('ghost', 'w-full')}
                 aria-busy={busy}
                 onClick={ask}
               >
