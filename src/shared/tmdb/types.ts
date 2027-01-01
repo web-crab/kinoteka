@@ -116,6 +116,14 @@ export interface TmdbEpisode {
   episode_type?: string;
 }
 
+/** С append_to_response=translations: слова на других языках, пустое — не переведено. */
+export interface TmdbTranslations {
+  translations?: {
+    iso_639_1?: string;
+    data?: { name?: string; overview?: string };
+  }[];
+}
+
 /** Сезон сериала с его сериями, вышедшими и будущими. */
 export interface TmdbSeason {
   episodes?: TmdbEpisode[];
@@ -129,10 +137,7 @@ export interface TmdbSeason {
       jobs: { job: string; episode_count: number }[];
     })[];
   };
-  /** С append_to_response=translations: описание на других языках, пустое — не переведено. */
-  translations?: {
-    translations?: { iso_639_1?: string; data?: { overview?: string } }[];
-  };
+  translations?: TmdbTranslations;
 }
 
 export interface TmdbVideo {
@@ -173,10 +178,7 @@ export interface TmdbPerson {
   biography?: string;
   combined_credits?: { cast?: TmdbCredit[]; crew?: TmdbCredit[] };
   deathday?: string | null;
-  /** С append_to_response=translations: имя на других языках, пустое — не переведено. */
-  translations?: {
-    translations?: { iso_639_1?: string; data?: { name?: string } }[];
-  };
+  translations?: TmdbTranslations;
   /** 1 — женщина, 2 — мужчина, 0 — не указан. */
   gender?: number;
   known_for_department?: string;

@@ -3,6 +3,7 @@ import type { Item, Media } from '../domain/types';
 import { datesOf, type Dates } from '../follow/news';
 import { DIRECTING } from './jobs';
 import {
+  englishOf,
   isMedia,
   roleOf,
   sexOf,
@@ -268,11 +269,8 @@ export interface SeasonWindow {
 }
 
 export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
-  const english = raw.translations?.translations?.find(
-    (t) => t.iso_639_1 === 'en' && t.data?.overview?.trim(),
-  );
   return {
-    overview: (raw.overview?.trim() || english?.data?.overview || '').trim(),
+    overview: raw.overview?.trim() || englishOf(raw, 'overview').trim(),
     cast: (raw.credits?.cast ?? []).map((p) => ref(p, roleOf(p.character))),
     writers: seasonWriters(raw).map((w) => maker(w, w.role)),
     episodes: episodesOf(raw),

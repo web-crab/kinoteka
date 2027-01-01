@@ -1,6 +1,11 @@
 import { kindOf } from '../domain/catalog';
 import type { Item, Media } from '../domain/types';
-import type { TmdbCredit, TmdbListItem, TmdbSearchResponse } from './types';
+import type {
+  TmdbCredit,
+  TmdbListItem,
+  TmdbSearchResponse,
+  TmdbTranslations,
+} from './types';
 
 export const isMedia = (v: unknown): v is Media => v === 'movie' || v === 'tv';
 
@@ -38,6 +43,15 @@ export type Sex = 'man' | 'woman';
 /** Пол по числу TMDB: 1 — женщина, 2 — мужчина; не указан или другой — undefined. */
 export const sexOf = (gender: number | undefined): Sex | undefined =>
   gender === 1 ? 'woman' : gender === 2 ? 'man' : undefined;
+
+/** Имя или описание из английского перевода; '' — его нет. */
+export const englishOf = (
+  raw: { translations?: TmdbTranslations },
+  what: 'name' | 'overview',
+): string =>
+  raw.translations?.translations?.find(
+    (t) => t.iso_639_1 === 'en' && t.data?.[what],
+  )?.data?.[what] ?? '';
 
 /** Чем человек известен, строкой под лицом; у редких профессий — ничего. */
 const DEPARTMENTS = new Map([

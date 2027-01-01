@@ -2,6 +2,7 @@ import type { Item } from '../domain/types';
 import { BOOK, DIRECTING, HEAD, MUSIC, SCRIPT } from './jobs';
 import {
   departmentOf,
+  englishOf,
   isActing,
   isMedia,
   sexOf,
@@ -66,10 +67,8 @@ const LATIN = /^[\p{Script=Latin}\p{N}\s.,'’-]+$/u;
  * есть паспортное — «Mary Louise Streep».
  */
 function latinName(raw: TmdbPerson): string {
-  const name = raw.translations?.translations?.find(
-    (t) => t.iso_639_1 === 'en' && t.data?.name,
-  )?.data?.name;
-  return name && name !== raw.name && LATIN.test(name) ? name : '';
+  const name = englishOf(raw, 'name');
+  return name !== raw.name && LATIN.test(name) ? name : '';
 }
 
 const mainOf = (raw: TmdbPerson) => raw.known_for_department || 'Acting';
