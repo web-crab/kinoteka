@@ -16,7 +16,6 @@ import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
 import type { TmdbDetails } from './types';
 import {
-  cutSeason,
   cutWindow,
   mapCollection,
   mapSeasonWindow,
@@ -162,19 +161,15 @@ export function personOptions(tmdb: TmdbClient | null, id: number) {
   });
 }
 
-/** Границы сезонов, которые TMDB слил в один, из памяти IMDb. */
-function useCuts(media: Media, id: number) {
-  const { memory } = useMemory();
-  return media === 'tv' ? memory?.cuts(id) : undefined;
-}
-
 export function useTitleWindow(
   media: Media,
   id: number,
 ): UseQueryResult<TitleWindow> {
-  const cuts = useCuts(media, id);
+  const { memory } = useMemory();
+  const cuts = media === 'tv' ? memory?.cuts(id) : undefined;
   return useQuery({
     ...titleOptions(useTmdb(), media, id),
+    // Границы сезонов, которые TMDB слил в один, — из памяти IMDb.
     select: (window) => cutWindow(window, cuts),
   });
 }
@@ -183,17 +178,18 @@ export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {
   return useQuery(personOptions(useTmdb(), id));
 }
 
+/**
+ * `cut` — сезон вырезан из общего (`TitleWindow.cut`). Описание у общего — о первом, а люди — обо
+ * всех сразу: своих у части нет, остаются сериальные. О дальних спрашивать нечего.
+ */
 export function useSeasonWindow(
   id: number,
   season: number | null,
-  /** Сезон — часть общего (`TitleWindow.cut`): у TMDB спрашивают первый. */
   cut?: true,
 ): UseQueryResult<ChosenSeason | null> {
-  const known = useCuts('tv', id);
-  const cuts = cut && known;
   return useQuery({
-    ...seasonOptions(useTmdb(), id, season && cuts ? 1 : season),
+    ...seasonOptions(useTmdb(), id, cut && season !== 1 ? null : season),
     select: (answer) =>
-      answer && cuts && season ? cutSeason(answer, cuts, season) : answer,
+      answer && cut ? { ...answer, cast: [], writers: [] } : answer,
   });
 }

@@ -9,7 +9,6 @@ import {
   ageOf,
   mapCollection,
   mapSeasonWindow,
-  cutSeason,
   cutWindow,
   mapTitleWindow,
   withSeason,
@@ -518,26 +517,6 @@ describe('the seasons of a series', () => {
     expect(w.dates.next).toMatchObject({ season: 2, episode: 2 });
     const own = merged(season(1), season(2));
     expect(cutWindow(own, cuts)).toBe(own);
-  });
-
-  it('a part of the season has its own episodes, the plot belongs to the first, the people to the series', () => {
-    const answer = {
-      n: 1,
-      overview: 'О первом',
-      cast: [{ id: 1, name: 'Общий', photo: '', sex: undefined, sub: '' }],
-      writers: [],
-      episodes: [12, 13].map((episode) => ({
-        season: 1,
-        episode,
-        date: '2025-07-19',
-      })),
-    };
-    expect(cutSeason(answer, [[12, '2025-07-19']], 2)).toMatchObject({
-      n: 2,
-      overview: '',
-      cast: [],
-      episodes: [{ season: 2, episode: 1 }],
-    });
   });
 
   it('a season with no day yet has no year', () => {
