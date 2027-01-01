@@ -119,8 +119,8 @@ function Facts(props: { base: Item; card: Card; told: Told }) {
   const { base, card, told } = props;
   const orig = told.item?.orig || base.orig;
   // Три куска: годы и страны; длина; жанры. На телефоне каждый своей строкой, на
-  // компьютере — только жанры: в общем ряду они переносились или нет смотря по странам, и с
-  // ответом TMDB оценка прыгала. Длина не разрывается. Типа здесь нет ни у кого:
+  // компьютере — жанры и длина сериала: в общем ряду они переносились или нет смотря по странам,
+  // и с ответом TMDB оценка прыгала. Длина не разрывается. Типа здесь нет ни у кого:
   // сериал видно по сезонам, фильм — по длине.
   const when = [card.years, told.countries].filter(Boolean).join(', ');
   const more = lengthText(card.more, card.facts.episodes, told.episode);
@@ -150,7 +150,11 @@ function Facts(props: { base: Item; card: Card; told: Told }) {
             {!hasOrig && age}
           </div>
         )}
-        {more && <div>{glued(more)}</div>}
+        {more && (
+          <div className={cx(base.media === 'tv' && 'lg:basis-full')}>
+            {glued(more)}
+          </div>
+        )}
         {genres && <div className="lg:basis-full">{genres}</div>}
       </div>
     </>
