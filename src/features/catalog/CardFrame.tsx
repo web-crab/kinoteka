@@ -34,8 +34,6 @@ export function CardFrame(props: {
   );
   return (
     <span
-      // Отсюда и сюда летит постер на «Назад» (`app/posterBack.ts`).
-      data-frame
       className={cx(
         'relative rounded-xl motion-safe:transition-[scale] motion-safe:duration-200 group-focus-visible:ring-3 group-focus-visible:ring-accent group-active:scale-[0.99]',
         props.className,

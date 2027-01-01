@@ -35,10 +35,7 @@ export function CardCorner(props: { card: Card }) {
   const { saved, toggle } = useLater(card);
   if (status === undefined) return null;
   return (
-    <span
-      data-corner
-      className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl motion-safe:transition-[scale] motion-safe:duration-200 group-active:scale-[0.99]"
-    >
+    <span className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[2/3] overflow-hidden rounded-xl motion-safe:transition-[scale] motion-safe:duration-200 group-active:scale-[0.99]">
       {status === null || saved ? (
         <button
           type="button"

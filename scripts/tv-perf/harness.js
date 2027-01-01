@@ -1138,28 +1138,6 @@
     });
   }
 
-  /** «Назад» с трёх фильмов списка, кадр за кадром. */
-  async function backFrames() {
-    var st = lists()[0].st;
-    var out = [];
-    for (var i = 0; i < 3; i++) {
-      await goList(st);
-      scrollTo(0, 0);
-      await settle(400);
-      await openCard(cardsOnTop()[i]);
-      out.push(
-        await framesOf(async function () {
-          history.back();
-          await waitFor(function () {
-            return onList(st);
-          });
-          await sleep(600);
-        }),
-      );
-    }
-    return out;
-  }
-
   // --- Страница человека ---
   var PERSON = 'main:has(#person-name)';
   var FACES = inSection(
@@ -1612,21 +1590,6 @@
       return out;
     },
     // Кадры, пока «Назад» с фильма возвращает список: постер летит на свою карточку.
-    'полёт назад': backFrames,
-    // Тот же путь при «меньше движения», полёта там нет: разница — его цена.
-    'назад без полёта': async function () {
-      var ask = window.matchMedia;
-      window.matchMedia = function (query) {
-        return /reduced-motion/.test(query)
-          ? { matches: true }
-          : ask.call(window, query);
-      };
-      try {
-        return await backFrames();
-      } finally {
-        window.matchMedia = ask;
-      }
-    },
     'назад на главную': async function () {
       await goHome();
       var shelf = 'main section :is(h2, h3) ~ div a[href*="/movie/"]';
