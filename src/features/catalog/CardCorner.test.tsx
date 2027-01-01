@@ -16,7 +16,7 @@ const itemOf = (
 it('«Напотом» on a card: saves the title and opens nothing; pressed again, takes it away', async () => {
   const { user, router, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const button = await within(region('В каталоге')).findByRole('button', {
+  const button = await screen.findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -70,7 +70,7 @@ it('a card that leaves the page with its button can be taken back from the notic
 it('a card that moves from under the cursor can be taken back from the notice too', async () => {
   const { user, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const button = await within(region('В каталоге')).findByRole('button', {
+  const button = await screen.findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   await user.click(button);

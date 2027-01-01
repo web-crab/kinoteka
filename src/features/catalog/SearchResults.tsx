@@ -16,6 +16,7 @@ import { BlankClapper, EmptyScene } from '../../shared/ui/EmptyScene';
 import { FoldButton } from '../../shared/ui/FoldButton';
 import { SearchBlock } from './SearchBlock';
 import { CardRow } from './Shelf';
+import { CardsBlank } from './TitleCard';
 
 /** Одну букву TMDB не спрашивают, а своих на неё нет: без слов страница была бы пустой. */
 const ONE_LETTER = 'Напишите ещё букву';
@@ -140,18 +141,17 @@ export function SearchResults(props: {
     );
   } else if (query.length >= 2) {
     tmdb = (
-      <SearchBlock title="В каталоге" stale={search.stale}>
+      // У прежнего запроса пусто — стоит заготовка, гасить нечего.
+      <SearchBlock title="В каталоге" stale={search.stale && found.length > 0}>
         {found.length ? (
           <CatalogGrid cards={found} long />
+        ) : !current ? (
+          <CardsBlank className="motion-safe:animate-pulse" />
         ) : (
           // Не пришло — всё говорит кнопка.
           !search.failed && (
             <p className={NOTE}>
-              {!current
-                ? 'Ищем…'
-                : search.more
-                  ? 'Пока не попалось'
-                  : 'Больше ничего не нашлось'}
+              {search.more ? 'Пока не попалось' : 'Больше ничего не нашлось'}
             </p>
           )
         )}

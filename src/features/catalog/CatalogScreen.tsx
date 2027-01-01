@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useDeferredValue, useId } from 'react';
 import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
@@ -27,6 +27,7 @@ import {
   sortCards,
 } from '../../shared/domain/refine';
 import type { KindFilter, Status } from '../../shared/domain/types';
+import { useStart } from '../../app/pages';
 import { useSearch } from '../../shared/search';
 import {
   BlankClapper,
@@ -189,9 +190,15 @@ const ofKind = (kind: KindFilter) => (now: object) => ({
  * названия.
  */
 function SearchPage(props: { search: FindSearch }) {
-  const { q = '', all = false } = props.search;
+  // Каждая буква меняет адрес, а его роутер отдаёт странице срочным обновлением: поле ждало бы,
+  // пока нарисуется выдача, которую следующая буква уже отменила. Отложенная рисуется между
+  // буквами и бросает начатое. Вернулись на глубину — сразу: прокрутке нужна вся страница.
+  const later = useDeferredValue(props.search);
+  const { y } = useStart();
+  const shown = y ? props.search : later;
+  const { q = '', all = false } = shown;
+  const search = useSearch(q, kindOf(shown));
   const kind = kindOf(props.search);
-  const search = useSearch(q, kind);
   const ids = useId();
   return (
     <>
@@ -202,11 +209,11 @@ function SearchPage(props: { search: FindSearch }) {
       <KindRow id="kind-search" className="max-lg:hidden">
         <KindTabs ids={ids} now={kind} search={ofKind} />
       </KindRow>
-      <TabPanel idPrefix={ids} tab={kind}>
+      <TabPanel idPrefix={ids} tab={kind} busy={shown !== props.search}>
         {search.query ? (
-          <SearchResults search={search} kind={kind} all={all} />
+          <SearchResults search={search} kind={kindOf(shown)} all={all} />
         ) : (
-          <SearchHome kind={kind} />
+          <SearchHome kind={kindOf(shown)} />
         )}
       </TabPanel>
     </>

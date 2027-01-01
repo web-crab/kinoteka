@@ -11,11 +11,9 @@ import { useSearchFor } from './useSearchFor';
  * запроса не в счёт.
  */
 const firstFound = () =>
-  [
-    ...document.querySelectorAll<HTMLElement>(
-      'main section:not([aria-busy=true]) a',
-    ),
-  ].find((a) => !a.closest('.kept-under'));
+  [...document.querySelectorAll<HTMLElement>('main section a')].find(
+    (a) => !a.closest('.kept-under, [aria-busy=true]'),
+  );
 
 /**
  * Поле поиска: щелчок или первая буква открывают страницу поиска, один фокус — нет. В поле
@@ -36,6 +34,8 @@ export function SearchBox() {
     const last = readFind(router.latestLocation.search).q ?? '';
     if (field && field.value !== last) field.value = last;
   }, [q, router]);
+  // Как у ссылок: страница начинает грузиться от наведения, касания или фокуса.
+  const prepare = () => void router.preloadRoute({ to: '/search' });
   return (
     // На компьютере это первая строка колонки, всегда на плашке; у поиска она нажата. У топа —
     // нет: в колонке у него своя строка.
@@ -61,6 +61,8 @@ export function SearchBox() {
         autoComplete="off"
         enterKeyHint="search"
         defaultValue={q}
+        onPointerEnter={prepare}
+        onFocus={prepare}
         onClick={(e) => open(e.currentTarget.value)}
         onChange={(e) => open(e.currentTarget.value)}
         onKeyDown={(e) => {
