@@ -15,10 +15,8 @@ import { CARD_LINE, CARD_NAME, PEOPLE_SIZES } from '../../shared/ui/grid';
 export function PersonCard(props: {
   person: PersonRef;
   awards: Awards | null;
-  /** Роль — одной строкой (актёры), а не двумя (создатели: «Режиссёр, сценарист»). */
-  short: boolean;
 }) {
-  const { person, awards, short } = props;
+  const { person, awards } = props;
   return (
     <Link
       to="/person/$id"
@@ -44,13 +42,7 @@ export function PersonCard(props: {
       {person.sub && (
         <>
           {' '}
-          <span
-            className={cx(
-              '-mt-1',
-              short ? 'truncate' : 'line-clamp-2',
-              CARD_LINE,
-            )}
-          >
+          <span className={cx('-mt-1 line-clamp-2', CARD_LINE)}>
             {person.sub}
           </span>
         </>
