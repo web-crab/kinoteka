@@ -26,14 +26,13 @@ function Arrow(props: {
       </span>
     );
   }
-  const name = props.next ? 'Следующая в списке' : 'Предыдущая в списке';
   return (
     <Link
       {...titleTo(titleOfId(to))}
       state={{ list: props.list }}
       replace
       preload="intent"
-      aria-label={name}
+      aria-label={props.next ? 'Следующая в списке' : 'Предыдущая в списке'}
       className={cx(
         ARROW,
         props.next
