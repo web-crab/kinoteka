@@ -124,7 +124,7 @@ function episodeRef(e: TmdbEpisode | null | undefined): Episode | null {
 }
 
 /** Серии сезона, у которых есть день, по порядку. */
-export function mapSeason(raw: TmdbSeason): Episode[] {
+function episodesOf(raw: TmdbSeason): Episode[] {
   return (raw.episodes ?? []).flatMap((e) => episodeRef(e) ?? []);
 }
 
@@ -255,7 +255,7 @@ function countriesOf(raw: TmdbDetails, media: Media): string {
   return codes.slice(0, 3).map(countryName).join(', ');
 }
 
-/** Сезон, выбранный в окне сериала: что встаёт на место сериального. */
+/** Сезон сериала: выбранный в окне, он встаёт на место сериального. */
 export interface SeasonWindow {
   /** '' — своего описания у сезона нет. */
   overview: string;
@@ -263,6 +263,8 @@ export interface SeasonWindow {
   cast: PersonRef[];
   /** Кто его написал и автор книги (`seasonWriters`); [] — неизвестно. */
   writers: Maker[];
+  /** Серии, у которых есть день, по порядку. */
+  episodes: Episode[];
 }
 
 export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
@@ -270,6 +272,7 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
     overview: (raw.overview ?? '').trim(),
     cast: (raw.credits?.cast ?? []).map((p) => ref(p, roleOf(p.character))),
     writers: seasonWriters(raw).map((w) => maker(w, w.role)),
+    episodes: episodesOf(raw),
   };
 }
 
@@ -307,22 +310,19 @@ function seasonsOf(raw: TmdbDetails, media: Media): Season[] {
   return seasons.length > 1 ? seasons : [];
 }
 
-/** Окно по ответу TMDB, а у сериала — и по сезону, чьих сценаристов оно называет. */
+/** Окно по ответу TMDB; сериалу сценаристов даёт его сезон. */
 export function mapTitleWindow(
   raw: TmdbDetails,
   media: Media,
-  season: TmdbSeason = {},
+  seasonal: readonly Maker[] = [],
 ): TitleWindow {
   const item = toItem(raw, media);
   const heads = headsOf(raw);
   const writers =
     media === 'movie'
-      ? movieWriters(raw.credits?.crew ?? [])
-      : seasonWriters(season);
-  const crew = crewWith(
-    heads,
-    writers.map((w) => maker(w, w.role)),
-  );
+      ? movieWriters(raw.credits?.crew ?? []).map((w) => maker(w, w.role))
+      : seasonal;
+  const crew = crewWith(heads, writers);
   const recommendations = (raw.recommendations?.results ?? []).map((x) =>
     toSuggestion(x, isMedia(x.media_type) ? x.media_type : media),
   );

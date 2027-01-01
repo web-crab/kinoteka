@@ -347,16 +347,13 @@ export function createFakeBackend(
       };
     },
     async season(id, n) {
-      if (id === 1399 && n === 8) return structuredClone(season1399);
+      const found =
+        id === 1399 ? { 1: season1, 2: season2, 8: season1399 }[n] : undefined;
+      if (found) return structuredClone(found);
       const dev = big ? devSeason(id, n, isoDay(new Date())) : undefined;
       if (dev) return dev;
       if (id !== AIRING.id || n !== AIRING.season) throw notFound();
       return { episodes: airingSeason(new Date()) };
-    },
-    async seasonWindow(id, n) {
-      const found = id === 1399 ? { 1: season1, 2: season2 }[n] : undefined;
-      if (!found) throw notFound();
-      return found;
     },
     async person(id) {
       const found = PEOPLE[id];

@@ -8,6 +8,7 @@ import { createFakeBackend } from '../../backend/fake';
 import type { Cfg } from '../domain/types';
 import { MemoryStorage } from '../storage/memory';
 import type { Dates } from '../follow/news';
+import type { TmdbSeason } from './types';
 import { createTestServices, TEST_CFG } from '../../test/renderApp';
 import { titleOptions, usePersonWindow, useTitleWindow } from './windowQueries';
 
@@ -190,16 +191,18 @@ describe('TMDB queries', () => {
       },
     });
     const last = await tmdb.season(1399, 8);
-    const season = vi.spyOn(tmdb, 'season').mockImplementation(async (_, n) =>
-      n === 8
-        ? last
-        : {
-            episodes: [
-              { air_date: '2030-01-01', season_number: 9, episode_number: 1 },
-              { air_date: '2030-01-08', season_number: 9, episode_number: 2 },
-            ],
-          },
-    );
+    let answer: (season: TmdbSeason) => void = () => {};
+    // Последний не отвечает, пока не спросят и новый: ждать друг друга им незачем.
+    const season = vi.spyOn(tmdb, 'season').mockImplementation(async (_, n) => {
+      if (n === 8) return new Promise((done) => (answer = done));
+      answer(last);
+      return {
+        episodes: [
+          { air_date: '2030-01-01', season_number: 9, episode_number: 1 },
+          { air_date: '2030-01-08', season_number: 9, episode_number: 2 },
+        ],
+      };
+    });
     const { result } = renderHook(() => useTitleWindow('tv', 1399), {
       wrapper,
     });

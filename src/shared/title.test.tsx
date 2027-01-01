@@ -173,7 +173,7 @@ it('a page left open overnight counts the days from the new one', async () => {
   }
 });
 
-/** Сервисы, где каждый вызов `seasonWindow` сосчитан. */
+/** Сервисы, где каждый вызов `season` сосчитан. */
 function seasons() {
   const made = setup();
   const { backend } = made.services;
@@ -184,9 +184,9 @@ function seasons() {
     if (!tmdb) return tmdb;
     const client: TmdbClient = {
       ...tmdb,
-      seasonWindow: (id, n) => {
+      season: (id, n) => {
         asked(id, n);
-        return tmdb.seasonWindow(id, n);
+        return tmdb.season(id, n);
       },
     };
     return client;
@@ -212,6 +212,19 @@ it('a chosen season: its plot and cast once they come, asked once', async () => 
   expect(asked).toHaveBeenCalledTimes(1);
 });
 
+it('the last season comes with the series: chosen, it is there at once and asked no more', async () => {
+  const { wrapper, asked } = seasons();
+  const series = renderHook(() => useTitle('tv', 1399), { wrapper });
+  // По ссылке на сам сезон оба спрашивают разом.
+  const byLink = renderHook(() => useSeason(1399, 8), { wrapper });
+  await waitFor(() => expect(series.result.current.data).toBeDefined());
+  expect(byLink.result.current.season?.n).toBe(8);
+  byLink.unmount();
+  const { result } = renderHook(() => useSeason(1399, 8), { wrapper });
+  expect(result.current.season?.writers).not.toEqual([]);
+  expect(asked.mock.calls).toEqual([[1399, 8]]);
+});
+
 it("another season chosen before the first came: never the first one's cast", async () => {
   const { wrapper } = seasons();
   const { result, rerender } = renderHook(({ n }) => useSeason(1399, n), {
@@ -226,6 +239,7 @@ it("another season chosen before the first came: never the first one's cast", as
       overview: '',
       cast: [],
       writers: [],
+      episodes: expect.any(Array),
     }),
   );
   await act(() => new Promise((r) => setTimeout(r, 20)));
@@ -241,7 +255,7 @@ it('a failed season asked again: the one before it does not come back meanwhile'
   });
   await waitFor(() => expect(result.current.season?.n).toBe(1));
   const asked = vi
-    .spyOn(tmdb, 'seasonWindow')
+    .spyOn(tmdb, 'season')
     .mockRejectedValue(new TmdbError(404, 'TMDB: ошибка 404'));
   rerender({ n: 2 });
   await waitFor(() => expect(result.current.trouble).not.toBeNull());
