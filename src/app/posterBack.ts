@@ -55,27 +55,15 @@ function fly(from: DOMRect, card: Element) {
     },
     { duration: FLIGHT, easing: EASE },
   );
-  const along = [
-    // Плашки и уголок проступают в пути.
-    ...[...copy.querySelectorAll(':has(> img) ~ *, [data-corner]')].map((el) =>
-      el.animate({ opacity: [0, 1] }, FLIGHT),
-    ),
-    // Пока он в пути, место пустое.
-    ...parts.map((part) =>
-      part.animate({ visibility: ['hidden', 'hidden'] }, FLIGHT),
-    ),
-    // Курсор уже на карточке: она растёт под ним на глазах, а не стоит выросшей.
-    card.querySelector('img')?.animate([{ scale: 1, offset: 0 }], {
-      delay: FLIGHT,
-      duration: 200,
-      fill: 'backwards',
-    }),
-  ];
+  // Пока он в пути, место пустое.
+  const empty = parts.map((part) =>
+    part.animate({ visibility: ['hidden', 'hidden'] }, FLIGHT),
+  );
   const done = () => copy.remove();
   void flight.finished.then(done, done);
   return () => {
     flight.cancel();
-    if (copy.isConnected) for (const a of along) a?.cancel();
+    if (copy.isConnected) for (const a of empty) a.cancel();
   };
 }
 
