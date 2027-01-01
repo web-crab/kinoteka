@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { cx } from '../../shared/lib/cx';
-import { buttonClass } from '../../shared/ui/buttonClass';
+import { buttonClass, WAY_OUT } from '../../shared/ui/buttonClass';
+import { RetryLabel } from '../../shared/ui/RetryButton';
 import { SwapLabel } from '../../shared/ui/SwapLabel';
 
 /**
@@ -20,12 +21,13 @@ export function MoreButton(props: {
   return (
     <div
       className={cx(
-        'flex flex-wrap items-center gap-x-4 gap-y-3',
+        // Высота «Ещё»: «Ещё раз» ниже, а ряд от сбоя не сжимается.
+        'flex min-h-11 flex-wrap items-center gap-x-4 gap-y-3 tv:min-h-14',
         props.apart && 'mt-4',
       )}
     >
       {failed && (
-        <p role="alert" className="leading-snug text-mauve-200">
+        <p role="alert" className="leading-snug text-mauve-200 tv:text-xl">
           {failed}
         </p>
       )}
@@ -35,18 +37,16 @@ export function MoreButton(props: {
         onClick={() => {
           if (!busy) props.onClick();
         }}
-        className={buttonClass('ghost')}
+        className={failed ? WAY_OUT : buttonClass('ghost')}
       >
-        <SwapLabel other="Секунду…" swapped={busy}>
-          {failed ? (
-            'Ещё раз'
-          ) : (
-            <>
-              Ещё
-              <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
-            </>
-          )}
-        </SwapLabel>
+        {failed ? (
+          <RetryLabel busy={busy} />
+        ) : (
+          <SwapLabel other="Секунду…" swapped={busy}>
+            Ещё
+            <ChevronDown size={16} strokeWidth={2.2} aria-hidden="true" />
+          </SwapLabel>
+        )}
       </button>
     </div>
   );
