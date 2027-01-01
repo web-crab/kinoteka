@@ -1,11 +1,5 @@
-/** Слова без знаков и регистра: «Ван-Пис 2» и «Ван Пис» начинаются одинаково. */
-const words = (s: string) => {
-  const found = s
-    .toLowerCase()
-    .replaceAll('ё', 'е')
-    .match(/[\p{L}\p{N}]+/gu);
-  return `${found?.join(' ') ?? ''} `;
-};
+import { normalize } from './filters';
+
 /** Имя серии, номер, знак и своё имя — с большой буквы: «Миссия: невыполнима» — одно имя. */
 const MARK =
   /^(.+?)(?: [\d.,+/IVX]+)*(?::|\.(?= )|\s[-–—])\s*([^\p{Ll}\s].*)$/u;
@@ -20,20 +14,20 @@ const NUMBER = /^(?:(?:эпизод|фильм|глава) )?[\d.,+]+(?:[:.]| [-
  * кривое название терпим, исключений не добавляем (решение пользователя 02.01.2027).
  */
 export function partNames(titles: readonly string[]): string[] {
+  // Пробел в конце — граница слова: «Ван-Пис 2» начинается с «Ван Пис», а «Пилат» с «Пила» — нет.
+  const words = (s: string) => `${normalize(s)} `;
   const all = titles.map(words);
+  const after = (start: string) =>
+    all.filter((t) => t.startsWith(start)).map((t) => t.slice(start.length));
   return titles.map((title) => {
     const [, hero = '', deed = ''] = AND.exec(title) ?? [];
     const [, series = '', own = ''] = MARK.exec(title) ?? [];
-    const start = words(hero);
-    const next = all
-      .filter((t) => t.startsWith(start))
-      .map((t) => t.slice(start.length).split(' ')[0]);
-    const same = next.filter((w) => w === words(deed).split(' ')[0]);
+    const next = after(words(hero)).map((t) => t.split(' ')[0]);
+    const [first] = words(deed).split(' ');
     const rest =
-      hero && new Set(next).size > 2 && same.length < 3
+      new Set(next).size > 2 && next.filter((w) => w === first).length < 3
         ? deed
-        : all.filter((t) => t.startsWith(words(series))).length > 1 &&
-          own.replace(NUMBER, '');
+        : after(words(series)).length > 1 && own.replace(NUMBER, '');
     return rest && /\p{L}|\d{3}/u.test(rest) && rest !== 'Фильм'
       ? rest.charAt(0).toUpperCase() + rest.slice(1)
       : title;
