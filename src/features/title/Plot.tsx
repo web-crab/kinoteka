@@ -84,7 +84,7 @@ export function Plot(props: {
           <p
             aria-hidden="true"
             className={cx(
-              'text-mauve-800 [-webkit-text-fill-color:transparent] group-hover:text-mauve-700 group-active:text-mauve-800 pointer-coarse:group-active:text-mauve-700 motion-safe:transition-colors',
+              'text-mauve-800 select-none [-webkit-text-fill-color:transparent] group-hover:text-mauve-700 group-active:text-mauve-800 pointer-coarse:group-active:text-mauve-700 motion-safe:transition-colors',
               lines,
             )}
           >
