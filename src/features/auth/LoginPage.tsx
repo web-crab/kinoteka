@@ -116,7 +116,7 @@ export function LoginPage(props: { box: SealedBox }) {
             onClick={() => setShown(!shown)}
             className={cx(
               TAP_40,
-              'absolute top-2 right-13 grid size-10 place-items-center rounded-xl text-mauve-200 hover:text-mauve-50 active:scale-[0.94] active:duration-150 transition-[opacity,visibility] duration-200 motion-safe:transition-[opacity,visibility,scale] peer-placeholder-shown:invisible peer-placeholder-shown:opacity-0 motion-safe:peer-placeholder-shown:scale-[0.94] tv:right-16 tv:size-12 tv:[&>svg]:size-6',
+              'absolute top-2 right-13 grid size-10 place-items-center rounded-xl text-mauve-200 hover:text-mauve-50 active:scale-[0.94] active:duration-150 transition-[opacity,visibility,scale] duration-200 peer-placeholder-shown:invisible peer-placeholder-shown:opacity-0 motion-safe:peer-placeholder-shown:scale-[0.94] tv:right-16 tv:size-12 tv:[&>svg]:size-6',
             )}
           >
             {shown ? (
