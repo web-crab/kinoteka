@@ -305,8 +305,7 @@ html[data-modal] {
   }
 }
 /* Нажат слайд карусели или сам баннер, а не кнопка в нём: слова чуть подаются. */
-a:active > .frame-words,
-.lead-link:active ~ * > .frame-words {
+a:active > .frame-words {
   scale: 0.99;
 }
 

@@ -1,11 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { TitleLink } from '../../app/PageLinks';
 import type { Card } from '../../shared/domain/card';
 import { useFrames } from '../../shared/home';
 import { cx } from '../../shared/lib/cx';
 import { ICON_BUTTON } from '../../shared/ui/buttonClass';
-import { FramePicture, FrameWords } from './OnFrame';
+import { OnFrame } from './OnFrame';
 
 /** На телефоне нажимается 48 px, а не 44: поля соседних сходятся встык, и слайд не откроется. */
 const ARROW = cx(ICON_BUTTON, 'max-lg:after:-inset-1! tv:[&>svg]:size-6');
@@ -30,8 +29,8 @@ function Slide(props: {
   /** «2 из 5»: полоски видны только глазами. */
   place: string;
 }) {
-  const { card, frame } = props;
-  const { item, news } = card;
+  const { card } = props;
+  const { news } = card;
   return (
     <div
       role="group"
@@ -41,34 +40,32 @@ function Slide(props: {
     >
       {/* Не ленивый: кадр следующей записи загружается и раскодируется, пока на виду эта, а не
           когда он выезжает. */}
-      {frame && <FramePicture path={frame} first={props.first} />}
-      <TitleLink
-        title={item}
-        item={item}
-        className="absolute inset-0 flex scroll-mt-5 flex-col justify-end p-4 pb-11 outline-none lg:p-8 lg:pb-14"
+      <OnFrame
+        card={card}
+        path={props.frame}
+        first={props.first}
+        badge={news?.badge}
       >
-        <FrameWords card={card} badge={news?.badge}>
-          {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}
-          {news && news.line !== news.badge ? (
-            <span className="truncate">{news.line}</span>
-          ) : (
-            <>
-              {/* На телефоне коротко, как на карточке: «2011–2019, 73 серии». */}
-              {card.line && (
-                <span className="flex-none lg:hidden">{card.line}</span>
-              )}
-              {card.years && (
-                <span className="flex-none max-lg:hidden">{card.years}</span>
-              )}
-              {/* Полностью, как на странице: «2 сезона, 18 серий». */}
-              {card.more && (
-                <span className="flex-none max-lg:hidden">{card.more}</span>
-              )}
-              <span className="truncate">{card.genreLine}</span>
-            </>
-          )}
-        </FrameWords>
-      </TitleLink>
+        {/* О трейлере плашка уже всё сказала: под ней слова о самой записи. */}
+        {news && news.line !== news.badge ? (
+          <span className="truncate">{news.line}</span>
+        ) : (
+          <>
+            {/* На телефоне коротко, как на карточке: «2011–2019, 73 серии». */}
+            {card.line && (
+              <span className="flex-none lg:hidden">{card.line}</span>
+            )}
+            {card.years && (
+              <span className="flex-none max-lg:hidden">{card.years}</span>
+            )}
+            {/* Полностью, как на странице: «2 сезона, 18 серий». */}
+            {card.more && (
+              <span className="flex-none max-lg:hidden">{card.more}</span>
+            )}
+            <span className="truncate">{card.genreLine}</span>
+          </>
+        )}
+      </OnFrame>
     </div>
   );
 }
