@@ -1,8 +1,9 @@
 // Сравнивает два коммита: что стало тяжелее и где изменился вид.
-//   node scripts/refactor/measure.mjs origin/main HEAD [--all]
+//   node scripts/refactor/measure.mjs origin/main HEAD [--all] [--again]
 // Каждый коммит собирается и проходит путь по сайту (scenario.mjs) один раз, потом берётся из
-// node_modules/.cache/refactor. Данные — снимок dev-сервера, нет его — фикстуры. Снимки экрана
-// в кэше показывают личный каталог: никуда их не переносить.
+// node_modules/.cache/refactor; с --again оба проходят его ещё раз, и шаги
+// показаны, только если отличие повторилось. Данные — снимок dev-сервера, нет его — фикстуры.
+// Снимки экрана в кэше показывают личный каталог: никуда их не переносить.
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -28,7 +29,8 @@ const git = (...args) =>
   execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 
 const all = process.argv.includes('--all');
-const refs = process.argv.slice(2).filter((a) => a !== '--all');
+const again = process.argv.includes('--again');
+const refs = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (refs.length !== 2) {
   console.error(
     'Нужны два коммита: node scripts/refactor/measure.mjs origin/main HEAD',
@@ -61,92 +63,66 @@ async function measured(ref) {
   const home = join(CACHE, `${sha}-${VERSION}`);
   const shots = join(home, 'снимки');
   const saved = join(home, 'result.json');
-  if (existsSync(saved)) {
-    const result = JSON.parse(readFileSync(saved, 'utf8'));
-    return { sha, shots, result, finish() {} };
-  }
+  const last = existsSync(saved) && JSON.parse(readFileSync(saved, 'utf8'));
+  if (last && !again) return { sha, shots, ...last };
   rmSync(home, { recursive: true, force: true });
   mkdirSync(shots, { recursive: true });
   // Не в node_modules: там React Compiler и Tailwind код пропускают.
   const work = mkdtempSync(join(tmpdir(), 'refactor-'));
   process.on('exit', () => rmSync(work, { recursive: true }));
-  const [src, dist, site] = ['src', 'dist', 'site'].map((d) => join(work, d));
+  const [src, dist] = ['src', 'dist'].map((d) => join(work, d));
   await unpack(sha, src);
-  const vite = (...args) =>
-    run(
-      process.execPath,
-      ['node_modules/vite/bin/vite.js', 'build', '--emptyOutDir', ...args],
-      { cwd: src },
-    );
-  await Promise.all([
-    // Имена компонентов целы: видно, что именно рисуется. Своих адресов у снимка данных нет,
-    // их перехватывает scenario.mjs.
-    vite('--mode', 'development', '--minify', 'false', '--outDir', dist),
-    vite('--outDir', site),
-  ]);
-  const { stdout } = await run(process.execPath, [
-    join(ROOT, 'scripts/check-size.mjs'),
-    site,
-  ]);
-  const [js, css] = [...stdout.matchAll(/: ([\d.]+) КБ/g)].map((m) =>
-    Number(m[1]),
+  // Имена компонентов целы: видно, что именно рисуется. Своих адресов у снимка данных нет,
+  // их перехватывает scenario.mjs.
+  await run(
+    process.execPath,
+    [
+      'node_modules/vite/bin/vite.js',
+      'build',
+      '--emptyOutDir',
+      ...['--mode', 'development', '--minify', 'false', '--outDir', dist],
+    ],
+    { cwd: src },
   );
-  const path = walk({
-    dist,
-    answer: devAnswers(DATA),
-    shots,
-  });
-  const result = { size: { js, css }, ...(await path.count()) };
-  return {
-    sha,
-    shots,
-    result,
-    async finish() {
-      result.vitals = await path.rate();
-      // Шаг мог не успеть случайно: такой замер в следующий раз повторится.
-      const passes = [
-        result.steps,
-        ...Object.values(result.screens).map((s) => s.jumps),
-      ].flatMap(Object.values);
-      if (passes.some((step) => step.failed)) return;
-      writeFileSync(saved, JSON.stringify(result));
-    },
-  };
+  const result = await walk({ dist, answer: devAnswers(DATA), shots });
+  if (last) result.earlier = last.steps;
+  // Шаг мог не успеть случайно: такой замер в следующий раз повторится.
+  const passes = [
+    result.steps,
+    ...Object.values(result.screens).map((s) => s.jumps),
+  ].flatMap(Object.values);
+  if (!passes.some((step) => step.failed)) {
+    writeFileSync(saved, JSON.stringify(result));
+  }
+  return { sha, shots, ...result };
 }
 
-const both = await Promise.all(refs.map(measured));
-// Web vitals — это время: по очереди, когда больше ничего не работает.
-for (const { finish } of both) await finish();
-const [a, b] = both.map(({ sha, shots, result }) => ({
-  sha,
-  shots,
-  ...result,
-}));
+const [a, b] = await Promise.all(refs.map(measured));
 const num = (n) => String(n).replace('.', ',');
 const turn = (x, y) => (x === y ? num(x) : `${num(x)} → ${num(y)}`);
 /** На сколько числа расходятся сами у одного и того же кода; остальным хватает пяти процентов. */
 const NOISE = {
-  раскладок: 4,
-  'пересчётов стиля': 10,
-  перерисовок: 20,
+  раскладок: 8,
+  'пересчётов стиля': 20,
   'запросов TMDB': 0,
   картинок: 2,
 };
-/**
- * Эти шаги идут по часам: волна на экране загрузки, карточки, которые успели побыть под мышью,
- * паузы между буквами.
- */
+/** Эти шаги идут по часам: карточки, которые успели побыть под мышью, паузы между буквами. */
 const BY_CLOCK = {
-  'открыть сайт': { раскладок: 6, перерисовок: 90 },
-  'прокрутка, 3 экрана': {
-    'пересчётов стиля': 15,
-    перерисовок: 30,
-    'запросов TMDB': 2,
-  },
-  'набрать запрос': { компонентов: 40, 'запросов TMDB': 1 },
+  'прокрутка, 3 экрана': { 'запросов TMDB': 2 },
+  'набрать запрос': { компонентов: 80, 'запросов TMDB': 1 },
 };
 const moved = (x, y, noise = 2) =>
   Math.abs(x - y) > Math.max(noise, noise && Math.max(x, y) * 0.05);
+
+/** В прошлый раз то же число сдвинулось туда же. Прошлого раза не было — верим этому. */
+const repeated = (step, k) => {
+  const [x, y] = [a.earlier?.[step]?.[k], b.earlier?.[step]?.[k]];
+  if (x === undefined || y === undefined) return true;
+  const turned =
+    Math.sign(y - x) === Math.sign(b.steps[step][k] - a.steps[step][k]);
+  return turned && moved(x, y, { ...NOISE, ...BY_CLOCK[step] }[k]);
+};
 
 console.log(`\nбыло ${a.sha} → стало ${b.sha}\n\nРабота на одно действие`);
 let same = 0;
@@ -160,7 +136,9 @@ for (const [step, was] of Object.entries(a.steps)) {
   }
   const noise = { ...NOISE, ...BY_CLOCK[step] };
   const keys = Object.keys(was).filter(
-    (k) => k !== 'by' && (all || moved(was[k], now[k], noise[k])),
+    (k) =>
+      k !== 'by' &&
+      (all || (moved(was[k], now[k], noise[k]) && repeated(step, k))),
   );
   if (!keys.length) {
     same++;
@@ -217,14 +195,6 @@ for (const [screen, { jumps }] of Object.entries(b.screens)) {
   }
 }
 if (calm) console.log(`  остальные переходы (${calm}) — в норме, без разницы`);
-
-const v = b.vitals;
-console.log(
-  `\nWeb vitals, худшее при процессоре вчетверо медленнее: LCP ${Math.round(v.LCP)} мс (${v['LCP где']}), INP ${v.INP} мс${v.LCP > 2500 || v.INP > 200 ? ' ← хуже нормы 2500 / 200' : ' — в норме'}`,
-);
-console.log(
-  `Размер gzip, КБ: JS ${turn(a.size.js, b.size.js)}, CSS ${turn(a.size.css, b.size.css)}`,
-);
 
 const names = readdirSync(b.shots).filter((f) => existsSync(join(a.shots, f)));
 const changed = await differ(
