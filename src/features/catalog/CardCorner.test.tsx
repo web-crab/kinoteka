@@ -5,6 +5,11 @@ import type { Item } from '../../shared/domain/types';
 import { renderApp, TEST_CFG } from '../../test/renderApp';
 
 const searchbox = () => screen.getByRole('searchbox', { name: 'Поиск' });
+/** Выдача этой буквы нарисована: она отстаёт от поля. */
+const drawn = () =>
+  waitFor(() =>
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-busy', 'false'),
+  );
 const region = (name: string) => screen.getByRole('region', { name });
 /** Уголок карточки, который кладёт запись в «Напотом». */
 const later = (title: string) => `Напотом: ${title}`;
@@ -16,7 +21,8 @@ const itemOf = (
 it('«Напотом» on a card: saves the title and opens nothing; pressed again, takes it away', async () => {
   const { user, router, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const button = await within(region('В каталоге')).findByRole('button', {
+  await drawn();
+  const button = await screen.findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -54,6 +60,7 @@ it('«Напотом» on a card: saves the title and opens nothing; pressed aga
 it('a card that leaves the page with its button can be taken back from the notice', async () => {
   const { user, services } = await renderApp();
   await user.type(searchbox(), 'интерстеллар');
+  await drawn();
   const own = () => screen.queryByRole('region', { name: 'В коллекции' });
   const was = itemOf(services, 'movie:157336');
   await user.click(
@@ -70,7 +77,8 @@ it('a card that leaves the page with its button can be taken back from the notic
 it('a card that moves from under the cursor can be taken back from the notice too', async () => {
   const { user, services } = await renderApp();
   await user.type(searchbox(), 'матрица');
-  const button = await within(region('В каталоге')).findByRole('button', {
+  await drawn();
+  const button = await screen.findByRole('button', {
     name: later('Матрица: Перезагрузка'),
   });
   await user.click(button);

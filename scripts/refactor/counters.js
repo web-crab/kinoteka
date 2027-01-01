@@ -1,19 +1,17 @@
 // Встраивается в страницу до её скриптов и считает работу: сколько компонентов React
-// нарисовал, сколько знаков сайт записал на устройство, что на странице прыгнуло, web vitals.
+// нарисовал, сколько знаков сайт записал на устройство, что на странице прыгнуло.
 (function () {
   const c = (window.__count = {
     commits: 0,
     comps: 0,
     by: {},
     written: 0,
-    lcp: 0,
-    inp: 0,
     cls: 0,
     moved: {},
   });
   window.__countReset = () => {
     Object.assign(c, { commits: 0, comps: 0, by: {}, written: 0 });
-    Object.assign(c, { inp: 0, cls: 0, moved: {} });
+    Object.assign(c, { cls: 0, moved: {} });
   };
 
   // React сам зовёт этот крючок после каждого коммита: он сделан для React DevTools.
@@ -89,31 +87,12 @@
     return put.call(this, value, ...key);
   };
 
-  const observe = (type, on, more) => {
-    try {
-      new PerformanceObserver((list) => list.getEntries().forEach(on)).observe({
-        type,
-        buffered: true,
-        ...more,
-      });
-    } catch {
-      // Этого вида замеров браузер не знает.
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) {
+      // Полсекунды после нажатия — ответ на него, а не прыжок.
+      if (e.hadRecentInput) continue;
+      c.cls += e.value;
+      for (const { node } of e.sources) if (node) c.moved[owner(node)] = true;
     }
-  };
-  observe('largest-contentful-paint', (e) => {
-    c.lcp = e.startTime;
-  });
-  observe('layout-shift', (e) => {
-    // Полсекунды после нажатия — ответ на него, а не прыжок.
-    if (e.hadRecentInput) return;
-    c.cls += e.value;
-    for (const { node } of e.sources) if (node) c.moved[owner(node)] = true;
-  });
-  observe(
-    'event',
-    (e) => {
-      if (e.interactionId) c.inp = Math.max(c.inp, e.duration);
-    },
-    { durationThreshold: 16 },
-  );
+  }).observe({ type: 'layout-shift', buffered: true });
 })();

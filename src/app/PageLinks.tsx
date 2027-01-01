@@ -53,6 +53,8 @@ export function TitleLink(props: {
       state={{ item, list: replace ? undefined : list }}
       replace={replace}
       preload="intent"
+      // Иначе мышь тащит ссылку вместе с постером.
+      draggable={false}
       className={className}
       tabIndex={props.tabIndex}
       {...(props.twin && { tabIndex: -1, 'aria-hidden': true })}

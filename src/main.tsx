@@ -6,7 +6,6 @@ import './index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
-import { installPosterBack } from './app/posterBack';
 import { createAppRouter } from './app/router';
 import { loadFiles } from './app/firstScreen';
 import { createServices } from './app/services';
@@ -21,7 +20,6 @@ document.documentElement.toggleAttribute('data-tv', isTv(navigator.userAgent));
 async function start() {
   const services = createServices(await loadBackend());
   const router = createAppRouter(services);
-  installPosterBack(router);
   if (services.config.get().gh !== '') void loadFiles(services);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

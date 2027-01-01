@@ -9,7 +9,7 @@ import { searchResults } from './tmdb/map';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const trendingOptions = (tmdb: TmdbClient | null) =>
+export const trendingOptions = (tmdb: TmdbClient | null) =>
   queryOptions({
     queryKey: ['tmdb', 'trending'],
     queryFn: tmdb

@@ -293,7 +293,7 @@ describe('mapPersonWindow', () => {
       ['Создатель', 1],
     ]);
     expect(names('Acting', 'Producer')).toEqual([roles]);
-    expect(names('Production', 'Producer')).toEqual([roles]);
+    expect(names('Production', 'Producer')).toEqual([['Все работы', 1], roles]);
   });
 
   it('the name in Latin letters: the English one, unless it says nothing new', () => {

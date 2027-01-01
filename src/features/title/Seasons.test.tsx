@@ -118,6 +118,28 @@ it('a season the series has not: none is chosen, nothing is asked', async () => 
   }
 });
 
+it('a season without a date: one episode at most is ahead, many came out long ago', async () => {
+  const { services, backend } = createTestServices();
+  const tmdb = backend.tmdb(TEST_CFG)!;
+  const real = tmdb.details.bind(tmdb);
+  vi.spyOn(tmdb, 'details').mockImplementation(async (...args) => {
+    const raw = await real(...args);
+    const undated = { 1: 10, 6: 0, 7: 1 } as Record<number, number>;
+    return {
+      ...raw,
+      seasons: raw.seasons?.map((s) =>
+        s.season_number in undated
+          ? { ...s, air_date: null, episode_count: undated[s.season_number]! }
+          : s,
+      ),
+    };
+  });
+  await renderAppWith(services, { path: '/tv/1399' });
+  expect(await season(1)).toHaveTextContent('10 серий');
+  expect(await season(7)).toHaveTextContent('Впереди');
+  expect(await season(6)).toHaveTextContent('Впереди');
+});
+
 it('the arrow to a neighbour of the list drops the season', async () => {
   const { user, router } = await renderApp({ path: '/liked' });
   const card = within(screen.getByRole('main'))
