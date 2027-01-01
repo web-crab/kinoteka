@@ -35,9 +35,7 @@ export function LoginPage(props: { box: SealedBox }) {
     // Из самого поля, не из состояния: менеджер паролей заполняет его без события ввода, и
     // React узнал бы о пароле, только когда фокус уйдёт.
     const password = passwordRef.current?.value;
-    if (step !== 'ask') return;
-    // Нажали стрелку при пустом поле: показать, куда писать.
-    if (!password) return passwordRef.current?.focus();
+    if (step !== 'ask' || !password) return;
     setStep('check');
     // Менеджер паролей запоминает только поле с точками.
     setShown(false);
@@ -118,7 +116,7 @@ export function LoginPage(props: { box: SealedBox }) {
             onClick={() => setShown(!shown)}
             className={cx(
               TAP_40,
-              'absolute top-2 right-13 grid size-10 place-items-center rounded-xl text-mauve-200 peer-placeholder-shown:hidden hover:text-mauve-50 active:scale-[0.94] motion-safe:transition-transform tv:right-16 tv:size-12 tv:[&>svg]:size-6',
+              'absolute top-2 right-13 grid size-10 place-items-center rounded-xl text-mauve-200 hover:text-mauve-50 active:scale-[0.94] active:duration-150 transition-[opacity,visibility] duration-200 motion-safe:transition-[opacity,visibility,scale] peer-placeholder-shown:invisible peer-placeholder-shown:opacity-0 motion-safe:peer-placeholder-shown:scale-[0.94] tv:right-16 tv:size-12 tv:[&>svg]:size-6',
             )}
           >
             {shown ? (
@@ -131,15 +129,18 @@ export function LoginPage(props: { box: SealedBox }) {
             type="submit"
             aria-label={step === 'ask' ? 'Войти' : 'Проверяем…'}
             aria-busy={step !== 'ask'}
-            // Коралловая, когда есть что отправить: это знает браузер, поле неуправляемое. У серой и
-            // кольцо фокуса обычное: тёмное (`bg-accent`) на ней не видно.
+            // Пустое поле — кнопки нет: ни фокуса, ни Tab, а нажатие достаётся полю под ней. Видна
+            // только серая плашка внутри. Не `disabled`: пароль от менеджера приходит без события
+            // ввода, и о нём знает только браузер.
             className={cx(
               TAP_40,
-              'absolute top-2 right-2 grid size-10 place-items-center rounded-xl tv:size-12 tv:[&>svg]:size-6 bg-accent text-mauve-950 peer-placeholder-shown:bg-mauve-800 peer-placeholder-shown:text-mauve-400 peer-placeholder-shown:focus-visible:-outline-offset-2 peer-placeholder-shown:focus-visible:outline-accent active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform',
+              'on-fill absolute top-2 right-2 size-10 rounded-xl tv:size-12 tv:[&_svg]:size-6 peer-placeholder-shown:pointer-events-none peer-placeholder-shown:invisible peer-placeholder-shown:*:bg-mauve-800 peer-placeholder-shown:*:text-mauve-400 active:scale-[0.94] aria-busy:cursor-progress motion-safe:transition-transform',
             )}
           >
-            {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
-            <ArrowRight aria-hidden="true" size={20} strokeWidth={2.6} />
+            <span className="visible grid size-full place-items-center rounded-xl bg-accent text-mauve-950 transition-colors duration-200">
+              {/* Жирнее остальных значков сайта (2.2): так просил пользователь. */}
+              <ArrowRight aria-hidden="true" size={20} strokeWidth={2.6} />
+            </span>
           </button>
         </div>
         <p
