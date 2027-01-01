@@ -12,7 +12,7 @@ import { Popup } from '../../shared/ui/Popup';
  * Кнопка с меню под ней: ссылки или кнопки. На компьютере — панель под правым краем
  * кнопки (кнопка стоит у правого края страницы), на телефоне — панель у нижнего края
  * экрана, поверх полосы статусов. Не шаг истории: закрывают сделанный выбор, Esc и щелчок
- * мимо. Закрывшись, меню оставляет фокус на кнопке. ↓ и ↑ ходят по пунктам.
+ * мимо. Закрывшись, меню оставляет фокус на кнопке. ↓ и ↑ ходят по пунктам, Home и End — на крайние.
  */
 export function Dropdown(props: {
   /** Сама кнопка: ей возвращают фокус. */
@@ -50,7 +50,12 @@ export function Dropdown(props: {
           aria-label={props.name}
           onClose={() => setOpen(false)}
           onKeyDown={(e) =>
-            stepInRow(e, ':is(a, button)', ['ArrowUp', 'ArrowDown'])
+            stepInRow(e, ':is(a, button)', [
+              'ArrowUp',
+              'ArrowDown',
+              'Home',
+              'End',
+            ])
           }
           onClick={(e) => {
             if (e.target instanceof Element && e.target.closest('a, button')) {

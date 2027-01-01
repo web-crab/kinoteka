@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createTag } from '../../shared/domain/catalog';
 import { GithubError } from '../../shared/github/client';
@@ -52,6 +58,21 @@ it('an open menu keeps Tab; ↓ and ↑ walk it from the first choice, Esc gives
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('group', { name: 'Порядок' })).toBeNull();
   await waitFor(() => expect(button).toHaveFocus());
+});
+
+it('Home and End lead to the ends of an open menu and leave the page under it alone', async () => {
+  const { user } = await renderApp({ path: '/liked' });
+  await user.click(screen.getByRole('button', { name: /^Порядок/ }));
+  const choices = within(
+    screen.getByRole('group', { name: 'Порядок' }),
+  ).getAllByRole('link');
+  // `false` — страницу браузер уже не прокрутит.
+  const press = (key: string) =>
+    fireEvent.keyDown(document.activeElement!, { key });
+  expect(press('End')).toBe(false);
+  expect(choices.at(-1)).toHaveFocus();
+  expect(press('Home')).toBe(false);
+  expect(choices[0]).toHaveFocus();
 });
 
 it('«Назад» with a menu open: the next page can be pressed, the menu is not there on the way forward', async () => {
