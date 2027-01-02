@@ -1,6 +1,7 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import type { Card } from '../../shared/domain/card';
 import { cx } from '../../shared/lib/cx';
+import { toFullSight } from '../../shared/lib/toFullSight';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { TAP } from '../../shared/ui/buttonClass';
 import { SCROLL_ROW } from '../../shared/ui/grid';
@@ -52,7 +53,7 @@ function Arrow() {
 
 /**
  * Ряд карточек, который листается вбок там, где пять не помещаются: больше пяти сюда не дают,
- * на широкой странице листать было бы нечем. Пульт ходит по карточкам, ряд едет за фокусом.
+ * на широкой странице листать было бы нечем. Tab ходит по карточкам, ряд едет за фокусом.
  */
 export function CardRow(props: {
   cards: readonly Card[];
@@ -63,6 +64,7 @@ export function CardRow(props: {
 }) {
   return (
     <div
+      onFocus={toFullSight}
       data-scroll-restoration-id={props.scrollId}
       className={cx(
         SCROLL_ROW,

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useFold } from '../../app/pages';
+import { toFullSight } from '../../shared/lib/toFullSight';
 import { useColumns } from '../../shared/lib/useColumns';
 import { usePersonCards } from '../../shared/person';
 import type { PersonRef } from '../../shared/tmdb/map';
@@ -35,6 +36,7 @@ export function PeopleGrid(props: {
       <div
         ref={grid}
         id={id}
+        onFocus={props.row ? toFullSight : undefined}
         data-scroll-restoration-id={props.row}
         className={props.row ? PEOPLE_ROW : PEOPLE}
       >
