@@ -22,6 +22,7 @@ import { usePassed } from '../../shared/lib/usePassed';
 import { withSeason, type TitleWindow } from '../../shared/tmdb/window';
 import { pickSeason } from '../../shared/domain/season';
 import { useSeason, useTitle } from '../../shared/title';
+import { ICON_BUTTON } from '../../shared/ui/buttonClass';
 import { HomeButton } from '../../shared/ui/HomeButton';
 import { OutLink } from '../../shared/ui/OutLink';
 import { PAGE } from '../../shared/ui/grid';
@@ -42,6 +43,7 @@ import {
   WindowTrouble,
 } from '../../shared/ui/WindowTitle';
 import { CatalogGrid } from '../catalog/CatalogGrid';
+import { Dice } from '../catalog/Dice';
 import { PeopleGrid } from '../catalog/PeopleGrid';
 import { About } from './About';
 import { AwardsPanel } from './AwardsPanel';
@@ -195,7 +197,7 @@ export function TitlePage(props: {
   const { media, id } = props;
   const itemId = `${media}:${id}`;
   const services = useServices();
-  const { item, list } = useHanded();
+  const { item, list, dice } = useHanded();
   const {
     mine,
     base,
@@ -352,7 +354,16 @@ export function TitlePage(props: {
               <WindowTitle
                 id="title-name"
                 title={base?.title}
-                end={<Neighbours id={itemId} list={list} />}
+                end={
+                  // Из кубика — он сам, на месте стрелок: соседей у такой записи нет.
+                  dice ? (
+                    <Dice
+                      className={cx(ICON_BUTTON, 'text-mauve-50 lg:hidden')}
+                    />
+                  ) : (
+                    <Neighbours id={itemId} list={list} />
+                  )
+                }
                 stage={`${Boolean(data)} ${switchable} ${Boolean(noSeason)}`}
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может

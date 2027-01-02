@@ -34,6 +34,8 @@ declare module '@tanstack/history' {
      * стрелки страницы фильма.
      */
     list?: readonly string[];
+    /** Открыл кубик: на телефоне он стоит и на самой странице. */
+    dice?: boolean;
     /** Открытие страницы похожего: у нового перехода своё, «Назад» возвращает прежнее. */
     visit?: number;
     /** Что на странице раскрыто, по именам мест ({@link useFold}). */
@@ -196,10 +198,10 @@ export const usePersonOnPage = (): PersonOnPage | null =>
 /** Открывает страницу записи не ссылкой: кубик, заставка. */
 export function useOpenTitle() {
   const router = useRouter();
-  return (item: Item) => {
+  return (item: Item, by?: { dice: boolean }) => {
     // Уже открыта: второй такой же шаг увёл бы её наверх и лишил стрелок к соседям.
     if (openTitleId(router) === item.id) return;
-    void router.navigate({ ...titleTo(item), state: { item } });
+    void router.navigate({ ...titleTo(item), state: { item, ...by } });
   };
 }
 

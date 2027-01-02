@@ -63,7 +63,7 @@ export function Header() {
             >
               <Logo />
             </Link>
-            <Dice className="-my-2 max-lg:w-9 lg:ml-auto" />
+            <Dice className="relative -my-2 grid size-10 flex-none place-items-center rounded-xl text-mauve-200 hover:bg-mauve-800/60 hover:text-accent active:scale-[0.94] motion-safe:transition-transform max-lg:w-9 max-lg:before:absolute max-lg:before:-inset-x-1 max-lg:before:-inset-y-0.5 lg:ml-auto tv:size-11" />
           </div>
           {/* Только dev-сервер: чьи данные и кнопка, которая зовёт заставку, не дожидаясь простоя. */}
           <div className="hidden gap-1 text-xs font-semibold whitespace-nowrap text-mauve-200 lg:flex empty:hidden">
