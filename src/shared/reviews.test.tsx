@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { renderApp } from '../test/renderApp';
@@ -99,6 +99,6 @@ it('signing out takes them off the device', async () => {
   await app.press();
   await articles();
   expect(kept()).toHaveLength(1);
-  await app.services.clearCache();
-  expect(kept()).toEqual([]);
+  act(() => app.services.config.set((c) => ({ ...c, tmdb: '', gh: '' })));
+  await waitFor(() => expect(kept()).toEqual([]));
 });

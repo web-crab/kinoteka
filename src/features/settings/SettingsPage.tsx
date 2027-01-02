@@ -46,13 +46,14 @@ export function SettingsPage() {
   const back = useBack();
   const navigate = useNavigate();
   const form = useRef<HTMLDivElement>(null);
-  const [tmdb, setTmdb] = useState(cfg.tmdb);
-  // Поля каталога помнят только набранное: каталог приходит и при открытых настройках, и прежнее
-  // значение стёрло бы новое на всех устройствах.
+  // Поля помнят только набранное. Каталог приходит и при открытых настройках, и прежнее значение
+  // стёрло бы новое на всех устройствах; а выйдут в соседней вкладке — ключи уйдут и отсюда.
+  const { tmdb: savedTmdb, gh: savedGh } = cfg;
+  const [tmdb = savedTmdb, setTmdb] = useState<string>();
+  const [gh = savedGh, setGh] = useState<string>();
   const [mirror = rezkaOf(catalog), setMirror] = useState<string>();
   const [kinopoisk = kinopoiskKeyOf(catalog), setKinopoisk] =
     useState<string>();
-  const [gh, setGh] = useState(cfg.gh);
   const [wrong, setWrong] = useState<Wrong>({});
   const [busy, setBusy] = useState(false);
   const signedIn = hasKeys(cfg);
@@ -124,19 +125,20 @@ export function SettingsPage() {
   };
 
   const logOut = async () => {
+    // Выйдут все вкладки: правки, которые не дослала соседняя, берёт эта.
+    void services.catalog.refresh();
     // Выход выбросил бы правки, которые ещё в пути.
     if (services.catalog.busy()) {
       services.notify('Дошлём последние правки и выйдем');
-      await services.catalog.idle();
-      // Не дошли: остаёмся, и «Выход» уже говорит, что они пропадут.
-      if (services.catalog.get().unsaved) return;
+      do {
+        await services.catalog.idle();
+        // Не дошли: остаёмся, и «Выход» уже говорит, что они пропадут.
+        if (services.catalog.get().unsaved) return;
+        // Тем временем в соседней могли сделать новые.
+        void services.catalog.refresh();
+      } while (services.catalog.busy());
     }
     services.config.set((c) => ({ tmdb: '', gh: '', repo: c.repo }));
-    services.catalog.reset();
-    // «Отменить» в тосте вернуло бы правку в каталог, которого здесь уже нет.
-    services.hideToast();
-    void services.clearCache();
-    void services.forgetFollow();
     // Не «Назад»: прошлый шаг бывает тоже настройками (открыли их дважды), а на них
     // входа нет.
     void navigate({ to: '/', replace: true });

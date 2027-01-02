@@ -23,6 +23,11 @@ async function start() {
   const router = createAppRouter(services);
   const { catalog } = services;
   followUpdates(() => catalog.busy() || catalog.get().unsaved > 0);
+  // Когда место кончается, браузер стирает сайт целиком, с входом и неотправленными правками:
+  // просим не стирать. Chrome и Safari решают молча, а Firefox спросил бы человека — его не просим.
+  if (!navigator.userAgent.includes('Firefox')) {
+    void navigator.storage?.persist?.();
+  }
   void loadFiles(services);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

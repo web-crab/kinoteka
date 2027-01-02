@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createServices } from '../../app/services';
 import { setKinopoiskKey } from '../../shared/domain/kinopoisk';
 import { setRezka } from '../../shared/domain/rezka';
 import { unseal, type SealedBox } from '../../shared/crypto/seal';
@@ -312,7 +313,8 @@ it('the password file is not made from keys that are typed but not saved', async
 
 it('logout needs two clicks and clears keys, catalog, the TMDB cache and the copy of follow.json', async () => {
   const { user, services } = await renderApp({ path: '/settings' });
-  const clear = vi.spyOn(services, 'clearCache');
+  const answer = ['tmdb', 'title', 'movie', 1];
+  services.queryClient.setQueryData(answer, 'ok');
   await services.followDisk.write({ sha: 's', checked: Date.now(), text: '' });
   const followed = () =>
     services.queryClient.getQueryData(['follow', TEST_CFG.repo]);
@@ -329,7 +331,7 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
     repo: TEST_CFG.repo,
   });
   expect(services.catalog.get().catalog.items).toEqual([]);
-  expect(clear).toHaveBeenCalledTimes(1);
+  expect(services.queryClient.getQueryData(answer)).toBeUndefined();
   await waitFor(async () =>
     expect(await services.followDisk.read()).toBeUndefined(),
   );
@@ -371,6 +373,75 @@ it('logout waits for the changes on their way: none is lost', async () => {
   first.resolve();
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
   expect(sent).toEqual(['первая', 'вторая']);
+});
+
+it('logout sends what another tab has not saved yet', async () => {
+  const { user, storage, backend } = await renderApp({ path: '/settings' });
+  const github = backend.github(TEST_CFG);
+  const neighbour = createServices(backend, { storage, persist: false });
+  const push = vi.spyOn(github, 'push');
+  push.mockRejectedValueOnce(new GithubError(500, 'сбой'));
+  neighbour.catalog.change(setRezka('a.ag'), 'из соседней');
+  await neighbour.catalog.idle();
+  push.mockClear();
+  const main = within(await page());
+  await user.click(
+    main.getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(main.getByRole('button', { name: 'Точно выйти?' }));
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(push).toHaveBeenCalledWith(
+    expect.objectContaining({ rezka: 'a.ag' }),
+    expect.anything(),
+    'из соседней',
+  );
+});
+
+it('logout also sends what another tab changed while it was waiting', async () => {
+  const { user, services, storage, backend } = await renderApp({
+    path: '/settings',
+  });
+  const github = backend.github(TEST_CFG);
+  const neighbour = createServices(backend, { storage, persist: false });
+  const first = Promise.withResolvers<void>();
+  const saved: string[] = [];
+  let failed = false;
+  vi.spyOn(github, 'push').mockImplementation(async (_, __, message) => {
+    if (message === 'первая') await first.promise;
+    else if (!failed) {
+      failed = true;
+      throw new GithubError(500, 'сбой');
+    }
+    saved.push(message);
+    return { sha: `s${saved.length}` };
+  });
+  act(() => services.catalog.change(setRezka('a.ag'), 'первая'));
+  const main = within(await page());
+  await user.click(
+    main.getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(main.getByRole('button', { name: 'Точно выйти?' }));
+  neighbour.catalog.change(setRezka('b.ag'), 'из соседней');
+  await waitFor(() => expect(neighbour.catalog.get().unsaved).toBe(1));
+  first.resolve();
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(saved).toEqual(['первая', 'из соседней']);
+});
+
+it('logout in another tab takes the keys out of the fields here', async () => {
+  const { storage } = await renderApp({ path: '/settings' });
+  const main = within(await page());
+  expect(main.getByLabelText('Ключ GitHub')).toHaveValue(TEST_CFG.gh);
+  const empty = { ...TEST_CFG, tmdb: '', gh: '' };
+  storage.setItem('kt-dev.cfg', JSON.stringify(empty));
+  act(
+    () =>
+      void window.dispatchEvent(
+        new StorageEvent('storage', { key: 'kt-dev.cfg' }),
+      ),
+  );
+  expect(main.getByLabelText('Ключ GitHub')).toHaveValue('');
+  expect(main.getByLabelText('Ключ TMDB')).toHaveValue('');
 });
 
 it('logout stays when the last changes did not get through: the second try leaves without them', async () => {
