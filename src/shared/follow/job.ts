@@ -53,10 +53,7 @@ export const tooLong = (silent: string | undefined, today: string): boolean =>
 /** TMDB такой записи не знает (404): номер удалён или слит с другим. Это ответ, а не сбой. */
 export class Gone extends Error {}
 
-/**
- * Ответ TMDB о записи со всем нужным; 429 — ждать `Retry-After` и повторить до 10 раз, 404 —
- * `Gone`.
- */
+/** Ответ TMDB о записи со всем нужным; 404 — `Gone`. */
 export async function tmdbDetails(
   media: Media,
   id: number,
