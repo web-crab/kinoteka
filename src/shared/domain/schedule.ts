@@ -50,25 +50,30 @@ export function dayText(day: string, today: string): string {
 /** Ближе этого, в днях, год понятен и без слов. */
 const HALF_YEAR = 180;
 
-/** «28 декабря»; год — только если ждать полгода и дольше: «8 июля 2027». */
+const MONTH = new Intl.DateTimeFormat('ru', { month: 'long', timeZone: 'UTC' });
+
+/** «2027-10» → «октябрь 2027», «2027» → «2027». */
+function monthText(month: string): string {
+  const year = yearOf(month);
+  return month.length > 4 ? `${MONTH.format(Date.parse(month))} ${year}` : year;
+}
+
+/**
+ * «28 декабря»; год — только если ждать полгода и дольше: «8 июля 2027». Дня нет — сколько о нём
+ * известно: «октябрь 2027», «2027», ''.
+ */
 export function longDay(day: string, today: string): string {
+  if (day.length < 10) return monthText(day);
   const text = LONG.format(Date.parse(day));
   const far = yearOf(day) !== yearOf(today) && daysTo(day, today) >= HALF_YEAR;
   return far ? `${text} ${yearOf(day)}` : text;
 }
 
-const MONTH = new Intl.DateTimeFormat('ru', { month: 'long', timeZone: 'UTC' });
-
-/** «2027-10» → «октябрь 2027», «2027» → «2027». */
-export function monthText(month: string): string {
-  const year = yearOf(month);
-  return month.length > 4 ? `${MONTH.format(Date.parse(month))} ${year}` : year;
-}
-
 /** «Вчера», «Сегодня», «Завтра», остальное — `longDay`. */
 export function nearDay(day: string, today: string): string {
   const near = ['Вчера', 'Сегодня', 'Завтра'][daysTo(day, today) + 1];
-  return near ?? longDay(day, today);
+  // «2027» — не «Завтра», даже 31 декабря.
+  return (day.length === 10 && near) || longDay(day, today);
 }
 
 /** «сегодня», «завтра», «через 6 дней»; '' — день прошёл. */

@@ -1,6 +1,6 @@
 // Слова новостей: две строки под названием карточки, плашка слайда и строки «Следить».
 // Единственное место, где они пишутся.
-import { inDays, longDay, monthText, nearDay } from '../domain/schedule';
+import { inDays, longDay, nearDay } from '../domain/schedule';
 import { capital } from '../domain/titleMeta';
 import type { Later, News, Next, Now, NowKind } from './news';
 
@@ -81,17 +81,10 @@ function laterWhat({ kind, season = 0 }: Later): string {
   return season > 1 ? `${season} сезон` : '';
 }
 
-/** Срок без дня («октябрь 2027», «2027») или с ним. */
-const whenText = (
-  when: string,
-  today: string,
-  day: (day: string, today: string) => string,
-) => (when.length > 7 ? day(when, today) : monthText(when));
-
 function laterLine(later: Later, today: string): string {
   const what = laterWhat(later);
   const { kind, when } = later;
-  if (when) return `${what || 'Премьера'} — ${whenText(when, today, longDay)}`;
+  if (when) return `${what || 'Премьера'} — ${longDay(when, today)}`;
   if (!what) return 'Дата выхода неизвестна';
   return kind === 'sequel'
     ? 'Объявлено продолжение'
@@ -107,10 +100,11 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
   const badge = fresh && now ? BADGES[now.kind] : '';
   const event = (badge && now) || next;
   if (!event && later) {
+    const { when = '' } = later;
     return {
       badge,
-      line: laterWhat(later) || 'Анонс',
-      day: capital(whenText(later.when ?? '', today, nearDay)),
+      line: laterWhat(later) || (when ? 'Премьера' : 'Анонс'),
+      day: capital(nearDay(when, today)),
     };
   }
   const shown = event ?? now;
