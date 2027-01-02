@@ -1,6 +1,6 @@
 // За какими записями следим, что у них нового и порядок списка «Ждётся». Чистая логика, общая у
 // задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
-// с «.ts», а из сайта берутся только типы.
+// с «.ts», а из остального сайта берутся только типы.
 import { afterBreak, cutDates, type Cut } from '../domain/cuts.ts';
 import type { Item } from '../domain/types.ts';
 import type { Dates, Ep, Later, News } from './news.ts';
