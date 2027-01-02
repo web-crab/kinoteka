@@ -130,9 +130,13 @@ export function SettingsPage() {
     // Выход выбросил бы правки, которые ещё в пути.
     if (services.catalog.busy()) {
       services.notify('Дошлём последние правки и выйдем');
-      await services.catalog.idle();
-      // Не дошли: остаёмся, и «Выход» уже говорит, что они пропадут.
-      if (services.catalog.get().unsaved) return;
+      do {
+        await services.catalog.idle();
+        // Не дошли: остаёмся, и «Выход» уже говорит, что они пропадут.
+        if (services.catalog.get().unsaved) return;
+        // Тем временем в соседней могли сделать новые.
+        void services.catalog.refresh();
+      } while (services.catalog.busy());
     }
     services.config.set((c) => ({ tmdb: '', gh: '', repo: c.repo }));
     // Не «Назад»: прошлый шаг бывает тоже настройками (открыли их дважды), а на них

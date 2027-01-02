@@ -397,6 +397,37 @@ it('logout sends what another tab has not saved yet', async () => {
   );
 });
 
+it('logout also sends what another tab changed while it was waiting', async () => {
+  const { user, services, storage, backend } = await renderApp({
+    path: '/settings',
+  });
+  const github = backend.github(TEST_CFG);
+  const neighbour = createServices(backend, { storage, persist: false });
+  const first = Promise.withResolvers<void>();
+  const saved: string[] = [];
+  let failed = false;
+  vi.spyOn(github, 'push').mockImplementation(async (_, __, message) => {
+    if (message === 'первая') await first.promise;
+    else if (!failed) {
+      failed = true;
+      throw new GithubError(500, 'сбой');
+    }
+    saved.push(message);
+    return { sha: `s${saved.length}` };
+  });
+  act(() => services.catalog.change(setRezka('a.ag'), 'первая'));
+  const main = within(await page());
+  await user.click(
+    main.getByRole('button', { name: 'Выйти на этом устройстве' }),
+  );
+  await user.click(main.getByRole('button', { name: 'Точно выйти?' }));
+  neighbour.catalog.change(setRezka('b.ag'), 'из соседней');
+  await waitFor(() => expect(neighbour.catalog.get().unsaved).toBe(1));
+  first.resolve();
+  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(saved).toEqual(['первая', 'из соседней']);
+});
+
 it('logout in another tab takes the keys out of the fields here', async () => {
   const { storage } = await renderApp({ path: '/settings' });
   const main = within(await page());
