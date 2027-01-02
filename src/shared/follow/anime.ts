@@ -87,10 +87,10 @@ function whenOf({ year, month, day }: FuzzyDate): string {
   return [year, two(month), ...(day ? [two(day)] : [])].join('-');
 }
 
-/** «Season 4», «3rd Season» → номер; половина сезона («Part 2») — не новый сезон. */
+/** «Season 4», «3rd Season», «Season 3 Part 1» → номер; «Part 2» — половина, а не новый сезон. */
 function seasonIn({ title }: Media): number | undefined {
   const names = `${title.english ?? ''} ${title.romaji ?? ''}`;
-  if (/\b(part|cour)\b/i.test(names)) return undefined;
+  if (/\b(part|cour)\b(?! 1\b)/i.test(names)) return undefined;
   const m = /\bseason (\d+)|\b(\d+)(?:st|nd|rd|th) season/i.exec(names);
   return m ? Number(m[1] ?? m[2]) : undefined;
 }

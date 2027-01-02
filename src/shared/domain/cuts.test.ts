@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Dates } from '../follow/news';
-import { cutDates, cutsOf, placeOf } from './cuts';
+import { cutDates, cutsOf, placeOf, withStart } from './cuts';
 
 /** Еженедельные серии с первого дня. */
 const weekly = (from: string, count: number) =>
@@ -24,6 +24,17 @@ describe('cutsOf', () => {
     expect(cutsOf([12, 11, 1], DAYS)).toEqual([[12, '2025-07-19']]);
     expect(cutsOf([12, 11, 1], [...DAYS, null])).toEqual([[12, '2025-07-19']]);
   });
+});
+
+it('a start the memory does not know joins its borders, a known one does not', () => {
+  const cuts = [[12, '2025-07-19']] as const;
+  const start = [23, '2026-07-04'] as const;
+  expect(withStart(cuts, start)).toEqual([...cuts, start]);
+  expect(withStart(undefined, start)).toEqual([start]);
+  expect(withStart(cuts, undefined)).toBe(cuts);
+  // У памяти счёт серий разошёлся на одну: права она.
+  const known = [...cuts, [24, '2026-07-11']] as const;
+  expect(withStart(known, start)).toBe(known);
 });
 
 describe('placeOf', () => {

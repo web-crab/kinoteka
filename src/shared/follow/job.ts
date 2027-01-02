@@ -1,7 +1,7 @@
 // Сборка follow.json: кого спросить у TMDB, что взять из вчерашнего файла и что в нём оставить.
 // Чистая логика задачи; TMDB и файлы ей дают снаружи. Задача запускает этот файл в Node как есть,
 // поэтому пути — с «.ts», а из остального сайта берутся только типы.
-import { cutDates, type Cut } from '../domain/cuts.ts';
+import { cutDates, withStart, type Cut } from '../domain/cuts.ts';
 import type { Catalog, Item, Media } from '../domain/types.ts';
 import type { TmdbDetails } from '../tmdb/types.ts';
 import {
@@ -9,6 +9,7 @@ import {
   addDays,
   datesOf,
   newsOf,
+  type Dates,
   type Later,
   type News,
 } from './news.ts';
@@ -19,6 +20,7 @@ import {
   closed,
   follows,
   hasNews,
+  startOf,
   withAnnounced,
 } from './rule.ts';
 
@@ -92,6 +94,21 @@ function kept(past: News, today: string): News | undefined {
 }
 
 /**
+ * Вчерашнее начало сезона: о вышедшем AniList молчит. Серии TMDB его больше не подтверждают или оно
+ * старше `FRESH` дней — забыто: сборка памяти за это время была, и права она.
+ */
+const lasting = (
+  start: Cut | undefined,
+  { last, next }: Dates,
+  today: string,
+): Cut | undefined =>
+  start &&
+  Math.max(last?.episode ?? 0, next?.episode ?? 0) > start[0] &&
+  start[1] >= addDays(today, -FRESH)
+    ? start
+    : undefined;
+
+/**
  * Что писать в файл о записи под слежкой: сказать нечего — ничего. Конец сериала — тоже новость:
  * IMDb отстаёт, и до ответа TMDB странице узнать о нём больше негде.
  */
@@ -141,6 +158,19 @@ export async function buildFollow(parts: {
     return later && asOf(later, today);
   };
 
+  const showNews = (dates: Dates, item: Item, before: Cut | undefined) => {
+    const known = parts.cuts?.(item.tmdb);
+    const later = laterOf(item);
+    const start = startOf(dates, known, later) ?? lasting(before, dates, today);
+    const cuts = withStart(known, start);
+    const real = cutDates(dates, cuts);
+    return {
+      ...withAnnounced(newsOf('tv', real, today), later, real.last),
+      // Память уже знает эту границу — помнить её здесь незачем.
+      ...(cuts !== known && { start }),
+    };
+  };
+
   const found: (News | undefined)[] = [];
   const out: string[] = [];
   let next = 0;
@@ -166,12 +196,10 @@ export async function buildFollow(parts: {
         found[i] = past && kept(past, today);
         continue;
       }
-      const dates = cutDates(datesOf(item.media, raw), parts.cuts?.(item.tmdb));
-      const said = newsOf(item.media, dates, today);
       const news =
         item.media === 'tv'
-          ? withAnnounced(said, laterOf(item), dates.last)
-          : said;
+          ? showNews(datesOf('tv', raw), item, past?.start)
+          : newsOf('movie', datesOf('movie', raw), today);
       if (follows(item, false) || news.unreleased) {
         found[i] = entry(news);
       } else if (awaited(past) && hasNews(news)) {

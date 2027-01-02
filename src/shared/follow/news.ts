@@ -1,6 +1,7 @@
 // Что вышло, что впереди и что без даты: «даты TMDB» записи и новости из них на сегодня. Чистая
 // логика, общая у задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть,
 // поэтому пути — с «.ts», а из сайта берутся только типы. Дни — строки «ГГГГ-ММ-ДД».
+import type { Cut } from '../domain/cuts.ts';
 import type { Media } from '../domain/types.ts';
 import type { TmdbDetails, TmdbEpisode } from '../tmdb/types.ts';
 import { closed } from './rule.ts';
@@ -72,6 +73,8 @@ export interface News {
   season?: Now;
   next?: Next;
   later?: Later;
+  /** Начало сезона слитого аниме, которого память IMDb ещё не знает (`startOf`). */
+  start?: Cut;
   unreleased?: true;
   /** Ждали невышедшим: под слежкой и после выхода, пока есть новости. */
   waited?: true;

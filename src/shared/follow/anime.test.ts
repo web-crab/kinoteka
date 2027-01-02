@@ -72,6 +72,13 @@ it.each([
     { kind: 'sequel', when: '2027-04-02' },
   ],
   [
+    'the first part of a season is the season',
+    {
+      2: { status: NEXT, english: 'X Season 3: The Game Part 1' },
+    },
+    { kind: 'sequel', season: 3, when: '' },
+  ],
+  [
     'a film that ends the story, the year alone',
     { 2: { sequel: 3 }, 3: { format: 'MOVIE', status: NEXT, start: [2027] } },
     { kind: 'movie', when: '2027' },

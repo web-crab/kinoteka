@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Item } from '../domain/types.ts';
-import type { Ep, News, Now } from './news.ts';
+import type { Cut } from '../domain/cuts.ts';
+import type { Dates, Ep, Later, News, Now } from './news.ts';
 import {
   follows,
   hasNews,
   isNew,
   newsFor,
+  startOf,
   waiting,
   withAnnounced,
 } from './rule.ts';
@@ -343,15 +345,6 @@ describe('withAnnounced', () => {
     expect(withAnnounced(own, film, last(2)).later).toEqual(film);
   });
 
-  it('the next episode of a merged show is the announced season', () => {
-    const next = { kind: 'episode', season: 3, episode: 13 } as const;
-    const start: News = { next: { ...next, day: '2027-10-05' } };
-    const season = { kind: 'season', season: 4, day: '2027-10-05' };
-    expect(withAnnounced(start, later, last(3)).next).toEqual(season);
-    const weekly: News = { next: { ...next, day: '2026-12-27' } };
-    expect(withAnnounced(weekly, later, last(3))).toBe(weekly);
-  });
-
   it('with no number it stays announced, now with the day TMDB knows', () => {
     const next = { kind: 'episode', season: 3, episode: 13 } as const;
     const news: News = { next: { ...next, day: '2027-10-05' } };
@@ -362,11 +355,9 @@ describe('withAnnounced', () => {
     });
     const film = { kind: 'movie', when: '2027-10' } as const;
     expect(withAnnounced(news, film, last(3))).toBe(news);
-    // Базы расходятся на день, но не на неделю: это ещё прежний сезон.
-    const on = (when: string) =>
-      withAnnounced(news, { ...sequel, when }, last(3));
-    expect(on('2027-10-06').later?.when).toBe('2027-10-05');
-    expect(on('2027-10-12')).toBe(news);
+    // Без перерыва это ещё прежний сезон.
+    const weekly: Ep = { ...last(3), day: '2027-09-28' };
+    expect(withAnnounced(news, sequel, weekly)).toBe(news);
   });
 
   it('what has started is announced no more', () => {
@@ -394,4 +385,42 @@ describe('withAnnounced', () => {
       ).later,
     ).toEqual({ kind: 'season', season: 1, when: '2027' });
   });
+});
+
+describe('startOf', () => {
+  const dates: Dates = {
+    seasons: [{ n: 1, day: '2025-04-13' }],
+    last: { season: 1, episode: 24, day: '2026-12-20' },
+    next: { season: 1, episode: 25, day: '2027-10-05' },
+  };
+  const cuts = [[12, '2026-10-04']] as const;
+  const later = { kind: 'sequel', season: 3, when: '2027-10' } as const;
+
+  it('the next episode is the announced season', () => {
+    expect(startOf(dates, cuts, later)).toEqual([24, '2027-10-05']);
+  });
+
+  it.each([
+    ['nothing is announced', dates, cuts, undefined],
+    ['it has no number', dates, cuts, { kind: 'sequel', when: '2027-10' }],
+    ['it is another number', dates, undefined, later],
+    ['it is another month', dates, cuts, { ...later, when: '2027-11' }],
+    ['only the year is known', dates, cuts, { ...later, when: '2027' }],
+    [
+      'there was no break',
+      { ...dates, last: { ...dates.last!, day: '2027-09-28' } },
+      cuts,
+      later,
+    ],
+    ['the border is known', dates, [...cuts, [24, '2027-10-05']], later],
+    [
+      'TMDB has seasons of its own',
+      { ...dates, seasons: [...dates.seasons!, { n: 2, day: null }] },
+      undefined,
+      { ...later, season: 2 },
+    ],
+  ] as [string, Dates, Cut[] | undefined, Later | undefined][])(
+    'no: %s',
+    (_, d, c, l) => expect(startOf(d, c, l)).toBeUndefined(),
+  );
 });

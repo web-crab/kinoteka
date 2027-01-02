@@ -9,6 +9,10 @@ export type Cut = readonly [after: number, day: string];
 /** Между сезонами бывает перерыв, в днях; граница IMDb посреди показа — не сезон. */
 const BREAK = 21;
 
+/** Между двумя сериями был перерыв: со второй мог начаться сезон. */
+export const afterBreak = (before: string, day: string): boolean =>
+  Date.parse(day) - Date.parse(before) > BREAK * 86_400_000;
+
 /**
  * Границы сезонов по счёту IMDb (`counts`: серий в каждом сезоне) и дням серий TMDB. Сезон, до
  * которого TMDB ещё не дошёл, не в счёт. Хоть одна граница не на перерыве — IMDb делит сериал как-то
@@ -25,9 +29,7 @@ export function cutsOf(
     const day = days[after];
     if (!day) break;
     const before = days[after - 1];
-    if (!before || Date.parse(day) - Date.parse(before) <= BREAK * 86_400_000) {
-      return [];
-    }
+    if (!before || !afterBreak(before, day)) return [];
     cuts.push([after, day]);
   }
   return cuts;
@@ -41,6 +43,15 @@ export function placeOf(
   const passed = cuts.filter(([after]) => after < n);
   return { season: passed.length + 1, episode: n - (passed.at(-1)?.[0] ?? 0) };
 }
+
+/** Границы вместе с началом сезона, которое узнала задача «Ждётся» (`startOf`), пока его нет в памяти. */
+export const withStart = (
+  cuts: readonly Cut[] | undefined,
+  start: Cut | undefined,
+): readonly Cut[] | undefined =>
+  start && (cuts?.at(-1)?.[0] ?? 0) < start[0]
+    ? [...(cuts ?? []), start]
+    : cuts;
 
 /** Даты сериала с настоящими сезонами. Завёл их сам TMDB — его и остаются. */
 export function cutDates(

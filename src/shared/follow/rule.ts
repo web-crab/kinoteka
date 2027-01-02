@@ -1,8 +1,9 @@
 // За какими записями следим, что у них нового и порядок списка «Ждётся». Чистая логика, общая у
 // задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
 // с «.ts», а из сайта берутся только типы.
+import { afterBreak, cutDates, type Cut } from '../domain/cuts.ts';
 import type { Item } from '../domain/types.ts';
-import { addDays, type Ep, type Later, type News } from './news.ts';
+import type { Dates, Ep, Later, News } from './news.ts';
 
 /**
  * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
@@ -31,6 +32,37 @@ export const awaited = (n: News | undefined): boolean =>
 export const closed = (status: string | undefined): boolean =>
   status === 'Ended' || status === 'Canceled';
 
+/** Серия с днём `day` начинает объявленное: она в его месяце и после перерыва. */
+const starts = (
+  { kind, when = '' }: Later,
+  last: Ep | undefined,
+  day: string,
+): boolean =>
+  kind !== 'movie' &&
+  when.length > 4 &&
+  day.startsWith(when.slice(0, 7)) &&
+  last !== undefined &&
+  afterBreak(last.day, day);
+
+/**
+ * Начало нового сезона у аниме, которое TMDB ведёт одним: следующая серия — та, что объявил
+ * AniList, и номер сезона у него следующий по счёту. Память IMDb узнает границу только со своей
+ * сборкой. `dates` — как у TMDB, `cuts` — границы из памяти.
+ */
+export function startOf(
+  dates: Dates,
+  cuts: readonly Cut[] | undefined,
+  later: Later | undefined,
+): Cut | undefined {
+  if (!dates.next || dates.seasons?.length !== 1) return undefined;
+  const { last, next } = cutDates(dates, cuts);
+  return next!.season === last?.season &&
+    later?.season === last.season + 1 &&
+    starts(later, last, next!.day)
+    ? [dates.next.episode - 1, dates.next.day]
+    : undefined;
+}
+
 /**
  * Новости TMDB с тем, что объявил AniList (`later` со сроком); `last` — последняя вышедшая серия.
  * Дата TMDB точнее, остальное он знает хуже. Номер сезона от AniList — только следующий по счёту:
@@ -51,26 +83,15 @@ export function withAnnounced(
   const dated = kind !== 'movie' && when.length > 4;
   // Начавшееся уже не объявлено: файл вчерашний или AniList молчит.
   if (dated && last && last.day.slice(0, when.length) >= when) return news;
-  const following = (last?.season ?? 0) + 1;
-  const numbered = later.season === following;
   if (next) {
-    // День у баз расходится на один, а серия раньше — ещё прежнего сезона.
-    const same =
-      dated &&
-      next.kind === 'episode' &&
-      next.day.startsWith(when.slice(0, 7)) &&
-      addDays(next.day, 1) >= when;
-    if (!same) return news;
-    // Начало у слитого аниме: день TMDB знает, но для него это очередная серия.
-    const { day } = next;
-    return {
-      ...news,
-      ...(numbered && { next: { kind: 'season', season: following, day } }),
-      later: { ...later, when: day },
-    };
+    // Номера у продолжения нет: день TMDB знает, но для него это очередная серия.
+    return next.kind === 'episode' && starts(later, last, next.day)
+      ? { ...news, later: { ...later, when: next.day } }
+      : news;
   }
   if (kind === 'movie') return own && !when ? news : { ...news, later };
-  const season = numbered ? following : own?.season;
+  const following = (last?.season ?? 0) + 1;
+  const season = later.season === following ? following : own?.season;
   return {
     ...news,
     later: season ? { kind: 'season', season, when } : { kind: 'sequel', when },

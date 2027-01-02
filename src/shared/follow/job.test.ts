@@ -527,3 +527,75 @@ describe('merged anime', () => {
     expect(noTmdb.file.titles['tv:1']?.later?.when).toBe('');
   });
 });
+
+describe('a new season of a merged anime, until the memory knows it', () => {
+  const ep = (n: number, air_date: string) => ({
+    season_number: 1,
+    episode_number: n,
+    air_date,
+  });
+  const show = (
+    last: ReturnType<typeof ep>,
+    next: ReturnType<typeof ep>,
+  ): TmdbDetails => ({
+    id: 1,
+    status: 'Returning Series',
+    seasons: [{ season_number: 1, air_date: '2026-01-04' }],
+    last_episode_to_air: last,
+    next_episode_to_air: next,
+  });
+  const before = show(ep(12, '2026-03-22'), ep(13, '2026-12-26'));
+  const after = show(ep(13, '2026-12-26'), ep(14, '2027-01-02'));
+  const later = { kind: 'sequel', season: 2, when: '2026-12' } as const;
+  const build = async (
+    today: string,
+    raw: TmdbDetails,
+    more: Partial<Parameters<typeof buildFollow>[0]>,
+  ) => {
+    const { file } = await buildFollow({
+      catalog: catalog(item('tv:1')),
+      inMemory: () => true,
+      prev: null,
+      released: null,
+      today,
+      ask: async () => raw,
+      announced: async () => new Map(),
+      ...more,
+    });
+    return { file, news: file.titles['tv:1'] };
+  };
+  const eve = () =>
+    build(TODAY, before, { announced: async () => new Map([[1, later]]) });
+
+  it('is a season on the eve and after it is out, though AniList says no more', async () => {
+    const { file: prev, news } = await eve();
+    expect(news).toMatchObject({
+      start: [12, '2026-12-26'],
+      next: { kind: 'season', season: 2, day: '2026-12-26' },
+    });
+    const out = await build('2026-12-27', after, { prev });
+    expect(out.news).toMatchObject({
+      start: [12, '2026-12-26'],
+      now: { kind: 'season', season: 2, day: '2026-12-26' },
+      next: { kind: 'episode', season: 2, episode: 2 },
+    });
+  });
+
+  it('is forgotten when the memory knows it, when it is old, when the episode is gone', async () => {
+    const { file: prev } = await eve();
+    const known = await build('2026-12-27', after, {
+      prev,
+      cuts: () => [[12, '2026-12-26']],
+    });
+    expect(known.news).toMatchObject({ next: { season: 2, episode: 2 } });
+    expect(known.news).not.toHaveProperty('start');
+    const old = await build('2027-03-01', after, { prev });
+    expect(old.news?.start).toBeUndefined();
+    const gone = await build(
+      '2026-12-27',
+      { ...before, next_episode_to_air: null },
+      { prev },
+    );
+    expect(gone.news?.start).toBeUndefined();
+  });
+});

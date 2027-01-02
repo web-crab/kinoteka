@@ -5,6 +5,7 @@ import { useCards, useTitleCard } from './cards';
 import { cardWith, type Card } from './domain/card';
 import { itemOf } from './domain/catalog';
 import { partNames } from './domain/partNames';
+import { withStart } from './domain/cuts';
 import { comingEpisodes, longDay } from './domain/schedule';
 import type { Item, Kind, Media } from './domain/types';
 import { newsOf, type News } from './follow/news';
@@ -97,12 +98,11 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const { catalog } = useCatalog();
   const today = useToday();
   const { memory, settled: ready } = useMemory();
+  const filed = useFollowFile().file?.titles[itemId];
+  const cuts =
+    media === 'tv' ? withStart(memory?.cuts(id), filed?.start) : undefined;
   // Резать в `select` запроса, а не здесь: иначе «Новые серии» рисовались бы от каждой отметки.
-  const details = useTitleWindow(
-    media,
-    id,
-    media === 'tv' ? memory?.cuts(id) : undefined,
-  );
+  const details = useTitleWindow(media, id, cuts);
   const trouble = troubleOf(details);
   const { data } = details;
   const mine = itemOf(catalog, itemId);
@@ -120,7 +120,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = usePartCards(data?.parts ?? NO_PARTS);
-  const filed = useFollowFile().file?.titles[itemId];
   // Что объявил AniList, знает только файл.
   const news = data
     ? withAnnounced(
