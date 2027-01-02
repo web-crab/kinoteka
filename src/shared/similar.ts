@@ -21,7 +21,7 @@ import type { TitleWindow } from './tmdb/window';
 export function useSimilar(data: TitleWindow): readonly Card[] {
   const { catalog } = useServices();
   const { memory } = useMemory();
-  const five = useHeldAt(memory, () => {
+  const five = useHeldAt(!memory, () => {
     const owned = new Set(catalog.get().catalog.items.map((i) => i.id));
     const pool = similarPool(
       data.recommendations.map(({ item }) => item),

@@ -105,6 +105,26 @@ it('the memory came after the title: the five are chosen again, by its scores', 
   await waitFor(() => expect(shown()).toEqual([1000, 1001, 1002, 1003, 13]));
 });
 
+it('the memory read again, a day later, leaves a saved title in its place', async () => {
+  const { services, wrapper, open } = await setup();
+  const shown = open();
+  const { result } = renderHook(() => useMemory().memory, { wrapper });
+  const before = result.current;
+  const t2 = MATRIX.recommendations.find((r) => r.item.tmdb === 280)!.item;
+  act(() =>
+    services.catalog.change(
+      setStatus(t2, 'later', t2.kind, '2026-12-21T10:00:00.000Z'),
+      'Напотом: Терминатор 2',
+    ),
+  );
+  void services.queryClient.invalidateQueries({ queryKey: ['memory'] });
+  await waitFor(() => expect(result.current).not.toBe(before));
+  expect(shown()).toEqual([
+    [280, 'later'],
+    [550, 'liked'],
+  ]);
+});
+
 /** Советы TMDB по двадцать на страницу, номерами подряд с 1000; у каждого есть кадр. */
 async function setupList(total_pages: number, catalog?: Catalog) {
   const { services, wrapper } = await setup(catalog);
