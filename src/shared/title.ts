@@ -96,7 +96,13 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
   const today = useToday();
-  const details = useTitleWindow(media, id);
+  const { memory, settled: ready } = useMemory();
+  // Резать в `select` запроса, а не здесь: иначе «Новые серии» рисовались бы от каждой отметки.
+  const details = useTitleWindow(
+    media,
+    id,
+    media === 'tv' ? memory?.cuts(id) : undefined,
+  );
   const trouble = troubleOf(details);
   const { data } = details;
   const mine = itemOf(catalog, itemId);
@@ -114,7 +120,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const base = mine ?? kept ?? typed ?? data?.item;
   const card = useTitleCard(base);
   const parts = usePartCards(data?.parts ?? NO_PARTS);
-  const ready = useMemory().settled;
   const filed = useFollowFile().file?.titles[itemId];
   // Что объявил AniList, знает только файл.
   const news = data
