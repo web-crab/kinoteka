@@ -27,6 +27,17 @@ import { FRAMES, type ViewerKind } from './viewerKinds';
 const step = (track: Element) =>
   Number.parseFloat(getComputedStyle(track).width);
 
+/** Открытая миниатюра ленты. */
+const openThumb = (strip: Element | null) =>
+  strip?.querySelector<HTMLElement>('[aria-current]');
+
+/** Ставит миниатюру посередине ленты, пока той есть куда листаться. */
+const toMiddle = (strip: Element, thumb: HTMLElement) =>
+  strip.scrollTo({
+    left: thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2,
+    behavior: 'instant',
+  });
+
 /** Нажали на чёрное вокруг картинки: она вписана в клетку, и поля по краям — тоже её элемент. */
 function onBlack({ target, clientX, clientY }: MouseEvent): boolean {
   if (!(target instanceof HTMLImageElement)) return true;
@@ -188,8 +199,14 @@ function Pictures(props: {
   };
 
   // Первый кадр — сразу, как только кадры есть. Потом открыт тот, на котором остановился палец.
-  // У экрана другая ширина — прокрутка сбита, и браузер сам встаёт на другой кадр: возвращаем.
-  const place = useEffectEvent(() => scrollTo(at));
+  // У экрана другая ширина — прокрутка сбита, и браузер сам встаёт на другой кадр: возвращаем и
+  // его, и ленту, иначе после поворота телефона открытая миниатюра оставалась бы за краем.
+  const place = useEffectEvent(() => {
+    scrollTo(at);
+    const strip = stripRef.current;
+    const thumb = openThumb(strip);
+    if (strip && thumb) toMiddle(strip, thumb);
+  });
   useLayoutEffect(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -223,16 +240,14 @@ function Pictures(props: {
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const line = strip?.firstElementChild;
-    const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
+    const thumb = openThumb(strip);
     if (!strip || !line || !thumb) return;
     // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас, и заменяет
     // его. Снять его надо до прокрутки: сдвинутая вправо, лента листалась бы дальше своего конца.
     const rest = parseFloat(getComputedStyle(line).translate) || 0;
     if (rest) for (const last of line.getAnimations()) last.cancel();
     const before = strip.scrollLeft;
-    const left =
-      thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
-    strip.scrollTo({ left, behavior: 'instant' });
+    toMiddle(strip, thumb);
     const from = strip.scrollLeft - before + rest;
     if (placedRef.current && from) {
       // У тех, кто просил меньше движения, время здесь 0: лента просто на месте.

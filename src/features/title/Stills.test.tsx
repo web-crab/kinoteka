@@ -251,12 +251,20 @@ it('a window of another width keeps the open frame', async () => {
   await within(v).findByText('9 / 19');
   const track = v.querySelector<HTMLElement>('.snap-x')!;
   track.style.width = '400px';
+  const strip = within(v).getByRole('group', { name: 'Все кадры' });
+  Object.defineProperty(strip, 'clientWidth', { value: 400 });
+  Object.defineProperties(thumbOf(v, 9), {
+    offsetLeft: { value: 700 },
+    offsetWidth: { value: 72 },
+  });
   // Браузер сам встаёт на другой кадр и говорит об этом раньше, чем о новой ширине.
   track.scrollLeft = 5 * 400;
   fireEvent.scroll(track);
   resized();
   expect(track.scrollLeft).toBe(8 * 400);
   expect(within(v).getByText('9 / 19')).toBeVisible();
+  // Миниатюра открытого — снова посередине ленты.
+  expect(strip.scrollLeft).toBe(700 + 72 / 2 - 400 / 2);
 });
 
 it.each(['stills', 'trailer', 'poster'])(
