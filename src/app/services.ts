@@ -72,10 +72,6 @@ export interface Services {
    * (App, router.tsx): медленный диск — не дольше секунды.
    */
   restored: Promise<void> | null;
-  /** Выход: кэш запросов и рецензии. */
-  clearCache(): Promise<void>;
-  /** Выход: копия follow.json и её запрос — часть личного каталога, на устройстве не остаются. */
-  forgetFollow(): Promise<void>;
 }
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -103,8 +99,16 @@ export function createServices(
   opts: { storage?: Storage; persist?: boolean } = {},
 ): Services {
   const kv = createKv(backend.kvPrefix, opts.storage);
-  const config = createStore(readCfg(kv.get<unknown>('cfg', null)));
+  const savedCfg = () => readCfg(kv.get<unknown>('cfg', null));
+  const config = createStore(savedCfg());
   persistTo(config, kv, 'cfg');
+  // Вход один на все вкладки: вошли, вышли или сменили ключ в соседней — и здесь тоже.
+  window.addEventListener('storage', (e) => {
+    if (e.key === `${backend.kvPrefix}cfg`) config.set(savedCfg());
+  });
+  // Остатки прежних версий сайта: недавно открытое из поиска и вид списка.
+  kv.remove('recent');
+  kv.remove('view');
 
   const toasts = createStore<ToastMsg | null>(null);
   let toastId = 0;
@@ -140,6 +144,7 @@ export function createServices(
     if (key === remoteKey) return;
     remoteKey = key;
     catalog.setRemote(key === null ? null : backend.github(cfg));
+    if (key === null) forget();
     // При старте — раньше первой отрисовки: каталог не ждёт, пока React нарисует страницу.
     void catalog.refresh();
   };
@@ -192,6 +197,17 @@ export function createServices(
     : inMemoryDisk();
   const reviewsDisk = persist ? idbReviews(backend.kvPrefix) : null;
 
+  /** Вышли, здесь или в соседней вкладке: личное уходит из памяти и с устройства. */
+  function forget() {
+    catalog.reset();
+    // «Отменить» в тосте вернуло бы правку в каталог, которого здесь уже нет.
+    hideToast();
+    if (disk) void disk.clear();
+    else queryClient.clear();
+    void followDisk.drop();
+    void reviewsDisk?.drop();
+  }
+
   return {
     backend,
     kv,
@@ -206,14 +222,5 @@ export function createServices(
     followDisk,
     reviewsDisk,
     restored,
-    async clearCache() {
-      if (disk) await disk.clear();
-      else queryClient.clear();
-      await reviewsDisk?.drop();
-    },
-    async forgetFollow() {
-      queryClient.removeQueries({ queryKey: ['follow'] });
-      await followDisk.drop();
-    },
   };
 }

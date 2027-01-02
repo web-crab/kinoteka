@@ -6,6 +6,7 @@ import { createFakeBackend } from '../backend/fake';
 import { createRealBackend } from '../backend/real';
 import fixture from '../backend/fixtures/catalog.json';
 import type { Cfg } from '../shared/domain/types';
+import { hasKeys } from '../shared/keys';
 import { MemoryStorage } from '../shared/storage/memory';
 import { createServices, TOAST_MS } from './services';
 
@@ -24,6 +25,12 @@ function fakeServices() {
     storage,
     services: createServices(backend, { storage, persist: false }),
   };
+}
+
+/** Соседняя вкладка записала настройки: браузер говорит об этом остальным событием. */
+function inAnotherTab(storage: Storage, next: Cfg) {
+  storage.setItem('kt-dev.cfg', JSON.stringify(next));
+  window.dispatchEvent(new StorageEvent('storage', { key: 'kt-dev.cfg' }));
 }
 
 describe('createServices', () => {
@@ -123,12 +130,51 @@ describe('createServices', () => {
     await services.catalog.idle();
     pull.mockClear();
     services.config.set((c) => ({ ...c, tmdb: '', gh: '' }));
-    services.catalog.reset();
     await services.catalog.refresh();
     expect(pull).not.toHaveBeenCalled();
     services.config.set(cfg);
     await services.catalog.idle();
     expect(pull).toHaveBeenCalled();
+  });
+
+  it('a logout in another tab is a logout here: nothing comes back to the disk', async () => {
+    const { services, storage } = fakeServices();
+    const { catalog, config, queryClient } = services;
+    await catalog.idle();
+    await services.followDisk.write({ sha: 's', checked: 0, text: '{}' });
+    queryClient.setQueryData(['tmdb', 'title', 'movie', 1], 'ok');
+    expect(catalog.get().catalog.items).not.toEqual([]);
+    inAnotherTab(storage, { ...cfg, tmdb: '', gh: '' });
+    expect(hasKeys(config.get())).toBe(false);
+    await catalog.refresh();
+    expect(catalog.get().catalog.items).toEqual([]);
+    expect(JSON.parse(storage.getItem('kt-dev.data')!).items).toEqual([]);
+    expect(
+      queryClient.getQueryData(['tmdb', 'title', 'movie', 1]),
+    ).toBeUndefined();
+    expect(await services.followDisk.read()).toBeUndefined();
+  });
+
+  it('a login in another tab opens this one too', async () => {
+    const { services, storage } = fakeServices();
+    services.config.set({ ...cfg, tmdb: '', gh: '' });
+    inAnotherTab(storage, cfg);
+    await services.catalog.idle();
+    expect(services.catalog.get().catalog.items).not.toEqual([]);
+  });
+
+  it('drops what the older versions of the site left on the device', () => {
+    const storage = new MemoryStorage();
+    storage.setItem('kt.recent', '{"titles":[]}');
+    storage.setItem('kt.view', '{}');
+    storage.setItem('kt.data', '{"items":[],"tags":["a"]}');
+    createServices(
+      createRealBackend({ fetch: vi.fn<typeof globalThis.fetch>() }),
+      { storage, persist: false },
+    );
+    expect(storage.getItem('kt.recent')).toBeNull();
+    expect(storage.getItem('kt.view')).toBeNull();
+    expect(storage.getItem('kt.data')).not.toBeNull();
   });
 
   it('a long toast stays longer: there is more to read', () => {
