@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createStore, useStore } from '../shared/store/store';
 
 /** Что `watchUpdates` нужно от `navigator.serviceWorker`. */
 interface Workers extends EventTarget {
@@ -30,6 +30,7 @@ const BUSY =
  */
 export function watchUpdates(
   onReady: () => void,
+  unsaved: () => boolean,
   workers: Workers | null | undefined = navigator.serviceWorker,
   page: Page = document,
   reload: () => void = () => location.reload(),
@@ -38,8 +39,9 @@ export function watchUpdates(
   let controlled = Boolean(workers.controller);
   let ready = false;
   const renew = () => {
-    if (page.visibilityState === 'hidden' && !page.querySelector(BUSY))
-      reload();
+    if (page.visibilityState !== 'hidden') return;
+    // Правка обычно лежит и на диске, но он её мог не принять: места нет, хранилище закрыто.
+    if (!unsaved() && !page.querySelector(BUSY)) reload();
   };
   const onTakeover = () => {
     if (controlled) {
@@ -68,23 +70,11 @@ export function watchUpdates(
   };
 }
 
-let ready = false;
-const listeners = new Set<() => void>();
-let watching = false;
+const ready = createStore(false);
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  // Наблюдатель один на страницу: его начинает первый, кто спросил, и он не кончается.
-  if (!watching) {
-    watching = true;
-    watchUpdates(() => {
-      ready = true;
-      for (const l of listeners) l();
-    });
-  }
-  return () => void listeners.delete(listener);
-}
+/** Начинает следить, один раз на страницу. `unsaved` — есть правки, которых ещё нет на GitHub. */
+export const followUpdates = (unsaved: () => boolean) =>
+  watchUpdates(() => ready.set(true), unsaved);
 
 /** true — под открытой страницей уже новая версия сайта. */
-export const useUpdateReady = (): boolean =>
-  useSyncExternalStore(subscribe, () => ready);
+export const useUpdateReady = (): boolean => useStore(ready);

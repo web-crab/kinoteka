@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'vitest';
 import { watchUpdates } from './updates';
 
-function page(controlled: boolean) {
+function page(controlled: boolean, unsaved = () => false) {
   const update = vi.fn(async () => {});
   const sw = Object.assign(new EventTarget(), {
     controller: controlled ? {} : null,
@@ -14,7 +14,7 @@ function page(controlled: boolean) {
   });
   const onReady = vi.fn();
   const reload = vi.fn();
-  const stop = watchUpdates(onReady, sw, doc, reload);
+  const stop = watchUpdates(onReady, unsaved, sw, doc, reload);
   const turn = (state: 'visible' | 'hidden') => {
     doc.visibilityState = state;
     doc.dispatchEvent(new Event('visibilitychange'));
@@ -84,8 +84,26 @@ it.each([
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
+it('a hidden page with a change still on its way to GitHub waits for the next time', () => {
+  let unsaved = true;
+  const { takeover, turn, reload } = page(true, () => unsaved);
+  document.body.innerHTML = '';
+  takeover();
+  turn('hidden');
+  expect(reload).not.toHaveBeenCalled();
+  unsaved = false;
+  turn('visible');
+  turn('hidden');
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
 it('without service workers does nothing', () => {
   expect(() =>
-    watchUpdates(() => {}, null, new EventTarget() as Document)(),
+    watchUpdates(
+      () => {},
+      () => false,
+      null,
+      new EventTarget() as Document,
+    )(),
   ).not.toThrow();
 });
