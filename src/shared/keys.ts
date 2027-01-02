@@ -4,6 +4,14 @@ import type { Cfg } from './domain/types';
 import { sleep } from './lib/sleep';
 import { TmdbError } from './tmdb/client';
 
+/**
+ * Вошли ли: ключи приходят вместе, из файла под паролем, и сохранить в настройках можно только оба.
+ * До входа сайт ничего не спрашивает, и следят за этим на границе: страницы — `AuthGate`, их
+ * запросы — `App`, загрузчики маршрутов — `askAhead`, файлы рядом с каталогом — `loadFiles`, каталог
+ * — `createServices`. За ней ключи есть всегда.
+ */
+export const hasKeys = (cfg: Cfg) => cfg.tmdb !== '' && cfg.gh !== '';
+
 /** Дольше ответа не ждём. */
 const SLOW = 8000;
 
@@ -36,11 +44,9 @@ export async function refusedKeys(
 ) {
   const [tmdb, github] = await Promise.all([
     refusal(
-      next.tmdb === now.tmdb
-        ? undefined
-        : backend.tmdb(next)?.trending('movie'),
+      next.tmdb === now.tmdb ? undefined : backend.tmdb(next).trending('movie'),
     ),
-    refusal(next.gh === now.gh ? undefined : backend.github(next)?.pull()),
+    refusal(next.gh === now.gh ? undefined : backend.github(next).pull()),
   ]);
   return {
     tmdb: tmdb || garbled(next.tmdb),

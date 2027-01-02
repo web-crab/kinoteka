@@ -20,10 +20,8 @@ const githubWith = (follow: GithubClient['follow']): GithubClient => ({
   follow: vi.fn(follow),
 });
 
-const fetchFollow = (
-  github: GithubClient | null,
-  disk = inMemoryDisk<SavedText>(),
-) => new QueryClient().fetchQuery(followOptions(github, disk, 'x/y'));
+const fetchFollow = (github: GithubClient, disk = inMemoryDisk<SavedText>()) =>
+  new QueryClient().fetchQuery(followOptions(github, disk, 'x/y'));
 
 const diskWith = async (ago: number, text = JSON.stringify(OLD)) => {
   const disk = inMemoryDisk<SavedText>();
@@ -64,9 +62,5 @@ describe('followOptions', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('without a GitHub token there is nothing to ask', async () => {
-    await expect(fetchFollow(null)).resolves.toMatchObject({ value: null });
   });
 });

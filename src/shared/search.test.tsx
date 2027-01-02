@@ -19,7 +19,7 @@ function setup(ask?: TmdbClient['search']) {
     const real = backend.tmdb.bind(backend);
     vi.spyOn(backend, 'tmdb').mockImplementation((c) => {
       const client = real(c);
-      return client && { ...client, search: ask };
+      return { ...client, search: ask };
     });
     services.queryClient.setDefaultOptions({ queries: { retry: false } });
   }

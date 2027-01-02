@@ -9,12 +9,12 @@ import type { TmdbClient } from './tmdb/client';
 // Откуда берутся данные: TMDB, репозиторий с памятью IMDb и Кинопоиск. Спрашивают здесь только хуки
 // данных в `shared` (`useCards`, `useTitleWindow`, …), экраны — никогда (eslint.config.js).
 
-/** Клиент TMDB по ключу из настроек; null — ключа нет. Для загрузчиков маршрутов. */
-export const tmdbOf = ({ backend, config }: Services): TmdbClient | null =>
+/** Клиент TMDB по ключу из настроек. Для загрузчиков маршрутов. */
+export const tmdbOf = ({ backend, config }: Services): TmdbClient =>
   backend.tmdb({ tmdb: config.get().tmdb, gh: '', repo: '' });
 
 /** Клиент TMDB по нынешнему ключу; пока ключ тот же, тот же и объект. */
-export function useTmdb(): TmdbClient | null {
+export function useTmdb(): TmdbClient {
   const { backend } = useServices();
   const key = useCfg().tmdb;
   // backend.tmdb() читает из настроек только ключ TMDB.
@@ -24,8 +24,8 @@ export function useTmdb(): TmdbClient | null {
   );
 }
 
-/** Репозиторий с данными, где память IMDb; null — нет токена GitHub. Объект тоже один. */
-export function useGithub(): GithubClient | null {
+/** Репозиторий с данными, где память IMDb. Объект тоже один. */
+export function useGithub(): GithubClient {
   const { backend } = useServices();
   const { gh, repo } = useCfg();
   return useMemo(

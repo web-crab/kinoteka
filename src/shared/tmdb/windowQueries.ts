@@ -91,30 +91,24 @@ async function seriesWindow(
  * пользователя 30.12.2026). Что не пришло, спросят при следующем открытии. Сериал, у которого
  * серии впереди, спрашивают снова через день: их дни сдвигаются.
  */
-export function titleOptions(
-  tmdb: TmdbClient | null,
-  media: Media,
-  id: number,
-) {
+export function titleOptions(tmdb: TmdbClient, media: Media, id: number) {
   return queryOptions({
     queryKey: ['tmdb', 'title', media, id],
-    queryFn: tmdb
-      ? async ({ client }): Promise<TitleWindow> => {
-          const raw = await tmdb.details(media, id);
-          const [window, english] = await Promise.all([
-            media === 'movie'
-              ? filmWindow(tmdb, raw)
-              : seriesWindow(client, tmdb, id, raw),
-            raw.overview?.trim()
-              ? undefined
-              : tmdb.english(media, id).catch(() => null),
-          ]);
-          if (english === undefined) return window;
-          return english
-            ? { ...window, overview: (english.overview ?? '').trim() }
-            : { ...window, incomplete: true };
-        }
-      : skipToken,
+    queryFn: async ({ client }): Promise<TitleWindow> => {
+      const raw = await tmdb.details(media, id);
+      const [window, english] = await Promise.all([
+        media === 'movie'
+          ? filmWindow(tmdb, raw)
+          : seriesWindow(client, tmdb, id, raw),
+        raw.overview?.trim()
+          ? undefined
+          : tmdb.english(media, id).catch(() => null),
+      ]);
+      if (english === undefined) return window;
+      return english
+        ? { ...window, overview: (english.overview ?? '').trim() }
+        : { ...window, incomplete: true };
+    },
     staleTime: (query) =>
       query.state.data?.incomplete
         ? 0
@@ -131,19 +125,19 @@ export function titleOptions(
  * всплывает.
  */
 export function seasonOptions(
-  tmdb: TmdbClient | null,
+  tmdb: TmdbClient,
   id: number,
   season: number | null,
 ) {
   return queryOptions<ChosenSeason | null>({
     queryKey: ['tmdb', 'season-window', id, season],
     queryFn:
-      tmdb && season !== null
-        ? async (): Promise<ChosenSeason> => ({
+      season === null
+        ? skipToken
+        : async (): Promise<ChosenSeason> => ({
             ...mapSeasonWindow(await tmdb.season(id, season)),
             n: season,
-          })
-        : skipToken,
+          }),
     initialData: season === null ? null : undefined,
     placeholderData: keepPreviousData,
     staleTime: WEEK,
@@ -151,12 +145,10 @@ export function seasonOptions(
 }
 
 /** Окно человека: разобранный ответ TMDB. */
-export function personOptions(tmdb: TmdbClient | null, id: number) {
+export function personOptions(tmdb: TmdbClient, id: number) {
   return queryOptions({
     queryKey: ['tmdb', 'person', id],
-    queryFn: tmdb
-      ? async () => mapPersonWindow(await tmdb.person(id))
-      : skipToken,
+    queryFn: async () => mapPersonWindow(await tmdb.person(id)),
     staleTime: WEEK,
   });
 }

@@ -23,7 +23,7 @@ async function start() {
   const router = createAppRouter(services);
   const { catalog } = services;
   followUpdates(() => catalog.busy() || catalog.get().unsaved > 0);
-  if (services.config.get().gh !== '') void loadFiles(services);
+  void loadFiles(services);
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App services={services} router={router} />

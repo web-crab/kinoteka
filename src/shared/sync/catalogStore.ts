@@ -31,6 +31,7 @@ export interface CatalogStore {
    * они всё ещё `unsaved`.
    */
   retry(): Promise<void>;
+  /** null — вышли: каталог живёт и на экране входа, но GitHub там не спрашивает. */
   setRemote(remote: GithubClient | null): void;
   /** Пустой каталог, на диске тоже. */
   reset(): void;

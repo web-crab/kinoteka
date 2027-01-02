@@ -26,7 +26,9 @@ import {
   readTop,
 } from '../shared/domain/place';
 import { similarOptions } from '../shared/similar';
+import { hasKeys } from '../shared/keys';
 import { tmdbOf } from '../shared/sources';
+import type { TmdbClient } from '../shared/tmdb/client';
 import { trendingOptions } from '../shared/trending';
 import type { Media } from '../shared/domain/types';
 import { personOptions, titleOptions } from '../shared/tmdb/windowQueries';
@@ -82,9 +84,8 @@ const searchRoute = createRoute({
   validateSearch: readFind,
   // Тренды — с наведения на поле или касания его (`SearchBox`), а не когда страница уже на экране.
   loader: ({ context: { services }, location }) => {
-    const tmdb = tmdbOf(services);
-    if (!tmdb || readFind(location.search).q) return;
-    afterDisk(services, () => {
+    if (readFind(location.search).q) return;
+    askAhead(services, (tmdb) => {
       services.queryClient.query(trendingOptions(tmdb)).catch(ignore);
     });
   },
@@ -133,10 +134,15 @@ function preloadImage(src: string) {
   img.src = src;
 }
 
-/** После копии кэша с диска (`restored`): страницу, которая там есть, заново не спрашивают. */
-function afterDisk(services: Services, load: () => void) {
-  if (services.restored) void services.restored.then(load);
-  else load();
+/**
+ * Запросы загрузчика: после копии кэша с диска (`restored`), страницу, которая там есть, заново не
+ * спрашивают. До входа загрузчики тоже бегут, а спрашивать нечем: войдут — спросит сама страница.
+ */
+function askAhead(services: Services, ask: (tmdb: TmdbClient) => void) {
+  if (!hasKeys(services.config.get())) return;
+  const start = () => ask(tmdbOf(services));
+  if (services.restored) void services.restored.then(start);
+  else start();
 }
 
 /**
@@ -161,9 +167,7 @@ const titleRoute = createRoute({
   remountDeps,
   staticData: { fullScreen: true },
   loader: ({ context: { services }, params: { media, id } }) => {
-    const tmdb = tmdbOf(services);
-    if (!tmdb) return;
-    afterDisk(services, () => {
+    askAhead(services, (tmdb) => {
       services.queryClient
         .query(titleOptions(tmdb, media, id))
         .then(({ backdrop }) => {
@@ -189,9 +193,7 @@ const similarRoute = createRoute({
     visit: location.state.visit,
   }),
   loader: ({ context: { services }, params: { media, id } }) => {
-    const tmdb = tmdbOf(services);
-    if (!tmdb) return;
-    afterDisk(services, () => {
+    askAhead(services, (tmdb) => {
       const { queryClient } = services;
       // Название, части коллекции и первая двадцатка — из ответа окна.
       queryClient
@@ -293,9 +295,7 @@ const personRoute = createRoute({
   staticData: { fullScreen: true },
   validateSearch: readPerson,
   loader: ({ context: { services }, params }) => {
-    const tmdb = tmdbOf(services);
-    if (!tmdb) return;
-    afterDisk(services, () => {
+    askAhead(services, (tmdb) => {
       services.queryClient.query(personOptions(tmdb, params.id)).catch(ignore);
     });
   },

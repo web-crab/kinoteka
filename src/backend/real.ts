@@ -32,15 +32,12 @@ export function createRealBackend(
     mode: 'real',
     kvPrefix: 'kt.',
     github: (cfg) =>
-      cfg.gh
-        ? createGithubClient({
-            token: cfg.gh,
-            repo: cfg.repo || DEFAULT_REPO,
-            fetch: opts.fetch,
-          })
-        : null,
-    tmdb: (cfg) =>
-      cfg.tmdb ? createTmdbClient({ key: cfg.tmdb, fetch: opts.fetch }) : null,
+      createGithubClient({
+        token: cfg.gh,
+        repo: cfg.repo || DEFAULT_REPO,
+        fetch: opts.fetch,
+      }),
+    tmdb: (cfg) => createTmdbClient({ key: cfg.tmdb, fetch: opts.fetch }),
     kinopoisk: (key) =>
       key ? createKinopoiskClient({ key, fetch: opts.fetch }) : null,
     async accessBox() {
@@ -49,11 +46,10 @@ export function createRealBackend(
         // Зависшая сеть — тоже сбой: без срока логотип ждал бы её минутами.
         signal: AbortSignal.timeout(ANSWER_MS),
       });
-      if (r.status === 404) return null;
       if (!r.ok) throw new Error(`access.json: ошибка ${r.status}`);
-      // Вместо файла страница — файла нет.
-      const box: unknown = await r.json().catch(() => null);
-      return isSealedBox(box) ? box : null;
+      const box: unknown = await r.json();
+      if (!isSealedBox(box)) throw new Error('access.json: не файл входа');
+      return box;
     },
     imageUrl: (path, size) => `https://image.tmdb.org/t/p/${size}${path}`,
   };

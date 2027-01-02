@@ -124,15 +124,17 @@ describe('TMDB queries', () => {
       .getQueryCache()
       .find({ queryKey: ['tmdb', 'title', 'tv', 100088] })!;
     expect(query.isStaleByTime(DAY - 1000)).toBe(false);
-    const { staleTime } = titleOptions(null, 'tv', 100088);
+    const tmdb = services.backend.tmdb(services.config.get());
+    const { staleTime } = titleOptions(tmdb, 'tv', 100088);
     expect(typeof staleTime === 'function' && staleTime(query as never)).toBe(
       DAY,
     );
   });
 
   it('a series between seasons is asked again in a day, a finished one and an old film in a week', () => {
+    const tmdb = createTestServices().backend.tmdb(TEST_CFG);
     const staleTime = (media: 'movie' | 'tv', dates: Dates) => {
-      const stale = titleOptions(null, media, 1).staleTime;
+      const stale = titleOptions(tmdb, media, 1).staleTime;
       const query = { state: { data: { season: null, dates } } };
       return typeof stale === 'function' && stale(query as never);
     };

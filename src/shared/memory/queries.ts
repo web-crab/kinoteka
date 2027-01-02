@@ -41,14 +41,13 @@ function parse(text: string): unknown {
  * следующего чтения. Первый раз, без копии, ждём файл; GitHub не ответил — памяти нет.
  */
 export function memoryOptions(
-  github: GithubClient | null,
+  github: GithubClient,
   disk: FileDisk<SavedMemory>,
   repo: string,
 ) {
   return queryOptions({
-    queryKey: ['memory', github ? repo : ''],
+    queryKey: ['memory', repo],
     queryFn: async (): Promise<Memory | null> => {
-      if (!github) return null;
       const saved = await disk.read();
       if (saved) {
         if (Date.now() - saved.checked >= DAY) {

@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import { ServicesProvider } from '../app/context';
+import type { Services } from '../app/services';
 import { createTestServices } from '../test/renderApp';
 import { fix, setFollow, setStatus } from './domain/catalog';
-import type { Cfg, Item } from './domain/types';
+import type { Item } from './domain/types';
 import type { MemoryFile } from './memory/memory';
 import { TmdbError, type TmdbClient } from './tmdb/client';
 import { useSeason, useTitle } from './title';
@@ -14,11 +15,11 @@ import { useSeason, useTitle } from './title';
 // Что с этим делает экран — в TitlePage.test.tsx (список, 404), «Похожие» — в
 // similar.test.tsx. Здесь — откуда окно берёт данные.
 
-function setup(cfg: Partial<Cfg> = {}, matrix = true) {
+function setup({ matrix = true } = {}) {
   const catalog = fix(structuredClone(fixture));
   if (!matrix)
     catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
-  const { services } = createTestServices({ cfg, catalog });
+  const { services } = createTestServices({ catalog });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
@@ -28,6 +29,12 @@ function setup(cfg: Partial<Cfg> = {}, matrix = true) {
   );
   return { services, wrapper };
 }
+
+/** TMDB молчит: о фильме говорят только каталог, память и «Ждётся». */
+const neverAnswers = ({ backend, config }: Services) =>
+  vi
+    .spyOn(backend.tmdb(config.get()), 'details')
+    .mockReturnValue(new Promise(() => {}));
 
 const PASSED: Item = {
   id: 'movie:603',
@@ -76,7 +83,7 @@ it('a part still ahead names its day instead of the year, and drops the name of 
 });
 
 it("a title not saved: the card's record at once, and it stays when TMDB's answer comes", async () => {
-  const { wrapper } = setup({}, false);
+  const { wrapper } = setup({ matrix: false });
   const { result } = renderHook(() => useTitle('movie', 603, PASSED), {
     wrapper,
   });
@@ -89,7 +96,7 @@ it("a title not saved: the card's record at once, and it stays when TMDB's answe
 });
 
 it("a top's card gives IMDb's type: once TMDB answers, the record takes TMDB's, to be saved with it", async () => {
-  const { wrapper } = setup({}, false);
+  const { wrapper } = setup({ matrix: false });
   // У записи из топа — тип её топа, по жанрам IMDb; по жанрам TMDB «Матрица» — фильм.
   const fromTop: Item = { ...PASSED, kind: 'cartoon' };
   const { result } = renderHook(() => useTitle('movie', 603, fromTop), {
@@ -102,7 +109,7 @@ it("a top's card gives IMDb's type: once TMDB answers, the record takes TMDB's, 
 });
 
 it("without a record from the card: nothing until TMDB's answer, then its record", async () => {
-  const { wrapper } = setup({}, false);
+  const { wrapper } = setup({ matrix: false });
   const { result } = renderHook(() => useTitle('movie', 603), { wrapper });
   expect(result.current.base).toBeUndefined();
   expect(result.current.card).toBeNull();
@@ -118,7 +125,7 @@ it('an unknown title: TMDB has none such', async () => {
 });
 
 it('asked again after a failure: the trouble stays till the answer comes', async () => {
-  const { services, wrapper } = setup({}, false);
+  const { services, wrapper } = setup({ matrix: false });
   const tmdb = services.backend.tmdb(services.config.get())!;
   const answer = await tmdb.details('movie', 603);
   const details = vi
@@ -208,7 +215,6 @@ function seasons() {
   const real = backend.tmdb.bind(backend);
   backend.tmdb = (cfg) => {
     const tmdb = real(cfg);
-    if (!tmdb) return tmdb;
     const client: TmdbClient = {
       ...tmdb,
       season: (id, n) => {
@@ -319,23 +325,21 @@ it('a running series with nothing announced can be followed; a closed one cannot
   const real = services.backend.tmdb.bind(services.backend);
   services.backend.tmdb = (cfg) => {
     const tmdb = real(cfg);
-    return (
-      tmdb && {
-        ...tmdb,
-        details: async (media, id) => ({
-          ...(await tmdb.details(media, id)),
-          status,
-          next_episode_to_air: null,
-          last_episode_to_air: {
-            air_date: '2020-01-01',
-            season_number: 1,
-            episode_number: 8,
-          },
-          seasons: [{ season_number: 1, air_date: '2019-11-01' }],
-          videos: { results: [] },
-        }),
-      }
-    );
+    return {
+      ...tmdb,
+      details: async (media, id) => ({
+        ...(await tmdb.details(media, id)),
+        status,
+        next_episode_to_air: null,
+        last_episode_to_air: {
+          air_date: '2020-01-01',
+          season_number: 1,
+          episode_number: 8,
+        },
+        seasons: [{ season_number: 1, air_date: '2019-11-01' }],
+        videos: { results: [] },
+      }),
+    };
   };
   const running = renderHook(() => useTitle('tv', 100088), { wrapper });
   expect(running.result.current.switchable).toBe(false);
@@ -362,11 +366,7 @@ it('a finished series of «Топчик» has no switch before TMDB answers: the
       'Топчик',
     ),
   );
-  const real = services.backend.tmdb.bind(services.backend);
-  services.backend.tmdb = (cfg) => {
-    const tmdb = real(cfg);
-    return tmdb && { ...tmdb, details: () => new Promise<never>(() => {}) };
-  };
+  neverAnswers(services);
   const { result } = renderHook(() => useTitle('tv', 1399), { wrapper });
   await waitFor(() =>
     expect(result.current.card?.facts.ended).toEqual(expect.any(Number)),
@@ -377,7 +377,8 @@ it('a finished series of «Топчик» has no switch before TMDB answers: the
 });
 
 it('a cancelled series IMDb still counts as running has no switch before TMDB answers: the file knows', async () => {
-  const { wrapper, services } = setup({ tmdb: '' });
+  const { wrapper, services } = setup();
+  neverAnswers(services);
   const github = services.backend.github(services.config.get())!;
   const memory = JSON.parse((await github.imdb())!.text!) as MemoryFile;
   // Без года конца IMDb считает идущими всех.
@@ -415,7 +416,8 @@ it('a cancelled series IMDb still counts as running has no switch before TMDB an
 });
 
 it('TMDB does not answer: the page tells the news of the file, which it marks as seen', async () => {
-  const { wrapper, services } = setup({ tmdb: '' });
+  const { wrapper, services } = setup();
+  neverAnswers(services);
   const news = { now: { kind: 'season', season: 3, day: '2099-01-01' } };
   vi.spyOn(
     services.backend.github(services.config.get())!,

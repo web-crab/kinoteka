@@ -234,8 +234,8 @@ export function useTrailer(media: Media, id: number): string | null {
 /**
  * Тип, с которым карточка сохраняет фильм: у записи каталога — её, у новой — тип TMDB, откуда бы
  * ни сохраняли (21.12). У карточки топа он от IMDb (`imdbKind`), поэтому спрашивается окно фильма — из кэша, если его
- * уже загрузили наведение или фокус (тогда и окно откроется сразу). Без TMDB или при его
- * ошибке — тип карточки.
+ * уже загрузили наведение или фокус (тогда и окно откроется сразу). Не ответил TMDB — тип
+ * карточки.
  */
 export function useSavedKind(): (card: Card) => Promise<Kind> {
   const client = useQueryClient();
@@ -244,7 +244,7 @@ export function useSavedKind(): (card: Card) => Promise<Kind> {
   return async ({ item, imdbKind }) => {
     const mine = itemOf(services.catalog.get().catalog, item.id);
     if (mine) return mine.kind;
-    if (!imdbKind || !tmdb) return item.kind;
+    if (!imdbKind) return item.kind;
     try {
       const answer = await client.fetchQuery(
         titleOptions(tmdb, item.media, item.tmdb),

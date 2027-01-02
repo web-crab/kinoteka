@@ -1,7 +1,6 @@
 import {
   infiniteQueryOptions,
   keepPreviousData,
-  skipToken,
   useInfiniteQuery,
   useQueryClient,
   type InfiniteData,
@@ -40,27 +39,25 @@ const continues = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
 
 const NOBODY: readonly PersonRef[] = [];
 
-function searchOptions(tmdb: TmdbClient | null, q: string) {
+function searchOptions(tmdb: TmdbClient, q: string) {
   return infiniteQueryOptions({
     queryKey: ['tmdb', 'search', q],
-    queryFn: tmdb
-      ? async ({ pageParam: page }): Promise<Page> => {
-          // Год в конце: сначала вышедшее в тот год, потом весь запрос — год может быть частью
-          // названия («Чудо-женщина 1984»).
-          const split = splitYear(q);
-          const [whole, ofYear] = await Promise.all([
-            tmdb.search(q, { page }),
-            split && page === 1
-              ? tmdb.search(split.text, { year: split.year })
-              : null,
-          ]);
-          return {
-            ...whole,
-            q,
-            results: [...(ofYear?.results ?? []), ...whole.results],
-          };
-        }
-      : skipToken,
+    queryFn: async ({ pageParam: page }): Promise<Page> => {
+      // Год в конце: сначала вышедшее в тот год, потом весь запрос — год может быть частью
+      // названия («Чудо-женщина 1984»).
+      const split = splitYear(q);
+      const [whole, ofYear] = await Promise.all([
+        tmdb.search(q, { page }),
+        split && page === 1
+          ? tmdb.search(split.text, { year: split.year })
+          : null,
+      ]);
+      return {
+        ...whole,
+        q,
+        results: [...(ofYear?.results ?? []), ...whole.results],
+      };
+    },
     initialPageParam: 1,
     getNextPageParam: (last, _all, page) =>
       page < (last.total_pages ?? 1) ? page + 1 : undefined,
@@ -114,7 +111,7 @@ export function useSearch(q: string, kd: KindFilter): Search {
   const client = useQueryClient();
   const query = q.trim();
   const known =
-    client.getQueryData(searchOptions(null, query).queryKey) !== undefined;
+    client.getQueryData(searchOptions(tmdb, query).queryKey) !== undefined;
   const waited = useDebounced(query, 350);
   const asked = known ? query : waited;
   const {
@@ -127,10 +124,11 @@ export function useSearch(q: string, kd: KindFilter): Search {
     fetchNextPage,
     refetch,
   } = useInfiniteQuery({
-    ...searchOptions(asked.length >= 2 ? tmdb : null, asked),
+    ...searchOptions(tmdb, asked),
+    enabled: asked.length >= 2,
     placeholderData: keepPreviousData,
   });
-  const asks = tmdb !== null && query.length >= 2;
+  const asks = query.length >= 2;
   const fresh = asks && last?.q === query;
   // Упавший первый запрос на повторе начинается с чистого листа; что он падал, помнит счёт ошибок.
   const failed =

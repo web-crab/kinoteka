@@ -10,6 +10,8 @@ import { Header } from '../features/catalog/Header';
 import { PersonPage } from '../features/person/PersonPage';
 import { SimilarPage } from '../features/title/SimilarPage';
 import { pathOf, renames, unfolds } from '../shared/domain/place';
+import { hasKeys } from '../shared/keys';
+import { useStore } from '../shared/store/store';
 import { ToastViewport } from '../shared/ui/ToastViewport';
 import { ServicesProvider } from './context';
 import { Kept } from './Kept';
@@ -76,10 +78,12 @@ export function Shell() {
 
 export function App(props: { services: Services; router: AppRouter }) {
   const restoring = useRestoring(props.services.restored);
+  // До входа запросы стоят, как и до копии с диска: настройки и заставка на экране, а спрашивать нечем.
+  const signedIn = hasKeys(useStore(props.services.config));
   return (
     <ServicesProvider services={props.services}>
       <QueryClientProvider client={props.services.queryClient}>
-        <IsRestoringProvider value={restoring}>
+        <IsRestoringProvider value={restoring || !signedIn}>
           <RouterProvider router={props.router} />
         </IsRestoringProvider>
       </QueryClientProvider>

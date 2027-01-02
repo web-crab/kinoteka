@@ -1,16 +1,20 @@
 import { sleep } from '../shared/lib/sleep';
 import { followOptions } from '../shared/follow/queries';
+import { hasKeys } from '../shared/keys';
 import { memoryOptions } from '../shared/memory/queries';
 import type { CatalogStore } from '../shared/sync/catalogStore';
 import type { Services } from './services';
 
 /**
  * Файлы рядом с каталогом: память IMDb для карточек и новости «Ждётся». Зовут и до первой
- * отрисовки (main.tsx), чтобы они читались, пока страница рисуется: запросы те же.
+ * отрисовки (main.tsx), чтобы они читались, пока страница рисуется: запросы те же. До входа
+ * спрашивать нечем.
  */
 export async function loadFiles(services: Services): Promise<void> {
   const { backend, config, memoryDisk, followDisk, queryClient } = services;
-  const { gh, repo } = config.get();
+  const cfg = config.get();
+  if (!hasKeys(cfg)) return;
+  const { gh, repo } = cfg;
   // Тот же клиент и ключи, что у карточек (useMemory, useFollowFile, useGithub).
   const github = backend.github({ tmdb: '', gh, repo });
   await Promise.all([
@@ -20,7 +24,7 @@ export async function loadFiles(services: Services): Promise<void> {
 }
 
 /**
- * Каталог пришёл с GitHub или уже не придёт: нет сети или токена. Правка, которую не успели
+ * Каталог пришёл с GitHub или уже не придёт: нет сети или не вошли. Правка, которую не успели
  * отправить в прошлый раз, уходит следом, её не ждут.
  */
 async function catalogCame(catalog: CatalogStore): Promise<void> {
