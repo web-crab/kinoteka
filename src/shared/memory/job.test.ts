@@ -1,6 +1,12 @@
 import { expect, test, vi } from 'vitest';
 import type { Title } from './build';
-import { askWikidata, buildMemoryFile, fillTop, findOnTmdb } from './job';
+import {
+  askWikidata,
+  buildMemoryFile,
+  fillTop,
+  findCuts,
+  findOnTmdb,
+} from './job';
 import { readMemory, type TopEntry } from './memory';
 
 const answer = (body: unknown, status = 200) =>
@@ -184,4 +190,30 @@ test('the file the script writes is the memory the site reads, by TMDB id', () =
   ]);
   expect(memory.tops.film[0]!.id).toBe('movie:278');
   expect(memory.tops.all.map((i) => i.id)).toEqual(['movie:278']);
+});
+
+test('borders of merged seasons by TMDB days; who did not answer keeps last month’s', async () => {
+  const days = ['2024-06-22', '2024-06-29', '2025-07-19'];
+  const body = (own: number) => ({
+    seasons: Array.from({ length: own + 1 }, (_, n) => ({ season_number: n })),
+    'season/1': {
+      episodes: days.map((air_date, i) => ({
+        air_date,
+        episode_number: i + 1,
+      })),
+    },
+  });
+  const send: typeof fetch = async (url) => {
+    const id = new URL(String(url)).pathname.split('/').at(-1);
+    return id === '3' ? answer({}, 500) : answer(body(id === '2' ? 2 : 1));
+  };
+  const links = new Map(
+    [1, 2, 3].map((n) => [n * 10, { media: 'tv' as const, tmdb: n }]),
+  );
+  const counts = new Map([10, 20, 30, 40].map((n) => [n, [2, 1]]));
+  const last = { 3: [[5, '2020-01-01']] } as const;
+  expect(await findCuts(counts, links, 'k', send, last)).toEqual({
+    cuts: { 1: [[2, '2025-07-19']], 3: [[5, '2020-01-01']] },
+    failed: 1,
+  });
 });

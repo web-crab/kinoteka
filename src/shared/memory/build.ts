@@ -98,6 +98,31 @@ export function tallyEpisodes(
 }
 
 /**
+ * Серии по сезонам, с первого подряд, у сериалов, где сезонов больше одного: по ним режут
+ * «один сезон» TMDB (`cutsOf`). В счёт идут все серии, и без оценки: иначе граница съехала бы.
+ */
+export function tallySeasons(series: ReadonlySet<number>) {
+  const tally = new Map<number, number[]>();
+  return {
+    add([, parent, season]: readonly [number, number, number]) {
+      if (!season || !series.has(parent)) return;
+      let counts = tally.get(parent);
+      if (!counts) tally.set(parent, (counts = []));
+      counts[season - 1] = (counts[season - 1] ?? 0) + 1;
+    },
+    counts(): Map<number, number[]> {
+      return new Map(
+        [...tally].flatMap(([id, counts]) => {
+          const gap = counts.findIndex((n) => !n);
+          const row = gap < 0 ? counts : counts.slice(0, gap);
+          return row.length > 1 ? [[id, row]] : [];
+        }),
+      );
+    },
+  };
+}
+
+/**
  * Год конца сериала, как его показывает карточка («2008–2013»); null — ещё идёт.
  * Мини-сериал, у которого IMDb не указал конец, кончился в год начала.
  */

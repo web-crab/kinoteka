@@ -8,8 +8,9 @@
 //
 // --links: связи IMDb → TMDB, которые хранятся между месяцами (читаются и пишутся обратно).
 // Первый запуск спрашивает TMDB обо всех названиях с оценкой, их около 210 тысяч, это часа
-// полтора, и о людях с наградами, их 12 тысяч; через месяц — только о новых. --no-tmdb: связей не спрашивает, топы — с
-// английскими названиями IMDb и без номеров TMDB: посмотреть на них на настоящих данных без
+// полтора, и о людях с наградами, их 12 тысяч; через месяц — только о новых и о
+// мультсериалах, где сезонов больше одного (`findCuts`). --no-tmdb: связей не спрашивает, топы —
+// с английскими названиями IMDb и без номеров TMDB: посмотреть на них на настоящих данных без
 // ключа TMDB. --from: наборы из папки, а не с datasets.imdbws.com.
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -27,6 +28,7 @@ import {
   readEpisode,
   readRatings,
   tallyEpisodes,
+  tallySeasons,
   topCandidates,
   topOfAll,
   type Title,
@@ -48,6 +50,7 @@ import {
 import {
   buildMemoryFile,
   fillTop,
+  findCuts,
   findOnTmdb,
 } from '../src/shared/memory/job.ts';
 import { gatherOscars } from '../src/shared/memory/oscars.ts';
@@ -118,6 +121,7 @@ const known = unpackEmmys(
   existsSync(emmysPath) ? JSON.parse(await readFile(emmysPath, 'utf8')) : null,
 );
 let shows = known;
+let emmysFailed = false;
 try {
   shows = await gatherEmmys(known, new Date().getUTCFullYear(), fetch);
   if (shows.size) {
@@ -125,6 +129,7 @@ try {
   }
   console.log(`«Эмми»: ${shows.size} сериалов и передач, ${took()}`);
 } catch (e) {
+  emmysFailed = true;
   console.log(`«Эмми»: не вышло (${String(e)}), остаётся прошлый месяц`);
 }
 const names = nameIndex(shows.values());
@@ -148,12 +153,21 @@ const series = new Set(
     .map((t) => t.imdb),
 );
 const tally = tallyEpisodes(series, (e) => rated.has(e));
+const bySeason = tallySeasons(
+  new Set(
+    titles
+      .filter((t) => t.genres.includes('Animation') && t.votes >= MIN_VOTES)
+      .map((t) => t.imdb),
+  ),
+);
 if (from && !existsSync(join(from, 'title.episode.tsv.gz'))) {
   console.log('title.episode: нет в папке, сезонов не будет');
 } else {
   for await (const line of lines('title.episode.tsv.gz')) {
     const e = readEpisode(line);
-    if (e) tally.add(e);
+    if (!e) continue;
+    tally.add(e);
+    bySeason.add(e);
   }
 }
 const episodes = tally.counts();
@@ -329,6 +343,14 @@ if (!noTmdb) {
 const last = (
   existsSync(out) ? JSON.parse(await readFile(out, 'utf8')) : {}
 ) as Partial<MemoryFile>;
+
+// Аниме, у которого TMDB слил сезоны в один: где его резать.
+const seasons = noTmdb
+  ? { cuts: last.cuts, failed: 0 }
+  : await findCuts(bySeason.counts(), links, key, fetch, last.cuts);
+console.log(
+  `Сезоны слиты у ${Object.keys(seasons.cuts ?? {}).length} мультсериалов, TMDB не ответил о ${seasons.failed}, ${took()}`,
+);
 const file = buildMemoryFile({
   date: new Date().toISOString().slice(0, 10),
   titles,
@@ -340,6 +362,7 @@ const file = buildMemoryFile({
     emmys.entries.length ? packPrizes(ofPeople, links, people) : null,
     last.emmys,
   ),
+  cuts: seasons.cuts,
   tops,
 });
 const text = JSON.stringify(file);
@@ -348,3 +371,14 @@ const count = (p: { ids: string }) => (p.ids ? p.ids.split(',').length : 0);
 console.log(
   `\n${out}: ${count(file.titles.movie)} фильмов, ${count(file.titles.tv)} сериалов, ${Math.round(text.length / 1024)} КБ, ${took()}`,
 );
+// Премия с прошлого месяца: источник не ответил или поменял вид (`keepPrizes`). Файл записан, задача
+// его закоммитит; упавшую задачу GitHub показывает красной и пишет письмо.
+const stale = [
+  file.oscars === last.oscars && '«Оскары»',
+  file.globes === last.globes && '«Глобусы»',
+  (emmysFailed || file.emmys === last.emmys) && '«Эмми»',
+].filter(Boolean);
+if (stale.length) {
+  console.log(`::error::Остались с прошлого месяца: ${stale.join(', ')}`);
+  process.exitCode = 1;
+}

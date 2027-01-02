@@ -54,6 +54,11 @@ describe('the day of an episode', () => {
     expect(nearDay('2026-12-24', '2026-12-22')).toBe('24 декабря');
     expect(nearDay('2026-12-20', '2026-12-22')).toBe('20 декабря');
   });
+  it('no day yet: the month or the year, never a word', () => {
+    expect(nearDay('2027-10', '2027-09-30')).toBe('октябрь 2027');
+    expect(nearDay('2027', '2026-12-31')).toBe('2027');
+    expect(nearDay('', '2026-12-31')).toBe('');
+  });
   it('how soon', () => {
     expect(inDays('2026-12-22', '2026-12-22')).toBe('сегодня');
     expect(inDays('2026-12-23', '2026-12-22')).toBe('завтра');

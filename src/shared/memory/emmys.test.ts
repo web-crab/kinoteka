@@ -288,3 +288,10 @@ test('without the file every show of the site is asked, with it the nominees of 
     `${base}/shows/mash`,
   );
 });
+
+test('a site of another shape is a failure, not «no new nominees»', async () => {
+  const send: typeof fetch = async () => new Response('<main>New look</main>');
+  await expect(
+    gatherEmmys(new Map(), 2026, send, async () => {}),
+  ).rejects.toThrow('Телеакадемия');
+});

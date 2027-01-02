@@ -1,10 +1,12 @@
 // Разговоры задачи сборки с TMDB и Wikidata через переданный ей fetch: тесты дают свой, в
 // настоящую сеть не ходят. Node выполняет этот файл как есть: пути с «.ts», из сайта только
 // типы.
+import { cutsOf, type Cut } from '../domain/cuts.ts';
 import type { Media } from '../domain/types.ts';
+import type { TmdbDetails, TmdbSeason } from '../tmdb/types.ts';
 import { endedOf, remembered, type Title } from './build.ts';
 import { imdbId, packTitles, type TitleRow } from './codec.ts';
-import { tmdbFind, type Links } from './links.ts';
+import { linkAll, TMDB, tmdbFind, tmdbGet, type Links } from './links.ts';
 import type { PrizesFile } from './globes.ts';
 import type { MemoryFile, TopEntry } from './memory.ts';
 
@@ -45,6 +47,56 @@ export async function findOnTmdb(
     year: (found.release_date || found.first_air_date || '').slice(0, 4),
     poster: found.poster_path || '',
   };
+}
+
+/** Границы сезонов сериала, у которого TMDB завёл всего один; [] — резать нечего. */
+async function askCuts(
+  tmdb: number,
+  counts: readonly number[],
+  key: string,
+  send: typeof fetch,
+): Promise<Cut[]> {
+  const url = new URL(`${TMDB}/tv/${tmdb}`);
+  url.searchParams.set('append_to_response', 'season/1');
+  const r = await tmdbGet(url, key, send);
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error(`TMDB tv ${tmdb}: ${r.status}`);
+  const body = (await r.json()) as TmdbDetails & { 'season/1'?: TmdbSeason };
+  const own = body.seasons?.filter((s) => s.season_number > 0) ?? [];
+  const episodes = body['season/1']?.episodes ?? [];
+  const inOrder = episodes.every((e, i) => e.episode_number === i + 1);
+  if (own.length !== 1 || !inOrder) return [];
+  return cutsOf(
+    counts,
+    episodes.map((e) => e.air_date || null),
+  );
+}
+
+/**
+ * Границы сезонов мультсериалов по номеру TMDB. На кого он не ответил, у того остаются
+ * границы прошлого месяца.
+ */
+export async function findCuts(
+  seasons: ReadonlyMap<number, readonly number[]>,
+  links: Links,
+  key: string,
+  send: typeof fetch,
+  last: MemoryFile['cuts'] = {},
+): Promise<{ cuts: NonNullable<MemoryFile['cuts']>; failed: number }> {
+  const series = [...seasons].flatMap(([imdb, counts]) => {
+    const link = links.get(imdb);
+    return link?.media === 'tv' ? [{ imdb, tmdb: link.tmdb, counts }] : [];
+  });
+  const found = new Map<number, Cut[]>();
+  const { failed } = await linkAll(series, found, (s) =>
+    askCuts(s.tmdb, s.counts, key, send),
+  );
+  const cuts: NonNullable<MemoryFile['cuts']> = {};
+  for (const { imdb, tmdb } of series) {
+    const mine = found.get(imdb) ?? last[tmdb];
+    if (mine?.length) cuts[tmdb] = mine;
+  }
+  return { cuts, failed };
 }
 
 const AT_ONCE = 8;
@@ -97,6 +149,7 @@ export function buildMemoryFile(parts: {
   oscars?: PrizesFile;
   globes?: PrizesFile;
   emmys?: PrizesFile;
+  cuts?: MemoryFile['cuts'];
   tops: MemoryFile['tops'];
 }): MemoryFile {
   const rows: Record<Media, Map<number, TitleRow>> = {
@@ -134,6 +187,7 @@ export function buildMemoryFile(parts: {
     ...(parts.oscars && { oscars: parts.oscars }),
     ...(parts.globes && { globes: parts.globes }),
     ...(parts.emmys && { emmys: parts.emmys }),
+    ...(parts.cuts && { cuts: parts.cuts }),
     tops: parts.tops,
   };
 }

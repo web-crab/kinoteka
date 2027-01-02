@@ -124,3 +124,32 @@ describe('aheadText', () => {
     expect(aheadText(now('digital'), TODAY)).toBe('');
   });
 });
+
+describe('announced by AniList', () => {
+  it.each([
+    [
+      { kind: 'season', season: 3, when: '2027-10' },
+      '3 сезон',
+      'Октябрь 2027',
+      '3 сезон — октябрь 2027',
+    ],
+    [{ kind: 'movie', when: '2027' }, 'Фильм', '2027', 'Фильм — 2027'],
+    [
+      { kind: 'sequel', when: '2027-04-04' },
+      'Продолжение',
+      '4 апреля',
+      'Продолжение — 4 апреля',
+    ],
+    [{ kind: 'sequel', when: '' }, 'Продолжение', '', 'Объявлено продолжение'],
+    [{ kind: 'movie', when: '' }, 'Фильм', '', 'Объявлен фильм'],
+    [
+      { kind: 'season', season: 1, when: '2027-10' },
+      'Премьера',
+      'Октябрь 2027',
+      'Премьера — октябрь 2027',
+    ],
+  ] as const)('%o', (later, line, day, ahead) => {
+    expect(newsText({ later }, false, TODAY)).toEqual({ badge: '', line, day });
+    expect(aheadText({ later }, TODAY)).toBe(ahead);
+  });
+});

@@ -156,6 +156,33 @@ it('a running series: the episodes ahead today; an ended one has none', async ()
   expect(ended.result.current.coming).toEqual([]);
 });
 
+it('a new season of a merged series: the file knows where it starts', async () => {
+  const { wrapper, services } = setup();
+  const cfg = services.config.get();
+  const tmdb = services.backend.tmdb(cfg)!;
+  const raw = await tmdb.details('tv', 100088);
+  const one = <T extends object>(ep: T) => ({ ...ep, season_number: 1 });
+  vi.spyOn(tmdb, 'details').mockResolvedValue({
+    ...raw,
+    seasons: [{ season_number: 1, air_date: '2023-01-15' }],
+    last_episode_to_air: one(raw.last_episode_to_air!),
+    next_episode_to_air: one(raw.next_episode_to_air!),
+  });
+  const start = [4, raw.next_episode_to_air!.air_date];
+  vi.spyOn(services.backend.github(cfg)!, 'follow').mockResolvedValue({
+    sha: 's',
+    text: JSON.stringify({ v: 1, titles: { 'tv:100088': { start } } }),
+  });
+  const { result } = renderHook(() => useTitle('tv', 100088), { wrapper });
+  await waitFor(() =>
+    expect(result.current.news.next).toMatchObject({
+      kind: 'season',
+      season: 2,
+    }),
+  );
+  expect(result.current.coming[0]).toMatchObject({ season: 2, episode: 1 });
+});
+
 // Страницу открыли с вечера: «завтра» стояло на ней и утром.
 it('a page left open overnight counts the days from the new one', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });

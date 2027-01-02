@@ -1,6 +1,7 @@
 // Слова новостей: две строки под названием карточки, плашка слайда и строки «Следить».
 // Единственное место, где они пишутся.
 import { inDays, longDay, nearDay } from '../domain/schedule';
+import { capital } from '../domain/titleMeta';
 import type { Later, News, Next, Now, NowKind } from './news';
 
 export interface CardNews {
@@ -73,11 +74,22 @@ const AHEAD: Record<Next['kind'], (next: Next) => string> = {
   digital: () => 'В сети',
 };
 
-/** Первый сезон не «объявлен»: ждут сам сериал. */
-const laterLine = ({ kind, season = 0 }: Later): string =>
-  kind === 'season' && season > 1
-    ? `Объявлен ${season} сезон`
-    : 'Дата выхода неизвестна';
+/** Объявленное; '' — это сам фильм или сериал: его ждут целиком. */
+function laterWhat({ kind, season = 0 }: Later): string {
+  if (kind === 'sequel') return 'Продолжение';
+  if (kind === 'movie') return 'Фильм';
+  return season > 1 ? `${season} сезон` : '';
+}
+
+function laterLine(later: Later, today: string): string {
+  const what = laterWhat(later);
+  const { kind, when } = later;
+  if (when) return `${what || 'Премьера'} — ${longDay(when, today)}`;
+  if (!what) return 'Дата выхода неизвестна';
+  return kind === 'sequel'
+    ? 'Объявлено продолжение'
+    : `Объявлен ${kind === 'movie' ? 'фильм' : what}`;
+}
 
 /**
  * Новость карточки. `fresh` — событие ещё не видели: оно первое, с плашкой; иначе ближайшее
@@ -88,9 +100,12 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
   const badge = fresh && now ? BADGES[now.kind] : '';
   const event = (badge && now) || next;
   if (!event && later) {
-    // Первый сезон не «1 сезон»: ждут сам сериал.
-    const { season = 0 } = later;
-    return { badge, line: season > 1 ? `${season} сезон` : 'Анонс', day: '' };
+    const { when = '' } = later;
+    return {
+      badge,
+      line: laterWhat(later) || (when ? 'Премьера' : 'Анонс'),
+      day: capital(nearDay(when, today)),
+    };
   }
   const shown = event ?? now;
   if (!shown) return { badge, line: '', day: '' };
@@ -98,11 +113,11 @@ export function newsText(news: News, fresh: boolean, today: string): CardNews {
 }
 
 /**
- * Строка «что дальше» в шапке окна: что впереди, с какого дня и через сколько. Без даты —
- * «объявлен»; впереди ничего — ''.
+ * Строка «что дальше» в шапке окна: что впереди, с какого дня и через сколько. Только месяц или
+ * год — они и стоят, без срока — «объявлен»; впереди ничего — ''.
  */
 export function aheadText({ next, later }: News, today: string): string {
-  if (!next) return later ? laterLine(later) : '';
+  if (!next) return later ? laterLine(later, today) : '';
   const from = next.kind === 'season' ? 'с ' : '';
   const what = `${AHEAD[next.kind](next)} — ${from}${longDay(next.day, today)}`;
   return [what, inDays(next.day, today)].filter(Boolean).join(' · ');

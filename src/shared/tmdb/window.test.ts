@@ -9,6 +9,7 @@ import {
   ageOf,
   mapCollection,
   mapSeasonWindow,
+  cutWindow,
   mapTitleWindow,
   withSeason,
 } from './window';
@@ -484,13 +485,34 @@ describe('the seasons of a series', () => {
     expect(w.seasons[7]!.poster).toBeNull();
   });
 
-  it('are none for a film and for a series of one season', () => {
+  it('are none for a film', () => {
     expect(
       mapTitleWindow(movieFixture as TmdbDetails, 'movie').seasons,
     ).toEqual([]);
-    expect(
-      mapTitleWindow({ ...tv, seasons: [season(0), season(1)] }, 'tv').seasons,
-    ).toEqual([]);
+  });
+
+  it('the episodes and days of a merged season are of the real ones; with seasons of its own they stay', () => {
+    const merged = (...seasons: object[]) =>
+      mapTitleWindow(
+        {
+          ...tv,
+          seasons,
+          next_episode_to_air: {
+            season_number: 1,
+            episode_number: 14,
+            air_date: '2025-07-26',
+          },
+        } as TmdbDetails,
+        'tv',
+      );
+    const whole = merged(season(0), { ...season(1), episode_count: 23 });
+    const cuts = [[12, '2025-07-19']] as const;
+    const w = cutWindow(whole, cuts);
+    expect(w.seasons).toEqual([]);
+    expect(w.episodes.at(-1)).toMatchObject({ season: 2, episode: 2 });
+    expect(w.dates.next).toMatchObject({ season: 2, episode: 2 });
+    const own = merged(season(1), season(2));
+    expect(cutWindow(own, cuts)).toBe(own);
   });
 
   it('a season with no day yet has no year', () => {

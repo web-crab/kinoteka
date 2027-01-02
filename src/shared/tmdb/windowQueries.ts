@@ -6,6 +6,7 @@ import {
   type QueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query';
+import type { Cut } from '../domain/cuts';
 import { dayOf } from '../domain/schedule';
 import type { Media } from '../domain/types';
 import { newsOf } from '../follow/news';
@@ -15,6 +16,7 @@ import type { TmdbClient } from './client';
 import { mapPersonWindow, type PersonWindow } from './person';
 import type { TmdbDetails } from './types';
 import {
+  cutWindow,
   mapCollection,
   mapSeasonWindow,
   mapTitleWindow,
@@ -159,11 +161,16 @@ export function personOptions(tmdb: TmdbClient | null, id: number) {
   });
 }
 
+/** `cuts` — границы сезонов, которые TMDB слил в один (`domain/cuts.ts`): нужны только датам и сериям. */
 export function useTitleWindow(
   media: Media,
   id: number,
+  cuts?: readonly Cut[],
 ): UseQueryResult<TitleWindow> {
-  return useQuery(titleOptions(useTmdb(), media, id));
+  return useQuery({
+    ...titleOptions(useTmdb(), media, id),
+    select: (window) => cutWindow(window, cuts),
+  });
 }
 
 export function usePersonWindow(id: number): UseQueryResult<PersonWindow> {

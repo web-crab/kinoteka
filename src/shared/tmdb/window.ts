@@ -1,3 +1,4 @@
+import { cutDates, placeOf, type Cut } from '../domain/cuts';
 import { capital, countryName, runtimeText } from '../domain/titleMeta';
 import type { Item, Media } from '../domain/types';
 import { datesOf, type Dates } from '../follow/news';
@@ -274,6 +275,27 @@ export function mapSeasonWindow(raw: TmdbSeason): SeasonWindow {
     cast: (raw.credits?.cast ?? []).map((p) => ref(p, roleOf(p.character))),
     writers: seasonWriters(raw).map((w) => maker(w, w.role)),
     episodes: episodesOf(raw),
+  };
+}
+
+/**
+ * Окно сериала, который TMDB ведёт одним сезоном (`cuts.ts`): у дат и серий — настоящие сезоны.
+ * Самих сезонов на странице нет (решение пользователя 02.01.2027): постер у всех один, своих
+ * описания и людей у них тоже нет. Резать нечего — то же самое окно.
+ */
+export function cutWindow(
+  window: TitleWindow,
+  cuts: readonly Cut[] | undefined,
+): TitleWindow {
+  const dates = cutDates(window.dates, cuts);
+  if (!cuts || dates === window.dates) return window;
+  return {
+    ...window,
+    dates,
+    episodes: window.episodes.map((e) => ({
+      ...e,
+      ...placeOf(cuts, e.episode),
+    })),
   };
 }
 

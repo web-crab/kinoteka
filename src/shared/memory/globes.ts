@@ -11,6 +11,7 @@ import {
 import { packPersonPrize, titleKey } from './codec.ts';
 import { AGENT, askWikidata } from './job.ts';
 import { linkByHand } from './byHand.ts';
+import { patient } from '../lib/patient.ts';
 import { sleep } from '../lib/sleep.ts';
 import type { Link, Links, PeopleLinks } from './links.ts';
 
@@ -84,12 +85,7 @@ export function wikipedia(
     }).toString();
     const init = { headers: { 'User-Agent': AGENT } };
     await wait(PAUSE);
-    let r = await send(url.href, init);
-    // Слишком часто: ждём, сколько велено, а не сказано — каждый раз дольше.
-    for (let tries = 1; r.status === 429 && tries <= 6; tries++) {
-      await wait((Number(r.headers.get('Retry-After')) || 5 * tries) * 1000);
-      r = await send(url.href, init);
-    }
+    const r = await patient(() => send(url.href, init), 10, wait);
     if (!r.ok) throw new Error(`Wikipedia: ${r.status}`);
     return ((await r.json()) as { query?: WikiAnswer }).query ?? {};
   };
