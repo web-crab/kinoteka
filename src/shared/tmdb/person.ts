@@ -1,3 +1,4 @@
+import { CAMEO_EPISODES } from '../domain/person';
 import type { Item } from '../domain/types';
 import { BOOK, DIRECTING, HEAD, MUSIC, SCRIPT } from './jobs';
 import {
@@ -46,8 +47,10 @@ export interface PersonWindow {
   links: PersonLink[];
   /** По числу работ, своя профессия первой. */
   tabs: PersonTab[];
-  /** Id работ, где человек мелькнул (`minorOf`): в «Лучших» они после остальных. */
+  /** Id документальных работ: в «Лучших» они после остальных. */
   minor: string[];
+  /** 'tv:1668' → сколько там его серий, если немного; фильм, где его нет в титрах, — 0 (`isCameo`). */
+  cameos: Record<string, number>;
   /** 'movie:15765' → работа, какой её дают титры: постер и название для карточки награды. */
   known: Record<string, Item>;
 }
@@ -141,36 +144,40 @@ function tabsOf(raw: TmdbPerson, known: Record<string, Item>): PersonTab[] {
 }
 
 const DOCUMENTARY = 99;
-/** Столько серий — ещё гость, а не роль. */
-const GUEST_EPISODES = 2;
+const UNCREDITED = /uncredited/i;
 
 /**
- * Где человек только мелькнул: документальное (обычно голос за кадром) и гость одной-двух
- * серий. Иначе первыми у актёра стояли бы чужие сериалы с высокой оценкой. Что он сам снял
- * или написал, сюда не входит.
+ * Где человек, возможно, только мелькнул: документальное (обычно голос за кадром), немного серий
+ * чужого сериала и фильм, где его нет в титрах. Что он сам снял или написал, сюда не входит.
  */
-function minorOf(raw: TmdbPerson, tabs: readonly PersonTab[]): string[] {
+function smallRoles(
+  raw: TmdbPerson,
+  tabs: readonly PersonTab[],
+): Pick<PersonWindow, 'minor' | 'cameos'> {
   const made = new Set(
     tabs
       .filter((t) => t.key !== 'Acting')
       .flatMap((t) => t.works.map((w) => w.id)),
   );
-  const documentary = new Set<string>();
-  // Разные роли в одном сериале TMDB пишет порознь: серии складываются. Не сказал,
-  // сколько их (поля нет или в нём ноль), — роль.
+  const minor = new Set<string>();
+  // Разные роли в одной работе TMDB пишет порознь: серии складываются. Infinity — точно роль:
+  // в фильме она есть в титрах, у сериала TMDB не сказал, сколько серий (поля нет или в нём ноль).
   const episodes = new Map<string, number>();
   for (const x of raw.combined_credits?.cast ?? []) {
     if (!isMedia(x.media_type) || !isActing(x)) continue;
     const id = `${x.media_type}:${x.id}`;
     if (made.has(id)) continue;
-    if (x.genre_ids?.includes(DOCUMENTARY)) documentary.add(id);
-    else if (x.media_type === 'tv') {
-      const count = x.episode_count || Infinity;
-      episodes.set(id, (episodes.get(id) ?? 0) + count);
+    if (x.genre_ids?.includes(DOCUMENTARY)) {
+      minor.add(id);
+      continue;
     }
+    const uncredited =
+      x.media_type === 'movie' && UNCREDITED.test(x.character ?? '');
+    const count = uncredited ? 0 : x.episode_count || Infinity;
+    episodes.set(id, (episodes.get(id) ?? 0) + count);
   }
-  const guest = [...episodes].filter(([, n]) => n <= GUEST_EPISODES);
-  return [...documentary, ...guest.map(([id]) => id)];
+  const few = [...episodes].filter(([, n]) => n <= CAMEO_EPISODES);
+  return { minor: [...minor], cameos: Object.fromEntries(few) };
 }
 
 /** Пути фото: главное, за ним остальные, каждое один раз. */
@@ -229,7 +236,7 @@ export function mapPersonWindow(raw: TmdbPerson): PersonWindow {
     photos: photosOf(raw),
     links: linksOf(raw),
     tabs,
-    minor: minorOf(raw, tabs),
+    ...smallRoles(raw, tabs),
     known,
   };
 }
