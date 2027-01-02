@@ -117,9 +117,6 @@ const usual = (media: Media): Told => ({
   age: '16+',
 });
 
-/** Просвет между сведениями, полосками на их месте и оценкой. */
-const FACTS_GAP = 'gap-1.5 lg:gap-2.5';
-
 /**
  * Три строки сведений: «Fargo (1996), США», жанры с возрастом, длительность. С 1024 их всегда
  * ровно три, поэтому оценка под ними у всех на одном месте; на телефоне они переносятся. Пока TMDB
@@ -361,12 +358,7 @@ export function TitlePage(props: {
               />
               {/* Оценка с местом в топе не пересоздаётся, что бы ни стояло над ней: на ней может
                   быть фокус пульта или палец. */}
-              <div
-                className={cx(
-                  'col-[2/-1] flex min-w-0 flex-col items-start lg:mt-2',
-                  FACTS_GAP,
-                )}
-              >
+              <div className="col-[2/-1] flex min-w-0 flex-col items-start gap-1.5 lg:mt-2 lg:gap-2.5">
                 {data ? (
                   facts(data)
                 ) : trouble ? (
@@ -375,9 +367,7 @@ export function TitlePage(props: {
                     {facts(NOT_TOLD)}
                   </div>
                 ) : (
-                  <FactsBlank className={FACTS_GAP}>
-                    {facts(usual(media))}
-                  </FactsBlank>
+                  <FactsBlank>{facts(usual(media))}</FactsBlank>
                 )}
                 {/* Оценка и место в топе — из памяти, их видно и без ответа TMDB. За ними —
                     кнопки: до ответа они невидимы и держат место, на телефоне это целые строки. */}

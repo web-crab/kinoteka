@@ -259,7 +259,7 @@ export function PersonPage(props: PersonOnPage) {
                   late={LATE}
                 />
               ) : (
-                <FactsBlank className="gap-1.5 lg:gap-1" />
+                <FactsBlank />
               )}
             </div>
             {p && <Awards person={p} />}

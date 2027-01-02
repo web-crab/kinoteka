@@ -43,13 +43,15 @@ export function WindowBlank() {
   );
 }
 
+const LINE_BLANK =
+  'my-0.5 h-[15px] flex-none rounded-sm bg-mauve-800 lg:h-[18px] tv:h-5';
+
 /**
- * Место сведений, пока TMDB не ответил: две полоски, у фильма и человека одни. Ширина слов у всех
- * разная, угадывать её незачем (решение пользователя 28.12.2026). `children` — сами слова,
- * невидимые: они держат высоту, чтобы рейтинг под ними не прыгал; сведениям в одну строку
- * достаётся одна полоска. Просвет между строками и полосками — `className`.
+ * Место сведений, пока TMDB не ответил: три полоски, как и строк, у фильма и человека одни. Ширина
+ * слов у всех разная, угадывать её незачем (решение пользователя 28.12.2026). `children` — сами
+ * слова, невидимые: они держат высоту, чтобы рейтинг под ними не прыгал.
  */
-export function FactsBlank(props: { className: string; children?: ReactNode }) {
+export function FactsBlank(props: { children?: ReactNode }) {
   const { children } = props;
   return (
     <div
@@ -57,22 +59,16 @@ export function FactsBlank(props: { className: string; children?: ReactNode }) {
       aria-hidden="true"
       className="relative w-full motion-safe:animate-pulse"
     >
-      {children && (
-        <div
-          className={cx('invisible flex flex-col items-start', props.className)}
-        >
-          {children}
-        </div>
-      )}
+      {children && <div className="invisible">{children}</div>}
       <div
         className={cx(
-          'flex flex-col',
-          props.className,
-          Boolean(children) && 'absolute inset-0 overflow-hidden',
+          WINDOW_FACTS,
+          Boolean(children) && 'absolute inset-x-0 top-0',
         )}
       >
-        <span className="my-0.5 h-5 w-[300px] max-w-full flex-none rounded-sm bg-mauve-800" />
-        <span className="my-0.5 h-[15px] w-[240px] max-w-4/5 flex-none rounded-sm bg-mauve-800 lg:h-[18px] tv:h-5" />
+        <span className={cx(LINE_BLANK, 'w-[300px] max-w-full')} />
+        <span className={cx(LINE_BLANK, 'w-[240px] max-w-4/5')} />
+        <span className={cx(LINE_BLANK, 'w-[120px] max-w-2/5')} />
       </div>
     </div>
   );
