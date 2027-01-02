@@ -1,4 +1,4 @@
-import { Navigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useCatalog, useCfg, useServices } from '../../app/context';
@@ -44,18 +44,19 @@ export function SettingsPage() {
   const cfg = useCfg();
   const { catalog, unsaved, refused } = useCatalog();
   const back = useBack();
+  const navigate = useNavigate();
   const form = useRef<HTMLDivElement>(null);
-  const [tmdb, setTmdb] = useState(cfg.tmdb);
-  // Поля каталога помнят только набранное: каталог приходит и при открытых настройках, и прежнее
-  // значение стёрло бы новое на всех устройствах.
+  // Поля помнят только набранное. Каталог приходит и при открытых настройках, и прежнее значение
+  // стёрло бы новое на всех устройствах; а выйдут в соседней вкладке — ключи уйдут и отсюда.
+  const { tmdb: savedTmdb, gh: savedGh } = cfg;
+  const [tmdb = savedTmdb, setTmdb] = useState<string>();
+  const [gh = savedGh, setGh] = useState<string>();
   const [mirror = rezkaOf(catalog), setMirror] = useState<string>();
   const [kinopoisk = kinopoiskKeyOf(catalog), setKinopoisk] =
     useState<string>();
-  const [gh, setGh] = useState(cfg.gh);
   const [wrong, setWrong] = useState<Wrong>({});
   const [busy, setBusy] = useState(false);
   const signedIn = hasKeys(cfg);
-  const [entered] = useState(signedIn);
   const next = { ...cfg, tmdb: tmdb.trim(), gh: gh.trim() };
 
   /** «Сохранить» не вышло: курсор встаёт в первое поле, которое надо поправить. */
@@ -134,11 +135,10 @@ export function SettingsPage() {
       if (services.catalog.get().unsaved) return;
     }
     services.config.set((c) => ({ tmdb: '', gh: '', repo: c.repo }));
+    // Не «Назад»: прошлый шаг бывает тоже настройками (открыли их дважды), а на них
+    // входа нет.
+    void navigate({ to: '/', replace: true });
   };
-
-  // Вышли, здесь или в соседней вкладке: на главную, там вход, а в полях здесь остались ключи.
-  // Не «Назад»: прошлый шаг бывает тоже настройками (открыли их дважды).
-  if (entered && !signedIn) return <Navigate to="/" replace />;
 
   return (
     <main className={PLACE}>

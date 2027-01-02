@@ -397,9 +397,10 @@ it('logout sends what another tab has not saved yet', async () => {
   );
 });
 
-it('logout in another tab closes the settings here, with the keys in them', async () => {
-  const { storage, router } = await renderApp({ path: '/settings' });
-  await page();
+it('logout in another tab takes the keys out of the fields here', async () => {
+  const { storage } = await renderApp({ path: '/settings' });
+  const main = within(await page());
+  expect(main.getByLabelText('Ключ GitHub')).toHaveValue(TEST_CFG.gh);
   const empty = { ...TEST_CFG, tmdb: '', gh: '' };
   storage.setItem('kt-dev.cfg', JSON.stringify(empty));
   act(
@@ -408,8 +409,8 @@ it('logout in another tab closes the settings here, with the keys in them', asyn
         new StorageEvent('storage', { key: 'kt-dev.cfg' }),
       ),
   );
-  expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
-  expect(router.state.location.pathname).toBe('/');
+  expect(main.getByLabelText('Ключ GitHub')).toHaveValue('');
+  expect(main.getByLabelText('Ключ TMDB')).toHaveValue('');
 });
 
 it('logout stays when the last changes did not get through: the second try leaves without them', async () => {
