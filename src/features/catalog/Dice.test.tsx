@@ -60,4 +60,8 @@ it('the dice never opens an unreleased title of «Напотом»', async () =>
       `/${out.media}/${out.tmdb}`,
     ),
   );
+  // Кроме открытой, выпадать нечему: кубика нет ни в шапке, ни на странице.
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Бросить кубик' })).toBeNull(),
+  );
 });

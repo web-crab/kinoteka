@@ -63,7 +63,7 @@ export const StartContext = createContext<Start>({ y: 0 });
 export const useStart = () => use(StartContext);
 
 /** Полный id записи, чья страница открыта, под кадрами и трейлером тоже. */
-export function openTitleId(router: AppRouter): string | undefined {
+function openTitleId(router: AppRouter): string | undefined {
   const title = router.state.matches.find((m) => m.routeId === '/$media/$id');
   return title && `${title.params.media}:${title.params.id}`;
 }

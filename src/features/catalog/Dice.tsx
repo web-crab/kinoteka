@@ -1,8 +1,8 @@
-import { useRouter } from '@tanstack/react-router';
+import { useMatch } from '@tanstack/react-router';
 import { Dices } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCatalog } from '../../app/context';
-import { openTitleId, useOpenTitle } from '../../app/pages';
+import { useOpenTitle } from '../../app/pages';
 import { roll } from '../../shared/domain/dice';
 import { visibleItems } from '../../shared/domain/filters';
 import { useFollowing } from '../../shared/following';
@@ -17,13 +17,17 @@ import { cx } from '../../shared/lib/cx';
 export function Dice(props: { className: string }) {
   const { catalog } = useCatalog();
   const open = useOpenTitle();
-  const router = useRouter();
+  const opened = useMatch({
+    from: '/$media/$id',
+    shouldThrow: false,
+    select: ({ params: { media, id } }) => `${media}:${id}`,
+  });
   const last = useRef<string>(undefined);
   // Сколько раз бросали: по обороту на бросок, и быстрый второй продолжает первый.
   const [rolls, setRolls] = useState(0);
   const { unreleased } = useFollowing();
   const items = visibleItems(catalog, { status: 'later' }).filter(
-    (i) => !unreleased.has(i.id),
+    (i) => i.id !== opened && !unreleased.has(i.id),
   );
   if (!items.length) return null;
   return (
@@ -33,9 +37,7 @@ export function Dice(props: { className: string }) {
       title="Бросить кубик: что-нибудь из «Напотом»"
       className={cx('group/dice', props.className)}
       onClick={() => {
-        const opened = openTitleId(router);
-        const others = items.filter((i) => i.id !== opened);
-        const item = roll(others, Math.random, last.current);
+        const item = roll(items, Math.random, last.current);
         if (!item) return;
         last.current = item.id;
         setRolls((n) => n + 1);
