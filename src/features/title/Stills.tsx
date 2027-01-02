@@ -27,17 +27,6 @@ import { FRAMES, type ViewerKind } from './viewerKinds';
 const step = (track: Element) =>
   Number.parseFloat(getComputedStyle(track).width);
 
-/** Открытая миниатюра ленты. */
-const openThumb = (strip: Element | null) =>
-  strip?.querySelector<HTMLElement>('[aria-current]');
-
-/** Ставит миниатюру посередине ленты, пока той есть куда листаться. */
-const toMiddle = (strip: Element, thumb: HTMLElement) =>
-  strip.scrollTo({
-    left: thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2,
-    behavior: 'instant',
-  });
-
 /** Нажали на чёрное вокруг картинки: она вписана в клетку, и поля по краям — тоже её элемент. */
 function onBlack({ target, clientX, clientY }: MouseEvent): boolean {
   if (!(target instanceof HTMLImageElement)) return true;
@@ -203,9 +192,10 @@ function Pictures(props: {
   // его, и ленту, иначе после поворота телефона открытая миниатюра оставалась бы за краем.
   const place = useEffectEvent(() => {
     scrollTo(at);
-    const strip = stripRef.current;
-    const thumb = openThumb(strip);
-    if (strip && thumb) toMiddle(strip, thumb);
+    // В jsdom прокрутки нет.
+    stripRef.current
+      ?.querySelector('[aria-current]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   });
   useLayoutEffect(() => {
     const track = trackRef.current;
@@ -240,14 +230,16 @@ function Pictures(props: {
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const line = strip?.firstElementChild;
-    const thumb = openThumb(strip);
+    const thumb = strip?.querySelector<HTMLElement>('[aria-current]');
     if (!strip || !line || !thumb) return;
     // Прошлый сдвиг мог не доехать: новый начинается с того места, где лента сейчас, и заменяет
     // его. Снять его надо до прокрутки: сдвинутая вправо, лента листалась бы дальше своего конца.
     const rest = parseFloat(getComputedStyle(line).translate) || 0;
     if (rest) for (const last of line.getAnimations()) last.cancel();
     const before = strip.scrollLeft;
-    toMiddle(strip, thumb);
+    const left =
+      thumb.offsetLeft + thumb.offsetWidth / 2 - strip.clientWidth / 2;
+    strip.scrollTo({ left, behavior: 'instant' });
     const from = strip.scrollLeft - before + rest;
     if (placedRef.current && from) {
       // У тех, кто просил меньше движения, время здесь 0: лента просто на месте.
