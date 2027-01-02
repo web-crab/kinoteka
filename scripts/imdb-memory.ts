@@ -115,15 +115,13 @@ for await (const line of lines('title.ratings.tsv.gz')) {
 }
 console.log(`title.ratings: ${rated.size} оценок, ${took()}`);
 
-/** Чьи ответы не пришли: файл соберётся с прошлым месяцем, но в конце задача упадёт. */
-const missed: string[] = [];
-
 // «Эмми»: страницы сериалов у Телеакадемии. До title.basics: по их названиям там ищутся
 // номера IMDb. Академия не ответила — остаётся то, что известно с прошлого месяца.
 const known = unpackEmmys(
   existsSync(emmysPath) ? JSON.parse(await readFile(emmysPath, 'utf8')) : null,
 );
 let shows = known;
+let emmysFailed = false;
 try {
   shows = await gatherEmmys(known, new Date().getUTCFullYear(), fetch);
   if (shows.size) {
@@ -131,7 +129,7 @@ try {
   }
   console.log(`«Эмми»: ${shows.size} сериалов и передач, ${took()}`);
 } catch (e) {
-  missed.push('«Эмми»');
+  emmysFailed = true;
   console.log(`«Эмми»: не вышло (${String(e)}), остаётся прошлый месяц`);
 }
 const names = nameIndex(shows.values());
@@ -238,10 +236,8 @@ async function gathered(
     console.log(
       `${name}: ${ceremonies} церемоний, ${entries.length} из ${read} записей с номером IMDb, ${took()}`,
     );
-    if (!entries.length) missed.push(name);
     return entries;
   } catch (e) {
-    missed.push(name);
     console.log(`${name}: не вышло (${String(e)}), остаётся прошлый месяц`);
     return null;
   }
@@ -375,8 +371,14 @@ const count = (p: { ids: string }) => (p.ids ? p.ids.split(',').length : 0);
 console.log(
   `\n${out}: ${count(file.titles.movie)} фильмов, ${count(file.titles.tv)} сериалов, ${Math.round(text.length / 1024)} КБ, ${took()}`,
 );
-// Файл записан, задача его закоммитит; упавшую задачу GitHub показывает красной и пишет письмо.
-if (missed.length) {
-  console.log(`::error::Остались с прошлого месяца: ${missed.join(', ')}`);
+// Премия с прошлого месяца: источник не ответил или поменял вид (`keepPrizes`). Файл записан, задача
+// его закоммитит; упавшую задачу GitHub показывает красной и пишет письмо.
+const stale = [
+  file.oscars === last.oscars && '«Оскары»',
+  file.globes === last.globes && '«Глобусы»',
+  (emmysFailed || file.emmys === last.emmys) && '«Эмми»',
+].filter(Boolean);
+if (stale.length) {
+  console.log(`::error::Остались с прошлого месяца: ${stale.join(', ')}`);
   process.exitCode = 1;
 }
