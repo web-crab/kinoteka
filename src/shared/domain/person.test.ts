@@ -115,8 +115,8 @@ describe('isCameo', () => {
     expect(isCameo(2, 2)).toBe(false);
     expect(isCameo(2, 4)).toBe(false);
   });
-  it('the length of the series is unknown: only one or two episodes', () => {
-    expect(isCameo(2, 0)).toBe(true);
+  it('the length of the series is unknown, as before the premiere: a role', () => {
+    expect(isCameo(1, 0)).toBe(false);
     expect(isCameo(3, 0)).toBe(false);
   });
   it('a film with no credit', () => {
