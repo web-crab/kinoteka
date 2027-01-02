@@ -67,6 +67,16 @@ it('cameos are neither among the roles nor in «В коллекции»', () => 
   expect(names(tabs)).toEqual(['Актёр 5', 'Режиссёр 1']);
 });
 
+it('a profession of cameos alone has no tab, if there are others', () => {
+  const { cast, crew } = raw.combined_credits!;
+  const film = cast!.find((x) => x.id === 603)!;
+  const guest = [{ ...film, character: 'Guard (uncredited)' }];
+  const credits = { cast: guest, crew };
+  expect(names(tabsOf({ ...raw, combined_credits: credits }))).toEqual([
+    'Режиссёр 1',
+  ]);
+});
+
 it('nothing but cameos: they are shown', () => {
   const films = raw.combined_credits!.cast!.filter(
     (x) => x.media_type === 'movie',

@@ -38,7 +38,7 @@ export function usePerson(id: number): Person {
  * Профессии по числу работ, после первой — «В коллекции», если в каталоге что-то есть: на телефоне
  * последней она уходила за край ряда. Работы становятся карточками там, где их рисуют
  * (`useCards`), по одной вкладке: у известного актёра их сотни. Где он только мелькнул, нет ни
- * среди ролей, если есть другие, ни в «В коллекции».
+ * среди ролей, ни в «В коллекции»; других работ нет совсем — стоят они.
  */
 export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
   const { catalog } = useCatalog();
@@ -51,11 +51,12 @@ export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
       })
       .map(([id]) => id),
   );
-  const tabs: PersonTabView[] = person.tabs.map((t) => {
-    const roles = t.works.filter((w) => !cameos.has(w.id));
-    const shown = roles.length ? roles : t.works;
-    return { ...t, works: shown, count: shown.length };
-  });
+  const roles = person.tabs
+    .map((t) => ({ ...t, works: t.works.filter((w) => !cameos.has(w.id)) }))
+    .filter((t) => t.works.length);
+  const tabs: PersonTabView[] = (roles.length ? roles : person.tabs).map(
+    (t) => ({ ...t, count: t.works.length }),
+  );
   const works = new Map(
     tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
   );
