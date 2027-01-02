@@ -47,7 +47,7 @@ const LINE_BLANK =
   'my-0.5 h-[15px] flex-none rounded-sm bg-mauve-800 lg:h-[18px] tv:h-5';
 
 /**
- * Место сведений, пока TMDB не ответил: три полоски, как и строк, у фильма и человека одни. Ширина
+ * Место сведений, пока TMDB не ответил: полосок столько же, сколько строк. Ширина
  * слов у всех разная, угадывать её незачем (решение пользователя 28.12.2026). `children` — сами
  * слова, невидимые: они держат высоту, чтобы рейтинг под ними не прыгал.
  */
@@ -68,7 +68,14 @@ export function FactsBlank(props: { children?: ReactNode }) {
       >
         <span className={cx(LINE_BLANK, 'w-[300px] max-w-full')} />
         <span className={cx(LINE_BLANK, 'w-[240px] max-w-4/5')} />
-        <span className={cx(LINE_BLANK, 'w-[120px] max-w-2/5')} />
+        {/* У человека на компьютере строк две: имя с датами и место. */}
+        <span
+          className={cx(
+            LINE_BLANK,
+            'w-[120px] max-w-2/5',
+            !children && 'lg:hidden',
+          )}
+        />
       </div>
     </div>
   );

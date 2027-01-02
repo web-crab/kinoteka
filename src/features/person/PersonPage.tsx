@@ -137,7 +137,7 @@ function Facts(props: { person: PersonWindow }) {
       )}
     >
       {/* Имя на родном языке, как оригинальное название фильма. */}
-      {p.orig && <div className="text-mauve-400 lg:basis-full">{p.orig}</div>}
+      {p.orig && <div className="text-mauve-400">{p.orig}</div>}
       {p.job && <div>{p.job}</div>}
       {born.dates && (
         <div>
