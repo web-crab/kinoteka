@@ -159,16 +159,20 @@ function Pictures(props: {
   const at = Math.max(0, Math.min(want, of - 1));
 
   // Номер в адресе идёт за открытой картинкой, на том же шаге истории: ссылка, обновление
-  // страницы и «Вперёд» открывают её же.
+  // страницы и «Вперёд» открывают её же. Пишем, когда листать перестали (решение пользователя
+  // 02.01.2027): после сотни записей подряд Safari отвечает ошибкой, и роутер больше не меняет адрес.
   const named = (props.n ?? 1) - 1 === at;
   useEffect(() => {
     if (named) return;
-    void navigate({
-      to: '.',
-      search: (s: object) => ({ ...s, n: at + 1 }),
-      replace: true,
-      ...STAY,
-    });
+    const timer = setTimeout(() => {
+      void navigate({
+        to: '.',
+        search: (s: object) => ({ ...s, n: at + 1 }),
+        replace: true,
+        ...STAY,
+      });
+    }, 200);
+    return () => clearTimeout(timer);
   }, [at, named, navigate]);
 
   /** Картинка ленты: она же стоит под большой, пока та грузится. */

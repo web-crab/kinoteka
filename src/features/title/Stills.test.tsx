@@ -160,6 +160,8 @@ it('the address has the number of the open frame, on the same step of history', 
     images: 'cdn',
   });
   await viewer();
+  const written = vi.fn();
+  router.history.subscribe(written);
   await user.keyboard('{ArrowRight}{ArrowRight}');
   await waitFor(() =>
     expect(at(router)).toEqual({
@@ -168,6 +170,8 @@ it('the address has the number of the open frame, on the same step of history', 
       step: 1,
     }),
   );
+  // Одной записью, а не по одной на кадр: их число Safari ограничивает.
+  expect(written).toHaveBeenCalledTimes(1);
 });
 
 it('the focus on the strip goes with the open frame when the arrows turn the frames', async () => {
