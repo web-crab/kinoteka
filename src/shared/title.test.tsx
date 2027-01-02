@@ -65,7 +65,7 @@ it("a saved title: the catalog's record with its list, its card, the parts with 
 
 it('a part still ahead names its day instead of the year, and drops the name of the series', async () => {
   const { services, wrapper } = setup();
-  const tmdb = services.backend.tmdb(services.config.get())!;
+  const tmdb = services.backend.tmdb(services.config.get());
   vi.spyOn(tmdb, 'collection').mockResolvedValue({
     id: 2344,
     name: 'Матрица',
@@ -126,7 +126,7 @@ it('an unknown title: TMDB has none such', async () => {
 
 it('asked again after a failure: the trouble stays till the answer comes', async () => {
   const { services, wrapper } = setup({ matrix: false });
-  const tmdb = services.backend.tmdb(services.config.get())!;
+  const tmdb = services.backend.tmdb(services.config.get());
   const answer = await tmdb.details('movie', 603);
   const details = vi
     .spyOn(tmdb, 'details')
@@ -166,7 +166,7 @@ it('a running series: the episodes ahead today; an ended one has none', async ()
 it('a new season of a merged series: the file knows where it starts', async () => {
   const { wrapper, services } = setup();
   const cfg = services.config.get();
-  const tmdb = services.backend.tmdb(cfg)!;
+  const tmdb = services.backend.tmdb(cfg);
   const raw = await tmdb.details('tv', 100088);
   const one = <T extends object>(ep: T) => ({ ...ep, season_number: 1 });
   vi.spyOn(tmdb, 'details').mockResolvedValue({
@@ -176,7 +176,7 @@ it('a new season of a merged series: the file knows where it starts', async () =
     next_episode_to_air: one(raw.next_episode_to_air!),
   });
   const start = [4, raw.next_episode_to_air!.air_date];
-  vi.spyOn(services.backend.github(cfg)!, 'follow').mockResolvedValue({
+  vi.spyOn(services.backend.github(cfg), 'follow').mockResolvedValue({
     sha: 's',
     text: JSON.stringify({ v: 1, titles: { 'tv:100088': { start } } }),
   });
@@ -281,7 +281,7 @@ it("another season chosen before the first came: never the first one's cast", as
 
 it('a failed season asked again: the one before it does not come back meanwhile', async () => {
   const { services, wrapper } = setup();
-  const tmdb = services.backend.tmdb(services.config.get())!;
+  const tmdb = services.backend.tmdb(services.config.get());
   const { result, rerender } = renderHook(({ n }) => useSeason(1399, n), {
     wrapper,
     initialProps: { n: 1 },
@@ -379,7 +379,7 @@ it('a finished series of «Топчик» has no switch before TMDB answers: the
 it('a cancelled series IMDb still counts as running has no switch before TMDB answers: the file knows', async () => {
   const { wrapper, services } = setup();
   neverAnswers(services);
-  const github = services.backend.github(services.config.get())!;
+  const github = services.backend.github(services.config.get());
   const memory = JSON.parse((await github.imdb())!.text!) as MemoryFile;
   // Без года конца IMDb считает идущими всех.
   memory.titles.tv.ended = '';
@@ -420,7 +420,7 @@ it('TMDB does not answer: the page tells the news of the file, which it marks as
   neverAnswers(services);
   const news = { now: { kind: 'season', season: 3, day: '2099-01-01' } };
   vi.spyOn(
-    services.backend.github(services.config.get())!,
+    services.backend.github(services.config.get()),
     'follow',
   ).mockResolvedValue({
     sha: 's',

@@ -160,13 +160,12 @@ it.each(Object.values(PAGES).filter((path) => path !== null))(
       'tv:94605': { now: { kind: 'season', season: 3, day: '2026-12-20' } },
       'movie:157336': { later: { kind: 'film' }, unreleased: true },
     };
-    vi.spyOn(
-      backend.github(services.config.get())!,
-      'follow',
-    ).mockResolvedValue({
-      sha: 's',
-      text: JSON.stringify({ v: 1, titles }),
-    });
+    vi.spyOn(backend.github(services.config.get()), 'follow').mockResolvedValue(
+      {
+        sha: 's',
+        text: JSON.stringify({ v: 1, titles }),
+      },
+    );
     await renderAppWith(services, { path });
     await waitFor(() => expect(cards().length).toBeGreaterThan(1));
     await settle();

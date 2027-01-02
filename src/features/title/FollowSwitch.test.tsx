@@ -155,7 +155,7 @@ async function openFiled(
   titles: Record<string, News>,
 ) {
   const { services, backend } = createTestServices({ catalog });
-  vi.spyOn(backend.github(TEST_CFG)!, 'follow').mockResolvedValue({
+  vi.spyOn(backend.github(TEST_CFG), 'follow').mockResolvedValue({
     sha: 'f1',
     text: JSON.stringify({ v: 1, titles }),
   });
@@ -215,7 +215,7 @@ it('a title not in the catalog with nothing to follow has no switch', async () =
 async function open(catalog: ReturnType<typeof catalogWith>, fail = false) {
   const { services, backend } = createTestServices({ catalog });
   if (fail) {
-    vi.spyOn(backend.github(TEST_CFG)!, 'push').mockRejectedValue(
+    vi.spyOn(backend.github(TEST_CFG), 'push').mockRejectedValue(
       new Error('Нет связи с GitHub'),
     );
   }
@@ -269,7 +269,7 @@ it('«seen» takes the day of the file when it is later than the window knows', 
   const { services, backend } = createTestServices({
     catalog: catalogWith(running({ status: 'liked' })),
   });
-  vi.spyOn(backend.github(TEST_CFG)!, 'follow').mockResolvedValue({
+  vi.spyOn(backend.github(TEST_CFG), 'follow').mockResolvedValue({
     sha: 'f1',
     text: JSON.stringify({
       v: 1,

@@ -13,7 +13,7 @@ it('the dice never opens an unreleased title of «Напотом»', async () =>
   });
   // Невышедшее всё, кроме последней записи списка.
   const out = later.at(-1)!;
-  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+  vi.spyOn(backend.github(services.config.get()), 'follow').mockResolvedValue({
     sha: 's',
     text: JSON.stringify({
       v: 1,

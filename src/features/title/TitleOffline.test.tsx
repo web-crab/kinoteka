@@ -16,7 +16,7 @@ afterEach(() => {
 
 it('offline, a title that is not cached says it did not load instead of a skeleton', async () => {
   const { services, backend } = createTestServices();
-  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockRejectedValue(
+  vi.spyOn(backend.tmdb(TEST_CFG), 'details').mockRejectedValue(
     new TmdbError(0, 'Нет связи с TMDB'),
   );
   onlineManager.setOnline(false);
@@ -30,7 +30,7 @@ it('offline, a title that is not cached says it did not load instead of a skelet
 it('«Ещё раз» asks TMDB again, and the focus goes to the name when the button leaves', async () => {
   const { services, backend } = createTestServices();
   const details = vi
-    .spyOn(backend.tmdb(TEST_CFG)!, 'details')
+    .spyOn(backend.tmdb(TEST_CFG), 'details')
     // Сайт и сам пробует второй раз.
     .mockRejectedValueOnce(new TmdbError(500, 'TMDB: ошибка 500'))
     .mockRejectedValueOnce(new TmdbError(500, 'TMDB: ошибка 500'));
@@ -51,7 +51,7 @@ it('«Ещё раз» asks TMDB again, and the focus goes to the name when the b
 
 it("TMDB is slow: the title's lists and tags work before the answer, and stay after it is taken off", async () => {
   const { services, backend } = createTestServices();
-  vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockReturnValue(
+  vi.spyOn(backend.tmdb(TEST_CFG), 'details').mockReturnValue(
     new Promise(() => {}),
   );
   const user = userEvent.setup();

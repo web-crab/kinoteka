@@ -66,7 +66,7 @@ async function idleApp(
   await screen.findAllByRole(path === '/watched' ? 'link' : 'heading', {
     name: shown,
   });
-  const asked = vi.spyOn(app.backend.tmdb(TEST_CFG)!, 'details');
+  const asked = vi.spyOn(app.backend.tmdb(TEST_CFG), 'details');
   act(() => void vi.advanceTimersByTime(IDLE));
   return { ...app, asked };
 }

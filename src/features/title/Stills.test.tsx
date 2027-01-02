@@ -276,7 +276,7 @@ it.each(['603/stills', '603/trailer', '999999999/poster'])(
   'the answer is still on its way at /%s: the page is not covered',
   async (layer) => {
     const { backend, services } = createTestServices();
-    vi.spyOn(backend.tmdb(TEST_CFG)!, 'details').mockReturnValue(
+    vi.spyOn(backend.tmdb(TEST_CFG), 'details').mockReturnValue(
       new Promise(() => {}),
     );
     const { router } = await renderAppWith(services, {

@@ -30,7 +30,7 @@ const LAST = [1399, 8];
 /** Сайт по адресу; каждый сезон, спрошенный у TMDB, сосчитан. */
 async function open(path: string, fail = false) {
   const { services, backend } = createTestServices();
-  const asked = vi.spyOn(backend.tmdb(TEST_CFG)!, 'season');
+  const asked = vi.spyOn(backend.tmdb(TEST_CFG), 'season');
   if (fail) asked.mockRejectedValue(new Error('no network'));
   const made = await renderAppWith(services, { path });
   return { ...made, asked, user: userEvent.setup() };
@@ -120,7 +120,7 @@ it('a season the series has not: none is chosen, nothing is asked', async () => 
 
 it('a season without a date: one episode at most is ahead, many came out long ago', async () => {
   const { services, backend } = createTestServices();
-  const tmdb = backend.tmdb(TEST_CFG)!;
+  const tmdb = backend.tmdb(TEST_CFG);
   const real = tmdb.details.bind(tmdb);
   vi.spyOn(tmdb, 'details').mockImplementation(async (...args) => {
     const raw = await real(...args);
@@ -171,7 +171,7 @@ it('the arrow to a neighbour of the list drops the season', async () => {
 it('a season ahead is told by its day, not by its year', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-15T12:00:00') });
   const { services, backend } = createTestServices();
-  const tmdb = backend.tmdb(TEST_CFG)!;
+  const tmdb = backend.tmdb(TEST_CFG);
   const real = await tmdb.details('tv', 1399);
   const days: Record<number, string> = { 1: '2027-03-15', 2: '2027-06-01' };
   vi.spyOn(tmdb, 'details').mockResolvedValue({

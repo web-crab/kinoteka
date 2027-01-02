@@ -109,12 +109,26 @@ describe('createServices', () => {
 
   it('switching config switches the catalog remote', async () => {
     const { services } = fakeServices();
-    const old = services.backend.github(services.config.get())!;
+    const old = services.backend.github(services.config.get());
     const next = { ...old, pull: vi.fn(old.pull) };
     vi.spyOn(services.backend, 'github').mockReturnValue(next);
     services.config.set((c) => ({ ...c, gh: 'new' }));
     await services.catalog.idle();
     expect(next.pull).toHaveBeenCalled();
+  });
+
+  it('after a logout the catalog is not asked for; the same keys bring it back', async () => {
+    const { services } = fakeServices();
+    const pull = vi.spyOn(services.backend.github(cfg), 'pull');
+    await services.catalog.idle();
+    pull.mockClear();
+    services.config.set((c) => ({ ...c, tmdb: '', gh: '' }));
+    services.catalog.reset();
+    await services.catalog.refresh();
+    expect(pull).not.toHaveBeenCalled();
+    services.config.set(cfg);
+    await services.catalog.idle();
+    expect(pull).toHaveBeenCalled();
   });
 
   it('a long toast stays longer: there is more to read', () => {

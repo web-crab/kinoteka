@@ -92,7 +92,7 @@ async function setupList(total_pages: number, catalog?: Catalog) {
     })),
   });
   const asked = vi
-    .spyOn(services.backend.tmdb(TEST_CFG)!, 'recommendations')
+    .spyOn(services.backend.tmdb(TEST_CFG), 'recommendations')
     .mockImplementation(async (_media, _id, page) => answer(page));
   const pages = () => asked.mock.calls.map((c) => c[2]);
   // Первая страница советов приходит с самим фильмом.

@@ -84,7 +84,7 @@ it(
       path: '/top?kind=film',
     });
     // Здесь TMDB считает «Форрест Гамп» мультфильмом, а жанры IMDb — фильмом.
-    const tmdb = backend.tmdb(TEST_CFG)!;
+    const tmdb = backend.tmdb(TEST_CFG);
     const real = tmdb.details.bind(tmdb);
     const details = vi.spyOn(tmdb, 'details');
     details.mockImplementation(async (media, id) => {
@@ -160,7 +160,7 @@ it(
     const { user, backend, services } = await renderApp({
       path: '/top?kind=film',
     });
-    const tmdb = backend.tmdb(TEST_CFG)!;
+    const tmdb = backend.tmdb(TEST_CFG);
     const film = await tmdb.details('movie', 13);
     const answer = Promise.withResolvers<typeof film>();
     vi.spyOn(tmdb, 'details').mockReturnValue(answer.promise);

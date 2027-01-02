@@ -13,7 +13,7 @@ it('a person opened from a card has their name before TMDB answers, and leaving 
   const card = await within(win()).findByRole('link', {
     name: /^Лоренс Фишбёрн/,
   });
-  vi.spyOn(backend.tmdb(TEST_CFG)!, 'person').mockReturnValue(
+  vi.spyOn(backend.tmdb(TEST_CFG), 'person').mockReturnValue(
     new Promise(() => {}),
   );
   await user.click(card);
@@ -36,7 +36,7 @@ it('an address of nobody: says so and leads home', async () => {
 it('no answer: «Ещё раз» asks again and the person appears', async () => {
   const { user, backend, router } = await renderApp({ path: '/' });
   const asked = vi
-    .spyOn(backend.tmdb(TEST_CFG)!, 'person')
+    .spyOn(backend.tmdb(TEST_CFG), 'person')
     .mockRejectedValue(new Error('offline'));
   await act(() => router.navigate({ to: '/person/$id', params: { id: 2975 } }));
   const retry = await within(win()).findByRole(
@@ -66,7 +66,7 @@ it('an award card opens its work', async () => {
 
 it('the first work saved adds «В коллекции», and the cards stay the same', async () => {
   const { user, backend, router } = await renderApp({ path: '/' });
-  const tmdb = backend.tmdb(TEST_CFG)!;
+  const tmdb = backend.tmdb(TEST_CFG);
   const whole = await tmdb.person(2975);
   // Одна профессия, две работы и ни одной в каталоге: вкладок нет.
   const cast = whole.combined_credits!.cast!.filter((x) =>

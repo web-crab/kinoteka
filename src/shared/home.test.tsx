@@ -15,7 +15,7 @@ import { useFrames, useHome } from './home';
 function setup(asked = true) {
   // Каталог фикстур: три записи в «Напотом», Матрица в «Топчике».
   const { backend, services } = createTestServices();
-  const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;
+  const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' });
   const tmdbAsked = vi.fn();
   for (const name of Object.keys(tmdb) as (keyof typeof tmdb)[]) {
     const spy = vi.spyOn(tmdb, name);
@@ -109,7 +109,7 @@ it('useHome: opened again, it holds what was added meanwhile', async () => {
 it('useHome: without the memory, a catalog that came after the page still fills the shelves', async () => {
   const { wrapper, backend, services } = setup();
   services.catalog.reset();
-  vi.spyOn(backend.github(services.config.get())!, 'imdb').mockRejectedValue(
+  vi.spyOn(backend.github(services.config.get()), 'imdb').mockRejectedValue(
     new Error('HTTP 500'),
   );
   const { result } = renderHook(() => useHome(), { wrapper });
@@ -165,7 +165,7 @@ it('useHome: the shelf of the top is another tomorrow, but not while the page is
 it('useHome: the new first in the carousel, whatever its list; the unreleased on no shelf', async () => {
   const { wrapper, backend, services } = setup();
   // Аркейн («Топчик») с новым сезоном, Интерстеллар («Напотом») ещё не вышел.
-  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+  vi.spyOn(backend.github(services.config.get()), 'follow').mockResolvedValue({
     sha: 's',
     text: JSON.stringify({
       v: 1,
@@ -196,7 +196,7 @@ it('useHome: the new first in the carousel, whatever its list; the unreleased on
 it('useHome: no carousel until «Ждётся» has answered: its slides would be replaced', async () => {
   const { wrapper, backend, services } = setup();
   let answer: (file: FileAnswer) => void = () => {};
-  vi.spyOn(backend.github(services.config.get())!, 'follow').mockReturnValue(
+  vi.spyOn(backend.github(services.config.get()), 'follow').mockReturnValue(
     new Promise((done) => (answer = done)),
   );
   const { result } = renderHook(() => useHome(), { wrapper });
@@ -208,7 +208,7 @@ it('useHome: no carousel until «Ждётся» has answered: its slides would b
 
 it('useHome: «Ждётся» asked again after a failure leaves the carousel where it is', async () => {
   const { wrapper, backend, services } = setup();
-  const follow = vi.spyOn(backend.github(services.config.get())!, 'follow');
+  const follow = vi.spyOn(backend.github(services.config.get()), 'follow');
   follow.mockRejectedValue(new Error('HTTP 500'));
   const { result } = renderHook(() => useHome(), { wrapper });
   await waitFor(() => expect(result.current.carousel).toHaveLength(5));
@@ -228,7 +228,7 @@ it('useHome: a new season of a watched series is not in the carousel', async () 
     c.items.find((i) => i.id === 'tv:94605')!.status = 'watched';
   }, 'test');
   const season = { kind: 'season', season: 3, day: '2099-01-01' };
-  vi.spyOn(backend.github(services.config.get())!, 'follow').mockResolvedValue({
+  vi.spyOn(backend.github(services.config.get()), 'follow').mockResolvedValue({
     sha: 's',
     text: JSON.stringify({
       v: 1,

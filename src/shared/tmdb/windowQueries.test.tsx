@@ -74,7 +74,7 @@ describe('TMDB queries', () => {
 
   it('a title without a collection asks for none; a collection that fails leaves the window whole', async () => {
     const { services, wrapper } = setup();
-    const tmdb = services.backend.tmdb(services.config.get())!;
+    const tmdb = services.backend.tmdb(services.config.get());
     const collection = vi.spyOn(tmdb, 'collection');
     const series = renderHook(() => useTitleWindow('tv', 1399), { wrapper });
     await waitFor(() => expect(series.result.current.data?.parts).toEqual([]));
@@ -87,7 +87,7 @@ describe('TMDB queries', () => {
 
   it('a collection that failed is asked again on the next open', async () => {
     const { services, wrapper } = setup();
-    const tmdb = services.backend.tmdb(services.config.get())!;
+    const tmdb = services.backend.tmdb(services.config.get());
     const collection = vi
       .spyOn(tmdb, 'collection')
       .mockRejectedValueOnce(new Error('Нет связи с TMDB'));
@@ -107,7 +107,7 @@ describe('TMDB queries', () => {
   it('a series that still airs comes with the dated episodes of its season, and is asked again in a day', async () => {
     const { services, wrapper } = setup();
     const season = vi.spyOn(
-      services.backend.tmdb(services.config.get())!,
+      services.backend.tmdb(services.config.get()),
       'season',
     );
     const { result } = renderHook(() => useTitleWindow('tv', 100088), {
@@ -147,7 +147,7 @@ describe('TMDB queries', () => {
   it('a season that fails leaves the last and the next episode of the details', async () => {
     const { services, wrapper } = setup();
     vi.spyOn(
-      services.backend.tmdb(services.config.get())!,
+      services.backend.tmdb(services.config.get()),
       'season',
     ).mockRejectedValue(new Error('down'));
     const { result } = renderHook(() => useTitleWindow('tv', 100088), {
@@ -160,7 +160,7 @@ describe('TMDB queries', () => {
   it('an ended series asks for its last season: its writers; a film for none', async () => {
     const { services, wrapper } = setup();
     const season = vi.spyOn(
-      services.backend.tmdb(services.config.get())!,
+      services.backend.tmdb(services.config.get()),
       'season',
     );
     const film = renderHook(() => useTitleWindow('movie', 603), { wrapper });
@@ -182,7 +182,7 @@ describe('TMDB queries', () => {
 
   it('before a new season the writers are of the last aired one, the episodes of the new', async () => {
     const { services, wrapper } = setup();
-    const tmdb = services.backend.tmdb(services.config.get())!;
+    const tmdb = services.backend.tmdb(services.config.get());
     const raw = await tmdb.details('tv', 1399);
     vi.spyOn(tmdb, 'details').mockResolvedValue({
       ...raw,
@@ -215,7 +215,7 @@ describe('TMDB queries', () => {
 
   it('a season that failed leaves the creators, and is asked again on the next open', async () => {
     const { services, wrapper } = setup();
-    const tmdb = services.backend.tmdb(services.config.get())!;
+    const tmdb = services.backend.tmdb(services.config.get());
     vi.spyOn(tmdb, 'season').mockRejectedValueOnce(new Error('down'));
     const first = renderHook(() => useTitleWindow('tv', 1399), { wrapper });
     await waitFor(() =>
@@ -252,7 +252,7 @@ describe('TMDB queries', () => {
 describe('the overview', () => {
   const ask = async (overview: string, english: () => Promise<string>) => {
     const { backend, services } = createTestServices();
-    const tmdb = backend.tmdb(TEST_CFG)!;
+    const tmdb = backend.tmdb(TEST_CFG);
     const raw = await tmdb.details('movie', 603);
     vi.spyOn(tmdb, 'details').mockResolvedValue({ ...raw, overview });
     const asked = vi
@@ -279,7 +279,7 @@ describe('the overview', () => {
 
   it('in English is asked for along with the seasons, not after them', async () => {
     const { backend, services } = createTestServices();
-    const tmdb = backend.tmdb(TEST_CFG)!;
+    const tmdb = backend.tmdb(TEST_CFG);
     const raw = await tmdb.details('tv', 1399);
     vi.spyOn(tmdb, 'details').mockResolvedValue({ ...raw, overview: '' });
     const english = vi.spyOn(tmdb, 'english');
