@@ -1,33 +1,38 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import fixture from '../backend/fixtures/catalog.json';
 import fishburne from '../backend/fixtures/tmdb/person-2975.json';
 import { ServicesProvider } from '../app/context';
-import { createTestServices } from '../test/renderApp';
+import type { Services } from '../app/services';
+import { createTestServices, TEST_CFG } from '../test/renderApp';
 import { fix } from './domain/catalog';
-import { usePersonAwards, usePersonTabs } from './person';
+import { usePerson, usePersonAwards, usePersonTabs } from './person';
 import { mapPersonWindow } from './tmdb/person';
 import type { TmdbPerson } from './tmdb/types';
+import { usePersonWindow } from './tmdb/windowQueries';
 
 // Что с этим делает экран — в PersonPage.test.tsx: вкладки, порядок, ссылки карточек наград.
 // Здесь — что страница берёт из каталога и памяти.
 
 const raw = fishburne as TmdbPerson;
 
-function setup(matrix = true) {
-  const catalog = fix(structuredClone(fixture));
-  if (!matrix)
-    catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
-  const { services } = createTestServices({ catalog });
-  return ({ children }: { children: ReactNode }) => (
+const wrapperOf =
+  (services: Services) =>
+  ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
       <QueryClientProvider client={services.queryClient}>
         {children}
       </QueryClientProvider>
     </ServicesProvider>
   );
+
+function setup(matrix = true) {
+  const catalog = fix(structuredClone(fixture));
+  if (!matrix)
+    catalog.items = catalog.items.filter((i) => i.id !== 'movie:603');
+  return wrapperOf(createTestServices({ catalog }).services);
 }
 
 function tabsOf(of: TmdbPerson, wrapper = setup()) {
@@ -37,6 +42,24 @@ function tabsOf(of: TmdbPerson, wrapper = setup()) {
 
 const names = (tabs: ReturnType<typeof tabsOf>) =>
   tabs.map((t) => `${t.name} ${t.count}`);
+
+it('the person waits for the memory: without it the roles are miscounted and out of order', async () => {
+  const { services } = createTestServices();
+  const github = services.backend.github(TEST_CFG)!;
+  const file = await github.imdb();
+  let come: (answer: typeof file) => void = () => {};
+  vi.spyOn(github, 'imdb').mockReturnValue(
+    new Promise((done) => (come = done)),
+  );
+  const { result } = renderHook(
+    () => ({ answer: usePersonWindow(2975).data, ...usePerson(2975) }),
+    { wrapper: wrapperOf(services) },
+  );
+  await waitFor(() => expect(result.current.answer).toBeDefined());
+  expect(result.current.person).toBeUndefined();
+  act(() => come(file));
+  await waitFor(() => expect(result.current.person).toBeDefined());
+});
 
 it("«В коллекции» stands after the first profession: the catalog's works, each once", () => {
   const tabs = tabsOf(raw);

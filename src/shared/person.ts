@@ -20,7 +20,7 @@ export interface PersonTabView {
 
 /** Окно человека. */
 export interface Person {
-  /** Ответ TMDB: нет, пока не пришёл или после ошибки. */
+  /** Ответ TMDB: нет, пока не пришли он и память или после ошибки. */
   person: PersonWindow | undefined;
   /** Почему ответа нет; null — он есть или ещё в пути. */
   trouble: Trouble | null;
@@ -29,9 +29,14 @@ export interface Person {
 /** Ключ вкладки с работами из каталога. */
 export const IN_CATALOG = 'catalog';
 
+/** Без памяти страницы нет: она решает, где человек мелькнул, знает его награды и порядок работ. */
 export function usePerson(id: number): Person {
   const answer = usePersonWindow(id);
-  return { person: answer.data, trouble: troubleOf(answer) };
+  const { settled } = useMemory();
+  return {
+    person: settled ? answer.data : undefined,
+    trouble: troubleOf(answer),
+  };
 }
 
 /**
