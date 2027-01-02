@@ -57,8 +57,8 @@ export function WorksBlank() {
  * Работы человека: профессии вкладками, под ними то же, что над списком, — типы, порядок и чипы,
  * ниже карточки. Порядок в разметке один: на широком экране он справа в ряду типов (нет типов —
  * профессий), на телефоне — первый в ряду, где за ним типы и чипы и который листается весь, а
- * без них — рядом с профессиями. Всё о работах знает память: пока она не прочитана, карточек нет,
- * чтобы они не прыгали. Заготовка тут не нужна: память ждёт экран с логотипом (`firstScreen`).
+ * без них — рядом с профессиями. Оценки и порядок по ним знает память, её ждёт экран загрузки
+ * (`firstScreen`); не дождался — карточки стоят без оценок, как в списках, и переставятся с ней.
  */
 export function Filmography(props: {
   /** У него есть хотя бы одна работа. */
@@ -75,7 +75,7 @@ export function Filmography(props: {
     const tab = document.getElementById(`${ids}-tab-${current.key}`);
     if (tab) showInRow([tab]);
   }, [ids, current.key]);
-  const { cards: works, ready } = useCards(current.works, {
+  const works = useCards(current.works, {
     status: true,
     own: current.key === IN_CATALOG,
   });
@@ -195,11 +195,11 @@ export function Filmography(props: {
       </div>
       <TabPanel idPrefix={ids} tab={tabs.length > 1 ? current.key : null}>
         <TabPanel idPrefix={`${ids}-kind`} tab={kinds.length ? kind : null}>
-          {ready && !cards.length && (
+          {!cards.length && (
             // Фильтр остался от другой профессии, а здесь под него ничего нет.
             <NothingFound search={refined(NO_REFINE)} nav={STAY} />
           )}
-          {ready && cards.length > 0 && (
+          {cards.length > 0 && (
             <CatalogGrid
               cards={cards}
               long

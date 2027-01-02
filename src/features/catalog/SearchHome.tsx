@@ -15,7 +15,7 @@ import { TopTiles } from './TopTiles';
  */
 export function SearchHome(props: { kind: KindFilter }) {
   const { items, pending, failed, busy, retry } = useTrending(props.kind);
-  const { cards } = useCards(items, { status: true });
+  const cards = useCards(items, { status: true });
   return (
     <>
       <TopTiles />

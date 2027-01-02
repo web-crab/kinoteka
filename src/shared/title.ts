@@ -53,8 +53,6 @@ export interface Title {
   trouble: Trouble | null;
   /** «Все части», названия без имени серии; у своих записей — их список. */
   parts: readonly Card[];
-  /** Память прочитана, или её нет: «Похожие» можно выбирать по оценкам. */
-  ready: boolean;
   /** У идущего сериала — серии впереди, ближайшая первой; иначе []. */
   coming: readonly Episode[];
   /** Что вышло и что впереди: из ответа окна, он свежее файла, а пока его нет — из файла. */
@@ -75,7 +73,7 @@ export interface Title {
 /** Фильмы коллекции карточками: своё имя части, а у невышедшей вместо года день выхода. */
 function usePartCards(parts: readonly Part[]): readonly Card[] {
   const today = useToday();
-  const { cards } = useCards(
+  const cards = useCards(
     parts.map((p) => p.item),
     { status: true },
   );
@@ -97,7 +95,7 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
   const itemId = `${media}:${id}`;
   const { catalog } = useCatalog();
   const today = useToday();
-  const { memory, settled: ready } = useMemory();
+  const { memory } = useMemory();
   const filed = useFollowFile().file?.titles[itemId];
   const cuts =
     media === 'tv' ? withStart(memory?.cuts(id), filed?.start) : undefined;
@@ -164,7 +162,6 @@ export function useTitle(media: Media, id: number, passed?: Item): Title {
     data,
     trouble,
     parts,
-    ready,
     coming: data?.episodes.length
       ? comingEpisodes(data.episodes, today)
       : NO_EPISODES,

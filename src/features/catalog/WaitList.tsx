@@ -51,7 +51,7 @@ export function WaitList(props: { kind: KindFilter }) {
   );
   const today = useToday();
   // Карточки — в порядке списка, одна к одной.
-  const all = made.cards.map((c, i): Card => {
+  const all = made.map((c, i): Card => {
     const w = list[i];
     if (!w) return c;
     const news = newsText(w.news, w.fresh, today);

@@ -41,7 +41,7 @@ export interface Home {
 export function useHome(): Home {
   const { catalog } = useCatalog();
   const { settled } = useMemory();
-  const { cards } = useCards(visibleItems(catalog, { status: 'later' }));
+  const cards = useCards(visibleItems(catalog, { status: 'later' }));
   const { list, unreleased, settled: told } = useFollowing();
   // Новость на этих карточках ставит сама `useCards`. Мест в карусели пять: новые сезоны
   // «Смотрено» их не занимают, они в «Ждётся» и плашкой на карточке.
@@ -59,7 +59,7 @@ export function useHome(): Home {
   const home = shelves({
     later: later.filter((c) => !unreleased.has(c.item.id)),
     unseen: top.items.filter((i) => !owned.has(i.id)).map(top.cardOf),
-    fresh: fresh.cards,
+    fresh,
     now: new Date(),
     chance: (id) => chance(SEED, id),
     daily: (id) => chance(today, id),

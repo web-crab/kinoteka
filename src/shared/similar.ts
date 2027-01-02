@@ -6,7 +6,7 @@ import { toCard, type Card } from './domain/card';
 import { leadOf, similarOf, similarPool } from './domain/similar';
 import type { Media } from './domain/types';
 import { useMemory } from './memory/queries';
-import { useOwnedAt } from './owned';
+import { useHeldAt, useOwnedAt } from './owned';
 import { useTmdb } from './sources';
 import type { TmdbClient } from './tmdb/client';
 import { toSuggestion, type Suggestion } from './tmdb/map';
@@ -15,13 +15,13 @@ import type { TitleWindow } from './tmdb/window';
 /**
  * «Похожие» окна карточками. Пятёрка выбирается один раз, когда раздел появился, и до
  * следующего открытия не меняется: каталог для выбора читается без подписки, живой на
- * карточках только статус. Поэтому раздел ставят, когда память уже прочитана (`ready` у
- * `useTitle`), и у каждого фильма свой (`key`).
+ * карточках только статус. Память пришла позже раздела — по её оценкам выбирают заново. У
+ * каждого фильма раздел свой (`key`).
  */
 export function useSimilar(data: TitleWindow): readonly Card[] {
   const { catalog } = useServices();
   const { memory } = useMemory();
-  const [five] = useState(() => {
+  const five = useHeldAt(memory, () => {
     const owned = new Set(catalog.get().catalog.items.map((i) => i.id));
     const pool = similarPool(
       data.recommendations.map(({ item }) => item),
@@ -32,7 +32,7 @@ export function useSimilar(data: TitleWindow): readonly Card[] {
       owned,
     ).map((c) => c.item);
   });
-  return useCards(five, { status: true }).cards;
+  return useCards(five, { status: true });
 }
 
 /**
@@ -108,13 +108,14 @@ export function useSimilarList(data: TitleWindow): SimilarList {
     similarOptions(useTmdb(), item.media, item.tmdb, pages),
   );
   const owned = useOwnedAt();
+  const { settled } = useMemory();
   // Повтор начинается с чистого листа; что запрос падал, помнит счёт ошибок.
   const failed = !answer.data && answer.errorUpdateCount > 0;
   const { refetch } = answer;
   const later = answer.data ?? [];
   // Каждая запись один раз: на соседних страницах TMDB повторяется.
   const suggested = new Map([...near, ...later].map((s) => [s.item.id, s]));
-  const { cards, ready } = useCards(
+  const cards = useCards(
     similarPool(
       [...suggested.values()].map((s) => s.item),
       data.parts.map((p) => p.item),
@@ -135,7 +136,7 @@ export function useSimilarList(data: TitleWindow): SimilarList {
   return {
     lead: lead && of ? { card: lead, backdrop: of.backdrop } : null,
     cards: rest,
-    pending: !ready || (!lead && answer.isLoading && !failed),
+    pending: !settled || (!lead && answer.isLoading && !failed),
     failed,
     busy: answer.isFetching,
     retry: () => void refetch(),

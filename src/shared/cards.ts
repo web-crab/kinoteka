@@ -8,12 +8,6 @@ import { useMemory } from './memory/queries';
 
 const NO_ITEMS: readonly Item[] = [];
 
-export interface Cards {
-  cards: readonly Card[];
-  /** Память прочитана, или её нет: порядок по оценке уже не изменится. */
-  ready: boolean;
-}
-
 interface Options {
   /** Топ, по которому нумеруются карточки; без него — место каждой в топе её типа. */
   top?: KindFilter;
@@ -54,10 +48,9 @@ const PLAIN: Options = {};
 export function useCards(
   items: readonly Item[],
   options: Options = PLAIN,
-): Cards {
-  const { settled } = useMemory();
+): readonly Card[] {
   const cardOf = useCardOf(options);
-  return { cards: items.map(cardOf), ready: settled };
+  return items.map(cardOf);
 }
 
 /** Карточка записи, чья страница открыта; null — записи нет. */

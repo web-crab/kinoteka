@@ -204,7 +204,6 @@ export function TitlePage(props: {
     data,
     trouble,
     parts,
-    ready,
     coming,
     news,
     followed,
@@ -463,7 +462,7 @@ export function TitlePage(props: {
               <PeopleGrid people={shown.cast} row="cast" fold="cast" />
             </Part>
           )}
-          {ready && <Similar key={itemId} data={data} />}
+          <Similar key={itemId} data={data} />
         </div>
       )}
     </main>

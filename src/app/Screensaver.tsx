@@ -97,7 +97,7 @@ function Layer(props: {
   const [loaded, setLoaded] = useState(false);
   // w1920 нет в документации TMDB, и он может пропасть: тогда остаётся оригинал.
   const [lost, setLost] = useState(false);
-  const card = useCards([item]).cards[0]!;
+  const card = useCards([item])[0]!;
   return (
     <div
       inert={!props.top}

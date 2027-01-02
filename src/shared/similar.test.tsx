@@ -20,8 +20,7 @@ const MATRIX = {
   parts: mapCollection(collection2344),
 };
 
-/** «Похожие» «Матрицы»: 550 уже в каталоге, 280 новый; у TMDB 550 стоит раньше. */
-async function setup(catalog?: Catalog) {
+function site(catalog?: Catalog) {
   const { services } = createTestServices({ catalog });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>
@@ -30,6 +29,12 @@ async function setup(catalog?: Catalog) {
       </QueryClientProvider>
     </ServicesProvider>
   );
+  return { services, wrapper };
+}
+
+/** «Похожие» «Матрицы»: 550 уже в каталоге, 280 новый; у TMDB 550 стоит раньше. */
+async function setup(catalog?: Catalog) {
+  const { services, wrapper } = site(catalog);
   const memory = renderHook(() => useMemory(), { wrapper });
   await waitFor(() => expect(memory.result.current.settled).toBe(true));
   const open = () => {
@@ -77,6 +82,27 @@ it('an own title taken out of its list from «Похожие» keeps its place',
     [280, null],
     [550, null],
   ]);
+});
+
+it('the memory came after the title: the five are chosen again, by its scores', async () => {
+  const { services, wrapper } = site();
+  const github = services.backend.github(TEST_CFG)!;
+  const file = await github.imdb();
+  let come: (answer: typeof file) => void = () => {};
+  vi.spyOn(github, 'imdb').mockReturnValue(
+    new Promise((done) => (come = done)),
+  );
+  // Десять без оценки, последним — «Форрест Гамп».
+  const ids = [...Array.from({ length: 10 }, (_, i) => 1000 + i), 13];
+  const recommendations = ids.map((id) => ({ item: film(id), backdrop: '' }));
+  const { result } = renderHook(
+    () => useSimilar({ ...MATRIX, recommendations }),
+    { wrapper },
+  );
+  const shown = () => result.current.map((c) => c.item.tmdb);
+  expect(shown()).toEqual([1000, 1001, 1002, 1003, 1004]);
+  act(() => come(file));
+  await waitFor(() => expect(shown()).toEqual([1000, 1001, 1002, 1003, 13]));
 });
 
 /** Советы TMDB по двадцать на страницу, номерами подряд с 1000; у каждого есть кадр. */

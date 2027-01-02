@@ -38,7 +38,7 @@ function Own(props: { items: readonly Item[]; all: boolean }) {
   const more = items.length > ROW;
   const all = more && props.all;
   // Карточки собирают только тем, кого покажут: на одну букву своих записей сотни.
-  const { cards } = useCards(all ? items : items.slice(0, ROW), {
+  const cards = useCards(all ? items : items.slice(0, ROW), {
     status: true,
     own: true,
   });
@@ -105,7 +105,7 @@ export function SearchResults(props: {
     () => search.own.length > 0,
   );
   const own = had ? search.own : NONE;
-  const found = useCards(search.found, { status: true }).cards;
+  const found = useCards(search.found, { status: true });
 
   // TMDB ответил, и записей у него нет.
   const none = current && !found.length && !search.more;

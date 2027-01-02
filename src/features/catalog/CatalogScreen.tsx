@@ -108,7 +108,7 @@ function CatalogList(props: {
   const ids = useId();
   // Записи всех типов: шапка считает все. В списке тега записи из всех списков, и каждая
   // карточка говорит, из какого она.
-  const { cards: all } = useCards(visibleItems(catalog, { status, tag }), {
+  const all = useCards(visibleItems(catalog, { status, tag }), {
     status: tag !== null,
   });
   const refine = refineOf(search);

@@ -9,7 +9,7 @@ import { useCards, useTitleCard, useTop } from './cards';
 import { fix } from './domain/catalog';
 import type { Catalog, Cfg, Item } from './domain/types';
 import type { News } from './follow/news';
-import { useMemoryTrouble } from './memory/queries';
+import { useMemory, useMemoryTrouble } from './memory/queries';
 
 // Что на карточке, проверяет `toCard` (domain/card.test.ts); здесь — откуда берут это хуки.
 function setup(
@@ -64,8 +64,8 @@ it("useCards: the memory's cards, the catalog's lists and the list's top; nobody
       useCards([MATRIX, SPIRITED, record(55931)], { status: true, top: 'all' }),
     { wrapper },
   );
-  await waitFor(() => expect(result.current.ready).toBe(true));
-  const { cards } = result.current;
+  await waitFor(() => expect(result.current[0]!.rating).toBe(8.7));
+  const cards = result.current;
   expect(cards.map((c) => c.rating)).toEqual([8.7, 8.6, null]);
   // Null: не в каталоге, карточка предлагает «Напотом».
   expect(cards.map((c) => c.status)).toEqual(['liked', 'later', null]);
@@ -73,10 +73,13 @@ it("useCards: the memory's cards, the catalog's lists and the list's top; nobody
   expect(tmdbAsked).not.toHaveBeenCalled();
 });
 
-it('useCards without a memory: ready, no score at all', async () => {
+it('useCards without a memory: no score at all', async () => {
   const { wrapper } = setup({ gh: '' });
-  const { result } = renderHook(() => useCards([MATRIX]), { wrapper });
-  await waitFor(() => expect(result.current.ready).toBe(true));
+  const { result } = renderHook(
+    () => ({ memory: useMemory(), cards: useCards([MATRIX]) }),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.memory.settled).toBe(true));
   expect(result.current.cards[0]!.rating).toBeUndefined();
 });
 
@@ -145,8 +148,8 @@ it('useCards: the news on a followed record of the catalog while it is not seen'
     record(157336),
   ];
   const { result } = renderHook(() => useCards(items), { wrapper });
-  await waitFor(() => expect(result.current.cards[0]!.news).toBeDefined());
-  expect(result.current.cards.map((c) => c.news?.badge)).toEqual([
+  await waitFor(() => expect(result.current[0]!.news).toBeDefined());
+  expect(result.current.map((c) => c.news?.badge)).toEqual([
     'Трейлер',
     undefined,
     undefined,
@@ -154,7 +157,7 @@ it('useCards: the news on a followed record of the catalog while it is not seen'
     undefined,
     undefined,
   ]);
-  expect(result.current.cards[0]!.news).toMatchObject({
+  expect(result.current[0]!.news).toMatchObject({
     badge: 'Трейлер',
     line: 'Трейлер',
   });
@@ -164,7 +167,7 @@ it('useCards does not wait for the follow file', async () => {
   const { wrapper, follow } = setup();
   follow.mockImplementation(() => new Promise(() => {}));
   const { result } = renderHook(() => useCards([ARCANE]), { wrapper });
-  await waitFor(() => expect(result.current.ready).toBe(true));
+  await waitFor(() => expect(result.current[0]!.rating).toBeDefined());
   expect(follow).toHaveBeenCalled();
-  expect(result.current.cards[0]!.news).toBeUndefined();
+  expect(result.current[0]!.news).toBeUndefined();
 });
