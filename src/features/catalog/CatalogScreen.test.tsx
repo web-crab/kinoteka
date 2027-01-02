@@ -119,7 +119,7 @@ it('clicking a card opens /kinoteka/movie/603 with the item in history.state', a
 // Другой дороги в настройки на экране нет: плашка об отказе ведёт сама, а в них её уже нет.
 it('a refused key: the notice leads to the settings', async () => {
   const { user, router, services, backend } = await renderApp();
-  vi.spyOn(backend.github(TEST_CFG)!, 'pull').mockRejectedValue(
+  vi.spyOn(backend.github(TEST_CFG), 'pull').mockRejectedValue(
     new GithubError(401, 'GitHub не принял токен'),
   );
   act(() => services.catalog.change(createTag('новый'), '+#новый'));

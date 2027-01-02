@@ -1,4 +1,4 @@
-import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServices } from '../app/context';
 import { useCards } from './cards';
@@ -51,7 +51,7 @@ const PAGES = 5;
  * одна — спрашивать нечего. Этот же запрос начинает заранее маршрут страницы похожего.
  */
 export function similarOptions(
-  tmdb: TmdbClient | null,
+  tmdb: TmdbClient,
   media: Media,
   id: number,
   pages: number,
@@ -59,18 +59,16 @@ export function similarOptions(
   const last = Math.min(PAGES, pages);
   return queryOptions({
     queryKey: ['tmdb', 'similar', media, id, last],
-    queryFn: tmdb
-      ? async () => {
-          const answers = await Promise.all(
-            Array.from({ length: last - 1 }, (_, i) =>
-              tmdb.recommendations(media, id, i + 2),
-            ),
-          );
-          return answers
-            .flatMap((r) => r.results)
-            .map((r) => toSuggestion(r, media));
-        }
-      : skipToken,
+    queryFn: async () => {
+      const answers = await Promise.all(
+        Array.from({ length: last - 1 }, (_, i) =>
+          tmdb.recommendations(media, id, i + 2),
+        ),
+      );
+      return answers
+        .flatMap((r) => r.results)
+        .map((r) => toSuggestion(r, media));
+    },
     enabled: last > 1,
     // Новый ответ переставил бы карточки под рукой.
     staleTime: Infinity,

@@ -45,7 +45,7 @@ const names = (tabs: ReturnType<typeof tabsOf>) =>
 
 it('the person waits for the memory: without it the roles are miscounted and out of order', async () => {
   const { services } = createTestServices();
-  const github = services.backend.github(TEST_CFG)!;
+  const github = services.backend.github(TEST_CFG);
   const file = await github.imdb();
   let come: (answer: typeof file) => void = () => {};
   vi.spyOn(github, 'imdb').mockReturnValue(

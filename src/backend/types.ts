@@ -22,14 +22,12 @@ export type ImageSize =
 export interface Backend {
   mode: 'real' | 'fake';
   kvPrefix: 'kt.' | 'kt-dev.';
-  /** null — нет cfg.gh. */
-  github(cfg: Cfg): GithubClient | null;
-  /** null — нет cfg.tmdb. */
-  tmdb(cfg: Cfg): TmdbClient | null;
+  github(cfg: Pick<Cfg, 'gh' | 'repo'>): GithubClient;
+  tmdb(cfg: Pick<Cfg, 'tmdb'>): TmdbClient;
   /** Рецензии; null — ключа нет. Он в каталоге, а не в cfg. */
   kinopoisk(key: string): KinopoiskClient | null;
-  /** null — файла входа нет или он не читается. Ответа нет (сеть, сбой) — ошибка. */
-  accessBox(): Promise<SealedBox | null>;
+  /** Файл входа. Не пришёл или пришло другое — ошибка. */
+  accessBox(): Promise<SealedBox>;
   imageUrl(path: string, size: ImageSize): string;
   /** Только в тестовом режиме: подсказка на форме входа. */
   testPassword?: string;

@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useCatalog } from '../app/context';
 import { screensaverTitles } from './domain/screensaver';
 import type { Item, Media } from './domain/types';
@@ -33,13 +33,11 @@ export function useScreensaverStills(
   id: number,
 ): readonly string[] | undefined {
   // Тип назван для линтера: клиента он узнаёт по нему (eslint.config.js).
-  const tmdb: TmdbClient | null = useTmdb();
+  const tmdb: TmdbClient = useTmdb();
   return useQuery({
     queryKey: ['tmdb', 'screensaver', media, id],
-    queryFn: tmdb
-      ? async ({ client }) =>
-          (await client.query(titleOptions(tmdb, media, id))).stills
-      : skipToken,
+    queryFn: async ({ client }) =>
+      (await client.query(titleOptions(tmdb, media, id))).stills,
     // Повторяет сам запрос окна.
     retry: false,
   }).data;

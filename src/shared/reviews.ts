@@ -56,7 +56,7 @@ async function readPage(
 function useOptions(media: Media, id: number) {
   // Типы названы для линтера: клиентов и диск он узнаёт по ним (eslint.config.js).
   const kinopoisk: KinopoiskClient | null = useKinopoisk();
-  const tmdb: TmdbClient | null = useTmdb();
+  const tmdb: TmdbClient = useTmdb();
   const disk: ReviewsDisk | null = useServices().reviewsDisk;
   return infiniteQueryOptions({
     queryKey: ['kinopoisk', 'reviews', media, id],

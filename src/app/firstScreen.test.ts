@@ -45,27 +45,25 @@ function setup(
   const github = backend.github.bind(backend);
   backend.github = (c) => {
     const client = github(c);
-    return (
-      client && {
-        ...client,
-        async pull() {
-          await pull.promise;
-          if (opts.fail) throw offline();
-          return client.pull();
-        },
-        async imdb(known) {
-          await memory.promise;
-          if (opts.fail) throw offline();
-          return client.imdb(known);
-        },
-        async follow(known) {
-          await opts.news;
-          if (opts.fail) throw offline();
-          return client.follow(known);
-        },
-        push: opts.silent ? () => new Promise(() => {}) : client.push,
-      }
-    );
+    return {
+      ...client,
+      async pull() {
+        await pull.promise;
+        if (opts.fail) throw offline();
+        return client.pull();
+      },
+      async imdb(known) {
+        await memory.promise;
+        if (opts.fail) throw offline();
+        return client.imdb(known);
+      },
+      async follow(known) {
+        await opts.news;
+        if (opts.fail) throw offline();
+        return client.follow(known);
+      },
+      push: opts.silent ? () => new Promise(() => {}) : client.push,
+    };
   };
   const services = createServices(backend, { storage, persist: false });
   // Что делает AuthGate, когда страница нарисована: сперва запрос каталога.
@@ -128,7 +126,7 @@ describe('firstScreen', () => {
     memory.resolve();
     await ready;
     const cards = memoryOptions(
-      backend.github({ tmdb: '', gh: cfg.gh, repo: cfg.repo }),
+      backend.github(cfg),
       services.memoryDisk,
       cfg.repo,
     );

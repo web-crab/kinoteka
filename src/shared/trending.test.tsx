@@ -14,7 +14,7 @@ afterEach(() => onlineManager.setOnline(true));
 function trending(kind: KindFilter = 'all', answer?: TmdbClient['trending']) {
   const { services, backend } = createTestServices();
   if (answer) {
-    vi.spyOn(backend.tmdb(TEST_CFG)!, 'trending').mockImplementation(answer);
+    vi.spyOn(backend.tmdb(TEST_CFG), 'trending').mockImplementation(answer);
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <ServicesProvider services={services}>

@@ -20,7 +20,7 @@ const page = async () => {
 
 it('saving a new TMDB key runs a failed search again, with the new key', async () => {
   const { user, backend, router } = await renderApp();
-  const old = backend.tmdb(TEST_CFG)!;
+  const old = backend.tmdb(TEST_CFG);
   const fresh: TmdbClient = { ...old };
   vi.spyOn(old, 'search').mockRejectedValue(
     new TmdbError(401, 'TMDB не принял ключ'),
@@ -80,7 +80,7 @@ it('a refused key is not saved: the words stand at its field, and the page stays
     path: '/settings',
   });
   const refused: TmdbClient = {
-    ...backend.tmdb(TEST_CFG)!,
+    ...backend.tmdb(TEST_CFG),
     trending: () => Promise.reject(new TmdbError(401, 'TMDB не принял ключ')),
   };
   vi.spyOn(backend, 'tmdb').mockReturnValue(refused);
@@ -121,7 +121,7 @@ it('left the settings while the keys are being checked: the refusal is told ther
   const answer =
     Promise.withResolvers<Awaited<ReturnType<TmdbClient['trending']>>>();
   vi.spyOn(backend, 'tmdb').mockReturnValue({
-    ...backend.tmdb(TEST_CFG)!,
+    ...backend.tmdb(TEST_CFG),
     trending: () => answer.promise,
   });
   await user.type(
@@ -137,7 +137,7 @@ it('left the settings while the keys are being checked: the refusal is told ther
 it('a GitHub key without access to the repo is not saved: the words stand at its field', async () => {
   const { user, services, backend } = await renderApp({ path: '/settings' });
   const lost: GithubClient = {
-    ...backend.github(TEST_CFG)!,
+    ...backend.github(TEST_CFG),
     pull: () => Promise.reject(new GithubError(404, 'GitHub: ошибка 404')),
   };
   vi.spyOn(backend, 'github').mockReturnValue(lost);
@@ -151,7 +151,7 @@ it('a GitHub key without access to the repo is not saved: the words stand at its
 it('a key nobody touched is not checked: an expired one does not hold back the mirror', async () => {
   const { user, services, backend } = await renderApp({ path: '/settings' });
   const expired: TmdbClient = {
-    ...backend.tmdb(TEST_CFG)!,
+    ...backend.tmdb(TEST_CFG),
     trending: () => Promise.reject(new TmdbError(401, 'TMDB не принял ключ')),
   };
   vi.spyOn(backend, 'tmdb').mockReturnValue(expired);
@@ -169,7 +169,7 @@ it('logged out while the keys are being checked, the device stays without them',
   const answer =
     Promise.withResolvers<Awaited<ReturnType<TmdbClient['trending']>>>();
   const slow: TmdbClient = {
-    ...backend.tmdb(TEST_CFG)!,
+    ...backend.tmdb(TEST_CFG),
     trending: () => answer.promise,
   };
   vi.spyOn(backend, 'tmdb').mockReturnValue(slow);
@@ -186,7 +186,7 @@ it('logged out while the keys are being checked, the device stays without them',
 it('without the network the keys cannot be checked and are saved as typed', async () => {
   const { user, services, backend } = await renderApp({ path: '/settings' });
   const offline: TmdbClient = {
-    ...backend.tmdb(TEST_CFG)!,
+    ...backend.tmdb(TEST_CFG),
     trending: () => Promise.reject(new TmdbError(0, 'Нет связи с TMDB')),
   };
   vi.spyOn(backend, 'tmdb').mockReturnValue(offline);
@@ -315,8 +315,8 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
   const clear = vi.spyOn(services, 'clearCache');
   await services.followDisk.write({ sha: 's', checked: Date.now(), text: '' });
   const followed = () =>
-    services.queryClient.getQueryCache().findAll({ queryKey: ['follow'] });
-  await waitFor(() => expect(followed()).not.toEqual([]));
+    services.queryClient.getQueryData(['follow', TEST_CFG.repo]);
+  await waitFor(() => expect(followed()).toBeDefined());
   const main = await page();
   await user.click(
     within(main).getByRole('button', { name: 'Выйти на этом устройстве' }),
@@ -333,8 +333,8 @@ it('logout needs two clicks and clears keys, catalog, the TMDB cache and the cop
   await waitFor(async () =>
     expect(await services.followDisk.read()).toBeUndefined(),
   );
-  expect(followed().filter((q) => q.queryKey[1] === TEST_CFG.repo)).toEqual([]);
   expect(await screen.findByRole('form', { name: 'Вход' })).toBeVisible();
+  expect(followed()).toBeUndefined();
 });
 
 it('logout takes «Отменить» of a toast away: there is no catalog to undo in', async () => {
@@ -350,7 +350,7 @@ it('logout takes «Отменить» of a toast away: there is no catalog to un
 
 it('logout waits for the changes on their way: none is lost', async () => {
   const { user, services, backend } = await renderApp({ path: '/settings' });
-  const github = backend.github(TEST_CFG)!;
+  const github = backend.github(TEST_CFG);
   const first = Promise.withResolvers<void>();
   const sent: string[] = [];
   vi.spyOn(github, 'push').mockImplementation(async (_, __, message) => {
@@ -375,7 +375,7 @@ it('logout waits for the changes on their way: none is lost', async () => {
 
 it('logout stays when the last changes did not get through: the second try leaves without them', async () => {
   const { user, services, backend } = await renderApp({ path: '/settings' });
-  const github = backend.github(TEST_CFG)!;
+  const github = backend.github(TEST_CFG);
   const answer = Promise.withResolvers<{ sha: string }>();
   vi.spyOn(github, 'push').mockReturnValue(answer.promise);
   services.catalog.setRemote(github);

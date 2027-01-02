@@ -15,13 +15,13 @@ import { useMemoryTrouble } from './memory/queries';
 function setup(catalog?: Catalog, titles: Record<string, News> = {}) {
   // Каталог фикстур: Матрица «Топчик», Унесённые призраками «Напотом».
   const { backend, services } = createTestServices({ catalog });
-  const github = backend.github(services.config.get())!;
+  const github = backend.github(services.config.get());
   const follow = vi.fn(async () => ({
     sha: 's',
     text: JSON.stringify({ v: 1, titles }),
   }));
   github.follow = follow;
-  const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;
+  const tmdb = backend.tmdb({ tmdb: 'k' });
   const tmdbAsked = vi.fn();
   for (const name of Object.keys(tmdb) as (keyof typeof tmdb)[]) {
     vi.spyOn(tmdb, name).mockImplementation(tmdbAsked);

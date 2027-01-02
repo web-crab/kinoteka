@@ -1,4 +1,4 @@
-import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useCatalog } from '../app/context';
 import { itemOf } from './domain/catalog';
 import { kindMatches } from './domain/filters';
@@ -9,23 +9,21 @@ import { searchResults } from './tmdb/map';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export const trendingOptions = (tmdb: TmdbClient | null) =>
+export const trendingOptions = (tmdb: TmdbClient) =>
   queryOptions({
     queryKey: ['tmdb', 'trending'],
-    queryFn: tmdb
-      ? async (): Promise<Item[]> => {
-          const [tv, ...movies] = await Promise.all([
-            tmdb.trending('tv'),
-            // На страницу больше, чем нужно: часть фильмов TMDB повторяет на следующей.
-            ...[1, 2, 3].map((page) => tmdb.trending('movie', page)),
-          ]);
-          const films = searchResults(...movies).items;
-          return searchResults(tv).items.flatMap((series, i) => [
-            ...films.slice(i * 2, i * 2 + 2),
-            series,
-          ]);
-        }
-      : skipToken,
+    queryFn: async (): Promise<Item[]> => {
+      const [tv, ...movies] = await Promise.all([
+        tmdb.trending('tv'),
+        // На страницу больше, чем нужно: часть фильмов TMDB повторяет на следующей.
+        ...[1, 2, 3].map((page) => tmdb.trending('movie', page)),
+      ]);
+      const films = searchResults(...movies).items;
+      return searchResults(tv).items.flatMap((series, i) => [
+        ...films.slice(i * 2, i * 2 + 2),
+        series,
+      ]);
+    },
     // Список недели: чаще раза в день спрашивать незачем.
     staleTime: DAY,
   });

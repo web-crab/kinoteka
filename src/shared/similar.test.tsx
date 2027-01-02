@@ -86,7 +86,7 @@ it('an own title taken out of its list from «Похожие» keeps its place',
 
 it('the memory came after the title: the five are chosen again, by its scores', async () => {
   const { services, wrapper } = site();
-  const github = services.backend.github(TEST_CFG)!;
+  const github = services.backend.github(TEST_CFG);
   const file = await github.imdb();
   let come: (answer: typeof file) => void = () => {};
   vi.spyOn(github, 'imdb').mockReturnValue(
@@ -138,7 +138,7 @@ async function setupList(total_pages: number, catalog?: Catalog) {
     })),
   });
   const asked = vi
-    .spyOn(services.backend.tmdb(TEST_CFG)!, 'recommendations')
+    .spyOn(services.backend.tmdb(TEST_CFG), 'recommendations')
     .mockImplementation(async (_media, _id, page) => answer(page));
   const pages = () => asked.mock.calls.map((c) => c[2]);
   // Первая страница советов приходит с самим фильмом.

@@ -17,7 +17,7 @@ const TITLES: Record<string, News> = {
 
 function setup(titles: Record<string, News> = TITLES) {
   const { backend, services } = createTestServices();
-  const github = backend.github(services.config.get())!;
+  const github = backend.github(services.config.get());
   const asked = vi.spyOn(github, 'follow').mockImplementation(async () => ({
     sha: 's',
     text: JSON.stringify({ v: 1, titles }),

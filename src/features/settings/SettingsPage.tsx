@@ -6,7 +6,7 @@ import { useBack } from '../../app/pages';
 import { commitMessage } from '../../shared/domain/catalog';
 import { kinopoiskKeyOf, setKinopoiskKey } from '../../shared/domain/kinopoisk';
 import { rezkaHost, rezkaOf, setRezka } from '../../shared/domain/rezka';
-import { refusedKeys } from '../../shared/keys';
+import { hasKeys, refusedKeys } from '../../shared/keys';
 import { downloadText } from '../../shared/lib/download';
 import { Button } from '../../shared/ui/Button';
 import { ConfirmButton } from '../../shared/ui/ConfirmButton';
@@ -55,7 +55,7 @@ export function SettingsPage() {
   const [gh, setGh] = useState(cfg.gh);
   const [wrong, setWrong] = useState<Wrong>({});
   const [busy, setBusy] = useState(false);
-  const signedIn = cfg.tmdb !== '' && cfg.gh !== '';
+  const signedIn = hasKeys(cfg);
   const next = { ...cfg, tmdb: tmdb.trim(), gh: gh.trim() };
 
   /** «Сохранить» не вышло: курсор встаёт в первое поле, которое надо поправить. */

@@ -1,6 +1,5 @@
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { tmdbOf } from '../shared/sources';
 import { titleOptions } from '../shared/tmdb/windowQueries';
 import { createTestServices, renderAppWith, TEST_CFG } from '../test/renderApp';
 import { forDisk, VERSION } from './queryCache';
@@ -35,8 +34,8 @@ const cast = (timeout?: number) =>
 
 /** Копия кэша на диске, где открывали «Матрицу». */
 async function copyWithMatrix() {
-  const { services } = createTestServices();
-  const options = titleOptions(tmdbOf(services)!, 'movie', 603);
+  const { services, backend } = createTestServices();
+  const options = titleOptions(backend.tmdb(TEST_CFG), 'movie', 603);
   await services.queryClient.fetchQuery(options);
   const hash = services.queryClient
     .getQueryCache()
@@ -56,7 +55,7 @@ it('the app renders before the disk answers; a page kept there opens from it, TM
   const { services, backend } = createTestServices({ persist: true });
   vi.advanceTimersByTime(999);
   vi.useRealTimers();
-  const details = vi.spyOn(backend.tmdb(TEST_CFG)!, 'details');
+  const details = vi.spyOn(backend.tmdb(TEST_CFG), 'details');
   await renderAppWith(services, { path: '/movie/603' });
   expect(screen.getByRole('heading', { name: 'Матрица' })).toBeVisible();
   await new Promise((done) => setTimeout(done, 50));
@@ -69,7 +68,7 @@ it('the app renders before the disk answers; a page kept there opens from it, TM
 
 it('a disk that never answers holds the queries a second, no longer', async () => {
   const { services, backend } = createTestServices({ persist: true });
-  const details = vi.spyOn(backend.tmdb(TEST_CFG)!, 'details');
+  const details = vi.spyOn(backend.tmdb(TEST_CFG), 'details');
   await renderAppWith(services, { path: '/movie/603' });
   expect(await cast(3000)).toBeVisible();
   expect(details).toHaveBeenCalled();

@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import type { Backend } from '../backend';
 import { DEFAULT_REPO } from '../shared/domain/labels';
 import type { Cfg } from '../shared/domain/types';
+import { hasKeys } from '../shared/keys';
 import { idbReviews, type ReviewsDisk } from '../shared/kinopoisk/disk';
 import { createKv, type Kv } from '../shared/storage/kv';
 import { createStore, persistTo, type Store } from '../shared/store/store';
@@ -131,13 +132,14 @@ export function createServices(
     // Каталог говорит только о сбоях: о том, что вышло, видно и так.
     notify: (text) => notify(text, { mark: 'trouble' }),
   });
+  // null — не вошли.
   let remoteKey: string | null = null;
   const syncRemote = () => {
     const cfg = config.get();
-    const key = `${cfg.gh}\n${cfg.repo}`;
+    const key = hasKeys(cfg) ? `${cfg.gh}\n${cfg.repo}` : null;
     if (key === remoteKey) return;
     remoteKey = key;
-    catalog.setRemote(backend.github(cfg));
+    catalog.setRemote(key === null ? null : backend.github(cfg));
     // При старте — раньше первой отрисовки: каталог не ждёт, пока React нарисует страницу.
     void catalog.refresh();
   };

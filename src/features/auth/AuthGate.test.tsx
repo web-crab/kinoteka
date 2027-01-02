@@ -17,7 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 const signedOut = { tmdb: '', gh: '' };
 const login = () => screen.findByRole('form', { name: 'Вход' });
 
-it('without keys shows the login instead of the page when access.json exists', async () => {
+it('without keys shows the login instead of the page', async () => {
   const { router } = await renderApp({ cfg: signedOut });
   const form = await login();
   expect(
@@ -36,32 +36,38 @@ it.each([{ tmdb: '' }, { gh: '' }])(
   },
 );
 
-it('without keys and without access.json opens the settings', async () => {
-  const { services, backend } = createTestServices({ cfg: signedOut });
-  vi.spyOn(backend, 'accessBox').mockResolvedValue(null);
-  const { router } = await renderAppWith(services, { path: '/' });
-  expect(
-    await screen.findByRole('heading', { name: 'Настройки' }),
-  ).toBeVisible();
-  expect(router.state.location.pathname).toBe('/settings');
-  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
-  // И по ссылке меню оттуда не уйти: показать нечего.
-  await act(() => router.navigate({ to: '/search' }));
-  await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
-});
-
-it('without access.json, logging out opens the settings again', async () => {
-  const { services, backend } = createTestServices({ cfg: signedOut });
-  vi.spyOn(backend, 'accessBox').mockResolvedValue(null);
-  const { router } = await renderAppWith(services, { path: '/' });
-  await screen.findByRole('heading', { name: 'Настройки' });
-  act(() => services.config.set(TEST_CFG));
-  await act(() => router.navigate({ to: '/' }));
-  act(() => services.config.set({ ...TEST_CFG, ...signedOut }));
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe('/settings'),
-  );
-});
+it.each([
+  ['/movie/603', 'details'],
+  ['/search', 'trending'],
+  ['/settings', 'imdb'],
+])(
+  'signed out, %s asks for nothing; signed in, it asks itself',
+  async (path, needs) => {
+    const { services, backend } = createTestServices({ cfg: signedOut });
+    const spies = [backend.tmdb(TEST_CFG), backend.github(TEST_CFG)].flatMap(
+      (client) => {
+        const methods = client as unknown as Record<string, () => unknown>;
+        return Object.keys(methods).map((name) => vi.spyOn(methods, name));
+      },
+    );
+    const asked = () =>
+      spies.filter((s) => s.mock.calls.length).map((s) => s.getMockName());
+    await renderAppWith(services, { path });
+    await (path === '/settings'
+      ? screen.findByRole('heading', { name: 'Настройки' })
+      : login());
+    // Каталог берут заново и вернувшаяся сеть, и вкладка.
+    act(() => void window.dispatchEvent(new Event('online')));
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(asked()).toEqual([]);
+    act(() => services.config.set(TEST_CFG));
+    await waitFor(() =>
+      expect(asked()).toEqual(
+        expect.arrayContaining(['pull', 'imdb', 'follow', needs]),
+      ),
+    );
+  },
+);
 
 it('signed out later, asks for the login file again: its password may be new by then', async () => {
   const { services, backend } = createTestServices({ cfg: signedOut });
@@ -74,7 +80,7 @@ it('signed out later, asks for the login file again: its password may be new by 
   expect(accessBox).toHaveBeenCalledTimes(2);
 });
 
-it('no answer about access.json is not «no file»: «Ещё раз» instead of the settings, then the login', async () => {
+it('no access.json: «Ещё раз», then the login', async () => {
   const { services, backend } = createTestServices({ cfg: signedOut });
   vi.spyOn(backend, 'accessBox').mockRejectedValueOnce(new TypeError('x'));
   const { router } = await renderAppWith(services, { path: '/' });
@@ -157,14 +163,6 @@ it('the test password logs in and refreshes', async () => {
   await user.click(within(form).getByRole('button', { name: 'Войти' }));
   await waitFor(() => expect(services.config.get()).toEqual(TEST_CFG));
   await waitFor(() => expect(cards()).toHaveLength(3));
-  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
-});
-
-it('signed out, the settings open by their address: the keys can be entered without the password', async () => {
-  await renderApp({ cfg: signedOut, path: '/settings' });
-  expect(
-    await screen.findByRole('heading', { name: 'Настройки' }),
-  ).toBeVisible();
   expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 

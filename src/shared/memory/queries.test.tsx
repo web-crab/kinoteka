@@ -6,18 +6,17 @@ import { ServicesProvider } from '../../app/context';
 import { createServices } from '../../app/services';
 import { createFakeBackend } from '../../backend/fake';
 import { fakeMemoryFile } from '../../backend/fakeMemory';
-import type { Cfg } from '../domain/types';
 import type { GithubClient } from '../github/client';
 import { MemoryStorage } from '../storage/memory';
 import { packMemory, type Memory } from './memory';
 import { memoryOptions, useMemory } from './queries';
 import { inMemoryDisk, type SavedMemory } from './store';
 
-function setup(cfg: Partial<Cfg> = {}) {
+function setup() {
   const storage = new MemoryStorage();
   storage.setItem(
     'kt-dev.cfg',
-    JSON.stringify({ tmdb: 'k', gh: 'fake-gh-token', repo: 'x/y', ...cfg }),
+    JSON.stringify({ tmdb: 'k', gh: 'fake-gh-token', repo: 'x/y' }),
   );
   const services = createServices(
     createFakeBackend({ storage, images: 'local' }),
@@ -40,14 +39,6 @@ it('the memory of the data repo', async () => {
   ).toBe(87);
 });
 
-it('without a GitHub token there is no memory, and nothing to wait for', async () => {
-  const { result } = renderHook(() => useMemory(), {
-    wrapper: setup({ gh: '' }),
-  });
-  await waitFor(() => expect(result.current.settled).toBe(true));
-  expect(result.current.memory).toBeNull();
-});
-
 const TEXT = JSON.stringify(fakeMemoryFile());
 const MEMORY = packMemory(fakeMemoryFile())!;
 const DAY = 24 * 60 * 60 * 1000;
@@ -60,7 +51,7 @@ const githubWith = (imdb: GithubClient['imdb']): GithubClient => ({
 });
 
 const fetchMemory = (
-  github: GithubClient | null,
+  github: GithubClient,
   disk = inMemoryDisk<SavedMemory>(),
 ) => new QueryClient().fetchQuery(memoryOptions(github, disk, 'x/y'));
 const matrixIn = (memory: Memory | null | undefined) =>

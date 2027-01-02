@@ -388,8 +388,8 @@ export function createFakeBackend(
     mode: 'fake',
     kvPrefix: PREFIX,
     testPassword: FAKE_PASSWORD,
-    github: (cfg) => (cfg.gh ? github : null),
-    tmdb: (cfg) => (cfg.tmdb ? (snapshot?.tmdb ?? tmdb) : null),
+    github: () => github,
+    tmdb: () => snapshot?.tmdb ?? tmdb,
     // У dev-сервера кнопка есть и без ключа: в снимке каталога его может не быть.
     kinopoisk: (key) =>
       key || import.meta.env.MODE === 'development' ? kinopoisk : null,
