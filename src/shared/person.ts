@@ -1,6 +1,7 @@
 import { useCatalog } from '../app/context';
 import { personLaurels, type Awards, type PersonAward } from './domain/awards';
 import { itemOf } from './domain/catalog';
+import { isCameo } from './domain/person';
 import type { Item } from './domain/types';
 import { useMemory } from './memory/queries';
 import type { PersonRef } from './tmdb/map';
@@ -36,18 +37,30 @@ export function usePerson(id: number): Person {
 /**
  * Профессии по числу работ, после первой — «В коллекции», если в каталоге что-то есть: на телефоне
  * последней она уходила за край ряда. Работы становятся карточками там, где их рисуют
- * (`useCards`), по одной вкладке: у известного актёра их сотни.
+ * (`useCards`), по одной вкладке: у известного актёра их сотни. Где он только мелькнул, нет ни
+ * среди ролей, ни в «В коллекции»; других работ нет совсем — стоят они.
  */
 export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
   const { catalog } = useCatalog();
+  const { memory } = useMemory();
+  const cameos = new Set(
+    Object.entries(person.cameos)
+      .filter(([id, own]) => {
+        const item = person.known[id];
+        return item && isCameo(own, memory?.title(item)?.episodes ?? 0);
+      })
+      .map(([id]) => id),
+  );
+  const roles = person.tabs
+    .map((t) => ({ ...t, works: t.works.filter((w) => !cameos.has(w.id)) }))
+    .filter((t) => t.works.length);
+  const tabs: PersonTabView[] = (roles.length ? roles : person.tabs).map(
+    (t) => ({ ...t, count: t.works.length }),
+  );
   const works = new Map(
-    person.tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
+    tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
   );
   const mine = [...works.values()].filter((w) => itemOf(catalog, w.id));
-  const tabs: PersonTabView[] = person.tabs.map((t) => ({
-    ...t,
-    count: t.works.length,
-  }));
   // Работа одна, и она в каталоге: вкладка повторила бы ту же карточку.
   if (mine.length && works.size > 1) {
     tabs.splice(1, 0, {
