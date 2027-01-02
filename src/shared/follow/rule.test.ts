@@ -352,6 +352,34 @@ describe('withAnnounced', () => {
     expect(withAnnounced(weekly, later, last(3))).toBe(weekly);
   });
 
+  it('with no number it stays announced, now with the day TMDB knows', () => {
+    const next = { kind: 'episode', season: 3, episode: 13 } as const;
+    const news: News = { next: { ...next, day: '2027-10-05' } };
+    const sequel = { kind: 'sequel', when: '2027-10' } as const;
+    expect(withAnnounced(news, sequel, last(3))).toEqual({
+      ...news,
+      later: { kind: 'sequel', when: '2027-10-05' },
+    });
+    const film = { kind: 'movie', when: '2027-10' } as const;
+    expect(withAnnounced(news, film, last(3))).toBe(news);
+  });
+
+  it('what has started is announced no more', () => {
+    const first: Ep = { season: 3, episode: 13, day: '2027-10-05' };
+    const next = { kind: 'episode', season: 3, episode: 14 } as const;
+    const news: News = { next: { ...next, day: '2027-10-12' } };
+    expect(withAnnounced(news, later, first)).toBe(news);
+    const exact = { ...later, when: '2027-10-05' };
+    expect(withAnnounced(news, exact, first)).toBe(news);
+    const none: News = {};
+    expect(withAnnounced(none, later, first)).toBe(none);
+    // Фильм выходит и посреди сезона, а «2027» — ещё не срок начала.
+    const film = { kind: 'movie', when: '2027-10' } as const;
+    expect(withAnnounced(none, film, first).later).toEqual(film);
+    const year = { kind: 'sequel', when: '2027' } as const;
+    expect(withAnnounced(none, year, first).later).toEqual(year);
+  });
+
   it('a show not out yet waits for itself', () => {
     expect(
       withAnnounced(

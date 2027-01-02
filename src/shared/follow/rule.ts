@@ -47,22 +47,23 @@ export function withAnnounced(
   if (news.unreleased && !next) {
     return { ...news, later: { kind: 'season', season: 1, when } };
   }
+  // «2027» — ещё не срок начала, а фильм выходит и посреди сезона.
+  const dated = kind !== 'movie' && when.length > 4;
+  // Начавшееся уже не объявлено: файл вчерашний или AniList молчит.
+  if (dated && last && last.day.slice(0, when.length) >= when) return news;
   const following = (last?.season ?? 0) + 1;
   const numbered = later.season === following;
   if (next) {
-    // Новый сезон слитого аниме: день TMDB знает, но для него это очередная серия.
-    const starts =
-      next.kind === 'episode' &&
-      numbered &&
-      when.length > 4 &&
-      next.day.startsWith(when.slice(0, 7));
-    return starts
-      ? {
-          ...news,
-          next: { kind: 'season', season: following, day: next.day },
-          later,
-        }
-      : news;
+    const same =
+      dated && next.kind === 'episode' && next.day.startsWith(when.slice(0, 7));
+    if (!same) return news;
+    // Начало у слитого аниме: день TMDB знает, но для него это очередная серия.
+    const { day } = next;
+    return {
+      ...news,
+      ...(numbered && { next: { kind: 'season', season: following, day } }),
+      later: { ...later, when: day },
+    };
   }
   if (kind === 'movie') return own && !when ? news : { ...news, later };
   const season = numbered ? following : own?.season;
