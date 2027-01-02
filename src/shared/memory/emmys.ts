@@ -567,6 +567,8 @@ export async function gatherEmmys(
     lists = await ask(found(map, /<loc>[^<]*?(\/sitemap_\d+\.xml)/g));
   }
   const slugs = found(lists.join(), /\/shows\/([a-z0-9-]+)["<]/g);
+  // Страницы на месте, а ссылок нет или пропали сами страницы (404): сайт переделали.
+  if (!slugs.length) throw new Error('Телеакадемия: сериалов не нашлось');
   const pages = await askEach(
     slugs.map((slug) => `/shows/${slug}`),
     (page) => own(readShow(page)),
