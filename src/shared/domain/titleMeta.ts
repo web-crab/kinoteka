@@ -5,10 +5,12 @@
  * `ended` — последний год законченного сериала, null — ещё идёт, undefined — неизвестно.
  */
 export function yearsOf(
-  year: string,
+  year: string | undefined,
   ended: number | null | undefined,
 ): string {
-  if (!year || ended === undefined) return year;
+  // Запись каталога бывает и без поля `year`.
+  if (!year) return '';
+  if (ended === undefined) return year;
   if (ended === null) return `с ${year}`;
   return ended > Number(year) ? `${year}–${ended}` : year;
 }

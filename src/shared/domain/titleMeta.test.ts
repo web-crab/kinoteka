@@ -33,6 +33,8 @@ describe('years on a card', () => {
   it('no first year: nothing', () => {
     expect(yearsOf('', 2019)).toBe('');
     expect(yearsOf('', null)).toBe('');
+    // Запись каталога бывает и без поля `year`.
+    expect(yearsOf(undefined, undefined)).toBe('');
   });
 });
 
