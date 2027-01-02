@@ -132,16 +132,12 @@ function Facts(props: { person: PersonWindow }) {
   return (
     <div
       className={cx(
-        'break-words lg:max-w-[38rem] tv:max-w-[52rem]',
         WINDOW_FACTS,
+        'break-words lg:max-w-[38rem] lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-5 tv:max-w-[52rem]',
       )}
     >
       {/* Имя на родном языке, как оригинальное название фильма. */}
-      {p.orig && (
-        <div className="text-base font-medium lg:text-lg lg:leading-snug tv:text-xl">
-          {p.orig}
-        </div>
-      )}
+      {p.orig && <div className="text-mauve-400 lg:basis-full">{p.orig}</div>}
       {p.job && <div>{p.job}</div>}
       {born.dates && (
         <div>

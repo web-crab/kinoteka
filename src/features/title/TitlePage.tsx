@@ -107,12 +107,12 @@ function RezkaLink(props: { title: string }) {
 }
 
 /** Что знает только TMDB: пока не ответил, место держат обычные слова. */
-type Told = Pick<TitleWindow, 'countries' | 'episode' | 'age'> & {
+type Told = Pick<TitleWindow, 'country' | 'episode' | 'age'> & {
   item?: Item;
 };
-const NOT_TOLD: Told = { countries: '', episode: '', age: '' };
+const NOT_TOLD: Told = { country: '', episode: '', age: '' };
 const usual = (media: Media): Told => ({
-  countries: 'США',
+  country: 'США',
   episode: media === 'tv' ? 'по 45 мин' : '',
   age: '16+',
 });
@@ -121,53 +121,57 @@ const usual = (media: Media): Told => ({
 const FACTS_GAP = 'gap-1.5 lg:gap-2.5';
 
 /**
- * Строки сведений. Пока TMDB не ответил, они невидимы и держат место: всё, кроме `usual`, карточка
- * уже знает, поэтому строк и переносов столько же, и оценка под ними стоит. Поверх — полоски, а
- * после сбоя — то, что знает карточка.
+ * Три строки сведений: «Fargo (1996), США», жанры с возрастом, длительность. С 1024 их всегда
+ * ровно три, поэтому оценка под ними у всех на одном месте; на телефоне они переносятся. Пока TMDB
+ * не ответил, они невидимы и держат место: всё, кроме `usual`, карточка уже знает. Поверх —
+ * полоски, а после сбоя — то, что знает карточка.
  */
 function Facts(props: { base: Item; card: Card; told: Told }) {
   const { base, card, told } = props;
-  const orig = told.item?.orig || base.orig;
-  // Три куска: годы и страны; длина; жанры. На телефоне каждый своей строкой, на
-  // компьютере — жанры и длина сериала: в общем ряду они переносились или нет смотря по странам,
-  // и с ответом TMDB оценка прыгала. Длина не разрывается. Типа здесь нет ни у кого:
-  // сериал видно по сезонам, фильм — по длине.
-  const when = [card.years, told.countries].filter(Boolean).join(', ');
+  const full = told.item?.orig || base.orig;
+  const orig = full === base.title ? '' : full;
+  const years = glued(card.years);
+  const when = orig && years ? ` (${years})` : years;
   const more = lengthText(card.more, card.facts.episodes, told.episode);
   const genres = capital(card.genres);
-  const hasOrig = Boolean(orig) && orig !== base.title;
-  const age = told.age && (
-    <span className="inline-flex flex-none rounded-sm bg-mauve-200 px-1 text-xs leading-[18px] font-semibold text-mauve-950 tv:text-[15px] tv:leading-[22px]">
-      {told.age}
-    </span>
-  );
+  // Словами, а не пустой строкой: она читалась бы как недогруженная. Нет самой памяти IMDb — это
+  // не «неизвестно».
+  const unknown = (text: string) =>
+    card.rating !== undefined && <span className="text-mauve-400">{text}</span>;
+  // Возраст держится за последнее слово жанров: на телефоне он падал на свою строку.
+  const last = genres.lastIndexOf(' ') + 1;
   return (
-    <>
-      {/* Возраст — рядом с оригинальным названием, а если его нет — рядом с годами. */}
-      {hasOrig && (
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-base leading-tight font-medium text-mauve-200 lg:text-lg tv:text-xl">
+    // Не шире тёмной части кадра: дальше серое на белом снегу не прочесть.
+    <div
+      className={cx(
+        WINDOW_FACTS,
+        'w-full lg:max-w-[30em] lg:whitespace-nowrap',
+      )}
+    >
+      {/* Не влезает — режется только имя: по году узнают ремейк. */}
+      <div className="text-mauve-400 lg:flex">
+        {orig && (
+          <span title={orig} className="lg:truncate">
             {orig}
           </span>
-          {age}
-        </div>
-      )}
-      {/* Не шире тёмной части кадра: дальше жанры на белом снегу не прочесть (контраст 4,5). */}
-      <div className={cx(WINDOW_FACTS, 'lg:max-w-[30rem]')}>
-        {(when || (!hasOrig && age)) && (
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            {when && <span>{when}</span>}
-            {!hasOrig && age}
-          </div>
         )}
-        {more && (
-          <div className={cx(base.media === 'tv' && 'lg:basis-full')}>
-            {glued(more)}
-          </div>
-        )}
-        {genres && <div className="lg:basis-full">{genres}</div>}
+        <span className="lg:flex-none lg:whitespace-pre">
+          {[when, told.country].filter(Boolean).join(', ')}
+        </span>
       </div>
-    </>
+      <div>
+        {genres.slice(0, last)}
+        <span className="whitespace-nowrap">
+          {genres.slice(last) || unknown('Жанр неизвестен')}
+          {told.age && (
+            <span className="ml-2.5 inline-block rounded-sm bg-mauve-200 px-1 text-[11px] leading-4 font-semibold text-mauve-950 tv:text-sm tv:leading-5">
+              {told.age}
+            </span>
+          )}
+        </span>
+      </div>
+      <div>{more ? glued(more) : unknown('Длительность неизвестна')}</div>
+    </div>
   );
 }
 
@@ -365,11 +369,9 @@ export function TitlePage(props: {
                 {data ? (
                   facts(data)
                 ) : trouble ? (
-                  <div className="grid *:flex *:flex-col *:items-start *:[grid-area:1/1]">
-                    <div className={cx('invisible', FACTS_GAP)}>
-                      {facts(usual(media))}
-                    </div>
-                    <div className={FACTS_GAP}>{facts(NOT_TOLD)}</div>
+                  <div className="grid w-full *:[grid-area:1/1]">
+                    <div className="invisible">{facts(usual(media))}</div>
+                    {facts(NOT_TOLD)}
                   </div>
                 ) : (
                   <FactsBlank className={FACTS_GAP}>

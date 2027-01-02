@@ -45,10 +45,10 @@ describe('mapTitleWindow', () => {
     });
   });
 
-  it('a film: countries, age, crew and collection', () => {
+  it('a film: country, age, crew and collection', () => {
     const w = mapTitleWindow(movie(), 'movie');
     expect(w.item).toMatchObject({ id: 'movie:603', title: 'Матрица' });
-    expect(w.countries).toBe('США, Австралия');
+    expect(w.country).toBe('США');
     expect(w.episode).toBe('');
     expect(w.age).toBe('18+');
     expect(w.imdb).toBe('tt0133093');
@@ -77,9 +77,9 @@ describe('mapTitleWindow', () => {
     }
   });
 
-  it('a series: countries, episode time, creators', () => {
+  it('a series: country, episode time, creators', () => {
     const w = mapTitleWindow(tv(), 'tv');
-    expect(w.countries).toBe('США');
+    expect(w.country).toBe('США');
     expect(w.episode).toBe('по 1 ч');
     expect(w.age).toBe('18+');
     expect(w.crew.map((p) => [p.name, p.sub])).toEqual([
@@ -199,14 +199,12 @@ describe('mapTitleWindow', () => {
     expect(makers(raw, 'tv')).toEqual([['Главный режиссёр', 'Режиссёр']]);
   });
 
-  it('no more than three countries, in Russian', () => {
+  it('only the first country of origin, none when TMDB names none', () => {
     const raw = movie();
-    raw.production_countries = ['US', 'AU', 'GB', 'DE'].map((c) => ({
-      iso_3166_1: c,
-    }));
-    expect(mapTitleWindow(raw, 'movie').countries).toBe(
-      'США, Австралия, Британия',
-    );
+    raw.origin_country = ['US', 'GB'];
+    expect(mapTitleWindow(raw, 'movie').country).toBe('США');
+    raw.origin_country = [];
+    expect(mapTitleWindow(raw, 'movie').country).toBe('');
   });
 
   it("recommendations stay in TMDB's order", () => {

@@ -69,8 +69,8 @@ export interface TitleWindow {
   backdrop: string;
   /** Кадры без надписей, до 20, без того, что в шапке. */
   stills: string[];
-  /** «США, Австралия»: до трёх; '' — нет. */
-  countries: string;
+  /** Страна происхождения, одна: «США»; '' — нет. */
+  country: string;
   /** Серия сериала: «по 45 мин»; '' — неизвестно или это фильм. */
   episode: string;
   /** «18+»; '' — TMDB отметки не знает. */
@@ -249,14 +249,6 @@ function episodeOf(raw: TmdbDetails, media: Media): string {
   return episode ? `по ${runtimeText(episode)}` : '';
 }
 
-function countriesOf(raw: TmdbDetails, media: Media): string {
-  const codes =
-    media === 'movie'
-      ? (raw.production_countries ?? []).map((c) => c.iso_3166_1)
-      : (raw.origin_country ?? []);
-  return codes.slice(0, 3).map(countryName).join(', ');
-}
-
 /** Сезон сериала: выбранный в окне, он встаёт на место сериального. */
 export interface SeasonWindow {
   /** По-русски, нет — по-английски; '' — своего описания у сезона нет. */
@@ -362,7 +354,8 @@ export function mapTitleWindow(
       .filter((b) => b.file_path !== backdrop)
       .slice(0, STILLS)
       .map((b) => b.file_path),
-    countries: countriesOf(raw, media),
+    // Страны производства у TMDB по алфавиту: у «The Dark Knight» первой стояла бы Британия.
+    country: countryName(raw.origin_country?.[0] ?? ''),
     episode: episodeOf(raw, media),
     age: ageOf(raw, media),
     imdb,

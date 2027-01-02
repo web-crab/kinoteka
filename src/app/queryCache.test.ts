@@ -351,6 +351,7 @@ it('what a device keeps for a month is what VERSION says it is', () => {
     // Отпечаток прежний: у человека фикстуры вкладка есть, а изменилось у тех, у кого её нет.
     38: 'd370fe94',
     39: '2ccaf95e',
+    40: '7ba51d97',
   };
   expect(fingerprint(JSON.stringify(kept))).toBe(FINGERPRINTS[VERSION]);
 });

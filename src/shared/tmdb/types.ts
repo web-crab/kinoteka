@@ -69,7 +69,6 @@ export interface TmdbDetails extends TmdbListItem {
   /** У сериала — его сезоны, среди них спецматериалы, сезон 0. */
   seasons?: TmdbSeasonRef[];
   number_of_episodes?: number;
-  production_countries?: { iso_3166_1: string }[];
   /** У сериала: «Returning Series», «Ended», «Canceled», «In Production»… */
   status?: string;
   last_air_date?: string | null;

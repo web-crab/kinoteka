@@ -28,11 +28,10 @@ export const WINDOW_SIDE =
   'contents lg:col-[2/-1] lg:flex lg:min-w-0 lg:flex-col';
 
 /**
- * Строка сведений под названием: на компьютере куски в ряд, на телефоне столбиком. Ширину
- * ставит страница.
+ * Строки сведений под названием, столбиком. Ширину ставит страница.
  */
 export const WINDOW_FACTS =
-  'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-5 lg:gap-y-1 lg:text-base tv:text-lg';
+  'flex min-w-0 flex-col gap-1.5 text-sm leading-snug text-mauve-200 lg:gap-1 lg:text-base tv:text-lg';
 
 /** Место постера или фото, пока их нет. */
 export function WindowBlank() {
