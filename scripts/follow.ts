@@ -20,6 +20,7 @@ import {
   buildFollow,
   readFollow,
   tmdbDetails,
+  tooLong,
   type ReleasedFile,
 } from '../src/shared/follow/job.ts';
 import type { Later } from '../src/shared/follow/news.ts';
@@ -96,7 +97,7 @@ function readReleased(raw: unknown): ReleasedFile | null {
 
 const today = new Date().toISOString().slice(0, 10);
 
-/** Продолжения аниме с AniList. Не ответили — не беда: остаётся вчерашнее. */
+/** Продолжения аниме с AniList. Не ответили — остаётся вчерашнее, а на третий день — `tooLong`. */
 async function announced(shows: number[]) {
   if (!shows.length) return new Map<number, Later>();
   try {
@@ -148,3 +149,10 @@ const titles = Object.values(file.titles);
 console.log(
   `${failed > 0 ? '::warning::' : ''}${out}: записей в файле ${titles.length}, спрошено ${asked}, ${silent.replaceAll('\n', ' ')}, с новостями ${titles.filter(hasNews).length}`,
 );
+// Файлы уже записаны, и задача их закоммитит; упавшую задачу GitHub показывает красной и пишет письмо.
+if (tooLong(file.silent, today)) {
+  console.log(
+    `::error::AniList или таблица аниме не отвечают с ${file.silent}`,
+  );
+  process.exitCode = 1;
+}

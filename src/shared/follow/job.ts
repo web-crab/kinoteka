@@ -27,6 +27,8 @@ const AT_ONCE = 8;
 
 export interface FollowFile {
   v: 1;
+  /** С какого дня AniList не отвечает; отвечает — поля нет. */
+  silent?: string;
   titles: Record<string, News>;
 }
 
@@ -43,6 +45,10 @@ export function readFollow(raw: unknown): FollowFile | null {
   if (!isRecord(raw) || raw.v !== 1 || !isRecord(raw.titles)) return null;
   return raw as unknown as FollowFile;
 }
+
+/** AniList молчит третий день подряд: пора сказать об этом человеку. */
+export const tooLong = (silent: string | undefined, today: string): boolean =>
+  silent !== undefined && addDays(silent, 2) <= today;
 
 /** TMDB такой записи не знает (404): номер удалён или слит с другим. Это ответ, а не сбой. */
 export class Gone extends Error {}
@@ -189,7 +195,11 @@ export async function buildFollow(parts: {
   const present = new Set(catalog.items.map((item) => item.id));
   const ids = [...new Set([...done, ...out])].filter((id) => present.has(id));
   return {
-    file: { v: 1, titles },
+    file: {
+      v: 1,
+      ...(ahead === null && { silent: prev?.silent ?? today }),
+      titles,
+    },
     released: { v: 1, ids },
     asked: wanted.length,
     failed,

@@ -6,6 +6,7 @@ import {
   buildFollow,
   readFollow,
   tmdbDetails,
+  tooLong,
   type FollowFile,
   type ReleasedFile,
 } from './job.ts';
@@ -493,6 +494,22 @@ describe('merged anime', () => {
     expect(kept.file.titles['tv:1']?.later).toEqual(later);
     const gone = await build(async () => new Map(), prev);
     expect(gone.file.titles['tv:1']?.later).toBeUndefined();
+  });
+
+  it('remembers since when AniList is silent, until it answers', async () => {
+    const first = await build(async () => null);
+    expect(first.file.silent).toBe(TODAY);
+    const prev: FollowFile = { v: 1, silent: '2026-12-23', titles: {} };
+    const still = await build(async () => null, prev);
+    expect(still.file.silent).toBe('2026-12-23');
+    const back = await build(async () => new Map(), prev);
+    expect(back.file).not.toHaveProperty('silent');
+  });
+
+  it('three days of silence are too long, one or two are not', () => {
+    expect(tooLong(undefined, TODAY)).toBe(false);
+    expect(tooLong('2026-12-24', TODAY)).toBe(false);
+    expect(tooLong('2026-12-23', TODAY)).toBe(true);
   });
 
   it('yesterday’s date gone by is no date, whoever is silent', async () => {
