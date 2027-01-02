@@ -55,7 +55,7 @@ export function SimilarLead(props: { card: Card; backdrop: string }) {
   return (
     <section
       aria-label={item.title}
-      className="group/frame relative mb-6 h-80 overflow-hidden rounded-2xl bg-mauve-900"
+      className="group/frame relative mb-6 h-80 tv:h-[clamp(344px,26cqi,460px)] overflow-hidden rounded-2xl bg-mauve-900"
     >
       <OnFrame
         card={card}

@@ -62,9 +62,9 @@ export function OnFrame(props: {
             <span
               className={cx(
                 'max-w-[18em] pb-[0.06em] break-words',
-                // Сколько строк входит в 320 px над кнопками.
+                // Сколько строк входит в баннер над кнопками.
                 actions
-                  ? 'line-clamp-4 lg:line-clamp-3 tv:line-clamp-2'
+                  ? 'line-clamp-4 lg:line-clamp-3 tv:line-clamp-4'
                   : 'line-clamp-2',
                 titleSize(item.title),
               )}
