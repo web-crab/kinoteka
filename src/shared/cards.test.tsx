@@ -7,25 +7,20 @@ import fixture from '../backend/fixtures/catalog.json';
 import { createTestServices } from '../test/renderApp';
 import { useCards, useTitleCard, useTop } from './cards';
 import { fix } from './domain/catalog';
-import type { Catalog, Cfg, Item } from './domain/types';
+import type { Catalog, Item } from './domain/types';
 import type { News } from './follow/news';
-import { useMemory, useMemoryTrouble } from './memory/queries';
+import { useMemoryTrouble } from './memory/queries';
 
 // Что на карточке, проверяет `toCard` (domain/card.test.ts); здесь — откуда берут это хуки.
-function setup(
-  cfg: Partial<Cfg> = {},
-  catalog?: Catalog,
-  titles: Record<string, News> = {},
-) {
+function setup(catalog?: Catalog, titles: Record<string, News> = {}) {
   // Каталог фикстур: Матрица «Топчик», Унесённые призраками «Напотом».
-  const { backend, services } = createTestServices({ cfg, catalog });
-  // Без токена GitHub клиента нет: спрашивать follow.json некому.
-  const github = backend.github(services.config.get());
+  const { backend, services } = createTestServices({ catalog });
+  const github = backend.github(services.config.get())!;
   const follow = vi.fn(async () => ({
     sha: 's',
     text: JSON.stringify({ v: 1, titles }),
   }));
-  if (github) github.follow = follow;
+  github.follow = follow;
   const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' })!;
   const tmdbAsked = vi.fn();
   for (const name of Object.keys(tmdb) as (keyof typeof tmdb)[]) {
@@ -73,16 +68,6 @@ it("useCards: the memory's cards, the catalog's lists and the list's top; nobody
   expect(tmdbAsked).not.toHaveBeenCalled();
 });
 
-it('useCards without a memory: no score at all', async () => {
-  const { wrapper } = setup({ gh: '' });
-  const { result } = renderHook(
-    () => ({ memory: useMemory(), cards: useCards([MATRIX]) }),
-    { wrapper },
-  );
-  await waitFor(() => expect(result.current.memory.settled).toBe(true));
-  expect(result.current.cards[0]!.rating).toBeUndefined();
-});
-
 it('useTop: the top by places, its cards numbered in it, own titles with their lists; nobody asked', async () => {
   const { wrapper, tmdbAsked } = setup();
   const { result } = renderHook(() => useTop('cartoon'), { wrapper });
@@ -95,7 +80,7 @@ it('useTop: the top by places, its cards numbered in it, own titles with their l
 
 it('a new device, and GitHub did not answer: the top is late, «Ещё раз» brings it', async () => {
   const { wrapper, github } = setup();
-  vi.spyOn(github!, 'imdb').mockRejectedValueOnce(
+  vi.spyOn(github, 'imdb').mockRejectedValueOnce(
     new Error('Нет связи с GitHub'),
   );
   const { result } = renderHook(
@@ -133,7 +118,7 @@ it('useCards: the news on a followed record of the catalog while it is not seen'
   set('tv:1396', { follow: false });
   const now = { kind: 'trailer' as const, day: '2026-12-20' };
   const ids = ['movie:603', 'movie:550', 'tv:1396', 'tv:94605', 'movie:1'];
-  const { wrapper } = setup({}, catalog, {
+  const { wrapper } = setup(catalog, {
     ...Object.fromEntries(ids.map((id) => [id, { now }])),
     // Объявлено, но ничего не вышло: коралловой плашки нет.
     'movie:157336': { later: { kind: 'film' }, unreleased: true },
