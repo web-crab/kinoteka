@@ -2,7 +2,7 @@
 // задачи, сайта и фейкового бэкенда. Задача запускает этот файл в Node как есть, поэтому пути —
 // с «.ts», а из сайта берутся только типы.
 import type { Item } from '../domain/types.ts';
-import type { Ep, Later, News } from './news.ts';
+import { addDays, type Ep, type Later, type News } from './news.ts';
 
 /**
  * Под слежкой ли запись: слово пользователя, иначе сериал «Топчика» или «Смотрено» (у второго —
@@ -54,8 +54,12 @@ export function withAnnounced(
   const following = (last?.season ?? 0) + 1;
   const numbered = later.season === following;
   if (next) {
+    // День у баз расходится на один, а серия раньше — ещё прежнего сезона.
     const same =
-      dated && next.kind === 'episode' && next.day.startsWith(when.slice(0, 7));
+      dated &&
+      next.kind === 'episode' &&
+      next.day.startsWith(when.slice(0, 7)) &&
+      addDays(next.day, 1) >= when;
     if (!same) return news;
     // Начало у слитого аниме: день TMDB знает, но для него это очередная серия.
     const { day } = next;

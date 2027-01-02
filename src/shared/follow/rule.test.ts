@@ -362,6 +362,11 @@ describe('withAnnounced', () => {
     });
     const film = { kind: 'movie', when: '2027-10' } as const;
     expect(withAnnounced(news, film, last(3))).toBe(news);
+    // Базы расходятся на день, но не на неделю: это ещё прежний сезон.
+    const on = (when: string) =>
+      withAnnounced(news, { ...sequel, when }, last(3));
+    expect(on('2027-10-06').later?.when).toBe('2027-10-05');
+    expect(on('2027-10-12')).toBe(news);
   });
 
   it('what has started is announced no more', () => {
