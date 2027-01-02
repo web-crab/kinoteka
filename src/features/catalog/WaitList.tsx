@@ -47,7 +47,7 @@ export function WaitList(props: { kind: KindFilter }) {
   const trouble = useFollowTrouble();
   const made = useCards(
     list.map((w) => w.item),
-    { status: true },
+    { status: true, own: true },
   );
   const today = useToday();
   // Карточки — в порядке списка, одна к одной.

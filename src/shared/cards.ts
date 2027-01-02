@@ -19,13 +19,19 @@ interface Options {
   top?: KindFilter;
   /** На карточке — список записи; null — она ни в одном. */
   status?: boolean;
+  /** Здесь только свои записи (`Card.own`). */
+  own?: boolean;
 }
 
 /**
  * Собирает карточку записи (`toCard`) из памяти и каталога на экране. У записи под слежкой с
  * неувиденной новостью — она (`news`); файла «Ждётся» карточки не ждут.
  */
-function useCardOf({ top, status = false }: Options): (item: Item) => Card {
+function useCardOf({
+  top,
+  status = false,
+  own,
+}: Options): (item: Item) => Card {
   const { memory } = useMemory();
   const { catalog } = useCatalog();
   const freshNews = useFreshNews();
@@ -34,6 +40,7 @@ function useCardOf({ top, status = false }: Options): (item: Item) => Card {
     const card = toCard(item, memory, {
       top,
       status: status ? (itemOf(catalog, item.id)?.status ?? null) : undefined,
+      own,
     });
     const news = freshNews(item.id);
     if (!news) return card;

@@ -153,6 +153,27 @@ it('a link straight to the frames: closing them leaves their page', async () => 
   expect(await screen.findByRole('main', { name: 'Матрица' })).toBeVisible();
 });
 
+it('the address has the number of the open frame, on the same step of history', async () => {
+  const { user, router } = await renderApp({
+    path: '/movie/603/stills?n=3',
+    beneath: ['/'],
+    images: 'cdn',
+  });
+  await viewer();
+  const written = vi.fn();
+  router.history.subscribe(written);
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+  await waitFor(() =>
+    expect(at(router)).toEqual({
+      path: '/movie/603/stills',
+      search: { n: 5 },
+      step: 1,
+    }),
+  );
+  // Одной записью, а не по одной на кадр: их число Safari ограничивает.
+  expect(written).toHaveBeenCalledTimes(1);
+});
+
 it('the focus on the strip goes with the open frame when the arrows turn the frames', async () => {
   const { user } = await renderApp({
     path: '/movie/603/stills?n=3',
