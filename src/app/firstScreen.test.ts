@@ -126,7 +126,7 @@ describe('firstScreen', () => {
     memory.resolve();
     await ready;
     const cards = memoryOptions(
-      backend.github({ tmdb: '', gh: cfg.gh, repo: cfg.repo }),
+      backend.github(cfg),
       services.memoryDisk,
       cfg.repo,
     );

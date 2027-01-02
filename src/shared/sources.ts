@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useCatalog, useCfg, useServices } from '../app/context';
-import type { Services } from '../app/services';
 import { kinopoiskKeyOf } from './domain/kinopoisk';
 import type { GithubClient } from './github/client';
 import type { KinopoiskClient } from './kinopoisk/client';
@@ -9,29 +8,18 @@ import type { TmdbClient } from './tmdb/client';
 // Откуда берутся данные: TMDB, репозиторий с памятью IMDb и Кинопоиск. Спрашивают здесь только хуки
 // данных в `shared` (`useCards`, `useTitleWindow`, …), экраны — никогда (eslint.config.js).
 
-/** Клиент TMDB по ключу из настроек. Для загрузчиков маршрутов. */
-export const tmdbOf = ({ backend, config }: Services): TmdbClient =>
-  backend.tmdb({ tmdb: config.get().tmdb, gh: '', repo: '' });
-
 /** Клиент TMDB по нынешнему ключу; пока ключ тот же, тот же и объект. */
 export function useTmdb(): TmdbClient {
   const { backend } = useServices();
-  const key = useCfg().tmdb;
-  // backend.tmdb() читает из настроек только ключ TMDB.
-  return useMemo(
-    () => backend.tmdb({ tmdb: key, gh: '', repo: '' }),
-    [backend, key],
-  );
+  const { tmdb } = useCfg();
+  return useMemo(() => backend.tmdb({ tmdb }), [backend, tmdb]);
 }
 
 /** Репозиторий с данными, где память IMDb. Объект тоже один. */
 export function useGithub(): GithubClient {
   const { backend } = useServices();
   const { gh, repo } = useCfg();
-  return useMemo(
-    () => backend.github({ tmdb: '', gh, repo }),
-    [backend, gh, repo],
-  );
+  return useMemo(() => backend.github({ gh, repo }), [backend, gh, repo]);
 }
 
 /** Клиент Кинопоиска по ключу из каталога; null — ключа нет. Объект тоже один. */

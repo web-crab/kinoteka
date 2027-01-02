@@ -15,7 +15,7 @@ import { useFrames, useHome } from './home';
 function setup(asked = true) {
   // Каталог фикстур: три записи в «Напотом», Матрица в «Топчике».
   const { backend, services } = createTestServices();
-  const tmdb = backend.tmdb({ tmdb: 'k', gh: '', repo: '' });
+  const tmdb = backend.tmdb({ tmdb: 'k' });
   const tmdbAsked = vi.fn();
   for (const name of Object.keys(tmdb) as (keyof typeof tmdb)[]) {
     const spy = vi.spyOn(tmdb, name);

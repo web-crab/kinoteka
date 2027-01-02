@@ -32,14 +32,14 @@ describe('real backend', () => {
     }
   });
 
-  it('makes clients from the config, with the default data repo', async () => {
+  it('asks the data repo of the config', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(json({ sha: 's', encoding: 'base64' }));
     const real = createRealBackend({ fetch });
-    await real.github({ tmdb: '', gh: 't', repo: '' })!.imdb();
+    await real.github({ gh: 't', repo: 'a/b' }).imdb();
     expect(String(fetch.mock.calls[0]![0])).toContain(
-      '/repos/web-crab/kinoteka-data/contents/imdb.json',
+      '/repos/a/b/contents/imdb.json',
     );
     expect(real).toMatchObject({ mode: 'real', kvPrefix: 'kt.' });
     expect(real.testPassword).toBeUndefined();

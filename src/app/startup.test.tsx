@@ -1,6 +1,5 @@
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { tmdbOf } from '../shared/sources';
 import { titleOptions } from '../shared/tmdb/windowQueries';
 import { createTestServices, renderAppWith, TEST_CFG } from '../test/renderApp';
 import { forDisk, VERSION } from './queryCache';
@@ -35,8 +34,8 @@ const cast = (timeout?: number) =>
 
 /** Копия кэша на диске, где открывали «Матрицу». */
 async function copyWithMatrix() {
-  const { services } = createTestServices();
-  const options = titleOptions(tmdbOf(services), 'movie', 603);
+  const { services, backend } = createTestServices();
+  const options = titleOptions(backend.tmdb(TEST_CFG), 'movie', 603);
   await services.queryClient.fetchQuery(options);
   const hash = services.queryClient
     .getQueryCache()

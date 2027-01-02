@@ -14,12 +14,11 @@ export async function loadFiles(services: Services): Promise<void> {
   const { backend, config, memoryDisk, followDisk, queryClient } = services;
   const cfg = config.get();
   if (!hasKeys(cfg)) return;
-  const { gh, repo } = cfg;
-  // Тот же клиент и ключи, что у карточек (useMemory, useFollowFile, useGithub).
-  const github = backend.github({ tmdb: '', gh, repo });
+  // Те же запросы, что у карточек (useMemory, useFollowFile).
+  const github = backend.github(cfg);
   await Promise.all([
-    queryClient.prefetchQuery(memoryOptions(github, memoryDisk, repo)),
-    queryClient.prefetchQuery(followOptions(github, followDisk, repo)),
+    queryClient.prefetchQuery(memoryOptions(github, memoryDisk, cfg.repo)),
+    queryClient.prefetchQuery(followOptions(github, followDisk, cfg.repo)),
   ]);
 }
 

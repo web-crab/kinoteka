@@ -22,8 +22,8 @@ export type ImageSize =
 export interface Backend {
   mode: 'real' | 'fake';
   kvPrefix: 'kt.' | 'kt-dev.';
-  github(cfg: Cfg): GithubClient;
-  tmdb(cfg: Cfg): TmdbClient;
+  github(cfg: Pick<Cfg, 'gh' | 'repo'>): GithubClient;
+  tmdb(cfg: Pick<Cfg, 'tmdb'>): TmdbClient;
   /** Рецензии; null — ключа нет. Он в каталоге, а не в cfg. */
   kinopoisk(key: string): KinopoiskClient | null;
   /** Файл входа. Не пришёл или пришло другое — ошибка. */

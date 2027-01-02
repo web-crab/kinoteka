@@ -27,7 +27,6 @@ import {
 } from '../shared/domain/place';
 import { similarOptions } from '../shared/similar';
 import { hasKeys } from '../shared/keys';
-import { tmdbOf } from '../shared/sources';
 import type { TmdbClient } from '../shared/tmdb/client';
 import { trendingOptions } from '../shared/trending';
 import type { Media } from '../shared/domain/types';
@@ -139,9 +138,11 @@ function preloadImage(src: string) {
  * спрашивают. До входа загрузчики тоже бегут, а спрашивать нечем: войдут — спросит сама страница.
  */
 function askAhead(services: Services, ask: (tmdb: TmdbClient) => void) {
-  if (!hasKeys(services.config.get())) return;
-  const start = () => ask(tmdbOf(services));
-  if (services.restored) void services.restored.then(start);
+  const { backend, config, restored } = services;
+  const cfg = config.get();
+  if (!hasKeys(cfg)) return;
+  const start = () => ask(backend.tmdb(cfg));
+  if (restored) void restored.then(start);
   else start();
 }
 

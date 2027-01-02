@@ -1,5 +1,4 @@
 import type { SealedBox } from '../shared/crypto/seal';
-import { DEFAULT_REPO } from '../shared/domain/labels';
 import { createGithubClient } from '../shared/github/client';
 import { createKinopoiskClient } from '../shared/kinopoisk/client';
 import { createTmdbClient } from '../shared/tmdb/client';
@@ -34,7 +33,7 @@ export function createRealBackend(
     github: (cfg) =>
       createGithubClient({
         token: cfg.gh,
-        repo: cfg.repo || DEFAULT_REPO,
+        repo: cfg.repo,
         fetch: opts.fetch,
       }),
     tmdb: (cfg) => createTmdbClient({ key: cfg.tmdb, fetch: opts.fetch }),
