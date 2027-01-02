@@ -1,5 +1,4 @@
-import { useState, type MouseEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 import { useServices } from '../../app/context';
 import type { Card } from '../../shared/domain/card';
 import {
@@ -37,25 +36,18 @@ export function useLater(card: Card, quiet = false) {
       services.notify(`«${item.title}» — напотом`, { mark: 'later' });
     }
   };
-  const toggle = async (e: MouseEvent<HTMLButtonElement>) => {
+  const toggle = async () => {
     if (status === 'later') {
-      const button = e.currentTarget;
-      const y = button.getBoundingClientRect().top;
       const was = itemOf(services.catalog.get().catalog, item.id);
-      flushSync(() =>
-        services.catalog.change(
-          leaveList(item.id, LATER.key),
-          commitMessage.leave(LATER.name, item.title),
-        ),
+      services.catalog.change(
+        leaveList(item.id, LATER.key),
+        commitMessage.leave(LATER.name, item.title),
       );
       setGone(was);
       if (quiet) return;
-      // Промах возвращает второе нажатие, пока кнопка под курсором. Где показывают только своё,
-      // она ушла вместе с карточкой, а в поиске могла уехать вверх, на место пропавшей «В
-      // коллекции»: там вернуть можно из тоста.
-      const moved =
-        !button.isConnected || button.getBoundingClientRect().top !== y;
-      const undo = was && moved ? () => put(returnToList(was)) : undefined;
+      // Промах возвращает второе нажатие. Где показывают только своё, кнопка ушла вместе с
+      // карточкой: там вернуть можно из тоста.
+      const undo = was && card.own ? () => put(returnToList(was)) : undefined;
       services.notify(`«${item.title}» — уже не напотом`, {
         undo,
         mark: 'left',

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useDeferredValue, useId } from 'react';
 import { useCatalog } from '../../app/context';
 import { useCards } from '../../shared/cards';
 import { hasTag } from '../../shared/domain/catalog';
@@ -189,20 +189,26 @@ const ofKind = (kind: KindFilter) => (now: object) => ({
  * названия.
  */
 function SearchPage(props: { search: FindSearch }) {
-  const { q = '', all = false } = props.search;
-  const kind = kindOf(props.search);
+  // Каждая буква меняет адрес, а его роутер отдаёт странице срочным обновлением: поле ждало бы,
+  // пока нарисуется выдача, которую следующая буква уже отменила. Отложенная рисуется между
+  // буквами и бросает начатое.
+  const shown = useDeferredValue(props.search);
+  const { q = '', all = false } = shown;
+  const kind = kindOf(shown);
   const search = useSearch(q, kind);
+  // Вкладка отмечается сразу, не дожидаясь карточек.
+  const now = kindOf(props.search);
   const ids = useId();
   return (
     <>
       <div className="flex items-start justify-between">
         <PlaceTitle name="Поиск" />
-        <KindMenu now={kind} search={ofKind} />
+        <KindMenu now={now} search={ofKind} />
       </div>
       <KindRow id="kind-search" className="max-lg:hidden">
-        <KindTabs ids={ids} now={kind} search={ofKind} />
+        <KindTabs ids={ids} now={now} search={ofKind} />
       </KindRow>
-      <TabPanel idPrefix={ids} tab={kind}>
+      <TabPanel idPrefix={ids} tab={now} busy={shown !== props.search}>
         {search.query ? (
           <SearchResults search={search} kind={kind} all={all} />
         ) : (

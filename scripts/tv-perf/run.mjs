@@ -51,8 +51,21 @@ export const extended = (run, more) => ({
   plan: [...run.plan, ...roundsOf(run.keys, run.rounds + 1, run.rounds + more)],
 });
 
-/** Заход кончился; испорченный (`spoiled`) повторится в конце. */
-export function finished(run, { ms, spoiled }) {
+/**
+ * Заход кончился; испорченный (`spoiled`) повторится в конце. Два захода подряд, где не прошёл один
+ * и тот же шаг (`broken`), — сломан сценарий, и повторять незачем: план кончается на этом месте.
+ * 02.01.2027 такой шаг полчаса гонял телевизор зря.
+ */
+export function finished(run, { ms, spoiled, broken = '' }) {
+  if (broken && broken === run.broken)
+    return {
+      ...run,
+      i: run.i + 1,
+      phase: 0,
+      times: [...run.times, ms],
+      plan: run.plan.slice(0, run.i + 1),
+      stopped: broken,
+    };
   const visit = run.plan[run.i];
   const tries = run.plan.filter(
     (v) => v.build === visit.build && v.round === visit.round,
@@ -63,6 +76,7 @@ export function finished(run, { ms, spoiled }) {
     i: run.i + 1,
     phase: 0,
     times: [...run.times, ms],
+    broken,
     plan: [
       ...run.plan.slice(0, run.i),
       spoiled ? { ...visit, spoiled: true } : visit,

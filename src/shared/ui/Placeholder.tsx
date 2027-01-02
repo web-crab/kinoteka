@@ -30,6 +30,7 @@ export function Placeholder(props: {
     <img
       src={PICTURES[props.of]}
       alt=""
+      draggable={false}
       data-placeholder={props.of}
       className={cx('absolute inset-0 size-full object-cover', props.className)}
     />

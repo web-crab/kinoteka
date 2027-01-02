@@ -30,6 +30,8 @@
 
   // Что испортило заход: он повторится. Пульт и указатель до сайта не доходят.
   var spoiled = '';
+  // Какой шаг не прошёл сам, без помех: дважды подряд — и замер останавливается.
+  var broken = '';
   if (active) {
     // Случайное (подборка главной) у всех заходов одно и то же.
     var seed = 20261228;
@@ -555,6 +557,7 @@
       record(name, await fn());
     } catch (e) {
       spoiled = name + ': ' + String(e && e.message).slice(0, 160);
+      broken = name;
     }
   }
 
@@ -1138,28 +1141,6 @@
     });
   }
 
-  /** «Назад» с трёх фильмов списка, кадр за кадром. */
-  async function backFrames() {
-    var st = lists()[0].st;
-    var out = [];
-    for (var i = 0; i < 3; i++) {
-      await goList(st);
-      scrollTo(0, 0);
-      await settle(400);
-      await openCard(cardsOnTop()[i]);
-      out.push(
-        await framesOf(async function () {
-          history.back();
-          await waitFor(function () {
-            return onList(st);
-          });
-          await sleep(600);
-        }),
-      );
-    }
-    return out;
-  }
-
   // --- Страница человека ---
   var PERSON = 'main:has(#person-name)';
   var FACES = inSection(
@@ -1612,21 +1593,6 @@
       return out;
     },
     // Кадры, пока «Назад» с фильма возвращает список: постер летит на свою карточку.
-    'полёт назад': backFrames,
-    // Тот же путь при «меньше движения», полёта там нет: разница — его цена.
-    'назад без полёта': async function () {
-      var ask = window.matchMedia;
-      window.matchMedia = function (query) {
-        return /reduced-motion/.test(query)
-          ? { matches: true }
-          : ask.call(window, query);
-      };
-      try {
-        return await backFrames();
-      } finally {
-        window.matchMedia = ask;
-      }
-    },
     'назад на главную': async function () {
       await goHome();
       var shelf = 'main section :is(h2, h3) ~ div a[href*="/movie/"]';
@@ -1784,6 +1750,132 @@
       }
       return {};
     },
+    // Указатель треть секунды над полем, потом нажатие; toCard — карточки «Сейчас ищут». Ставь
+    // раньше набора: второй раз ответ уже на устройстве.
+    'открыть поиск': async function () {
+      await goList(lists()[0].st);
+      // Экранная клавиатура телевизора не нужна: она держит свой текст и, похоже, возвращала его
+      // поверх букв следующего шага (02.01.2027).
+      shown('input[type="search"]').setAttribute('inputmode', 'none');
+      var ready = function () {
+        return shown(
+          'main section[aria-label="Сейчас ищут"] a[href*="/movie/"]',
+        );
+      };
+      return timed('input[type="search"]', ready, { dwell: 300, watch: ready });
+    },
+    // Три слова по букве и обратно. letter — от буквы до кадра с ней: нарисуй сайт выдачу раньше
+    // кадра, буква ждала бы. typed — от первой буквы до последней перемены на экране: одну букву
+    // TMDB не спрашивают, и меняет она всегда — тренды на свои карточки.
+    'набор в поиске': async function () {
+      var field = shown('input[type="search"]');
+      var write = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      ).set;
+      field.setAttribute('inputmode', 'none');
+      field.blur();
+      var waits = [];
+      var typed = [];
+      var lost = 0;
+      var type = async function (text) {
+        var t0 = performance.now();
+        // Мимо React: он помнит прежнее значение и иначе не заметил бы смены.
+        write.call(field, text);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await frame();
+        await sleep(0);
+        waits.push(performance.now() - t0);
+        await sleep(Math.max(0, 180 - (performance.now() - t0)));
+        // Буква дошла до сайта, если она в адресе.
+        var q = new URLSearchParams(location.search).get('q') || '';
+        if (field.value !== text || q !== text) lost++;
+        return t0;
+      };
+      // Слова разные: ответ на прежнее уже на устройстве, и паузы у него нет.
+      var words =
+        MODE === 'fake'
+          ? ['матрица', 'форрест', 'дюна']
+          : ['человек', 'любовь', 'звезда'];
+      var begun = performance.now();
+      for (var k = 0; k < words.length; k++) {
+        var word = words[k];
+        var first = await type(word.slice(0, 1));
+        await sleep(700);
+        var drawn = P.paints.filter(function (p) {
+          return p >= first;
+        });
+        if (drawn.length) typed.push(drawn[drawn.length - 1] - first);
+        for (var i = 2; i <= word.length; i++) await type(word.slice(0, i));
+        // Ответ пришёл. Карточек «В каталоге» не ждать: под своими и людьми они ниже экрана, и
+        // сетка их не рисует.
+        await waitFor(function () {
+          return shownAll('main [role="status"]').some(function (e) {
+            return /^Нашлось/.test(e.textContent);
+          });
+        }, 8000).catch(function () {
+          // Числа букв годятся и без ответа: заход не портим, а причину пишем в журнал.
+          // Названий здесь нет: разделы, счётчики и коды ответов.
+          post({
+            kind: 'stuck',
+            at: run.i,
+            build: BUILD,
+            word: k,
+            lost: lost,
+            field: field.value.length,
+            fieldLive: field.isConnected,
+            q: (new URLSearchParams(location.search).get('q') || '').length,
+            page: location.pathname.split('/').pop(),
+            mains: document.querySelectorAll('main').length,
+            sections: shownAll('main section').map(function (x) {
+              return [
+                x.getAttribute('aria-label'),
+                x.querySelectorAll('a').length,
+                x.getAttribute('aria-busy'),
+              ];
+            }),
+            status: shownAll('main [role="status"]').map(function (x) {
+              return x.textContent.slice(0, 60);
+            }),
+            asked: performance
+              .getEntriesByType('resource')
+              .filter(function (r) {
+                return r.startTime >= begun && /themoviedb\.org/.test(r.name);
+              })
+              .map(function (r) {
+                return [
+                  new URL(r.name).pathname.replace(/\d+/g, 'N').slice(0, 40),
+                  r.responseStatus,
+                  r1(r.startTime - begun),
+                  r1(r.duration),
+                ];
+              })
+              .slice(-12),
+            online: navigator.onLine,
+          });
+        });
+        await postersBy(performance.now());
+        for (i = word.length - 1; i >= 0; i--) await type(word.slice(0, i));
+        await settle(900);
+      }
+      if (lost > waits.length / 4)
+        throw new Error('до сайта не дошло букв: ' + lost);
+      var mid = function (xs) {
+        return xs.slice().sort(function (a, b) {
+          return a - b;
+        })[xs.length >> 1];
+      };
+      return withWork(
+        {
+          letters: waits.length,
+          lost: lost,
+          letter: r1(mid(waits)),
+          letterWorst: r1(Math.max.apply(null, waits)),
+          typed: typed.length ? r1(mid(typed)) : -1,
+        },
+        begun,
+      );
+    },
     // Фокус и OK сразу: видно, сколько висит скелетон.
     'окно сразу': async function () {
       await goTop();
@@ -1903,6 +1995,7 @@
   function next(over) {
     if (spoiled || over)
       run.result = {
+        broken: broken,
         ms: Date.now() - run.startedAt,
         spoiled: spoiled,
         clean: run.clean,

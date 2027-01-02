@@ -63,6 +63,8 @@ export interface Card {
    * в каталоге с тегом (карточка предлагает «Напотом»), undefined — списки не показывают.
    */
   status: Status | null | undefined;
+  /** Там, где карточка, показывают только своё: снятая со списка, она уходит из-под курсора. */
+  own?: boolean;
   /**
    * Тип записи — от топа, по жанрам IMDb (карточка топа), а не TMDB: сохранение с такой
    * карточки спрашивает тип у TMDB (`useSavedKind`).
@@ -106,6 +108,7 @@ function placeOf(
 interface Options {
   top?: KindFilter;
   status?: Status | null;
+  own?: boolean;
 }
 
 /** Готовые карточки каждой записи из одной памяти: по одной на топ и список. */
@@ -125,7 +128,7 @@ export function toCard(
   memory: Memory | null,
   options: Options = {},
 ): Card {
-  const key = `${options.top} ${options.status}`;
+  const key = `${options.top} ${options.status} ${options.own}`;
   let kept = made.get(item);
   if (kept?.memory !== memory) {
     kept = { memory, cards: new Map() };
@@ -174,6 +177,7 @@ function makeCard(item: Item, memory: Memory | null, options: Options): Card {
     awards: toAwards(memory?.awards(item) ?? []),
     more: more(),
     status: options.status,
+    own: options.own,
     imdbKind: options.top !== undefined,
     facts: {
       year: Number.parseInt(item.year, 10) || null,

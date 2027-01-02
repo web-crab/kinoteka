@@ -16,14 +16,13 @@ import { IN_CATALOG, usePersonTabs } from '../../shared/person';
 import type { PersonWindow } from '../../shared/tmdb/person';
 import { HEAD_TEXT } from '../../shared/ui/Block';
 import { COUNT, SEGMENTS } from '../../shared/ui/buttonClass';
-import { GRID } from '../../shared/ui/grid';
 import { PillTabs } from '../../shared/ui/SegmentTabs';
 import { TabPanel } from '../../shared/ui/Tabs';
 import { CatalogGrid } from '../catalog/CatalogGrid';
 import { KindTabs } from '../catalog/KindTabs';
 import { NothingFound } from '../catalog/ListHead';
 import { CHIPS_ROW, Filters, OrderMenu } from '../catalog/ListTools';
-import { TitleCardBlank } from '../catalog/TitleCard';
+import { CardsBlank } from '../catalog/TitleCard';
 
 /** Место фильмографии под шапкой: у заготовки то же. */
 const WORKS = 'mt-6';
@@ -49,11 +48,7 @@ export function WorksBlank() {
         <span className="h-4 w-24 rounded-sm bg-mauve-800" />
       </span>
       <span className="mb-4 block h-10 w-80 max-lg:mb-3 max-lg:h-11 max-w-full rounded-full bg-mauve-900 tv:h-12" />
-      <div className={GRID}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <TitleCardBlank key={i} />
-        ))}
-      </div>
+      <CardsBlank />
     </div>
   );
 }
@@ -80,7 +75,10 @@ export function Filmography(props: {
     const tab = document.getElementById(`${ids}-tab-${current.key}`);
     if (tab) showInRow([tab]);
   }, [ids, current.key]);
-  const { cards: works, ready } = useCards(current.works, { status: true });
+  const { cards: works, ready } = useCards(current.works, {
+    status: true,
+    own: current.key === IN_CATALOG,
+  });
   const { kinds, kind, counts, refine, groups, cards } = filmography(
     works,
     search,

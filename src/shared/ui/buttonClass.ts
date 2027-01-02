@@ -47,7 +47,10 @@ export const LOW = 'h-10! px-4! tv:h-11!';
 export const TAP_40 = 'max-lg:after:absolute max-lg:after:-inset-0.5';
 
 /** Выход со страницы, где ничего нет: ссылка или кнопка. */
-export const WAY_OUT = buttonClass('ghost', cx('relative', TAP_40, LOW));
+export const WAY_OUT = buttonClass(
+  'ghost',
+  cx('relative flex-none', TAP_40, LOW),
+);
 
 /** Подложка кнопок на картинке: размытое стекло (`.glass` в index.css). */
 export const TOOL = 'glass rounded-full';

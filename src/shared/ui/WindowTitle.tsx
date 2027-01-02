@@ -9,8 +9,8 @@ import { usePageFocus } from '../lib/useFocusBack';
 import type { Trouble } from '../trouble';
 import { EmptyScene, HomeLink } from './EmptyScene';
 import { GRID } from './grid';
-import { TAP, WAY_OUT } from './buttonClass';
-import { SwapLabel } from './SwapLabel';
+import { TAP } from './buttonClass';
+import { RetryButton } from './RetryButton';
 import { titleSize } from './titleSize';
 
 /**
@@ -100,17 +100,7 @@ export function WindowTrouble(props: {
   const wayOut = missing ? (
     <HomeLink />
   ) : (
-    <button
-      ref={button}
-      type="button"
-      className={WAY_OUT}
-      aria-busy={busy}
-      onClick={retry}
-    >
-      <SwapLabel other="Секунду…" swapped={busy}>
-        Ещё раз
-      </SwapLabel>
-    </button>
+    <RetryButton ref={button} busy={busy} onClick={retry} />
   );
   if (props.picture) {
     return (
@@ -140,6 +130,13 @@ export function WindowTrouble(props: {
   );
 }
 
+/** Число о фильме крупно, ссылкой: оценка IMDb и место в топе. */
+export const BIG_NUMBER = `${TAP} group mr-2 inline-flex h-9 flex-none items-center text-2xl leading-none font-semibold whitespace-nowrap text-mauve-50 tabular-nums active:opacity-70 lg:text-[28px] tv:h-12 tv:text-4xl`;
+
+/** Слово при таком числе: «IMDb», «топ-250». Под указателем светлеет, если число — ссылка. */
+export const NUMBER_NOTE =
+  'text-sm leading-none font-medium text-mauve-400 group-[[href]]:group-hover:text-mauve-200 tv:text-lg';
+
 /** Место в топ-250: своего типа или соседнего, если TMDB считает тип иначе. */
 interface TopRef {
   place: number;
@@ -160,22 +157,16 @@ export function TopPlate(props: { top: TopRef }) {
       search={kindSearch(kind)}
       hash={`tmdb-${id}`}
       hashScrollIntoView={{ block: 'center' }}
-      className={cx(
-        TAP,
-        'group mr-2 inline-flex h-9 flex-none items-center text-2xl leading-none font-semibold whitespace-nowrap text-mauve-50 tabular-nums active:opacity-70 lg:text-[28px] tv:h-12 tv:text-4xl',
-      )}
+      className={BIG_NUMBER}
     >
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         <Hash
-          size="0.9em"
+          size="0.8em"
           strokeWidth={2.6}
           className="flex-none text-accent"
         />
         <span>
-          {place}{' '}
-          <small className="text-sm leading-none font-medium text-mauve-400 group-hover:text-mauve-200 tv:text-lg">
-            топ-250
-          </small>
+          {place} <small className={NUMBER_NOTE}>топ-250</small>
         </span>
       </span>
       <span className="sr-only">

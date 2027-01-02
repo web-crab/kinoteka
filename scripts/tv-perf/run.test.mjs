@@ -44,3 +44,15 @@ it('more rounds go on from the last one', () => {
   expect(run.rounds).toBe(4);
   expect(run.plan.map((v) => v.round)).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4]);
 });
+
+it('the same step failing twice in a row ends the run, a step failing once does not', () => {
+  const fail = { ms: 1, spoiled: 'typing: no', broken: 'typing' };
+  const fine = { ms: 1, spoiled: '' };
+  const start = newRun(['a', 'b'], 4, 1);
+  const stopped = finished(finished(start, fail), fail);
+  expect(stopped.stopped).toBe('typing');
+  expect(stopped.i).toBe(stopped.plan.length);
+  const going = finished(finished(finished(start, fail), fine), fail);
+  expect(going.stopped).toBeUndefined();
+  expect(going.i).toBeLessThan(going.plan.length);
+});
