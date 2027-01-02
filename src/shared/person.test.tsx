@@ -58,6 +58,25 @@ it('no «В коллекции» when the catalog has none of the works', () => 
   expect(names(tabsOf(raw, setup(false)))).toEqual(['Актёр 6', 'Режиссёр 1']);
 });
 
+it('cameos are not among the roles, but stay in «В коллекции», last', () => {
+  const cast = raw.combined_credits!.cast!.map((x) =>
+    x.id === 603 ? { ...x, character: 'Morpheus (uncredited)' } : x,
+  );
+  const credits = { ...raw.combined_credits, cast };
+  const tabs = tabsOf({ ...raw, combined_credits: credits });
+  expect(names(tabs)).toEqual(['Актёр 5', 'В коллекции 1', 'Режиссёр 1']);
+  expect(tabs[1]!.minor).toContain('movie:603');
+});
+
+it('nothing but cameos: they are shown', () => {
+  const films = raw.combined_credits!.cast!.filter(
+    (x) => x.media_type === 'movie',
+  );
+  const cast = films.map((x) => ({ ...x, character: 'Guard (uncredited)' }));
+  const tabs = tabsOf({ ...raw, combined_credits: { cast, crew: [] } });
+  expect(tabs[0]!.count).toBe(films.length);
+});
+
 it("the awards come with their work's record from the person's credits, for its poster", async () => {
   const person = mapPersonWindow(raw);
   const { result } = renderHook(() => usePersonAwards(person), {

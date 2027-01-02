@@ -3,7 +3,7 @@ import fishburne from '../../backend/fixtures/tmdb/person-2975.json';
 import { mapPersonWindow } from '../tmdb/person';
 import type { TmdbPerson } from '../tmdb/types';
 import { toCard, type Card, type Facts } from './card';
-import { bornText, filmography, sortWorks } from './person';
+import { bornText, filmography, isCameo, sortWorks } from './person';
 import type { Item, Kind } from './types';
 
 const raw = () => structuredClone(fishburne) as TmdbPerson;
@@ -99,6 +99,28 @@ describe('sortWorks', () => {
     const before = cards.map((c) => c.item.id);
     sortWorks(cards, 'recent', []);
     expect(cards.map((c) => c.item.id)).toEqual(before);
+  });
+});
+
+describe('isCameo', () => {
+  it('up to ten episodes, fewer than a tenth of the series', () => {
+    expect(isCameo(3, 234)).toBe(true);
+    expect(isCameo(10, 234)).toBe(true);
+    expect(isCameo(4, 36)).toBe(false);
+    expect(isCameo(10, 51)).toBe(false);
+  });
+  it('one or two episodes, unless they are half of a short series', () => {
+    expect(isCameo(1, 8)).toBe(true);
+    expect(isCameo(2, 5)).toBe(true);
+    expect(isCameo(2, 2)).toBe(false);
+    expect(isCameo(2, 4)).toBe(false);
+  });
+  it('the length of the series is unknown: only one or two episodes', () => {
+    expect(isCameo(2, 0)).toBe(true);
+    expect(isCameo(3, 0)).toBe(false);
+  });
+  it('a film with no credit', () => {
+    expect(isCameo(0, 0)).toBe(true);
   });
 });
 

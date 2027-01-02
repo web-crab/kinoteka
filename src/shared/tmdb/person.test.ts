@@ -106,7 +106,7 @@ describe('mapPersonWindow', () => {
     expect(works).toContain(3);
   });
 
-  it('minor: a documentary, and one or two episodes of a series', () => {
+  it('minor: a documentary; cameo: few episodes of a series, or a film with no credit', () => {
     const r = raw();
     const film = { id: 0, title: 'x', media_type: 'movie', genre_ids: [18] };
     const series = { ...film, media_type: 'tv' };
@@ -120,6 +120,11 @@ describe('mapPersonWindow', () => {
         // Разные роли в одном сериале TMDB пишет порознь: серии складываются.
         { ...series, id: 6, character: 'Bert', episode_count: 1 },
         { ...series, id: 6, character: 'Hal', episode_count: 2 },
+        { ...series, id: 10, character: 'Regular', episode_count: 11 },
+        { ...film, id: 11, character: 'Waiter (uncredited)' },
+        // Одна роль в титрах есть, другая нет.
+        { ...film, id: 12, character: 'Guard (uncredited)' },
+        { ...film, id: 12, character: 'King' },
         // Сколько серий, TMDB не сказал.
         { ...series, id: 7, character: 'Somebody' },
         { ...series, id: 9, character: 'Morgause', episode_count: 0 },
@@ -128,7 +133,9 @@ describe('mapPersonWindow', () => {
       ],
       crew: [{ ...series, id: 8, job: 'Director' }],
     };
-    expect(mapPersonWindow(r).minor).toEqual(['movie:2', 'tv:4']);
+    const { minor, cameos } = mapPersonWindow(r);
+    expect(minor).toEqual(['movie:2']);
+    expect(cameos).toEqual({ 'tv:4': 2, 'tv:5': 6, 'tv:6': 3, 'movie:11': 0 });
   });
 
   it('a work repeats once in a tab; the known profession comes first', () => {
