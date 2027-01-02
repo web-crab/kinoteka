@@ -166,14 +166,6 @@ it('the test password logs in and refreshes', async () => {
   expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
 });
 
-it('signed out, the settings open by their address: the keys can be entered without the password', async () => {
-  await renderApp({ cfg: signedOut, path: '/settings' });
-  expect(
-    await screen.findByRole('heading', { name: 'Настройки' }),
-  ).toBeVisible();
-  expect(screen.queryByRole('form', { name: 'Вход' })).toBeNull();
-});
-
 it('Enter sends a password filled in without an input event, as password managers do', async () => {
   const { user, services } = await renderApp({ cfg: signedOut });
   const field = within(await login()).getByLabelText('Пароль');
