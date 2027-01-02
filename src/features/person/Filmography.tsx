@@ -82,7 +82,7 @@ export function Filmography(props: {
   const { kinds, kind, counts, refine, groups, cards } = filmography(
     works,
     search,
-    current.minor,
+    person.minor,
   );
   const order = orderOf(search);
   // Тип из адреса, даже если у этой профессии его нет: вернутся к прежней — он на месте.

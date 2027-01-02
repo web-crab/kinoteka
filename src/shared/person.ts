@@ -16,8 +16,6 @@ export interface PersonTabView {
   count: number;
   /** Работы записями каталога, в порядке TMDB. */
   works: readonly Item[];
-  /** Id работ, которые в «Лучших» после остальных: документальное и где человек мелькнул. */
-  minor: readonly string[];
 }
 
 /** Окно человека. */
@@ -39,8 +37,8 @@ export function usePerson(id: number): Person {
 /**
  * Профессии по числу работ, после первой — «В коллекции», если в каталоге что-то есть: на телефоне
  * последней она уходила за край ряда. Работы становятся карточками там, где их рисуют
- * (`useCards`), по одной вкладке: у известного актёра их сотни. Где он только мелькнул, среди ролей
- * нет, если есть другие; своё из каталога видно и такое.
+ * (`useCards`), по одной вкладке: у известного актёра их сотни. Где он только мелькнул, нет ни
+ * среди ролей, если есть другие, ни в «В коллекции».
  */
 export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
   const { catalog } = useCatalog();
@@ -53,16 +51,15 @@ export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
       })
       .map(([id]) => id),
   );
-  const minor = [...person.minor, ...cameos];
-  const works = new Map(
-    person.tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
-  );
-  const mine = [...works.values()].filter((w) => itemOf(catalog, w.id));
   const tabs: PersonTabView[] = person.tabs.map((t) => {
     const roles = t.works.filter((w) => !cameos.has(w.id));
     const shown = roles.length ? roles : t.works;
-    return { ...t, works: shown, count: shown.length, minor };
+    return { ...t, works: shown, count: shown.length };
   });
+  const works = new Map(
+    tabs.flatMap((t) => t.works).map((w) => [w.id, w] as const),
+  );
+  const mine = [...works.values()].filter((w) => itemOf(catalog, w.id));
   // Работа одна, и она в каталоге: вкладка повторила бы ту же карточку.
   if (mine.length && works.size > 1) {
     tabs.splice(1, 0, {
@@ -70,7 +67,6 @@ export function usePersonTabs(person: PersonWindow): readonly PersonTabView[] {
       name: 'В коллекции',
       count: mine.length,
       works: mine,
-      minor,
     });
   }
   return tabs;

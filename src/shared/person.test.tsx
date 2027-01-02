@@ -58,14 +58,13 @@ it('no «В коллекции» when the catalog has none of the works', () => 
   expect(names(tabsOf(raw, setup(false)))).toEqual(['Актёр 6', 'Режиссёр 1']);
 });
 
-it('cameos are not among the roles, but stay in «В коллекции», last', () => {
+it('cameos are neither among the roles nor in «В коллекции»', () => {
   const cast = raw.combined_credits!.cast!.map((x) =>
     x.id === 603 ? { ...x, character: 'Morpheus (uncredited)' } : x,
   );
   const credits = { ...raw.combined_credits, cast };
   const tabs = tabsOf({ ...raw, combined_credits: credits });
-  expect(names(tabs)).toEqual(['Актёр 5', 'В коллекции 1', 'Режиссёр 1']);
-  expect(tabs[1]!.minor).toContain('movie:603');
+  expect(names(tabs)).toEqual(['Актёр 5', 'Режиссёр 1']);
 });
 
 it('nothing but cameos: they are shown', () => {
