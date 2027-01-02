@@ -117,7 +117,7 @@ const usual = (media: Media): Told => ({
   age: '16+',
 });
 
-/** Просвет между строками сведений, полосками на их месте и оценкой. */
+/** Просвет между сведениями, полосками на их месте и оценкой. */
 const FACTS_GAP = 'gap-1.5 lg:gap-2.5';
 
 /**
@@ -151,9 +151,10 @@ function Facts(props: { base: Item; card: Card; told: Told }) {
       {/* Не влезает — режется только имя: по году узнают ремейк. */}
       <div className="text-mauve-400 lg:flex">
         {orig && (
-          <span title={orig} className="lg:truncate">
+          // `bdi`: у арабского имени год иначе встал бы слева.
+          <bdi title={orig} className="lg:truncate">
             {orig}
-          </span>
+          </bdi>
         )}
         <span className="lg:flex-none lg:whitespace-pre">
           {[when, told.country].filter(Boolean).join(', ')}
